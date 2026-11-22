@@ -812,6 +812,7 @@ dependencies = [
  "hound",
  "rtrb 0.4.1",
  "rubato",
+ "serde",
  "serde_json",
  "symphonia",
 ]

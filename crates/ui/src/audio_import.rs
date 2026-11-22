@@ -34,6 +34,8 @@ pub struct ImportUi {
     reported: Option<clef_session::ImportReport>,
     refused: Vec<[String; 3]>,
     imported: usize,
+    /// The interrupted-recording notice was closed with Escape for this opening.
+    interrupted_dismissed: bool,
 }
 
 impl App {
@@ -54,8 +56,13 @@ impl App {
         {
             self.perform_import(next);
         } else {
-            self.import_ui.question = Some(next);
+            self.ask_to_save(next);
         }
+    }
+
+    /// Ask to save the project first (it is not a package yet); `next` runs after the save.
+    pub(crate) fn ask_to_save(&mut self, next: Transition) {
+        self.import_ui.question = Some(next);
     }
 
     #[cfg(test)]
@@ -91,11 +98,23 @@ impl App {
     pub(crate) fn import_dialogs(&mut self, ctx: &egui::Context) {
         if let Some(next) = self.import_ui.question.take() {
             let single_file = self.view.path.is_some();
+            let (heading, body) = if matches!(next, Transition::Record) {
+                (
+                    "Save the project to record audio?",
+                    "Audio files live inside the project. Save it first; recording starts once \
+                     it is saved.",
+                )
+            } else {
+                (
+                    "Save the project to import audio?",
+                    "Audio files live inside the project. Save it first; the import continues \
+                     once it is saved.",
+                )
+            };
             let outcome = NoticeBox::new(
                 "import-save-question",
-                "Save the project to import audio?",
-                "Audio files live inside the project. Save it first; the import continues \
-                 once it is saved.",
+                heading,
+                body,
                 if single_file {
                     "Save ↩"
                 } else {
@@ -158,6 +177,49 @@ impl App {
                     .map(|(file, reason)| [file.clone(), reason.clone(), String::new()])
                     .collect();
             }
+        }
+        // T14 R23 (D106 stopped form): the take the disk stopped is already in the project.
+        if let Some(stopped) = &self.view.take_stopped
+            && NoticeBox::new("take-stopped", &stopped.heading, &stopped.reason, "OK ↩")
+                .rows(&["Track", "File", "Kept"], &stopped.rows)
+                .show(ctx)
+                .is_some()
+        {
+            self.send(Action::DismissTakeStopped);
+        }
+        // T14 U6: interrupted recordings found when the project opened.
+        if !self.view.interrupted.is_empty() && !self.import_ui.interrupted_dismissed {
+            let rows: Vec<[String; 3]> = self
+                .view
+                .interrupted
+                .iter()
+                .map(|found| {
+                    [
+                        found.track.clone(),
+                        found.file.clone(),
+                        found.length.clone(),
+                    ]
+                })
+                .collect();
+            match NoticeBox::new(
+                "interrupted-recording",
+                "A recording was interrupted",
+                "Clef found audio from a recording that did not finish. Recover adds it as a \
+                 part where it was recorded; Discard deletes it.",
+                "Recover ↩",
+            )
+            .rows(&["Track", "File", "Length"], &rows)
+            .secondary("Discard")
+            .show(ctx)
+            {
+                Some(Outcome::Primary) => self.send(Action::RecoverInterrupted),
+                Some(Outcome::Secondary) => self.send(Action::DiscardInterrupted),
+                // Escape keeps the files; the notice returns when the project opens again.
+                Some(Outcome::Dismissed) => self.import_ui.interrupted_dismissed = true,
+                None => {}
+            }
+        } else if self.view.interrupted.is_empty() {
+            self.import_ui.interrupted_dismissed = false;
         }
         if !self.import_ui.refused.is_empty() {
             let count = self.import_ui.refused.len();

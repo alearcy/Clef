@@ -45,11 +45,13 @@ pub enum Icon {
     Warning,
     /// A speaker crossed out (D106): after a muted part's name.
     Muted,
+    /// A bracket pair around a dot (T14 U4): punch recording.
+    Punch,
 }
 
 impl Icon {
     /// Every glyph, in gallery order.
-    pub const ALL: [Self; 23] = [
+    pub const ALL: [Self; 24] = [
         Self::Start,
         Self::Play,
         Self::Stop,
@@ -73,6 +75,7 @@ impl Icon {
         Self::Lanes,
         Self::Warning,
         Self::Muted,
+        Self::Punch,
     ];
 }
 
@@ -261,6 +264,11 @@ impl Icon {
                 line(&[(0.0, -0.8), (0.85, 0.7), (-0.85, 0.7), (0.0, -0.8)]);
                 line(&[(0.0, -0.25), (0.0, 0.2)]);
                 painter.circle_filled(point(0.0, 0.45), size * 0.05, color);
+            }
+            Self::Punch => {
+                line(&[(-0.35, -0.75), (-0.75, -0.75), (-0.75, 0.75), (-0.35, 0.75)]);
+                line(&[(0.35, -0.75), (0.75, -0.75), (0.75, 0.75), (0.35, 0.75)]);
+                painter.circle_filled(point(0.0, 0.0), size * 0.14, color);
             }
             Self::Muted => {
                 // Box and cone as two convex shapes.

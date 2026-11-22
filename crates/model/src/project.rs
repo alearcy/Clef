@@ -1754,7 +1754,7 @@ mod tests {
         project.timeline.loop_range = [1200, 10_500];
         project.timeline.looping = true;
         project.timeline.click = true;
-        project.timeline.count_in = true;
+        project.timeline.count_in = 1;
         project.timeline.stop_mode = StopMode::ReturnToPlayStart;
         let mut bytes = Vec::new();
         project.write(&mut bytes).unwrap();

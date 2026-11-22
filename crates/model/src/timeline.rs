@@ -39,9 +39,33 @@ pub struct Timeline {
     pub loop_range: [u64; 2],
     pub looping: bool,
     pub click: bool,
-    pub count_in: bool,
+    /// T14 R19: count-in bars before playback starts, 0 to 2 (a legacy `true` reads as 1).
+    #[serde(deserialize_with = "count_in_bars")]
+    pub count_in: u8,
     pub stop_mode: StopMode,
+    /// T14 R20: the punch range, recorded only while `punch` is on.
+    pub punch_range: [u64; 2],
+    pub punch: bool,
 }
+
+/// The count-in as bars; projects before T14 stored it as on/off.
+fn count_in_bars<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> std::result::Result<u8, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Stored {
+        Legacy(bool),
+        Bars(u8),
+    }
+    Ok(match Stored::deserialize(deserializer)? {
+        Stored::Legacy(on) => u8::from(on),
+        Stored::Bars(bars) => bars,
+    })
+}
+
+/// T14: the count-in lengths the transport offers.
+pub const COUNT_IN_BARS: [u8; 3] = [0, 1, 2];
 
 impl Default for Timeline {
     fn default() -> Self {
@@ -55,8 +79,10 @@ impl Default for Timeline {
             loop_range: [0, 16 * QUARTER],
             looping: false,
             click: false,
-            count_in: false,
+            count_in: 0,
             stop_mode: StopMode::KeepPosition,
+            punch_range: [0, 16 * QUARTER],
+            punch: false,
         }
     }
 }
@@ -83,6 +109,12 @@ impl Timeline {
             || self.loop_range[1] > MAX_TICK
         {
             return Err("invalid tempo map or loop range".into());
+        }
+        if !COUNT_IN_BARS.contains(&self.count_in)
+            || self.punch_range[0] >= self.punch_range[1]
+            || self.punch_range[1] > MAX_TICK
+        {
+            return Err("invalid count-in or punch range".into());
         }
         Ok(())
     }
@@ -180,6 +212,24 @@ impl Timeline {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn count_in_reads_legacy_on_off_and_bars() {
+        let legacy: Timeline = serde_json::from_str(r#"{"count_in": true}"#).unwrap();
+        assert_eq!(legacy.count_in, 1);
+        let off: Timeline = serde_json::from_str(r#"{"count_in": false}"#).unwrap();
+        assert_eq!(off.count_in, 0);
+        let two: Timeline = serde_json::from_str(r#"{"count_in": 2}"#).unwrap();
+        assert_eq!(two.count_in, 2);
+        let mut invalid = two.clone();
+        invalid.count_in = 3;
+        assert!(invalid.validate().is_err());
+        let punch = Timeline {
+            punch_range: [960, 960],
+            ..Default::default()
+        };
+        assert!(punch.validate().is_err());
+    }
 
     #[test]
     fn nanos_follow_the_tempo_map() {

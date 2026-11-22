@@ -123,6 +123,9 @@ pub struct Clock {
     audio: Arc<crate::disk::Plans>,
     /// T14: the recent input on the output clock, once an input runs.
     input_history: std::sync::OnceLock<Arc<crate::input::History>>,
+    /// T14 R21: per callback, the rendered position, the input frames written by then and the
+    /// device's output latency (a sequence lock: odd while the callback writes).
+    input_anchor: [AtomicU64; 4],
     has_audio: AtomicBool,
     controls: [AtomicU32; CONTROLS],
     insert_chains: Mutex<HashMap<Target, Arc<Chain>>>,
@@ -216,6 +219,7 @@ impl Clock {
             plans: Mutex::new(HashMap::new()),
             audio: Arc::default(),
             input_history: std::sync::OnceLock::new(),
+            input_anchor: std::array::from_fn(|_| AtomicU64::new(0)),
             has_audio: AtomicBool::new(false),
             controls: std::array::from_fn(|_| AtomicU32::new(0)),
             insert_chains: Mutex::default(),
@@ -809,6 +813,14 @@ impl Mix {
         let mut aligned = true;
         if let Some(live) = &mut self.live {
             live.take(count as usize);
+            if let Some(history) = self.clock.input_history.get() {
+                let [sequence, position, written, latency] = &self.clock.input_anchor;
+                sequence.fetch_add(1, Ordering::AcqRel);
+                position.store(self.position, Ordering::Relaxed);
+                written.store(history.written(), Ordering::Relaxed);
+                latency.store(output_latency, Ordering::Relaxed);
+                sequence.fetch_add(1, Ordering::Release);
+            }
         }
         for (index, frame) in output.chunks_exact_mut(self.channels).enumerate() {
             let epoch = self.clock.epoch.load(Ordering::Acquire);
@@ -1101,6 +1113,16 @@ pub struct Broker {
     stop: Arc<AtomicBool>,
     thread: Option<std::thread::JoinHandle<Returned>>,
     pub stats: Arc<TrackStats>,
+}
+/// T14: what the take writer reads from the engine.
+struct TakeClock(Arc<Clock>);
+impl crate::take::Clock for TakeClock {
+    fn window(&self) -> Option<Projection> {
+        self.0.record_window.get().filter(|window| window.limit > 0)
+    }
+    fn end(&self) -> u64 {
+        self.0.record_end.load(Ordering::Acquire)
+    }
 }
 pub struct Engine {
     mixer: Producer<PreparedMix>,
@@ -2146,7 +2168,7 @@ impl Engine {
     pub fn monitor_latency(&self, through_inserts: bool) -> Option<u64> {
         let input = self.input.as_ref()?;
         let base = input.stats.age.load(Ordering::Relaxed)
-            + self.clock.output_latency.load(Ordering::Relaxed)
+            + self.clock.input_anchor[3].load(Ordering::Relaxed)
             + u64::from(self.buffer);
         Some(if through_inserts {
             base + self.lead
@@ -2155,6 +2177,79 @@ impl Engine {
         } else {
             base
         })
+    }
+
+    /// T14 R21: the offset that maps an input history frame `h` to the rendered position that
+    /// was being heard when it was captured (`h + offset`), from the latest callback, the
+    /// device's output latency and the input's age. `None` before a callback has run.
+    pub fn input_offset(&self) -> Option<i64> {
+        let input = self.input.as_ref()?;
+        let [sequence, position, written, latency] = &self.clock.input_anchor;
+        for _ in 0..64 {
+            let before = sequence.load(Ordering::Acquire);
+            if before == 0 || !before.is_multiple_of(2) {
+                std::thread::yield_now();
+                continue;
+            }
+            let (position, written, latency) = (
+                position.load(Ordering::Relaxed),
+                written.load(Ordering::Relaxed),
+                latency.load(Ordering::Relaxed),
+            );
+            std::sync::atomic::fence(Ordering::Acquire);
+            if before == sequence.load(Ordering::Acquire) {
+                let age = input.stats.age.load(Ordering::Relaxed);
+                return Some(position as i64 - latency as i64 - age as i64 - written as i64 + 1);
+            }
+        }
+        None
+    }
+
+    /// T14: the input history, when an input runs.
+    pub fn input_history(&self) -> Option<Arc<crate::input::History>> {
+        self.clock.input_history.get().cloned()
+    }
+
+    /// T14: the transport's record window (published once playback starts after the count-in)
+    /// and the rendered position where the take stopped (`u64::MAX` while it runs).
+    pub fn record_window_and_end(&self) -> (Option<Projection>, u64) {
+        (
+            self.recording_window(),
+            self.clock.record_end.load(Ordering::Acquire),
+        )
+    }
+
+    /// T14: start writing an audio take of `tracks` into `folder` (R18). The take places
+    /// input at the position heard when it was captured (R21), keeps only `punch` (song frames)
+    /// when given (R20), and ends at the transport's stop.
+    pub fn begin_audio_take(
+        &self,
+        folder: &std::path::Path,
+        tracks: Vec<crate::take::TakeTrack>,
+        bits: clef_model::project::BitDepth,
+        punch: Option<[u64; 2]>,
+    ) -> Result<crate::take::Take> {
+        let history = self.input_history().ok_or("No audio input is running.")?;
+        let offset = self
+            .input_offset()
+            .ok_or("The audio input has not delivered audio yet.")?;
+        crate::take::Take::start(
+            folder,
+            tracks,
+            history,
+            offset,
+            self.rate,
+            bits,
+            punch,
+            TakeClock(self.clock.clone()),
+        )
+    }
+
+    /// T14: start the transport recording without a MIDI capture (audio arms only).
+    pub fn begin_transport_record(&mut self) -> Result<()> {
+        self.clock.record_window.set(Projection::default());
+        self.clock.record_end.store(u64::MAX, Ordering::Release);
+        self.transport.send(crate::transport::Command::Record)
     }
 
     /// T14: the input channel count, when an input runs.

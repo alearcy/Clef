@@ -288,11 +288,63 @@ impl Viewport {
         gesture: &mut Option<LoopGesture>,
         pending: Option<[u64; 2]>,
     ) -> Option<[u64; 2]> {
-        let (rect, response) = allocate(ui, width, LOOP_HEIGHT, enabled);
-        response.widget_info(|| {
-            egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, "Loop locators")
-        });
-        let range = timeline.loop_range;
+        let (fill, grips) = if timeline.looping {
+            (theme::LOOP_ACTIVE, theme::LOOP_ACTIVE)
+        } else {
+            (theme::ACCENT.gamma_multiply(0.25), theme::ACCENT)
+        };
+        self.locator_band(
+            ui,
+            [width, LOOP_HEIGHT],
+            (timeline, timeline.loop_range),
+            ("Loop", [fill, grips]),
+            enabled,
+            gesture,
+            pending,
+        )
+    }
+
+    /// T14 U4: the Punch row of the locator band (D90): `danger` at 60 % while punch is on,
+    /// 25 % while off; drawn and edited like the loop range.
+    pub fn punch_band(
+        &self,
+        ui: &mut Ui,
+        width: f32,
+        timeline: &Timeline,
+        enabled: bool,
+        gesture: &mut Option<LoopGesture>,
+        pending: Option<[u64; 2]>,
+    ) -> Option<[u64; 2]> {
+        let alpha = if timeline.punch { 0.6 } else { 0.25 };
+        self.locator_band(
+            ui,
+            [width, LOOP_HEIGHT],
+            (timeline, timeline.punch_range),
+            (
+                "Punch",
+                [theme::DANGER.gamma_multiply(alpha), theme::DANGER],
+            ),
+            enabled,
+            gesture,
+            pending,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn locator_band(
+        &self,
+        ui: &mut Ui,
+        [width, height]: [f32; 2],
+        (timeline, range): (&Timeline, [u64; 2]),
+        (name, [fill, grips]): (&str, [Color32; 2]),
+        enabled: bool,
+        gesture: &mut Option<LoopGesture>,
+        pending: Option<[u64; 2]>,
+    ) -> Option<[u64; 2]> {
+        let (rect, response) = allocate(ui, width, height, enabled);
+        let label = format!("{name} locators");
+        response
+            .widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, &label));
         let left = rect.left() + self.x(range[0]);
         let right = rect.left() + self.x(range[1]);
         let mut completed = None;
@@ -343,11 +395,6 @@ impl Viewport {
         );
         let painter = ui.painter_at(rect);
         painter.rect_filled(rect, 0.0, theme::CANVAS);
-        let (fill, grips) = if timeline.looping {
-            (theme::LOOP_ACTIVE, theme::LOOP_ACTIVE)
-        } else {
-            (theme::ACCENT.gamma_multiply(0.25), theme::ACCENT)
-        };
         if area.intersects(rect) {
             painter.rect_filled(area.intersect(rect), 0.0, fill);
         }
@@ -357,9 +404,9 @@ impl Viewport {
             }
         }
         paint_focus(ui, &response);
-        response.on_hover_text(
-            "Loop locators. Drag to draw, move, or resize. Option bypasses beat snap.",
-        );
+        response.on_hover_text(format!(
+            "{name} locators. Drag to draw, move, or resize. Option bypasses beat snap."
+        ));
         completed
     }
 
@@ -1113,13 +1160,18 @@ fn unit_step(unit: clef_model::project::SecondCounter, fps: u8, rate: u32, least
 /// T41 round 4: the loop lane's label over the track headers, right-aligned like the ruler
 /// labels beside it.
 pub fn loop_label(ui: &mut Ui, width: f32) {
+    locator_label(ui, width, "Loop");
+}
+
+/// The name of a locator band row over the track headers ("Loop", "Punch").
+pub fn locator_label(ui: &mut Ui, width: f32, name: &str) {
     let (rect, response) = ui.allocate_exact_size(egui::vec2(width, LOOP_HEIGHT), Sense::hover());
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Label, true, "Loop"));
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Label, true, name));
     // Unclipped: the caption is as tall as the lane.
     ui.painter().text(
         Pos2::new(rect.right() - 8.0, rect.center().y),
         Align2::RIGHT_CENTER,
-        "Loop",
+        name,
         theme::text::font(theme::text::CAPTION),
         theme::SECONDARY,
     );

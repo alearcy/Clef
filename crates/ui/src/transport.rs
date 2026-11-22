@@ -23,6 +23,8 @@ use eframe::egui::{self, Key, Modifiers};
 #[derive(Default)]
 pub struct TransportUi {
     loop_gesture: Option<LoopGesture>,
+    /// T14: the Punch row's gesture.
+    punch_gesture: Option<LoopGesture>,
     pub(super) pending_loop_range: Option<[u64; 2]>,
     pub(super) record_submitted: bool,
     tempo: Option<Tempo>,
@@ -60,7 +62,7 @@ impl App {
                     && stopped
                     && !waiting
                     && !self.view.recording
-                    && self.view.armed.is_some()
+                    && (self.view.armed.is_some() || !self.view.audio_armed.is_empty())
                     && self.view.record_unavailable.is_none()
                     && (transport.tick < MAX_TICK || self.view.project.timeline.looping)
             }
@@ -72,7 +74,7 @@ impl App {
                     })
             }
             RecordMerge | RecordReplace | RecordNewTake | ReturnToStart | ToggleLoop
-            | ToggleCountIn | KeepStopPosition | ReturnStopPosition => {
+            | TogglePunch | ToggleCountIn | KeepStopPosition | ReturnStopPosition => {
                 !self.view.recording && !waiting
             }
             PlayStop => self.transport_enabled(self.play_stop_command(), wait_for_transport),
@@ -85,6 +87,18 @@ impl App {
         use Command::*;
         let action = match command {
             Play => TransportAction::Play,
+            // T14: recording audio into a project that is not a package asks to save first.
+            Record
+                if !self.view.audio_armed.is_empty()
+                    && !self
+                        .view
+                        .path
+                        .as_deref()
+                        .is_some_and(clef_model::project::is_package) =>
+            {
+                self.ask_to_save(crate::Transition::Record);
+                return;
+            }
             Record => TransportAction::Record,
             ArmTrack => {
                 let Some(track) = self.view.track() else {
@@ -105,6 +119,7 @@ impl App {
                 TransportAction::Locate(0)
             }
             ToggleLoop => TransportAction::ToggleLoop,
+            TogglePunch => TransportAction::TogglePunch,
             ToggleClick => TransportAction::ToggleClick,
             ToggleCountIn => TransportAction::ToggleCountIn,
             KeepStopPosition => TransportAction::SetStopMode(StopMode::KeepPosition),
@@ -134,10 +149,14 @@ impl App {
     pub fn transport_bar(&mut self, ui: &mut egui::Ui) -> Option<Command> {
         let mut snap = self.arrangement_ui.settings.snap;
         let mut format = None;
-        let chosen = self.transport_controls(ui, &mut snap, &mut format);
+        let mut count_in = None;
+        let chosen = self.transport_controls(ui, &mut snap, &mut format, &mut count_in);
         self.arrangement_ui.settings.snap = snap;
         if let Some(format) = format {
             self.send(Action::SetFormat(format));
+        }
+        if let Some(bars) = count_in {
+            self.send(Action::Transport(TransportAction::SetCountIn(bars)));
         }
         chosen
     }
@@ -161,6 +180,7 @@ impl App {
         ui: &mut egui::Ui,
         snap: &mut clef_model::midi::Snap,
         format: &mut Option<clef_model::project::ProjectFormat>,
+        count_in: &mut Option<u8>,
     ) -> Option<Command> {
         let transport = self.view.transport;
         let timeline = &self.view.project.timeline;
@@ -168,6 +188,9 @@ impl App {
         let tempo = timeline.section_at(transport.audible_tick).1;
         let mut chosen = None;
         let compact = ui.available_width() < 860.0;
+        // T14: Punch and the count-in menu widened the row; the second counter yields first
+        // (transport rule), now below 1040 points.
+        let counter = ui.available_width() >= 1040.0;
         controls::band(ui, |ui| {
             for (command, glyph, on) in [
                 (Command::ReturnToStart, Icon::Start, false),
@@ -221,6 +244,9 @@ impl App {
                     menu.response.on_hover_text("MIDI record mode");
                 },
             );
+            if self.transport_tool(ui, Command::TogglePunch, Icon::Punch, timeline.punch) {
+                chosen = Some(Command::TogglePunch);
+            }
             if self.transport_tool(ui, Command::ToggleLoop, Icon::Loop, timeline.looping) {
                 chosen = Some(Command::ToggleLoop);
             }
@@ -228,8 +254,39 @@ impl App {
                 if self.transport_tool(ui, Command::ToggleClick, Icon::Metronome, timeline.click) {
                     chosen = Some(Command::ToggleClick);
                 }
-                if self.transport_button(ui, Command::ToggleCountIn, "1 Bar", timeline.count_in) {
-                    chosen = Some(Command::ToggleCountIn);
+                // T14 U4: the count-in menu (No Count-in, 1 Bar, 2 Bars).
+                // The value alone keeps the transport on one row at 1024 points.
+                let label = match timeline.count_in {
+                    0 => "No Count-in".to_string(),
+                    1 => "1 Bar".to_string(),
+                    bars => format!("{bars} Bars"),
+                };
+                let (_, picked) = crate::primitives::menu_button::menu_button(
+                    ui,
+                    "count-in",
+                    "Count-in",
+                    None,
+                    &label,
+                    !self.view.recording && !transport.pending,
+                    |ui| {
+                        clef_model::timeline::COUNT_IN_BARS
+                            .into_iter()
+                            .find(|&bars| {
+                                let text = match bars {
+                                    0 => "No Count-in",
+                                    1 => "1 Bar",
+                                    _ => "2 Bars",
+                                };
+                                crate::primitives::menu_button::choice(
+                                    ui,
+                                    text,
+                                    bars == timeline.count_in,
+                                )
+                            })
+                    },
+                );
+                if let Some(Some(bars)) = picked {
+                    *count_in = Some(bars);
                 }
                 if self.transport_button(
                     ui,
@@ -247,10 +304,10 @@ impl App {
                 transport.phase == TransportPhase::CountingIn,
                 recording,
             );
-            // T41 round 2: the second counter; a click picks what it reads. At compact widths it
+            // T41 round 2: the second counter; a click picks what it reads. At narrower widths it
             // yields first, so the transport stays on one row.
             let project = self.view.project.format;
-            if !compact {
+            if counter {
                 let text = controls::second_counter_text(
                     project.counter,
                     project.smpte_fps,
@@ -483,8 +540,9 @@ impl App {
         // T41 round 3 (S11): the optional second ruler under the bars ruler.
         let format = self.view.project.format;
         let second_ruler = format.second_ruler;
+        // T14 U4: the Punch row under the Loop row.
         let rulers_height = RULER_HEIGHT
-            + LOOP_HEIGHT
+            + 2.0 * LOOP_HEIGHT
             + if second_ruler.is_some() {
                 timeline_ui::UNIT_RULER_HEIGHT
             } else {
@@ -752,6 +810,7 @@ impl App {
         let selected_tracks = self.selected_tracks();
         let mix_enabled = self.mixer_controls_enabled();
         let mut loop_gesture = self.transport_ui.loop_gesture.take();
+        let mut punch_gesture = self.transport_ui.punch_gesture.take();
         let mut shown_playhead = transport.audible_tick;
         ui.spacing_mut().item_spacing = egui::Vec2::ZERO;
         let mut ruler_change = None;
@@ -762,6 +821,7 @@ impl App {
                 ruler_change =
                     timeline_ui::ruler_labels(ui, header_width, second_ruler, format.smpte_fps);
                 timeline_ui::loop_label(ui, header_width);
+                timeline_ui::locator_label(ui, header_width, "Punch");
             });
             ui.vertical(|ui| {
                 let (locate, shown) = viewport.ruler(
@@ -788,9 +848,20 @@ impl App {
                 ) {
                     action = Some(TransportAction::SetLoopRange(range));
                 }
+                if let Some(range) = viewport.punch_band(
+                    ui,
+                    lane_width,
+                    timeline,
+                    edit_enabled,
+                    &mut punch_gesture,
+                    None,
+                ) {
+                    action = Some(TransportAction::SetPunchRange(range));
+                }
             });
         });
         self.transport_ui.loop_gesture = loop_gesture;
+        self.transport_ui.punch_gesture = punch_gesture;
         // The scrolled track rows: header column and lane column on one row geometry.
         let (tracks, _) = ui.allocate_exact_size(
             egui::vec2(header_width + lane_width + bar, tracks_height),
@@ -1184,6 +1255,12 @@ impl App {
                                 )
                                 .or(clip_command);
                         }
+                    }
+                    if self.view.recording
+                        && self.view.audio_armed.contains(&track.id)
+                        && let Some(range) = self.view.audio_recording_region
+                    {
+                        viewport.recording(ui, rect, range, timeline.loop_range, None, colour);
                     }
                     let armed = self.view.armed == Some(track.id);
                     if armed && let Some(range) = self.view.recording_region {
@@ -1721,11 +1798,7 @@ impl App {
                 ui.horizontal_wrapped(|ui| {
                     for (choice, label, on) in [
                         (Command::ToggleClick, "Metronome", timeline.click),
-                        (
-                            Command::ToggleCountIn,
-                            "One-Bar Count-In",
-                            timeline.count_in,
-                        ),
+                        (Command::ToggleCountIn, "Count-In", timeline.count_in > 0),
                         (Command::TempoMap, "Tempo and Meter Map…", false),
                     ] {
                         if self.transport_button(ui, choice, label, on) {

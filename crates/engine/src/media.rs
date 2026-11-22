@@ -233,6 +233,21 @@ pub fn write_wav(
     result
 }
 
+/// Write `bytes` to `destination` through a hidden temporary sibling renamed into place.
+pub fn write_bytes(destination: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let temporary = hidden_sibling(destination, "write");
+    let result = (|| {
+        let mut file = File::create(&temporary)?;
+        file.write_all(bytes)?;
+        file.sync_all()?;
+        std::fs::rename(&temporary, destination)
+    })();
+    if result.is_err() {
+        let _ = std::fs::remove_file(&temporary);
+    }
+    result
+}
+
 fn hound_refusal(error: hound::Error) -> Refusal {
     match error {
         hound::Error::IoError(error) => Refusal::write(error),

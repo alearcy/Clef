@@ -202,6 +202,8 @@ pub(crate) struct Stream {
     audible: Arc<AtomicBool>,
     /// Blocks that were not ready when the broker needed them.
     pub late: Arc<AtomicU64>,
+    /// The transport generation the broker last got a block for.
+    served: Option<u64>,
 }
 
 impl Stream {
@@ -236,6 +238,7 @@ impl Stream {
             plans,
             audible,
             late: Arc::default(),
+            served: None,
         })
     }
 
@@ -250,8 +253,19 @@ impl Stream {
             return;
         }
         let revision = self.plans.revision.load(Ordering::Acquire);
-        for _ in 0..AHEAD {
+        // The first block after Play or a locate is rendered on demand: the broker (a worker,
+        // never the device callback) waits a bounded 3 ms for it instead of playing silence.
+        let fresh = self.served != Some(projection.generation);
+        let deadline = std::time::Instant::now() + Duration::from_millis(3);
+        for _ in 0..AHEAD * 64 {
             let Ok(head) = self.blocks.peek() else {
+                if fresh
+                    && self.audible.load(Ordering::Acquire)
+                    && std::time::Instant::now() < deadline
+                {
+                    std::thread::yield_now();
+                    continue;
+                }
                 break;
             };
             if head.generation != projection.generation || head.revision != revision || head.at < at
@@ -264,6 +278,7 @@ impl Stream {
             {
                 *frames = block.frames;
                 self.want.store(at + BLOCK as u64, Ordering::Release);
+                self.served = Some(projection.generation);
                 return;
             }
             break;

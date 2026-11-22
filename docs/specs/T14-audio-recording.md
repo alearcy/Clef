@@ -569,6 +569,47 @@ under [Progress](#progress).
     timeline (phase 7); whole-file import memory and per-column tempo mapping (T19); Finder
     package display (T23).
   - `cargo test --locked`: 328 passed, 0 failed, 34 ignored; clippy and fmt clean.
+- 2026-11-22 — Phase 5 committed (`0bc1bbf`).
+- 2026-11-22 — **Phase 6 (recording) implemented.**
+  - Timeline: `count_in` is now bars (0–2; a legacy `true` reads as 1) and the click counts
+    every bar, accenting each downbeat (R19); `punch` and `punch_range` (R20). Transport actions
+    `SetCountIn`, `TogglePunch`, `SetPunchRange`.
+  - New `clef_engine::take`: one writer thread per take reads the input history and writes one
+    WAV per armed audio track at the project bit depth. Each input frame goes to the song
+    position heard when it was captured: an offset from the output callback's anchor (rendered
+    position, input frames written, device output latency) and the input's age (R21). Frames
+    before the record window (count-in), outside the punch range, or after the stop are not
+    written; loop recording keeps one file with one segment per pass (R20a). Files are written
+    as `.recording-<track>-<nonce>.wav` beside a JSON sidecar (track, file, channels, rate,
+    start) and renamed to "<track name> NN.wav" when finished (R7, R8). A full disk, a write
+    error or an overrun stops the take with what was written (R23, R24).
+  - Session: Record starts with MIDI and/or audio arms (`begin_transport_record` without a MIDI
+    capture); an audio take needs a package, a running input and an available input on every
+    armed track. The finished take becomes media and parts as one undo step ("Record Audio"):
+    each part starts on the first tick at or after its first frame and skips the frames before
+    it, so it plays exactly where it was recorded; covered pieces of older parts become muted
+    parts (R22); earlier loop passes are muted under the last (R20a). A stopped take shows the
+    D106 stopped notice (Track, File, Kept). Audio stopping mid-take (device loss) keeps what
+    was written. Interrupted recordings are listed on open with Recover (repairs the WAV
+    header for the readable frames and adds the part where it was recorded, or on a new audio
+    track when its track is gone) or Discard (U6).
+  - First block after Play: the disk broker now waits a bounded 3 ms for the first block of a
+    new transport generation (it is a worker, never the device callback); the playback
+    hardware test now reports 0 late blocks (was 1).
+  - UI: Punch glyph and command, count-in menu, Punch row in the locator band (U4); the audio
+    recording region (D106) from the first recorded frame to the playhead; the save question
+    before recording audio; the stopped and interrupted notices. The second counter yields
+    below 1040 points to keep the transport on one row; 129 gallery snapshots regenerated.
+  - Not yet: the recording region draws no incoming waveform (D106 asks for one); the
+    stopped notice's "Recording stopped at bar N" uses the last written frame.
+  - Evidence (automated): `take::tests` (heard-position alignment with punch, loop passes,
+    interrupted recovery with a repaired header), `audio_take::tests` (tick placement, muted
+    cover), `count_in_reads_legacy_on_off_and_bars`,
+    `count_in_bars_and_punch_change_the_timeline_and_reject_invalid_values`.
+    `cargo test --locked`: 335 passed, 0 failed, 35 ignored; clippy and fmt clean.
+  - Evidence (hardware): `native_t14_records_an_armed_audio_track_from_the_input` recorded 1.50 s
+    from the Audient EVO16 into "Mic 01.wav" as one part at bar 1 with the "Record Audio" undo
+    step. Alignment against a played click (R21) is part of the user's end-of-task checks.
 
 ## Verification intent
 

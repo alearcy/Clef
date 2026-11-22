@@ -62,6 +62,16 @@ impl History {
         self.written.load(Ordering::Acquire)
     }
 
+    #[cfg(test)]
+    pub(crate) fn for_test(channels: usize, rate: u32) -> Self {
+        Self::new(channels, rate)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn write_for_test(&self, data: &[f32]) {
+        self.write(data);
+    }
+
     /// Append interleaved frames (one writer only; no allocation).
     fn write(&self, data: &[f32]) {
         let start = self.written.load(Ordering::Relaxed);

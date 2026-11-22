@@ -91,3 +91,14 @@ Project Format…), **Snap**, then Transport…. The band keeps the window's 12-
 [T41 round 3](../../specs/T41-session-window-layout.md#round-3--gui-review-2026-11-22) (S12): the project format readout beside the counters is a
 [two-row segment readout](../components/segment-display.md#clef-t41-round-3--two-row-readout):
 sample rate on top, bit depth below. A click still opens Project Format.
+
+## Clef T14 count-in, Punch and audio recording
+
+[T14](../../specs/T14-audio-recording.md) U4: **Punch** (`Icon::Punch`, a bracket pair around a
+dot, `danger` while on; registry command `transport.punch`) sits before Loop. The former "1 Bar"
+toggle is a [menu button](../components/menu-button.md) reading "No Count-in", "1 Bar" or
+"2 Bars" (the value alone, no caption); the Transport menu's Count-In toggle switches between none
+and one bar. Below 860 points both move to Transport Settings as before. To keep the row on one
+line at 1024 points the second counter now yields below 1040 points (it yielded below 860).
+Record is available with audio arms alone; recording audio into a project that is not a package
+first asks to save it (the notice box question), then records.

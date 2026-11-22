@@ -31,7 +31,7 @@ pub fn tool_button(
     let down = response.is_pointer_button_down_on();
     let color = if active || glyph == Icon::Record && (down || response.clicked()) {
         match glyph {
-            Icon::Record => theme::DANGER,
+            Icon::Record | Icon::Punch => theme::DANGER,
             Icon::Loop => theme::LOOP_ACTIVE,
             _ => theme::ACCENT,
         }

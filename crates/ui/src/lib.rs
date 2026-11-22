@@ -91,6 +91,8 @@ enum Transition {
     Close,
     /// T14: an audio import waiting for the project to be saved.
     Import(Vec<PathBuf>, Option<u64>, u64),
+    /// T14: an audio recording waiting for the project to be saved.
+    Record,
 }
 /// T41 round 2 (R16): the Project Format dialog's choices.
 #[derive(Clone, Copy)]
@@ -549,8 +551,8 @@ impl App {
             Refresh => self.device_job.is_none(),
             ApplySettings => self.settings_open,
             Play | Record | ArmTrack | RecordMerge | RecordReplace | RecordNewTake | Stop
-            | PlayStop | ReturnToStart | ToggleLoop | ToggleClick | ToggleCountIn | TempoMap
-            | TransportSettings | KeepStopPosition | ReturnStopPosition => {
+            | PlayStop | ReturnToStart | ToggleLoop | TogglePunch | ToggleClick | ToggleCountIn
+            | TempoMap | TransportSettings | KeepStopPosition | ReturnStopPosition => {
                 self.transport_enabled(command, wait_for_transport)
             }
             RecordTrackGlobal | RecordTrackMerge | RecordTrackReplace | RecordTrackNewTake => {
@@ -641,6 +643,7 @@ impl App {
                 self.send(Action::Open(path));
             }
             next @ Transition::Import(..) => self.perform_import(next),
+            Transition::Record => self.send(Action::Transport(TransportAction::Record)),
             Transition::Close => {
                 let action = if self.has_unsaved_changes() {
                     Some(Action::DiscardBeforeClose)
@@ -893,8 +896,8 @@ impl App {
                 project: self.settings_project,
             }),
             Play | Record | ArmTrack | RecordMerge | RecordReplace | RecordNewTake | Stop
-            | PlayStop | ReturnToStart | ToggleLoop | ToggleClick | ToggleCountIn | TempoMap
-            | TransportSettings | KeepStopPosition | ReturnStopPosition => {
+            | PlayStop | ReturnToStart | ToggleLoop | TogglePunch | ToggleClick | ToggleCountIn
+            | TempoMap | TransportSettings | KeepStopPosition | ReturnStopPosition => {
                 self.dispatch_transport(command)
             }
             RecordTrackGlobal | RecordTrackMerge | RecordTrackReplace | RecordTrackNewTake => {

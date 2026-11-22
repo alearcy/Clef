@@ -152,7 +152,8 @@ pub struct Prepared {
     map: SampleMap,
     range: Option<[u64; 2]>,
     click: bool,
-    count_in: bool,
+    /// T14 R19: count-in bars (0 is none).
+    count_in: u8,
     stop_mode: StopMode,
 }
 
@@ -368,7 +369,7 @@ mod tests {
     fn count_in_clicks_use_the_current_meter_and_seek_cancels_the_count() {
         for rate in [44_100, 48_000] {
             let mut timeline = Timeline {
-                count_in: true,
+                count_in: 1,
                 ..Default::default()
             };
             timeline.changes[0] = Tempo {
@@ -550,6 +551,8 @@ struct CountIn {
     tempo: Tempo,
     elapsed: u64,
     beat: u8,
+    /// Clicks in the whole count-in (beats per bar times bars).
+    beats: u8,
     next: u64,
     length: u64,
 }
@@ -724,15 +727,17 @@ impl Renderer {
         self.declick_target = 1.0;
         self.declick_step = 0.0;
         self.declick_remaining = 0;
-        if self.settings.count_in {
+        if self.settings.count_in > 0 {
             let map = &self.settings.map;
             let tempo = map.segments[map.at_sample(self.frame)].tempo;
+            let bars = u64::from(self.settings.count_in);
             self.count = Some(CountIn {
                 tempo,
                 elapsed: 0,
                 beat: 0,
+                beats: tempo.beats.saturating_mul(self.settings.count_in),
                 next: 0,
-                length: rounded(duration(tempo.bar_ticks(), tempo, map.rate)),
+                length: rounded(duration(tempo.bar_ticks() * bars, tempo, map.rate)),
             });
             self.phase = Phase::CountingIn;
         }
@@ -836,8 +841,9 @@ impl Renderer {
         }
         let rate = self.settings.map.rate;
         if let Some(count) = &mut self.count {
-            if count.elapsed == count.next && count.beat < count.tempo.beats {
-                self.click.start(rate, count.beat == 0);
+            if count.elapsed == count.next && count.beat < count.beats {
+                self.click
+                    .start(rate, count.beat % count.tempo.beats.max(1) == 0);
                 count.beat += 1;
                 count.next = rounded(duration(
                     u64::from(count.beat) * count.tempo.beat_ticks(),

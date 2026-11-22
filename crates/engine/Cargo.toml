@@ -10,6 +10,7 @@ clef-model = { path = "../model" }
 clef-audio-io = { path = "../audio-io" }
 clef-plugin-host = { path = "../plugin-host" }
 rtrb = "=0.4.1"
+serde = { workspace = true }
 serde_json = { workspace = true }
 hound = "=3.5.1"
 # T14: decode imported audio (WAV, AIFF, FLAC, MP3) and convert its rate, off the audio threads.

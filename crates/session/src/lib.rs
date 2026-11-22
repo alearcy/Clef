@@ -46,7 +46,9 @@ use edit_history::{
     ClipChange, Edit, History, InstrumentState, SourceRoute, SourceSend, TrackSlot,
 };
 use recovery::{Journal, RecentChange, Store};
+mod audio_take;
 mod import;
+pub use audio_take::{InterruptedView, TakeStopped};
 pub use clef_engine::media::{PEAK_BLOCKS, Peaks};
 pub use import::{ImportProgress, ImportReport, load_peaks};
 pub use recovery::{RecentProject, RecentStatus, RecoveryEntry};
@@ -238,6 +240,11 @@ pub enum Action {
     SetAudioTrack(u64, clef_model::project::AudioTrack),
     /// T14 R12: arm or disarm an audio track for recording; audio arms are independent.
     ArmAudio(u64, bool),
+    /// T14 R8: recover or discard the interrupted recordings (U6).
+    RecoverInterrupted,
+    DiscardInterrupted,
+    /// T14: close the stopped-take notice.
+    DismissTakeStopped,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -296,6 +303,11 @@ pub enum TransportAction {
     ToggleLoop,
     ToggleClick,
     ToggleCountIn,
+    /// T14 R19: count-in bars, 0 to 2.
+    SetCountIn(u8),
+    /// T14 R20: punch recording on or off, and its range in ticks.
+    TogglePunch,
+    SetPunchRange([u64; 2]),
     SetStopMode(StopMode),
 }
 #[derive(Clone, Default, PartialEq, Eq)]
@@ -382,6 +394,12 @@ pub struct Snapshot {
     pub input_channels: usize,
     /// T14 R12: armed audio tracks; any number at once (D106).
     pub audio_armed: std::collections::BTreeSet<u64>,
+    /// T14 D106: the audio take's recording region in ticks while it records.
+    pub audio_recording_region: Option<[u64; 2]>,
+    /// T14 R23: the last take the disk stopped (D106 stopped notice), until dismissed.
+    pub take_stopped: Option<TakeStopped>,
+    /// T14 R8: interrupted recordings found in the package (U6 notice).
+    pub interrupted: Vec<InterruptedView>,
     /// T14 R15/R17: audio tracks monitoring now, with their monitor latency in tenths of a
     /// millisecond.
     pub monitoring: std::collections::BTreeMap<u64, u32>,
@@ -505,6 +523,9 @@ impl Snapshot {
             unavailable_inputs: self.unavailable_inputs.clone(),
             input_channels: self.input_channels,
             audio_armed: self.audio_armed.clone(),
+            take_stopped: self.take_stopped.clone(),
+            audio_recording_region: self.audio_recording_region,
+            interrupted: self.interrupted.clone(),
             monitoring: self.monitoring.clone(),
             import: self.import.clone(),
             import_report: self.import_report.clone(),
@@ -632,6 +653,9 @@ pub struct Session {
     audio_brokers: HashMap<u64, Broker>,
     /// T14: the audio import running in the background.
     import: Option<import::ImportJob>,
+    /// T14: the audio take being written, and the interrupted recordings found on open.
+    audio_recording: Option<audio_take::AudioRecording>,
+    interrupted: Vec<clef_engine::take::Interrupted>,
 }
 
 /// A transient send-level drag value applied to the engine but not to the project.
@@ -699,6 +723,8 @@ impl Session {
             engine: None,
             audio_brokers: HashMap::new(),
             import: None,
+            audio_recording: None,
+            interrupted: Vec::new(),
             jobs: Vec::new(),
             generation: 0,
             registry,
@@ -1056,7 +1082,9 @@ impl Session {
     }
 
     /// T14 R31: list the media whose file is absent; without a package every media is missing.
+    /// Also lists interrupted recordings (R8).
     fn refresh_missing_media(&mut self) {
+        self.refresh_interrupted();
         let parts = &self.view.project.audio_parts;
         self.view.missing_media = match self.media_package() {
             Some(package) => parts.missing(&package),
@@ -1301,6 +1329,13 @@ impl Session {
     }
     fn stop(&mut self) -> Result<()> {
         let capture_result = self.finish_recording(None);
+        // T14 R23: audio stopping (device loss included) keeps what the take wrote.
+        if let Some(recording) = &self.audio_recording {
+            recording
+                .take_cancel()
+                .store(true, std::sync::atomic::Ordering::Release);
+            let _ = self.poll_audio_take();
+        }
         self.deferred_play = None;
         self.view.recording = false;
         self.silence.store(true, Ordering::Release);
@@ -2094,6 +2129,9 @@ impl Session {
             Action::ImportAudio { files, track, at } => self.start_import(files, track, at)?,
             Action::CancelImport => self.cancel_import(),
             Action::SetAudioTrack(id, audio) => self.set_audio_track(id, audio)?,
+            Action::RecoverInterrupted => self.recover_interrupted()?,
+            Action::DiscardInterrupted => self.discard_interrupted()?,
+            Action::DismissTakeStopped => self.view.take_stopped = None,
             Action::ArmAudio(id, armed) => {
                 if !self.track(id)?.is_audio() {
                     return Err("Only audio tracks arm for audio recording.".into());
@@ -2322,10 +2360,12 @@ impl Session {
     fn record_unavailable(&self) -> Option<&'static str> {
         if self.engine.is_none() {
             Some("Audio is off. Choose an output in Audio/MIDI Settings to record.")
-        } else if self.view.armed.is_none() {
-            Some("Arm an instrument track to record.")
-        } else if !self.view.armed.is_some_and(|id| self.ready(id)) {
+        } else if self.view.armed.is_none() && self.view.audio_armed.is_empty() {
+            Some("Arm a track to record.")
+        } else if self.view.armed.is_some_and(|id| !self.ready(id)) {
             Some("The armed instrument is unavailable or still loading.")
+        } else if self.media_package().is_some() && self.audio_record_unavailable().is_some() {
+            Some("An armed audio track cannot record; see its input.")
         } else {
             None
         }
@@ -2334,6 +2374,9 @@ impl Session {
     fn request_play(&mut self, record: bool) -> Result<()> {
         if self.engine.is_none() {
             return Err("Audio is off. Choose an output in Audio/MIDI Settings.".into());
+        }
+        if record && let Some(reason) = self.audio_record_unavailable() {
+            return Err(reason.into());
         }
         if record && let Some(reason) = self.record_unavailable() {
             return Err(reason.into());
@@ -2551,7 +2594,21 @@ impl Session {
         if let Some(reason) = self.record_unavailable() {
             return Err(reason.into());
         }
-        let target = self.view.armed.ok_or("no armed instrument")?;
+        // T14: audio arms record without a MIDI capture; both start one transport take.
+        let Some(target) = self.view.armed else {
+            self.engine
+                .as_mut()
+                .ok_or("audio unavailable")?
+                .begin_transport_record()?;
+            self.view.recording = true;
+            if let Err(error) = self.start_audio_take() {
+                let engine = self.engine.as_mut().ok_or("audio unavailable")?;
+                let _ = engine.transport.send(TransportCommand::Stop);
+                self.view.recording = false;
+                return Err(error);
+            }
+            return Ok(());
+        };
         let mode = self
             .track(target)?
             .record_mode
@@ -2567,6 +2624,9 @@ impl Session {
             }
         };
         self.view.recording = true;
+        if let Err(error) = self.start_audio_take() {
+            self.view.message = error.to_string();
+        }
         self.recording = Some(Capture {
             target,
             mode,
@@ -2658,6 +2718,7 @@ impl Session {
     }
 
     fn poll_recording(&mut self) -> Result<()> {
+        self.poll_audio_take()?;
         let Some(target) = self.recording.as_ref().map(|capture| capture.target) else {
             return Ok(());
         };
@@ -2833,7 +2894,11 @@ impl Session {
                     SetLoopRange(range) => timeline.loop_range = range,
                     ToggleLoop => timeline.looping = !timeline.looping,
                     ToggleClick => timeline.click = !timeline.click,
-                    ToggleCountIn => timeline.count_in = !timeline.count_in,
+                    // T14: the toggle switches between no count-in and one bar.
+                    ToggleCountIn => timeline.count_in = u8::from(timeline.count_in == 0),
+                    SetCountIn(bars) => timeline.count_in = bars,
+                    TogglePunch => timeline.punch = !timeline.punch,
+                    SetPunchRange(range) => timeline.punch_range = range,
                     SetStopMode(mode) => timeline.stop_mode = mode,
                     _ => unreachable!(),
                 }
@@ -5324,6 +5389,118 @@ mod tests {
             "the corrector settles inside its range"
         );
         assert!(late <= 2, "the output callback keeps its input");
+    }
+
+    #[test]
+    #[ignore = "requires an audio device with inputs as the default output"]
+    fn native_t14_records_an_armed_audio_track_from_the_input() {
+        let (directory, mut session) = isolated();
+        session.apply(Action::New).unwrap();
+        session
+            .apply(Action::AddTracks {
+                kind: TrackKind::Audio(clef_model::project::AudioTrack {
+                    input: Some(0),
+                    ..Default::default()
+                }),
+                count: 1,
+                name: "Mic".into(),
+                plugin: None,
+            })
+            .unwrap();
+        let id = session.view.project.tracks[0].id;
+        let package = directory.0.join("Record.clef");
+        save(&mut session, package.clone(), false, false).unwrap();
+        session.start_audio().unwrap();
+        session.apply(Action::ArmAudio(id, true)).unwrap();
+        std::thread::sleep(Duration::from_millis(300));
+        session
+            .apply(Action::Transport(TransportAction::Record))
+            .unwrap();
+        let started = Instant::now();
+        while started.elapsed() < Duration::from_millis(1500) {
+            session.poll();
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        session
+            .apply(Action::Transport(TransportAction::Stop))
+            .unwrap();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while session.audio_recording.is_some() && Instant::now() < deadline {
+            session.poll();
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let rate = session.engine.as_ref().unwrap().rate();
+        let _ = session.stop();
+        let parts = session.view.project.audio_parts.clone();
+        let media = parts.media.first().expect("a recorded file");
+        let seconds = media.frames as f64 / f64::from(rate);
+        eprintln!(
+            "recorded {} · {seconds:.2} s · parts {:?}",
+            media.file,
+            parts.parts(id)
+        );
+        assert_eq!(media.file, "Mic 01.wav");
+        assert!((1.0..=2.0).contains(&seconds), "{seconds}");
+        assert!(package.join("Audio").join("Mic 01.wav").is_file());
+        assert_eq!(parts.parts(id).len(), 1);
+        assert_eq!(
+            *session.view.edit_history.labels.last().unwrap(),
+            "Record Audio"
+        );
+        assert!(session.view.take_stopped.is_none());
+    }
+
+    #[test]
+    fn count_in_bars_and_punch_change_the_timeline_and_reject_invalid_values() {
+        let (_directory, mut session) = isolated();
+        session.apply(Action::New).unwrap();
+        let transport = |action| Action::Transport(action);
+        session
+            .apply(transport(TransportAction::SetCountIn(2)))
+            .unwrap();
+        assert_eq!(session.view.project.timeline.count_in, 2);
+        session
+            .apply(transport(TransportAction::ToggleCountIn))
+            .unwrap();
+        assert_eq!(session.view.project.timeline.count_in, 0);
+        session
+            .apply(transport(TransportAction::ToggleCountIn))
+            .unwrap();
+        assert_eq!(session.view.project.timeline.count_in, 1);
+        assert!(
+            session
+                .apply(transport(TransportAction::SetCountIn(3)))
+                .is_err()
+        );
+        session
+            .apply(transport(TransportAction::TogglePunch))
+            .unwrap();
+        session
+            .apply(transport(TransportAction::SetPunchRange([960, 3840])))
+            .unwrap();
+        let timeline = &session.view.project.timeline;
+        assert!(timeline.punch);
+        assert_eq!(timeline.punch_range, [960, 3840]);
+        assert!(
+            session
+                .apply(transport(TransportAction::SetPunchRange([960, 960])))
+                .is_err()
+        );
+        // Recording audio needs a saved package; Record says so instead of starting.
+        session
+            .apply(Action::AddTracks {
+                kind: TrackKind::Audio(Default::default()),
+                count: 1,
+                name: String::new(),
+                plugin: None,
+            })
+            .unwrap();
+        let id = session.view.project.tracks[0].id;
+        session.apply(Action::ArmAudio(id, true)).unwrap();
+        assert_eq!(
+            session.audio_record_unavailable().as_deref(),
+            Some("Save the project before recording audio.")
+        );
     }
 
     #[test]

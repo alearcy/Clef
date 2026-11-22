@@ -57,3 +57,9 @@ band is labelled "Loop" the same way (`timeline::loop_label`, 10-point `secondar
 
 **Evidence:** `snapshots/egui/t41-rulers-{1024,760}.png`; unit test
 `the_second_ruler_marks_round_values_of_its_unit`.
+
+## Clef T14 Punch row
+
+[T14](../../specs/T14-audio-recording.md) U4: the locator band's Punch row sits under the Loop
+row with its "Punch" caption over the headers. It is drawn and edited like the Loop row (draw,
+move, resize; Option bypasses beat snap), `danger` at 60 % while punch is on and 25 % while off.

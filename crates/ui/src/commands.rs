@@ -100,6 +100,7 @@ pub(crate) enum Command {
     PlayStop,
     ReturnToStart,
     ToggleLoop,
+    TogglePunch,
     ToggleClick,
     ToggleCountIn,
     TempoMap,
@@ -294,8 +295,9 @@ specs! {
     PlayStop, "transport.play-stop", "Play / Stop", plain(Key::Space), Global;
     ReturnToStart, "transport.return", "Return to Start", None, Global;
     ToggleLoop, "transport.loop", "Loop", None, Global;
+    TogglePunch, "transport.punch", "Punch", None, Global;
     ToggleClick, "transport.click", "Metronome", None, Global;
-    ToggleCountIn, "transport.count-in", "One-Bar Count-In", None, Global;
+    ToggleCountIn, "transport.count-in", "Count-In", None, Global;
     TempoMap, "transport.tempo-map", "Tempo and Meter Map…", None, Global;
     TransportSettings, "transport.settings", "Transport Settings…", None, Global;
     KeepStopPosition, "transport.stop-keep", "Stop Mode: Keep Position", None, Global;

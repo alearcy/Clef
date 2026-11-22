@@ -107,8 +107,9 @@ impl App {
                         ui,
                         &[
                             (ToggleLoop, timeline.looping),
+                            (TogglePunch, timeline.punch),
                             (ToggleClick, timeline.click),
-                            (ToggleCountIn, timeline.count_in),
+                            (ToggleCountIn, timeline.count_in > 0),
                         ],
                     ));
                     let mode = self.view.project.record_mode;
