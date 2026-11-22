@@ -1202,7 +1202,12 @@ impl Project {
         let result = (|| -> Result<()> {
             self.fill_package(&staging, false, media_from)?;
             std::fs::rename(path, &legacy)?;
-            if let Err(error) = std::fs::rename(&staging, path) {
+            let swapped = if fail_package_swap() {
+                Err(std::io::Error::other("injected package swap failure"))
+            } else {
+                std::fs::rename(&staging, path)
+            };
+            if let Err(error) = swapped {
                 std::fs::rename(&legacy, path)?;
                 return Err(error.into());
             }
@@ -1236,6 +1241,18 @@ impl Project {
             self.write(file)
         })
     }
+}
+
+#[cfg(test)]
+static FAIL_PACKAGE_SWAP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// Tests make the final swap of a single-file conversion fail, to prove the rollback.
+#[cfg(test)]
+fn fail_package_swap() -> bool {
+    FAIL_PACKAGE_SWAP.swap(false, std::sync::atomic::Ordering::AcqRel)
+}
+#[cfg(not(test))]
+fn fail_package_swap() -> bool {
+    false
 }
 
 /// T14: the state file inside a project package.
@@ -1486,6 +1503,29 @@ mod tests {
         // Saving the package onto itself copies nothing and keeps the media.
         project.save_package(&first, true, Some(&first)).unwrap();
         assert!(audio.join("Vocal 01.wav").is_file());
+    }
+
+    #[test]
+    fn a_failed_swap_restores_the_single_file_and_leaves_no_leftovers() {
+        let directory = TemporaryDirectory::new("t14-swap-fail").unwrap();
+        let project = sample();
+        let legacy = directory.0.join("Old.clef");
+        project.save(&legacy, false).unwrap();
+        let mut changed = project.clone();
+        changed.tracks[0].name = "Organ".into();
+        FAIL_PACKAGE_SWAP.store(true, std::sync::atomic::Ordering::Release);
+        assert!(changed.save_package(&legacy, true, None).is_err());
+        assert!(legacy.is_file(), "the single file is back in place");
+        assert_eq!(Project::read(&legacy).unwrap(), project);
+        let names: Vec<_> = std::fs::read_dir(&directory.0)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            .collect();
+        assert_eq!(
+            names,
+            ["Old.clef"],
+            "no staging package or legacy copy is left"
+        );
     }
 
     #[test]

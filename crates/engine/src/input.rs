@@ -26,11 +26,86 @@ pub struct InputStats {
     pub underruns: AtomicU64,
     /// The drift corrector's current ratio, as `f32` bits (1.0 for the same device).
     pub ratio: AtomicU32,
+    /// How many frames old the newest captured input was when its callback ran (R17).
+    pub age: AtomicU64,
+}
+
+/// Seconds of input the history keeps, for monitoring through inserts and for recording.
+const HISTORY_SECONDS: usize = 4;
+
+/// T14 phase 5b: the recent input on the output clock, written by one thread and read by any
+/// number without locks. Frame `n` is the `n`-th frame written since the input started.
+pub struct History {
+    samples: Box<[AtomicU32]>,
+    channels: usize,
+    frames: usize,
+    written: AtomicU64,
+}
+
+impl History {
+    fn new(channels: usize, rate: u32) -> Self {
+        let frames = rate as usize * HISTORY_SECONDS;
+        Self {
+            samples: (0..frames * channels).map(|_| AtomicU32::new(0)).collect(),
+            channels,
+            frames,
+            written: AtomicU64::new(0),
+        }
+    }
+
+    pub fn channels(&self) -> usize {
+        self.channels
+    }
+
+    /// Frames written so far.
+    pub fn written(&self) -> u64 {
+        self.written.load(Ordering::Acquire)
+    }
+
+    /// Append interleaved frames (one writer only; no allocation).
+    fn write(&self, data: &[f32]) {
+        let start = self.written.load(Ordering::Relaxed);
+        for (offset, sample) in data.iter().enumerate() {
+            let frame = (start + (offset / self.channels) as u64) as usize % self.frames;
+            self.samples[frame * self.channels + offset % self.channels]
+                .store(sample.to_bits(), Ordering::Relaxed);
+        }
+        self.written.store(
+            start + (data.len() / self.channels) as u64,
+            Ordering::Release,
+        );
+    }
+
+    /// Copy `out.len()` frames of `channel` (and `channel + 1` when `stereo`, else the same
+    /// channel on both sides) starting at frame `from`. False, with `out` untouched, when those
+    /// frames are not written yet or were already overwritten.
+    pub fn read(&self, from: u64, channel: usize, stereo: bool, out: &mut [[f32; 2]]) -> bool {
+        let end = from + out.len() as u64;
+        let written = self.written.load(Ordering::Acquire);
+        let oldest = written.saturating_sub(self.frames as u64 / 2);
+        if end > written || from < oldest || channel + usize::from(stereo) >= self.channels {
+            return false;
+        }
+        for (index, frame) in out.iter_mut().enumerate() {
+            let base = ((from + index as u64) as usize % self.frames) * self.channels;
+            let left = f32::from_bits(self.samples[base + channel].load(Ordering::Relaxed));
+            let right = if stereo {
+                f32::from_bits(self.samples[base + channel + 1].load(Ordering::Relaxed))
+            } else {
+                left
+            };
+            *frame = [left, right];
+        }
+        // The writer never laps half the history while a block is read.
+        self.written.load(Ordering::Acquire) <= from + self.frames as u64 / 2
+    }
 }
 
 /// The running input: its stream and, for a separate device, the drift corrector.
 pub struct Capture {
     _stream: Stream,
+    /// The recent input, for brokers and (phase 6) the recording writer.
+    pub history: Arc<History>,
     drift: Option<(Arc<AtomicBool>, std::thread::JoinHandle<()>)>,
     pub channels: usize,
     pub separate: bool,
@@ -120,15 +195,17 @@ pub fn start(
     let capacity = (rate as usize / 2).max(4 * MAX_CALLBACK) * channels;
     let target = (output_buffer as usize).max(64) * 2;
     let (live_producer, live_consumer) = RingBuffer::new(capacity);
+    let history = Arc::new(History::new(channels, rate));
     let (stream, drift) = if separate {
         let (raw_producer, raw_consumer) = RingBuffer::new(capacity);
-        let stream = open(device, channels, rate, raw_producer, stats.clone())?;
+        let stream = open(device, channels, rate, raw_producer, None, stats.clone())?;
         let stop = Arc::new(AtomicBool::new(false));
         let corrector = Drift {
             raw: raw_consumer,
             live: live_producer,
             channels,
             target,
+            history: history.clone(),
             stats: stats.clone(),
             stop: stop.clone(),
         };
@@ -138,7 +215,14 @@ pub fn start(
         (stream, Some((stop, thread)))
     } else {
         (
-            open(device, channels, rate, live_producer, stats.clone())?,
+            open(
+                device,
+                channels,
+                rate,
+                live_producer,
+                Some(history.clone()),
+                stats.clone(),
+            )?,
             None,
         )
     };
@@ -146,6 +230,7 @@ pub fn start(
     Ok((
         Capture {
             _stream: stream,
+            history,
             drift,
             channels,
             separate,
@@ -166,13 +251,18 @@ fn open(
     channels: usize,
     rate: u32,
     mut ring: Producer<f32>,
+    history: Option<Arc<History>>,
     stats: Arc<InputStats>,
 ) -> Result<Stream> {
     audio_io::input_stream(
         device,
         channels as u16,
         rate,
-        move |data, _| {
+        move |data, age| {
+            stats.age.store(age, Ordering::Relaxed);
+            if let Some(history) = &history {
+                history.write(&data[..data.len() - data.len() % channels]);
+            }
             let room = ring.slots().min(data.len());
             let room = room - room % channels;
             if room < data.len() {
@@ -192,6 +282,7 @@ struct Drift {
     live: Producer<f32>,
     channels: usize,
     target: usize,
+    history: Arc<History>,
     stats: Arc<InputStats>,
     stop: Arc<AtomicBool>,
 }
@@ -250,6 +341,7 @@ impl Drift {
                 continue;
             };
             let samples = produced * self.channels;
+            self.history.write(&output[..samples]);
             let room = self.live.slots().min(samples);
             if room < samples {
                 self.stats.overruns.fetch_add(1, Ordering::Relaxed);
@@ -303,6 +395,24 @@ mod tests {
         live.take(2);
         assert_eq!(live.sample(0, 0), 90.0);
         assert_eq!(live.ring.slots(), 8);
+    }
+
+    #[test]
+    fn history_reads_written_frames_and_refuses_unwritten_or_lapped_ones() {
+        let history = History::new(2, 100); // 400 frames
+        history.write(&[0.1, 0.2, 0.3, 0.4, 0.5, 0.6]);
+        let mut out = [[0.0; 2]; 2];
+        assert!(history.read(1, 0, true, &mut out));
+        assert_eq!(out, [[0.3, 0.4], [0.5, 0.6]]);
+        assert!(history.read(0, 1, false, &mut out));
+        assert_eq!(out, [[0.2, 0.2], [0.4, 0.4]]);
+        assert!(
+            !history.read(2, 0, false, &mut out),
+            "frame 3 is not written"
+        );
+        assert!(!history.read(0, 1, true, &mut out), "no third channel");
+        history.write(&vec![0.0; 2 * 400]);
+        assert!(!history.read(0, 0, false, &mut out), "lapped");
     }
 
     #[test]

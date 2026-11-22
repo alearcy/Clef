@@ -54,3 +54,13 @@ track. With no track selected the half shows "No track selected".
 
 The left drawer shows two strips side by side: the selected track's and its output
 destination's (its bus, else Master), both the mixer's own strips.
+
+## Clef T14 audio inspector
+
+[T14](../../specs/T14-audio-recording.md) U2: for an audio track the inspector's Instrument and
+Recording blocks give way to **Audio Input**: an Input menu button ("No input", then the input
+channels, or channel pairs for a stereo track, that the running input offers), Format
+(Mono | Stereo segmented control; a width that no longer fits moves the input to the first
+channel), Monitor (Off | Auto | On) and, while the track monitors, the caption
+"Monitor latency N.N ms". Each change is one undo step. Not yet: the channel strip below still
+shows the instrument Plugin slot for audio tracks.

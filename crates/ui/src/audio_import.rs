@@ -197,3 +197,126 @@ impl App {
         }
     }
 }
+
+/// "In 1 · Mono", "In 1–2 · Stereo" or "No input" (U1, U2).
+pub fn input_label(audio: clef_model::project::AudioTrack) -> String {
+    use clef_model::project::ChannelFormat;
+    match (audio.input, audio.format) {
+        (None, _) => "No input".into(),
+        (Some(channel), ChannelFormat::Mono) => format!("In {}", channel + 1),
+        (Some(channel), ChannelFormat::Stereo) => format!("In {}–{}", channel + 1, channel + 2),
+    }
+}
+
+/// The header's detail line for an audio track (U1).
+pub fn audio_detail(audio: clef_model::project::AudioTrack, unavailable: bool) -> String {
+    use clef_model::project::ChannelFormat;
+    if audio.input.is_none() {
+        return "No input".into();
+    }
+    let format = match audio.format {
+        ChannelFormat::Mono => "Mono",
+        ChannelFormat::Stereo => "Stereo",
+    };
+    let unavailable = if unavailable { " · Unavailable" } else { "" };
+    format!("{} · {format}{unavailable}", input_label(audio))
+}
+
+impl App {
+    /// T14 U2: the audio track's Audio Input block in the inspector.
+    pub(crate) fn audio_inspector(
+        &mut self,
+        ui: &mut egui::Ui,
+        track: &clef_model::project::Track,
+        audio: clef_model::project::AudioTrack,
+    ) {
+        use crate::primitives::{
+            menu_button::{choice, menu_button},
+            segmented::Segmented,
+        };
+        use clef_model::project::{ChannelFormat, Monitor};
+        let enabled = !self.view.recording && self.busy_since.is_none();
+        text::section(ui, "Audio Input");
+        let mut next = audio;
+        let width = usize::from(audio.format.channels());
+        let channels = self.view.input_channels;
+        let label = if self.view.unavailable_inputs.contains(&track.id) {
+            format!("{} · Unavailable", input_label(audio))
+        } else {
+            input_label(audio)
+        };
+        let (_, chosen) = menu_button(
+            ui,
+            ("audio-input-channel", track.id),
+            "Input",
+            Some("Input"),
+            &label,
+            enabled,
+            |ui| {
+                if choice(ui, "No input", audio.input.is_none()) {
+                    return Some(None);
+                }
+                (0..channels.saturating_sub(width - 1))
+                    .step_by(width)
+                    .find(|&channel| {
+                        let candidate = clef_model::project::AudioTrack {
+                            input: Some(channel as u16),
+                            ..audio
+                        };
+                        choice(ui, &input_label(candidate), audio.input == candidate.input)
+                    })
+                    .map(|channel| Some(channel as u16))
+            },
+        );
+        if let Some(Some(input)) = chosen {
+            next.input = input;
+        }
+        let mut format = audio.format;
+        ui.horizontal(|ui| {
+            text::caption(ui, "Format");
+            Segmented::new(
+                "Format",
+                &mut format,
+                &[
+                    (ChannelFormat::Mono, "Mono"),
+                    (ChannelFormat::Stereo, "Stereo"),
+                ],
+            )
+            .show(ui);
+        });
+        if format != audio.format {
+            next.format = format;
+            // Keep the input when the new width still fits, else take the first.
+            let fits = audio.input.is_some_and(|channel| {
+                usize::from(channel) + usize::from(format.channels()) <= channels.max(1)
+            });
+            if !fits && audio.input.is_some() {
+                next.input = Some(0);
+            }
+        }
+        let mut monitor = audio.monitor;
+        ui.horizontal(|ui| {
+            text::caption(ui, "Monitor");
+            Segmented::new(
+                "Monitor",
+                &mut monitor,
+                &[
+                    (Monitor::Off, "Off"),
+                    (Monitor::Auto, "Auto"),
+                    (Monitor::On, "On"),
+                ],
+            )
+            .show(ui);
+        });
+        next.monitor = monitor;
+        if let Some(tenths) = self.view.monitoring.get(&track.id) {
+            text::caption(
+                ui,
+                &format!("Monitor latency {}.{} ms", tenths / 10, tenths % 10),
+            );
+        }
+        if next != audio && enabled {
+            self.send(Action::SetAudioTrack(track.id, next));
+        }
+    }
+}

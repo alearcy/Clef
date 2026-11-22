@@ -485,7 +485,7 @@ mod tests {
     }
 
     #[test]
-    fn aiff_and_flac_from_afconvert_decode_like_the_wav() {
+    fn aiff_flac_and_mp3_fixtures_decode_like_the_wav() {
         let directory = clef_model::project::TemporaryDirectory::new("t14-formats").unwrap();
         let source = directory.0.join("Source.wav");
         tone(&source, 48_000, 1, 48_000, 16);
@@ -517,6 +517,39 @@ mod tests {
             .unwrap_or_else(|refusal| panic!("{name}: {refusal:?}"));
             assert_eq!((imported.channels, imported.frames), (1, 48_000), "{name}");
         }
+        // MP3 through LAME when it is installed (macOS has no MP3 encoder of its own).
+        let lame = ["/opt/homebrew/bin/lame", "/usr/local/bin/lame"]
+            .into_iter()
+            .find(|path| Path::new(path).exists());
+        let Some(lame) = lame else {
+            eprintln!("lame unavailable; MP3 skipped");
+            return;
+        };
+        let encoded = directory.0.join("Source.mp3");
+        let made = std::process::Command::new(lame)
+            .args(["--quiet", "-b", "192"])
+            .arg(&source)
+            .arg(&encoded)
+            .status()
+            .is_ok_and(|status| status.success());
+        assert!(made, "lame encodes the fixture");
+        let destination = directory.0.join("Source.mp3.wav");
+        let imported = import(
+            &encoded,
+            &destination,
+            48_000,
+            BitDepth::Int24,
+            &progress,
+            &cancel,
+        )
+        .unwrap_or_else(|refusal| panic!("mp3: {refusal:?}"));
+        assert_eq!(imported.channels, 1);
+        // Gapless decoding trims the encoder delay; allow one MP3 frame of padding.
+        assert!(
+            imported.frames.abs_diff(48_000) <= 1152,
+            "mp3 frames {}",
+            imported.frames
+        );
     }
 
     #[test]

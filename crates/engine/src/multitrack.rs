@@ -72,6 +72,9 @@ pub struct TrackStats {
     /// T14: low-latency input monitoring of an audio track: 0 is off, else bit 31 set, bit 30
     /// for a stereo pair, and the first input channel in the low 16 bits.
     monitor: AtomicU32,
+    /// T14: input monitoring through the track's inserts on the render-ahead path, same
+    /// encoding as `monitor`.
+    monitor_inserts: AtomicU32,
 }
 impl TrackStats {
     pub fn take_meter(&self) -> Frame {
@@ -118,6 +121,8 @@ pub struct Clock {
     plans: Mutex<HashMap<u64, Arc<Plan>>>,
     /// T14: what each audio track plays, and whether any of them plays anything.
     audio: Arc<crate::disk::Plans>,
+    /// T14: the recent input on the output clock, once an input runs.
+    input_history: std::sync::OnceLock<Arc<crate::input::History>>,
     has_audio: AtomicBool,
     controls: [AtomicU32; CONTROLS],
     insert_chains: Mutex<HashMap<Target, Arc<Chain>>>,
@@ -210,6 +215,7 @@ impl Clock {
             has_plans: AtomicBool::new(false),
             plans: Mutex::new(HashMap::new()),
             audio: Arc::default(),
+            input_history: std::sync::OnceLock::new(),
             has_audio: AtomicBool::new(false),
             controls: std::array::from_fn(|_| AtomicU32::new(0)),
             insert_chains: Mutex::default(),
@@ -1283,13 +1289,17 @@ impl Engine {
             })
             .transpose()?;
         // T14: capture the input; a failure leaves audio running without inputs.
-        let (input_capture, live, input_error) = match input {
+        let (input_capture, live, input_error): (Option<crate::input::Capture>, _, _) = match input
+        {
             Some((input, separate)) => match crate::input::start(&input, rate, buffer, separate) {
                 Ok((input_capture, live)) => (Some(input_capture), Some(live), None),
                 Err(error) => (None, None, Some(error.to_string())),
             },
             None => (None, None, None),
         };
+        if let Some(capture) = &input_capture {
+            let _ = clock.input_history.set(capture.history.clone());
+        }
         let (transport, renderer) = Renderer::new(timing, tick);
         let (mixer, incoming) = RingBuffer::new(2);
         let (routing, routing_input) = RoutingBroker::start(clock.clone(), bound, lead, rate)?;
@@ -1955,6 +1965,10 @@ impl Engine {
             let mut trim = Ramp::default();
             trim.reset(Matrix::trim(initial_trim));
             let mut projection = Projection::default();
+            // T14: the distance from device position to input frame, fixed while monitoring
+            // through inserts so the input stays contiguous across bursts of rendering.
+            let mut input_delta: Option<u64> = None;
+            let mut monitored = [[0.0_f32; 2]; BLOCK];
             let result: Result<()> = (|| {
                 let _ = crate::threading::audio_priority(true);
                 while !stopping.load(Ordering::Acquire) {
@@ -1989,6 +2003,34 @@ impl Engine {
                     // The song position this block plays once the graph's latency has passed.
                     let at = elapsed + lead + u64::from(clock.latency.load(Ordering::Acquire));
                     stream.take(at, projection, &mut frames);
+                    let monitor = report.monitor_inserts.load(Ordering::Relaxed);
+                    if monitor != 0
+                        && let Some(history) = clock.input_history.get()
+                    {
+                        let device = elapsed + lead;
+                        let delta = *input_delta.get_or_insert_with(|| {
+                            device
+                                .saturating_sub(history.written().saturating_sub(2 * BLOCK as u64))
+                        });
+                        let channel = (monitor & 0xffff) as usize;
+                        if device >= delta
+                            && history.read(
+                                device - delta,
+                                channel,
+                                monitor & (1 << 30) != 0,
+                                &mut monitored,
+                            )
+                        {
+                            for (frame, input) in frames.iter_mut().zip(&monitored) {
+                                frame[0] += input[0];
+                                frame[1] += input[1];
+                            }
+                        } else {
+                            input_delta = None;
+                        }
+                    } else {
+                        input_delta = None;
+                    }
                     report
                         .disk_late
                         .store(stream.late.load(Ordering::Relaxed), Ordering::Relaxed);
@@ -2085,6 +2127,34 @@ impl Engine {
                 stats.monitor.store(value, Ordering::Relaxed);
             }
         }
+    }
+
+    /// T14: monitor through audio track `id`'s inserts on the render-ahead path (R16).
+    pub fn set_monitor_inserts(&self, id: u64, input: Option<(u16, bool)>) {
+        let value = input.map_or(0, |(channel, stereo)| {
+            (1 << 31) | (u32::from(stereo) << 30) | u32::from(channel)
+        });
+        for stats in &self.clock.tracks {
+            if stats.id.load(Ordering::Acquire) == id {
+                stats.monitor_inserts.store(value, Ordering::Relaxed);
+            }
+        }
+    }
+
+    /// T14 R17: the monitor latency of an audio track, in frames: input age, the output
+    /// path, and for monitoring through inserts the render-ahead lead and the graph latency.
+    pub fn monitor_latency(&self, through_inserts: bool) -> Option<u64> {
+        let input = self.input.as_ref()?;
+        let base = input.stats.age.load(Ordering::Relaxed)
+            + self.clock.output_latency.load(Ordering::Relaxed)
+            + u64::from(self.buffer);
+        Some(if through_inserts {
+            base + self.lead
+                + 2 * BLOCK as u64
+                + u64::from(self.clock.latency.load(Ordering::Acquire))
+        } else {
+            base
+        })
     }
 
     /// T14: the input channel count, when an input runs.

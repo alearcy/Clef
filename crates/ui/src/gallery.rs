@@ -283,6 +283,29 @@ fn audio_fixture(app: &mut App) {
     project
         .tracks
         .insert(2, audio(base + 2, "Room", 6, ChannelFormat::Stereo));
+    // T14 U1–U3: Vocal armed with Auto monitoring now, Guitar monitoring On, Room's input
+    // missing from the device.
+    let set = |track: &mut clef_model::project::Track, input, monitor| {
+        if let TrackKind::Audio(audio) = &mut track.kind {
+            audio.input = input;
+            audio.monitor = monitor;
+        }
+    };
+    set(
+        &mut project.tracks[0],
+        Some(0),
+        clef_model::project::Monitor::Auto,
+    );
+    set(
+        &mut project.tracks[1],
+        Some(2),
+        clef_model::project::Monitor::On,
+    );
+    set(
+        &mut project.tracks[2],
+        Some(22),
+        clef_model::project::Monitor::Off,
+    );
     let rate = 48_000;
     let media = |id, file: &str, channels, frames, rate| Media {
         id,
@@ -321,6 +344,10 @@ fn audio_fixture(app: &mut App) {
     parts
         .tracks
         .insert(base + 2, vec![part(base + 10, base + 6, 0, 200_000, false)]);
+    app.view.input_channels = 8;
+    app.view.audio_armed = [base].into();
+    app.view.monitoring = [(base, 107), (base + 1, 107)].into();
+    app.view.unavailable_inputs = [base + 2].into();
     app.view.missing_media = [base + 5].into();
     app.view.unavailable_media = [base + 6].into();
     app.view.selected = Some(base);

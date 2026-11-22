@@ -532,7 +532,7 @@ impl App {
             Instrument => self
                 .view
                 .track()
-                .is_some_and(|track| !track.instrument_offline),
+                .is_some_and(|track| track.is_instrument() && !track.instrument_offline),
             Rename => self.view.track().is_some(),
             Editor => {
                 self.view
@@ -1990,6 +1990,10 @@ impl App {
         text::section(ui, "Track");
         text::body(ui, &track.name);
         ui.add_space(8.0);
+        if let Some(audio) = track.kind.audio() {
+            self.audio_inspector(ui, &track, audio);
+            return None;
+        }
         text::section(ui, "Instrument");
         text::body(
             ui,

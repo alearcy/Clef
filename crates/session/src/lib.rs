@@ -236,6 +236,8 @@ pub enum Action {
     CancelImport,
     /// T14: set an audio track's input, channel format and monitoring (one undo step).
     SetAudioTrack(u64, clef_model::project::AudioTrack),
+    /// T14 R12: arm or disarm an audio track for recording; audio arms are independent.
+    ArmAudio(u64, bool),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -376,6 +378,13 @@ pub struct Snapshot {
     pub unavailable_media: std::collections::BTreeSet<u64>,
     /// T14 R13: audio tracks whose input the running device does not offer (`A!`).
     pub unavailable_inputs: std::collections::BTreeSet<u64>,
+    /// T14: input channels of the running audio input (0 without one).
+    pub input_channels: usize,
+    /// T14 R12: armed audio tracks; any number at once (D106).
+    pub audio_armed: std::collections::BTreeSet<u64>,
+    /// T14 R15/R17: audio tracks monitoring now, with their monitor latency in tenths of a
+    /// millisecond.
+    pub monitoring: std::collections::BTreeMap<u64, u32>,
     /// T14: the audio import in progress, and the outcome of the last one.
     pub import: Option<import::ImportProgress>,
     pub import_report: Option<import::ImportReport>,
@@ -494,6 +503,9 @@ impl Snapshot {
             missing_media: self.missing_media.clone(),
             unavailable_media: self.unavailable_media.clone(),
             unavailable_inputs: self.unavailable_inputs.clone(),
+            input_channels: self.input_channels,
+            audio_armed: self.audio_armed.clone(),
+            monitoring: self.monitoring.clone(),
             import: self.import.clone(),
             import_report: self.import_report.clone(),
             message: self.message.clone(),
@@ -865,8 +877,14 @@ impl Session {
     /// T14 R25/R26: give every audio track a disk broker while audio runs, and publish what
     /// each one plays. Missing media and media at another rate than the device play silence.
     fn sync_audio_tracks(&mut self) -> Result<()> {
+        let tracks = &self.view.project.tracks;
+        self.view
+            .audio_armed
+            .retain(|id| tracks.iter().any(|t| t.id == *id && t.is_audio()));
         let Some(engine) = self.engine.as_mut() else {
             self.view.unavailable_media.clear();
+            self.view.monitoring.clear();
+            self.view.input_channels = 0;
             return Ok(());
         };
         let rate = engine.rate();
@@ -942,11 +960,13 @@ impl Session {
         if let Err(e) = engine.set_audio(&project.timeline, &tracks) {
             error = Some(e);
         }
-        // T14 R13/R15: monitor through the low-latency path when the track has no inserts
-        // (hybrid decision); an input the device does not offer is unavailable.
+        // T14 R13/R15/R16: monitor on the low-latency path when the track has no inserts,
+        // else through its inserts (hybrid decision); an input the device lacks is unavailable.
         let channels = engine.input_channels().unwrap_or(0);
+        self.view.input_channels = channels;
         let stopped = self.view.transport.phase == TransportPhase::Stopped;
         self.view.unavailable_inputs.clear();
+        self.view.monitoring.clear();
         for track in &project.tracks {
             let Some(audio) = track.kind.audio() else {
                 continue;
@@ -958,18 +978,25 @@ impl Session {
             if audio.input.is_some() && input.is_none() {
                 self.view.unavailable_inputs.insert(track.id);
             }
-            let armed = self.view.armed == Some(track.id);
+            let armed = self.view.audio_armed.contains(&track.id);
             let listening = match audio.monitor {
                 clef_model::project::Monitor::Off => false,
                 clef_model::project::Monitor::On => true,
                 clef_model::project::Monitor::Auto => armed && (stopped || self.view.recording),
             };
-            engine.set_monitor(
-                track.id,
-                input
-                    .filter(|_| listening && track.inserts.is_empty())
-                    .map(|channel| (channel, width == 2)),
-            );
+            let source = input
+                .filter(|_| listening)
+                .map(|channel| (channel, width == 2));
+            let through_inserts = !track.inserts.is_empty();
+            engine.set_monitor(track.id, source.filter(|_| !through_inserts));
+            engine.set_monitor_inserts(track.id, source.filter(|_| through_inserts));
+            if source.is_some() {
+                let latency = engine.monitor_latency(through_inserts).unwrap_or(0);
+                self.view.monitoring.insert(
+                    track.id,
+                    (latency * 10_000 / u64::from(engine.rate().max(1))) as u32,
+                );
+            }
         }
         error.map_or(Ok(()), Err)
     }
@@ -996,6 +1023,26 @@ impl Session {
         self.view.project.tracks[index].kind = TrackKind::Audio(after);
         self.record_edit(Edit::AudioTrack { id, before, after });
         Ok(())
+    }
+
+    /// T14 R17: re-read the monitor latency of the monitoring tracks (it settles once the
+    /// device reports its timing), at the volatile diagnostics cadence.
+    fn refresh_monitor_latency(&mut self) {
+        let Some(engine) = &self.engine else {
+            return;
+        };
+        let rate = u64::from(engine.rate().max(1));
+        for (id, tenths) in &mut self.view.monitoring {
+            let through_inserts = self
+                .view
+                .project
+                .tracks
+                .iter()
+                .any(|track| track.id == *id && !track.inserts.is_empty());
+            if let Some(latency) = engine.monitor_latency(through_inserts) {
+                *tenths = (latency * 10_000 / rate) as u32;
+            }
+        }
     }
 
     /// T14: stop the audio tracks' brokers before the engine goes away.
@@ -2047,6 +2094,16 @@ impl Session {
             Action::ImportAudio { files, track, at } => self.start_import(files, track, at)?,
             Action::CancelImport => self.cancel_import(),
             Action::SetAudioTrack(id, audio) => self.set_audio_track(id, audio)?,
+            Action::ArmAudio(id, armed) => {
+                if !self.track(id)?.is_audio() {
+                    return Err("Only audio tracks arm for audio recording.".into());
+                }
+                if armed {
+                    self.view.audio_armed.insert(id);
+                } else {
+                    self.view.audio_armed.remove(&id);
+                }
+            }
         }
         self.publish_mix();
         self.refresh();
@@ -3558,6 +3615,9 @@ impl Session {
     fn refresh(&mut self) {
         let mut volatile = std::mem::take(&mut self.volatile);
         let due = volatile.due(Instant::now());
+        if due {
+            self.refresh_monitor_latency();
+        }
         self.refresh_insert_views();
         self.refresh_transport();
         self.view.edit_history = self.edits.view(self.history_available());
@@ -5215,6 +5275,82 @@ mod tests {
         seek(&mut session, cursor).unwrap();
         assert_eq!(session.view.project.audio_parts, parts);
         assert_eq!(session.view.project.tracks.last().unwrap(), &track);
+    }
+
+    #[test]
+    #[ignore = "requires an audio input device separate from the default output"]
+    fn native_t14_drift_correction_holds_a_separate_input_against_the_real_output() {
+        let devices = clef_audio_io::Devices::enumerate().unwrap();
+        let output = devices.default_output.clone().unwrap();
+        let input = devices
+            .inputs
+            .iter()
+            .filter(|input| {
+                input.id != output && (input.min_rate..=input.max_rate).contains(&48_000)
+            })
+            .max_by_key(|input| input.channels)
+            .expect("a separate input device at 48 kHz")
+            .clone();
+        let (_directory, mut session) = isolated();
+        session.apply(Action::New).unwrap();
+        session.view.project.audio = Some(clef_model::project::AudioSettings {
+            device: output,
+            input: input.id.clone(),
+            rate: 48_000,
+            buffer: 256,
+            ..Default::default()
+        });
+        session.start_audio().unwrap();
+        let engine = session.engine.as_ref().unwrap();
+        let capture = engine.input.as_ref().expect("input running");
+        assert!(capture.separate);
+        std::thread::sleep(Duration::from_secs(3));
+        let stats = &capture.stats;
+        let underruns = stats.underruns.load(Ordering::Relaxed);
+        let mut ratios = Vec::new();
+        for _ in 0..10 {
+            std::thread::sleep(Duration::from_millis(500));
+            ratios.push(f32::from_bits(stats.ratio.load(Ordering::Relaxed)));
+        }
+        let late = stats.underruns.load(Ordering::Relaxed) - underruns;
+        let latency = engine.monitor_latency(false).unwrap();
+        eprintln!(
+            "{} → default output: ratios {ratios:?}, underruns in 5 s {late}, monitor latency {latency} frames",
+            input.name
+        );
+        let _ = session.stop();
+        assert!(
+            ratios.iter().all(|r| (0.9955..=1.0045).contains(r)),
+            "the corrector settles inside its range"
+        );
+        assert!(late <= 2, "the output callback keeps its input");
+    }
+
+    #[test]
+    fn audio_tracks_arm_independently_and_removal_disarms() {
+        let (_directory, mut session) = isolated();
+        session.apply(Action::New).unwrap();
+        session.apply(Action::AddTrack(None)).unwrap();
+        session
+            .apply(Action::AddTracks {
+                kind: TrackKind::Audio(Default::default()),
+                count: 2,
+                name: String::new(),
+                plugin: None,
+            })
+            .unwrap();
+        let ids: Vec<u64> = session.view.project.tracks.iter().map(|t| t.id).collect();
+        assert!(
+            session.apply(Action::ArmAudio(ids[0], true)).is_err(),
+            "MIDI track"
+        );
+        session.apply(Action::ArmAudio(ids[1], true)).unwrap();
+        session.apply(Action::ArmAudio(ids[2], true)).unwrap();
+        assert_eq!(session.view.audio_armed, [ids[1], ids[2]].into());
+        session.apply(Action::RemoveTracks(vec![ids[1]])).unwrap();
+        assert_eq!(session.view.audio_armed, [ids[2]].into());
+        session.apply(Action::ArmAudio(ids[2], false)).unwrap();
+        assert!(session.view.audio_armed.is_empty());
     }
 
     #[test]

@@ -523,6 +523,52 @@ under [Progress](#progress).
     Audient with 0 underruns on the same-device path and on the drift-corrected path. The test
     drains with a sleep loop slower than real time, so the corrector sat at its 0.995 limit:
     drift correction against a real output clock is not yet verified, nor is monitoring by ear.
+- 2026-11-22 — Phase 5a committed (`f574a45`).
+- 2026-11-22 — **Phase 5b (monitoring through inserts, latency, arm, header and inspector)
+  implemented.**
+  - `input::History`: the recent input on the output clock (4 s), written by the capture (or
+    the drift corrector) and read by any number of threads without locks; reads refuse frames
+    not yet written or already overwritten. Phase 6's recording writer reads it too.
+  - Audio brokers monitor through inserts (`TrackStats.monitor_inserts`): the input is read from
+    the history at a fixed distance from the device position (re-anchored when a read fails),
+    added before the inserts, trim and alignment delay (R16, hybrid decision).
+    `Engine::monitor_latency` gives input age, output latency and buffer, plus the lead, two
+    blocks and the graph latency through inserts (R17).
+  - Session: `Action::ArmAudio` (independent audio arms, D106; pruned when tracks go away);
+    Auto monitoring follows the audio arm; `view.monitoring` holds each monitoring track's
+    latency in tenths of a millisecond; `view.input_channels`.
+  - UI: audio header detail, monitor column and button, audio arm (U1, U3); the inspector's
+    Audio Input block (U2). Docs: track header, channel strip.
+  - Not yet: the channel strip shows the instrument Plugin slot for audio tracks; the track
+    context menu still offers Choose Instrument (refused by the session); the latency readout
+    updates on each action, not continuously.
+  - Evidence (GUI render): gallery `t14/audio-parts` at 1024 and 760 points now shows an armed
+    stereo track with Auto monitoring and its latency, a mono track monitoring On, and an
+    unavailable input; checked by eye.
+  - Evidence (automated): `history_reads_written_frames_and_refuses_unwritten_or_lapped_ones`,
+    `audio_tracks_arm_independently_and_removal_disarms`. `cargo test --locked`: 327 passed,
+    0 failed, 33 ignored; clippy `-D warnings` and `fmt --check` clean. Monitoring has not been
+    listened to (neither path).
+- 2026-11-22 — **Open items closed (user: "fix everything, then go on; my audio tests at the
+  end of the task").**
+  - Audio tracks: the channel strip has no Plugin slot (inserts start at the first effect) and
+    neither the header menu nor the Instrument command offers Choose Instrument.
+  - The monitor latency readout refreshes at the 1-second diagnostics cadence.
+  - Drift correction against the real output, hardware test
+    `native_t14_drift_correction_holds_a_separate_input_against_the_real_output`: this Mac's
+    default output is the Audient EVO16, so the separate input was ZoomAudioDevice; the ratio
+    settled from 0.99897 to 0.99981 over 5 s with 0 underruns; monitor latency 768 frames
+    (16 ms) at 48 kHz / 256.
+  - Package conversion rollback: `a_failed_swap_restores_the_single_file_and_leaves_no_leftovers`
+    injects a failure at the final swap (a test-only failpoint) and proves the single file is
+    restored with no staging package or legacy copy left.
+  - MP3: `aiff_flac_and_mp3_fixtures_decode_like_the_wav` now also decodes an MP3 made by LAME
+    (installed here; the case is skipped without it) to within one MP3 frame of the source.
+  - Assigned elsewhere: the first late block after Play or a locate (phase 6); the "N muted
+    below" badge, drop ghosts and lane highlight, and the import call-out anchored to the
+    timeline (phase 7); whole-file import memory and per-column tempo mapping (T19); Finder
+    package display (T23).
+  - `cargo test --locked`: 328 passed, 0 failed, 34 ignored; clippy and fmt clean.
 
 ## Verification intent
 

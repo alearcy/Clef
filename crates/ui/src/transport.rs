@@ -668,6 +668,10 @@ impl App {
         let mut take_action = None;
         let mut take_toggle = None;
         let mut mix_command = None;
+        // T14: header changes to audio tracks, sent after the rows are drawn.
+        let mut audio_change: Option<(u64, clef_model::project::AudioTrack)> = None;
+        let mut audio_arm: Option<(u64, bool)> = None;
+        let has_audio = self.view.project.tracks.iter().any(|t| t.is_audio());
         let mut rename_end = None;
         let mut reorder_press = None;
         // T41 round 2: header drag-to-reorder. A press past 4 points of travel becomes a drag.
@@ -886,6 +890,11 @@ impl App {
                     );
                     let detail = if bus {
                         "Bus".to_owned()
+                    } else if let Some(audio) = track.kind.audio() {
+                        crate::audio_import::audio_detail(
+                            audio,
+                            self.view.unavailable_inputs.contains(&track.id),
+                        )
                     } else {
                         format!("{plugin} · {state}")
                     };
@@ -912,7 +921,14 @@ impl App {
                             let lamps_left = meter_left
                                 - 2.0
                                 - 2.0 * (crate::primitives::mute_solo::LAMP_WIDTH + 2.0);
-                            let arm_left = lamps_left - 28.0;
+                            // T14 U1: the monitor column sits between arm and Mute while any
+                            // track is an audio track; other rows leave it empty.
+                            let monitor_left = if has_audio {
+                                lamps_left - 28.0
+                            } else {
+                                lamps_left
+                            };
+                            let arm_left = monitor_left - 28.0;
                             let chip_left = if chip {
                                 arm_left - 2.0 - 34.0
                             } else {
@@ -990,8 +1006,48 @@ impl App {
                                     }
                                 });
                             }
-                            ui.scope_builder(slot(arm_left, lamps_left - 2.0), |ui| {
+                            if let Some(audio) = track.kind.audio() {
+                                ui.scope_builder(slot(monitor_left, lamps_left - 2.0), |ui| {
+                                    let active = self.view.monitoring.contains_key(&track.id);
+                                    if crate::primitives::track_state::monitor(
+                                        ui,
+                                        &track.name,
+                                        audio.monitor,
+                                        active,
+                                        !self.view.recording && self.confirm.is_none(),
+                                        self.keyboard_mode,
+                                    ) {
+                                        use clef_model::project::Monitor;
+                                        let monitor = if audio.monitor == Monitor::Off {
+                                            Monitor::On
+                                        } else {
+                                            Monitor::Off
+                                        };
+                                        audio_change = Some((
+                                            track.id,
+                                            clef_model::project::AudioTrack { monitor, ..audio },
+                                        ));
+                                    }
+                                });
+                            }
+                            ui.scope_builder(slot(arm_left, monitor_left - 2.0), |ui| {
                                 if bus {
+                                    return;
+                                }
+                                if track.is_audio() {
+                                    // T14 R12: audio tracks arm independently (D106).
+                                    let armed = self.view.audio_armed.contains(&track.id);
+                                    if crate::primitives::track_state::record_arm_for(
+                                        ui,
+                                        &track.name,
+                                        "audio",
+                                        !self.view.recording && self.confirm.is_none(),
+                                        armed,
+                                        false,
+                                        self.keyboard_mode,
+                                    ) {
+                                        audio_arm = Some((track.id, !armed));
+                                    }
                                     return;
                                 }
                                 let armed = self.view.armed == Some(track.id);
@@ -1457,6 +1513,12 @@ impl App {
                 ..self.view.project.format
             }));
         }
+        if let Some((track, audio)) = audio_change {
+            self.send(Action::SetAudioTrack(track, audio));
+        }
+        if let Some((track, armed)) = audio_arm {
+            self.send(Action::ArmAudio(track, armed));
+        }
         if let Some((track, lanes)) = take_toggle {
             if !lanes.visible {
                 self.arrangement_ui.focused_lane = None;
@@ -1479,10 +1541,16 @@ impl App {
                 if !selected_tracks.contains(id) {
                     choose = Some(*id);
                 }
-                // T46: a bus has no instrument to choose.
+                // T46/T14: buses and audio tracks have no instrument to choose.
                 let bus = bus_order.contains(id);
+                let audio = self
+                    .view
+                    .project
+                    .tracks
+                    .iter()
+                    .any(|track| track.id == *id && track.is_audio());
                 for command in [Command::Rename, Command::Instrument, Command::RemoveTrack] {
-                    if bus && command == Command::Instrument {
+                    if (bus || audio) && command == Command::Instrument {
                         continue;
                     }
                     if self.menu_command(ui, command, None) {

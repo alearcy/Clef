@@ -1594,7 +1594,8 @@ impl App {
                 ui.spacing_mut().item_spacing.y = 0.0;
                 ui.spacing_mut().button_padding.y = 0.0;
                 ui.spacing_mut().interact_size.y = inserts::SLOT_HEIGHT;
-                if let Some(track) = track {
+                // T14: an audio track's inserts start at the first effect (no Plugin slot).
+                if let Some(track) = track.filter(|track| track.is_instrument()) {
                     self.instrument_slot(ui, track, name, &mut event);
                 }
                 egui::ScrollArea::vertical()

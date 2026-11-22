@@ -155,3 +155,15 @@ bus dock, above the Master row, without arm, take chip or instrument; the detail
 "Bus" and Mute/Solo act on the bus. Selection, the context menu (no Choose Instrument),
 Backspace removal and drag-to-reorder work as for tracks, with ranges and reorder kept among
 the buses.
+
+## Clef T14 audio headers
+
+[T14](../../specs/T14-audio-recording.md) U1/U3 ([snapshot](../snapshots/egui/t14-audio-parts-1024.png)):
+an audio track's detail line reads "In 1 · Mono", "In 1–2 · Stereo" or "No input", with
+" · Unavailable" when the running input device lacks the channel. While any track is an audio
+track the header keeps a monitor column between arm and Mute (other rows leave it empty). The
+monitor button (`track_state::monitor`) is the speaker: `secondary` Off, `accent` On, and Auto
+with a small "A" that lights `accent` only while it monitors; a click toggles Off and On (Auto
+goes to Off; Auto is chosen in the inspector). The audio arm (`track_state::record_arm_for`,
+"Arm … for audio recording") arms any number of audio tracks; a MIDI arm still replaces only
+the previous MIDI arm.
