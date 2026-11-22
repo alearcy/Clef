@@ -23,7 +23,7 @@ Filtering a list by name as you type: the D101 track search in the arrangement's
 mixer's own channel search.
 
 ## Anatomy
-A raised [text field](text-field.md) 22 high (kept over the recessed, pill and underline variants of
+A flat [text field](text-field.md) 22 high (flat since [T44](../../specs/T44-track-selection-and-removal.md); the raised body was kept over the recessed, pill and underline variants of
 mockup board 5, 2026-11-12):
 the `search` glyph in the left indent (`secondary`, `accent` while it filters), the hint text in
 `secondary` ("Find track"), the live binding right-aligned in 10-px `disabled` while it is empty

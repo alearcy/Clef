@@ -1,4 +1,4 @@
-//! Text field: a raised field for typing a name or a search; native editing is kept.
+//! Text field: a flat field for typing a name or a search; native editing is kept.
 use crate::{
     paint::{self, BodyState, Depth},
     theme::{self, metric, text},
@@ -74,12 +74,12 @@ impl<'a> TextField<'a> {
         let id = self.id.unwrap_or(auto);
         let body = paint::body_rect(bounds);
         let enabled = self.enabled && ui.is_enabled();
-        // The body is painted before the editor so the text sits on it; hover comes from the
-        // pointer and the focus edge is drawn after the editor reports focus.
+        // The flat body (T44) is painted before the editor so the text sits on it; the focus
+        // edge is drawn after the editor reports focus.
         paint::control_body(
             ui.painter(),
             bounds,
-            Depth::Raised,
+            Depth::Flat,
             BodyState {
                 hovered: enabled && ui.rect_contains_pointer(bounds),
                 disabled: !enabled,
@@ -157,6 +157,35 @@ mod tests {
             tree.nodes
                 .iter()
                 .any(|(_, node)| node.label() == Some("Track name"))
+        );
+    }
+
+    #[test]
+    fn text_field_body_is_flat() {
+        let ctx = egui::Context::default();
+        theme::install_fonts(&ctx);
+        let mut value = String::from("Strings");
+        let output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            TextField::new(&mut value, "Track name")
+                .width(200.0)
+                .show(ui);
+        });
+        let rects: Vec<_> = output
+            .shapes
+            .iter()
+            .filter_map(|shape| match &shape.shape {
+                egui::Shape::Rect(rect) => Some(rect),
+                _ => None,
+            })
+            .collect();
+        assert!(
+            rects
+                .iter()
+                .any(|rect| rect.fill == theme::FIELD && rect.stroke.color == theme::DIVIDER)
+        );
+        assert!(
+            rects.iter().all(|rect| rect.blur_width == 0.0),
+            "no under-shadow"
         );
     }
 }

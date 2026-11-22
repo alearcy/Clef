@@ -76,7 +76,7 @@ use primitives::{
     text,
     text_button::TextButton,
     text_field::TextField,
-    window_frame::{ToolWindow, frame},
+    window_frame::{self, DialogKey, ToolWindow, frame},
 };
 mod transport;
 
@@ -124,7 +124,7 @@ enum Confirm {
     Unsaved(Transition),
     Replace(Plugin),
     Restart,
-    Remove(u64),
+    Remove(Vec<u64>),
     Reactivate(Plugin),
     Retained(bool),
     Overwrite(PathBuf),
@@ -209,7 +209,9 @@ pub fn run(executable: PathBuf) -> Result<()> {
         eframe::NativeOptions {
             viewport: egui::ViewportBuilder::default()
                 .with_inner_size([1024.0, 640.0])
-                .with_min_inner_size([760.0, 480.0]),
+                .with_min_inner_size([760.0, 480.0])
+                // T44: open maximised (zoomed, not full screen) on every launch.
+                .with_maximized(true),
             ..Default::default()
         },
         Box::new(move |cc| {
@@ -437,7 +439,15 @@ impl App {
         if self.view.recording {
             match command {
                 New | Open | Close | Save | SaveAs | ApplySettings => return false,
-                RemoveTrack | Instrument | Restart if self.view.selected == self.view.armed => {
+                Instrument | Restart if self.view.selected == self.view.armed => {
+                    return false;
+                }
+                RemoveTrack
+                    if self
+                        .view
+                        .armed
+                        .is_some_and(|id| self.selected_tracks().contains(&id)) =>
+                {
                     return false;
                 }
                 _ => {}
@@ -490,6 +500,8 @@ impl App {
                         .any(|e| crate::quarantine::same(&e.plugin, p))
                 }),
             Save | SaveAs | ApplySettings if self.view.tracks.iter().any(|t| t.loading) => false,
+            // T44: single-track commands wait for a single selection.
+            Instrument | Rename if self.selected_tracks().len() > 1 => false,
             Instrument => self
                 .view
                 .track()
@@ -804,9 +816,16 @@ impl App {
                     });
                 }
             }
+            // T44: removal asks first only when a removed track holds clips.
             RemoveTrack => {
-                if let Some(id) = self.view.selected {
-                    self.confirm = Some(Confirm::Remove(id));
+                let ids = self.selected_tracks();
+                if ids
+                    .iter()
+                    .any(|&id| !self.view.project.midi.clips(id).is_empty())
+                {
+                    self.confirm = Some(Confirm::Remove(ids));
+                } else if !ids.is_empty() {
+                    self.remove_tracks(ids);
                 }
             }
             MoveUp | MoveDown => {
@@ -1001,6 +1020,10 @@ impl App {
                 self.piano_roll_open = false;
             }
             self.view = view;
+            if completed.is_some() {
+                // T44: the session answered, so a dropped primary has had its chance to move.
+                self.arrangement_ui.selection_dropping = None;
+            }
             self.take_load_failures();
             self.startup.update(&self.view);
             if let Some(success) = completed {
@@ -1064,6 +1087,12 @@ impl App {
             .is_some_and(|id| egui::TextEdit::load_state(ctx, id).is_some());
         let composing = ctx.output(|output| output.ime.is_some());
         let arrangement = self.arrangement_ui.focused(ctx);
+        // T44: an open dialog owns Return and Escape.
+        let dialog_open = self.confirm.is_some()
+            || self.file.is_some()
+            || self.new_tracks.is_some()
+            || self.project_format.is_some()
+            || self.startup.modal;
         let mixer_activation = self.mixer_ui.open && primitives::mixer::activation_has_focus(ctx);
         // The most specific context first, so a global binding never shadows a local one.
         let selected = commands::SPECS
@@ -1085,6 +1114,13 @@ impl App {
                 self.keymap.shortcut(command).is_some_and(|shortcut| {
                     !commands::unmodified(shortcut) || !text_has_focus && !composing
                 })
+            })
+            .filter(|&command| {
+                !dialog_open
+                    || !self.keymap.shortcut(command).is_some_and(|shortcut| {
+                        shortcut.modifiers.is_none()
+                            && matches!(shortcut.logical_key, Key::Enter | Key::Escape)
+                    })
             })
             .filter(|&command| command != Command::PlayStop || !mixer_activation)
             .filter(|&command| !text_has_focus || !matches!(command, Command::Undo | Command::Redo))
@@ -1381,6 +1417,11 @@ impl App {
                     }
                 });
             });
+        match window_frame::dialog_key(ctx) {
+            Some(DialogKey::Confirm) => apply |= self.busy_since.is_none(),
+            Some(DialogKey::Cancel) => cancel = true,
+            None => {}
+        }
         if apply {
             if dialog.bits != self.view.project.format.bits {
                 self.send(Action::SetFormat(clef_model::project::ProjectFormat {
@@ -1546,6 +1587,11 @@ impl App {
                     }
                 });
             });
+        match window_frame::dialog_key(ctx) {
+            Some(DialogKey::Confirm) => create |= room > 0 && self.busy_since.is_none(),
+            Some(DialogKey::Cancel) => cancel = true,
+            None => {}
+        }
         if create {
             self.send(Action::AddTracks {
                 kind: if dialog.bus {
@@ -1562,6 +1608,77 @@ impl App {
         }
     }
 
+    /// T44: the selected tracks in project order. The session's primary track is always one
+    /// of them; the header multi-selection counts only while it holds that track.
+    fn selected_tracks(&self) -> Vec<u64> {
+        let Some(primary) = self.view.selected else {
+            return Vec::new();
+        };
+        let selection = &self.arrangement_ui.track_selection;
+        let multiple =
+            selection.contains(&primary) || self.arrangement_ui.selection_dropping == Some(primary);
+        self.view
+            .project
+            .tracks
+            .iter()
+            .map(|track| track.id)
+            .filter(|&id| id == primary || multiple && selection.contains(&id))
+            .collect()
+    }
+    /// T44: Cmd-click (`range` false) adds or drops `id`; Shift-click (`range` true) selects
+    /// the run of `order` from the anchor to `id`. The clicked track becomes primary, except a
+    /// dropped one, whose place goes to the last remaining track.
+    fn extend_track_selection(&mut self, id: u64, range: bool, order: &[u64]) {
+        let mut selection = self.selected_tracks();
+        let mut primary = Some(id);
+        self.arrangement_ui.selection_dropping = None;
+        if range {
+            let anchor = self
+                .arrangement_ui
+                .selection_anchor
+                .filter(|anchor| order.contains(anchor))
+                .or(self.view.selected);
+            let at = |id| order.iter().position(|&t| Some(t) == id);
+            selection = match (at(anchor), at(Some(id))) {
+                (Some(a), Some(b)) => order[a.min(b)..=a.max(b)].to_vec(),
+                _ => vec![id],
+            };
+        } else {
+            self.arrangement_ui.selection_anchor = Some(id);
+            if let Some(index) = selection.iter().position(|&t| t == id) {
+                if selection.len() == 1 {
+                    return;
+                }
+                selection.remove(index);
+                primary = if self.view.selected == Some(id) {
+                    self.arrangement_ui.selection_dropping = Some(id);
+                    selection.last().copied()
+                } else {
+                    self.view.selected
+                };
+            } else {
+                selection.push(id);
+            }
+        }
+        self.arrangement_ui.track_selection = selection;
+        if let Some(primary) = primary
+            && self.view.selected != Some(primary)
+        {
+            self.select_track(primary);
+        }
+    }
+    /// T44: a plain selection of `id` alone.
+    fn select_single_track(&mut self, id: u64) {
+        self.arrangement_ui.track_selection.clear();
+        self.arrangement_ui.selection_dropping = None;
+        self.arrangement_ui.selection_anchor = Some(id);
+        self.select_track(id);
+    }
+    fn remove_tracks(&mut self, ids: Vec<u64>) {
+        self.arrangement_ui.track_selection.clear();
+        self.arrangement_ui.selection_dropping = None;
+        self.send(Action::RemoveTracks(ids));
+    }
     fn select_track(&mut self, id: u64) {
         let rename = self
             .view
@@ -1916,7 +2033,7 @@ impl App {
                 self.send(Action::Transport(action));
             }
             if let Some(id) = choose {
-                self.select_track(id);
+                self.select_single_track(id);
             }
             if docked {
                 self.piano_roll.gutter(ui, height);
@@ -2357,6 +2474,10 @@ impl App {
             FileMode::Locate => "Locate Project",
             FileMode::Save => "Save Project",
         };
+        let key = window_frame::dialog_key(ctx);
+        if key == Some(DialogKey::Cancel) {
+            open = false;
+        }
         ToolWindow::new(title)
             .width(620.0)
             .show(ctx, &mut open, |ui| {
@@ -2399,7 +2520,9 @@ impl App {
                 if !picker.error.is_empty() {
                     text::danger(ui, &picker.error);
                 }
-                if TextButton::new(title).primary(true).show(ui).clicked() {
+                if TextButton::new(title).primary(true).show(ui).clicked()
+                    || key == Some(DialogKey::Confirm)
+                {
                     let mut path = picker.folder.join(picker.name.trim());
                     if picker.name.trim().is_empty() {
                         picker.error = "Enter a project file name.".into();
@@ -2449,6 +2572,7 @@ impl App {
         let Some(confirm) = &self.confirm else {
             return;
         };
+        let remove_message;
         let message = match confirm {
             Confirm::Unsaved(_) => "Save changes before continuing?",
             Confirm::Replace(_) => {
@@ -2461,7 +2585,11 @@ impl App {
             Confirm::SplitClips(_, _) => {
                 "This cut crosses MIDI notes. Split the notes at the playhead?"
             }
-            Confirm::Remove(_) => "Remove this track and discard its unsaved instrument state?",
+            Confirm::Remove(ids) if ids.len() > 1 => {
+                remove_message = format!("Remove {} tracks and their clips?", ids.len());
+                &remove_message
+            }
+            Confirm::Remove(_) => "Remove this track and its clips?",
             Confirm::Reactivate(_) => {
                 "Reactivate this plugin for all affected tracks? Unsnapshotted edits in terminated instances cannot be restored. Tracks remain unloaded until explicit use."
             }
@@ -2476,8 +2604,14 @@ impl App {
                 ui.set_max_width(460.0);
                 ui.label(message);
                 match confirm {
-                    Confirm::Remove(id) => {
-                        if let Some(track) = self.view.project.tracks.iter().find(|t| t.id == *id) {
+                    Confirm::Remove(ids) => {
+                        for track in self
+                            .view
+                            .project
+                            .tracks
+                            .iter()
+                            .filter(|t| ids.contains(&t.id))
+                        {
                             ui.label(&track.name);
                         }
                     }
@@ -2524,10 +2658,11 @@ impl App {
                     }
                 });
             });
-        if matches!(confirm, Confirm::SplitClips(_, _))
-            && ctx.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Escape))
-        {
-            choice = Some(2);
+        // T44: Return runs the primary button, Escape cancels.
+        match window_frame::dialog_key(ctx) {
+            Some(DialogKey::Confirm) => choice = choice.or(Some(0)),
+            Some(DialogKey::Cancel) => choice = choice.or(Some(2)),
+            None => {}
         }
         if let Some(choice) = choice {
             self.resolve_confirmation(choice, ctx);
@@ -2559,7 +2694,7 @@ impl App {
                     self.send(Action::Restart(id));
                 }
             }
-            Confirm::Remove(id) => self.send(Action::RemoveTrack(id)),
+            Confirm::Remove(ids) => self.remove_tracks(ids),
             Confirm::Reactivate(plugin) => self.send(Action::Reactivate(plugin)),
             Confirm::SplitClips(expected, edit) => self.send_clip_edit(expected, edit),
             Confirm::Retained(as_new) => {
@@ -2592,6 +2727,10 @@ impl App {
         let history = &self.view.edit_history;
         if command == Command::ShowMixer && self.mixer_ui.open {
             return "Hide Mixer".into();
+        }
+        let selected = self.selected_tracks().len();
+        if command == Command::RemoveTrack && selected > 1 {
+            return format!("Remove {selected} Tracks…");
         }
         let edit = match command {
             Command::Undo => history
@@ -3318,5 +3457,186 @@ mod tests {
             warnings.is_empty(),
             "switching clips painted widget-rect warnings: {warnings:?}"
         );
+    }
+
+    fn three_track_app() -> App {
+        use clef_model::project::{Project, Track};
+        let mut app = App::new(egui::Context::default(), PathBuf::new());
+        let mut project = Project::default();
+        for (id, name) in [(1, "Keys"), (2, "Bass"), (3, "Drums")] {
+            project.tracks.push(Track {
+                colour: None,
+                id,
+                name: name.into(),
+                plugin: None,
+                instrument_bypassed: false,
+                instrument_offline: false,
+                record_mode: Default::default(),
+                take_lanes: Default::default(),
+                mix: Default::default(),
+                inserts: Vec::new(),
+                kind: Default::default(),
+                output: None,
+                sends: Vec::new(),
+                state: Default::default(),
+            });
+        }
+        project.next_id = 4;
+        app.view.project = project;
+        app.view.project_open = true;
+        app.view.selected = Some(1);
+        app
+    }
+
+    #[test]
+    fn t44_cmd_and_shift_clicks_build_the_track_selection() {
+        let mut app = three_track_app();
+        let order = [1, 2, 3];
+        app.select_single_track(1);
+        app.extend_track_selection(3, false, &order);
+        assert_eq!(app.selected_tracks(), [1, 3]);
+        assert!(!app.enabled(Command::Rename), "single-track commands wait");
+        assert_eq!(app.command_label(Command::RemoveTrack), "Remove 2 Tracks…");
+        app.view.selected = Some(3);
+        app.extend_track_selection(1, true, &order);
+        assert_eq!(
+            app.selected_tracks(),
+            [1, 2, 3],
+            "Shift range from the anchor"
+        );
+        app.view.selected = Some(1);
+        app.extend_track_selection(1, false, &order);
+        assert_eq!(
+            app.selected_tracks(),
+            [1, 2, 3],
+            "until the session moves the primary"
+        );
+        app.view.selected = Some(3);
+        assert_eq!(
+            app.selected_tracks(),
+            [2, 3],
+            "Cmd-click drops a selected track"
+        );
+        app.arrangement_ui.selection_dropping = None; // the session answered
+        // A selection change made by the session leaves the selection to its primary track.
+        app.view.selected = Some(1);
+        assert_eq!(app.selected_tracks(), [1]);
+    }
+
+    #[test]
+    fn t44_removal_asks_only_when_a_removed_track_holds_clips() {
+        let ctx = egui::Context::default();
+        let mut app = three_track_app();
+        app.arrangement_ui.track_selection = vec![1, 2];
+        let sent = app.actions_in_flight;
+        app.dispatch(Command::RemoveTrack, &ctx);
+        assert!(app.confirm.is_none(), "empty tracks go without a dialog");
+        assert_eq!(app.actions_in_flight, sent + 1);
+        assert!(app.arrangement_ui.track_selection.is_empty());
+
+        let mut app = three_track_app();
+        std::sync::Arc::make_mut(&mut app.view.project.midi)
+            .edit(
+                &clef_model::midi::ClipEdit::Create {
+                    track: 2,
+                    start: 0,
+                    end: 960,
+                },
+                [1, 2, 3].into_iter(),
+            )
+            .unwrap();
+        app.arrangement_ui.track_selection = vec![1, 2];
+        app.dispatch(Command::RemoveTrack, &ctx);
+        assert!(matches!(&app.confirm, Some(Confirm::Remove(ids)) if ids == &[1, 2]));
+    }
+
+    #[test]
+    fn t44_backspace_on_a_focused_header_removes_the_track() {
+        let ctx = egui::Context::default();
+        crate::theme::install_fonts(&ctx);
+        let mut app = three_track_app();
+        let render = |app: &mut App, events| {
+            ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(1024.0, 700.0),
+                    )),
+                    events,
+                    ..Default::default()
+                },
+                |ui| app.main_surface(ui, &ctx),
+            )
+        };
+        app.track_focus = Some(1);
+        let _ = render(&mut app, vec![]);
+        let _ = render(&mut app, vec![]);
+        let sent = app.actions_in_flight;
+        let _ = render(
+            &mut app,
+            vec![egui::Event::Key {
+                key: egui::Key::Backspace,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers: egui::Modifiers::NONE,
+            }],
+        );
+        assert!(app.confirm.is_none());
+        assert_eq!(app.actions_in_flight, sent + 1, "Remove Track was sent");
+    }
+
+    fn press_in_dialog(
+        ctx: &egui::Context,
+        app: &mut App,
+        key: egui::Key,
+        draw: fn(&mut App, &egui::Context),
+    ) {
+        for events in [
+            vec![],
+            vec![egui::Event::Key {
+                key,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers: egui::Modifiers::NONE,
+            }],
+        ] {
+            let _ = ctx.run_ui(
+                egui::RawInput {
+                    events,
+                    ..Default::default()
+                },
+                |_| draw(app, ctx),
+            );
+        }
+    }
+
+    #[test]
+    fn t44_return_confirms_and_escape_cancels_a_confirmation() {
+        let ctx = egui::Context::default();
+        crate::theme::install_fonts(&ctx);
+        let mut app = three_track_app();
+        app.confirm = Some(Confirm::Remove(vec![2]));
+        let sent = app.actions_in_flight;
+        press_in_dialog(&ctx, &mut app, egui::Key::Escape, App::confirmation);
+        assert!(app.confirm.is_none());
+        assert_eq!(app.actions_in_flight, sent, "Escape cancels");
+        app.confirm = Some(Confirm::Remove(vec![2]));
+        press_in_dialog(&ctx, &mut app, egui::Key::Enter, App::confirmation);
+        assert!(app.confirm.is_none());
+        assert_eq!(app.actions_in_flight, sent + 1, "Return removes the track");
+    }
+
+    #[test]
+    fn t44_escape_closes_the_new_tracks_dialog() {
+        let ctx = egui::Context::default();
+        crate::theme::install_fonts(&ctx);
+        let mut app = three_track_app();
+        app.new_tracks = Some(Default::default());
+        let sent = app.actions_in_flight;
+        press_in_dialog(&ctx, &mut app, egui::Key::Escape, App::new_tracks_window);
+        assert!(app.new_tracks.is_none());
+        assert_eq!(app.actions_in_flight, sent);
     }
 }

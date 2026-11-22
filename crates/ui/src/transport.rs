@@ -704,6 +704,9 @@ impl App {
         }
         let mut context = None;
         let mut headers = Vec::new();
+        // T44: Cmd- or Shift-click on a header (track, Shift range).
+        let mut extend = None;
+        let selected_tracks = self.selected_tracks();
         let mix_enabled = self.mixer_controls_enabled();
         let mut loop_gesture = self.transport_ui.loop_gesture.take();
         let mut shown_playhead = transport.audible_tick;
@@ -992,7 +995,7 @@ impl App {
                         0,
                         colour,
                     );
-                    if self.view.selected == Some(track.id) {
+                    if selected_tracks.contains(&track.id) {
                         crate::paint::selection_edge(ui.painter(), header);
                     }
                     let response = response.expect("header row drawn");
@@ -1053,7 +1056,14 @@ impl App {
                         });
                     }
                     if response.clicked() && layout.dragged.is_none() {
-                        choose = Some(track.id);
+                        let modifiers = ui.input(|input| input.modifiers);
+                        if modifiers.command {
+                            extend = Some((track.id, false));
+                        } else if modifiers.shift {
+                            extend = Some((track.id, true));
+                        } else {
+                            choose = Some(track.id);
+                        }
                     }
                     if response.double_clicked() {
                         choose = Some(track.id);
@@ -1065,6 +1075,13 @@ impl App {
                     }
                     headers.push((track.id, response.clone()));
                     if response.has_focus() {
+                        // T44: the header has the last focus, so Backspace/Delete remove tracks.
+                        if ui.input_mut(|i| {
+                            i.consume_key(Modifiers::NONE, Key::Backspace)
+                                || i.consume_key(Modifiers::NONE, Key::Delete)
+                        }) {
+                            context = Some((track.id, Command::RemoveTrack));
+                        }
                         if ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::ArrowDown))
                             && index + 1 < instruments.len()
                         {
@@ -1319,7 +1336,8 @@ impl App {
         // Header context menus: the track actions that left the inspector (T41 round 2).
         for (id, response) in &headers {
             response.context_menu(|ui| {
-                if self.view.selected != Some(*id) {
+                // T44: a selected header keeps the selection; another one is selected alone.
+                if !selected_tracks.contains(id) {
                     choose = Some(*id);
                 }
                 for command in [Command::Rename, Command::Instrument, Command::RemoveTrack] {
@@ -1344,8 +1362,13 @@ impl App {
         if let Some((command, track)) = mix_command {
             self.run_mixer_command(command, clef_model::mixer::Target::Track(track));
         }
+        if let Some((id, range)) = extend {
+            self.extend_track_selection(id, range, &order);
+        }
         if let Some((id, command)) = context {
-            if self.view.selected != Some(id) {
+            if !self.selected_tracks().contains(&id) {
+                self.select_single_track(id);
+            } else if self.view.selected != Some(id) {
                 self.select_track(id);
             }
             self.dispatch(command, ui.ctx());

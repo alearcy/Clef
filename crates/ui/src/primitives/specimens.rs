@@ -284,7 +284,7 @@ impl Specimens {
         ];
         let [all, filtered, none] = &mut self.lists;
         if filtered.is_empty() {
-            filtered.push_str("o");
+            filtered.push('o');
             none.push_str("zebra");
         }
         ui.horizontal_top(|ui| {

@@ -231,18 +231,20 @@ the two dark surfaces.
 carries a control's shape; soft depth does, painted by the primitive helper
 `ui::paint::control_body` (T18):
 - **Raised** — every field control you press or type into: text and slot buttons, mute/solo at
-  rest, combo boxes, menu buttons, mode chips, text fields, value boxes and editable values (the
-  user moved fields from recessed to raised, variant B, on 2026-11-11). A 1-pixel top light (white
+  rest, combo boxes, menu buttons, mode chips and value boxes (the user moved fields from recessed
+  to raised, variant B, on 2026-11-11, and text fields on to flat in T44, 2026-11-22). A 1-pixel top light (white
   5 %) and a tight blurred drop shadow (black 35 %, 1 px down, 3 px blur) that falls mostly in the
   strip under the body. T18 Phase 3 (2026-11-21, user choice "C" of a shadow study) replaced the
   earlier hard two-line shadow (black 55 % then 24 %) and the 9 % top light as dated.
 - **Recessed** — only travels other controls move along: fader grooves, scroll tracks, value
   slider tracks and the segment-display wells. An inner top shadow (black 50 % over 3 px) and a
   1-pixel bottom light (white 7 %).
-- **Flat** — choice wells: the segmented control (user decision, T41 round 4, 2026-11-22). A
-  `field` fill with a 1-point `divider` edge, no light and no shadow; the lit segment is a flat
-  `peacock` fill. In short: raised if you press or type into it, recessed if something travels
-  in it, flat if it holds a choice.
+- **Flat** — choice wells and text inputs: the segmented control (user decision, T41 round 4,
+  2026-11-22) and every text field, search field, inline rename and typed value entry (user
+  decision, T44, 2026-11-22). A `field` fill with a 1-point `divider` edge, no light and no
+  shadow; the lit segment is a flat `peacock` fill and a focused text input keeps its `accent`
+  edge. In short: raised if you press it, recessed if something travels in it, flat if it holds
+  a choice or typed text.
 - **One body height.** Raised, recessed and flat controls share `controlBody`, 2 px shorter than the
   bounds, in every state; the strip under a raised body holds its shadow and stays empty under a
   recessed one, so buttons and fields side by side line up.

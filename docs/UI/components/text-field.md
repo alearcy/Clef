@@ -39,7 +39,7 @@ Search fields carry the `search` glyph at the left.
 - Don't restyle a text field with a track colour.
 - Don't use a text field to enter a numeric parameter: every number is a [value slider](fader.md#value-slider), whose value text is typed in place on double-click (composer, 2026-11-13, global rule).
 
-Raised (UI10 Fix 7, variant B for fields): the same body, top light and under-shadow as a raised button (`ControlDepth::raised`); hover lifts the body to `field`, focus keeps the `accent` edge while typing. See control depth in [foundations](../foundations.md).
+Flat ([T44](../../specs/T44-track-selection-and-removal.md), user decision 2026-11-22, replacing the raised variant B of UI10 Fix 7): the segmented control's flat well, a `field` fill with a 1-point `divider` edge, no top light and no under-shadow; focus keeps the `accent` edge while typing. See control depth in [foundations](../foundations.md).
 
 ## Clef Rust/egui — T18
 
@@ -56,9 +56,10 @@ impl<'a> TextField<'a> {
 }
 ```
 
-A frameless `egui::TextEdit` (native selection, clipboard, IME) on a raised body, 24 high, text
-inset `CONTROL_PADDING`. Hover lifts the body; focus draws the 1-point `ACCENT` edge while typing;
-disabled is flat with `DISABLED` text. Callers keep Return/Escape handling. Used for the track
+A frameless `egui::TextEdit` (native selection, clipboard, IME) on a flat body (`Depth::Flat`,
+T44), 24 high, text inset `CONTROL_PADDING`. Focus draws the 1-point `ACCENT` edge while typing;
+disabled is flat `panel` with `DISABLED` text. The inline take-lane rename and the typed entry of a
+value slider paint the same flat body under their own frameless editor. Callers keep Return/Escape handling. Used for the track
 name, plugin, effect and command searches, and the file name. The inline take-lane rename keeps
 its own editor because it uses the name's font and position; it moves here when the inline
 variant is specified.

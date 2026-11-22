@@ -129,6 +129,17 @@ slot; its name row ([list row](../components/list-row.md) in header mode) paints
   one track at a time. The mixer strips paint the same way.
 - **Context menu**: Rename Track, Choose Instrument, Remove Track….
 
+### T44 multi-selection and removal
+
+[T44](../../specs/T44-track-selection-and-removal.md): a plain click selects one track, Cmd-click
+adds or drops a track (never the last one), Shift-click selects the visible run from the anchor.
+The last clicked track is the primary one (inspector, instrument, MIDI input, single-track
+commands). Every selected header draws the selection edge. Right-clicking a selected header keeps
+the selection; another header is selected alone first. With several tracks selected, the menu
+reads Remove N Tracks… and Rename Track and Choose Instrument are disabled. Backspace or Delete on
+a focused header removes the selection; on the clip area they still delete clips. Removal asks
+first only when a removed track holds clips, and is one undo step.
+
 ## Clef T41 round 3 column width
 
 [T41 round 3](../../specs/T41-session-window-layout.md#round-3--gui-review-2026-11-22) (S10): the divider between the track headers and the lanes can be dragged (resize-column

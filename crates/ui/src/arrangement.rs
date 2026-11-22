@@ -91,6 +91,14 @@ pub struct ArrangementUi {
     /// T41 round 3 (S10): the track column width the user dragged or stepped to, `None` for
     /// the default (window session only).
     pub track_column: Option<f32>,
+    /// T44: the header multi-selection (view state, not saved). It counts only while it holds
+    /// the session's primary track; otherwise the primary track is selected alone.
+    pub track_selection: Vec<u64>,
+    /// T44: the track a Shift-click range starts from.
+    pub selection_anchor: Option<u64>,
+    /// T44: the primary track a Cmd-click dropped; it stays selected until the session moves
+    /// the primary selection to a remaining track.
+    pub selection_dropping: Option<u64>,
 }
 
 /// T41 round 2: a header press and, once it travels past 4 points, a reorder drag.
@@ -2183,10 +2191,22 @@ impl ArrangementUi {
             egui::vec2((row.header.width() - 44.0).max(20.0), 16.0),
         );
         if self.lane_rename == Some((row.track, row.lane)) {
+            // T44: a flat text well under a frameless editor, like every text field.
+            crate::paint::control_body(
+                ui.painter(),
+                name_rect.expand2(egui::vec2(4.0, 3.0)),
+                crate::paint::Depth::Flat,
+                crate::paint::BodyState {
+                    focused: true,
+                    ..Default::default()
+                },
+            );
             let edit = ui.put(
                 name_rect,
                 egui::TextEdit::singleline(&mut self.lane_name)
                     .id_salt(("take lane name", row.track, row.lane))
+                    .frame(egui::Frame::NONE)
+                    .margin(egui::Margin::ZERO)
                     .desired_width(name_rect.width()),
             );
             if !edit.has_focus() {

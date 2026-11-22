@@ -168,8 +168,10 @@ pub(super) enum Edit {
         /// (channel, before, after)
         changes: Vec<(clef_model::mixer::Target, i16, i16)>,
     },
-    Track {
-        slot: Box<TrackSlot>,
+    /// Tracks added or removed as one step. Removal stores the slots in removal order
+    /// (descending index), so re-inserting them in reverse restores every index.
+    Tracks {
+        slots: Vec<TrackSlot>,
         added: bool,
     },
     Bus {
@@ -313,6 +315,15 @@ fn plugin_bytes(plugin: Option<&Plugin>) -> usize {
     })
 }
 
+fn slot_bytes(slot: &TrackSlot) -> usize {
+    size_of::<TrackSlot>()
+        + slot.track.name.capacity()
+        + slot.track.state.len()
+        + plugin_bytes(slot.track.plugin.as_ref())
+        + insert_bytes(&slot.track.inserts)
+        + clip_bytes(&slot.clips)
+}
+
 fn clip_bytes(clips: &Vec<Clip>) -> usize {
     clips.capacity() * size_of::<Clip>()
         + clips
@@ -345,8 +356,12 @@ impl Edit {
     fn label(&self) -> &'static str {
         match self {
             Self::Inserts { label, .. } => label,
-            Self::Track { added: true, .. } => "Add Track",
-            Self::Track { added: false, .. } => "Remove Track",
+            Self::Tracks { added: true, .. } => "Add Track",
+            Self::Tracks {
+                added: false,
+                slots,
+            } if slots.len() > 1 => "Remove Tracks",
+            Self::Tracks { added: false, .. } => "Remove Track",
             Self::Bus { send: Some(_), .. } => "New Bus Send",
             Self::Bus {
                 source: Some(_), ..
@@ -380,21 +395,10 @@ impl Edit {
         size_of::<(u64, Self, usize)>()
             + match self {
                 Self::Inserts { before, after, .. } => insert_bytes(before) + insert_bytes(after),
-                Self::Track { slot, .. } | Self::TakeToNewTrack { slot } => {
-                    size_of::<TrackSlot>()
-                        + slot.track.name.capacity()
-                        + slot.track.state.len()
-                        + plugin_bytes(slot.track.plugin.as_ref())
-                        + insert_bytes(&slot.track.inserts)
-                        + clip_bytes(&slot.clips)
-                }
+                Self::Tracks { slots, .. } => slots.iter().map(slot_bytes).sum(),
+                Self::TakeToNewTrack { slot } => slot_bytes(slot),
                 Self::Bus { slot, send, .. } => {
-                    size_of::<TrackSlot>()
-                        + slot.track.name.capacity()
-                        + slot.track.state.len()
-                        + plugin_bytes(slot.track.plugin.as_ref())
-                        + insert_bytes(&slot.track.inserts)
-                        + clip_bytes(&slot.clips)
+                    slot_bytes(slot)
                         + send.as_ref().map_or(0, |send| {
                             (send.before.capacity() + send.after.capacity())
                                 * size_of::<TrackSend>()
@@ -432,20 +436,25 @@ impl Edit {
             }
     }
 
-    pub(super) fn worker_to_release(&self, forward: bool) -> Option<u64> {
+    /// The tracks whose instrument workers this step replaces or removes.
+    pub(super) fn workers_to_release(&self, forward: bool) -> Vec<u64> {
         match self {
-            Self::Track { slot, added } if *added != forward => Some(slot.track.id),
-            Self::InstrumentOffline { id, .. } => Some(*id),
-            Self::Instrument { id, .. } => Some(*id),
-            _ => None,
+            Self::Tracks { slots, added } if *added != forward => {
+                slots.iter().map(|slot| slot.track.id).collect()
+            }
+            Self::InstrumentOffline { id, .. } | Self::Instrument { id, .. } => vec![*id],
+            _ => Vec::new(),
         }
     }
 
-    pub(super) fn matches_state(&self, state: &[u8], forward: bool) -> bool {
+    /// True when `state` is the instrument state of track `id` this step expects.
+    pub(super) fn matches_state(&self, id: u64, state: &[u8], forward: bool) -> bool {
         match self {
-            Self::Track { slot, .. } | Self::TakeToNewTrack { slot } | Self::Bus { slot, .. } => {
-                state == &*slot.track.state
-            }
+            Self::Tracks { slots, .. } => slots
+                .iter()
+                .find(|slot| slot.track.id == id)
+                .is_none_or(|slot| state == &*slot.track.state),
+            Self::TakeToNewTrack { slot } | Self::Bus { slot, .. } => state == &*slot.track.state,
             Self::Instrument { before, after, .. } => {
                 let expected = if forward { &before.state } else { &after.state };
                 state == &expected[..]
@@ -483,22 +492,26 @@ impl Edit {
                     }
                 }
             }
-            Self::Track { slot, added } => {
+            Self::Tracks { slots, added } => {
                 if forward == *added {
-                    project
-                        .tracks
-                        .insert(slot.index.min(project.tracks.len()), slot.track.clone());
-                    if !slot.clips.is_empty() {
-                        std::sync::Arc::make_mut(&mut project.midi)
+                    for slot in slots.iter().rev() {
+                        project
                             .tracks
-                            .insert(slot.track.id, slot.clips.clone());
+                            .insert(slot.index.min(project.tracks.len()), slot.track.clone());
+                        if !slot.clips.is_empty() {
+                            std::sync::Arc::make_mut(&mut project.midi)
+                                .tracks
+                                .insert(slot.track.id, slot.clips.clone());
+                        }
                     }
                 } else {
-                    let index = track_index(project, slot.track.id)?;
-                    project.tracks.remove(index);
-                    std::sync::Arc::make_mut(&mut project.midi)
-                        .tracks
-                        .remove(&slot.track.id);
+                    for slot in slots {
+                        let index = track_index(project, slot.track.id)?;
+                        project.tracks.remove(index);
+                        std::sync::Arc::make_mut(&mut project.midi)
+                            .tracks
+                            .remove(&slot.track.id);
+                    }
                 }
             }
             Self::Bus { slot, source, send } => {

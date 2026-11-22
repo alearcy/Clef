@@ -174,7 +174,8 @@ pub enum Action {
         edit: SendEdit,
     },
     SelectTrack(u64, Option<(u64, String)>),
-    RemoveTrack(u64),
+    /// Removes these tracks as one undo step.
+    RemoveTracks(Vec<u64>),
     MoveTrack(u64, isize),
     Rename(u64, String),
     EditClips {
@@ -937,7 +938,7 @@ impl Session {
         let mut candidate = self.view.project.clone();
         let mut release = Vec::new();
         while let Some((edit, forward)) = self.edits.step(cursor, target) {
-            if let Some(id) = edit.worker_to_release(forward) {
+            for id in edit.workers_to_release(forward) {
                 let mut captured = None;
                 if !release.contains(&id) && self.track(id).is_ok() {
                     if self.runtimes.get(&id).is_some_and(|runtime| runtime.editor) {
@@ -952,7 +953,8 @@ impl Session {
                     .find(|track| track.id == id)
                     .ok_or("History track is unavailable.")?;
                 let (edit, _) = self.edits.step(cursor, target).expect("history step");
-                if !edit.matches_state(captured.as_deref().unwrap_or(&*previous.state), forward) {
+                if !edit.matches_state(id, captured.as_deref().unwrap_or(&*previous.state), forward)
+                {
                     return Err("The instrument state changed since this history entry. Its current state was preserved.".into());
                 }
                 release.push(id);
@@ -1452,8 +1454,11 @@ impl Session {
                 | Action::Settings { .. } => {
                     return Err("Stop recording before changing or saving the project.".into());
                 }
-                Action::RemoveTrack(id) | Action::Select(id, _) | Action::Restart(id)
-                    if Some(*id) == self.view.armed =>
+                Action::Select(id, _) | Action::Restart(id) if Some(*id) == self.view.armed => {
+                    return Err("Stop recording before changing the armed instrument.".into());
+                }
+                Action::RemoveTracks(ids)
+                    if self.view.armed.is_some_and(|id| ids.contains(&id)) =>
                 {
                     return Err("Stop recording before changing the armed instrument.".into());
                 }
@@ -1659,68 +1664,7 @@ impl Session {
                     self.request_load(id, None)?;
                 }
             }
-            Action::RemoveTrack(id) => {
-                let index = self
-                    .view
-                    .project
-                    .tracks
-                    .iter()
-                    .position(|t| t.id == id)
-                    .ok_or("track no longer exists")?;
-                if self.view.project.tracks[index].is_bus() {
-                    let sources = self.view.project.has_sources(id);
-                    if sources > 0 {
-                        return Err(format!(
-                            "Bus still has {sources} sources. Reassign them before removing it."
-                        )
-                        .into());
-                    }
-                }
-                if self.runtimes.get(&id).is_some_and(|runtime| runtime.editor) {
-                    self.set_track_editor(id, false)?;
-                }
-                let state = self.capture_track_state(id)?;
-                let mut candidate = self.view.project.clone();
-                let mut track = candidate.tracks.remove(index);
-                self.capture_removed_inserts(&candidate)?;
-                track
-                    .inserts
-                    .clone_from(&self.view.project.tracks[index].inserts);
-                track.state = state;
-                let clips = Arc::make_mut(&mut candidate.midi)
-                    .tracks
-                    .remove(&id)
-                    .unwrap_or_default();
-                if let Some(engine) = &self.engine {
-                    engine.set_arrangement(&candidate.midi, &candidate.timeline)?;
-                }
-                if self.view.selected == Some(id) {
-                    self.select(None)?;
-                }
-                self.release_track_worker(id);
-                self.reconcile_inserts(&candidate, false)?;
-                self.view.project = candidate;
-                if self.view.armed == Some(id) {
-                    self.view.armed = None;
-                    self.update_live_target();
-                }
-                self.record_edit(Edit::Track {
-                    slot: Box::new(TrackSlot {
-                        track,
-                        index,
-                        clips,
-                    }),
-                    added: false,
-                });
-                if self.view.selected.is_none() && !self.view.project.tracks.is_empty() {
-                    let next =
-                        self.view.project.tracks[index.min(self.view.project.tracks.len() - 1)].id;
-                    self.select(Some(next))?;
-                    if self.track(next)?.plugin.is_some() && !self.track(next)?.instrument_offline {
-                        let _ = self.request_load(next, None);
-                    }
-                }
-            }
+            Action::RemoveTracks(ids) => self.remove_tracks(&ids)?,
             Action::MoveTrack(id, delta) => {
                 let index = self
                     .view
@@ -2674,12 +2618,12 @@ impl Session {
         self.view.project.tracks.push(track.clone());
         self.view.project.next_id = next;
         self.view.selected = Some(id);
-        self.record_edit(Edit::Track {
-            slot: Box::new(TrackSlot {
+        self.record_edit(Edit::Tracks {
+            slots: vec![TrackSlot {
                 track,
                 index,
                 clips: Vec::new(),
-            }),
+            }],
             added: true,
         });
         if let Some(engine) = &self.engine {
@@ -2828,12 +2772,12 @@ impl Session {
                 send: send_change,
             });
         } else {
-            self.record_edit(Edit::Track {
-                slot: Box::new(TrackSlot {
+            self.record_edit(Edit::Tracks {
+                slots: vec![TrackSlot {
                     track: bus,
                     index,
                     clips: Vec::new(),
-                }),
+                }],
                 added: true,
             });
         }
@@ -3049,6 +2993,96 @@ impl Session {
             before,
             after: name,
         });
+        Ok(())
+    }
+    /// Removes `ids` as one undo step. A bus is removed only when none of its sources stays.
+    fn remove_tracks(&mut self, ids: &[u64]) -> Result<()> {
+        let mut indices = Vec::with_capacity(ids.len());
+        for &id in ids {
+            let index = self
+                .view
+                .project
+                .tracks
+                .iter()
+                .position(|t| t.id == id)
+                .ok_or("track no longer exists")?;
+            if !indices.contains(&index) {
+                indices.push(index);
+            }
+        }
+        // Descending, so each removal leaves the remaining indices valid.
+        indices.sort_unstable_by(|a, b| b.cmp(a));
+        let Some(&first) = indices.last() else {
+            return Err("No track to remove.".into());
+        };
+        let mut candidate = self.view.project.clone();
+        for &index in &indices {
+            candidate.tracks.remove(index);
+        }
+        for &index in &indices {
+            let track = &self.view.project.tracks[index];
+            if track.is_bus() {
+                let sources = candidate.has_sources(track.id);
+                if sources > 0 {
+                    return Err(format!(
+                        "Bus still has {sources} sources. Reassign them before removing it."
+                    )
+                    .into());
+                }
+            }
+        }
+        let removed: Vec<u64> = indices
+            .iter()
+            .map(|&index| self.view.project.tracks[index].id)
+            .collect();
+        let mut states = Vec::with_capacity(removed.len());
+        for &id in &removed {
+            if self.runtimes.get(&id).is_some_and(|runtime| runtime.editor) {
+                self.set_track_editor(id, false)?;
+            }
+            states.push(self.capture_track_state(id)?);
+        }
+        self.capture_removed_inserts(&candidate)?;
+        let mut slots = Vec::with_capacity(removed.len());
+        for (&index, state) in indices.iter().zip(states) {
+            let mut track = self.view.project.tracks[index].clone();
+            track.state = state;
+            let clips = Arc::make_mut(&mut candidate.midi)
+                .tracks
+                .remove(&track.id)
+                .unwrap_or_default();
+            slots.push(TrackSlot {
+                track,
+                index,
+                clips,
+            });
+        }
+        if let Some(engine) = &self.engine {
+            engine.set_arrangement(&candidate.midi, &candidate.timeline)?;
+        }
+        if self.view.selected.is_some_and(|id| removed.contains(&id)) {
+            self.select(None)?;
+        }
+        for &id in &removed {
+            self.release_track_worker(id);
+        }
+        self.reconcile_inserts(&candidate, false)?;
+        self.view.project = candidate;
+        if self.view.armed.is_some_and(|id| removed.contains(&id)) {
+            self.view.armed = None;
+            self.update_live_target();
+        }
+        self.record_edit(Edit::Tracks {
+            slots,
+            added: false,
+        });
+        if self.view.selected.is_none() && !self.view.project.tracks.is_empty() {
+            let next = self.view.project.tracks[first.min(self.view.project.tracks.len() - 1)].id;
+            self.select(Some(next))?;
+            if self.track(next)?.plugin.is_some() && !self.track(next)?.instrument_offline {
+                let _ = self.request_load(next, None);
+            }
+        }
         Ok(())
     }
     fn select(&mut self, id: Option<u64>) -> Result<()> {
@@ -3773,7 +3807,7 @@ mod tests {
             ["Add Track", "Rename Track", "Add Track"]
         );
         session.apply(Action::MoveTrack(2, -1)).unwrap();
-        session.apply(Action::RemoveTrack(1)).unwrap();
+        session.apply(Action::RemoveTracks(vec![1])).unwrap();
 
         seek(&mut session, at_save).unwrap();
         assert_eq!(
@@ -3948,7 +3982,7 @@ mod tests {
         .unwrap();
         let expected = session.view.project.clone();
         session.quarantine(identity, "fixture quarantine".into());
-        session.apply(Action::RemoveTrack(1)).unwrap();
+        session.apply(Action::RemoveTracks(vec![1])).unwrap();
         assert!(session.view.project.midi.tracks.is_empty());
         seek(&mut session, 1).unwrap();
         assert_eq!(session.view.project, expected);
@@ -4711,7 +4745,7 @@ mod tests {
         session.apply(Action::Rename(1, "Piano".into())).unwrap();
         session.apply(Action::MoveTrack(1, 7)).unwrap();
         assert_eq!(session.view.project.tracks[7].id, 1);
-        session.apply(Action::RemoveTrack(4)).unwrap();
+        session.apply(Action::RemoveTracks(vec![4])).unwrap();
         session.apply(Action::AddTrack(None)).unwrap();
         assert_eq!(session.view.selected, Some(9));
         let path = directory.0.join("Session.clef");
@@ -4845,10 +4879,10 @@ mod tests {
         assert_eq!(reopened.view.project, expected);
         assert!(reopened.view.project.tracks[2].is_bus());
 
-        assert!(session.apply(Action::RemoveTrack(3)).is_err());
+        assert!(session.apply(Action::RemoveTracks(vec![3])).is_err());
         assert_eq!(
             session
-                .apply(Action::RemoveTrack(3))
+                .apply(Action::RemoveTracks(vec![3]))
                 .unwrap_err()
                 .to_string(),
             "Bus still has 2 sources. Reassign them before removing it."
@@ -4874,8 +4908,65 @@ mod tests {
                 output: None,
             })
             .unwrap();
-        session.apply(Action::RemoveTrack(3)).unwrap();
+        session.apply(Action::RemoveTracks(vec![3])).unwrap();
         assert_eq!(session.view.project.tracks.len(), 2);
+    }
+
+    #[test]
+    fn removing_several_tracks_is_one_undo_step_that_restores_order_and_clips() {
+        let (_directory, mut session) = isolated();
+        session.apply(Action::New).unwrap();
+        for _ in 0..4 {
+            session.apply(Action::AddTrack(None)).unwrap();
+        }
+        session
+            .apply(Action::EditClips {
+                expected: session.view.project.midi.clone(),
+                edit: ClipEdit::Create {
+                    track: 3,
+                    start: 0,
+                    end: 960,
+                },
+            })
+            .unwrap();
+        let before = session.view.project.clone();
+        let cursor = session.view.edit_history.cursor;
+        session.apply(Action::SelectTrack(3, None)).unwrap();
+        session.apply(Action::RemoveTracks(vec![3, 1])).unwrap();
+        let ids: Vec<u64> = session.view.project.tracks.iter().map(|t| t.id).collect();
+        assert_eq!(ids, [2, 4]);
+        assert!(session.view.project.midi.clips(3).is_empty());
+        assert_eq!(session.view.edit_history.cursor, cursor + 1);
+        assert_eq!(
+            session.view.edit_history.labels.last(),
+            Some(&"Remove Tracks")
+        );
+        assert_eq!(
+            session.view.selected,
+            Some(2),
+            "the track in the first removed place"
+        );
+        seek(&mut session, cursor).unwrap();
+        assert_eq!(session.view.project.tracks, before.tracks);
+        assert_eq!(session.view.project.midi, before.midi);
+        seek(&mut session, cursor + 1).unwrap();
+        let ids: Vec<u64> = session.view.project.tracks.iter().map(|t| t.id).collect();
+        assert_eq!(ids, [2, 4]);
+    }
+
+    #[test]
+    fn a_bus_is_removed_with_its_sources_but_not_without_them() {
+        let (_directory, mut session) = isolated();
+        session.apply(Action::New).unwrap();
+        session.apply(Action::AddTrack(None)).unwrap();
+        session.apply(Action::AddTrack(None)).unwrap();
+        session.apply(Action::AddBus { assign: Some(1) }).unwrap();
+        let bus = session.view.project.tracks.last().unwrap().id;
+        assert!(session.apply(Action::RemoveTracks(vec![bus, 2])).is_err());
+        assert_eq!(session.view.project.tracks.len(), 3, "refused as a whole");
+        session.apply(Action::RemoveTracks(vec![bus, 1])).unwrap();
+        let ids: Vec<u64> = session.view.project.tracks.iter().map(|t| t.id).collect();
+        assert_eq!(ids, [2]);
     }
 
     #[test]

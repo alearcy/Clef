@@ -12,7 +12,7 @@ use std::{
 pub(super) struct Startup {
     pub selected: Option<PathBuf>,
     recovery: Option<String>,
-    modal: bool,
+    pub(crate) modal: bool,
     prompted: bool,
     confirm_discard: bool,
     scroll_recent: bool,
@@ -429,6 +429,16 @@ impl App {
                 }
             });
         });
+        // T44: Return runs the primary action (Recover, or Discard Recovery while confirming).
+        if crate::primitives::window_frame::dialog_key(ctx)
+            == Some(crate::primitives::window_frame::DialogKey::Confirm)
+        {
+            action = action.or(Some(if self.startup.confirm_discard {
+                Command::DiscardRecovery
+            } else {
+                Command::RecoverProject
+            }));
+        }
         if let Some(command) = action.or(dismissed.then_some(Command::RecoveryLater)) {
             self.dispatch(command, ctx);
         }

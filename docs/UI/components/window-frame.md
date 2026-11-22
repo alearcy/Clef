@@ -55,3 +55,12 @@ ToolWindow::new("Audio/MIDI Settings").width(580.0).show(ctx, &mut open, |ui| { 
 
 [Gallery](../snapshots/egui/t18-window-frame-1024.png); every surface snapshot that opens a tool
 window (T08 history, T09 arrangement split confirmation).
+
+## Dialog keys (T44)
+
+[T44](../../specs/T44-track-selection-and-removal.md): in every dialog with a primary button,
+Return runs that button and Escape cancels or closes the dialog — the confirmation dialog, New
+Tracks, Project Format, the Open/Save/Locate file picker and the startup recovery dialog (the notice
+box, Choose Instrument, the effect picker and the command palette already did). Both keys wait
+while a menu or popup inside the dialog is open, and app shortcuts bound to plain Return or Escape
+pause while such a dialog is open. API: `window_frame::dialog_key(ctx) -> Option<DialogKey>`.

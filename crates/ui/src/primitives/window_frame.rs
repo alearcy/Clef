@@ -66,3 +66,29 @@ impl<'a> ToolWindow<'a> {
         window.show(ctx, draw).and_then(|inner| inner.inner)
     }
 }
+
+/// What Return or Escape asks of an open dialog (T44).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DialogKey {
+    /// Return: the dialog's primary button.
+    Confirm,
+    /// Escape: Cancel, or closing the dialog.
+    Cancel,
+}
+
+/// Consumes an unmodified Return or Escape for the open dialog. Both wait while a menu or popup
+/// inside the dialog is open, so it closes first.
+pub fn dialog_key(ctx: &Context) -> Option<DialogKey> {
+    if egui::Popup::is_any_open(ctx) {
+        return None;
+    }
+    ctx.input_mut(|input| {
+        if input.consume_key(egui::Modifiers::NONE, egui::Key::Enter) {
+            Some(DialogKey::Confirm)
+        } else if input.consume_key(egui::Modifiers::NONE, egui::Key::Escape) {
+            Some(DialogKey::Cancel)
+        } else {
+            None
+        }
+    })
+}

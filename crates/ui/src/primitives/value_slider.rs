@@ -179,6 +179,16 @@ impl<'a, T: Numeric> ValueSlider<'a, T> {
             }
         }
         if let Some(mut typed) = editing.take() {
+            // T44: the typed value sits in a flat text well over the slider.
+            paint::control_body(
+                ui.painter(),
+                rect,
+                Depth::Flat,
+                BodyState {
+                    focused: true,
+                    ..BodyState::default()
+                },
+            );
             let field_id = id.with("field");
             let field = ui.put(
                 rect,
