@@ -23,6 +23,8 @@ requires a durable decision about where audio media lives.
 - Project references to media, with missing-file detection.
 - Count-in and punch scope agreed in the interview.
 - Save/open, missing-and-relink behavior, and no partial recording published as complete.
+- Cmd-double-click in the empty space below the arrangement tracks adds one audio track
+  (user, 2026-11-22; deferred from [T45](T45-track-creation-gestures.md) R3).
 
 ## Out of Scope
 

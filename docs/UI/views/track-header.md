@@ -147,3 +147,11 @@ cursor, a 1-point `accent` line while hovered or dragged), and View → Wider / 
 steps it by 20 points. The width stays between `minimumHeaderWidth` (160) and `maximumHeaderWidth`
 (400) and always leaves the lanes 240 points; the default stays 220 (176 below 550 points). The
 tool row's search field follows the column. Window session only.
+
+## Clef T46 bus headers
+
+[T46](../../specs/T46-arrangement-bus-rows.md): buses get the same header in the arrangement's
+bus dock, above the Master row, without arm, take chip or instrument; the detail line reads
+"Bus" and Mute/Solo act on the bus. Selection, the context menu (no Choose Instrument),
+Backspace removal and drag-to-reorder work as for tracks, with ranges and reorder kept among
+the buses.

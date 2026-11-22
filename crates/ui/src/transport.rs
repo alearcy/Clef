@@ -491,9 +491,6 @@ impl App {
                 0.0
             };
         let rate = self.project_rate();
-        let tracks_height =
-            (height - (surface_top - start_top) - rulers_height - master_height - bar)
-                .max(row_height);
         let instruments: Vec<_> = self
             .view
             .project
@@ -502,6 +499,25 @@ impl App {
             .filter(|track| track.is_instrument() && self.arrangement_ui.matches(&track.name))
             .collect();
         let order: Vec<u64> = instruments.iter().map(|track| track.id).collect();
+        // T46: the buses, docked between the scrolled track rows and the Master row.
+        let buses: Vec<_> = self
+            .view
+            .project
+            .tracks
+            .iter()
+            .filter(|track| track.is_bus() && self.arrangement_ui.matches(&track.name))
+            .collect();
+        let bus_order: Vec<u64> = buses.iter().map(|track| track.id).collect();
+        // The dock is sized before this frame's height zoom; its rows keep that height.
+        let bus_row_height = row_height;
+        let dock_height = buses.len() as f32 * bus_row_height;
+        let tracks_height = (height
+            - (surface_top - start_top)
+            - rulers_height
+            - dock_height
+            - master_height
+            - bar)
+            .max(row_height);
         let height_preview = self.arrangement_ui.lane_height_preview;
         let midi = &self.view.project.midi;
         let take_rows = |track: &clef_model::project::Track| -> Vec<f32> {
@@ -530,7 +546,10 @@ impl App {
         // Wheel and trackpad over the whole surface: scroll, ⌘-wheel and ⌘⇧-wheel zoom.
         let surface = egui::Rect::from_min_size(
             egui::pos2(surface_left, surface_top),
-            egui::vec2(width, rulers_height + tracks_height + master_height + bar),
+            egui::vec2(
+                width,
+                rulers_height + tracks_height + dock_height + master_height + bar,
+            ),
         );
         let wheel = scroll_zoom_bars::wheel(ui, surface);
         let tracks_top = surface_top + rulers_height;
@@ -606,8 +625,9 @@ impl App {
                     .iter()
                     .map(|track| take_rows(track).iter().sum::<f32>())
                     .sum();
-                let count = instruments.len().max(1) as f32;
-                let fitted = ((tracks_height - takes) / count).floor();
+                // T46: the docked buses take a row each from the same height.
+                let count = (instruments.len() + buses.len()).max(1) as f32;
+                let fitted = ((tracks_height + dock_height - takes) / count).floor();
                 settings.track_height = clamp_height(fitted);
                 v_offset = 0.0;
                 height_steps = 0;
@@ -655,18 +675,28 @@ impl App {
             .iter()
             .map(|track| (track.id, row_height + take_rows(track).iter().sum::<f32>()))
             .collect();
+        // T46: the docked buses reorder among themselves only.
+        let mut bus_blocks: Vec<(u64, f32)> = buses
+            .iter()
+            .map(|track| (track.id, bus_row_height))
+            .collect();
         // A drop waiting for the session keeps its new place, so nothing jumps back.
         if let Some((track, before)) = self.arrangement_ui.dropped {
-            let wanted = crate::arrangement::reordered(&blocks, track, before);
+            let group = if bus_blocks.iter().any(|(id, _)| *id == track) {
+                &mut bus_blocks
+            } else {
+                &mut blocks
+            };
+            let wanted = crate::arrangement::reordered(group, track, before);
             // Cleared once the session's order matches, or once nothing is in flight (a
             // refused move falls back to the session's order).
-            if wanted == blocks
+            if wanted == *group
                 || self.actions_in_flight == 0
-                || !blocks.iter().any(|(id, _)| *id == track)
+                || !group.iter().any(|(id, _)| *id == track)
             {
                 self.arrangement_ui.dropped = None;
             } else {
-                blocks = wanted;
+                *group = wanted;
             }
         }
         let (pointer_y, primary_down, escape) = ui.input(|input| {
@@ -689,6 +719,13 @@ impl App {
             reorder.filter(|drag| drag.active),
             pointer_y,
         );
+        let dock_top = tracks_top + tracks_height;
+        let bus_layout = crate::arrangement::RowLayout::new(
+            &bus_blocks,
+            dock_top,
+            reorder.filter(|drag| drag.active),
+            pointer_y,
+        );
         let mut reorder_drop = None;
         if let Some(drag) = reorder {
             if escape {
@@ -699,7 +736,9 @@ impl App {
                     ui.ctx().request_repaint();
                 }
             } else if drag.active {
-                reorder_drop = layout.drop_after(drag.track);
+                reorder_drop = layout
+                    .drop_after(drag.track)
+                    .or_else(|| bus_layout.drop_after(drag.track));
             }
         }
         let mut context = None;
@@ -757,6 +796,12 @@ impl App {
             tracks.min,
             egui::vec2(header_width + lane_width, tracks_height),
         );
+        // T46: the bus dock, between the rows and the Master row; its space is allocated
+        // after the rows' scope, which leaves the cursor at the rows' bottom.
+        let dock = egui::Rect::from_min_size(
+            egui::pos2(rows_area.left(), dock_top),
+            egui::vec2(header_width + lane_width, dock_height),
+        );
         let mut focus_row = None;
         ui.scope_builder(
             egui::UiBuilder::new()
@@ -766,7 +811,10 @@ impl App {
                 ))
                 .layout(egui::Layout::top_down(egui::Align::Min)),
             |ui| {
-                ui.set_clip_rect(rows_area.intersect(ui.clip_rect()));
+                let outer_clip = ui.clip_rect();
+                let rows_clip = rows_area.intersect(outer_clip);
+                let dock_clip = dock.intersect(outer_clip);
+                ui.set_clip_rect(rows_clip);
                 ui.spacing_mut().item_spacing = egui::Vec2::ZERO;
                 if instruments.is_empty() {
                     let (row, _) = ui.allocate_exact_size(
@@ -785,15 +833,32 @@ impl App {
                 }
                 // T41 round 2: each track's block sits at an animated top, so a header drag
                 // slides the other tracks out of its way; the dragged block is drawn last.
-                let mut order_drawn: Vec<(usize, &clef_model::project::Track)> =
-                    instruments.iter().copied().enumerate().collect();
-                if let Some(dragged) = layout.dragged
-                    && let Some(at) = order_drawn.iter().position(|(_, t)| t.id == dragged)
+                // T46: the docked buses follow, drawn with the same header in the dock.
+                let mut order_drawn: Vec<(usize, &clef_model::project::Track, bool)> = instruments
+                    .iter()
+                    .enumerate()
+                    .map(|(index, track)| (index, *track, false))
+                    .chain(
+                        buses
+                            .iter()
+                            .enumerate()
+                            .map(|(index, track)| (index, *track, true)),
+                    )
+                    .collect();
+                if let Some(dragged) = layout.dragged.or(bus_layout.dragged)
+                    && let Some(at) = order_drawn.iter().position(|(_, t, _)| t.id == dragged)
                 {
                     let item = order_drawn.remove(at);
                     order_drawn.push(item);
                 }
-                for (index, track) in order_drawn {
+                for (index, track, bus) in order_drawn {
+                    let (layout, group, row_height) = if bus {
+                        ui.set_clip_rect(dock_clip);
+                        (&bus_layout, &buses, bus_row_height)
+                    } else {
+                        ui.set_clip_rect(rows_clip);
+                        (&layout, &instruments, row_height)
+                    };
                     let block_top = layout.top(ui.ctx(), track.id);
                     let mut next_top = block_top;
                     let mut place = |height: f32| {
@@ -819,6 +884,11 @@ impl App {
                         || "No instrument".to_owned(),
                         |p| format!("{} · {}", p.name, p.format),
                     );
+                    let detail = if bus {
+                        "Bus".to_owned()
+                    } else {
+                        format!("{plugin} · {state}")
+                    };
                     let take_count = ArrangementUi::take_count(&self.view.project.midi, track.id);
                     let chip = take_count >= 2;
                     let colour = crate::theme::track_colour(track.colour());
@@ -835,7 +905,6 @@ impl App {
                         |ui| {
                             ui.spacing_mut().item_spacing = egui::vec2(2.0, 0.0);
                             ui.add_space(crate::theme::metric::STRIPE + 1.0);
-                            let detail = format!("{plugin} · {state}");
                             let full = format!("{}\n{detail}", track.name);
                             // Visual (and focus) order: name, take chip, arm, mute, solo, meter at
                             // the edge (T41; Monitor waits for T14 audio tracks).
@@ -922,6 +991,9 @@ impl App {
                                 });
                             }
                             ui.scope_builder(slot(arm_left, lamps_left - 2.0), |ui| {
+                                if bus {
+                                    return;
+                                }
                                 let armed = self.view.armed == Some(track.id);
                                 let arm_enabled = !self.view.recording
                                     && !transport.pending
@@ -953,7 +1025,11 @@ impl App {
                                     if !keys.is_empty() {
                                         hint.push_str(&format!(" ({keys})"));
                                     }
-                                    let target = Target::Track(track.id);
+                                    let target = if bus {
+                                        Target::Bus(track.id)
+                                    } else {
+                                        Target::Track(track.id)
+                                    };
                                     let shown = self.mixer_ui.painted(target, control, lit);
                                     let response = crate::primitives::mute_solo::lamp(
                                         ui,
@@ -968,7 +1044,7 @@ impl App {
                                         .mixer_ui
                                         .paint_lamp(ui, &response, target, control, shown)
                                     {
-                                        mix_command = Some((command, track.id));
+                                        mix_command = Some((command, target));
                                     }
                                 }
                             });
@@ -1000,33 +1076,37 @@ impl App {
                     }
                     let response = response.expect("header row drawn");
                     viewport.lane_grid(ui, rect);
-                    let lane = Lane {
-                        track: track.id,
-                        rect,
-                        visible: rect.intersect(ui.clip_rect()),
-                        colour,
-                    };
-                    lanes.push(lane);
-                    if lane.visible.is_positive() {
-                        let binding = |command: Command| {
-                            (command.title(), self.keymap.text(ui.ctx(), command))
+                    if bus {
+                        // T46: no clips, no clip gestures and no take lanes on a bus.
+                    } else {
+                        let lane = Lane {
+                            track: track.id,
+                            rect,
+                            visible: rect.intersect(ui.clip_rect()),
+                            colour,
                         };
-                        clip_command = self
-                            .arrangement_ui
-                            .lane(
-                                ui,
-                                lane,
-                                LaneInput {
-                                    viewport: &viewport,
-                                    timeline,
-                                    arrangement: &self.view.project.midi,
-                                    track,
-                                    enabled: take_enabled,
-                                    playhead: transport.audible_tick,
-                                },
-                                binding,
-                            )
-                            .or(clip_command);
+                        lanes.push(lane);
+                        if lane.visible.is_positive() {
+                            let binding = |command: Command| {
+                                (command.title(), self.keymap.text(ui.ctx(), command))
+                            };
+                            clip_command = self
+                                .arrangement_ui
+                                .lane(
+                                    ui,
+                                    lane,
+                                    LaneInput {
+                                        viewport: &viewport,
+                                        timeline,
+                                        arrangement: &self.view.project.midi,
+                                        track,
+                                        enabled: take_enabled,
+                                        playhead: transport.audible_tick,
+                                    },
+                                    binding,
+                                )
+                                .or(clip_command);
+                        }
                     }
                     let armed = self.view.armed == Some(track.id);
                     if armed && let Some(range) = self.view.recording_region {
@@ -1041,7 +1121,10 @@ impl App {
                     }
                     if self.track_focus == Some(track.id) {
                         response.request_focus();
-                        focus_row = Some(row.y_range());
+                        // A docked bus is always in view; only a track row scrolls to it.
+                        if !bus {
+                            focus_row = Some(row.y_range());
+                        }
                         self.track_focus = None;
                     }
                     if response.is_pointer_button_down_on()
@@ -1083,14 +1166,14 @@ impl App {
                             context = Some((track.id, Command::RemoveTrack));
                         }
                         if ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::ArrowDown))
-                            && index + 1 < instruments.len()
+                            && index + 1 < group.len()
                         {
-                            choose = Some(instruments[index + 1].id);
+                            choose = Some(group[index + 1].id);
                         }
                         if ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::ArrowUp))
                             && index > 0
                         {
-                            choose = Some(instruments[index - 1].id);
+                            choose = Some(group[index - 1].id);
                         }
                     }
                     for (take_lane, height) in take_rows(track).into_iter().enumerate() {
@@ -1138,7 +1221,7 @@ impl App {
         // past the Master row so its zoom buttons meet the horizontal bar's at the corner (T41).
         let bar_rect = egui::Rect::from_min_max(
             egui::pos2(rows_area.right(), tracks.top()),
-            tracks.max + egui::vec2(0.0, master_height),
+            tracks.max + egui::vec2(0.0, dock_height + master_height),
         );
         // A child, not a scope: the bar reaches into the Master row's height and must not
         // push the parent layout down.
@@ -1166,6 +1249,10 @@ impl App {
             }
             None => {}
         }
+        ui.allocate_exact_size(
+            egui::vec2(header_width + lane_width + bar, dock_height),
+            egui::Sense::hover(),
+        );
         let master = ui
             .horizontal_top(|ui| {
                 crate::primitives::mixer::master_header(ui, header_width, self.view.master_meter);
@@ -1188,6 +1275,34 @@ impl App {
                 crate::primitives::icons::Icon::Lanes,
                 "No tracks yet.",
             );
+        }
+        // T45: a double-click in the empty space below the last track adds a track.
+        let rows_end = if instruments.is_empty() {
+            rows_area.top()
+        } else {
+            rows_area.top() - v_offset + content_height(row_height)
+        };
+        let mut add_track = None;
+        if rows_end < rows_area.bottom() {
+            let space = egui::Rect::from_min_max(
+                egui::pos2(rows_area.left(), rows_end.max(rows_area.top())),
+                rows_area.max,
+            );
+            let response = ui.interact(
+                space,
+                ui.id().with("track-creation-space"),
+                egui::Sense::click(),
+            );
+            response.widget_info(|| {
+                egui::WidgetInfo::labeled(
+                    egui::WidgetType::Other,
+                    true,
+                    "Double-click to add a track; Cmd-Shift-double-click to add a bus",
+                )
+            });
+            if response.double_clicked() {
+                add_track = Some(ui.input(|input| input.modifiers));
+            }
         }
         // T41 round 3 (S10): the divider between headers and lanes resizes the track column.
         {
@@ -1333,6 +1448,9 @@ impl App {
         if let Some(action) = take_action {
             self.apply_take_action(action);
         }
+        if let Some(modifiers) = add_track {
+            self.add_track_by_gesture(modifiers);
+        }
         // Header context menus: the track actions that left the inspector (T41 round 2).
         for (id, response) in &headers {
             response.context_menu(|ui| {
@@ -1340,7 +1458,12 @@ impl App {
                 if !selected_tracks.contains(id) {
                     choose = Some(*id);
                 }
+                // T46: a bus has no instrument to choose.
+                let bus = bus_order.contains(id);
                 for command in [Command::Rename, Command::Instrument, Command::RemoveTrack] {
+                    if bus && command == Command::Instrument {
+                        continue;
+                    }
                     if self.menu_command(ui, command, None) {
                         context = Some((*id, command));
                         ui.close();
@@ -1348,8 +1471,19 @@ impl App {
                 }
             });
         }
-        if let Some(end) = rename_end {
-            self.finish_rename(end, &order);
+        // T46: Tab in a rename and a Shift range stay within the group (tracks or buses).
+        let group_order = |id: u64| {
+            if bus_order.contains(&id) {
+                &bus_order
+            } else {
+                &order
+            }
+        };
+        if let Some(end) = rename_end
+            && let Some(edit) = &self.arrangement_ui.renaming
+        {
+            let order = group_order(edit.track);
+            self.finish_rename(end, order);
         }
         if let Some(press) = reorder_press {
             self.arrangement_ui.reorder = Some(press);
@@ -1359,11 +1493,11 @@ impl App {
             self.drop_track(track, before);
             ui.ctx().request_repaint();
         }
-        if let Some((command, track)) = mix_command {
-            self.run_mixer_command(command, clef_model::mixer::Target::Track(track));
+        if let Some((command, target)) = mix_command {
+            self.run_mixer_command(command, target);
         }
         if let Some((id, range)) = extend {
-            self.extend_track_selection(id, range, &order);
+            self.extend_track_selection(id, range, group_order(id));
         }
         if let Some((id, command)) = context {
             if !self.selected_tracks().contains(&id) {

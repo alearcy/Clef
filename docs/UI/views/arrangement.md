@@ -22,6 +22,27 @@ Double-click a selected MIDI clip or press Enter on a focused clip to open the
 [Piano Roll](piano-roll.md) below the timeline. The dock shows every selected clip in
 its own lane. Double-clicking an empty arrangement lane continues to create a clip.
 
+## Track Creation Gestures (T45)
+
+A double-click in the empty space below the last track (header and lane columns, including the
+"No tracks yet." empty state) adds one Instrument track; Cmd-Shift-double-click adds one Bus,
+which shows in the mixer. Both use default names, select the new track and are one undo step.
+Cmd-double-click is reserved for audio tracks (T14) and adds nothing yet; other modifiers add
+nothing. The space follows New Tracks availability (track limit, busy UI). See
+[T45](../../specs/T45-track-creation-gestures.md). The space ends at the bus dock (T46).
+
+## Bus Dock (T46)
+
+Buses sit in a dock between the scrolled track rows and the Master row, one row per bus in
+project order, at the current track height; the dock grows with the bus count, takes no space
+without buses and does not scroll with the tracks. A bus header is a
+[track header](track-header.md) without arm, take chip or instrument (detail line "Bus"); its
+Mute and Solo act on the bus. The bus lane shows the grid and the playhead only, with no clips
+or clip gestures. Click and Cmd/Shift-click select (a Shift range stays among the buses),
+right-click offers Rename Track and Remove Track…, Backspace/Delete remove, a header drag
+reorders buses among themselves, and the track search filters buses. See
+[T46](../../specs/T46-arrangement-bus-rows.md).
+
 The live Clef MIDI editor is documented under
 [T09 arrangement editing](multitrack-session.md#t09-arrangement-editing).
 

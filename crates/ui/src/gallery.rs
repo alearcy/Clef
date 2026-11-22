@@ -1245,6 +1245,91 @@ mod tests {
     }
 
     #[test]
+    fn t46_buses_dock_above_the_master_row_and_stay_while_tracks_scroll() {
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        let mut app = App::new(ctx.clone(), PathBuf::new());
+        editing_fixture(&mut app, "arrangement-five");
+        // Buses anywhere in the project order still dock below every track.
+        for (at, id, name) in [(1, 90, "Drum Bus"), (4, 91, "Verb Bus")] {
+            let mut bus = app.view.project.tracks[0].clone();
+            bus.id = id;
+            bus.name = name.into();
+            bus.kind = clef_model::project::TrackKind::Bus;
+            bus.plugin = None;
+            app.view.project.tracks.insert(at, bus);
+        }
+        let render = |app: &mut App, height: f32| {
+            let mut update = None;
+            for _ in 0..2 {
+                update = ctx
+                    .run_ui(
+                        egui::RawInput {
+                            screen_rect: Some(egui::Rect::from_min_size(
+                                egui::Pos2::ZERO,
+                                egui::vec2(1024.0, height),
+                            )),
+                            ..Default::default()
+                        },
+                        |ui| app.main_surface(ui, &ctx),
+                    )
+                    .platform_output
+                    .accesskit_update;
+            }
+            let tree = update.unwrap();
+            let top = |label: &str| {
+                tree.nodes.iter().find_map(|(_, node)| {
+                    (node.label() == Some(label))
+                        .then(|| node.bounds())
+                        .flatten()
+                        .map(|rect| rect.y0)
+                })
+            };
+            let tracks: Vec<_> = app
+                .view
+                .project
+                .tracks
+                .iter()
+                .filter(|track| track.is_instrument())
+                .filter_map(|track| {
+                    tree.nodes.iter().find_map(|(_, node)| {
+                        node.label()
+                            .is_some_and(|label| label.starts_with(&format!("{}\n", track.name)))
+                            .then(|| node.bounds())
+                            .flatten()
+                            .map(|rect| rect.y0)
+                    })
+                })
+                .collect();
+            let master = top("Master stereo level").expect("Master meter");
+            let verb = top("Verb Bus\nBus");
+            assert!(
+                verb.is_none_or(|verb| verb < master),
+                "the Master row stays last: {verb:?} / {master}"
+            );
+            (top("Drum Bus\nBus"), verb, tracks)
+        };
+        // Tall enough for every track: the buses sit below all of them.
+        let (drum, verb, tracks) = render(&mut app, 1000.0);
+        let (drum, verb) = (drum.expect("Drum Bus row"), verb.expect("Verb Bus row"));
+        assert!(drum < verb, "buses keep project order");
+        assert_eq!(tracks.len(), 5);
+        assert!(
+            tracks.iter().all(|&track| track < drum),
+            "buses dock below the tracks: {tracks:?} / {drum}"
+        );
+        // Short: the tracks scroll under a dock that stays put.
+        let (docked, _, _) = render(&mut app, 520.0);
+        app.arrangement_ui.v_offset = 10_000.0;
+        let (scrolled, _, _) = render(&mut app, 520.0);
+        assert!(docked.is_some());
+        assert_eq!(scrolled, docked, "the dock does not scroll with the tracks");
+        app.arrangement_ui.track_search = "verb".into();
+        let (drum, verb, _) = render(&mut app, 1000.0);
+        assert!(drum.is_none() && verb.is_some(), "search filters buses");
+    }
+
+    #[test]
     fn pointer_hover_and_click_open_the_effect_picker_at_the_visible_gap() {
         for width in [760.0, 1024.0] {
             let ctx = egui::Context::default();

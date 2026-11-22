@@ -1608,6 +1608,29 @@ impl App {
         }
     }
 
+    /// T45: a double-click below the tracks adds one track of the kind its modifiers name:
+    /// none for an Instrument track, Cmd-Shift for a Bus. Cmd alone is kept for audio tracks
+    /// (T14) and, like every other combination, adds nothing.
+    fn add_track_by_gesture(&mut self, modifiers: egui::Modifiers) {
+        use clef_model::project::TrackKind;
+        let kind = if modifiers.is_none() {
+            TrackKind::Instrument
+        } else if modifiers.matches_exact(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT) {
+            TrackKind::Bus
+        } else {
+            return;
+        };
+        if !self.enabled(Command::NewTracks) {
+            return;
+        }
+        self.send(Action::AddTracks {
+            kind,
+            count: 1,
+            name: String::new(),
+            plugin: None,
+        });
+    }
+
     /// T44: the selected tracks in project order. The session's primary track is always one
     /// of them; the header multi-selection counts only while it holds that track.
     fn selected_tracks(&self) -> Vec<u64> {
@@ -3486,6 +3509,47 @@ mod tests {
         app.view.project_open = true;
         app.view.selected = Some(1);
         app
+    }
+
+    #[test]
+    fn t45_double_click_modifiers_choose_the_new_track_kind() {
+        use egui::Modifiers;
+        // One fresh app per gesture: a sent action keeps the UI busy until the session replies.
+        let adds = |modifiers| {
+            let mut app = three_track_app();
+            let sent = app.actions_in_flight;
+            app.add_track_by_gesture(modifiers);
+            app.actions_in_flight - sent
+        };
+        assert_eq!(adds(Modifiers::NONE), 1, "plain double-click adds a track");
+        assert_eq!(
+            adds(Modifiers::COMMAND | Modifiers::SHIFT),
+            1,
+            "Cmd-Shift adds a bus"
+        );
+        for ignored in [
+            Modifiers::COMMAND,
+            Modifiers::SHIFT,
+            Modifiers::ALT,
+            Modifiers::COMMAND | Modifiers::ALT,
+        ] {
+            assert_eq!(adds(ignored), 0, "Cmd (audio, T14) and others add nothing");
+        }
+    }
+
+    #[test]
+    fn t45_double_click_adds_nothing_at_the_track_limit() {
+        let mut app = three_track_app();
+        let template = app.view.project.tracks[0].clone();
+        app.view.project.tracks = (1..=crate::project::MAX_TRACKS as u64)
+            .map(|id| clef_model::project::Track {
+                id,
+                ..template.clone()
+            })
+            .collect();
+        let sent = app.actions_in_flight;
+        app.add_track_by_gesture(egui::Modifiers::NONE);
+        assert_eq!(app.actions_in_flight, sent);
     }
 
     #[test]
