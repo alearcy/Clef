@@ -69,6 +69,9 @@ pub struct TrackStats {
     mute_recording: AtomicBool,
     trim: AtomicU32,
     bypass: AtomicBool,
+    /// T14: low-latency input monitoring of an audio track: 0 is off, else bit 31 set, bit 30
+    /// for a stereo pair, and the first input channel in the low 16 bits.
+    monitor: AtomicU32,
 }
 impl TrackStats {
     pub fn take_meter(&self) -> Frame {
@@ -676,6 +679,8 @@ struct Mix {
     lead: u64,
     transport: Option<Renderer>,
     routing: Option<RoutingInput>,
+    /// T14: the audio input, read once per callback for low-latency monitoring.
+    live: Option<crate::input::LiveInput>,
     /// Per-sample bus sums; cleared before every sample is accumulated.
     bus_frame: [Frame; MAX_TRACKS],
     bus_peaks: [[f32; 2]; MAX_TRACKS],
@@ -796,7 +801,10 @@ impl Mix {
         let alignment_change = self.clock.alignment_change.load(Ordering::Acquire);
         let start_epoch = self.clock.epoch.load(Ordering::Acquire);
         let mut aligned = true;
-        for frame in output.chunks_exact_mut(self.channels) {
+        if let Some(live) = &mut self.live {
+            live.take(count as usize);
+        }
+        for (index, frame) in output.chunks_exact_mut(self.channels).enumerate() {
             let epoch = self.clock.epoch.load(Ordering::Acquire);
             let (click, gain) = self.transport.as_mut().map_or((0.0, 1.0), |transport| {
                 let click = transport.sample();
@@ -868,7 +876,21 @@ impl Mix {
                     reader.transitioning = false;
                     reader.used = true;
                     if reader.mix.token == Some(token) {
-                        let source = packet.frames[(self.position - packet.at) as usize];
+                        let mut source = packet.frames[(self.position - packet.at) as usize];
+                        let monitor = reader.stats.monitor.load(Ordering::Relaxed);
+                        if monitor != 0
+                            && let Some(live) = &self.live
+                        {
+                            let channel = (monitor & 0xffff) as usize;
+                            let left = live.sample(index, channel);
+                            let right = if monitor & (1 << 30) != 0 {
+                                live.sample(index, channel + 1)
+                            } else {
+                                left
+                            };
+                            source[0] += left;
+                            source[1] += right;
+                        }
                         let processed = reader.mix.ramp.apply(source);
                         accumulate(&mut reader.mix.peak, processed);
                         let id = reader.stats.id.load(Ordering::Acquire);
@@ -1090,6 +1112,9 @@ pub struct Engine {
     capture: Consumer<Captured>,
     routing: RoutingBroker,
     published: Mutex<PublishedArrangement>,
+    /// T14: the running audio input, and why there is none when it failed to start.
+    pub input: Option<crate::input::Capture>,
+    pub input_error: Option<String>,
 }
 /// The inputs of the plans last published, so an edit rebuilds only the tracks it changed.
 #[derive(Default)]
@@ -1136,6 +1161,7 @@ impl Engine {
     ) -> Result<Self> {
         let Configuration {
             device,
+            input,
             pair,
             midi_id,
             midi_index: _,
@@ -1256,6 +1282,14 @@ impl Engine {
                 )
             })
             .transpose()?;
+        // T14: capture the input; a failure leaves audio running without inputs.
+        let (input_capture, live, input_error) = match input {
+            Some((input, separate)) => match crate::input::start(&input, rate, buffer, separate) {
+                Ok((input_capture, live)) => (Some(input_capture), Some(live), None),
+                Err(error) => (None, None, Some(error.to_string())),
+            },
+            None => (None, None, None),
+        };
         let (transport, renderer) = Renderer::new(timing, tick);
         let (mixer, incoming) = RingBuffer::new(2);
         let (routing, routing_input) = RoutingBroker::start(clock.clone(), bound, lead, rate)?;
@@ -1274,6 +1308,7 @@ impl Engine {
             lead,
             transport: Some(renderer),
             routing: Some(routing_input),
+            live,
             bus_frame: [[0.0; 2]; MAX_TRACKS],
             bus_ramps: std::array::from_fn(|_| (0, Ramp::default())),
             bus_peaks: [[0.0; 2]; MAX_TRACKS],
@@ -1306,6 +1341,8 @@ impl Engine {
             capture,
             routing,
             published: Mutex::default(),
+            input: input_capture,
+            input_error,
         })
     }
     pub fn set_mix(
@@ -2037,6 +2074,24 @@ impl Engine {
         returned.error.map_or(Ok(()), |error| Err(error.into()))
     }
 
+    /// T14: monitor input `channel` (and the next one when `stereo`) on audio track `id` through
+    /// the low-latency path, or stop monitoring with `None`.
+    pub fn set_monitor(&self, id: u64, input: Option<(u16, bool)>) {
+        let value = input.map_or(0, |(channel, stereo)| {
+            (1 << 31) | (u32::from(stereo) << 30) | u32::from(channel)
+        });
+        for stats in &self.clock.tracks {
+            if stats.id.load(Ordering::Acquire) == id {
+                stats.monitor.store(value, Ordering::Relaxed);
+            }
+        }
+    }
+
+    /// T14: the input channel count, when an input runs.
+    pub fn input_channels(&self) -> Option<usize> {
+        self.input.as_ref().map(|input| input.channels)
+    }
+
     /// T14: publish what every audio track plays (R25). Parts are placed on the timeline at
     /// the engine's rate; `tracks` lists every audio track, so a removed track stops playing.
     pub fn set_audio(
@@ -2173,6 +2228,7 @@ mod tests {
         let mut mix = Mix {
             mixer: DeviceMix::default(),
             routing: None,
+            live: None,
             bus_frame: [[0.0; 2]; MAX_TRACKS],
             bus_ramps: std::array::from_fn(|_| (0, Ramp::default())),
             bus_peaks: [[0.0; 2]; MAX_TRACKS],
@@ -2216,6 +2272,7 @@ mod tests {
         let mut mix = Mix {
             mixer: DeviceMix::default(),
             routing: None,
+            live: None,
             bus_frame: [[0.0; 2]; MAX_TRACKS],
             bus_ramps: std::array::from_fn(|_| (0, Ramp::default())),
             bus_peaks: [[0.0; 2]; MAX_TRACKS],
@@ -2257,6 +2314,7 @@ mod tests {
         let mut mix = Mix {
             mixer: DeviceMix::default(),
             routing: None,
+            live: None,
             bus_frame: [[0.0; 2]; MAX_TRACKS],
             bus_ramps: std::array::from_fn(|_| (0, Ramp::default())),
             bus_peaks: [[0.0; 2]; MAX_TRACKS],
@@ -2383,6 +2441,7 @@ mod callback_proof {
         Mix {
             mixer: DeviceMix::default(),
             routing: None,
+            live: None,
             bus_frame: [[0.0; 2]; MAX_TRACKS],
             bus_ramps: std::array::from_fn(|_| (0, Ramp::default())),
             bus_peaks: [[0.0; 2]; MAX_TRACKS],

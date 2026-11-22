@@ -47,6 +47,9 @@ pub struct AudioSettings {
     pub midi: String,
     pub rate: u32,
     pub buffer: u32,
+    /// T14: the audio input device; empty records from the output device ("Same as output").
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub input: String,
 }
 /// The current project format. Version 5 (T39) stores audio settings only as an explicit
 /// project override; version 6 (T40) adds track colours, the arrangement track height and the
@@ -179,6 +182,7 @@ impl AudioSettings {
             || self.pair.iter().any(|n| *n >= 4096)
             || !valid_text(&self.device)
             || !valid_text(&self.midi)
+            || !valid_text(&self.input)
         {
             return Err("invalid audio configuration".into());
         }
@@ -193,6 +197,7 @@ impl Default for AudioSettings {
             midi: String::new(),
             rate: RATE,
             buffer: BLOCK as u32,
+            input: String::new(),
         }
     }
 }

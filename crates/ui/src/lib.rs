@@ -2484,6 +2484,33 @@ impl App {
                 (0..channels.saturating_sub(1) as usize).step_by(2).find(|&left| choice(ui, &format!("{}–{}",left+1,left+2), pair == [left,left+1]))
             });
             if let Some(Some(left)) = chosen { self.settings.pair = [left, left+1]; }
+            // T14: the device to record from; any input pairs with any output (2026-11-22).
+            let input = if self.settings.input.is_empty() {
+                "Same as output"
+            } else {
+                self.devices
+                    .inputs
+                    .iter()
+                    .find(|d| d.id == self.settings.input)
+                    .map_or("Unavailable input", |d| d.name.as_str())
+            };
+            let (_, chosen) = menu_button(ui, "audio-input", "Audio input", Some("Audio input"), input, true, |ui| {
+                if choice(ui, "Same as output", self.settings.input.is_empty()) {
+                    return Some(String::new());
+                }
+                self.devices
+                    .inputs
+                    .iter()
+                    .find(|device| {
+                        choice(
+                            ui,
+                            &format!("{} · {} in", device.name, device.channels),
+                            device.id == self.settings.input,
+                        )
+                    })
+                    .map(|device| device.id.clone())
+            });
+            if let Some(Some(input)) = chosen { self.settings.input = input; }
             let current = self.settings.rate;
             let (_, chosen) = menu_button(ui, "sample-rate", "Sample rate", Some("Sample rate"), &format!("{current} Hz"), true, |ui| {
                 let mut rates = vec![8000,11025,16000,22050,32000,44100,48000,88200,96000,176400,192000,352800,384000];

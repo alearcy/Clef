@@ -12,6 +12,8 @@ pub fn buffer_supported(supported: &cpal::SupportedBufferSize, frames: u32) -> b
 
 pub struct Configuration {
     pub device: cpal::Device,
+    /// T14: the device to record from, and whether it is a different device than `device`.
+    pub input: Option<(cpal::Device, bool)>,
     pub pair: [usize; 2],
     pub midi_index: Option<usize>,
     pub midi_id: Option<String>,
@@ -22,6 +24,8 @@ pub struct Configuration {
 #[derive(Clone, Default)]
 pub struct Devices {
     pub audio: Vec<AudioDevice>,
+    /// T14: devices that can record, with their input channel count.
+    pub inputs: Vec<InputDevice>,
     pub midi: Vec<(String, String)>,
     /// The macOS default output device, when there is one.
     pub default_output: Option<String>,
@@ -33,6 +37,16 @@ pub struct AudioDevice {
     pub configurations: Vec<AudioRange>,
     /// The sample rate the device currently runs at, when the backend reports it.
     pub current_rate: Option<u32>,
+}
+/// T14: an audio input device.
+#[derive(Clone)]
+pub struct InputDevice {
+    pub id: String,
+    pub name: String,
+    /// The most input channels a 32-bit float configuration offers.
+    pub channels: u16,
+    pub min_rate: u32,
+    pub max_rate: u32,
 }
 #[derive(Clone)]
 pub struct AudioRange {
@@ -72,6 +86,31 @@ impl Devices {
                     .map(|config| config.sample_rate()),
             });
         }
+        let mut inputs = Vec::new();
+        for device in cpal::default_host().input_devices()? {
+            let configurations: Vec<_> = device
+                .supported_input_configs()?
+                .filter(|c| c.sample_format() == cpal::SampleFormat::F32)
+                .collect();
+            let Some(channels) = configurations.iter().map(|c| c.channels()).max() else {
+                continue;
+            };
+            inputs.push(InputDevice {
+                id: device.id()?.to_string(),
+                name: device.description()?.name().into(),
+                channels,
+                min_rate: configurations
+                    .iter()
+                    .map(|c| c.min_sample_rate())
+                    .min()
+                    .unwrap_or(0),
+                max_rate: configurations
+                    .iter()
+                    .map(|c| c.max_sample_rate())
+                    .max()
+                    .unwrap_or(0),
+            });
+        }
         let default_output = cpal::default_host()
             .default_output_device()
             .and_then(|device| device.id().ok())
@@ -84,6 +123,7 @@ impl Devices {
             .collect::<Result<Vec<_>>>()?;
         Ok(Self {
             audio,
+            inputs,
             midi,
             default_output,
         })
@@ -132,8 +172,55 @@ pub fn output_by_id(id: &str) -> Result<cpal::Device> {
         .ok_or_else(|| "audio device disconnected".into())
 }
 
-pub use cpal::Stream;
+/// T14: the input device with `id`.
+pub fn input_by_id(id: &str) -> Result<cpal::Device> {
+    cpal::default_host()
+        .device_by_id(&id.parse()?)
+        .ok_or_else(|| "audio input device disconnected".into())
+}
+
+/// T14: the input channel count of the 32-bit float configuration that runs at `rate`.
+pub fn input_channels(device: &cpal::Device, rate: u32) -> Result<Option<u16>> {
+    Ok(device
+        .supported_input_configs()?
+        .filter(|config| {
+            config.sample_format() == cpal::SampleFormat::F32
+                && config.min_sample_rate() <= rate
+                && config.max_sample_rate() >= rate
+        })
+        .map(|config| config.channels())
+        .max())
+}
+
+/// T14: capture interleaved input; `receive` gets the samples and how many frames ago (at
+/// `rate`) the first one entered the device.
+pub fn input_stream(
+    device: &cpal::Device,
+    channels: u16,
+    rate: u32,
+    mut receive: impl FnMut(&[f32], u64) + Send + 'static,
+    mut error: impl FnMut() + Send + 'static,
+) -> Result<Stream> {
+    Ok(device.build_input_stream(
+        cpal::StreamConfig {
+            channels,
+            sample_rate: rate,
+            buffer_size: cpal::BufferSize::Default,
+        },
+        move |data: &[f32], info: &cpal::InputCallbackInfo| {
+            let time = info.timestamp();
+            let age = time.callback.duration_since(time.capture);
+            let frames = (age.as_nanos() * u128::from(rate) / 1_000_000_000)
+                .min(u128::from(u64::MAX)) as u64;
+            receive(data, frames);
+        },
+        move |_| error(),
+        None,
+    )?)
+}
+
 pub use cpal::traits::StreamTrait;
+pub use cpal::{Device, Stream};
 pub use midir::MidiInputConnection;
 
 pub fn output_channels(
@@ -229,4 +316,20 @@ pub fn midi_input(
         println!("MIDI input: {}", input.port_name(&port)?);
     }
     Ok(input.connect(&port, connection, move |_, bytes, _| receive(bytes), ())?)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    #[ignore = "lists the audio hardware of this machine"]
+    fn native_t14_lists_input_devices() {
+        let devices = super::Devices::enumerate().unwrap();
+        for input in &devices.inputs {
+            eprintln!(
+                "input: {} · {} ch · {}–{} Hz",
+                input.name, input.channels, input.min_rate, input.max_rate
+            );
+        }
+        assert!(devices.inputs.iter().all(|input| input.channels > 0));
+    }
 }

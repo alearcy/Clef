@@ -273,10 +273,12 @@ mod tests {
             midi: "keys".into(),
             rate,
             buffer,
+            input: String::new(),
         }
     }
     fn devices(audio: Vec<AudioDevice>, default: Option<&str>) -> Devices {
         Devices {
+            inputs: Vec::new(),
             audio,
             midi: vec![("keys".into(), "Keys".into())],
             default_output: default.map(Into::into),

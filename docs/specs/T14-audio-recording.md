@@ -328,6 +328,21 @@ Gallery cases and goldens for U3 (four monitor states), U4 (count-in menu, Punch
 audio header (U1) and the inspector block (U2); surface snapshots at 1024 and 760 points for:
 session with audio tracks, recording with punch, New Tracks Audio, and the U6/U7 notices.
 
+## Phase 5 decisions (2026-11-22)
+
+- **Input device (user):** the input device is chosen from a list in Audio/MIDI Settings, beside
+  the output device, global with the per-project override that the output already has (T39).
+  The list starts with "Same as output". Any input device may be paired with any output device
+  (for example an Audient interface in and the Mac mini's output).
+- **Clock drift (user):** when input and output are different devices, Clef aligns their
+  clocks automatically with a rubato asynchronous resampler that follows the measured drift,
+  off the device callbacks; this adds a few milliseconds to that path only. The same device
+  needs no correction.
+- **Monitoring latency (user, hybrid):** an audio track with no inserts monitors on a
+  low-latency path inside the output callback (device buffers only); a track with inserts
+  monitors through its inserts on the render-ahead path, with the higher latency shown in the
+  inspector (R17).
+
 ## Implementation plan (2026-11-22)
 
 T14 lands in phases; each phase is verified before the next starts and records its evidence
@@ -339,7 +354,8 @@ under [Progress](#progress).
 | 2 | Media model: Audio track kind, media table, audio parts, schema bump, Save As copies media, missing detection | R7, R9–R11, R14, R31 (model) |
 | 3 | Engine playback: disk streaming readers, audio parts in the mix, mono/stereo, unavailable rate | R25, R26 |
 | 4 | Import (symphonia, rubato), peaks cache, waveform drawing, refusal reasons | R27–R30, U8 |
-| 5 | Inputs, monitoring and latency, audio header and inspector | R12, R13, R15–R17, U1–U3 |
+| 5a | Input device list and capture (`audio-io`), drift correction, low-latency monitoring path | R13, R15–R16 |
+| 5b | Monitoring through inserts, latency readout, audio header and inspector | R12, R16–R17, U1–U3 |
 | 6 | Recording: capture and writer, count-in bars, punch, loop recording, overlap, failure, interrupted-recording recovery | R8, R18–R24, R20a, U4, U6 |
 | 7 | Audio part grammar, relink, rate conversion, New Tracks Audio and the gesture, docs and snapshots | R26a, R32, U5, U7 |
 
@@ -474,6 +490,39 @@ under [Progress](#progress).
   - Evidence (automated): `import_picker_lists_audio_files_and_an_unsaved_project_asks_to_save_first`
     (UI). `cargo test --locked`: 322 passed, 0 failed, 31 ignored; clippy `-D warnings` and
     `fmt --check` clean. Not yet exercised by hand in the running app.
+- 2026-11-22 — Phase 4 committed (`060388a`).
+- 2026-11-22 — **Phase 5a (input device, capture, low-latency monitoring) implemented.**
+  - `AudioSettings.input` (empty is "Same as output"), chosen in Audio/MIDI Settings from the
+    input devices `clef_audio_io::Devices::inputs` lists (name and input channel count), global
+    or per project like the output. `audio-io` gains `input_by_id`, `input_channels` and
+    `input_stream`.
+  - New `clef_engine::input`: the input callback pushes interleaved samples into a bounded ring
+    (overruns counted, no allocation). The same device feeds the output callback's ring
+    directly; a separate device goes through a worker that resamples with rubato's `Async` sinc
+    resampler (64-tap, 128-frame chunks) and nudges the ratio (at most ±0.5 %) to hold the
+    output-side ring at twice the output buffer. `LiveInput::take` reads one callback's frames
+    (zero-filled and counted when late; a ring grown past twice its target drops the oldest
+    audio).
+  - Engine: `Configuration.input`; a capture failure leaves audio running and reports
+    `input_error`. The output callback reads the input once per callback and adds the monitored
+    input channel (or pair) to an audio track's samples before its fader, pan, sends and
+    routing (`TrackStats.monitor`, set by `Engine::set_monitor`).
+  - Session: `Action::SetAudioTrack` changes input, format and monitoring as one undo step each
+    ("Change Audio Input", "Change Audio Format", "Change Audio Monitoring"). After every action
+    the session sends each audio track's monitor state: Off never, On always, Auto while armed
+    and stopped or recording; only tracks without inserts monitor (the low-latency half of the
+    hybrid decision). `view.unavailable_inputs` lists tracks whose input the device lacks (R13).
+  - Not yet: monitoring through inserts and the latency readout, arming audio tracks, the
+    header and inspector controls (phase 5b). Until then audio tracks can only be configured
+    through the session action.
+  - Evidence (automated): `input::tests` (late input zero-filled, oversized ring trimmed),
+    `audio_track_settings_change_as_one_undo_step_each`. `cargo test --locked`: 325 passed,
+    0 failed, 33 ignored; clippy `-D warnings` and `fmt --check` clean.
+  - Evidence (hardware): `native_t14_lists_input_devices` lists this Mac's inputs (Audient
+    EVO16, 24 channels); `native_t14_captures_from_the_input_device` captures 2 s from the
+    Audient with 0 underruns on the same-device path and on the drift-corrected path. The test
+    drains with a sleep loop slower than real time, so the corrector sat at its 0.995 limit:
+    drift correction against a real output clock is not yet verified, nor is monitoring by ear.
 
 ## Verification intent
 

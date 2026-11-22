@@ -213,6 +213,12 @@ pub(super) enum Edit {
         before: TrackMode,
         after: TrackMode,
     },
+    /// T14: an audio track's input, format or monitoring.
+    AudioTrack {
+        id: u64,
+        before: clef_model::project::AudioTrack,
+        after: clef_model::project::AudioTrack,
+    },
     /// T14: one change to the audio parts and media (an import, later a recording or a part
     /// edit), with the audio tracks it added, as one undo step.
     Audio {
@@ -390,6 +396,13 @@ impl Edit {
             Self::Mix { control, .. } | Self::MixBatch { control, .. } => control.label(),
             Self::RecordMode { .. } => "Change Record Mode",
             Self::TrackMode { .. } => "Change Track Record Mode",
+            Self::AudioTrack { before, after, .. } if before.input != after.input => {
+                "Change Audio Input"
+            }
+            Self::AudioTrack { before, after, .. } if before.format != after.format => {
+                "Change Audio Format"
+            }
+            Self::AudioTrack { .. } => "Change Audio Monitoring",
             Self::Move { .. } => "Move Track",
             Self::Rename { .. } => "Rename Track",
             Self::Instrument { editor: true, .. } => "Edit Instrument State",
@@ -438,6 +451,7 @@ impl Edit {
                 | Self::Loop { .. }
                 | Self::RecordMode { .. }
                 | Self::TrackMode { .. }
+                | Self::AudioTrack { .. }
                 | Self::InstrumentBypass { .. }
                 | Self::InstrumentOffline { .. }
                 | Self::Output { .. }
@@ -668,6 +682,11 @@ impl Edit {
             Self::TrackMode { id, before, after } => {
                 let index = track_index(project, *id)?;
                 project.tracks[index].record_mode = if forward { *after } else { *before };
+            }
+            Self::AudioTrack { id, before, after } => {
+                let index = track_index(project, *id)?;
+                let audio = if forward { *after } else { *before };
+                project.tracks[index].kind = clef_model::project::TrackKind::Audio(audio);
             }
             Self::Move { id, before, after } => {
                 let index = track_index(project, *id)?;

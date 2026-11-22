@@ -234,6 +234,8 @@ pub enum Action {
     },
     /// T14: stop the running import; files already imported are kept.
     CancelImport,
+    /// T14: set an audio track's input, channel format and monitoring (one undo step).
+    SetAudioTrack(u64, clef_model::project::AudioTrack),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -372,6 +374,8 @@ pub struct Snapshot {
     pub missing_media: std::collections::BTreeSet<u64>,
     /// T14 R26: media recorded at another rate than the running device; they play silence.
     pub unavailable_media: std::collections::BTreeSet<u64>,
+    /// T14 R13: audio tracks whose input the running device does not offer (`A!`).
+    pub unavailable_inputs: std::collections::BTreeSet<u64>,
     /// T14: the audio import in progress, and the outcome of the last one.
     pub import: Option<import::ImportProgress>,
     pub import_report: Option<import::ImportReport>,
@@ -489,6 +493,7 @@ impl Snapshot {
             load_failures: self.load_failures.clone(),
             missing_media: self.missing_media.clone(),
             unavailable_media: self.unavailable_media.clone(),
+            unavailable_inputs: self.unavailable_inputs.clone(),
             import: self.import.clone(),
             import_report: self.import_report.clone(),
             message: self.message.clone(),
@@ -937,7 +942,60 @@ impl Session {
         if let Err(e) = engine.set_audio(&project.timeline, &tracks) {
             error = Some(e);
         }
+        // T14 R13/R15: monitor through the low-latency path when the track has no inserts
+        // (hybrid decision); an input the device does not offer is unavailable.
+        let channels = engine.input_channels().unwrap_or(0);
+        let stopped = self.view.transport.phase == TransportPhase::Stopped;
+        self.view.unavailable_inputs.clear();
+        for track in &project.tracks {
+            let Some(audio) = track.kind.audio() else {
+                continue;
+            };
+            let width = usize::from(audio.format.channels());
+            let input = audio
+                .input
+                .filter(|channel| usize::from(*channel) + width <= channels);
+            if audio.input.is_some() && input.is_none() {
+                self.view.unavailable_inputs.insert(track.id);
+            }
+            let armed = self.view.armed == Some(track.id);
+            let listening = match audio.monitor {
+                clef_model::project::Monitor::Off => false,
+                clef_model::project::Monitor::On => true,
+                clef_model::project::Monitor::Auto => armed && (stopped || self.view.recording),
+            };
+            engine.set_monitor(
+                track.id,
+                input
+                    .filter(|_| listening && track.inserts.is_empty())
+                    .map(|channel| (channel, width == 2)),
+            );
+        }
         error.map_or(Ok(()), Err)
+    }
+
+    /// T14: change an audio track's settings (R10, R14, R15).
+    fn set_audio_track(&mut self, id: u64, after: clef_model::project::AudioTrack) -> Result<()> {
+        let index = self
+            .view
+            .project
+            .tracks
+            .iter()
+            .position(|track| track.id == id)
+            .ok_or("Track is unavailable.")?;
+        let before = self.view.project.tracks[index]
+            .kind
+            .audio()
+            .ok_or("Only audio tracks have an audio input.")?;
+        if after.input.is_some_and(|channel| channel >= 4096) {
+            return Err("Invalid audio input.".into());
+        }
+        if before == after {
+            return Ok(());
+        }
+        self.view.project.tracks[index].kind = TrackKind::Audio(after);
+        self.record_edit(Edit::AudioTrack { id, before, after });
+        Ok(())
     }
 
     /// T14: stop the audio tracks' brokers before the engine goes away.
@@ -1988,6 +2046,7 @@ impl Session {
             Action::Transport(action) => self.transport(action)?,
             Action::ImportAudio { files, track, at } => self.start_import(files, track, at)?,
             Action::CancelImport => self.cancel_import(),
+            Action::SetAudioTrack(id, audio) => self.set_audio_track(id, audio)?,
         }
         self.publish_mix();
         self.refresh();
@@ -2295,9 +2354,28 @@ impl Session {
         let device = clef_audio_io::output_by_id(&settings.device)?;
         let timing = Prepared::new(&self.view.project.timeline, settings.rate)?;
         self.silence.store(false, Ordering::Release);
+        // T14: record from the chosen input device, else from the output device when it has
+        // inputs at this rate ("Same as output").
+        let input = if settings.input.is_empty() {
+            clef_audio_io::output_by_id(&settings.device)
+                .ok()
+                .filter(|device| {
+                    clef_audio_io::input_channels(device, settings.rate).is_ok_and(|n| n.is_some())
+                })
+                .map(|device| (device, false))
+        } else {
+            match clef_audio_io::input_by_id(&settings.input) {
+                Ok(device) => Some((device, settings.input != settings.device)),
+                Err(error) => {
+                    self.view.message = format!("Audio input unavailable: {error}");
+                    None
+                }
+            }
+        };
         let engine = Engine::start(
             Configuration {
                 device,
+                input,
                 pair: settings.pair,
                 midi_index: None,
                 midi_id: Some(settings.midi.clone()),
@@ -2308,6 +2386,9 @@ impl Session {
             timing,
             self.view.transport.tick,
         )?;
+        if let Some(error) = &engine.input_error {
+            self.view.message = format!("Audio input unavailable: {error}");
+        }
         self.engine = Some(engine);
         self.view.audio = Some(settings);
         self.volatile = Volatile::default();
@@ -5137,6 +5218,43 @@ mod tests {
     }
 
     #[test]
+    fn audio_track_settings_change_as_one_undo_step_each() {
+        let (_directory, mut session) = isolated();
+        session.apply(Action::New).unwrap();
+        session
+            .apply(Action::AddTracks {
+                kind: TrackKind::Audio(Default::default()),
+                count: 1,
+                name: String::new(),
+                plugin: None,
+            })
+            .unwrap();
+        let id = session.view.project.tracks[0].id;
+        let before = session.view.project.tracks[0].kind.audio().unwrap();
+        let stereo = clef_model::project::AudioTrack {
+            format: clef_model::project::ChannelFormat::Stereo,
+            input: Some(2),
+            monitor: clef_model::project::Monitor::On,
+        };
+        session.apply(Action::SetAudioTrack(id, stereo)).unwrap();
+        assert_eq!(session.view.project.tracks[0].kind.audio(), Some(stereo));
+        assert_eq!(
+            *session.view.edit_history.labels.last().unwrap(),
+            "Change Audio Input"
+        );
+        let cursor = session.view.edit_history.cursor;
+        seek(&mut session, cursor - 1).unwrap();
+        assert_eq!(session.view.project.tracks[0].kind.audio(), Some(before));
+        let bus_like = session.apply(Action::SetAudioTrack(id + 100, stereo));
+        assert!(bus_like.is_err());
+        let invalid = clef_model::project::AudioTrack {
+            input: Some(5000),
+            ..stereo
+        };
+        assert!(session.apply(Action::SetAudioTrack(id, invalid)).is_err());
+    }
+
+    #[test]
     fn save_as_copies_media_and_open_reports_missing_files() {
         let (directory, mut session) = isolated();
         session
@@ -5572,6 +5690,7 @@ mod tests {
     #[test]
     fn unsupported_configuration_and_missing_devices_are_rejected() {
         let devices = Devices {
+            inputs: Vec::new(),
             audio: vec![AudioDevice {
                 id: "device".into(),
                 name: "Test".into(),

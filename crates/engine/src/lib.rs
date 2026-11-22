@@ -3,6 +3,7 @@ use clef_plugin_host::{protocol, rpc, threading};
 
 pub mod disk;
 pub mod graph;
+pub mod input;
 pub mod inserts;
 pub mod live;
 pub mod media;

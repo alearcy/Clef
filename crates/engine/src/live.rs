@@ -202,6 +202,7 @@ impl Live {
             instrument,
             Configuration {
                 device,
+                input: None,
                 pair,
                 midi_index,
                 midi_id: None,
@@ -219,6 +220,7 @@ impl Live {
     ) -> Result<Self> {
         let Configuration {
             device,
+            input: _,
             pair,
             midi_index,
             midi_id,

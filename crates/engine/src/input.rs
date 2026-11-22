@@ -1,0 +1,342 @@
+//! T14 phase 5a: audio input capture for monitoring (and, in phase 6, recording).
+//!
+//! The input device's callback pushes interleaved samples into a bounded ring. When the input
+//! and output are the same device that ring feeds the output callback directly. When they are
+//! different devices their clocks drift apart, so a worker thread resamples the input with a
+//! rubato asynchronous sinc resampler whose ratio follows the fill level of the ring the output
+//! callback reads (decision 2026-11-22). Neither device callback allocates, locks or waits.
+
+use crate::protocol::Result;
+use clef_audio_io::{self as audio_io, Stream, StreamTrait};
+use rtrb::{Consumer, Producer, RingBuffer};
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering},
+};
+
+/// The most frames one output callback reads from the input.
+pub const MAX_CALLBACK: usize = 8192;
+
+/// Counters the session reads for diagnostics.
+#[derive(Default)]
+pub struct InputStats {
+    /// Input samples dropped because the ring was full.
+    pub overruns: AtomicU64,
+    /// Output callbacks that found too few input frames.
+    pub underruns: AtomicU64,
+    /// The drift corrector's current ratio, as `f32` bits (1.0 for the same device).
+    pub ratio: AtomicU32,
+}
+
+/// The running input: its stream and, for a separate device, the drift corrector.
+pub struct Capture {
+    _stream: Stream,
+    drift: Option<(Arc<AtomicBool>, std::thread::JoinHandle<()>)>,
+    pub channels: usize,
+    pub separate: bool,
+    pub stats: Arc<InputStats>,
+}
+
+impl Drop for Capture {
+    fn drop(&mut self) {
+        if let Some((stop, thread)) = self.drift.take() {
+            stop.store(true, Ordering::Release);
+            let _ = thread.join();
+        }
+    }
+}
+
+/// The output callback's end of the input.
+pub struct LiveInput {
+    ring: Consumer<f32>,
+    channels: usize,
+    scratch: Box<[f32]>,
+    /// Frames the ring should hold after a callback; more is trimmed to keep latency bounded.
+    target: usize,
+    stats: Arc<InputStats>,
+}
+
+impl LiveInput {
+    /// Read the next `frames` input frames for this output callback (zeros when the input is
+    /// late). Bounded work, no allocation.
+    pub fn take(&mut self, frames: usize) {
+        let frames = frames.min(MAX_CALLBACK);
+        let wanted = frames * self.channels;
+        let available = self.ring.slots();
+        // A ring that grew far past its target (a stall upstream) drops the oldest audio.
+        let excess = available.saturating_sub(wanted + 2 * self.target * self.channels);
+        let excess = excess - excess % self.channels;
+        if excess > 0
+            && let Ok(chunk) = self.ring.read_chunk(excess)
+        {
+            chunk.commit_all();
+        }
+        let readable = self.ring.slots().min(wanted);
+        let readable = readable - readable % self.channels;
+        if readable < wanted {
+            self.stats.underruns.fetch_add(1, Ordering::Relaxed);
+        }
+        let mut written = 0;
+        if let Ok(chunk) = self.ring.read_chunk(readable) {
+            let (first, second) = chunk.as_slices();
+            self.scratch[..first.len()].copy_from_slice(first);
+            self.scratch[first.len()..first.len() + second.len()].copy_from_slice(second);
+            written = first.len() + second.len();
+            chunk.commit_all();
+        }
+        self.scratch[written..wanted].fill(0.0);
+    }
+
+    /// Input channel `channel` of frame `index` of the last `take` (silence when absent).
+    pub fn sample(&self, index: usize, channel: usize) -> f32 {
+        if channel >= self.channels {
+            return 0.0;
+        }
+        self.scratch
+            .get(index * self.channels + channel)
+            .copied()
+            .unwrap_or(0.0)
+    }
+
+    pub fn channels(&self) -> usize {
+        self.channels
+    }
+}
+
+/// Start capturing from `device` at `rate`. `separate` is true when it is not the output
+/// device; `output_buffer` sets how much input the output callback keeps queued.
+pub fn start(
+    device: &clef_audio_io::Device,
+    rate: u32,
+    output_buffer: u32,
+    separate: bool,
+) -> Result<(Capture, LiveInput)> {
+    let channels = usize::from(
+        audio_io::input_channels(device, rate)?
+            .ok_or("the audio input does not run at the project's sample rate")?,
+    );
+    let stats = Arc::new(InputStats::default());
+    stats.ratio.store(1.0_f32.to_bits(), Ordering::Relaxed);
+    let capacity = (rate as usize / 2).max(4 * MAX_CALLBACK) * channels;
+    let target = (output_buffer as usize).max(64) * 2;
+    let (live_producer, live_consumer) = RingBuffer::new(capacity);
+    let (stream, drift) = if separate {
+        let (raw_producer, raw_consumer) = RingBuffer::new(capacity);
+        let stream = open(device, channels, rate, raw_producer, stats.clone())?;
+        let stop = Arc::new(AtomicBool::new(false));
+        let corrector = Drift {
+            raw: raw_consumer,
+            live: live_producer,
+            channels,
+            target,
+            stats: stats.clone(),
+            stop: stop.clone(),
+        };
+        let thread = std::thread::Builder::new()
+            .name("clef-input-drift".into())
+            .spawn(move || corrector.run())?;
+        (stream, Some((stop, thread)))
+    } else {
+        (
+            open(device, channels, rate, live_producer, stats.clone())?,
+            None,
+        )
+    };
+    stream.play()?;
+    Ok((
+        Capture {
+            _stream: stream,
+            drift,
+            channels,
+            separate,
+            stats: stats.clone(),
+        },
+        LiveInput {
+            ring: live_consumer,
+            channels,
+            scratch: vec![0.0; MAX_CALLBACK * channels].into_boxed_slice(),
+            target,
+            stats,
+        },
+    ))
+}
+
+fn open(
+    device: &clef_audio_io::Device,
+    channels: usize,
+    rate: u32,
+    mut ring: Producer<f32>,
+    stats: Arc<InputStats>,
+) -> Result<Stream> {
+    audio_io::input_stream(
+        device,
+        channels as u16,
+        rate,
+        move |data, _| {
+            let room = ring.slots().min(data.len());
+            let room = room - room % channels;
+            if room < data.len() {
+                stats.overruns.fetch_add(1, Ordering::Relaxed);
+            }
+            if let Ok(chunk) = ring.write_chunk_uninit(room) {
+                chunk.fill_from_iter(data[..room].iter().copied());
+            }
+        },
+        || {},
+    )
+}
+
+/// Resamples a separate input device onto the output clock.
+struct Drift {
+    raw: Consumer<f32>,
+    live: Producer<f32>,
+    channels: usize,
+    target: usize,
+    stats: Arc<InputStats>,
+    stop: Arc<AtomicBool>,
+}
+
+impl Drift {
+    const CHUNK: usize = 128;
+
+    fn run(mut self) {
+        use rubato::{
+            Adjustable, Async, FixedAsync, Resampler, SincInterpolationParameters, WindowFunction,
+            audioadapter_buffers::direct::InterleavedSlice,
+        };
+        let Ok(mut resampler) = Async::<f32>::new_sinc(
+            1.0,
+            1.01,
+            &SincInterpolationParameters::new(64, WindowFunction::BlackmanHarris2),
+            Self::CHUNK,
+            self.channels,
+            FixedAsync::Input,
+        ) else {
+            return;
+        };
+        let mut input = vec![0.0_f32; Self::CHUNK * self.channels];
+        let output_frames = resampler.output_frames_max();
+        let mut output = vec![0.0_f32; output_frames * self.channels];
+        let capacity = self.live.buffer().capacity();
+        let mut ratio = 1.0_f64;
+        while !self.stop.load(Ordering::Acquire) {
+            if self.raw.slots() < input.len() {
+                std::thread::sleep(std::time::Duration::from_micros(500));
+                continue;
+            }
+            if let Ok(chunk) = self.raw.read_chunk(input.len()) {
+                let (first, second) = chunk.as_slices();
+                input[..first.len()].copy_from_slice(first);
+                input[first.len()..].copy_from_slice(second);
+                chunk.commit_all();
+            }
+            // The output callback drains `live`; keep it near the target level by nudging
+            // the ratio (a slow proportional controller, at most ±0.5 %).
+            let level = (capacity - self.live.slots()) / self.channels;
+            let error = level as f64 - self.target as f64;
+            let wanted = (1.0 - error / (self.target as f64 * 200.0)).clamp(0.995, 1.005);
+            ratio += (wanted - ratio) * 0.05;
+            let _ = resampler.set_resample_ratio_relative(ratio, true);
+            self.stats
+                .ratio
+                .store((ratio as f32).to_bits(), Ordering::Relaxed);
+            let (Ok(source), Ok(mut sink)) = (
+                InterleavedSlice::new(&input[..], self.channels, Self::CHUNK),
+                InterleavedSlice::new_mut(&mut output[..], self.channels, output_frames),
+            ) else {
+                return;
+            };
+            let Ok((_, produced)) = resampler.process_into_buffer(&source, &mut sink, None) else {
+                continue;
+            };
+            let samples = produced * self.channels;
+            let room = self.live.slots().min(samples);
+            if room < samples {
+                self.stats.overruns.fetch_add(1, Ordering::Relaxed);
+            }
+            if let Ok(chunk) = self.live.write_chunk_uninit(room) {
+                chunk.fill_from_iter(output[..room].iter().copied());
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn live(channels: usize, target: usize) -> (Producer<f32>, LiveInput) {
+        let (producer, ring) = RingBuffer::new(4096 * channels);
+        (
+            producer,
+            LiveInput {
+                ring,
+                channels,
+                scratch: vec![0.0; MAX_CALLBACK * channels].into_boxed_slice(),
+                target,
+                stats: Arc::default(),
+            },
+        )
+    }
+
+    #[test]
+    fn a_callback_reads_its_frames_and_zero_fills_a_late_input() {
+        let (mut producer, mut live) = live(2, 64);
+        for sample in [0.1, 0.2, 0.3, 0.4] {
+            producer.push(sample).unwrap();
+        }
+        live.take(3);
+        assert_eq!(live.sample(0, 0), 0.1);
+        assert_eq!(live.sample(1, 1), 0.4);
+        assert_eq!(live.sample(2, 0), 0.0, "the missing frame is silence");
+        assert_eq!(live.sample(0, 5), 0.0, "an absent channel is silence");
+        assert_eq!(live.stats.underruns.load(Ordering::Relaxed), 1);
+    }
+
+    #[test]
+    fn a_ring_far_past_its_target_drops_the_oldest_audio() {
+        let (mut producer, mut live) = live(1, 4);
+        for index in 0..100 {
+            producer.push(index as f32).unwrap();
+        }
+        // 2 frames wanted + 2 × 4 target frames kept: frames 0..90 are dropped.
+        live.take(2);
+        assert_eq!(live.sample(0, 0), 90.0);
+        assert_eq!(live.ring.slots(), 8);
+    }
+
+    #[test]
+    #[ignore = "requires an audio input device (an interface with inputs)"]
+    fn native_t14_captures_from_the_input_device() {
+        let devices = clef_audio_io::Devices::enumerate().unwrap();
+        let input = devices.inputs.iter().max_by_key(|d| d.channels).unwrap();
+        let device = clef_audio_io::input_by_id(&input.id).unwrap();
+        let rate = if (input.min_rate..=input.max_rate).contains(&48_000) {
+            48_000
+        } else {
+            input.max_rate
+        };
+        for separate in [false, true] {
+            let (capture, mut live) = start(&device, rate, 256, separate).unwrap();
+            std::thread::sleep(std::time::Duration::from_millis(300));
+            let before = capture.stats.underruns.load(Ordering::Relaxed);
+            // Drain like an output callback: 256 frames every 256 / rate seconds, for 2 s.
+            let period = std::time::Duration::from_secs_f64(256.0 / f64::from(rate));
+            let start = std::time::Instant::now();
+            let mut calls = 0;
+            while start.elapsed() < std::time::Duration::from_secs(2) {
+                live.take(256);
+                calls += 1;
+                std::thread::sleep(period.saturating_sub(std::time::Duration::from_micros(50)));
+            }
+            let underruns = capture.stats.underruns.load(Ordering::Relaxed) - before;
+            let ratio = f32::from_bits(capture.stats.ratio.load(Ordering::Relaxed));
+            eprintln!(
+                "{} · separate {separate}: {calls} callbacks, {underruns} underruns, ratio {ratio}",
+                input.name
+            );
+            assert!((0.995..=1.005).contains(&ratio));
+            assert!(underruns * 10 < calls, "input keeps up");
+        }
+    }
+}
