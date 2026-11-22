@@ -281,3 +281,30 @@ Mockup: https://claude.ai/artifact/AcwED72hqk1mM1NRAivNJ2 (approved 2026-11-14).
 ## Rules
 Visual folders and summing-bus folders are distinct roles; never convert implicitly. Folder collapse
 is view state.
+
+## Clef T14 audio parts and import
+
+[T14](../../specs/T14-audio-recording.md) phase 4b: audio tracks draw their parts in the lane with
+`Viewport::audio_parts` ([snapshot](../snapshots/egui/t14-audio-parts-1024.png),
+[760](../snapshots/egui/t14-audio-parts-760.png)), following D05 and D106 above:
+
+- A playable part fills the track colour with its name (the part name, else the file name) and the
+  waveform under it in `foreground_on` at 75 %: per pixel column the peak range from the coarsest
+  peak level finer than the column, a 3-column maximum then a 5-column average, filled between the
+  edges; stereo files split into two halves from the Big height. Until the peaks arrive (read from
+  `Peaks/`, else rebuilt in the background) the part draws without a waveform.
+- Missing file: the D05 missing form ("· Not found", "Plays silence · Relink Missing Audio…").
+  A file at another rate than the device uses the same form with "· 44.1 kHz" and
+  "Plays silence · Convert Audio…" (U7).
+- Muted parts draw first, at 22 % with the dashed outline, "· Muted" and the `muted` glyph.
+- Not yet: part selection and editing (phase 7), the "N muted below" badge, drop ghosts and the
+  lane outline while dragging files over the window.
+
+**Import Audio…** (Track menu, registry command `track.import-audio`) picks one WAV, AIFF, FLAC or
+MP3 file; it goes onto the selected audio track at the playhead, else onto a new audio track. Files
+dropped on the window go onto the audio lane under the pointer at the tick under it, else onto new
+audio tracks. A project that is not a package yet shows the notice box question "Save the project
+to import audio?" (Cancel, Save As… or Save) and continues the import after the save. While an
+import runs longer than half a second an "Importing Audio" window lists each file with Done, its
+percentage or Waiting, and Cancel Import (Escape). Refused files then show the notice box
+"N files were not imported" with File and Reason rows and OK.

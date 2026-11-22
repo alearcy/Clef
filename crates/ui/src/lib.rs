@@ -57,6 +57,7 @@ mod primitives {
     pub mod window_frame;
 }
 mod arrangement;
+mod audio_import;
 mod commands;
 mod menus;
 mod palette;
@@ -79,6 +80,7 @@ use primitives::{
     window_frame::{self, DialogKey, ToolWindow, frame},
 };
 mod transport;
+mod waveforms;
 
 const BUSY_FEEDBACK_DELAY: Duration = Duration::from_millis(100);
 
@@ -87,6 +89,8 @@ enum Transition {
     New,
     Open(PathBuf),
     Close,
+    /// T14: an audio import waiting for the project to be saved.
+    Import(Vec<PathBuf>, Option<u64>, u64),
 }
 /// T41 round 2 (R16): the Project Format dialog's choices.
 #[derive(Clone, Copy)]
@@ -138,6 +142,8 @@ enum FileMode {
     Open,
     Locate,
     Save,
+    /// T14: Import Audio… lists audio files.
+    Import,
 }
 struct FilePicker {
     mode: FileMode,
@@ -153,7 +159,10 @@ struct PickerEntry {
     name: String,
     folder: bool,
 }
-fn list_folder(folder: &std::path::Path) -> std::result::Result<Vec<PickerEntry>, String> {
+fn list_folder(
+    folder: &std::path::Path,
+    mode: FileMode,
+) -> std::result::Result<Vec<PickerEntry>, String> {
     let mut entries: Vec<_> = std::fs::read_dir(folder)
         .map_err(|error| error.to_string())?
         .filter_map(|entry| entry.ok().map(|entry| entry.path()))
@@ -161,8 +170,16 @@ fn list_folder(folder: &std::path::Path) -> std::result::Result<Vec<PickerEntry>
             // T14: a `*.clef` folder is a project package, picked as one item.
             let folder = path.is_dir() && !clef_model::project::is_package(&path);
             let name = path.file_name()?.to_string_lossy().into_owned();
-            (!name.starts_with('.') && (folder || path.extension().is_some_and(|e| e == "clef")))
-                .then_some(PickerEntry { path, name, folder })
+            let file = if matches!(mode, FileMode::Import) {
+                audio_import::is_audio_file(&path)
+            } else {
+                path.extension().is_some_and(|e| e == "clef")
+            };
+            (!name.starts_with('.') && (folder || file)).then_some(PickerEntry {
+                path,
+                name,
+                folder,
+            })
         })
         .collect();
     entries.sort_by(|a, b| (!a.folder, a.path.file_name()).cmp(&(!b.folder, b.path.file_name())));
@@ -231,6 +248,12 @@ pub fn run(executable: PathBuf) -> Result<()> {
 struct App {
     transport_ui: transport::TransportUi,
     arrangement_ui: arrangement::ArrangementUi,
+    /// T14: Import Audio…, drops and the import call-outs.
+    import_ui: audio_import::ImportUi,
+    /// T14: where a file dropped this frame lands: the audio track under the pointer and tick.
+    drop_target: (Option<u64>, u64),
+    /// T14: waveform peaks of the audio parts, loaded in the background.
+    waveforms: waveforms::Waveforms,
     piano_roll: piano_roll::PianoRoll,
     piano_roll_open: bool,
     /// T41: the Track Diagnostics window (Window menu) is open.
@@ -339,6 +362,9 @@ impl App {
         Self {
             transport_ui: transport::TransportUi::default(),
             arrangement_ui: arrangement::ArrangementUi::default(),
+            import_ui: Default::default(),
+            drop_target: (None, 0),
+            waveforms: Default::default(),
             piano_roll: piano_roll::PianoRoll::default(),
             piano_roll_open: false,
             diagnostics_open: false,
@@ -561,6 +587,7 @@ impl App {
             WiderTrackColumn | NarrowerTrackColumn => self.view.project_open,
             ShowEditor => self.piano_roll_open || self.editor_clip().is_some(),
             NewTracks => self.view.project.tracks.len() < crate::project::MAX_TRACKS,
+            ImportAudio => self.view.project_open && self.view.import.is_none(),
             FitRollWidth | FitRollHeight => self.view.project_open && self.piano_roll_open,
             RollSelectAll | RollDelete | RollCopy | RollPaste | RollDuplicate | RollEnter
             | RollEarlier | RollLater | RollUp | RollDown | RollShorten | RollLengthen => {
@@ -613,6 +640,7 @@ impl App {
                 self.rename.clear();
                 self.send(Action::Open(path));
             }
+            next @ Transition::Import(..) => self.perform_import(next),
             Transition::Close => {
                 let action = if self.has_unsaved_changes() {
                     Some(Action::DiscardBeforeClose)
@@ -768,6 +796,7 @@ impl App {
                 ));
             }
             NewTracks => self.open_new_tracks(ctx),
+            ImportAudio => self.open_import_picker(),
             ProjectFormat => {
                 self.project_format = Some(FormatDialog {
                     rate: self.project_rate(),
@@ -2497,6 +2526,7 @@ impl App {
             FileMode::Open => "Open Project",
             FileMode::Locate => "Locate Project",
             FileMode::Save => "Save Project",
+            FileMode::Import => "Import Audio",
         };
         let key = window_frame::dialog_key(ctx);
         if key == Some(DialogKey::Cancel) {
@@ -2511,7 +2541,7 @@ impl App {
                 }
                 let listing = picker
                     .listing
-                    .get_or_insert_with(|| list_folder(&picker.folder));
+                    .get_or_insert_with(|| list_folder(&picker.folder, picker.mode));
                 egui::ScrollArea::vertical()
                     .max_height(260.0)
                     .show(ui, |ui| match listing {
@@ -2575,6 +2605,10 @@ impl App {
                     if let Some(old) = self.startup.selected.clone() {
                         self.send(Action::RelinkRecent(old, path));
                     }
+                }
+                FileMode::Import => {
+                    let (track, at) = self.import_target();
+                    self.import_audio(vec![path], track, at);
                 }
                 FileMode::Save => {
                     if path.exists() {
@@ -2913,6 +2947,8 @@ impl eframe::App for App {
         if !ctx.input(|i| i.viewport().title.as_deref() == Some(title.as_str())) {
             ctx.send_viewport_cmd(egui::ViewportCommand::Title(title));
         }
+        // T14: the arrangement rows set the drop target again while the pointer is over them.
+        self.drop_target = (None, self.view.transport.tick);
         let os_quit = self.quit_gate.is_some() && unsafe { clef_take_quit_request() };
         if (os_quit || ctx.input(|i| i.viewport().close_requested())) && !self.exiting {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
@@ -2953,6 +2989,8 @@ impl eframe::App for App {
         self.files(&ctx);
         self.quarantine_windows(&ctx);
         self.load_failure_notice(&ctx);
+        self.import_dialogs(&ctx);
+        self.take_dropped_files(&ctx, self.drop_target);
         self.confirmation(&ctx);
         if let Some(started) = self.busy_since
             && !self.busy_visible
@@ -3122,6 +3160,48 @@ mod tests {
         assert_eq!(names(&app), ["Sub", "a.clef", "b.clef", "c.clef"]);
         std::fs::remove_dir_all(&folder).unwrap();
     }
+    #[test]
+    fn import_picker_lists_audio_files_and_an_unsaved_project_asks_to_save_first() {
+        let directory = clef_model::project::TemporaryDirectory::new("t14-ui-import").unwrap();
+        let folder = directory.0.clone();
+        std::fs::create_dir_all(folder.join("Takes")).unwrap();
+        for name in [
+            "Vocal.wav",
+            "Guitar.AIFF",
+            "Mix.flac",
+            "Song.mp3",
+            "notes.txt",
+            "a.clef",
+        ] {
+            std::fs::write(folder.join(name), []).unwrap();
+        }
+        let context = egui::Context::default();
+        crate::theme::install_fonts(&context);
+        let mut app = App::new(context.clone(), PathBuf::new());
+        let mut picker = FilePicker::new(FileMode::Import, None);
+        picker.folder.clone_from(&folder);
+        app.file = Some(picker);
+        let _ = context.run_ui(Default::default(), |ui| app.files(ui.ctx()));
+        let names = match app.file.as_ref().unwrap().listing.as_ref() {
+            Some(Ok(entries)) => entries.iter().map(|e| e.name.clone()).collect::<Vec<_>>(),
+            _ => Vec::new(),
+        };
+        assert_eq!(
+            names,
+            ["Takes", "Guitar.AIFF", "Mix.flac", "Song.mp3", "Vocal.wav"]
+        );
+
+        app.view.project_open = true;
+        app.import_audio(vec![folder.join("notes.txt")], None, 0);
+        assert!(app.import_ui_question().is_none(), "nothing to import");
+        app.import_audio(vec![folder.join("Vocal.wav")], None, 960);
+        assert!(
+            matches!(app.import_ui_question(), Some(Transition::Import(files, None, 960)) if files.len() == 1),
+            "an unsaved project asks to be saved first"
+        );
+        assert_eq!(app.actions_in_flight, 0, "nothing is sent before the save");
+    }
+
     #[test]
     fn dirty_project_transition_waits_for_confirmation_and_cancel_keeps_it() {
         let context = egui::Context::default();

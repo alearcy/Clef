@@ -12,3 +12,6 @@ clef-plugin-host = { path = "../plugin-host" }
 rtrb = "=0.4.1"
 serde_json = { workspace = true }
 hound = "=3.5.1"
+# T14: decode imported audio (WAV, AIFF, FLAC, MP3) and convert its rate, off the audio threads.
+symphonia = { version = "=0.6.1", default-features = false, features = ["wav", "aiff", "pcm", "flac", "mp3"] }
+rubato = { version = "=5.1.0", default-features = false, features = ["fft_resampler"] }

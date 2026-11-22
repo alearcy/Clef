@@ -1076,8 +1076,29 @@ impl App {
                     }
                     let response = response.expect("header row drawn");
                     viewport.lane_grid(ui, rect);
+                    // T14: a file dropped over this row lands at the tick under the pointer, on
+                    // this track when it is an audio track, else on a new audio track.
+                    if let Some(pointer) = ui.ctx().input(|input| input.pointer.latest_pos())
+                        && rect.contains(pointer)
+                    {
+                        self.drop_target = (
+                            track.is_audio().then_some(track.id),
+                            viewport.tick_at(pointer.x - rect.left()),
+                        );
+                    }
                     if bus {
                         // T46: no clips, no clip gestures and no take lanes on a bus.
+                    } else if track.is_audio() {
+                        // T14: audio parts draw here; their editing arrives with phase 7.
+                        draw_audio_parts(
+                            &mut self.waveforms,
+                            &self.view,
+                            ui,
+                            &viewport,
+                            [rect.left(), rect.top(), rect.right(), rect.bottom()],
+                            track,
+                            colour,
+                        );
                     } else {
                         let lane = Lane {
                             track: track.id,
@@ -1737,6 +1758,85 @@ fn rate_label(rate: u32) -> Option<String> {
             format!("{khz:.1} kHz")
         }
     })
+}
+
+/// T14: draw the parts of audio track `track` in its lane (D05, D106).
+fn draw_audio_parts(
+    waveforms: &mut crate::waveforms::Waveforms,
+    view: &clef_session::Snapshot,
+    ui: &egui::Ui,
+    viewport: &crate::primitives::timeline::Viewport,
+    [left, top, right, bottom]: [f32; 4],
+    track: &clef_model::project::Track,
+    colour: egui::Color32,
+) {
+    {
+        use crate::primitives::timeline::{AudioPartState, AudioPartView};
+        let rect = egui::Rect::from_min_max(egui::pos2(left, top), egui::pos2(right, bottom));
+        let timeline = &view.project.timeline;
+        let parts = view.project.audio_parts.clone();
+        let package = view
+            .path
+            .clone()
+            .filter(|path| clef_model::project::is_package(path));
+        let rate_label = |rate: u32| {
+            let khz = f64::from(rate) / 1000.0;
+            if khz.fract() == 0.0 {
+                format!("{khz:.0} kHz")
+            } else {
+                format!("{khz:.1} kHz")
+            }
+        };
+        let rates: Vec<(u64, String)> = view
+            .unavailable_media
+            .iter()
+            .filter_map(|id| Some((*id, rate_label(parts.media(*id)?.rate))))
+            .collect();
+        let entries: Vec<_> = parts
+            .parts(track.id)
+            .iter()
+            .filter_map(|part| parts.media(part.media).map(|media| (part, media)))
+            .collect();
+        let peaks: Vec<_> = entries
+            .iter()
+            .map(|(_, media)| {
+                (!view.missing_media.contains(&media.id))
+                    .then(|| waveforms.get(ui.ctx(), package.as_deref(), media.id, &media.file))
+                    .flatten()
+            })
+            .collect();
+        let views: Vec<AudioPartView<'_>> = entries
+            .iter()
+            .zip(&peaks)
+            .map(|((part, media), peaks)| {
+                let state = if view.missing_media.contains(&media.id) {
+                    AudioPartState::Missing
+                } else if let Some((_, rate)) = rates.iter().find(|(id, _)| *id == media.id) {
+                    AudioPartState::Unavailable(rate)
+                } else {
+                    AudioPartState::Waveform {
+                        peaks: peaks.as_deref(),
+                        offset: part.offset,
+                        rate: media.rate,
+                    }
+                };
+                AudioPartView {
+                    id: part.id,
+                    start: part.start,
+                    end: timeline.tick_after_frames(part.start, part.frames, media.rate),
+                    name: if part.name.is_empty() {
+                        media.file.strip_suffix(".wav").unwrap_or(&media.file)
+                    } else {
+                        &part.name
+                    },
+                    state,
+                    muted: part.muted,
+                    selected: false,
+                }
+            })
+            .collect();
+        viewport.audio_parts(ui, rect, timeline, (&track.name, colour), &views);
+    }
 }
 
 #[cfg(test)]

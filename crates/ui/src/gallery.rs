@@ -74,6 +74,8 @@ const SESSION_CASES: &[&str] = &[
     "rulers",
     "empty",
 ];
+/// T14: audio tracks and their parts (D05, D106).
+const AUDIO_CASES: &[&str] = &["audio-parts"];
 const EDITING_CASES: &[&str] = &[
     "arrangement-five",
     "arrangement-height-24",
@@ -244,6 +246,103 @@ fn session_fixture(app: &mut App, case: &str) {
     if case == "fit" {
         app.arrangement_ui.fit = Some(crate::arrangement::Fit::Height);
     }
+}
+
+/// T14: three audio tracks under the session fixture: a stereo part with its waveform and a
+/// covered muted part, a missing file, and a file at another rate than the device.
+fn audio_fixture(app: &mut App) {
+    use clef_model::{
+        audio::{AudioPart, Media},
+        project::{AudioTrack, ChannelFormat, TrackKind},
+    };
+    session_fixture(app, "session");
+    let project = &mut app.view.project;
+    let base = project.next_id;
+    project.next_id += 20;
+    let template = project.tracks[0].clone();
+    let audio = |id: u64, name: &str, colour: usize, format| clef_model::project::Track {
+        id,
+        name: name.into(),
+        plugin: None,
+        kind: TrackKind::Audio(AudioTrack {
+            format,
+            input: Some(0),
+            ..Default::default()
+        }),
+        colour: Some(clef_model::project::TRACK_COLOURS[colour]),
+        state: Default::default(),
+        inserts: Vec::new(),
+        ..template.clone()
+    };
+    project
+        .tracks
+        .insert(0, audio(base, "Vocal", 4, ChannelFormat::Stereo));
+    project
+        .tracks
+        .insert(1, audio(base + 1, "Guitar", 5, ChannelFormat::Mono));
+    project
+        .tracks
+        .insert(2, audio(base + 2, "Room", 6, ChannelFormat::Stereo));
+    let rate = 48_000;
+    let media = |id, file: &str, channels, frames, rate| Media {
+        id,
+        file: file.into(),
+        channels,
+        rate,
+        frames,
+    };
+    let part = |id, media, start, frames, muted| AudioPart {
+        id,
+        media,
+        start,
+        offset: 0,
+        frames,
+        muted,
+        name: String::new(),
+    };
+    let parts = std::sync::Arc::make_mut(&mut project.audio_parts);
+    parts.media = vec![
+        media(base + 3, "Vocal 01.wav", 2, 192_000, rate),
+        media(base + 4, "Vocal 02.wav", 2, 96_000, rate),
+        media(base + 5, "Guitar 01.wav", 1, 144_000, rate),
+        media(base + 6, "Room.wav", 2, 200_000, 44_100),
+    ];
+    parts.tracks.insert(
+        base,
+        vec![
+            part(base + 7, base + 4, 960, 96_000, true),
+            part(base + 8, base + 3, 0, 192_000, false),
+        ],
+    );
+    parts.tracks.insert(
+        base + 1,
+        vec![part(base + 9, base + 5, 1920, 144_000, false)],
+    );
+    parts
+        .tracks
+        .insert(base + 2, vec![part(base + 10, base + 6, 0, 200_000, false)]);
+    app.view.missing_media = [base + 5].into();
+    app.view.unavailable_media = [base + 6].into();
+    app.view.selected = Some(base);
+    // Synthetic peaks: a phrase with a swell, the two channels slightly apart.
+    let peaks = |frames: usize, channels: usize, seed: f32| {
+        let samples: Vec<f32> = (0..frames * channels)
+            .map(|index| {
+                let frame = (index / channels) as f32;
+                let channel = (index % channels) as f32;
+                let envelope = (frame / frames as f32 * std::f32::consts::PI)
+                    .sin()
+                    .powf(0.7)
+                    * (0.55 + 0.35 * (frame / 9_000.0 + seed).sin().abs());
+                envelope * (frame * (0.031 + channel * 0.004) + seed).sin()
+            })
+            .collect();
+        clef_session::Peaks::from_interleaved(&samples, channels)
+    };
+    app.waveforms
+        .preload(base + 3, "Vocal 01.wav", peaks(192_000, 2, 0.3));
+    app.waveforms
+        .preload(base + 4, "Vocal 02.wav", peaks(96_000, 2, 1.7));
 }
 
 fn arrangement_fixture(app: &mut App, case: &str) {
@@ -748,6 +847,12 @@ impl Gallery {
             self.frames = 0;
             return;
         }
+        if self.prefix == "t14" {
+            egui::Popup::close_all(ctx);
+            audio_fixture(&mut self.app);
+            self.frames = 0;
+            return;
+        }
         if self.prefix == "t40" {
             egui::Popup::close_all(ctx);
             editing_fixture(&mut self.app, case);
@@ -919,7 +1024,7 @@ impl Gallery {
             });
         } else if matches!(
             self.prefix,
-            "t08" | "t09" | "t10" | "t11" | "t12" | "t15" | "t34" | "t40" | "t41"
+            "t08" | "t09" | "t10" | "t11" | "t12" | "t14" | "t15" | "t34" | "t40" | "t41"
         ) {
             // main_surface lays out its own margins (T41).
             self.app.main_surface(ui, &ctx);
@@ -980,6 +1085,10 @@ pub fn render_editing(output: PathBuf, width: u32, scale: u32) -> Result<()> {
     render(output, width, scale, "t40", EDITING_CASES)
 }
 
+pub fn render_audio(output: PathBuf, width: u32, scale: u32) -> Result<()> {
+    render(output, width, scale, "t14", AUDIO_CASES)
+}
+
 pub fn render_session(output: PathBuf, width: u32, scale: u32) -> Result<()> {
     render(output, width, scale, "t41", SESSION_CASES)
 }
@@ -1006,7 +1115,7 @@ fn render(
     std::fs::create_dir_all(&output)?;
     let height = if prefix == "t15" {
         900.0
-    } else if matches!(prefix, "t11" | "t12" | "t41") {
+    } else if matches!(prefix, "t11" | "t12" | "t41" | "t14") {
         768.0
     } else {
         640.0
@@ -1066,6 +1175,7 @@ mod tests {
         ("t34", TRANSPORT_CASES),
         ("t40", EDITING_CASES),
         ("t41", SESSION_CASES),
+        ("t14", AUDIO_CASES),
     ];
 
     /// Interactive accesskit nodes without a name, or sliders without a value, in one case.

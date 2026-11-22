@@ -46,6 +46,9 @@ use edit_history::{
     ClipChange, Edit, History, InstrumentState, SourceRoute, SourceSend, TrackSlot,
 };
 use recovery::{Journal, RecentChange, Store};
+mod import;
+pub use clef_engine::media::{PEAK_BLOCKS, Peaks};
+pub use import::{ImportProgress, ImportReport, load_peaks};
 pub use recovery::{RecentProject, RecentStatus, RecoveryEntry};
 
 const AUTOSAVE_INTERVAL: Duration = Duration::from_secs(60);
@@ -223,6 +226,14 @@ pub enum Action {
     Restart(u64),
     Reactivate(Plugin),
     Transport(TransportAction),
+    /// T14: import audio files onto an audio track at a tick, or onto new audio tracks.
+    ImportAudio {
+        files: Vec<PathBuf>,
+        track: Option<u64>,
+        at: u64,
+    },
+    /// T14: stop the running import; files already imported are kept.
+    CancelImport,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -361,6 +372,9 @@ pub struct Snapshot {
     pub missing_media: std::collections::BTreeSet<u64>,
     /// T14 R26: media recorded at another rate than the running device; they play silence.
     pub unavailable_media: std::collections::BTreeSet<u64>,
+    /// T14: the audio import in progress, and the outcome of the last one.
+    pub import: Option<import::ImportProgress>,
+    pub import_report: Option<import::ImportReport>,
 }
 impl Snapshot {
     pub fn track(&self) -> Option<&Track> {
@@ -475,6 +489,8 @@ impl Snapshot {
             load_failures: self.load_failures.clone(),
             missing_media: self.missing_media.clone(),
             unavailable_media: self.unavailable_media.clone(),
+            import: self.import.clone(),
+            import_report: self.import_report.clone(),
             message: self.message.clone(),
             actual: self.actual.clone(),
             rate: self.rate,
@@ -597,6 +613,8 @@ pub struct Session {
     worker_rate: u32,
     /// T14: the engine brokers that play the audio tracks from disk.
     audio_brokers: HashMap<u64, Broker>,
+    /// T14: the audio import running in the background.
+    import: Option<import::ImportJob>,
 }
 
 /// A transient send-level drag value applied to the engine but not to the project.
@@ -663,6 +681,7 @@ impl Session {
             insert_loss_version: 1,
             engine: None,
             audio_brokers: HashMap::new(),
+            import: None,
             jobs: Vec::new(),
             generation: 0,
             registry,
@@ -1967,6 +1986,8 @@ impl Session {
                 self.view.message = "Plugin reactivated. Select a track or Retry to load it; audio state is unchanged.".into();
             }
             Action::Transport(action) => self.transport(action)?,
+            Action::ImportAudio { files, track, at } => self.start_import(files, track, at)?,
+            Action::CancelImport => self.cancel_import(),
         }
         self.publish_mix();
         self.refresh();
@@ -3560,6 +3581,7 @@ impl Session {
             }
         }
         self.poll_jobs();
+        self.poll_import();
         if let Some(record) = self.deferred_play.filter(|_| !self.play_waiting()) {
             self.deferred_play = None;
             if let Err(error) = self.start_play(record) {
@@ -5031,6 +5053,87 @@ mod tests {
         let _ = session.stop();
         assert!((0.45..=0.55).contains(&peak), "peak {peak}, late {late}");
         eprintln!("T14 playback: peak {peak}, late blocks {late}");
+    }
+
+    #[test]
+    fn import_converts_onto_a_new_audio_track_reports_refusals_and_undoes_in_one_step() {
+        let (directory, mut session) = isolated();
+        session.apply(Action::New).unwrap();
+        let unsaved = session.apply(Action::ImportAudio {
+            files: vec![directory.0.join("x.wav")],
+            track: None,
+            at: 0,
+        });
+        assert!(unsaved.is_err(), "media live in a saved package");
+        let package = directory.0.join("Import.clef");
+        save(&mut session, package.clone(), false, false).unwrap();
+        session.worker_rate = 48_000;
+        let source = directory.0.join("Source.wav");
+        let spec = hound::WavSpec {
+            channels: 2,
+            sample_rate: 44_100,
+            bits_per_sample: 16,
+            sample_format: hound::SampleFormat::Int,
+        };
+        let mut writer = hound::WavWriter::create(&source, spec).unwrap();
+        for _ in 0..22_050 * 2 {
+            writer.write_sample(8_000_i16).unwrap();
+        }
+        writer.finalize().unwrap();
+        let notes = directory.0.join("Notes.txt");
+        std::fs::write(&notes, b"not audio").unwrap();
+        session
+            .apply(Action::ImportAudio {
+                files: vec![source, notes],
+                track: None,
+                at: 1920,
+            })
+            .unwrap();
+        assert!(session.view.import.is_some());
+        let deadline = Instant::now() + Duration::from_secs(20);
+        while session.view.import.is_some() && Instant::now() < deadline {
+            session.poll();
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let report = session.view.import_report.clone().unwrap();
+        assert_eq!(report.imported, 1);
+        assert_eq!(
+            report.refused,
+            [("Notes.txt".to_string(), "Unsupported format".to_string())]
+        );
+        let track = session.view.project.tracks.last().unwrap().clone();
+        assert_eq!(track.name, "Source");
+        assert_eq!(
+            track.kind.audio().unwrap().format,
+            clef_model::project::ChannelFormat::Stereo
+        );
+        let parts = session.view.project.audio_parts.clone();
+        let media = &parts.media[0];
+        assert_eq!(
+            (media.file.as_str(), media.rate, media.channels),
+            ("Source.wav", 48_000, 2)
+        );
+        assert!(
+            (23_900..=24_100).contains(&media.frames),
+            "{}",
+            media.frames
+        );
+        assert_eq!(parts.parts(track.id)[0].start, 1920);
+        assert!(package.join("Audio").join("Source.wav").is_file());
+        assert!(package.join("Peaks").join("Source.wav.peaks").is_file());
+        assert!(session.view.missing_media.is_empty());
+        assert_eq!(
+            *session.view.edit_history.labels.last().unwrap(),
+            "Import Audio"
+        );
+
+        let cursor = session.view.edit_history.cursor;
+        seek(&mut session, cursor - 1).unwrap();
+        assert!(session.view.project.tracks.iter().all(|t| t.id != track.id));
+        assert!(session.view.project.audio_parts.media.is_empty());
+        seek(&mut session, cursor).unwrap();
+        assert_eq!(session.view.project.audio_parts, parts);
+        assert_eq!(session.view.project.tracks.last().unwrap(), &track);
     }
 
     #[test]

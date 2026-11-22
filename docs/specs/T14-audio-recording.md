@@ -420,6 +420,60 @@ under [Progress](#progress).
     (ignored by default; run with `--ignored`) — a stereo 24-bit WAV at 0.5 full scale in a
     saved package plays on Play with track peak 0.5 and 1 late block. Not listened to by a
     person yet.
+- 2026-11-22 — Phases 1–3 committed (`92ebd99`). Phase 4 split into 4a (import and peaks
+  back end) and 4b (arrangement drawing, Import… and drops, progress and refusal call-outs).
+- 2026-11-22 — **Phase 4a (import and peaks back end) implemented.**
+  - Dependencies agreed in the interview, pinned: `symphonia =0.6.1` (MPL-2.0; features wav,
+    aiff, pcm, flac, mp3 only) and `rubato =5.1.0` (MIT/Apache-2.0; FFT resampler), both in
+    `clef-engine`, used on background threads only.
+  - New `clef_engine::media`: `import` decodes the whole file, converts its rate with rubato's
+    synchronous `Fft::process_all` when it differs from the device rate, and writes a WAV at
+    the project bit depth through a hidden temporary sibling renamed into place only when
+    complete (R28). Refusals carry the U8 reasons ("More than two channels", "Unsupported
+    format", "Could not read the file", "Not enough disk space"). `Peaks`: per-channel min/max at
+    256, 4 096 and 65 536-frame blocks, stored as `Peaks/<file>.peaks` with a signature of the
+    media (length and modification time); a stale or damaged cache reads as absent (R29).
+  - Session: `Action::ImportAudio { files, track, at }` and `CancelImport`. File names follow
+    R7 (base name, numeric suffix on collision with the media table or the folder). The import
+    runs on a background thread with per-file progress in `view.import`; when it finishes, the
+    first file goes onto the target audio track and the others onto new audio tracks below it
+    (mono or stereo from the file), all as one undo step (`Edit::Audio`, which also carries the
+    tracks it added); `view.import_report` lists imported and refused files.
+  - Decision (user, 2026-11-22): importing into a project that is not yet a package (never
+    saved, or a single file from an earlier build) asks to save first. The UI shows the notice
+    box question form, "Save the project to import audio?" with Cancel and Save As… (Save… for
+    a single-file project, which converts it); once the save succeeds the import continues.
+    The session itself still refuses an import without a package.
+  - Known limits: the whole file is decoded and converted in memory (a 10-minute stereo file
+    at 48 kHz holds about 230 MB while it imports); MP3 decoding is enabled but not tested with
+    a real file (macOS has no MP3 encoder to make a fixture).
+  - Evidence (automated): `media::tests` — 44.1 kHz stereo → 48 kHz 24-bit with peaks, refusal
+    reasons with nothing published, peaks round trip and stale signature, and AIFF and FLAC
+    files made by `/usr/bin/afconvert` decoding to the expected length;
+    `import_converts_onto_a_new_audio_track_reports_refusals_and_undoes_in_one_step` (session).
+    `cargo test --locked`: 321 passed, 0 failed, 31 ignored; clippy `-D warnings` and
+    `fmt --check` clean.
+- 2026-11-22 — **Phase 4b (arrangement drawing and import UI) implemented.**
+  - `Viewport::audio_parts` draws audio parts (waveform from peaks, pending, missing, unavailable
+    rate, muted; D05/D106); `Icon::Warning` and `Icon::Muted` added. Peaks load off the UI
+    thread (`ui::waveforms`, through `clef_session::load_peaks`, which rebuilds and stores a
+    stale or missing cache). `Timeline::tick_at_nanos` and `tick_after_frames` place a part's
+    end on the tempo map.
+  - Import Audio… (Track menu), file drops onto the window, the save question for projects that
+    are not packages (continues after the save through `pending_after_save`), the "Importing
+    Audio" progress window after 0.5 s with Cancel Import, and the refused-files notice.
+  - Audio rows no longer take MIDI clip gestures: their lanes draw parts only until phase 7.
+  - Not yet: part selection and editing (phase 7), the "N muted below" badge, drop ghosts and
+    lane highlight while files are dragged, the import call-out anchored to the timeline (a tool
+    window stands in), audio track headers (phase 5). Waveform columns convert ticks through
+    `Timeline::nanos`, which walks the tempo map per column; T19 owns any caching.
+  - Evidence (GUI render): gallery stage `t14`, case `audio-parts`, at 1024 and 760 points
+    (`docs/UI/snapshots/egui/t14-audio-parts-*.png`), checked by eye: waveform on a stereo part,
+    missing and 44.1 kHz parts in the D05 form. Accessibility names pass the gallery's unnamed
+    node check.
+  - Evidence (automated): `import_picker_lists_audio_files_and_an_unsaved_project_asks_to_save_first`
+    (UI). `cargo test --locked`: 322 passed, 0 failed, 31 ignored; clippy `-D warnings` and
+    `fmt --check` clean. Not yet exercised by hand in the running app.
 
 ## Verification intent
 

@@ -1,0 +1,199 @@
+//! T14 phase 4b: Import Audio…, file drops, the save question, and the import call-outs.
+
+use crate::{
+    App, FileMode, FilePicker, Transition,
+    primitives::{
+        notice_box::{NoticeBox, Outcome},
+        text,
+        text_button::TextButton,
+        window_frame::ToolWindow,
+    },
+};
+use clef_session::Action;
+use eframe::egui;
+use std::path::{Path, PathBuf};
+
+/// The audio files Import Audio… lists and a drop accepts (R27).
+pub const AUDIO_EXTENSIONS: [&str; 6] = ["wav", "wave", "aif", "aiff", "flac", "mp3"];
+
+pub fn is_audio_file(path: &Path) -> bool {
+    path.extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| AUDIO_EXTENSIONS.contains(&e.to_ascii_lowercase().as_str()))
+}
+
+/// T14: the import call-out shows after half a second, so short imports never flash it.
+const PROGRESS_DELAY: std::time::Duration = std::time::Duration::from_millis(500);
+
+#[derive(Default)]
+pub struct ImportUi {
+    /// The import waiting for the user to save the project first (decision 2026-11-22).
+    question: Option<Transition>,
+    started: Option<std::time::Instant>,
+    /// The report last turned into a refused-files notice, so it shows once.
+    reported: Option<clef_session::ImportReport>,
+    refused: Vec<[String; 3]>,
+    imported: usize,
+}
+
+impl App {
+    /// Import `files` onto audio track `track` at `at` ticks (or new tracks). A project that
+    /// is not a package yet asks to be saved first; the import continues after the save.
+    pub(crate) fn import_audio(&mut self, files: Vec<PathBuf>, track: Option<u64>, at: u64) {
+        let files: Vec<_> = files.into_iter().filter(|f| is_audio_file(f)).collect();
+        if files.is_empty() {
+            self.status = "Clef imports WAV, AIFF, FLAC and MP3 files.".into();
+            return;
+        }
+        let next = Transition::Import(files, track, at);
+        if self
+            .view
+            .path
+            .as_deref()
+            .is_some_and(clef_model::project::is_package)
+        {
+            self.perform_import(next);
+        } else {
+            self.import_ui.question = Some(next);
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn import_ui_question(&self) -> Option<&Transition> {
+        self.import_ui.question.as_ref()
+    }
+
+    pub(crate) fn perform_import(&mut self, next: Transition) {
+        if let Transition::Import(files, track, at) = next {
+            self.import_ui.started = Some(std::time::Instant::now());
+            self.send(Action::ImportAudio { files, track, at });
+        }
+    }
+
+    /// Import Audio…: pick one file; it goes onto the selected audio track at the playhead, or
+    /// onto a new audio track.
+    pub(crate) fn open_import_picker(&mut self) {
+        self.file = Some(FilePicker::new(FileMode::Import, self.view.path.as_ref()));
+    }
+
+    pub(crate) fn import_target(&self) -> (Option<u64>, u64) {
+        let track = self.view.selected.filter(|id| {
+            self.view
+                .project
+                .tracks
+                .iter()
+                .any(|t| t.id == *id && t.is_audio())
+        });
+        (track, self.view.transport.tick)
+    }
+
+    /// The save question, the progress call-out and the refused-files notice.
+    pub(crate) fn import_dialogs(&mut self, ctx: &egui::Context) {
+        if let Some(next) = self.import_ui.question.take() {
+            let single_file = self.view.path.is_some();
+            let outcome = NoticeBox::new(
+                "import-save-question",
+                "Save the project to import audio?",
+                "Audio files live inside the project. Save it first; the import continues \
+                 once it is saved.",
+                if single_file {
+                    "Save ↩"
+                } else {
+                    "Save As… ↩"
+                },
+            )
+            .question()
+            .secondary("Cancel")
+            .show(ctx);
+            match outcome {
+                Some(Outcome::Primary) => {
+                    self.pending_after_save = Some(next);
+                    self.save(false);
+                }
+                Some(_) => {}
+                None => self.import_ui.question = Some(next),
+            }
+        }
+        if let Some(progress) = self.view.import.clone() {
+            let started = *self
+                .import_ui
+                .started
+                .get_or_insert_with(std::time::Instant::now);
+            if started.elapsed() >= PROGRESS_DELAY {
+                let mut open = true;
+                let mut cancel = ctx.input(|i| i.key_pressed(egui::Key::Escape));
+                ToolWindow::new("Importing Audio")
+                    .width(380.0)
+                    .show(ctx, &mut open, |ui| {
+                        for (index, file) in progress.files.iter().enumerate() {
+                            let state = match index.cmp(&progress.done) {
+                                std::cmp::Ordering::Less => "Done".to_string(),
+                                std::cmp::Ordering::Equal => {
+                                    format!("{} %", progress.permille / 10)
+                                }
+                                std::cmp::Ordering::Greater => "Waiting".to_string(),
+                            };
+                            text::caption(ui, &format!("{file} · {state}"));
+                        }
+                        if TextButton::new("Cancel Import").show(ui).clicked() {
+                            cancel = true;
+                        }
+                    });
+                if cancel || !open {
+                    self.send(Action::CancelImport);
+                }
+            } else {
+                ctx.request_repaint_after(PROGRESS_DELAY);
+            }
+        } else {
+            self.import_ui.started = None;
+        }
+        if self.view.import_report != self.import_ui.reported {
+            self.import_ui.reported = self.view.import_report.clone();
+            if let Some(report) = &self.view.import_report {
+                self.import_ui.imported = report.imported;
+                self.import_ui.refused = report
+                    .refused
+                    .iter()
+                    .map(|(file, reason)| [file.clone(), reason.clone(), String::new()])
+                    .collect();
+            }
+        }
+        if !self.import_ui.refused.is_empty() {
+            let count = self.import_ui.refused.len();
+            let heading = if count == 1 {
+                "1 file was not imported".to_string()
+            } else {
+                format!("{count} files were not imported")
+            };
+            let body = match self.import_ui.imported {
+                0 => "No file was imported.".to_string(),
+                1 => "1 file was imported.".to_string(),
+                n => format!("{n} files were imported."),
+            };
+            if NoticeBox::new("import-refused", &heading, &body, "OK ↩")
+                .rows(&["File", "Reason", ""], &self.import_ui.refused)
+                .show(ctx)
+                .is_some()
+            {
+                self.import_ui.refused.clear();
+            }
+        }
+    }
+
+    /// Files dropped on the window: onto the audio lane under the pointer, else new tracks at
+    /// the tick under the pointer (`target` comes from the arrangement rows).
+    pub(crate) fn take_dropped_files(&mut self, ctx: &egui::Context, target: (Option<u64>, u64)) {
+        let files: Vec<PathBuf> = ctx.input(|input| {
+            input
+                .raw
+                .dropped_files
+                .iter()
+                .filter_map(|file| file.path.clone())
+                .collect()
+        });
+        if !files.is_empty() && self.view.project_open {
+            self.import_audio(files, target.0, target.1);
+        }
+    }
+}

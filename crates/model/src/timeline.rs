@@ -133,6 +133,33 @@ impl Timeline {
         total
     }
 
+    /// T14: the tick reached `nanos` after the project start, the inverse of `nanos` (rounded
+    /// down), clamped to the end of the timeline.
+    pub fn tick_at_nanos(&self, nanos: u128) -> u64 {
+        let sections: Vec<_> = self.sections().collect();
+        let mut elapsed = 0u128;
+        for (index, &(start, tempo)) in sections.iter().enumerate() {
+            let per_tick_den = u128::from(tempo.bpm) * u128::from(QUARTER);
+            let length = sections
+                .get(index + 1)
+                .map(|&(next, _)| u128::from(next - start) * 60 * 1_000_000_000 / per_tick_den);
+            if length.is_none_or(|length| nanos < elapsed + length) {
+                let ticks = (nanos - elapsed) * per_tick_den / (60 * 1_000_000_000);
+                return start
+                    .saturating_add(ticks.min(u128::from(MAX_TICK)) as u64)
+                    .min(MAX_TICK);
+            }
+            elapsed += length.unwrap_or(0);
+        }
+        MAX_TICK
+    }
+
+    /// T14: the tick where `frames` samples at `rate` that start at `tick` end.
+    pub fn tick_after_frames(&self, tick: u64, frames: u64, rate: u32) -> u64 {
+        let nanos = self.nanos(tick) + u128::from(frames) * 1_000_000_000 / u128::from(rate.max(1));
+        self.tick_at_nanos(nanos).max(tick)
+    }
+
     pub fn bar_start(&self, bar: u32) -> u64 {
         let bar = bar.max(1);
         let (start, tempo) = self

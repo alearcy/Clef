@@ -20,7 +20,7 @@ evidence: [t18-icons]
 ## Purpose
 One vector glyph set for every glyph-only control. Glyphs carry no fill tile, border or label.
 
-Clef's transport implements six vector glyphs in `crates/ui/src/primitives/transport.rs`.
+T14 adds `Icon::Warning` (missing and unavailable audio parts) and `Icon::Muted` (muted parts) to `crates/ui/src/primitives/icons.rs`. Clef's transport implements six vector glyphs in `crates/ui/src/primitives/transport.rs`.
 `Glyph::{Start, Play, Stop, Record, Loop, Metronome}` is rendered by
 the [tool button](tool-button.md) using the shared tool metrics. See the
 [transport gallery](../../specs/T34-transport-glyphs.md) for the rendered set.

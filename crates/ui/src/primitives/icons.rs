@@ -41,11 +41,15 @@ pub enum Icon {
     Faders,
     /// Stacked track lanes: the arrangement's empty-state glyph (T41 S9).
     Lanes,
+    /// A triangle with its mark (D88): a missing or unavailable item, drawn in `danger`.
+    Warning,
+    /// A speaker crossed out (D106): after a muted part's name.
+    Muted,
 }
 
 impl Icon {
     /// Every glyph, in gallery order.
-    pub const ALL: [Self; 21] = [
+    pub const ALL: [Self; 23] = [
         Self::Start,
         Self::Play,
         Self::Stop,
@@ -67,6 +71,8 @@ impl Icon {
         Self::Keys,
         Self::Faders,
         Self::Lanes,
+        Self::Warning,
+        Self::Muted,
     ];
 }
 
@@ -250,6 +256,26 @@ impl Icon {
                 for y in [-0.6, 0.0, 0.6] {
                     line(&[(-0.5, y - 0.2), (-0.5, y + 0.2)]);
                 }
+            }
+            Self::Warning => {
+                line(&[(0.0, -0.8), (0.85, 0.7), (-0.85, 0.7), (0.0, -0.8)]);
+                line(&[(0.0, -0.25), (0.0, 0.2)]);
+                painter.circle_filled(point(0.0, 0.45), size * 0.05, color);
+            }
+            Self::Muted => {
+                // Box and cone as two convex shapes.
+                polygon(
+                    &[(-0.8, -0.3), (-0.4, -0.3), (-0.4, 0.3), (-0.8, 0.3)],
+                    color,
+                    Stroke::NONE,
+                );
+                polygon(
+                    &[(-0.4, -0.3), (0.05, -0.7), (0.05, 0.7), (-0.4, 0.3)],
+                    color,
+                    Stroke::NONE,
+                );
+                line(&[(0.3, -0.3), (0.85, 0.3)]);
+                line(&[(0.85, -0.3), (0.3, 0.3)]);
             }
         }
     }

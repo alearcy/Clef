@@ -66,6 +66,7 @@ impl App {
                         ui,
                         &[
                             NewTracks,
+                            ImportAudio,
                             AddTrack,
                             AddBus,
                             Rename,

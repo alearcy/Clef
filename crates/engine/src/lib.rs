@@ -5,6 +5,7 @@ pub mod disk;
 pub mod graph;
 pub mod inserts;
 pub mod live;
+pub mod media;
 mod mixer;
 pub mod multitrack;
 pub mod recording;

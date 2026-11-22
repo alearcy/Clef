@@ -20,6 +20,7 @@ pub(crate) enum Command {
     WiderTrackColumn,
     NarrowerTrackColumn,
     NewTracks,
+    ImportAudio,
     ProjectFormat,
     MixerPrevious,
     MixerNext,
@@ -211,6 +212,7 @@ specs! {
     WiderTrackColumn, "view.track-column-wider", "Wider Track Column", None, Global;
     NarrowerTrackColumn, "view.track-column-narrower", "Narrower Track Column", None, Global;
     NewTracks, "track.new", "New Tracks…", None, Global;
+    ImportAudio, "track.import-audio", "Import Audio…", None, Global;
     ProjectFormat, "transport.project-format", "Project Format…", None, Global;
     MixerPrevious, "mixer.previous", "Mixer: Previous Channel", None, Mixer;
     MixerNext, "mixer.next", "Mixer: Next Channel", None, Mixer;

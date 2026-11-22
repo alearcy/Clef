@@ -543,6 +543,255 @@ impl Viewport {
         focus
     }
 
+    /// T14: draw an audio track's parts (D05, D106): muted parts first, under the others; each
+    /// part's waveform from its peaks, or the missing and unavailable forms. Returns the
+    /// focused part.
+    pub fn audio_parts(
+        &self,
+        ui: &Ui,
+        lane: Rect,
+        timeline: &Timeline,
+        (track, colour): (&str, Color32),
+        parts: &[AudioPartView<'_>],
+    ) -> Option<(Id, u64)> {
+        if !ui.is_rect_visible(lane) {
+            return None;
+        }
+        let stop = self.tick_at(lane.width());
+        let mut focus = None;
+        let order = parts
+            .iter()
+            .filter(|part| part.muted)
+            .chain(parts.iter().filter(|part| !part.muted));
+        for part in order {
+            if part.start > stop || part.end <= self.offset {
+                continue;
+            }
+            let area = self.clip_rect(lane, [part.start, part.end]);
+            if !area.is_positive() {
+                continue;
+            }
+            let painter = ui.painter_at(area);
+            let small = FontId::proportional(theme::text::SMALL);
+            let mut suffix = None;
+            let mut second = None;
+            match (&part.state, part.muted) {
+                (AudioPartState::Missing, _) | (AudioPartState::Unavailable(_), _) => {
+                    painter.rect_filled(area, 3.0, colour.gamma_multiply(0.2));
+                    painter.rect_stroke(
+                        area,
+                        3.0,
+                        Stroke::new(1.0_f32, colour),
+                        egui::StrokeKind::Inside,
+                    );
+                    let (text, action) = match &part.state {
+                        AudioPartState::Unavailable(rate) => {
+                            (format!(" · {rate}"), "Convert Audio…")
+                        }
+                        _ => (" · Not found".into(), "Relink Missing Audio…"),
+                    };
+                    suffix = Some((text, theme::DANGER, Some(super::icons::Icon::Warning)));
+                    second = Some(format!("Plays silence · {action}"));
+                }
+                (AudioPartState::Waveform { .. }, true) => {
+                    painter.rect_filled(area, 3.0, colour.gamma_multiply(0.22));
+                    dashed_rect(&painter, area.shrink(0.5), colour);
+                    self.waveform(
+                        &painter,
+                        [lane, area],
+                        timeline,
+                        part,
+                        theme::TEXT.gamma_multiply(0.4),
+                    );
+                    suffix = Some((
+                        " · Muted".into(),
+                        theme::TEXT,
+                        Some(super::icons::Icon::Muted),
+                    ));
+                }
+                (AudioPartState::Waveform { .. }, false) => {
+                    painter.rect_filled(area, 3.0, colour);
+                    let ink = theme::foreground_on(colour).gamma_multiply(0.75);
+                    self.waveform(&painter, [lane, area], timeline, part, ink);
+                }
+            }
+            let label = if part.muted || !matches!(part.state, AudioPartState::Waveform { .. }) {
+                theme::TEXT
+            } else {
+                theme::foreground_on(colour)
+            };
+            if area.width() >= 32.0 && area.height() >= 18.0 {
+                let mut x = area.left() + 6.0;
+                let y = area.top() + 3.0;
+                if let Some((_, tint, Some(icon))) = &suffix
+                    && *icon == super::icons::Icon::Warning
+                {
+                    icon.paint(&painter, Pos2::new(x + 5.5, y + 6.5), 11.0, *tint);
+                    x += 14.0;
+                }
+                let name = painter.layout_no_wrap(part.name.into(), small.clone(), label);
+                let name_width = name.size().x;
+                painter.galley(Pos2::new(x, y), name, label);
+                if let Some((text, tint, icon)) = suffix {
+                    let galley = painter.layout_no_wrap(text, small.clone(), tint);
+                    let after = x + name_width;
+                    let width = galley.size().x;
+                    painter.galley(Pos2::new(after, y), galley, tint);
+                    if icon == Some(super::icons::Icon::Muted) {
+                        super::icons::Icon::Muted.paint(
+                            &painter,
+                            Pos2::new(after + width + 9.0, y + 6.5),
+                            11.0,
+                            theme::TEXT,
+                        );
+                    }
+                }
+                if let Some(second) = second
+                    && area.height() >= 34.0
+                {
+                    painter.text(
+                        Pos2::new(area.left() + 6.0, y + 16.0),
+                        Align2::LEFT_TOP,
+                        second,
+                        FontId::proportional(theme::text::CAPTION),
+                        theme::SECONDARY,
+                    );
+                }
+            }
+            let pos = |tick| {
+                let pos = timeline.position(tick);
+                format!("{}.{:02}.{:04}", pos.bar, pos.beat, pos.tick)
+            };
+            let state = match &part.state {
+                AudioPartState::Missing => ", file not found".into(),
+                AudioPartState::Unavailable(rate) => format!(", unavailable at {rate}"),
+                AudioPartState::Waveform { peaks: None, .. } => ", waveform pending".into(),
+                AudioPartState::Waveform { .. } => String::new(),
+            };
+            let name = format!(
+                "{track}, audio part {}, {} to {}{}{state}",
+                part.name,
+                pos(part.start),
+                pos(part.end),
+                if part.muted { ", muted" } else { "" },
+            );
+            let response = ui.interact(
+                area,
+                ui.id().with(("audio part", part.id)),
+                Sense::focusable_noninteractive(),
+            );
+            if part.selected {
+                painter.rect_stroke(
+                    area,
+                    3.0,
+                    Stroke::new(1.0_f32, theme::TEXT),
+                    egui::StrokeKind::Inside,
+                );
+            }
+            if response.has_focus() {
+                focus = Some((response.id, part.id));
+                painter.rect_stroke(
+                    area,
+                    3.0,
+                    Stroke::new(1.0_f32, theme::ACCENT),
+                    egui::StrokeKind::Inside,
+                );
+            }
+            response.widget_info(|| {
+                egui::WidgetInfo::selected(
+                    egui::WidgetType::SelectableLabel,
+                    true,
+                    part.selected,
+                    &name,
+                )
+            });
+            response.on_hover_text(name);
+        }
+        focus
+    }
+
+    /// The waveform of `part` under its name (D05): per pixel column the peak range from the
+    /// coarsest peak level finer than a column, a 3-column maximum then a 5-column average,
+    /// filled between the upper and lower edges. From the Big row height each channel of a
+    /// stereo file has its own half.
+    fn waveform(
+        &self,
+        painter: &egui::Painter,
+        [lane, area]: [Rect; 2],
+        timeline: &Timeline,
+        part: &AudioPartView<'_>,
+        ink: Color32,
+    ) {
+        let AudioPartState::Waveform {
+            peaks: Some(peaks),
+            offset,
+            rate,
+            ..
+        } = part.state
+        else {
+            return;
+        };
+        let channels = usize::from(peaks.channels.max(1));
+        let band = Rect::from_min_max(
+            Pos2::new(area.left(), area.top() + 16.0),
+            Pos2::new(area.right(), area.bottom() - 2.0),
+        );
+        if band.height() < 4.0 {
+            return;
+        }
+        let split = channels == 2 && area.height() + 8.0 >= 76.0;
+        let columns = band.width().ceil() as usize;
+        let start_nanos = timeline.nanos(part.start);
+        // The file frame under column `x` of the band.
+        let frame_at = |x: f32| -> u64 {
+            let tick = self.tick_at(band.left() + x - lane.left());
+            let nanos = timeline.nanos(tick).saturating_sub(start_nanos);
+            offset + (nanos * u128::from(rate) / 1_000_000_000) as u64
+        };
+        let lanes: Vec<Option<usize>> = if split {
+            vec![Some(0), Some(1)]
+        } else {
+            vec![None]
+        };
+        let height = band.height() / lanes.len() as f32;
+        for (index, channel) in lanes.into_iter().enumerate() {
+            let mut envelope = Vec::with_capacity(columns);
+            for column in 0..columns {
+                let x = column as f32;
+                let (from, to) = (frame_at(x), frame_at(x + 1.0).max(frame_at(x) + 1));
+                envelope.push(peak_range(peaks, channel, from, to));
+            }
+            let smooth = smooth_envelope(&envelope);
+            let centre = band.top() + height * (index as f32 + 0.5);
+            let scale = height / 2.0;
+            let mut mesh = egui::Mesh::default();
+            for (column, [low, high]) in smooth.iter().enumerate() {
+                let x = band.left() + column as f32;
+                let (top, bottom) = (centre - high * scale, centre - low * scale);
+                let (top, bottom) = if bottom - top < 1.0 {
+                    (centre - 0.5, centre + 0.5)
+                } else {
+                    (top, bottom)
+                };
+                mesh.colored_vertex(Pos2::new(x, top), ink);
+                mesh.colored_vertex(Pos2::new(x, bottom), ink);
+                if column > 0 {
+                    let i = (column as u32) * 2;
+                    mesh.add_triangle(i - 2, i - 1, i);
+                    mesh.add_triangle(i - 1, i, i + 1);
+                }
+            }
+            painter.add(egui::Shape::mesh(mesh));
+            if split && index == 0 {
+                painter.hline(
+                    band.x_range(),
+                    band.top() + height,
+                    Stroke::new(1.0_f32, ink.gamma_multiply(0.25)),
+                );
+            }
+        }
+    }
+
     pub fn clip_at<'a>(&self, lane: Rect, clips: &'a [Clip], point: Pos2) -> Option<&'a Clip> {
         if !lane.contains(point) {
             return None;
@@ -945,6 +1194,102 @@ pub fn ruler_labels(
         });
     }
     picked
+}
+
+/// T14: what the arrangement draws for one audio part.
+pub struct AudioPartView<'a> {
+    pub id: u64,
+    pub start: u64,
+    pub end: u64,
+    pub name: &'a str,
+    pub state: AudioPartState<'a>,
+    pub muted: bool,
+    pub selected: bool,
+}
+
+pub enum AudioPartState<'a> {
+    /// A playable part; `peaks` is `None` while the waveform is pending (R29).
+    Waveform {
+        peaks: Option<&'a clef_session::Peaks>,
+        offset: u64,
+        rate: u32,
+    },
+    /// The file is not in the package (R31).
+    Missing,
+    /// The file is at another rate than the device, given as "44.1 kHz" (R26).
+    Unavailable(&'a str),
+}
+
+/// The (min, max) of `channel` (or of every channel) over frames `[from, to)`.
+fn peak_range(peaks: &clef_session::Peaks, channel: Option<usize>, from: u64, to: u64) -> [f32; 2] {
+    let channels = usize::from(peaks.channels.max(1));
+    let span = to.saturating_sub(from).max(1);
+    let level = clef_session::PEAK_BLOCKS
+        .iter()
+        .rposition(|&block| u64::from(block) <= span)
+        .unwrap_or(0);
+    let block = u64::from(clef_session::PEAK_BLOCKS[level]);
+    let Some(data) = peaks.levels.get(level) else {
+        return [0.0; 2];
+    };
+    let (first, last) = (from / block, to.div_ceil(block).max(from / block + 1));
+    let mut range = [0.0_f32, 0.0_f32];
+    for index in first..last {
+        for c in 0..channels {
+            if channel.is_some_and(|wanted| wanted != c) {
+                continue;
+            }
+            if let Some([low, high]) = data.get(index as usize * channels + c) {
+                range[0] = range[0].min(*low);
+                range[1] = range[1].max(*high);
+            }
+        }
+    }
+    [range[0].max(-1.0), range[1].min(1.0)]
+}
+
+/// A 3-column maximum, then a 5-column average (D05 smooth waveform, variant A).
+fn smooth_envelope(envelope: &[[f32; 2]]) -> Vec<[f32; 2]> {
+    let widened: Vec<[f32; 2]> = (0..envelope.len())
+        .map(|i| {
+            let window = &envelope[i.saturating_sub(1)..(i + 2).min(envelope.len())];
+            window
+                .iter()
+                .fold([0.0_f32, 0.0_f32], |[low, high], [l, h]| {
+                    [low.min(*l), high.max(*h)]
+                })
+        })
+        .collect();
+    (0..widened.len())
+        .map(|i| {
+            let window = &widened[i.saturating_sub(2)..(i + 3).min(widened.len())];
+            let n = window.len() as f32;
+            let [low, high] = window
+                .iter()
+                .fold([0.0_f32; 2], |[low, high], [l, h]| [low + l, high + h]);
+            [low / n, high / n]
+        })
+        .collect()
+}
+
+/// A dashed 1-point outline, 3 on and 3 off (D106 muted part).
+fn dashed_rect(painter: &egui::Painter, rect: Rect, color: Color32) {
+    let stroke = Stroke::new(1.0_f32, color);
+    let corners = [
+        rect.left_top(),
+        rect.right_top(),
+        rect.right_bottom(),
+        rect.left_bottom(),
+        rect.left_top(),
+    ];
+    for edge in corners.windows(2) {
+        painter.extend(egui::Shape::dashed_line(
+            &[edge[0], edge[1]],
+            stroke,
+            3.0,
+            3.0,
+        ));
+    }
 }
 
 #[cfg(test)]

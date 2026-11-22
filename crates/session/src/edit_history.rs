@@ -213,6 +213,14 @@ pub(super) enum Edit {
         before: TrackMode,
         after: TrackMode,
     },
+    /// T14: one change to the audio parts and media (an import, later a recording or a part
+    /// edit), with the audio tracks it added, as one undo step.
+    Audio {
+        label: &'static str,
+        before: std::sync::Arc<clef_model::audio::AudioParts>,
+        after: std::sync::Arc<clef_model::audio::AudioParts>,
+        added: Vec<TrackSlot>,
+    },
     Move {
         id: u64,
         before: usize,
@@ -388,7 +396,7 @@ impl Edit {
             Self::Instrument { before, .. } if before.plugin.is_none() => "Assign Instrument",
             Self::Instrument { .. } => "Replace Instrument",
             Self::Midi(_) => "Record MIDI",
-            Self::Clips { label, .. } => label,
+            Self::Clips { label, .. } | Self::Audio { label, .. } => label,
             Self::Tempo { .. } => "Edit Tempo and Meter",
             Self::Loop { .. } => "Edit Loop Range",
         }
@@ -418,6 +426,7 @@ impl Edit {
                         + plugin_bytes(after.plugin.as_ref())
                 }
                 Self::Midi(change) => change.bytes(),
+                Self::Audio { added, .. } => added.iter().map(slot_bytes).sum(),
                 Self::Clips { tracks, .. } => {
                     tracks.capacity() * size_of::<ClipChange>()
                         + tracks.iter().map(ClipChange::bytes).sum::<usize>()
@@ -492,6 +501,33 @@ impl Edit {
                 for slot in chain {
                     if let Some(state) = states.get(&slot.id) {
                         slot.state = state.clone();
+                    }
+                }
+            }
+            Self::Audio {
+                before,
+                after,
+                added,
+                ..
+            } => {
+                let expected = if forward { before } else { after };
+                if !std::sync::Arc::ptr_eq(&project.audio_parts, expected)
+                    && project.audio_parts != *expected
+                {
+                    return Err("The audio parts changed since this history entry.".into());
+                }
+                if forward {
+                    for slot in added {
+                        project
+                            .tracks
+                            .insert(slot.index.min(project.tracks.len()), slot.track.clone());
+                    }
+                    project.audio_parts = after.clone();
+                } else {
+                    project.audio_parts = before.clone();
+                    for slot in added.iter().rev() {
+                        let index = track_index(project, slot.track.id)?;
+                        project.tracks.remove(index);
                     }
                 }
             }
