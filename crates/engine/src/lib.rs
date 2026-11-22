@@ -1,6 +1,7 @@
 use clef_model::project;
 use clef_plugin_host::{protocol, rpc, threading};
 
+pub mod disk;
 pub mod graph;
 pub mod inserts;
 pub mod live;

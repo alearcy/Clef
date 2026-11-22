@@ -664,7 +664,7 @@ impl App {
         let reveal = self.mixer_ui.reveal.take();
         let tracks: Vec<_> = self.view.project.tracks.iter().collect();
         let (instruments, buses): (Vec<_>, Vec<_>) =
-            tracks.into_iter().partition(|track| track.is_instrument());
+            tracks.into_iter().partition(|track| track.is_source());
         egui::ScrollArea::vertical()
             .id_salt("mixer-vertical")
             .auto_shrink([false, true])

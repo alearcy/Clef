@@ -1,75 +1,443 @@
 # T14 — Audio Tracks and Recording
 
-**Status:** Planning draft — not approved for implementation.
-**Priority:** P1.
-**Date:** 2026-11-17
-**Task:** [T14](../../TASKS.md)
-**Roadmap:** [Post-T03 backlog](../planning/post-T03-backlog.md)
-**Depends on:** T05 timeline; T11 mixer; media-storage decision before T04 schema v2 freeze.
+- **Status** — In progress. Specification and written UI proposal approved by the user on
+  2026-11-22 (interview and Q1–Q6 the same day).
+- **Priority** — P1.
+- **Updated** — 2026-11-22
+- **Task** — [T14](../../TASKS.md)
+- **Roadmap** — [Post-T03 backlog](../planning/post-T03-backlog.md)
+- **Depends on** — T05 timeline; T06 MIDI recording (transport, arm, count-in); T11 mixer;
+  T41 project format (bit depth); T45 track-creation gestures; T46 docked rows.
+- **UI proposal** — [T14-audio-recording.html](../UI/proposals/T14-audio-recording.html)
+  (approved 2026-11-22)
+- **Followed by** — T27 (comping and take lanes), T29 (ARA), T13 (export).
 
 ## Goal
 
-Add audio tracks and recording to the session: select an input, monitor, record to disk,
-display the waveform, and reference the recorded media safely. This is the first task that
-requires a durable decision about where audio media lives.
+Add audio tracks and audio recording: choose an input, monitor it, record to disk inside the
+project, import existing audio files, draw waveforms, and keep media references safe across
+save, reopen, missing files and relink. This task fixes where Clef keeps audio media.
 
-## Proposed Scope
+## Interview decisions (2026-11-22)
 
-- An audio track type alongside instrument tracks.
-- Input channel selection and recording-device configuration.
-- Monitoring through the track output, with explicit latency behavior.
-- Recording to disk with a defined file format and naming policy.
-- Waveform display for recorded and referenced audio.
-- Project references to media, with missing-file detection.
-- Count-in and punch scope agreed in the interview.
-- Save/open, missing-and-relink behavior, and no partial recording published as complete.
-- Cmd-double-click in the empty space below the arrangement tracks adds one audio track
-  (user, 2026-11-22; deferred from [T45](T45-track-creation-gestures.md) R3).
+- **Media storage (user):** the project becomes a **macOS package**: `Name.clef` is a folder
+  that holds the project state and its media. Existing single-file projects open as today and
+  are converted to a package on their first save (the old file is replaced).
+- **Format (user):** recordings use the project's existing bit depth (T41 `ProjectFormat::bits`:
+  16-bit, 24-bit or 32-bit float; default 24-bit), WAV, at the device sample rate. The transport
+  readout becomes `<rate> kHz · <bits>-bit`.
+- **Scope (user):** complete first delivery: audio tracks, input, arm, monitor, recording,
+  waveform, import, missing media and relink, **punch in/out**, and **count-in in bars**.
+- **Channels (user):** each audio track is mono or stereo, chosen at creation and changeable;
+  a mono input is one device channel, a stereo input a channel pair.
+- **Monitoring (user):** a per-track Monitor control with Off / On / Auto. Auto monitors while
+  the track is armed and the transport is stopped, and while it records. Monitored input passes
+  through the track's inserts and fader.
+- **Count-in (user):** a pre-roll of 0, 1 or 2 bars before the record start, with the click,
+  set from the transport.
+- **Punch (user):** a Punch range in the locator band and a Punch toggle in the transport. With
+  punch on, only the audio between punch in and punch out is written; nothing outside it is
+  kept.
+- **Overlap (user):** a new recording over an existing audio part becomes a new part on top;
+  the covered piece of the older part becomes a muted part (D106) and stays in the project and
+  the package, ready for T27.
+- **Import (user):** WAV, AIFF, FLAC and MP3. Decoding uses **symphonia** (pure Rust,
+  MPL-2.0). A file at another sample rate is converted at import with **rubato** (pure Rust,
+  MIT). Decoding and conversion run off the callback.
+- **Missing media (user):** the project opens; parts whose file is missing are marked and
+  silent; a notice lists the missing files with Locate… to relink each one, and a relinked file
+  is copied into the package.
+- **Disk failure (user):** a write error or a full disk stops the recording; everything written
+  up to the error becomes a valid part, and the user is told why it stopped. There is no length
+  limit other than free disk space.
+- **Waveform cache (user):** min/max peaks live in the package (`Peaks/`), are rebuildable, and
+  are built in the background; a missing or stale cache leaves the waveform pending while
+  playback and loading go on.
+- **Creation gesture (user, T45 R3):** Cmd-double-click in the empty space below the arrangement
+  tracks adds one audio track.
 
-## Out of Scope
+## Requirements
 
-Comping and take lanes (T26/T27); warp/time-stretch; ARA (T29); audio editing beyond
-waveform display; automatic sample-rate conversion; cloud media.
+### Project package
 
-## Open Questions
+R1. **Layout.** A saved project is a folder `Name.clef/` containing `Project` (today's binary
+    project state, schema bumped), `Audio/` (media referenced by the project) and `Peaks/`
+    (derived waveform cache). The app opens both a package and a legacy single `.clef` file.
+R2. **Conversion.** Saving a project opened from a single file writes a package at the same path
+    and replaces the file only after the package is complete; a failure leaves the original
+    file untouched.
+R3. **Atomic state.** The `Project` file is written atomically (temporary file and rename inside
+    the package). Media files are immutable once committed: saving never rewrites them.
+R4. **Save As.** Save As writes a new package and copies the referenced media into it.
+R5. **Recovery.** Autosave and recovery (T04 `session/recovery.rs`) work with packages and never
+    duplicate media; recovery state references the package's `Audio/` files.
+R6. **Finder.** Finder shows `Name.clef` as a single document once the app bundle declares the
+    document type as a package (T23 packaging). Until then a development build sees a folder;
+    the open panel still accepts the package as one item.
 
-- **Media storage:** single project file versus project package/folder or sidecar media
-  directory. This must be decided before schema v2 freezes in T04.
-- Recording format, bit depth, and channel count.
-- Punch recording and count-in scope.
-- Input monitoring through the plugin chain and how latency is reported.
-- Takes and comping are T26/T27; this task must leave recording, file identity, and clip
-  structure ready for them.
-- Missing media relink UI and project-open behavior.
-- Disk streaming and buffering for long recordings.
-- Waveform cache policy. Evaluate per-channel min/max peaks at multiple resolutions, built in
-  the background and selected by zoom. Derived data should be rebuildable from the source media.
-  A missing or stale cache should leave the waveform pending while playback and project loading
-  proceed. Agree on source identity, invalidation, and disk limits before implementation.
-- Maximum recording length and disk-space failure behavior.
-- Whether audio clips share the T09 clip grammar.
+### Media identity
 
-## UI Proposal Requirement
+R7. **References.** The project references each media file by a stable media ID and its path
+    relative to the package. Recorded files are named `<track name> <NN>.wav`, unique inside
+    `Audio/`; imported files keep their base name with a numeric suffix on collision.
+R8. **No partial file published as complete.** A recording writes to a temporary file in
+    `Audio/` and is renamed and referenced only when it is finalised (valid header and length).
+    A temporary file left by a crash is never referenced silently: on the next open a notice
+    reports the interrupted recording and offers Recover (finalise the readable audio and add
+    it as a part at its original position and track, one undo step) or Discard (delete the
+    file) (Q3). The temporary file carries the track, start position and format needed for
+    this.
+R9. **Unreferenced media.** Media no longer referenced (removed parts, undone recordings) stay
+    in `Audio/` so undo can restore them. Cleanup is out of scope.
 
-Audio-track headers, waveform display, recording states, and the missing-media surface
-require a written UI proposal derived from `docs/UI/` and user approval before
-implementation.
+### Audio tracks
 
-## Verification Intent
+R10. **Kind.** A new track kind, Audio, beside Instrument and Bus, with channel format mono or
+     stereo, an input (none, one device channel, or a channel pair), Monitor (Off/On/Auto),
+     arm, inserts, sends, output, Mute, Solo, fader and pan as other channels (T11/T15).
+R11. **Creation.** New Tracks offers Audio (count, mono/stereo); Cmd-double-click below the
+     tracks adds one audio track in mono (Q1), selected as in T45.
+R12. **Arm.** Audio tracks arm independently, any number at once (D106); a MIDI arm still
+     replaces only the previous MIDI arm.
+R13. **Input availability.** An input that the current device does not provide shows the
+     `A!` badge (track header doc) and records nothing; the track stays usable for playback.
+R14. **Format change.** Changing mono/stereo keeps existing parts: a mono part plays to both
+     sides of a stereo track; a stereo part on a mono track is summed to mono, (L+R)/2 (Q2).
 
-Deterministic capture; media references and paths; missing and relinked files; save/reopen;
-no partial recordings published as complete; monitoring and PDC; disk failure handling.
+### Monitoring
 
-## Approval Gate
+R15. **Modes.** Off: no input reaches the track. On: input always reaches the track. Auto:
+     input reaches the track while it is armed and the transport is stopped or recording, and
+     playback of its parts is heard otherwise.
+R16. **Path.** Monitored input passes through the track's inserts, fader, pan, sends and output.
+     The header and mixer show the monitor state (lit while monitoring).
+R17. **Latency report.** The track or transport surface reports the round-trip latency the
+     monitored signal has (device input + output buffer and plugin latency) in milliseconds.
 
-This document is a planning draft. The media-storage decision, an interview, an approved
-specification, and an approved written UI proposal are required before any implementation.
+### Recording
+
+R18. **Start.** Record with at least one armed audio track and a ready device starts capture on
+     every armed audio track (and the armed MIDI track per T06) at the record start, after the
+     count-in.
+R19. **Count-in.** The transport offers count-in 0, 1 or 2 bars (replacing today's on/off; a
+     legacy `true` reads as 1 bar). The click plays during the count-in using the current meter.
+R20. **Punch.** The locator band gains the Punch range; the transport gains the Punch toggle.
+     With punch on, playback starts at the record start and only the samples inside punch in to
+     punch out are written; outside it the track plays its existing parts (and monitors per
+     Auto rules). Punch combined with loop recording is out of scope: with both on, Record
+     follows punch and plays linearly.
+R20a. **Loop recording (Q4).** With loop on and punch off, recording continues across loop
+     wraps into one continuous file. Each pass becomes an audio part over the loop range that
+     references its stretch of the file; the last pass is on top and the earlier passes are
+     muted parts (D106), kept for T27. The recording region draws the current pass (D106). One
+     undo step removes all passes of the take. A pass stopped before the loop end becomes a
+     part up to the stop position.
+R21. **Alignment.** Recorded samples are placed at their musical position compensated by the
+     device's reported input latency, so a recorded click lines up with the grid within one
+     sample of the reported latency.
+R22. **Overlap.** The finished recording is a new audio part on top; covered pieces of older
+     parts become muted parts (D106), not deleted. One undo step removes the new part and
+     restores the older parts.
+R23. **Stop and failure.** Stop finalises every take. A write error or full disk stops capture
+     on all tracks, finalises what was written, commits those parts, and shows a notice with
+     the reason. Device loss during capture behaves the same.
+R24. **Realtime path.** The callback copies input into preallocated bounded ring buffers; a
+     writer thread drains them to disk. If a writer falls behind and a buffer overruns, the
+     take stops as in R23 with an overrun reason; the callback never blocks, allocates or does
+     I/O.
+
+### Playback
+
+R25. **Streaming.** Audio parts play from disk through background readers that prefetch into
+     bounded buffers ahead of the playhead; seeks and loop wraps request new reads. A late read
+     produces silence for that part and is counted, never a stall of the callback.
+R26. **Sample rate at playback (Q5).** Media at a rate other than the device rate is not
+     resampled in real time: those parts are marked unavailable and silent, and a notice
+     offers to change the device rate or to convert the project's media to the device rate.
+     Conversion runs offline in the background with rubato, writes new files into `Audio/`,
+     repoints the references in one undo step, and keeps the originals (R9). New recordings
+     use the device rate.
+
+### Part editing
+
+R26a. **Part grammar (Q6).** Audio parts use the T09 part grammar that does not change media:
+     move, trim either edge, split, duplicate, copy/paste, delete and Mute Part, each one undo
+     step and non-destructive (the file is unchanged; a part is a window into its file, and a
+     trim cannot extend past the file). Fades and crossfades (D70) stay out of scope.
+
+### Import
+
+R27. **Sources.** Import… and drag-and-drop of WAV, AIFF, FLAC and MP3 onto an audio track or
+     the empty space below the tracks (new audio track matching the file's channel count, mono
+     or stereo; more than two channels is refused with a message).
+R28. **Conversion.** Every import is decoded with symphonia and written as WAV into `Audio/` at
+     the project bit depth and the device sample rate, converted with rubato when the rates
+     differ. The import runs in the background with progress; the part appears when its file
+     is complete. A failed import adds nothing.
+
+### Waveforms
+
+R29. **Peaks.** Per-channel min/max peaks at several resolutions, built in the background from
+     the media and stored in `Peaks/`, keyed by media ID and a content signature; the display
+     picks the resolution for the zoom. A missing or stale cache is rebuilt; meanwhile the part
+     draws as pending.
+R30. **Display.** Waveforms, the live recording region and muted parts follow the arrangement
+     doc (D106, waveform zoom).
+
+### Missing media
+
+R31. **Open.** Opening a project with missing files succeeds; their parts draw as missing and
+     play silence. A notice lists the missing files with Locate… per file.
+R32. **Relink.** Locate… accepts a file with the same channel count and length; it is copied
+     into `Audio/` (converted per R28 if needed) and the parts that reference it play again.
+     A mismatched file is refused with the reason.
+
+### Transport readout
+
+R33. The sample-rate readout becomes `<rate> kHz · <bits>-bit` (T41 carry-over).
+
+## Out of scope
+
+Comping and take lanes (T27); warp and time-stretch; ARA (T29); fades and crossfades (D70) and
+any content editing beyond R26a; punch combined with loop recording; real-time sample-rate
+conversion; cloud media; media cleanup; formats with more than two channels.
+
+## Open questions — resolved 2026-11-22 (user)
+
+- **Q1** — A gesture-created audio track is mono (R11).
+- **Q2** — A stereo part on a mono track is summed to mono (R14).
+- **Q3** — An interrupted recording found on open is offered for Recover or Discard (R8).
+- **Q4** — Loop recording is in scope: one file, one part per pass, the last on top (R20a).
+- **Q5** — Rate mismatch marks parts unavailable with a notice offering offline conversion
+  (R26).
+- **Q6** — Audio parts use the non-destructive T09 part grammar, without fades (R26a).
+
+## UI proposal
+
+Status: written and **approved by the user on 2026-11-22**. Mockup:
+[T14-audio-recording.html](../UI/proposals/T14-audio-recording.html) (seven states, switch at the
+top). It composes existing primitives only; the one new visual is the Monitor Auto state (U3).
+
+### Already designed — reused as written
+
+| Surface | Source |
+| --- | --- |
+| Audio part, waveform, stereo seam, waveform zoom | [arrangement](../UI/views/arrangement.md#audio-parts-d05) D05 |
+| Missing part ("· Not found", "Plays silence · Relink Missing Audio…") | arrangement D05 |
+| File drop ghosts, pending import, import call-out, refused-files call-out | arrangement D05 |
+| Missing audio on open (notice box: FILE, PARTS, LAST LOCATION; Later / Relink…) | arrangement D05, [notice box](../UI/components/notice-box.md) |
+| Recording region, muted part, "N muted below" | [arrangement](../UI/views/arrangement.md#audio-recording-and-muted-parts-d106) D106 |
+| Recording stopped by the disk (stopped form) | notice box D106 |
+| Audio arm, kind glyph `trackAudio`, `A!` badge, header columns | [track header](../UI/views/track-header.md) D100/D106 |
+| Punch row in the locator band (`danger` 60 % on / 25 % off) | [timeline rulers](../UI/views/timeline-rulers.md) D90 |
+| Sample rate and bit depth readout (R33) | [transport bar](../UI/views/transport-bar.md#clef-t41-round-3) — already implemented by T41 |
+
+**Relink (reconciles R31–R32 with D05):** the notice's primary Relink… walks the missing files
+one at a time in the open panel (its title names the file); a part's menu offers Relink Missing
+Audio… for its own file. Later closes the notice; the status row keeps its one-line form.
+
+### New or changed surfaces
+
+**U1 — Audio track header.**
+
+```text
+header row (audio)
+  stripe · trackAudio glyph · name                 [arm] [monitor] [M] [S] | meter
+  detail line (rows ≥ 44): "In 1 · Mono" | "In 1–2 · Stereo" | "No input"
+```
+
+The monitor column sits between arm and Mute (T41 carry-over), only when any track is an audio
+track; MIDI headers leave it empty. Arm follows D106 (independent audio arms).
+
+**U2 — Audio channel inspector (left column, TRACK block).**
+
+```text
+TRACK
+  name
+  AUDIO INPUT
+    Input     [ In 1–2 ▾ ]              menu button: No input, mono channels, stereo pairs
+    Format    ( Mono | Stereo )         segmented control
+    Monitor   ( Off | Auto | On )       segmented control
+    "Monitor latency 7.4 ms"            secondary caption (device in + out + plugins)
+```
+
+The input menu lists only inputs matching the format (mono: `In 1` … `In n`; stereo: `In 1–2`,
+`In 3–4`, …); an unavailable saved input shows its name with " · Unavailable" in `danger`.
+Changing Format keeps the input if a match exists, else selects the first. The latency caption is
+hidden while audio is off. The same Input, Format and Monitor commands are in the track context
+menu (Input section: Audio Input ▸, Format ▸; Play and Record: Audio Monitoring ▸ Off/Auto/On).
+
+**U3 — Monitor control states.** The speaker [track state button](../UI/components/track-state-button.md):
+Off `secondary`; On `accent`; **Auto** the speaker with a small `A` at its lower right, `secondary`
+while not monitoring and `accent` while Auto is monitoring (armed and stopped, or recording).
+Click toggles Off ↔ On (from Auto it goes to Off); Auto is chosen in the inspector or the menu.
+The tooltip names the mode and whether it is monitoring now.
+
+**U4 — Transport: count-in and Punch.**
+
+```text
+… Record · REC Merge ▾ · Punch · Loop · Metronome · [Count-in 2 Bars ▾] · BPM …
+```
+
+The "1 Bar" toggle becomes a [menu button](../UI/components/menu-button.md): `Count-in Off`,
+`1 Bar`, `2 Bars`; it reads "No Count-in" in `secondary` when off and the bar count in `text`
+otherwise. Punch is a new tool-button glyph (`punch`: a bracket pair around a dot) lit `danger`
+while on, placed before Loop; Record keeps its lamp. Below 860 points both move to Transport
+Settings, as Metronome and count-in do today. Punch In / Punch Out / Set Punch to Selection are
+registry commands; the Punch row in the locator band is dragged like the Loop row.
+
+**U5 — New Tracks… with Audio.**
+
+```text
+New Tracks
+  Kind     ( Instrument | Audio | Bus )
+  Count    [ 1 ]
+  Name     [ Audio ]
+  Audio:   Format ( Mono | Stereo )   Input [ Next free ▾ ]
+                                   Cancel   [ Add Tracks ↩ ]
+```
+
+"Next free" assigns consecutive unused inputs to the new tracks (In 1, In 2, … or In 1–2, In 3–4,
+…), then No input. Cmd-double-click below the tracks adds one mono audio track with the next
+free input (R11).
+
+**U6 — Interrupted recording (R8).** The notice box, columns TRACK · FILE · LENGTH, heading
+"A recording was interrupted", body "Clef found audio from a recording that did not finish.
+Recover adds it as a part where it was recorded; Discard deletes it.", secondary Discard,
+primary Recover ↩. Escape or Later-style dismissal keeps the file and asks again on next open.
+
+**U7 — Sample-rate mismatch (R26).** The notice box, columns FILE · RATE · PARTS, heading
+"N audio files do not match 48 kHz", body "These parts play silence at the device rate. Convert
+copies them at 48 kHz; the originals stay in the project.", secondary Later, primary
+Convert ↩. Unavailable parts draw as the D05 missing part with " · 44.1 kHz" instead of
+" · Not found" and the second line "Plays silence · Convert Audio…". Conversion progress uses the
+import call-out (D05 `ImportProgressView`) titled "Converting audio", with Cancel (Escape)
+keeping the files already converted.
+
+**U8 — Import refusal reasons.** The refused-files call-out reasons for T14: "More than two
+channels", "Unsupported format", "Could not read the file", "Not enough disk space".
+
+### Out of scope for this proposal
+
+The audio editor (lower panel), fades and crossfades (D70), take lanes and comping (T27), the
+Browser Audio panel, input groups (Configure Audio Input Groups…), Capture MIDI.
+
+### Acceptance (UI)
+
+Gallery cases and goldens for U3 (four monitor states), U4 (count-in menu, Punch on/off), the
+audio header (U1) and the inspector block (U2); surface snapshots at 1024 and 760 points for:
+session with audio tracks, recording with punch, New Tracks Audio, and the U6/U7 notices.
+
+## Implementation plan (2026-11-22)
+
+T14 lands in phases; each phase is verified before the next starts and records its evidence
+under [Progress](#progress).
+
+| Phase | Scope | Requirements |
+| --- | --- | --- |
+| 1 | Project package: read both forms, save as package, convert legacy files, picker, recents, recovery checkpoints stay single state files | R1–R6 |
+| 2 | Media model: Audio track kind, media table, audio parts, schema bump, Save As copies media, missing detection | R7, R9–R11, R14, R31 (model) |
+| 3 | Engine playback: disk streaming readers, audio parts in the mix, mono/stereo, unavailable rate | R25, R26 |
+| 4 | Import (symphonia, rubato), peaks cache, waveform drawing, refusal reasons | R27–R30, U8 |
+| 5 | Inputs, monitoring and latency, audio header and inspector | R12, R13, R15–R17, U1–U3 |
+| 6 | Recording: capture and writer, count-in bars, punch, loop recording, overlap, failure, interrupted-recording recovery | R8, R18–R24, R20a, U4, U6 |
+| 7 | Audio part grammar, relink, rate conversion, New Tracks Audio and the gesture, docs and snapshots | R26a, R32, U5, U7 |
+
+## Progress
+
+- 2026-11-22 — Specification and UI proposal approved. Phase 1 started.
+- 2026-11-22 — **Phase 1 (project package) implemented.**
+  - `clef_model::project`: `Project::save_package` (new package, in-place state replace, legacy
+    file conversion through a staging package swapped in only when complete), `state_path`,
+    `is_package`, and `Project::read` for both forms. `Project::save` stays the single-file
+    writer, used by recovery checkpoints (R5: checkpoints never copy media) and by the view
+    save on leave, which rewrites the state where it is and never converts.
+  - `clef_session`: Save writes packages; Open, the save lock, the file stamp, recents probe
+    and read-only checks address the state file inside a package.
+  - UI: the file picker lists `*.clef` packages as one item ([window](../UI/views/window.md#clef-t14-project-packages)).
+  - Not yet covered: R4 media copy on Save As (lands with the media model in phase 2); R6
+    Finder package display waits for the T23 app bundle declaration.
+  - Evidence (automated): `package_saves_new_replaces_state_and_converts_a_single_file`,
+    `refused_save_keeps_the_single_file` (model);
+    `save_writes_a_package_and_converts_an_opened_single_file`, updated
+    `external_changes_and_competing_save_locks_preserve_disk_and_dirty_state` (session).
+    `cargo test --locked`: 306 passed, 0 failed, 30 ignored; clippy `-D warnings` and
+    `fmt --check` clean. The swap's rename-failure rollback is not exercised by a test (no
+    fault injection); GUI open/save of a package not yet checked by hand.
+- 2026-11-22 — **Phase 2 (media model) implemented.**
+  - Schema version 9. `TrackKind::Audio(AudioTrack)` carries the channel format (mono/stereo),
+    the first input channel (`None` is No input) and Monitor; an audio track holds no
+    instrument, state or take lanes (validated). `Track::is_source` (instrument or audio)
+    replaces `is_instrument` wherever the meaning is "a track that feeds buses and Master"
+    (engine mixer, outputs and sends, arrangement rows, mixer strips); `is_instrument` is now
+    strictly the Instrument kind (MIDI clips, instrument loads).
+  - New `clef_model::audio`: the media table (`Media`: ID, file name in `Audio/`, channels,
+    rate, frames) and per-track `AudioPart`s (media, start tick, offset and length in frames,
+    muted, name; later parts on top). Validation: unique project-wide IDs below `next_id`,
+    plain unique file names, 1–2 channels, parts inside their file and on audio tracks only.
+  - `save_package(path, replace, media_from)` copies the referenced media present in the open
+    package when saving elsewhere (R4); missing files stay missing.
+  - Session: New Tracks accepts the Audio kind ("Audio n" names); instrument loads are refused
+    on non-instrument tracks; removing an audio track keeps its parts in the undo slot;
+    `missing_media` lists media absent from the package after open, recovery and save (R31).
+  - Decision: a new audio track's Monitor defaults to Auto.
+  - Not yet covered: audio tracks show the instrument header and menu until phase 5; R7 file
+    naming is applied where files are created (phases 4 and 6).
+  - Evidence (automated): `audio_tracks_and_parts_round_trip_and_audio_tracks_hold_no_instrument`,
+    `save_as_copies_the_referenced_media_from_the_open_package`, `audio::tests` (3) (model);
+    `audio_tracks_are_sources_without_instruments_and_removal_undoes_their_parts`,
+    `save_as_copies_media_and_open_reports_missing_files` (session). `cargo test --locked`:
+    313 passed, 0 failed, 30 ignored; clippy `-D warnings` and `fmt --check` clean.
+- 2026-11-22 — **Phase 3 (disk playback) implemented.**
+  - New `clef_engine::disk`. Each audio track's unmuted parts are painted in order onto the
+    song's sample timeline (a later part covers what is under it, even when it plays silence;
+    muted parts play nothing) into a flat plan, prepared off the audio threads at the engine
+    rate and swapped in by revision (`Plans`). A reader thread per track renders the plan for
+    the device positions its broker will ask for, using the published transport projection
+    (loops and seeks included), up to 256 blocks (about 0.7 s at 48 kHz) ahead through a
+    bounded `rtrb` ring, decoding WAV with `hound` (already a dependency) through a 16 384-frame
+    window per file. Mono tracks sum to (L+R)/2 on both sides; mono files play on both sides of
+    stereo tracks (R14).
+  - `Engine::attach_audio` / `detach_audio`: an audio track is a broker like an instrument
+    track, sharing the slot claim (`Engine::claim`, extracted from `attach`), insert chain,
+    trim, latency alignment and packet queue; its source has no latency of its own. The broker
+    never waits on the reader: a block not ready plays silence and counts in
+    `TrackStats::disk_late` (R25). `Engine::set_audio` publishes the plans; the callback's
+    transport hold now also counts audio plans. The device callback is otherwise unchanged.
+  - Session: `apply` syncs the audio tracks after every action (brokers attached or detached
+    while audio runs, plans republished; an unchanged plan keeps its revision), and audio start
+    syncs them too; stop detaches them before the engine goes away. Media missing from the
+    package (R31) or at another rate than the device (`unavailable_media`, R26) resolve to no
+    file and play silence. `hound` added as a session dev-dependency (lockfile edge only).
+  - Not yet covered: a seek or Play starts the reader at that point, so the first block after
+    it may be late (one observed); the R26 notice and conversion are phase 7.
+  - Evidence (automated): `disk::tests` — `later_parts_cover_earlier_ones_and_muted_parts_play_nothing`,
+    `an_unavailable_part_still_covers_what_is_under_it`,
+    `the_reader_streams_file_frames_at_the_projected_song_position` (real WAV through the
+    reader thread and ring). `cargo test --locked`: 316 passed, 0 failed, 31 ignored; clippy
+    `-D warnings` and `fmt --check` clean.
+  - Evidence (hardware, this Mac's default output): `native_t14_audio_track_plays_its_part_from_disk`
+    (ignored by default; run with `--ignored`) — a stereo 24-bit WAV at 0.5 full scale in a
+    saved package plays on Play with track peak 0.5 and 1 late block. Not listened to by a
+    person yet.
+
+## Verification intent
+
+- Automated: package save/open/convert/Save As round trips; atomic state write; media IDs and
+  relative paths; missing and relinked files; deterministic capture through an offline device
+  driver (known input → exact file contents and part position, including latency
+  compensation); punch boundaries to the sample; count-in bars; overlap and undo; writer
+  failure and overrun finalisation; import of each format and rate conversion; peaks rebuild
+  and invalidation; realtime-safety checks on the callback path.
+- GUI: recording region, monitor states, missing-media notice, import progress.
+- Hardware/listening: real interface recording, monitoring latency, long take.
+
+## Approval gate
+
+Implementation starts after the user approves this specification and the written UI proposal.
 
 ## Carried over from T41 (2026-11-21)
 
-- **Track Monitor control.** T41 left Monitor out of the instrument track header because Clef has
-  no monitor function yet; define it here with audio input monitoring and add it to the header
-  between arm and Mute ([track header](../UI/views/track-header.md)).
-- **Recording bit depth in the transport.** The T41 transport shows the device sample rate; once
-  the audio recording format is decided, the readout becomes `<rate> kHz · <bits>-bit`.
-
+- **Track Monitor control** — defined here (R15–R16), placed between arm and Mute in the
+  header ([track header](../UI/views/track-header.md)).
+- **Recording bit depth in the transport** — R33.

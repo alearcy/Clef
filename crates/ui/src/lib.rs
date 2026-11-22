@@ -158,7 +158,8 @@ fn list_folder(folder: &std::path::Path) -> std::result::Result<Vec<PickerEntry>
         .map_err(|error| error.to_string())?
         .filter_map(|entry| entry.ok().map(|entry| entry.path()))
         .filter_map(|path| {
-            let folder = path.is_dir();
+            // T14: a `*.clef` folder is a project package, picked as one item.
+            let folder = path.is_dir() && !clef_model::project::is_package(&path);
             let name = path.file_name()?.to_string_lossy().into_owned();
             (!name.starts_with('.') && (folder || path.extension().is_some_and(|e| e == "clef")))
                 .then_some(PickerEntry { path, name, folder })

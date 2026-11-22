@@ -1,7 +1,7 @@
 //! Application-local recovery generations and recent project paths.
 use clef_model::{
     Result,
-    project::{Project, atomic_write},
+    project::{Project, atomic_write, state_path},
 };
 use serde::{Deserialize, Serialize};
 use std::{
@@ -84,7 +84,9 @@ pub(super) fn probe(path: &Path) -> RecentStatus {
     match fs::metadata(path) {
         Err(e) if e.kind() == ErrorKind::NotFound => RecentStatus::Missing,
         Err(e) => RecentStatus::Unavailable(e.to_string()),
-        Ok(m) if !m.is_file() => RecentStatus::Unavailable("Not a regular project file.".into()),
+        Ok(m) if !m.is_file() && !fs::metadata(state_path(path)).is_ok_and(|m| m.is_file()) => {
+            RecentStatus::Unavailable("Not a regular project file.".into())
+        }
         Ok(_) => match Project::read(path) {
             Ok(_) if read_only(path) => RecentStatus::ReadOnly,
             Ok(_) => RecentStatus::Ready,
@@ -94,7 +96,10 @@ pub(super) fn probe(path: &Path) -> RecentStatus {
 }
 
 pub(super) fn read_only(path: &Path) -> bool {
-    OpenOptions::new().write(true).open(path).is_err()
+    OpenOptions::new()
+        .write(true)
+        .open(state_path(path))
+        .is_err()
 }
 
 pub(super) enum RecentChange<'a> {

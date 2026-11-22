@@ -61,6 +61,8 @@ pub struct TrackStats {
     pub midi_dropped: AtomicU64,
     pub playback_dropped: AtomicU64,
     pub playback_blocks: AtomicU64,
+    /// T14: audio-track blocks the disk reader had not prepared in time (played as silence).
+    pub disk_late: AtomicU64,
     pub error: std::sync::Mutex<Option<String>>,
     release: AtomicBool,
     audition: AtomicU32,
@@ -111,6 +113,9 @@ pub struct Clock {
     plan_revision: AtomicU64,
     has_plans: AtomicBool,
     plans: Mutex<HashMap<u64, Arc<Plan>>>,
+    /// T14: what each audio track plays, and whether any of them plays anything.
+    audio: Arc<crate::disk::Plans>,
+    has_audio: AtomicBool,
     controls: [AtomicU32; CONTROLS],
     insert_chains: Mutex<HashMap<Target, Arc<Chain>>>,
     routing_mix: Mutex<Arc<PreparedMix>>,
@@ -201,6 +206,8 @@ impl Clock {
             plan_revision: AtomicU64::new(0),
             has_plans: AtomicBool::new(false),
             plans: Mutex::new(HashMap::new()),
+            audio: Arc::default(),
+            has_audio: AtomicBool::new(false),
             controls: std::array::from_fn(|_| AtomicU32::new(0)),
             insert_chains: Mutex::default(),
             routing_mix: Mutex::new(Arc::new(PreparedMix::default())),
@@ -727,6 +734,7 @@ impl Mix {
         let mut playback_generation = self.clock.playback_generation.load(Ordering::Relaxed);
         if let Some(transport) = &mut self.transport {
             let scheduled = self.clock.has_plans.load(Ordering::Acquire)
+                || self.clock.has_audio.load(Ordering::Acquire)
                 || self.clock.capture_target.load(Ordering::Acquire) != 0;
             let hold = if scheduled {
                 self.lead + u64::from(self.clock.latency.load(Ordering::Acquire)) + 2 * BLOCK as u64
@@ -1045,6 +1053,14 @@ fn belongs_to_selection(owners: &mut [u64; 16 * 128], bytes: [u8; 3], revision: 
         owners[key] = revision;
     }
     true
+}
+struct Claimed {
+    slot: usize,
+    output: Producer<Packet>,
+    input: Consumer<Input>,
+    stats: Arc<TrackStats>,
+    token: u64,
+    trim: f32,
 }
 struct Returned {
     audio: Option<AudioConnection>,
@@ -1493,18 +1509,14 @@ impl Engine {
         }
     }
 
-    pub fn attach(&mut self, id: u64, instrument: &mut Instrument) -> Result<Broker> {
+    /// Take a free track slot for `id` and reset its statistics; `latency` is the source's own
+    /// latency, before the track's insert chain.
+    fn claim(&mut self, id: u64, latency: u32) -> Result<Claimed> {
         let slot = self
             .outputs
             .iter()
             .position(Option::is_some)
             .ok_or("no free audio slots")?;
-        instrument.start(false)?;
-        let control = instrument.control_connection();
-        let mut audio = InstrumentAudio::new(instrument.take_audio()?);
-        let initial_latency = instrument.latency;
-        let mut output = self.outputs[slot].take().ok_or("audio slot busy")?;
-        let mut input = self.inputs[slot].take().ok_or("MIDI slot busy")?;
         let stats = self.clock.tracks[slot].clone();
         for counter in [
             &stats.misses,
@@ -1518,6 +1530,7 @@ impl Engine {
             &stats.midi_dropped,
             &stats.playback_dropped,
             &stats.playback_blocks,
+            &stats.disk_late,
         ] {
             counter.store(0, Ordering::Relaxed);
         }
@@ -1532,8 +1545,8 @@ impl Engine {
             .unwrap_or_else(|error| error.into_inner()) = None;
         stats.bypass.store(false, Ordering::Release);
         stats.id.store(id, Ordering::Release);
-        let initial_trim = self.desired_mix.trim(id);
-        stats.trim.store(initial_trim.to_bits(), Ordering::Release);
+        let trim = self.desired_mix.trim(id);
+        stats.trim.store(trim.to_bits(), Ordering::Release);
         // T38: count the track's insert chain now, so the broker's first chain check does not
         // publish a second latency change after the transport may already have started.
         let chain_latency = self
@@ -1542,7 +1555,7 @@ impl Engine {
             .map_or(0, |chain| chain.latency());
         stats
             .latency
-            .store(instrument.latency + chain_latency, Ordering::Release);
+            .store(latency + chain_latency, Ordering::Release);
         let token = stats.token.fetch_add(1, Ordering::AcqRel) + 1;
         stats.meter.take(token);
         stats.ready_at.store(
@@ -1554,9 +1567,37 @@ impl Engine {
                 + self.lead,
             Ordering::Release,
         );
+        let output = self.outputs[slot].take().ok_or("audio slot busy")?;
+        let input = self.inputs[slot].take().ok_or("MIDI slot busy")?;
         stats.active.store(true, Ordering::Release);
         self.clock.refresh_latency();
         self.clock.alignment_change.fetch_add(1, Ordering::AcqRel);
+        Ok(Claimed {
+            slot,
+            output,
+            input,
+            stats,
+            token,
+            trim,
+        })
+    }
+
+    pub fn attach(&mut self, id: u64, instrument: &mut Instrument) -> Result<Broker> {
+        if !self.outputs.iter().any(Option::is_some) {
+            return Err("no free audio slots".into());
+        }
+        instrument.start(false)?;
+        let control = instrument.control_connection();
+        let mut audio = InstrumentAudio::new(instrument.take_audio()?);
+        let initial_latency = instrument.latency;
+        let Claimed {
+            slot,
+            mut output,
+            mut input,
+            stats,
+            token,
+            trim: initial_trim,
+        } = self.claim(id, instrument.latency)?;
         let clock = self.clock.clone();
         let lead = self.lead;
         let rate = self.rate;
@@ -1845,6 +1886,176 @@ impl Engine {
         }
         instrument.stop()
     }
+    /// T14: attach audio track `id`. Its broker renders the track's plan from disk through
+    /// the track's inserts and trim, aligned like an instrument with no latency of its own.
+    pub fn attach_audio(&mut self, id: u64) -> Result<Broker> {
+        let clock = self.clock.clone();
+        let stream = crate::disk::Stream::start(id, clock.audio.clone(), {
+            let clock = clock.clone();
+            move || clock.timeline.get()
+        })?;
+        let Claimed {
+            slot,
+            mut output,
+            input,
+            stats,
+            token,
+            trim: initial_trim,
+        } = self.claim(id, 0)?;
+        let lead = self.lead;
+        let rate = self.rate;
+        let idle = idle_wait(self.rate);
+        let stop = Arc::new(AtomicBool::new(false));
+        let stopping = stop.clone();
+        let report = stats.clone();
+        let thread = std::thread::spawn(move || {
+            let mut stream = stream;
+            let mut elapsed =
+                clock.played.load(Ordering::Acquire).div_ceil(BLOCK as u64) * BLOCK as u64;
+            let mut delay = crate::graph::Delay::new(0);
+            let mut delay_epoch = u64::MAX;
+            let mut inserts = Processor::default();
+            let mut trim = Ramp::default();
+            trim.reset(Matrix::trim(initial_trim));
+            let mut projection = Projection::default();
+            let result: Result<()> = (|| {
+                let _ = crate::threading::audio_priority(true);
+                while !stopping.load(Ordering::Acquire) {
+                    if output.slots() == 0 {
+                        std::thread::sleep(idle);
+                        continue;
+                    }
+                    elapsed = catch_up(elapsed, clock.played.load(Ordering::Acquire), lead);
+                    let epoch = clock.epoch.load(Ordering::Acquire);
+                    if !epoch.is_multiple_of(2) {
+                        std::thread::yield_now();
+                        continue;
+                    }
+                    if inserts.set_chain(clock.chain(Target::Track(id))) {
+                        report.latency.store(inserts.latency(), Ordering::Release);
+                        clock.refresh_latency();
+                    }
+                    if let Some(next) = clock.timeline.get() {
+                        projection = next;
+                    }
+                    if delay_epoch != epoch {
+                        delay = crate::graph::Delay::new(
+                            clock
+                                .latency
+                                .load(Ordering::Acquire)
+                                .saturating_sub(report.latency.load(Ordering::Acquire)),
+                        );
+                        delay_epoch = epoch;
+                    }
+                    let started = Instant::now();
+                    let mut frames: [Frame; BLOCK] = [[0.0; 2]; BLOCK];
+                    // The song position this block plays once the graph's latency has passed.
+                    let at = elapsed + lead + u64::from(clock.latency.load(Ordering::Acquire));
+                    stream.take(at, projection, &mut frames);
+                    report
+                        .disk_late
+                        .store(stream.late.load(Ordering::Relaxed), Ordering::Relaxed);
+                    report.processed.fetch_add(1, Ordering::Relaxed);
+                    let peak = frames.iter().flatten().fold(0.0_f32, |p, s| p.max(s.abs()));
+                    report.peak.fetch_max(peak.to_bits(), Ordering::Relaxed);
+                    if epoch != clock.epoch.load(Ordering::Acquire) {
+                        elapsed += BLOCK as u64;
+                        continue;
+                    }
+                    trim.set(
+                        Matrix::trim(f32::from_bits(report.trim.load(Ordering::Acquire))),
+                        (rate / 200).max(1),
+                    );
+                    for frame in &mut frames {
+                        *frame = trim.apply(*frame);
+                    }
+                    let budget = Duration::from_secs_f64(lead as f64 / f64::from(rate));
+                    if inserts.process(
+                        crate::sequence::START + elapsed,
+                        &mut frames,
+                        started + budget,
+                    ) {
+                        report.latency.store(inserts.latency(), Ordering::Release);
+                        clock.refresh_latency();
+                        clock.epoch.fetch_add(2, Ordering::AcqRel);
+                        elapsed += BLOCK as u64;
+                        continue;
+                    }
+                    for frame in &mut frames {
+                        *frame = delay.apply(*frame);
+                    }
+                    output
+                        .push(Packet {
+                            at: elapsed + lead,
+                            epoch,
+                            token,
+                            transport: projection.generation,
+                            frames,
+                        })
+                        .map_err(|_| "audio queue full")?;
+                    elapsed += BLOCK as u64;
+                }
+                Ok(())
+            })();
+            if let Err(error) = &result {
+                *report
+                    .error
+                    .lock()
+                    .unwrap_or_else(|error| error.into_inner()) = Some(error.to_string());
+                report.failed.store(true, Ordering::Release);
+            }
+            drop(stream);
+            Returned {
+                audio: None,
+                output,
+                input,
+                error: result.err().map(|e| e.to_string()),
+            }
+        });
+        Ok(Broker {
+            slot,
+            stop,
+            thread: Some(thread),
+            stats,
+        })
+    }
+
+    /// T14: stop an audio track's broker and free its slot.
+    pub fn detach_audio(&mut self, mut broker: Broker) -> Result<()> {
+        broker.stats.active.store(false, Ordering::Release);
+        broker.stats.id.store(0, Ordering::Release);
+        broker.stop.store(true, Ordering::Release);
+        self.clock.refresh_latency();
+        let returned = broker
+            .thread
+            .take()
+            .ok_or("broker already stopped")?
+            .join()
+            .map_err(|_| "broker panicked")?;
+        self.outputs[broker.slot] = Some(returned.output);
+        self.inputs[broker.slot] = Some(returned.input);
+        returned.error.map_or(Ok(()), |error| Err(error.into()))
+    }
+
+    /// T14: publish what every audio track plays (R25). Parts are placed on the timeline at
+    /// the engine's rate; `tracks` lists every audio track, so a removed track stops playing.
+    pub fn set_audio(
+        &self,
+        timeline: &Timeline,
+        tracks: &[(u64, crate::disk::TrackParts<'_>)],
+    ) -> Result<()> {
+        let map = SampleMap::new(timeline, self.rate)?;
+        let plans: HashMap<_, _> = tracks
+            .iter()
+            .map(|(id, parts)| (*id, crate::disk::TrackAudio::new(parts, &map)))
+            .collect();
+        self.clock.audio.publish(plans);
+        self.clock
+            .has_audio
+            .store(self.clock.audio.any(), Ordering::Release);
+        Ok(())
+    }
+
     /// T38: true once a callback has delivered the current epoch to every active track and
     /// the routing since the last track joined, so a transport start plays an aligned graph.
     pub fn aligned(&self) -> bool {

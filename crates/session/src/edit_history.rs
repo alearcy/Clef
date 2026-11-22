@@ -121,6 +121,8 @@ pub(super) struct TrackSlot {
     pub track: Track,
     pub index: usize,
     pub clips: Vec<Clip>,
+    /// T14: an audio track's parts (its media stay in the project's media table).
+    pub audio: Vec<clef_model::audio::AudioPart>,
 }
 
 pub(super) struct SourceRoute {
@@ -322,6 +324,7 @@ fn slot_bytes(slot: &TrackSlot) -> usize {
         + plugin_bytes(slot.track.plugin.as_ref())
         + insert_bytes(&slot.track.inserts)
         + clip_bytes(&slot.clips)
+        + slot.audio.capacity() * size_of::<clef_model::audio::AudioPart>()
 }
 
 fn clip_bytes(clips: &Vec<Clip>) -> usize {
@@ -503,6 +506,11 @@ impl Edit {
                                 .tracks
                                 .insert(slot.track.id, slot.clips.clone());
                         }
+                        if !slot.audio.is_empty() {
+                            std::sync::Arc::make_mut(&mut project.audio_parts)
+                                .tracks
+                                .insert(slot.track.id, slot.audio.clone());
+                        }
                     }
                 } else {
                     for slot in slots {
@@ -511,6 +519,11 @@ impl Edit {
                         std::sync::Arc::make_mut(&mut project.midi)
                             .tracks
                             .remove(&slot.track.id);
+                        if project.audio_parts.tracks.contains_key(&slot.track.id) {
+                            std::sync::Arc::make_mut(&mut project.audio_parts)
+                                .tracks
+                                .remove(&slot.track.id);
+                        }
                     }
                 }
             }

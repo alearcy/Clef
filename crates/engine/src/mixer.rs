@@ -199,7 +199,7 @@ impl PreparedMix {
             .iter()
             .enumerate()
             .map(|(index, track)| {
-                track.is_instrument()
+                track.is_source()
                     && (effective[index]
                         || track
                             .output
@@ -217,7 +217,7 @@ impl PreparedMix {
         };
         let mut bus_audible = bus_effective.clone();
         for (index, track) in project.tracks.iter().enumerate() {
-            if track.is_instrument()
+            if track.is_source()
                 && track_in_set[index]
                 && let Some(bus) = track.output.and_then(bus_index)
             {
@@ -225,7 +225,7 @@ impl PreparedMix {
             }
         }
         for (index, track) in project.tracks.iter().enumerate() {
-            if !track.is_instrument() {
+            if !track.is_source() {
                 continue;
             }
             for send in &track.sends {
@@ -251,7 +251,7 @@ impl PreparedMix {
             .tracks
             .iter()
             .enumerate()
-            .filter(|(_, track)| track.is_instrument())
+            .filter(|(_, track)| track.is_source())
             .collect();
         tracks.sort_unstable_by_key(|(_, track)| track.id);
         for (channel_index, (project_index, track)) in tracks.iter().enumerate() {

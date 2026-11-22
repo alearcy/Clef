@@ -357,6 +357,10 @@ pub struct Snapshot {
     pub master_meter: Meter,
     /// T43: the latest instrument load failures, oldest first.
     pub load_failures: Vec<LoadFailure>,
+    /// T14 R31: media whose file is not in the project's package; their parts play silence.
+    pub missing_media: std::collections::BTreeSet<u64>,
+    /// T14 R26: media recorded at another rate than the running device; they play silence.
+    pub unavailable_media: std::collections::BTreeSet<u64>,
 }
 impl Snapshot {
     pub fn track(&self) -> Option<&Track> {
@@ -424,6 +428,7 @@ impl Snapshot {
                 master: self.project.master,
                 master_inserts: without_state(&self.project.master_inserts),
                 format: self.project.format,
+                audio_parts: self.project.audio_parts.clone(),
                 tracks: self
                     .project
                     .tracks
@@ -468,6 +473,8 @@ impl Snapshot {
             editor: self.editor,
             failed: self.failed,
             load_failures: self.load_failures.clone(),
+            missing_media: self.missing_media.clone(),
+            unavailable_media: self.unavailable_media.clone(),
             message: self.message.clone(),
             actual: self.actual.clone(),
             rate: self.rate,
@@ -496,7 +503,7 @@ struct FileStamp {
 impl FileStamp {
     fn read(path: &std::path::Path) -> Result<Self> {
         use std::os::unix::fs::MetadataExt;
-        let metadata = std::fs::metadata(path)?;
+        let metadata = std::fs::metadata(clef_model::project::state_path(path))?;
         Ok(Self {
             length: metadata.len(),
             modified: metadata.modified()?,
@@ -588,6 +595,8 @@ pub struct Session {
     load_failure_sequence: u64,
     /// The sample rate loaded workers run at.
     worker_rate: u32,
+    /// T14: the engine brokers that play the audio tracks from disk.
+    audio_brokers: HashMap<u64, Broker>,
 }
 
 /// A transient send-level drag value applied to the engine but not to the project.
@@ -653,6 +662,7 @@ impl Session {
             insert_workers: HashMap::new(),
             insert_loss_version: 1,
             engine: None,
+            audio_brokers: HashMap::new(),
             jobs: Vec::new(),
             generation: 0,
             registry,
@@ -815,6 +825,119 @@ impl Session {
         self.view.project_open = true;
         self.view.project_epoch = self.view.project_epoch.wrapping_add(1);
         self.audio_pending = true;
+        self.refresh_missing_media();
+    }
+
+    /// T14 R31: the package the project's media live in, the saved package or the one a
+    /// recovered project came from.
+    fn media_package(&self) -> Option<PathBuf> {
+        self.view
+            .path
+            .clone()
+            .or_else(|| self.view.recovered_from.clone())
+            .filter(|path| clef_model::project::is_package(path))
+    }
+
+    /// T14 R25/R26: give every audio track a disk broker while audio runs, and publish what
+    /// each one plays. Missing media and media at another rate than the device play silence.
+    fn sync_audio_tracks(&mut self) -> Result<()> {
+        let Some(engine) = self.engine.as_mut() else {
+            self.view.unavailable_media.clear();
+            return Ok(());
+        };
+        let rate = engine.rate();
+        let project = &self.view.project;
+        let audio: Vec<_> = project
+            .tracks
+            .iter()
+            .filter_map(|track| Some((track.id, track.kind.audio()?.format)))
+            .collect();
+        let gone: Vec<u64> = self
+            .audio_brokers
+            .keys()
+            .filter(|id| !audio.iter().any(|(track, _)| track == *id))
+            .copied()
+            .collect();
+        let mut error = None;
+        for id in gone {
+            if let Some(broker) = self.audio_brokers.remove(&id)
+                && let Err(e) = engine.detach_audio(broker)
+            {
+                error = Some(e);
+            }
+        }
+        for (id, _) in &audio {
+            if !self.audio_brokers.contains_key(id) {
+                match engine.attach_audio(*id) {
+                    Ok(broker) => {
+                        self.audio_brokers.insert(*id, broker);
+                    }
+                    Err(e) => error = Some(e),
+                }
+            }
+        }
+        let parts = project.audio_parts.clone();
+        self.view.unavailable_media = parts
+            .media
+            .iter()
+            .filter(|media| media.rate != rate)
+            .map(|media| media.id)
+            .collect();
+        let folder = self
+            .view
+            .path
+            .clone()
+            .or_else(|| self.view.recovered_from.clone())
+            .filter(|path| clef_model::project::is_package(path))
+            .map(|package| package.join(clef_model::project::PACKAGE_AUDIO));
+        let (missing, unavailable) = (&self.view.missing_media, &self.view.unavailable_media);
+        let resolve = |id: u64| {
+            let media = parts.media(id)?;
+            if missing.contains(&id) || unavailable.contains(&id) {
+                return None;
+            }
+            Some(clef_engine::disk::Source {
+                path: folder.as_ref()?.join(&media.file),
+                channels: media.channels,
+                frames: media.frames,
+            })
+        };
+        let tracks: Vec<_> = audio
+            .iter()
+            .map(|&(id, format)| {
+                (
+                    id,
+                    clef_engine::disk::TrackParts {
+                        format,
+                        parts: parts.parts(id),
+                        media: &resolve,
+                    },
+                )
+            })
+            .collect();
+        if let Err(e) = engine.set_audio(&project.timeline, &tracks) {
+            error = Some(e);
+        }
+        error.map_or(Ok(()), Err)
+    }
+
+    /// T14: stop the audio tracks' brokers before the engine goes away.
+    fn detach_audio_tracks(&mut self) {
+        if let Some(engine) = self.engine.as_mut() {
+            for (_, broker) in self.audio_brokers.drain() {
+                let _ = engine.detach_audio(broker);
+            }
+        }
+        self.audio_brokers.clear();
+    }
+
+    /// T14 R31: list the media whose file is absent; without a package every media is missing.
+    fn refresh_missing_media(&mut self) {
+        let parts = &self.view.project.audio_parts;
+        self.view.missing_media = match self.media_package() {
+            Some(package) => parts.missing(&package),
+            None => parts.media.iter().map(|media| media.id).collect(),
+        };
     }
 
     fn view_unsaved(&self) -> bool {
@@ -838,16 +961,18 @@ impl Session {
             return;
         };
         let result = (|| -> Result<FileStamp> {
+            let state = clef_model::project::state_path(&path);
             let file = std::fs::OpenOptions::new()
                 .read(true)
                 .write(true)
-                .open(&path)?;
+                .open(&state)?;
             file.try_lock()
                 .map_err(|e| format!("project busy in another session: {e}"))?;
             if self.file_stamp.as_ref() != Some(&FileStamp::read(&path)?) {
                 return Err("project changed outside this session".into());
             }
-            self.view.project.save(&path, true)?;
+            // Only the view changed: rewrite the state where it is, never converting a file.
+            self.view.project.save(&state, true)?;
             FileStamp::read(&path)
         })();
         match result {
@@ -1059,6 +1184,7 @@ impl Session {
         self.view.audio = None;
         let mut error = None;
         let mut faults = Vec::new();
+        self.detach_audio_tracks();
         if let Some(mut engine) = self.engine.take() {
             let tick = engine.transport.view().tick;
             self.view.transport = TransportView {
@@ -1229,6 +1355,9 @@ impl Session {
     }
     fn request_load(&mut self, id: u64, replacement: Option<Plugin>) -> Result<()> {
         let track = self.track(id)?;
+        if !track.is_instrument() {
+            return Err("Only instrument tracks host an instrument.".into());
+        }
         if track.instrument_offline {
             return Err("Instrument track is offline. Bring it online first.".into());
         }
@@ -1442,6 +1571,13 @@ impl Session {
         );
     }
     pub fn apply(&mut self, action: Action) -> Result<()> {
+        let result = self.apply_action(action);
+        // T14: every action may add or remove audio tracks or change what they play.
+        let synced = self.sync_audio_tracks();
+        result.and(synced)
+    }
+
+    fn apply_action(&mut self, action: Action) -> Result<()> {
         self.view.clip_edit_selection = None;
         if self.view.recording {
             match &action {
@@ -1511,7 +1647,7 @@ impl Session {
             }
             Action::Open(path) => {
                 let candidate = (|| -> Result<_> {
-                    if !std::fs::metadata(&path)?.is_file() {
+                    if !std::fs::metadata(clef_model::project::state_path(&path))?.is_file() {
                         return Err("Not a regular project file.".into());
                     }
                     let stamp = FileStamp::read(&path)?;
@@ -1554,6 +1690,7 @@ impl Session {
                 self.retire_journal()?;
                 self.install_project(project, None, None);
                 self.view.recovered_from = original;
+                self.refresh_missing_media();
                 self.mark_other_change();
                 self.view.notice += 1;
                 self.view.recoveries.retain(|entry| entry.id != id);
@@ -1590,7 +1727,7 @@ impl Session {
                     let file = std::fs::OpenOptions::new()
                         .read(true)
                         .write(true)
-                        .open(&path)?;
+                        .open(clef_model::project::state_path(&path))?;
                     file.try_lock()
                         .map_err(|e| format!("project busy in another session: {e}"))?;
                     Some(file)
@@ -1610,7 +1747,10 @@ impl Session {
                 {
                     return Err("project changed during capture; use Save As".into());
                 }
-                candidate.save(&path, replace)?;
+                // T14 R4: the media live in the open package, or in the package a recovered
+                // project came from.
+                let media_from = self.media_package();
+                candidate.save_package(&path, replace, media_from.as_deref())?;
                 self.saved_view = (candidate.arrangement_view, candidate.piano_roll_view);
                 self.view.project = candidate;
                 self.file_stamp = Some(FileStamp::read(&path)?);
@@ -1618,6 +1758,7 @@ impl Session {
                 self.view.path = Some(path);
                 self.view.read_only = false;
                 self.view.recovered_from = None;
+                self.refresh_missing_media();
                 self.view.dirty = false;
                 self.other_changes = false;
                 self.edits.save();
@@ -2011,6 +2152,7 @@ impl Session {
                 track: new_track,
                 index: owner + 1,
                 clips,
+                audio: Vec::new(),
             }),
         });
         self.view.message = "Take copied to a new track.".into();
@@ -2157,6 +2299,7 @@ impl Session {
         }
         self.publish_mix();
         self.update_arrangement()?;
+        self.sync_audio_tracks()?;
         self.view.active = true;
         let ids: Vec<_> = self.runtimes.keys().copied().collect();
         let mut failures = Vec::new();
@@ -2578,6 +2721,14 @@ impl Session {
     }
     /// Adds one instrument track, selected, named `name` or "Instrument n".
     fn add_instrument(&mut self, name: Option<String>) -> Result<u64> {
+        self.add_source(TrackKind::Instrument, name)
+    }
+
+    /// Adds one instrument or audio track (T14), selected, named `name` or "<Kind> n".
+    fn add_source(&mut self, kind: TrackKind, name: Option<String>) -> Result<u64> {
+        if kind.is_bus() {
+            return Err("A bus is not a source track.".into());
+        }
         if self.view.project.tracks.len() >= crate::project::MAX_TRACKS {
             return Err("project track safety limit reached".into());
         }
@@ -2586,12 +2737,13 @@ impl Session {
         self.select(None)?;
         let name = name.unwrap_or_else(|| {
             format!(
-                "Instrument {}",
+                "{} {}",
+                kind.label(),
                 self.view
                     .project
                     .tracks
                     .iter()
-                    .filter(|track| track.is_instrument())
+                    .filter(|track| track.kind.label() == kind.label())
                     .count()
                     + 1
             )
@@ -2609,7 +2761,7 @@ impl Session {
             mix: Default::default(),
             inserts: Vec::new(),
             take_lanes: clef_model::project::TakeLanes::default(),
-            kind: clef_model::project::TrackKind::Instrument,
+            kind,
             output: None,
             sends: Vec::new(),
             state: Arc::default(),
@@ -2623,6 +2775,7 @@ impl Session {
                 track,
                 index,
                 clips: Vec::new(),
+                audio: Vec::new(),
             }],
             added: true,
         });
@@ -2662,8 +2815,10 @@ impl Session {
             if kind.is_bus() {
                 self.add_bus(None, None, label)?;
             } else {
-                let id = self.add_instrument(label)?;
-                if let Some(plugin) = &plugin {
+                let id = self.add_source(kind, label)?;
+                if kind == TrackKind::Instrument
+                    && let Some(plugin) = &plugin
+                {
                     self.request_load(id, Some(plugin.clone()))?;
                 }
             }
@@ -2723,7 +2878,7 @@ impl Session {
             let source_index = candidate
                 .tracks
                 .iter()
-                .position(|track| track.id == source_id && track.is_instrument())
+                .position(|track| track.id == source_id && track.is_source())
                 .ok_or("Track is unavailable.")?;
             let before = candidate.tracks[source_index].output;
             candidate.tracks[source_index].output = Some(id);
@@ -2739,7 +2894,7 @@ impl Session {
             let source_index = candidate
                 .tracks
                 .iter()
-                .position(|track| track.id == source_id && track.is_instrument())
+                .position(|track| track.id == source_id && track.is_source())
                 .ok_or("Track is unavailable.")?;
             let before = candidate.tracks[source_index].sends.clone();
             candidate.tracks[source_index].sends.push(TrackSend {
@@ -2767,6 +2922,7 @@ impl Session {
                     track: bus,
                     index,
                     clips: Vec::new(),
+                    audio: Vec::new(),
                 }),
                 source,
                 send: send_change,
@@ -2777,6 +2933,7 @@ impl Session {
                     track: bus,
                     index,
                     clips: Vec::new(),
+                    audio: Vec::new(),
                 }],
                 added: true,
             });
@@ -2795,7 +2952,7 @@ impl Session {
             .project
             .tracks
             .iter()
-            .position(|candidate| candidate.id == track && candidate.is_instrument())
+            .position(|candidate| candidate.id == track && candidate.is_source())
             .ok_or("Mixer channel is unavailable.")?;
         if let Some(bus) = output
             && self.view.project.bus(bus).is_none()
@@ -2838,7 +2995,7 @@ impl Session {
             .project
             .tracks
             .iter()
-            .position(|candidate| candidate.id == track && candidate.is_instrument())
+            .position(|candidate| candidate.id == track && candidate.is_source())
             .ok_or("Mixer channel is unavailable.")?;
         if let SendEdit::PreviewLevel { id, level } = edit {
             if !self.view.project.tracks[index]
@@ -3051,10 +3208,19 @@ impl Session {
                 .tracks
                 .remove(&track.id)
                 .unwrap_or_default();
+            let audio = if candidate.audio_parts.tracks.contains_key(&track.id) {
+                Arc::make_mut(&mut candidate.audio_parts)
+                    .tracks
+                    .remove(&track.id)
+                    .unwrap_or_default()
+            } else {
+                Vec::new()
+            };
             slots.push(TrackSlot {
                 track,
                 index,
                 clips,
+                audio,
             });
         }
         if let Some(engine) = &self.engine {
@@ -4736,6 +4902,206 @@ mod tests {
             use_retained: consent,
         })
     }
+    /// T14: one mono audio part on `track`, referencing `Take.wav`.
+    fn add_audio_part(session: &mut Session, track: u64) {
+        let project = &mut session.view.project;
+        let (media, part) = (project.next_id, project.next_id + 1);
+        project.next_id += 2;
+        let parts = Arc::make_mut(&mut project.audio_parts);
+        parts.media.push(clef_model::audio::Media {
+            id: media,
+            file: "Take.wav".into(),
+            channels: 1,
+            rate: 48_000,
+            frames: 48_000,
+        });
+        parts.tracks.insert(
+            track,
+            vec![clef_model::audio::AudioPart {
+                id: part,
+                media,
+                start: 0,
+                offset: 0,
+                frames: 48_000,
+                muted: false,
+                name: String::new(),
+            }],
+        );
+    }
+
+    #[test]
+    fn audio_tracks_are_sources_without_instruments_and_removal_undoes_their_parts() {
+        let (_directory, mut session) = isolated();
+        session.apply(Action::New).unwrap();
+        session
+            .apply(Action::AddTracks {
+                kind: TrackKind::Audio(Default::default()),
+                count: 2,
+                name: String::new(),
+                plugin: None,
+            })
+            .unwrap();
+        let tracks = &session.view.project.tracks;
+        assert_eq!(
+            tracks.iter().map(|t| t.name.as_str()).collect::<Vec<_>>(),
+            ["Audio 1", "Audio 2"]
+        );
+        assert!(tracks.iter().all(|t| t.is_audio() && t.is_source()));
+        let id = tracks[0].id;
+        let plugin = plugin(
+            PathBuf::from("/Library/Audio/Plug-Ins/VST3/Synth.vst3"),
+            "synth",
+        );
+        assert!(session.request_load(id, Some(plugin)).is_err());
+
+        add_audio_part(&mut session, id);
+        session.view.project.validate().unwrap();
+        let with_parts = session.view.project.clone();
+        session.apply(Action::RemoveTracks(vec![id])).unwrap();
+        assert!(session.view.project.audio_parts.parts(id).is_empty());
+        let cursor = session.view.edit_history.cursor;
+        seek(&mut session, cursor - 1).unwrap();
+        assert_eq!(session.view.project.audio_parts, with_parts.audio_parts);
+        assert_eq!(session.view.project.tracks, with_parts.tracks);
+    }
+
+    #[test]
+    #[ignore = "requires an audio output device"]
+    fn native_t14_audio_track_plays_its_part_from_disk() {
+        let (directory, mut session) = isolated();
+        session.apply(Action::New).unwrap();
+        session
+            .apply(Action::AddTracks {
+                kind: TrackKind::Audio(clef_model::project::AudioTrack {
+                    format: clef_model::project::ChannelFormat::Stereo,
+                    ..Default::default()
+                }),
+                count: 1,
+                name: String::new(),
+                plugin: None,
+            })
+            .unwrap();
+        let id = session.view.project.tracks[0].id;
+        let package = directory.0.join("Playback.clef");
+        save(&mut session, package.clone(), false, false).unwrap();
+        session.start_audio().unwrap();
+        let rate = session.engine.as_ref().unwrap().rate();
+        let spec = hound::WavSpec {
+            channels: 2,
+            sample_rate: rate,
+            bits_per_sample: 24,
+            sample_format: hound::SampleFormat::Int,
+        };
+        let frames = u64::from(rate) * 2;
+        let mut writer =
+            hound::WavWriter::create(package.join("Audio").join("Take.wav"), spec).unwrap();
+        for _ in 0..frames * 2 {
+            writer.write_sample(4_194_304_i32).unwrap(); // 0.5 full scale
+        }
+        writer.finalize().unwrap();
+        add_audio_part(&mut session, id);
+        let parts = Arc::make_mut(&mut session.view.project.audio_parts);
+        parts.media[0].channels = 2;
+        parts.media[0].rate = rate;
+        parts.media[0].frames = frames;
+        parts.tracks.get_mut(&id).unwrap()[0].frames = frames;
+        session.refresh_missing_media();
+        session.sync_audio_tracks().unwrap();
+        session
+            .apply(Action::Transport(TransportAction::Play))
+            .unwrap();
+        let stats = session
+            .engine
+            .as_ref()
+            .unwrap()
+            .clock
+            .tracks
+            .iter()
+            .find(|stats| stats.id.load(Ordering::Acquire) == id)
+            .unwrap()
+            .clone();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        let mut peak = 0.0;
+        while Instant::now() < deadline && peak < 0.45 {
+            session.poll();
+            peak = f32::from_bits(stats.peak.load(Ordering::Relaxed));
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let late = stats.disk_late.load(Ordering::Relaxed);
+        let _ = session.stop();
+        assert!((0.45..=0.55).contains(&peak), "peak {peak}, late {late}");
+        eprintln!("T14 playback: peak {peak}, late blocks {late}");
+    }
+
+    #[test]
+    fn save_as_copies_media_and_open_reports_missing_files() {
+        let (directory, mut session) = isolated();
+        session
+            .apply(Action::AddTracks {
+                kind: TrackKind::Audio(Default::default()),
+                count: 1,
+                name: String::new(),
+                plugin: None,
+            })
+            .unwrap();
+        let id = session.view.project.tracks[0].id;
+        add_audio_part(&mut session, id);
+        let first = directory.0.join("First.clef");
+        save(&mut session, first.clone(), false, false).unwrap();
+        // Saved before the file exists: the media is missing.
+        let media = session.view.project.audio_parts.media[0].id;
+        assert_eq!(session.view.missing_media, [media].into());
+        std::fs::write(first.join("Audio").join("Take.wav"), b"RIFF").unwrap();
+        session.apply(Action::Open(first.clone())).unwrap();
+        assert!(session.view.missing_media.is_empty());
+
+        // R4: Save As copies the referenced media into the new package.
+        let copy = directory.0.join("Copy.clef");
+        save(&mut session, copy.clone(), false, false).unwrap();
+        assert_eq!(
+            std::fs::read(copy.join("Audio").join("Take.wav")).unwrap(),
+            b"RIFF"
+        );
+        assert!(session.view.missing_media.is_empty());
+
+        // R31: a file removed behind Clef's back is reported on open; the project still opens.
+        std::fs::remove_file(copy.join("Audio").join("Take.wav")).unwrap();
+        session.apply(Action::Open(copy)).unwrap();
+        assert_eq!(session.view.missing_media, [media].into());
+        assert_eq!(session.view.project.audio_parts.parts(id).len(), 1);
+    }
+
+    #[test]
+    fn save_writes_a_package_and_converts_an_opened_single_file() {
+        let (directory, mut session) = isolated();
+        session.apply(Action::AddTrack(None)).unwrap();
+        let package = directory.0.join("Package.clef");
+        save(&mut session, package.clone(), false, false).unwrap();
+        assert!(clef_model::project::is_package(&package));
+        let expected = session.view.project.clone();
+        session.apply(Action::New).unwrap();
+        session.apply(Action::Open(package.clone())).unwrap();
+        assert_eq!(session.view.project, expected);
+        assert!(recovery::probe(&package) == RecentStatus::Ready);
+
+        // A project saved by an earlier build is a single file: it opens unchanged and
+        // becomes a package on its first save (T14 R2).
+        let legacy = directory.0.join("Legacy.clef");
+        expected.save(&legacy, false).unwrap();
+        session.apply(Action::Open(legacy.clone())).unwrap();
+        assert_eq!(session.view.project, expected);
+        assert!(legacy.is_file());
+        session
+            .apply(Action::Rename(
+                session.view.project.tracks[0].id,
+                "Lead".into(),
+            ))
+            .unwrap();
+        save(&mut session, legacy.clone(), true, false).unwrap();
+        assert!(clef_model::project::is_package(&legacy));
+        assert_eq!(Project::read(&legacy).unwrap().tracks[0].name, "Lead");
+        assert!(!session.view.dirty);
+    }
     #[test]
     fn stable_ids_survive_reorder_removal_and_reopen_without_workers() {
         let (directory, mut session) = isolated();
@@ -5070,10 +5436,12 @@ mod tests {
         session.apply(Action::AddTrack(None)).unwrap();
         let path = directory.0.join("Session.clef");
         save(&mut session, path.clone(), false, false).unwrap();
+        // T14: another session locks the package's state file.
+        let state = clef_model::project::state_path(&path);
         let file = std::fs::OpenOptions::new()
             .read(true)
             .write(true)
-            .open(&path)
+            .open(&state)
             .unwrap();
         file.lock().unwrap();
         session.apply(Action::Rename(1, "Unsaved".into())).unwrap();
@@ -5083,7 +5451,7 @@ mod tests {
         drop(file);
         let mut external = Project::read(&path).unwrap();
         external.tracks[0].name = "External".into();
-        external.save(&path, true).unwrap();
+        external.save(&state, true).unwrap();
         assert!(save(&mut session, path.clone(), true, false).is_err());
         assert_eq!(Project::read(&path).unwrap(), external);
     }

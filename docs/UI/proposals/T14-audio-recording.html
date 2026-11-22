@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T14 — Audio Recording</title>
+<style>
+  :root {
+    --background: #101A1C;
+    --panel: #172326;
+    --canvas: #111C1F;
+    --field: #1F2F32;
+    --text: #E3E8E5;
+    --secondary: #A4B5AE;
+    --disabled: #74847D;
+    --accent: #78B5AA;
+    --peacock: #336A64;
+    --oxblood: #882820;
+    --danger: #C7847C;
+    --solo: #D8B23C;
+    --divider: #2B3B3D;
+    --grid: #243236;
+    --barline: #3A4D50;
+    --control-edge: #3A4D50;
+    --create: #E0A040;
+    --t1: #2E7D6E; --t2: #4A6FB0; --t3: #9A72B8; --t4: #5E9A5A; --t5: #B07A4A;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+    --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #0b1214; color: var(--text); overflow-x: hidden; }
+  body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  .stage { max-width: 1280px; margin: 0 auto; padding: 28px 18px 56px; }
+  .doc-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 18px; flex-wrap: wrap; }
+  .eyebrow { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+  h1 { font-size: 24px; margin: 0 0 8px; font-weight: 700; }
+  .lede { margin: 0; max-width: 760px; font-size: 13px; line-height: 1.55; color: var(--secondary); }
+  .lede b { color: var(--text); font-weight: 600; }
+  .view-switch { display: inline-flex; flex-wrap: wrap; gap: 1px; background: var(--panel); border: 1px solid var(--divider); border-radius: 3px; padding: 1px; }
+  .view-switch button { height: 26px; padding: 0 11px; border-radius: 2px; font-size: 11px; color: var(--secondary); white-space: nowrap; }
+  .view-switch button:hover { color: var(--text); background: var(--field); }
+  .view-switch button.active { background: var(--peacock); color: var(--text); }
+  .note { margin: 12px 0 0; font-size: 12px; line-height: 1.55; color: var(--secondary); max-width: 900px; min-height: 38px; }
+  .note b { color: var(--text); }
+  .scroller { overflow-x: auto; }
+
+  /* app */
+  .app { position: relative; width: 1024px; height: 640px; background: var(--background); border: 1px solid var(--divider); border-radius: 6px; overflow: hidden; font-size: 12px; }
+  .transport { position: absolute; left: 12px; right: 12px; top: 10px; height: 40px; background: var(--panel); border-radius: 4px; display: flex; align-items: center; gap: 6px; padding: 0 10px; }
+  .tb { width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; color: var(--secondary); border-radius: 3px; }
+  .tb:hover { background: var(--field); }
+  .tb.on-accent { color: var(--accent); }
+  .tb.on-danger { color: var(--danger); }
+  .chipbtn { height: 24px; display: inline-flex; align-items: center; gap: 5px; padding: 0 8px; border-radius: 2px; background: var(--field); font-size: 12px; white-space: nowrap; }
+  .chipbtn .chev { color: var(--secondary); font-size: 9px; }
+  .chipbtn.dim { color: var(--secondary); }
+  .chipbtn.hl { outline: 1px solid var(--accent); }
+  .seg-display { font-family: var(--mono); font-size: 17px; background: var(--canvas); padding: 2px 8px; border-radius: 2px; letter-spacing: .02em; }
+  .seg-display.rec { color: var(--danger); }
+  .fmt { font-family: var(--mono); font-size: 9px; line-height: 10px; background: var(--canvas); padding: 2px 6px; border-radius: 2px; color: var(--secondary); }
+  .caption { color: var(--secondary); font-size: 11px; }
+  .spacer { flex: 1; }
+
+  .left { position: absolute; left: 12px; top: 60px; width: 208px; bottom: 34px; background: var(--panel); border-radius: 4px; padding: 12px; }
+  .sec { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--secondary); margin: 12px 0 6px; }
+  .sec:first-child { margin-top: 0; }
+  .row { display: flex; align-items: center; gap: 6px; margin: 5px 0; }
+  .row .lbl { width: 56px; color: var(--secondary); font-size: 11px; flex: none; }
+  .seg { display: inline-flex; background: var(--field); border-radius: 3px; padding: 1px; }
+  .seg span { height: 20px; padding: 0 8px; display: inline-flex; align-items: center; font-size: 11px; color: var(--secondary); border-radius: 2px; }
+  .seg span.on { background: var(--peacock); color: var(--text); }
+  .menu-btn { flex: 1; height: 22px; display: flex; align-items: center; justify-content: space-between; padding: 0 7px; background: var(--field); border-radius: 2px; font-size: 11px; }
+  .menu-btn .chev { color: var(--secondary); font-size: 9px; }
+  .badge-new { display: inline-block; font-size: 9px; color: var(--accent); border: 1px solid var(--accent); border-radius: 2px; padding: 0 3px; margin-left: 4px; vertical-align: 1px; }
+
+  .arr { position: absolute; left: 230px; right: 12px; top: 60px; bottom: 34px; }
+  .toolrow { height: 26px; display: flex; align-items: center; gap: 8px; }
+  .search { width: 190px; height: 22px; background: var(--field); border-radius: 2px; color: var(--disabled); font-size: 11px; display: flex; align-items: center; padding: 0 8px; }
+  .plus { color: var(--create); font-size: 18px; line-height: 1; }
+  .rulers { position: absolute; left: 210px; right: 0; top: 34px; height: 42px; }
+  .ruler-bars { height: 16px; position: relative; border-bottom: 1px solid var(--grid); }
+  .ruler-bars span { position: absolute; top: 1px; font-size: 10px; color: var(--secondary); }
+  .loc-row { height: 10px; position: relative; margin-top: 1px; }
+  .loc-name { position: absolute; left: -40px; width: 36px; text-align: right; font-size: 9px; color: var(--secondary); top: -1px; }
+  .loc-range { position: absolute; top: 1px; height: 8px; border-radius: 1px; }
+  .loop-off { background: rgba(120,181,170,.18); }
+  .punch-on { background: rgba(199,132,124,.6); }
+  .punch-off { background: rgba(199,132,124,.25); }
+
+  .tracks { position: absolute; left: 0; right: 0; top: 80px; }
+  .trk { position: relative; height: 56px; margin-bottom: 4px; }
+  .hdr { position: absolute; left: 0; width: 206px; top: 0; bottom: 0; background: var(--panel); border-radius: 2px; overflow: hidden; }
+  .hdr.sel { outline: 1px solid var(--accent); outline-offset: -1px; }
+  .stripe { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; }
+  .hname { position: absolute; left: 12px; top: 7px; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  .hname svg { flex: none; }
+  .hdetail { position: absolute; left: 12px; top: 28px; font-size: 11px; color: var(--secondary); }
+  .hdetail .bad { color: var(--danger); }
+  .ctrls { position: absolute; right: 16px; top: 6px; display: flex; gap: 2px; align-items: center; }
+  .sb { width: 22px; height: 20px; display: inline-flex; align-items: center; justify-content: center; position: relative; border-radius: 2px; }
+  .lamp { width: 25px; height: 20px; display: inline-flex; align-items: center; justify-content: center; background: var(--field); border-radius: 2px; font-size: 11px; color: var(--secondary); }
+  .lamp.m-on { background: var(--accent); color: #0d1517; }
+  .meter { position: absolute; right: 3px; top: 3px; bottom: 3px; width: 9px; display: flex; gap: 1px; }
+  .meter i { flex: 1; background: var(--canvas); position: relative; overflow: hidden; }
+  .meter i b { position: absolute; left: 0; right: 0; bottom: 0; background: var(--accent); }
+  .lane { position: absolute; left: 210px; right: 0; top: 0; bottom: 0; background: var(--canvas); overflow: hidden; }
+  .gridline { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--grid); }
+  .gridline.bar { background: var(--barline); }
+  .part { position: absolute; top: 3px; bottom: 3px; border-radius: 2px; overflow: hidden; }
+  .part .pn { position: absolute; left: 5px; top: 2px; font-size: 11px; white-space: nowrap; }
+  .part svg { position: absolute; left: 0; top: 15px; width: 100%; height: calc(100% - 17px); }
+  .part.missing { border: 1px solid; }
+  .part.missing .pn2 { position: absolute; left: 5px; top: 18px; font-size: 10px; color: var(--secondary); white-space: nowrap; }
+  .recregion { position: absolute; top: 3px; bottom: 3px; background: rgba(51,106,100,.35); border: 1px solid var(--danger); border-radius: 2px; overflow: hidden; }
+  .recregion .pn { position: absolute; left: 5px; top: 2px; font-size: 11px; color: var(--danger); white-space: nowrap; }
+  .recregion svg { position: absolute; left: 0; top: 15px; width: 100%; height: calc(100% - 17px); }
+  .playhead { position: absolute; top: 34px; bottom: 0; width: 1px; background: var(--accent); }
+  .master { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; }
+  .master .hdr { padding: 12px; font-size: 13px; }
+
+  .status { position: absolute; left: 12px; right: 12px; bottom: 6px; height: 22px; display: flex; align-items: center; gap: 14px; font-size: 11px; color: var(--secondary); }
+  .status .tabs { margin-left: auto; margin-right: auto; display: flex; gap: 14px; }
+
+  /* menus, dialogs, notices */
+  .pop { position: absolute; background: var(--panel); border: 1px solid var(--divider); border-radius: 4px; padding: 4px 0; box-shadow: 0 8px 24px rgba(0,0,0,.45); font-size: 12px; z-index: 5; }
+  .pop .it { height: 24px; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 8px; white-space: nowrap; }
+  .pop .it .tick { width: 12px; color: var(--accent); }
+  .pop .it.hov { background: var(--peacock); }
+  .pop .it .kb { margin-left: auto; color: var(--secondary); padding-left: 20px; }
+  .pop .sepr { height: 7px; }
+  .scrim { position: absolute; inset: 0; background: rgba(5,10,11,.55); z-index: 4; }
+  .notice { position: absolute; left: 50%; top: 120px; transform: translateX(-50%); width: 560px; background: var(--panel); border: 1px solid var(--divider); border-radius: 4px; padding: 16px; z-index: 6; }
+  .notice h3 { margin: 0 0 8px; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+  .notice p { margin: 0 0 12px; color: var(--secondary); font-size: 12px; line-height: 1.5; }
+  .ntable { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 14px; }
+  .ntable th { text-align: left; font-size: 10px; letter-spacing: .06em; color: var(--secondary); font-weight: 400; padding: 0 0 4px; }
+  .ntable td { height: 22px; }
+  .ntable td:nth-child(1) { color: var(--danger); }
+  .ntable td:nth-child(3) { color: var(--secondary); }
+  .nbtns { display: flex; justify-content: flex-end; gap: 8px; }
+  .tbtn { height: 24px; padding: 0 12px; border-radius: 2px; background: var(--field); font-size: 12px; display: inline-flex; align-items: center; }
+  .tbtn.primary { background: var(--peacock); }
+  .dialog { position: absolute; left: 50%; top: 110px; transform: translateX(-50%); width: 420px; background: var(--panel); border: 1px solid var(--divider); border-radius: 4px; padding: 16px; z-index: 6; }
+  .dialog h3 { margin: 0 0 14px; font-size: 16px; }
+  .dialog .row .lbl { width: 70px; }
+  .field { height: 22px; background: var(--field); border-radius: 2px; padding: 0 8px; display: inline-flex; align-items: center; font-size: 12px; }
+  .callout { position: absolute; width: 380px; background: var(--panel); border: 1px solid var(--divider); border-radius: 4px; padding: 12px; z-index: 6; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+  .callout h4 { margin: 0 0 8px; font-size: 13px; }
+  .groove { height: 4px; background: var(--canvas); border-radius: 2px; overflow: hidden; margin: 3px 0 8px; }
+  .groove b { display: block; height: 100%; background: var(--accent); }
+  .crow { display: flex; justify-content: space-between; font-size: 11px; padding: 3px 0; }
+  .crow span:last-child { color: var(--secondary); }
+
+  .legend { margin-top: 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .legend > div { background: var(--panel); border: 1px solid var(--divider); border-radius: 4px; padding: 10px 12px; font-size: 12px; color: var(--secondary); line-height: 1.5; }
+  .legend b { color: var(--text); display: block; margin-bottom: 4px; }
+  .mon-demo { display: flex; gap: 14px; align-items: center; margin: 6px 0 2px; }
+  .mon-demo div { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; }
+  [data-only] { display: none; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="doc-head">
+    <div>
+      <div class="eyebrow">Clef · T14 · proposta UI</div>
+      <h1>Tracce audio e registrazione</h1>
+      <p class="lede">Solo le superfici <b>nuove o cambiate</b> (U1–U8 nella spec). Parti audio, waveform, file mancanti,
+        import e regione di registrazione restano come approvati in <b>D05</b> e <b>D106</b>. Testi dell'interfaccia in inglese.</p>
+    </div>
+    <div class="view-switch" role="tablist">
+      <button data-view="session" class="active">Sessione audio</button>
+      <button data-view="rec">Registrazione + punch</button>
+      <button data-view="countin">Menu count-in</button>
+      <button data-view="newtracks">New Tracks</button>
+      <button data-view="interrupted">Registrazione interrotta</button>
+      <button data-view="rate">Sample rate diverso</button>
+      <button data-view="convert">Conversione</button>
+    </div>
+  </div>
+
+  <div class="scroller">
+  <section class="app" id="app">
+    <!-- transport (U4) -->
+    <div class="transport">
+      <span class="tb"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 3v10M13 3 6 8l7 5z" fill="currentColor" stroke="currentColor" stroke-width="1.2"/></svg></span>
+      <span class="tb" id="tb-play"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M4 3l9 5-9 5z" fill="currentColor"/></svg></span>
+      <span class="tb"><svg width="16" height="16" viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" fill="currentColor"/></svg></span>
+      <span class="tb" id="tb-rec"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5" fill="currentColor"/></svg></span>
+      <span class="chipbtn">REC Merge <span class="chev">⋮</span></span>
+      <span class="tb" id="tb-punch" title="Punch (U4)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5 3H3v10h2M11 3h2v10h-2"/><circle cx="8" cy="8" r="2" fill="currentColor" stroke="none"/></svg></span>
+      <span class="tb"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 9V6a2 2 0 0 1 2-2h8l-2-2M13 7v3a2 2 0 0 1-2 2H3l2 2"/></svg></span>
+      <span class="tb on-accent"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5 14 7 2h2l2 12zM8 10l5-6"/></svg></span>
+      <span class="chipbtn" id="countin">Count-in 2 Bars <span class="chev">▾</span></span>
+      <span class="chipbtn">120 BPM&nbsp; 4/4</span>
+      <span class="seg-display" id="bars">1.02.0240</span>
+      <span class="seg-display" style="font-size:15px">0:00:02.625</span>
+      <span class="fmt">48.0 kHz<br>24 bit</span>
+      <span class="chipbtn">Snap Beat <span class="chev">▾</span></span>
+      <span class="chipbtn">Transport…</span>
+    </div>
+
+    <!-- left column -->
+    <div class="left" id="left">
+      <div class="sec">Track</div>
+      <div style="font-size:13px;margin-bottom:4px">Vocal</div>
+      <div class="sec">Audio input <span class="badge-new">U2</span></div>
+      <div class="row"><span class="lbl">Input</span><span class="menu-btn">In 1 <span class="chev">▾</span></span></div>
+      <div class="row"><span class="lbl">Format</span><span class="seg"><span class="on">Mono</span><span>Stereo</span></span></div>
+      <div class="row"><span class="lbl">Monitor</span><span class="seg"><span>Off</span><span class="on">Auto</span><span>On</span></span></div>
+      <div class="caption" style="margin-top:6px">Monitor latency 7.4 ms</div>
+      <div class="sec" style="margin-top:22px">Recording</div>
+      <div class="row"><span class="lbl">Bit depth</span><span class="caption" style="color:var(--text)">24-bit · project</span></div>
+      <div class="sec" style="margin-top:22px">Gain</div>
+      <div class="caption">0.0 dB</div>
+      <div class="sec">Inserts</div>
+      <span class="tbtn" style="font-size:11px">Add effect…</span>
+    </div>
+
+    <!-- arrangement -->
+    <div class="arr">
+      <div class="toolrow"><span class="search">Find tracks</span><span class="plus">+</span></div>
+      <div class="rulers">
+        <div class="ruler-bars"><span style="left:2px">1</span><span style="left:194px">2</span><span style="left:386px">3</span><span style="left:578px">4</span></div>
+        <div class="loc-row"><span class="loc-name">Loop</span><span class="loc-range loop-off" style="left:0;width:384px"></span></div>
+        <div class="loc-row"><span class="loc-name">Punch</span><span class="loc-range punch-off" id="punch-range" style="left:240px;width:240px"></span></div>
+      </div>
+      <div class="tracks" id="tracks"></div>
+      <div class="playhead" id="playhead" style="left:338px"></div>
+      <div class="master"><div class="hdr">Master</div><div class="lane" id="master-lane"></div></div>
+    </div>
+
+    <div class="status"><span>▣</span><span>requested 256 frames · lead 1024 samples</span><span class="tabs"><span>EDITOR</span><span>MIXER</span></span></div>
+
+    <!-- count-in menu (U4) -->
+    <div class="pop" data-only="countin" style="left:378px;top:46px;width:150px">
+      <div class="it"><span class="tick"></span>No Count-in</div>
+      <div class="it"><span class="tick"></span>1 Bar</div>
+      <div class="it hov"><span class="tick">✓</span>2 Bars</div>
+    </div>
+
+    <!-- New Tracks (U5) -->
+    <div class="scrim" data-only="newtracks"></div>
+    <div class="dialog" data-only="newtracks">
+      <h3>New Tracks</h3>
+      <div class="row"><span class="lbl">Kind</span><span class="seg"><span>Instrument</span><span class="on">Audio</span><span>Bus</span></span></div>
+      <div class="row"><span class="lbl">Count</span><span class="field" style="width:60px">2</span></div>
+      <div class="row"><span class="lbl">Name</span><span class="field" style="width:200px">Audio</span></div>
+      <div class="row"><span class="lbl">Format</span><span class="seg"><span class="on">Mono</span><span>Stereo</span></span></div>
+      <div class="row"><span class="lbl">Input</span><span class="menu-btn" style="flex:none;width:200px">Next free (In 3, In 4) <span class="chev">▾</span></span></div>
+      <div class="caption" style="margin:6px 0 14px 76px">Tracks are named Audio 1, Audio 2.</div>
+      <div class="nbtns"><span class="tbtn">Cancel</span><span class="tbtn primary">Add Tracks ↩</span></div>
+    </div>
+
+    <!-- interrupted recording (U6) -->
+    <div class="scrim" data-only="interrupted"></div>
+    <div class="notice" data-only="interrupted">
+      <h3><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 2 15 14H1z" fill="none" stroke="#C7847C" stroke-width="1.4"/><path d="M8 6v4M8 11.5v1" stroke="#C7847C" stroke-width="1.4"/></svg>A recording was interrupted</h3>
+      <p>Clef found audio from a recording that did not finish. Recover adds it as a part where it was recorded; Discard deletes it.</p>
+      <table class="ntable"><tr><th>TRACK</th><th>FILE</th><th>LENGTH</th></tr>
+        <tr><td>Vocal</td><td>Vocal 04.wav</td><td>1:42.3 · from bar 9</td></tr>
+        <tr><td>Guitar L</td><td>Guitar L 02.wav</td><td>1:42.3 · from bar 9</td></tr></table>
+      <div class="nbtns"><span class="tbtn">Discard</span><span class="tbtn primary">Recover ↩</span></div>
+    </div>
+
+    <!-- sample-rate mismatch (U7) -->
+    <div class="scrim" data-only="rate"></div>
+    <div class="notice" data-only="rate" style="top:90px">
+      <h3><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 2 15 14H1z" fill="none" stroke="#C7847C" stroke-width="1.4"/><path d="M8 6v4M8 11.5v1" stroke="#C7847C" stroke-width="1.4"/></svg>3 audio files do not match 48 kHz</h3>
+      <p>These parts play silence at the device rate. Convert copies them at 48 kHz; the originals stay in the project.</p>
+      <table class="ntable"><tr><th>FILE</th><th>RATE</th><th>PARTS</th></tr>
+        <tr><td>Vocal 01.wav</td><td>44.1 kHz</td><td>3</td></tr>
+        <tr><td>Guitar L 01.wav</td><td>44.1 kHz</td><td>1</td></tr>
+        <tr><td>Room.aif</td><td>96 kHz</td><td>1</td></tr></table>
+      <div class="nbtns"><span class="tbtn">Later</span><span class="tbtn primary">Convert ↩</span></div>
+    </div>
+    <div class="callout" data-only="convert" style="left:600px;top:400px">
+      <h4>Converting audio</h4>
+      <div class="crow"><span>Vocal 01.wav</span><span>Done</span></div>
+      <div class="crow"><span>Guitar L 01.wav</span><span>62 %</span></div>
+      <div class="groove"><b style="width:62%"></b></div>
+      <div class="crow"><span>Room.aif</span><span>Waiting</span></div>
+      <div class="nbtns" style="margin-top:6px"><span class="tbtn">Cancel (Esc)</span></div>
+    </div>
+  </section>
+  </div>
+  <p class="note" id="note"></p>
+
+  <div class="legend">
+    <div><b>U3 — Monitor</b>
+      <div class="mon-demo" id="mon-demo"></div>
+      Click: Off ↔ On. Auto si sceglie dall'inspector o dal menu; la "A" resta, il colore dice se sta monitorando ora.</div>
+    <div><b>U1 — Header audio</b>Glifo <code>trackAudio</code>, riga dettaglio "In 1 · Mono" / "In 1–2 · Stereo", colonna monitor tra arm e M (vuota sulle tracce MIDI).</div>
+    <div><b>U4 — Transport</b>Punch prima di Loop (<code>danger</code> quando attivo). "1 Bar" diventa il menu Count-in: No Count-in / 1 Bar / 2 Bars.</div>
+    <div><b>U7 — Parti non disponibili</b>Come la parte mancante D05, ma " · 44.1 kHz" al posto di " · Not found" e "Plays silence · Convert Audio…".</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const BAR = 192; // px per bar in the lane
+  function rng(seed) { let s = seed >>> 0; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+  function wave(w, h, seed, density) {
+    const r = rng(seed); let top = [], bot = []; const n = Math.max(8, Math.floor(w / 3)); let env = .3;
+    for (let i = 0; i <= n; i++) {
+      env += (r() - .5) * .25; env = Math.min(.95, Math.max(.08, env));
+      const a = env * (.55 + r() * .45) * (density || 1);
+      const x = (i / n * w).toFixed(1); top.push(x + ',' + (h / 2 - a * h / 2).toFixed(1)); bot.unshift(x + ',' + (h / 2 + a * h / 2).toFixed(1));
+    }
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none"><polygon points="' + top.concat(bot).join(' ') + '" fill="currentColor"/></svg>';
+  }
+  function grid() { let g = ''; for (let i = 0; i < 24; i++) g += '<div class="gridline' + (i % 4 === 0 ? ' bar' : '') + '" style="left:' + (i * BAR / 4) + 'px"></div>'; return g; }
+  const speaker = '<path d="M2 6h3l4-3v10L5 10H2z" fill="currentColor"/><path d="M11 5.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="1.3"/>';
+  function mon(mode, active) {
+    const c = mode === 'off' ? 'var(--secondary)' : (mode === 'on' || active) ? 'var(--accent)' : 'var(--secondary)';
+    const a = mode === 'auto' ? '<text x="11.5" y="15.5" font-size="6.5" font-weight="700" fill="currentColor" font-family="-apple-system,sans-serif">A</text>' : '';
+    return '<span class="sb" style="color:' + c + '"><svg width="16" height="16" viewBox="0 0 16 16">' + speaker + a + '</svg></span>';
+  }
+  function arm(state) {
+    const c = state === 'off' ? 'var(--secondary)' : 'var(--danger)';
+    const inner = state === 'rec' ? '<rect x="5.5" y="5.5" width="5" height="5" fill="currentColor"/>' : state === 'armed' ? '<circle cx="8" cy="8" r="2.6" fill="currentColor"/>' : '<circle cx="8" cy="8" r="2.6" fill="none" stroke="currentColor" stroke-width="1.2"/>';
+    return '<span class="sb" style="color:' + c + '"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/>' + inner + '</svg></span>';
+  }
+  const glyphAudio = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#A4B5AE" stroke-width="1.3"><path d="M1 7h2l1.5-4 2 8 2-6 1.5 3H13"/></svg>';
+  const glyphMidi = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#A4B5AE" stroke-width="1.2"><rect x="1.5" y="2.5" width="11" height="9" rx="1"/><path d="M5 2.5v5M9 2.5v5"/></svg>';
+
+  function track(t, view) {
+    const audio = t.kind === 'audio';
+    const recording = view === 'rec' && t.arm === 'armed';
+    const armState = recording ? 'rec' : t.arm;
+    const monActive = t.mon === 'auto' && (t.arm === 'armed');
+    let parts = '';
+    (t.parts || []).forEach(function (p) {
+      const w = p.len * BAR, l = p.start * BAR;
+      if (p.unavailable && view === 'convert') {
+        parts += '<div class="part missing" style="left:' + l + 'px;width:' + w + 'px;background:color-mix(in srgb,' + t.color + ' 20%,transparent);border-color:' + t.color + '"><span class="pn"><span style="color:var(--danger)">⚠</span> ' + p.name + '<span style="color:var(--danger)"> · ' + p.unavailable + '</span></span><span class="pn2">Plays silence · Convert Audio…</span></div>';
+      } else if (audio) {
+        parts += '<div class="part" style="left:' + l + 'px;width:' + w + 'px;background:' + t.color + ';color:rgba(10,18,20,.75)"><span class="pn" style="color:#0d1517">' + p.name + '</span>' + wave(w, 38, p.seed) + '</div>';
+      } else {
+        let notes = ''; const r = rng(p.seed); for (let i = 0; i < 6; i++) notes += '<rect x="' + (r() * (w - 30)) + '" y="' + (4 + r() * 26) + '" width="' + (14 + r() * 26) + '" height="2" fill="#0d1517" opacity=".7"/>';
+        parts += '<div class="part" style="left:' + l + 'px;width:' + w + 'px;background:' + t.color + '"><span class="pn" style="color:#0d1517">MIDI</span><svg viewBox="0 0 ' + w + ' 38" preserveAspectRatio="none">' + notes + '</svg></div>';
+      }
+    });
+    if (recording) {
+      const l = 1.25 * BAR, w = (1.76 - 1.25) * BAR;
+      parts += '<div class="recregion" style="left:' + l + 'px;width:' + (2.5 - 1.25) * BAR + 'px;color:rgba(199,132,124,.75)"><span class="pn">Recording · ' + t.name + ' 03.wav</span><div style="position:absolute;left:0;top:15px;bottom:2px;width:' + w + 'px">' + wave(w, 38, t.seed + 7, .9) + '</div></div>';
+    }
+    const detail = audio ? (t.input ? t.input : '<span class="bad">No input</span>') : 'No instrument · Empty';
+    const lvl = (view === 'rec' && audio && t.arm === 'armed') ? 70 : monActive ? 35 : (audio ? 10 : 0);
+    return '<div class="trk"><div class="hdr' + (t.sel ? ' sel' : '') + '"><div class="stripe" style="background:' + t.color + '"></div>' +
+      '<div class="hname">' + (audio ? glyphAudio : glyphMidi) + t.name + '</div><div class="hdetail">' + detail + '</div>' +
+      '<div class="ctrls">' + arm(armState) + (audio ? mon(t.mon, monActive || recording) : '<span class="sb"></span>') + '<span class="lamp">M</span><span class="lamp">S</span></div>' +
+      '<div class="meter"><i><b style="height:' + lvl + '%"></b></i><i><b style="height:' + Math.max(0, lvl - 6) + '%"></b></i></div></div>' +
+      '<div class="lane">' + grid() + parts + '</div></div>';
+  }
+
+  const TRACKS = [
+    { name: 'Vocal', kind: 'audio', color: '#2E7D6E', input: 'In 1 · Mono', arm: 'armed', mon: 'auto', sel: true, seed: 3,
+      parts: [{ start: 0, len: 1.25, name: 'Vocal 01', seed: 11, unavailable: '44.1 kHz' }, { start: 2.5, len: 1.5, name: 'Vocal 02', seed: 12 }] },
+    { name: 'Guitar L', kind: 'audio', color: '#5E9A5A', input: 'In 2 · Mono', arm: 'armed', mon: 'on', seed: 5,
+      parts: [{ start: 0.5, len: 1.2, name: 'Guitar L 01', seed: 21, unavailable: '44.1 kHz' }] },
+    { name: 'Room', kind: 'audio', color: '#B07A4A', input: 'In 3–4 · Stereo', arm: 'off', mon: 'off', seed: 9,
+      parts: [{ start: 0, len: 3, name: 'Room', seed: 31, unavailable: '96 kHz' }] },
+    { name: 'Strings', kind: 'midi', color: '#4A6FB0', arm: 'off', seed: 1, parts: [{ start: 0.25, len: 1.5, seed: 41 }, { start: 2, len: 1, seed: 42 }] },
+    { name: 'Pads', kind: 'midi', color: '#9A72B8', arm: 'off', seed: 2, parts: [{ start: 1, len: 2, seed: 51 }] }
+  ];
+
+  const NOTES = {
+    session: '<b>Sessione audio.</b> Tre tracce audio sopra due MIDI. Vocal: armata, Monitor <b>Auto</b> acceso (armata e ferma). Guitar L: Monitor <b>On</b>. Room: stereo, monitor Off. L\'inspector mostra il blocco <b>Audio input</b> (U2): Input, Format, Monitor, latenza. Riga Punch nella locator band (spenta, 25 %).',
+    rec: '<b>Registrazione con punch.</b> Punch acceso (glifo e riga <code>danger</code> 60 %). Le tracce armate mostrano la regione D106 da punch in a punch out; la waveform cresce fino al playhead; arm diventa quadrato. Il contatore è <code>danger</code>.',
+    countin: '<b>Menu count-in (U4).</b> Il vecchio toggle "1 Bar" diventa menu: No Count-in / 1 Bar / 2 Bars. Spento si legge "No Count-in" in <code>secondary</code>. Sotto 860 pt passa in Transport Settings.',
+    newtracks: '<b>New Tracks con Audio (U5).</b> Kind a tre segmenti; per Audio compaiono Format e Input. "Next free" assegna ingressi consecutivi non usati. Cmd-doppio-click sotto le tracce = una traccia mono con il prossimo ingresso libero.',
+    interrupted: '<b>Registrazione interrotta (U6).</b> Notice box all\'apertura dopo un crash. Recover crea le parti dove erano state registrate (un solo undo); Discard cancella i file; Esc chiude e richiede alla prossima apertura.',
+    rate: '<b>Sample rate diverso (U7).</b> Il device è a 48 kHz, alcuni file no: le parti tacciono e lo mostrano. Later chiude; Convert avvia la conversione offline. Gli originali restano nel package.',
+    convert: '<b>Conversione (U7).</b> Dopo Later le parti a rate diverso disegnano come la parte mancante D05 con " · 44.1 kHz" e "Plays silence · Convert Audio…". Durante Convert il call-out di progresso D05 mostra lo stato per file; Cancel tiene i file già convertiti.'
+  };
+
+  const app = document.getElementById('app');
+  const tracksEl = document.getElementById('tracks');
+  document.getElementById('master-lane').innerHTML = grid();
+  document.getElementById('mon-demo').innerHTML =
+    '<div>' + mon('off') + 'Off</div><div>' + mon('on') + 'On</div><div>' + mon('auto', false) + 'Auto</div><div>' + mon('auto', true) + 'Auto · attivo</div>';
+
+  function show(view) {
+    tracksEl.innerHTML = TRACKS.map(function (t) { return track(t, view); }).join('');
+    document.querySelectorAll('[data-only]').forEach(function (el) {
+      const v = el.dataset.only; el.style.display = v === view ? 'block' : 'none';
+    });
+    const rec = view === 'rec';
+    document.getElementById('tb-rec').className = 'tb' + (rec ? ' on-danger' : '');
+    document.getElementById('tb-play').className = 'tb' + (rec ? ' on-accent' : '');
+    document.getElementById('tb-punch').className = 'tb' + (rec ? ' on-danger' : '');
+    document.getElementById('punch-range').className = 'loc-range ' + (rec ? 'punch-on' : 'punch-off');
+    document.getElementById('bars').className = 'seg-display' + (rec ? ' rec' : '');
+    document.getElementById('bars').textContent = rec ? '2.04.0120' : '1.02.0240';
+    document.getElementById('playhead').style.left = (rec ? 210 + 1.76 * BAR : 338) + 'px';
+    document.getElementById('countin').className = 'chipbtn' + (view === 'countin' ? ' hl' : '');
+    document.getElementById('note').innerHTML = NOTES[view];
+    document.querySelectorAll('.view-switch button').forEach(function (b) { b.classList.toggle('active', b.dataset.view === view); });
+  }
+  document.querySelectorAll('.view-switch button').forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.view); }); });
+  show('session');
+})();
+</script>
+</body>
+</html>

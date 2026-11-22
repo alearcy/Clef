@@ -51,8 +51,9 @@ pub struct AudioSettings {
 /// The current project format. Version 5 (T39) stores audio settings only as an explicit
 /// project override; version 6 (T40) adds track colours, the arrangement track height and the
 /// piano-roll view; version 7 (T41) adds the project format (recording bit depth and the
-/// transport's second counter); version 8 (T41 round 3) adds the arrangement's second ruler.
-pub const PROJECT_VERSION: u32 = 8;
+/// transport's second counter); version 8 (T41 round 3) adds the arrangement's second ruler;
+/// version 9 (T14) adds audio tracks, the media table and audio parts.
+pub const PROJECT_VERSION: u32 = 9;
 
 /// T41: bit depth of the audio files the project records (used once T14 records audio).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -339,6 +340,8 @@ pub enum TrackKind {
     #[default]
     Instrument,
     Bus,
+    /// T14: an audio track with its channel format, input and monitoring.
+    Audio(AudioTrack),
 }
 
 impl TrackKind {
@@ -346,12 +349,66 @@ impl TrackKind {
         match self {
             Self::Instrument => "Instrument",
             Self::Bus => "Bus",
+            Self::Audio(_) => "Audio",
         }
     }
 
     pub fn is_bus(self) -> bool {
         self == Self::Bus
     }
+
+    /// Instrument and audio tracks: channels that feed buses and Master.
+    pub fn is_source(self) -> bool {
+        !self.is_bus()
+    }
+
+    pub fn audio(self) -> Option<AudioTrack> {
+        match self {
+            Self::Audio(audio) => Some(audio),
+            _ => None,
+        }
+    }
+}
+
+/// T14: an audio track's channel format (R10, R14).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ChannelFormat {
+    #[default]
+    Mono,
+    Stereo,
+}
+
+impl ChannelFormat {
+    pub fn channels(self) -> u8 {
+        match self {
+            Self::Mono => 1,
+            Self::Stereo => 2,
+        }
+    }
+}
+
+/// T14: input monitoring of an audio track (R15).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Monitor {
+    Off,
+    /// Monitor while armed and stopped, and while recording.
+    #[default]
+    Auto,
+    On,
+}
+
+/// T14: the settings that only audio tracks have (R10).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioTrack {
+    #[serde(default)]
+    pub format: ChannelFormat,
+    /// First device input channel (zero-based); a stereo track also takes the next one.
+    /// `None` is No input.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub input: Option<u16>,
+    #[serde(default)]
+    pub monitor: Monitor,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -429,7 +486,17 @@ impl Track {
     }
 
     pub fn is_instrument(&self) -> bool {
-        !self.is_bus()
+        self.kind == TrackKind::Instrument
+    }
+
+    /// T14: whether this is an audio track.
+    pub fn is_audio(&self) -> bool {
+        self.kind.audio().is_some()
+    }
+
+    /// Instrument and audio tracks: the arrangement's rows and the mixer's source strips.
+    pub fn is_source(&self) -> bool {
+        self.kind.is_source()
     }
 
     pub fn output_bus(&self) -> Option<u64> {
@@ -463,6 +530,9 @@ pub struct Project {
     /// T41: recording bit depth and the second counter.
     #[serde(default)]
     pub format: ProjectFormat,
+    /// T14: the media table and the audio parts of the audio tracks.
+    #[serde(default)]
+    pub audio_parts: Arc<crate::audio::AudioParts>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -565,7 +635,13 @@ struct Metadata {
     master_inserts: Vec<Insert>,
     #[serde(default, skip_serializing_if = "default_format")]
     format: ProjectFormat,
+    #[serde(default, skip_serializing_if = "default_audio_parts")]
+    audio_parts: Arc<crate::audio::AudioParts>,
     state_lengths: Vec<usize>,
+}
+
+fn default_audio_parts(parts: &Arc<crate::audio::AudioParts>) -> bool {
+    parts.is_default()
 }
 
 fn default_arrangement_view(view: &ArrangementView) -> bool {
@@ -609,6 +685,7 @@ impl Default for Project {
             master: Default::default(),
             master_inserts: Vec::new(),
             format: ProjectFormat::default(),
+            audio_parts: Arc::default(),
         }
     }
 }
@@ -654,7 +731,7 @@ impl Project {
     pub fn has_sources(&self, bus: u64) -> usize {
         self.tracks
             .iter()
-            .filter(|t| t.is_instrument())
+            .filter(|t| t.is_source())
             .filter(|t| t.output == Some(bus) || t.sends.iter().any(|send| send.target == bus))
             .count()
     }
@@ -775,6 +852,15 @@ impl Project {
                     return Err("invalid bus track state".into());
                 }
             } else {
+                if track.is_audio()
+                    && (track.plugin.is_some()
+                        || !track.state.is_empty()
+                        || track.take_lanes != TakeLanes::default()
+                        || track.instrument_bypassed
+                        || track.instrument_offline)
+                {
+                    return Err("invalid audio track state".into());
+                }
                 if let Some(output) = track.output
                     && !buses.contains(&output)
                 {
@@ -825,6 +911,14 @@ impl Project {
                 return Err("combined state exceeds limit".into());
             }
         }
+        let audio_tracks = self
+            .tracks
+            .iter()
+            .filter(|t| t.is_audio())
+            .map(|t| t.id)
+            .collect();
+        self.audio_parts
+            .validate(&audio_tracks, &mut ids, self.next_id)?;
         Ok(())
     }
     fn state_lengths(&self) -> Vec<usize> {
@@ -869,6 +963,7 @@ impl Project {
             master: self.master,
             master_inserts: self.master_inserts.clone(),
             format: self.format,
+            audio_parts: self.audio_parts.clone(),
             state_lengths,
         })?;
         if metadata.len() > MAX_METADATA {
@@ -900,8 +995,9 @@ impl Project {
         }
         Ok(())
     }
+    /// Read a project from a package (`path/Project`) or a legacy single file.
     pub fn read(path: &Path) -> Result<Self> {
-        Self::decode(&mut File::open(path)?)
+        Self::decode(&mut File::open(state_path(path))?)
     }
     fn decode(reader: &mut impl Read) -> Result<Self> {
         let mut header = [0; 16];
@@ -967,6 +1063,7 @@ impl Project {
                     master: Default::default(),
                     master_inserts: Vec::new(),
                     format: ProjectFormat::default(),
+                    audio_parts: Arc::default(),
                 },
                 lengths,
             )
@@ -1003,6 +1100,7 @@ impl Project {
                     master: metadata.master,
                     master_inserts: metadata.master_inserts,
                     format: metadata.format,
+                    audio_parts: metadata.audio_parts,
                 },
                 metadata.state_lengths,
             )
@@ -1050,10 +1148,111 @@ impl Project {
         project.validate()?;
         Ok(project)
     }
+    /// Write the state as a single file (recovery checkpoints and in-place state rewrites).
     pub fn save(&self, path: &Path, replace: bool) -> Result<()> {
         self.validate()?;
         atomic_write(path, replace, |file| self.write(file))
     }
+
+    /// T14: save as a project package at `path` (R1–R4). A new path gets a new package; an
+    /// existing package has its state replaced atomically; an existing single file is converted
+    /// to a package and replaced only once the package is complete (R2). Without `replace`, an
+    /// existing path is refused. `media_from` is the package the project's media live in now:
+    /// saving elsewhere copies the referenced files that are present there (R4); missing ones
+    /// stay missing.
+    pub fn save_package(
+        &self,
+        path: &Path,
+        replace: bool,
+        media_from: Option<&Path>,
+    ) -> Result<()> {
+        self.validate()?;
+        let existing = match std::fs::metadata(path) {
+            Ok(metadata) => Some(metadata),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+            Err(e) => return Err(e.into()),
+        };
+        let Some(existing) = existing else {
+            std::fs::create_dir(path)?;
+            return self
+                .fill_package(path, false, media_from)
+                .inspect_err(|_| drop(std::fs::remove_dir_all(path)));
+        };
+        if !replace {
+            return Err(std::io::Error::from(std::io::ErrorKind::AlreadyExists).into());
+        }
+        if existing.is_dir() {
+            return self.fill_package(path, true, media_from);
+        }
+        // Legacy single file: build the package beside it, then swap it in.
+        let parent = path
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(Path::new("."));
+        let nonce = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
+        let pid = std::process::id();
+        let staging = parent.join(format!(".clef-package-{pid}-{nonce}"));
+        let legacy = parent.join(format!(".clef-legacy-{pid}-{nonce}"));
+        std::fs::create_dir(&staging)?;
+        let result = (|| -> Result<()> {
+            self.fill_package(&staging, false, media_from)?;
+            std::fs::rename(path, &legacy)?;
+            if let Err(error) = std::fs::rename(&staging, path) {
+                std::fs::rename(&legacy, path)?;
+                return Err(error.into());
+            }
+            Ok(())
+        })();
+        if result.is_err() {
+            let _ = std::fs::remove_dir_all(&staging);
+        }
+        let _ = std::fs::remove_file(&legacy);
+        result
+    }
+
+    fn fill_package(&self, package: &Path, replace: bool, media_from: Option<&Path>) -> Result<()> {
+        for folder in [PACKAGE_AUDIO, PACKAGE_PEAKS] {
+            std::fs::create_dir_all(package.join(folder))?;
+        }
+        let source = media_from
+            .filter(|source| is_package(source))
+            .and_then(|source| source.canonicalize().ok())
+            .filter(|source| package.canonicalize().ok().as_ref() != Some(source));
+        if let Some(source) = source {
+            let (from, to) = (source.join(PACKAGE_AUDIO), package.join(PACKAGE_AUDIO));
+            for media in &self.audio_parts.media {
+                let (from, to) = (from.join(&media.file), to.join(&media.file));
+                if from.is_file() && !to.exists() {
+                    std::fs::copy(&from, &to)?;
+                }
+            }
+        }
+        atomic_write(&package.join(PACKAGE_STATE), replace, |file| {
+            self.write(file)
+        })
+    }
+}
+
+/// T14: the state file inside a project package.
+pub const PACKAGE_STATE: &str = "Project";
+/// T14: the package folder holding the media the project references.
+pub const PACKAGE_AUDIO: &str = "Audio";
+/// T14: the package folder holding the rebuildable waveform cache.
+pub const PACKAGE_PEAKS: &str = "Peaks";
+
+/// T14: the file holding a project's state, `path/Project` for a package and `path` itself for
+/// a legacy single-file project.
+pub fn state_path(path: &Path) -> PathBuf {
+    if path.is_dir() {
+        path.join(PACKAGE_STATE)
+    } else {
+        path.to_owned()
+    }
+}
+
+/// T14: whether `path` is a project package (a folder named `*.clef`).
+pub fn is_package(path: &Path) -> bool {
+    path.extension().is_some_and(|e| e == "clef") && path.is_dir()
 }
 
 /// Publish a synced file from a temporary sibling, optionally replacing the destination.
@@ -1145,6 +1344,159 @@ mod tests {
         project.master_inserts[0].id = 2;
         assert!(project.validate().is_err());
     }
+    #[test]
+    fn package_saves_new_replaces_state_and_converts_a_single_file() {
+        let directory = TemporaryDirectory::new("t14-package").unwrap();
+        let project = sample();
+
+        // R1: a new path becomes a package with its state and media folders.
+        let package = directory.0.join("Song.clef");
+        project.save_package(&package, false, None).unwrap();
+        assert!(is_package(&package));
+        assert!(package.join(PACKAGE_STATE).is_file());
+        assert!(package.join(PACKAGE_AUDIO).is_dir());
+        assert!(package.join(PACKAGE_PEAKS).is_dir());
+        assert_eq!(Project::read(&package).unwrap(), project);
+
+        // Without replace an existing package is refused and left as it was.
+        let mut changed = project.clone();
+        changed.tracks[0].name = "Organ".into();
+        assert!(changed.save_package(&package, false, None).is_err());
+        assert_eq!(Project::read(&package).unwrap(), project);
+
+        // R3: replace rewrites the state in place and keeps the media.
+        std::fs::write(package.join(PACKAGE_AUDIO).join("Take.wav"), b"media").unwrap();
+        changed.save_package(&package, true, None).unwrap();
+        assert_eq!(Project::read(&package).unwrap(), changed);
+        assert!(package.join(PACKAGE_AUDIO).join("Take.wav").is_file());
+
+        // R2: a legacy single file opens as before and becomes a package on save.
+        let legacy = directory.0.join("Old.clef");
+        project.save(&legacy, false).unwrap();
+        assert!(!is_package(&legacy));
+        assert_eq!(Project::read(&legacy).unwrap(), project);
+        changed.save_package(&legacy, true, None).unwrap();
+        assert!(is_package(&legacy));
+        assert_eq!(Project::read(&legacy).unwrap(), changed);
+
+        // No staging or legacy leftovers remain beside the packages.
+        let names: Vec<_> = std::fs::read_dir(&directory.0)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            .collect();
+        assert!(names.iter().all(|name| !name.starts_with('.')), "{names:?}");
+    }
+
+    fn with_audio_track(mut project: Project) -> Project {
+        let (track, media, part) = (project.next_id, project.next_id + 1, project.next_id + 2);
+        project.next_id += 3;
+        project.tracks.push(Track {
+            id: track,
+            name: "Vocal".into(),
+            plugin: None,
+            kind: TrackKind::Audio(AudioTrack {
+                format: ChannelFormat::Stereo,
+                input: Some(2),
+                monitor: Monitor::On,
+            }),
+            state: Arc::default(),
+            ..project.tracks[0].clone()
+        });
+        let parts = Arc::make_mut(&mut project.audio_parts);
+        parts.media.push(crate::audio::Media {
+            id: media,
+            file: "Vocal 01.wav".into(),
+            channels: 2,
+            rate: 48_000,
+            frames: 96_000,
+        });
+        parts.tracks.insert(
+            track,
+            vec![crate::audio::AudioPart {
+                id: part,
+                media,
+                start: 1920,
+                offset: 100,
+                frames: 9_000,
+                muted: true,
+                name: "Verse".into(),
+            }],
+        );
+        project
+    }
+
+    #[test]
+    fn audio_tracks_and_parts_round_trip_and_audio_tracks_hold_no_instrument() {
+        let project = with_audio_track(sample());
+        project.validate().unwrap();
+        let mut bytes = Vec::new();
+        project.write(&mut bytes).unwrap();
+        let decoded = Project::decode(&mut bytes.as_slice()).unwrap();
+        assert_eq!(decoded, project);
+        let audio = decoded.tracks.last().unwrap();
+        assert!(audio.is_audio() && audio.is_source() && !audio.is_instrument());
+        assert_eq!(audio.kind.audio().unwrap().format.channels(), 2);
+
+        let mut invalid = project.clone();
+        invalid.tracks.last_mut().unwrap().plugin = project.tracks[0].plugin.clone();
+        assert!(
+            invalid.validate().is_err(),
+            "an audio track hosts no instrument"
+        );
+        let mut invalid = project.clone();
+        let track = invalid.tracks.last().unwrap().id;
+        let part = Arc::make_mut(&mut invalid.audio_parts)
+            .tracks
+            .remove(&track)
+            .unwrap();
+        Arc::make_mut(&mut invalid.audio_parts)
+            .tracks
+            .insert(project.tracks[0].id, part);
+        assert!(
+            invalid.validate().is_err(),
+            "audio parts live on audio tracks"
+        );
+    }
+
+    #[test]
+    fn save_as_copies_the_referenced_media_from_the_open_package() {
+        let directory = TemporaryDirectory::new("t14-media-copy").unwrap();
+        let project = with_audio_track(sample());
+        let first = directory.0.join("First.clef");
+        project.save_package(&first, false, None).unwrap();
+        let audio = first.join(PACKAGE_AUDIO);
+        std::fs::write(audio.join("Vocal 01.wav"), b"take").unwrap();
+        std::fs::write(audio.join("Unused.wav"), b"old").unwrap();
+        let copy = directory.0.join("Copy.clef");
+        project.save_package(&copy, false, Some(&first)).unwrap();
+        assert_eq!(
+            std::fs::read(copy.join(PACKAGE_AUDIO).join("Vocal 01.wav")).unwrap(),
+            b"take"
+        );
+        assert!(
+            !copy.join(PACKAGE_AUDIO).join("Unused.wav").exists(),
+            "only referenced media"
+        );
+        assert!(project.audio_parts.missing(&copy).is_empty());
+        // Saving the package onto itself copies nothing and keeps the media.
+        project.save_package(&first, true, Some(&first)).unwrap();
+        assert!(audio.join("Vocal 01.wav").is_file());
+    }
+
+    #[test]
+    fn refused_save_keeps_the_single_file() {
+        let directory = TemporaryDirectory::new("t14-convert-fail").unwrap();
+        let project = sample();
+        let legacy = directory.0.join("Old.clef");
+        project.save(&legacy, false).unwrap();
+        let mut invalid = project.clone();
+        invalid.tracks[0].id = 0;
+        invalid.tracks.push(invalid.tracks[0].clone());
+        assert!(invalid.save_package(&legacy, true, None).is_err());
+        assert!(legacy.is_file());
+        assert_eq!(Project::read(&legacy).unwrap(), project);
+    }
+
     fn sample() -> Project {
         Project {
             tracks: vec![Track {

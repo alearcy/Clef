@@ -496,7 +496,7 @@ impl App {
             .project
             .tracks
             .iter()
-            .filter(|track| track.is_instrument() && self.arrangement_ui.matches(&track.name))
+            .filter(|track| track.is_source() && self.arrangement_ui.matches(&track.name))
             .collect();
         let order: Vec<u64> = instruments.iter().map(|track| track.id).collect();
         // T46: the buses, docked between the scrolled track rows and the Master row.
@@ -1267,7 +1267,7 @@ impl App {
             .project
             .tracks
             .iter()
-            .all(|track| !track.is_instrument())
+            .all(|track| !track.is_source())
         {
             crate::primitives::empty_state::paint(
                 ui,

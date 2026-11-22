@@ -145,3 +145,10 @@ time (S1). The split between arrangement and panel is the existing resize gutter
 row ends in Detach, Half / Full and Close (S2): Full gives the panel the whole editing column (tool
 row and arrangement hidden, clip commands wait), Detach moves it into its own OS window (an egui
 viewport) that can sit on another monitor. The left drawer stays beside the panel in every mode.
+
+## Clef T14 project packages
+
+[T14](../../specs/T14-audio-recording.md) R1–R6: a saved project is a package, a folder named
+`Name.clef` holding `Project`, `Audio/` and `Peaks/`. The Open/Save file picker lists a package as
+one project item, never as a folder to enter; single-file projects from earlier builds still list
+and open, and their first save turns them into a package.
