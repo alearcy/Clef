@@ -58,6 +58,7 @@ mod primitives {
 }
 mod arrangement;
 mod audio_import;
+mod audio_parts;
 mod commands;
 mod menus;
 mod palette;
@@ -105,9 +106,20 @@ struct FormatDialog {
 const PROJECT_RATES: [u32; 6] = [44_100, 48_000, 88_200, 96_000, 176_400, 192_000];
 
 /// T41 round 2 (R13): the New Tracks dialog's choices.
+/// T14 U5: the kind of track New Tracks adds.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum NewKind {
+    Instrument,
+    Audio,
+    Bus,
+}
+
 struct NewTracks {
     count: usize,
-    bus: bool,
+    kind: NewKind,
+    /// T14 U5: audio tracks' format, and whether they take the next free inputs.
+    format: clef_model::project::ChannelFormat,
+    next_free: bool,
     name: String,
     plugin: Option<Plugin>,
     /// T41 round 6: the instrument menu's search text.
@@ -118,7 +130,9 @@ impl Default for NewTracks {
     fn default() -> Self {
         Self {
             count: 1,
-            bus: false,
+            kind: NewKind::Instrument,
+            format: clef_model::project::ChannelFormat::Mono,
+            next_free: true,
             name: String::new(),
             plugin: None,
             search: String::new(),
@@ -146,6 +160,8 @@ enum FileMode {
     Save,
     /// T14: Import Audio… lists audio files.
     Import,
+    /// T14 R32: locate the missing file of a media.
+    Relink(u64),
 }
 struct FilePicker {
     mode: FileMode,
@@ -172,7 +188,7 @@ fn list_folder(
             // T14: a `*.clef` folder is a project package, picked as one item.
             let folder = path.is_dir() && !clef_model::project::is_package(&path);
             let name = path.file_name()?.to_string_lossy().into_owned();
-            let file = if matches!(mode, FileMode::Import) {
+            let file = if matches!(mode, FileMode::Import | FileMode::Relink(_)) {
                 audio_import::is_audio_file(&path)
             } else {
                 path.extension().is_some_and(|e| e == "clef")
@@ -252,6 +268,10 @@ struct App {
     arrangement_ui: arrangement::ArrangementUi,
     /// T14: Import Audio…, drops and the import call-outs.
     import_ui: audio_import::ImportUi,
+    /// T14: audio part selection, drags and clipboard.
+    audio_parts_ui: audio_parts::AudioPartsUi,
+    /// T14: the audio part being renamed, with the name typed so far.
+    audio_rename: Option<(u64, String)>,
     /// T14: where a file dropped this frame lands: the audio track under the pointer and tick.
     drop_target: (Option<u64>, u64),
     /// T14: waveform peaks of the audio parts, loaded in the background.
@@ -365,6 +385,8 @@ impl App {
             transport_ui: transport::TransportUi::default(),
             arrangement_ui: arrangement::ArrangementUi::default(),
             import_ui: Default::default(),
+            audio_parts_ui: Default::default(),
+            audio_rename: None,
             drop_target: (None, 0),
             waveforms: Default::default(),
             piano_roll: piano_roll::PianoRoll::default(),
@@ -1495,8 +1517,12 @@ impl App {
                 text::caption(ui, "Type");
                 primitives::segmented::Segmented::new(
                     "Track type",
-                    &mut dialog.bus,
-                    &[(false, "Instrument"), (true, "Bus")],
+                    &mut dialog.kind,
+                    &[
+                        (NewKind::Instrument, "Instrument"),
+                        (NewKind::Audio, "Audio"),
+                        (NewKind::Bus, "Bus"),
+                    ],
                 )
                 .show(ui);
                 text::caption(ui, "Number of tracks");
@@ -1521,10 +1547,10 @@ impl App {
                 });
                 text::caption(ui, "Name");
                 TextField::new(&mut dialog.name, "Track name")
-                    .hint(if dialog.bus {
-                        "Bus 1, Bus 2…"
-                    } else {
-                        "Instrument 1, Instrument 2…"
+                    .hint(match dialog.kind {
+                        NewKind::Bus => "Bus 1, Bus 2…",
+                        NewKind::Audio => "Audio 1, Audio 2…",
+                        NewKind::Instrument => "Instrument 1, Instrument 2…",
                     })
                     .width(380.0)
                     .show(ui);
@@ -1539,7 +1565,27 @@ impl App {
                         ),
                     );
                 }
-                if !dialog.bus {
+                if dialog.kind == NewKind::Audio {
+                    use clef_model::project::ChannelFormat;
+                    text::caption(ui, "Format");
+                    primitives::segmented::Segmented::new(
+                        "Format",
+                        &mut dialog.format,
+                        &[
+                            (ChannelFormat::Mono, "Mono"),
+                            (ChannelFormat::Stereo, "Stereo"),
+                        ],
+                    )
+                    .show(ui);
+                    text::caption(ui, "Input");
+                    primitives::segmented::Segmented::new(
+                        "Input",
+                        &mut dialog.next_free,
+                        &[(true, "Next free"), (false, "No input")],
+                    )
+                    .show(ui);
+                }
+                if dialog.kind == NewKind::Instrument {
                     text::caption(ui, "Instrument");
                     // T41 round 5: the catalog fills when the scan this dialog started ends;
                     // until then the menu waits and says so, instead of offering only None.
@@ -1625,16 +1671,24 @@ impl App {
             Some(DialogKey::Cancel) => cancel = true,
             None => {}
         }
-        if create {
+        if create && dialog.kind == NewKind::Audio {
+            self.send(Action::AddAudioTracks {
+                count: dialog.count,
+                name: dialog.name.clone(),
+                format: dialog.format,
+                next_free: dialog.next_free,
+            });
+        } else if create {
+            let bus = dialog.kind == NewKind::Bus;
             self.send(Action::AddTracks {
-                kind: if dialog.bus {
+                kind: if bus {
                     clef_model::project::TrackKind::Bus
                 } else {
                     clef_model::project::TrackKind::Instrument
                 },
                 count: dialog.count,
                 name: dialog.name.clone(),
-                plugin: dialog.plugin.clone().filter(|_| !dialog.bus),
+                plugin: dialog.plugin.clone().filter(|_| !bus),
             });
         } else if open && !cancel {
             self.new_tracks = Some(dialog);
@@ -1646,6 +1700,18 @@ impl App {
     /// (T14) and, like every other combination, adds nothing.
     fn add_track_by_gesture(&mut self, modifiers: egui::Modifiers) {
         use clef_model::project::TrackKind;
+        // T14 R11: Cmd-double-click adds one mono audio track on the next free input.
+        if modifiers.matches_exact(egui::Modifiers::COMMAND) {
+            if self.enabled(Command::NewTracks) {
+                self.send(Action::AddAudioTracks {
+                    count: 1,
+                    name: String::new(),
+                    format: clef_model::project::ChannelFormat::Mono,
+                    next_free: true,
+                });
+            }
+            return;
+        }
         let kind = if modifiers.is_none() {
             TrackKind::Instrument
         } else if modifiers.matches_exact(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT) {
@@ -2300,14 +2366,22 @@ impl App {
             return (self.view.history_message.clone(), true);
         }
         if self.view.recording {
-            let label = match self.view.transport.phase {
-                clef_session::TransportPhase::CountingIn => "Count-in",
-                clef_session::TransportPhase::Playing if self.view.recording_region.is_some() => {
-                    "Recording MIDI"
-                }
-                _ => "Preparing MIDI recording",
+            // T14: say what records: MIDI, audio, or both.
+            let midi = self.view.armed.is_some();
+            let audio = !self.view.audio_armed.is_empty();
+            let what = match (midi, audio) {
+                (true, true) => "MIDI and audio",
+                (false, true) => "audio",
+                _ => "MIDI",
             };
-            return (label.into(), true);
+            let recording =
+                self.view.recording_region.is_some() || self.view.audio_recording_region.is_some();
+            let label = match self.view.transport.phase {
+                clef_session::TransportPhase::CountingIn => "Count-in".to_string(),
+                clef_session::TransportPhase::Playing if recording => format!("Recording {what}"),
+                _ => format!("Preparing {what} recording"),
+            };
+            return (label, true);
         }
         let message = if self.status.is_empty() {
             &self.view.message
@@ -2561,6 +2635,7 @@ impl App {
             FileMode::Locate => "Locate Project",
             FileMode::Save => "Save Project",
             FileMode::Import => "Import Audio",
+            FileMode::Relink(_) => "Relink Missing Audio",
         };
         let key = window_frame::dialog_key(ctx);
         if key == Some(DialogKey::Cancel) {
@@ -2643,6 +2718,10 @@ impl App {
                 FileMode::Import => {
                     let (track, at) = self.import_target();
                     self.import_audio(vec![path], track, at);
+                }
+                FileMode::Relink(media) => {
+                    self.send(Action::RelinkMedia(media, path));
+                    self.next_relink();
                 }
                 FileMode::Save => {
                     if path.exists() {
@@ -3024,6 +3103,7 @@ impl eframe::App for App {
         self.quarantine_windows(&ctx);
         self.load_failure_notice(&ctx);
         self.import_dialogs(&ctx);
+        self.audio_rename_dialog(&ctx);
         self.take_dropped_files(&ctx, self.drop_target);
         self.confirmation(&ctx);
         if let Some(started) = self.busy_since
@@ -3642,13 +3722,17 @@ mod tests {
             1,
             "Cmd-Shift adds a bus"
         );
+        assert_eq!(
+            adds(Modifiers::COMMAND),
+            1,
+            "Cmd adds an audio track (T14 R11)"
+        );
         for ignored in [
-            Modifiers::COMMAND,
             Modifiers::SHIFT,
             Modifiers::ALT,
             Modifiers::COMMAND | Modifiers::ALT,
         ] {
-            assert_eq!(adds(ignored), 0, "Cmd (audio, T14) and others add nothing");
+            assert_eq!(adds(ignored), 0, "other modifiers add nothing");
         }
     }
 

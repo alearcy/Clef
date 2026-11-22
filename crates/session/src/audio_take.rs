@@ -125,6 +125,61 @@ fn cover(
     *list = result;
 }
 
+/// T14 R26a: the tempo map at the device rate as the parts' grid.
+pub(super) struct MapGrid(pub SampleMap);
+impl clef_model::audio::Grid for MapGrid {
+    fn frame(&self, tick: u64) -> u64 {
+        self.0.sample_at(tick)
+    }
+    fn tick(&self, frame: u64) -> u64 {
+        let mut tick = self.0.tick_at(frame);
+        while self.0.sample_at(tick) < frame {
+            tick += 1;
+        }
+        tick
+    }
+}
+
+impl Session {
+    /// T14 R26a: edit audio parts as one undo step; the media files never change.
+    pub(super) fn edit_audio_parts(&mut self, edit: clef_model::audio::PartEdit) -> Result<()> {
+        let rate = self
+            .engine
+            .as_ref()
+            .map(|engine| engine.rate())
+            .filter(|rate| *rate > 0)
+            .unwrap_or(if self.worker_rate > 0 {
+                self.worker_rate
+            } else {
+                clef_model::DEFAULT_SAMPLE_RATE
+            });
+        let grid = MapGrid(SampleMap::new(&self.view.project.timeline, rate)?);
+        let audio: HashSet<u64> = self
+            .view
+            .project
+            .tracks
+            .iter()
+            .filter(|track| track.is_audio())
+            .map(|track| track.id)
+            .collect();
+        let before = self.view.project.audio_parts.clone();
+        let mut project = self.view.project.clone();
+        let mut next = project.next_id;
+        Arc::make_mut(&mut project.audio_parts).apply(&edit, &grid, &audio, &mut next)?;
+        project.next_id = next;
+        project.validate()?;
+        let after = project.audio_parts.clone();
+        self.view.project = project;
+        self.record_edit(Edit::Audio {
+            label: edit.label(),
+            before,
+            after,
+            added: Vec::new(),
+        });
+        self.sync_audio_tracks()
+    }
+}
+
 impl AudioRecording {
     pub(super) fn take_cancel(&self) -> &std::sync::atomic::AtomicBool {
         &self.take.cancel
@@ -232,6 +287,7 @@ impl Session {
                 .first
                 .lock()
                 .unwrap_or_else(|e| e.into_inner());
+            self.view.audio_recording_peaks = Some(recording.take.live.clone());
             self.view.audio_recording_region = self.engine.as_ref().and_then(|engine| {
                 let window = engine.recording_window()?;
                 let (_, now) = window.position(engine.recording_end())?;
@@ -242,6 +298,7 @@ impl Session {
             return Ok(());
         }
         self.view.audio_recording_region = None;
+        self.view.audio_recording_peaks = None;
         let recording = self.audio_recording.take().expect("checked above");
         let outcome = recording.take.finish();
         if self.recording.is_none() {

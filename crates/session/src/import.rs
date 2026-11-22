@@ -18,6 +18,8 @@ use std::{
 /// The import in progress, as the UI shows it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ImportProgress {
+    /// True while converting the project's media to the device rate (U7).
+    pub converting: bool,
     /// Source file names, in import order.
     pub files: Vec<String>,
     /// Files finished so far (imported or refused).
@@ -35,6 +37,8 @@ pub struct ImportReport {
 }
 
 pub(super) struct ImportJob {
+    /// T14 U7: the media this job converts to the device rate (empty for an import).
+    convert: Vec<u64>,
     sources: Vec<PathBuf>,
     /// Final file names in `Audio/`, chosen when the job started.
     names: Vec<String>,
@@ -127,6 +131,23 @@ impl Session {
                 name
             })
             .collect();
+        let mut job = self.spawn_job(&package, files, names, rate, false)?;
+        job.track = track;
+        job.at = at;
+        self.import = Some(job);
+        Ok(())
+    }
+
+    /// Decode `sources` into `names` in the package's `Audio/` at `rate` on a background thread.
+    fn spawn_job(
+        &mut self,
+        package: &Path,
+        sources: Vec<PathBuf>,
+        names: Vec<String>,
+        rate: u32,
+        converting: bool,
+    ) -> Result<ImportJob> {
+        let folder = package.join(PACKAGE_AUDIO);
         let (done, progress, cancel) = (
             Arc::new(AtomicU64::new(0)),
             Arc::new(AtomicU64::new(0)),
@@ -134,7 +155,7 @@ impl Session {
         );
         let bits = self.view.project.format.bits;
         let thread = {
-            let (sources, names) = (files.clone(), names.clone());
+            let (sources, names) = (sources.clone(), names.clone());
             let (done, progress, cancel) = (done.clone(), progress.clone(), cancel.clone());
             let peaks = package.join(PACKAGE_PEAKS);
             std::thread::Builder::new()
@@ -161,7 +182,8 @@ impl Session {
                 })?
         };
         self.view.import = Some(ImportProgress {
-            files: files
+            converting,
+            files: sources
                 .iter()
                 .map(|file| {
                     file.file_name()
@@ -171,18 +193,185 @@ impl Session {
             done: 0,
             permille: 0,
         });
-        self.import = Some(ImportJob {
-            sources: files,
+        Ok(ImportJob {
+            convert: Vec::new(),
+            sources,
             names,
-            track,
-            at,
+            track: None,
+            at: 0,
             rate,
             done,
             progress,
             cancel,
             thread: Some(thread),
-        });
+        })
+    }
+
+    /// T14 U7: convert every media at another rate than the device into new files at the
+    /// device rate (originals kept); committed as one undo step when the job finishes.
+    pub(super) fn start_convert(&mut self) -> Result<()> {
+        if self.import.is_some() {
+            return Err("Wait for the running import to finish.".into());
+        }
+        let package = self
+            .media_package()
+            .ok_or("Save the project before converting audio.")?;
+        let rate = self.device_rate()?;
+        let folder = package.join(PACKAGE_AUDIO);
+        let mut taken: HashSet<String> = self
+            .view
+            .project
+            .audio_parts
+            .media
+            .iter()
+            .map(|media| media.file.to_lowercase())
+            .collect();
+        let targets: Vec<_> = self
+            .view
+            .project
+            .audio_parts
+            .media
+            .iter()
+            .filter(|media| media.rate != rate && !self.view.missing_media.contains(&media.id))
+            .cloned()
+            .collect();
+        if targets.is_empty() {
+            return Err("Every audio file already matches the device rate.".into());
+        }
+        let khz = if rate % 1000 == 0 {
+            format!("{}k", rate / 1000)
+        } else {
+            format!("{:.1}k", f64::from(rate) / 1000.0)
+        };
+        let names: Vec<String> = targets
+            .iter()
+            .map(|media| {
+                let stem = media.file.strip_suffix(".wav").unwrap_or(&media.file);
+                let name = unique_file(&folder, &format!("{stem} {khz}"), &taken);
+                taken.insert(name.to_lowercase());
+                name
+            })
+            .collect();
+        let sources = targets
+            .iter()
+            .map(|media| folder.join(&media.file))
+            .collect();
+        let mut job = self.spawn_job(&package, sources, names, rate, true)?;
+        job.convert = targets.iter().map(|media| media.id).collect();
+        self.import = Some(job);
         Ok(())
+    }
+
+    fn commit_convert(
+        &mut self,
+        job: &ImportJob,
+        results: Vec<std::result::Result<Imported, Refusal>>,
+    ) -> Result<()> {
+        let mut report = ImportReport::default();
+        let before = self.view.project.audio_parts.clone();
+        let mut project = self.view.project.clone();
+        let parts = Arc::make_mut(&mut project.audio_parts);
+        for ((id, name), result) in job.convert.iter().zip(&job.names).zip(results) {
+            let Some(old) = parts.media(*id).cloned() else {
+                continue;
+            };
+            let imported = match result {
+                Ok(imported) => imported,
+                Err(refusal) => {
+                    report
+                        .refused
+                        .push((old.file.clone(), refusal.reason().into()));
+                    continue;
+                }
+            };
+            report.imported += 1;
+            let scale = |frames: u64| {
+                (u128::from(frames) * u128::from(job.rate) / u128::from(old.rate.max(1))) as u64
+            };
+            for part in parts.tracks.values_mut().flatten() {
+                if part.media == *id {
+                    part.offset = scale(part.offset).min(imported.frames.saturating_sub(1));
+                    part.frames = scale(part.frames).clamp(1, imported.frames - part.offset);
+                }
+            }
+            let media = parts
+                .media
+                .iter_mut()
+                .find(|media| media.id == *id)
+                .expect("found above");
+            media.file = name.clone();
+            media.rate = job.rate;
+            media.frames = imported.frames;
+            media.channels = imported.channels;
+        }
+        self.view.import_report = Some(report);
+        self.view.notice += 1;
+        project.validate()?;
+        let after = project.audio_parts.clone();
+        if after == before {
+            return Ok(());
+        }
+        self.view.project = project;
+        self.record_edit(Edit::Audio {
+            label: "Convert Audio",
+            before,
+            after,
+            added: Vec::new(),
+        });
+        self.refresh_missing_media();
+        self.sync_audio_tracks()
+    }
+
+    /// T14 R32: copy `path` into the package as the missing file of media `id` (converted to
+    /// its rate when needed). A file with another channel count or length is refused.
+    pub(super) fn relink_media(&mut self, id: u64, path: &Path) -> Result<()> {
+        let package = self
+            .media_package()
+            .ok_or("Save the project before relinking audio.")?;
+        let media = self
+            .view
+            .project
+            .audio_parts
+            .media(id)
+            .cloned()
+            .ok_or("The audio file is no longer in the project.")?;
+        let destination = package.join(PACKAGE_AUDIO).join(&media.file);
+        if destination.exists() {
+            return Err(format!("{} is not missing.", media.file).into());
+        }
+        let (progress, cancel) = (AtomicU64::new(0), AtomicBool::new(false));
+        let imported = media::import(
+            path,
+            &destination,
+            media.rate,
+            self.view.project.format.bits,
+            &progress,
+            &cancel,
+        )
+        .map_err(|refusal| refusal.reason().to_string())?;
+        if imported.channels != media.channels || imported.frames.abs_diff(media.frames) > 1 {
+            let _ = std::fs::remove_file(&destination);
+            return Err(format!(
+                "{} has {} channels and {} frames; the missing file had {} and {}.",
+                path.file_name()
+                    .map_or_else(String::new, |n| n.to_string_lossy().into()),
+                imported.channels,
+                imported.frames,
+                media.channels,
+                media.frames
+            )
+            .into());
+        }
+        if let Some(signature) = media::signature(&destination) {
+            let _ = imported.peaks.write(
+                &package
+                    .join(PACKAGE_PEAKS)
+                    .join(format!("{}.peaks", media.file)),
+                signature,
+            );
+        }
+        self.refresh_missing_media();
+        self.sync_audio_tracks()
     }
 
     pub(super) fn cancel_import(&mut self) {
@@ -234,7 +423,12 @@ impl Session {
             .take()
             .and_then(|thread| thread.join().ok())
             .unwrap_or_default();
-        if let Err(error) = self.commit_import(&job, results) {
+        let committed = if job.convert.is_empty() {
+            self.commit_import(&job, results)
+        } else {
+            self.commit_convert(&job, results)
+        };
+        if let Err(error) = committed {
             self.view.message = error.to_string();
         }
     }

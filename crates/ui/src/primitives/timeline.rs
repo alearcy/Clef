@@ -705,6 +705,45 @@ impl Viewport {
                     );
                 }
             }
+            // D106: a playing part that covers muted pieces says how many.
+            let below = if part.muted {
+                0
+            } else {
+                parts
+                    .iter()
+                    .filter(|other| other.muted && other.start < part.end && other.end > part.start)
+                    .count()
+            };
+            if below > 0 && area.height() >= 34.0 {
+                let text = format!("{below} muted below");
+                let galley = painter.layout_no_wrap(
+                    text,
+                    FontId::proportional(theme::text::CAPTION),
+                    theme::TEXT.gamma_multiply(0.75),
+                );
+                let size = egui::vec2(galley.size().x + 24.0, 15.0);
+                if size.x + 8.0 <= area.width() {
+                    let badge = Rect::from_min_size(
+                        Pos2::new(area.left() + 4.0, area.bottom() - 4.0 - size.y),
+                        size,
+                    );
+                    painter.rect_filled(badge, 3.0, theme::BACKGROUND.gamma_multiply(0.55));
+                    super::icons::Icon::Layers.paint(
+                        &painter,
+                        Pos2::new(badge.left() + 9.0, badge.center().y),
+                        11.0,
+                        theme::TEXT.gamma_multiply(0.75),
+                    );
+                    painter.galley(
+                        Pos2::new(
+                            badge.left() + 18.0,
+                            badge.center().y - galley.size().y / 2.0,
+                        ),
+                        galley,
+                        theme::TEXT,
+                    );
+                }
+            }
             let pos = |tick| {
                 let pos = timeline.position(tick);
                 format!("{}.{:02}.{:04}", pos.bar, pos.beat, pos.tick)
@@ -837,6 +876,65 @@ impl Viewport {
                 );
             }
         }
+    }
+
+    /// T14 D106: the incoming waveform of a recording audio track, filled in `danger` at 75 %
+    /// from the first recorded frame; each block of `LIVE_BLOCK` frames keeps its column, so the
+    /// waveform never slides while the file grows.
+    pub fn live_waveform(
+        &self,
+        ui: &Ui,
+        lane: Rect,
+        timeline: &Timeline,
+        rate: u32,
+        first: u64,
+        blocks: &[[f32; 2]],
+    ) {
+        if blocks.is_empty() || rate == 0 || !ui.is_rect_visible(lane) {
+            return;
+        }
+        let painter = ui.painter_at(lane);
+        let ink = theme::DANGER.gamma_multiply(0.75);
+        let band = Rect::from_min_max(
+            Pos2::new(lane.left(), lane.top() + 20.0),
+            Pos2::new(lane.right(), lane.bottom() - 6.0),
+        );
+        if band.height() < 4.0 {
+            return;
+        }
+        let centre = band.center().y;
+        let scale = band.height() / 2.0;
+        let block = clef_session::LIVE_BLOCK;
+        let x = |frame: u64| {
+            let nanos = u128::from(frame) * 1_000_000_000 / u128::from(rate);
+            lane.left() + self.x(timeline.tick_at_nanos(nanos))
+        };
+        let mut mesh = egui::Mesh::default();
+        let mut previous: Option<f32> = None;
+        for (index, [low, high]) in blocks.iter().enumerate() {
+            let column = x(first + index as u64 * block);
+            if previous.is_some_and(|p| column - p < 1.0) || column > lane.right() {
+                continue;
+            }
+            previous = Some(column);
+            let (top, bottom) = (
+                centre - high.min(1.0) * scale,
+                centre - low.max(-1.0) * scale,
+            );
+            let (top, bottom) = if bottom - top < 1.0 {
+                (centre - 0.5, centre + 0.5)
+            } else {
+                (top, bottom)
+            };
+            let base = mesh.vertices.len() as u32;
+            mesh.colored_vertex(Pos2::new(column, top), ink);
+            mesh.colored_vertex(Pos2::new(column, bottom), ink);
+            if base >= 2 {
+                mesh.add_triangle(base - 2, base - 1, base);
+                mesh.add_triangle(base - 1, base, base + 1);
+            }
+        }
+        painter.add(egui::Shape::mesh(mesh));
     }
 
     pub fn clip_at<'a>(&self, lane: Rect, clips: &'a [Clip], point: Pos2) -> Option<&'a Clip> {
@@ -1246,6 +1344,58 @@ pub fn ruler_labels(
         });
     }
     picked
+}
+
+/// D05: the drop feedback over an arrangement lane while files are dragged over the window: a
+/// 1.5-point `accent` outline, a 2-point `accent` bar where they start, and a `field` badge
+/// "N files · bar B" (on a non-audio lane the files go onto new audio tracks).
+pub fn paint_drop_target(
+    ui: &egui::Ui,
+    lane: egui::Rect,
+    x: f32,
+    files: usize,
+    bar: u32,
+    audio: bool,
+) {
+    let painter = ui.ctx().layer_painter(egui::LayerId::new(
+        egui::Order::Tooltip,
+        egui::Id::new("audio drop"),
+    ));
+    painter.rect_stroke(
+        lane.shrink(0.75),
+        2.0,
+        egui::Stroke::new(1.5_f32, theme::ACCENT),
+        egui::StrokeKind::Inside,
+    );
+    painter.vline(x, lane.y_range(), egui::Stroke::new(2.0_f32, theme::ACCENT));
+    let text = match (files, audio) {
+        (1, true) => format!("1 file · bar {bar}"),
+        (1, false) => format!("New audio track · bar {bar}"),
+        (n, true) => format!("{n} files · bar {bar}"),
+        (n, false) => format!("{n} new audio tracks · bar {bar}"),
+    };
+    let galley = painter.layout_no_wrap(text, theme::text::font(theme::text::CAPTION), theme::TEXT);
+    let at = egui::pos2(x + 6.0, lane.top() + 4.0);
+    painter.rect_filled(
+        egui::Rect::from_min_size(at, galley.size() + egui::vec2(10.0, 6.0)),
+        3.0,
+        theme::FIELD,
+    );
+    painter.galley(at + egui::vec2(5.0, 3.0), galley, theme::TEXT);
+}
+
+/// T14 R26a: the outline of an audio part where a drag would put it.
+pub fn drag_ghost(ctx: &egui::Context, area: Rect) {
+    ctx.layer_painter(egui::LayerId::new(
+        egui::Order::Tooltip,
+        egui::Id::new("audio part drag"),
+    ))
+    .rect_stroke(
+        area,
+        3.0,
+        Stroke::new(1.5_f32, theme::ACCENT),
+        egui::StrokeKind::Inside,
+    );
 }
 
 /// T14: what the arrangement draws for one audio part.

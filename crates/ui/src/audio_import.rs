@@ -36,6 +36,29 @@ pub struct ImportUi {
     imported: usize,
     /// The interrupted-recording notice was closed with Escape for this opening.
     interrupted_dismissed: bool,
+    /// The missing-audio and rate notices were answered for this project (its epoch).
+    missing_answered: Option<u64>,
+    rate_answered: Option<u64>,
+    /// Missing media still to locate after the current Relink picker (D05 walks them).
+    relink_queue: Vec<u64>,
+    /// Where the import call-out shows: over the timeline (D05).
+    anchor: Option<egui::Pos2>,
+}
+
+impl ImportUi {
+    pub fn set_anchor(&mut self, anchor: egui::Pos2) {
+        self.anchor = Some(anchor);
+    }
+
+    /// Gallery: mark the missing-audio and rate notices answered for project `epoch`.
+    pub(crate) fn answer(&mut self, epoch: u64, missing: bool, rate: bool) {
+        if missing {
+            self.missing_answered = Some(epoch);
+        }
+        if rate {
+            self.rate_answered = Some(epoch);
+        }
+    }
 }
 
 impl App {
@@ -141,23 +164,35 @@ impl App {
             if started.elapsed() >= PROGRESS_DELAY {
                 let mut open = true;
                 let mut cancel = ctx.input(|i| i.key_pressed(egui::Key::Escape));
-                ToolWindow::new("Importing Audio")
-                    .width(380.0)
-                    .show(ctx, &mut open, |ui| {
-                        for (index, file) in progress.files.iter().enumerate() {
-                            let state = match index.cmp(&progress.done) {
-                                std::cmp::Ordering::Less => "Done".to_string(),
-                                std::cmp::Ordering::Equal => {
-                                    format!("{} %", progress.permille / 10)
-                                }
-                                std::cmp::Ordering::Greater => "Waiting".to_string(),
-                            };
-                            text::caption(ui, &format!("{file} · {state}"));
-                        }
-                        if TextButton::new("Cancel Import").show(ui).clicked() {
-                            cancel = true;
-                        }
-                    });
+                let mut window = ToolWindow::new(if progress.converting {
+                    "Converting Audio"
+                } else {
+                    "Importing Audio"
+                })
+                .width(380.0);
+                if let Some(anchor) = self.import_ui.anchor {
+                    window = window.position(anchor);
+                }
+                window.show(ctx, &mut open, |ui| {
+                    for (index, file) in progress.files.iter().enumerate() {
+                        let state = match index.cmp(&progress.done) {
+                            std::cmp::Ordering::Less => "Done".to_string(),
+                            std::cmp::Ordering::Equal => {
+                                format!("{} %", progress.permille / 10)
+                            }
+                            std::cmp::Ordering::Greater => "Waiting".to_string(),
+                        };
+                        text::caption(ui, &format!("{file} · {state}"));
+                    }
+                    let cancel_label = if progress.converting {
+                        "Cancel Conversion"
+                    } else {
+                        "Cancel Import"
+                    };
+                    if TextButton::new(cancel_label).show(ui).clicked() {
+                        cancel = true;
+                    }
+                });
                 if cancel || !open {
                     self.send(Action::CancelImport);
                 }
@@ -176,6 +211,106 @@ impl App {
                     .iter()
                     .map(|(file, reason)| [file.clone(), reason.clone(), String::new()])
                     .collect();
+            }
+        }
+        let epoch = self.view.project_epoch;
+        // T14 R31 (D05): missing audio on open; Relink… walks the files one at a time.
+        if !self.view.missing_media.is_empty()
+            && self.import_ui.missing_answered != Some(epoch)
+            && self.file.is_none()
+        {
+            let parts = &self.view.project.audio_parts;
+            let rows: Vec<[String; 3]> = self
+                .view
+                .missing_media
+                .iter()
+                .filter_map(|id| parts.media(*id))
+                .map(|media| {
+                    let count = parts
+                        .tracks
+                        .values()
+                        .flatten()
+                        .filter(|part| part.media == media.id)
+                        .count();
+                    [media.file.clone(), count.to_string(), "Audio/".into()]
+                })
+                .collect();
+            let heading = if rows.len() == 1 {
+                "An audio file is missing".to_string()
+            } else {
+                format!("{} audio files are missing", rows.len())
+            };
+            match NoticeBox::new(
+                "missing-audio",
+                &heading,
+                "Their parts play silence. Relink finds each file and copies it into the project.",
+                "Relink… ↩",
+            )
+            .rows(&["File", "Parts", "Last location"], &rows)
+            .secondary("Later")
+            .show(ctx)
+            {
+                Some(Outcome::Primary) => {
+                    self.import_ui.missing_answered = Some(epoch);
+                    self.import_ui.relink_queue = self.view.missing_media.iter().copied().collect();
+                    self.next_relink();
+                }
+                Some(_) => self.import_ui.missing_answered = Some(epoch),
+                None => {}
+            }
+        }
+        // T14 R26 (U7): media at another rate than the device.
+        if !self.view.unavailable_media.is_empty()
+            && self.import_ui.rate_answered != Some(epoch)
+            && self.view.import.is_none()
+            && self.file.is_none()
+        {
+            let parts = &self.view.project.audio_parts;
+            let khz = |rate: u32| {
+                let value = f64::from(rate) / 1000.0;
+                if value.fract() == 0.0 {
+                    format!("{value:.0} kHz")
+                } else {
+                    format!("{value:.1} kHz")
+                }
+            };
+            let rows: Vec<[String; 3]> = self
+                .view
+                .unavailable_media
+                .iter()
+                .filter_map(|id| parts.media(*id))
+                .map(|media| {
+                    let count = parts
+                        .tracks
+                        .values()
+                        .flatten()
+                        .filter(|part| part.media == media.id)
+                        .count();
+                    [media.file.clone(), khz(media.rate), count.to_string()]
+                })
+                .collect();
+            let rate = khz(self.view.rate);
+            let heading = if rows.len() == 1 {
+                format!("1 audio file does not match {rate}")
+            } else {
+                format!("{} audio files do not match {rate}", rows.len())
+            };
+            let body = format!(
+                "These parts play silence at the device rate. Convert copies them at {rate}; the \
+                 originals stay in the project."
+            );
+            match NoticeBox::new("rate-mismatch", &heading, &body, "Convert ↩")
+                .rows(&["File", "Rate", "Parts"], &rows)
+                .secondary("Later")
+                .show(ctx)
+            {
+                Some(Outcome::Primary) => {
+                    self.import_ui.rate_answered = Some(epoch);
+                    self.import_ui.started = Some(std::time::Instant::now());
+                    self.send(Action::ConvertMedia);
+                }
+                Some(_) => self.import_ui.rate_answered = Some(epoch),
+                None => {}
             }
         }
         // T14 R23 (D106 stopped form): the take the disk stopped is already in the project.
@@ -379,6 +514,40 @@ impl App {
         }
         if next != audio && enabled {
             self.send(Action::SetAudioTrack(track.id, next));
+        }
+    }
+}
+
+impl App {
+    /// T14 R32: Relink Missing Audio… for the file under part `part`.
+    pub(crate) fn relink_part(&mut self, part: u64) {
+        let media = self
+            .view
+            .project
+            .audio_parts
+            .tracks
+            .values()
+            .flatten()
+            .find(|candidate| candidate.id == part)
+            .map(|candidate| candidate.media);
+        if let Some(media) = media {
+            self.import_ui.relink_queue = vec![media];
+            self.next_relink();
+        }
+    }
+
+    /// Open the Relink picker for the next missing file in the queue.
+    pub(crate) fn next_relink(&mut self) {
+        while let Some(media) = self.import_ui.relink_queue.first().copied() {
+            self.import_ui.relink_queue.remove(0);
+            if self.view.missing_media.contains(&media) {
+                let mut picker = FilePicker::new(FileMode::Relink(media), self.view.path.as_ref());
+                if let Some(file) = self.view.project.audio_parts.media(media) {
+                    picker.name = file.file.clone();
+                }
+                self.file = Some(picker);
+                return;
+            }
         }
     }
 }

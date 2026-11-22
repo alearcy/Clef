@@ -50,6 +50,7 @@ mod audio_take;
 mod import;
 pub use audio_take::{InterruptedView, TakeStopped};
 pub use clef_engine::media::{PEAK_BLOCKS, Peaks};
+pub use clef_engine::take::{LIVE_BLOCK, LivePeaks};
 pub use import::{ImportProgress, ImportReport, load_peaks};
 pub use recovery::{RecentProject, RecentStatus, RecoveryEntry};
 
@@ -245,6 +246,19 @@ pub enum Action {
     DiscardInterrupted,
     /// T14: close the stopped-take notice.
     DismissTakeStopped,
+    /// T14 R26a: move, trim, split, duplicate, paste, delete, mute or rename audio parts.
+    EditAudioParts(clef_model::audio::PartEdit),
+    /// T14 U7: convert the media at another rate than the device.
+    ConvertMedia,
+    /// T14 U5: add audio tracks; `next_free` gives each the next unused input (else none).
+    AddAudioTracks {
+        count: usize,
+        name: String,
+        format: clef_model::project::ChannelFormat,
+        next_free: bool,
+    },
+    /// T14 R32: relink missing media to a file.
+    RelinkMedia(u64, PathBuf),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -396,6 +410,8 @@ pub struct Snapshot {
     pub audio_armed: std::collections::BTreeSet<u64>,
     /// T14 D106: the audio take's recording region in ticks while it records.
     pub audio_recording_region: Option<[u64; 2]>,
+    /// T14 D106: the incoming waveform of each recording track.
+    pub audio_recording_peaks: Option<clef_engine::take::LivePeaks>,
     /// T14 R23: the last take the disk stopped (D106 stopped notice), until dismissed.
     pub take_stopped: Option<TakeStopped>,
     /// T14 R8: interrupted recordings found in the package (U6 notice).
@@ -525,6 +541,7 @@ impl Snapshot {
             audio_armed: self.audio_armed.clone(),
             take_stopped: self.take_stopped.clone(),
             audio_recording_region: self.audio_recording_region,
+            audio_recording_peaks: self.audio_recording_peaks.clone(),
             interrupted: self.interrupted.clone(),
             monitoring: self.monitoring.clone(),
             import: self.import.clone(),
@@ -1025,6 +1042,70 @@ impl Session {
             }
         }
         error.map_or(Ok(()), Err)
+    }
+
+    /// T14 U5: add `count` audio tracks in `format`, each on the next unused input when
+    /// `next_free` (consecutive channels or pairs; none once the device's inputs run out).
+    fn add_audio_tracks(
+        &mut self,
+        count: usize,
+        name: &str,
+        format: clef_model::project::ChannelFormat,
+        next_free: bool,
+    ) -> Result<()> {
+        let width = u16::from(format.channels());
+        let mut used: std::collections::BTreeSet<u16> = self
+            .view
+            .project
+            .tracks
+            .iter()
+            .filter_map(|track| track.kind.audio())
+            .filter_map(|audio| Some((audio.input?, u16::from(audio.format.channels()))))
+            .flat_map(|(channel, width)| channel..channel + width)
+            .collect();
+        // Without a running input the channel count is unknown; take the next channels anyway.
+        let limit = if self.view.input_channels == 0 {
+            4096
+        } else {
+            self.view.input_channels as u16
+        };
+        let inputs: Vec<Option<u16>> = (0..count)
+            .map(|_| {
+                if !next_free {
+                    return None;
+                }
+                let channel = (0..limit.saturating_sub(width - 1))
+                    .step_by(usize::from(width))
+                    .find(|&channel| (channel..channel + width).all(|c| !used.contains(&c)))?;
+                used.extend(channel..channel + width);
+                Some(channel)
+            })
+            .collect();
+        if count == 0 {
+            return Err("Choose at least one track.".into());
+        }
+        if self.view.project.tracks.len() + count > crate::project::MAX_TRACKS {
+            return Err(format!(
+                "Only {} more tracks fit in this project.",
+                crate::project::MAX_TRACKS.saturating_sub(self.view.project.tracks.len())
+            )
+            .into());
+        }
+        let name = name.trim();
+        for (number, input) in (1..=count).zip(inputs) {
+            let label = match (name.is_empty(), count) {
+                (true, _) => None,
+                (false, 1) => Some(name.to_owned()),
+                (false, _) => Some(format!("{name} {number}")),
+            };
+            let kind = TrackKind::Audio(clef_model::project::AudioTrack {
+                format,
+                input,
+                ..Default::default()
+            });
+            self.add_source(kind, label)?;
+        }
+        Ok(())
     }
 
     /// T14: change an audio track's settings (R10, R14, R15).
@@ -2132,6 +2213,15 @@ impl Session {
             Action::RecoverInterrupted => self.recover_interrupted()?,
             Action::DiscardInterrupted => self.discard_interrupted()?,
             Action::DismissTakeStopped => self.view.take_stopped = None,
+            Action::EditAudioParts(edit) => self.edit_audio_parts(edit)?,
+            Action::ConvertMedia => self.start_convert()?,
+            Action::AddAudioTracks {
+                count,
+                name,
+                format,
+                next_free,
+            } => self.add_audio_tracks(count, &name, format, next_free)?,
+            Action::RelinkMedia(id, path) => self.relink_media(id, &path)?,
             Action::ArmAudio(id, armed) => {
                 if !self.track(id)?.is_audio() {
                     return Err("Only audio tracks arm for audio recording.".into());
@@ -5500,6 +5590,133 @@ mod tests {
         assert_eq!(
             session.audio_record_unavailable().as_deref(),
             Some("Save the project before recording audio.")
+        );
+    }
+
+    fn wav(path: &std::path::Path, rate: u32, channels: u16, frames: u64) {
+        let spec = hound::WavSpec {
+            channels,
+            sample_rate: rate,
+            bits_per_sample: 16,
+            sample_format: hound::SampleFormat::Int,
+        };
+        let mut writer = hound::WavWriter::create(path, spec).unwrap();
+        for index in 0..frames * u64::from(channels) {
+            writer.write_sample(((index % 200) as i16) * 50).unwrap();
+        }
+        writer.finalize().unwrap();
+    }
+
+    #[test]
+    fn audio_part_edits_are_one_undo_step_and_new_tracks_take_the_next_free_inputs() {
+        let (_directory, mut session) = isolated();
+        session.apply(Action::New).unwrap();
+        // No input runs, so the channel count is unknown and inputs keep counting up.
+        session
+            .apply(Action::AddAudioTracks {
+                count: 2,
+                name: "Vox".into(),
+                format: clef_model::project::ChannelFormat::Mono,
+                next_free: true,
+            })
+            .unwrap();
+        session
+            .apply(Action::AddAudioTracks {
+                count: 2,
+                name: String::new(),
+                format: clef_model::project::ChannelFormat::Stereo,
+                next_free: true,
+            })
+            .unwrap();
+        let inputs: Vec<_> = session
+            .view
+            .project
+            .tracks
+            .iter()
+            .map(|t| (t.name.clone(), t.kind.audio().unwrap().input))
+            .collect();
+        assert_eq!(
+            inputs,
+            [
+                ("Vox 1".into(), Some(0)),
+                ("Vox 2".into(), Some(1)),
+                ("Audio 3".into(), Some(2)),
+                ("Audio 4".into(), Some(4)),
+            ],
+            "stereo pairs start on the next free even channel after the used ones"
+        );
+        let id = session.view.project.tracks[0].id;
+        add_audio_part(&mut session, id);
+        let part = session.view.project.audio_parts.parts(id)[0].id;
+        session
+            .apply(Action::EditAudioParts(clef_model::audio::PartEdit::Split {
+                parts: vec![part],
+                tick: 480,
+            }))
+            .unwrap();
+        assert_eq!(session.view.project.audio_parts.parts(id).len(), 2);
+        assert_eq!(
+            *session.view.edit_history.labels.last().unwrap(),
+            "Split Audio Parts"
+        );
+        let cursor = session.view.edit_history.cursor;
+        seek(&mut session, cursor - 1).unwrap();
+        assert_eq!(session.view.project.audio_parts.parts(id).len(), 1);
+    }
+
+    #[test]
+    fn relink_accepts_a_matching_file_and_conversion_moves_media_to_the_device_rate() {
+        let (directory, mut session) = isolated();
+        session.apply(Action::New).unwrap();
+        session
+            .apply(Action::AddTracks {
+                kind: TrackKind::Audio(Default::default()),
+                count: 1,
+                name: String::new(),
+                plugin: None,
+            })
+            .unwrap();
+        let id = session.view.project.tracks[0].id;
+        add_audio_part(&mut session, id); // Take.wav, mono, 48 kHz, 48 000 frames
+        let package = directory.0.join("Relink.clef");
+        save(&mut session, package.clone(), false, false).unwrap();
+        let media = session.view.project.audio_parts.media[0].id;
+        assert_eq!(session.view.missing_media, [media].into());
+
+        // R32: another channel count is refused; the matching file is copied in.
+        let stereo = directory.0.join("Stereo.wav");
+        wav(&stereo, 48_000, 2, 48_000);
+        assert!(session.apply(Action::RelinkMedia(media, stereo)).is_err());
+        assert!(!package.join("Audio").join("Take.wav").exists());
+        let found = directory.0.join("Found.wav");
+        wav(&found, 48_000, 1, 48_000);
+        session.apply(Action::RelinkMedia(media, found)).unwrap();
+        assert!(package.join("Audio").join("Take.wav").is_file());
+        assert!(session.view.missing_media.is_empty());
+
+        // U7: the device now runs at 44.1 kHz; Convert copies the media at that rate.
+        session.worker_rate = 44_100;
+        session.apply(Action::ConvertMedia).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(20);
+        while session.view.import.is_some() && Instant::now() < deadline {
+            session.poll();
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let converted = session.view.project.audio_parts.media[0].clone();
+        assert_eq!(
+            (converted.file.as_str(), converted.rate),
+            ("Take 44.1k.wav", 44_100)
+        );
+        assert!((44_000..=44_200).contains(&converted.frames));
+        let part = &session.view.project.audio_parts.parts(id)[0];
+        assert_eq!(part.frames, converted.frames.min(44_100));
+        assert!(
+            package.join("Audio").join("Take.wav").is_file(),
+            "the original stays"
+        );
+        assert_eq!(
+            *session.view.edit_history.labels.last().unwrap(),
+            "Convert Audio"
         );
     }
 

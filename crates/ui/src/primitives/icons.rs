@@ -47,11 +47,13 @@ pub enum Icon {
     Muted,
     /// A bracket pair around a dot (T14 U4): punch recording.
     Punch,
+    /// Two stacked parts (D106): the "N muted below" badge.
+    Layers,
 }
 
 impl Icon {
     /// Every glyph, in gallery order.
-    pub const ALL: [Self; 24] = [
+    pub const ALL: [Self; 25] = [
         Self::Start,
         Self::Play,
         Self::Stop,
@@ -76,6 +78,7 @@ impl Icon {
         Self::Warning,
         Self::Muted,
         Self::Punch,
+        Self::Layers,
     ];
 }
 
@@ -264,6 +267,19 @@ impl Icon {
                 line(&[(0.0, -0.8), (0.85, 0.7), (-0.85, 0.7), (0.0, -0.8)]);
                 line(&[(0.0, -0.25), (0.0, 0.2)]);
                 painter.circle_filled(point(0.0, 0.45), size * 0.05, color);
+            }
+            Self::Layers => {
+                for (x, y) in [(-0.25, -0.25), (0.15, 0.15)] {
+                    painter.rect_stroke(
+                        egui::Rect::from_two_pos(
+                            point(x - 0.55, y - 0.4),
+                            point(x + 0.55, y + 0.4),
+                        ),
+                        size * 0.05,
+                        stroke,
+                        egui::StrokeKind::Middle,
+                    );
+                }
             }
             Self::Punch => {
                 line(&[(-0.35, -0.75), (-0.75, -0.75), (-0.75, 0.75), (-0.35, 0.75)]);

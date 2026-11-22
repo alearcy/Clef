@@ -152,3 +152,8 @@ viewport) that can sit on another monitor. The left drawer stays beside the pane
 `Name.clef` holding `Project`, `Audio/` and `Peaks/`. The Open/Save file picker lists a package as
 one project item, never as a folder to enter; single-file projects from earlier builds still list
 and open, and their first save turns them into a package.
+
+**New Tracks… (T14 U5)**: Type is Instrument, Audio or Bus. Audio adds Format (Mono, Stereo)
+and Input (Next free, which gives each new track the next unused input channel or pair, or
+No input); tracks are named "Audio n" unless named. Cmd-double-click below the tracks adds one
+mono audio track on the next free input.

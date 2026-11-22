@@ -75,7 +75,15 @@ const SESSION_CASES: &[&str] = &[
     "empty",
 ];
 /// T14: audio tracks and their parts (D05, D106).
-const AUDIO_CASES: &[&str] = &["audio-parts"];
+const AUDIO_CASES: &[&str] = &[
+    "audio-parts",
+    "audio-recording",
+    "audio-new-tracks",
+    "audio-missing",
+    "audio-rate",
+    "audio-interrupted",
+    "audio-stopped",
+];
 const EDITING_CASES: &[&str] = &[
     "arrangement-five",
     "arrangement-height-24",
@@ -250,7 +258,10 @@ fn session_fixture(app: &mut App, case: &str) {
 
 /// T14: three audio tracks under the session fixture: a stereo part with its waveform and a
 /// covered muted part, a missing file, and a file at another rate than the device.
-fn audio_fixture(app: &mut App) {
+fn audio_fixture(app: &mut App, case: &str) {
+    app.new_tracks = None;
+    app.import_ui = Default::default();
+    app.audio_parts_ui = Default::default();
     use clef_model::{
         audio::{AudioPart, Media},
         project::{AudioTrack, ChannelFormat, TrackKind},
@@ -370,6 +381,52 @@ fn audio_fixture(app: &mut App) {
         .preload(base + 3, "Vocal 01.wav", peaks(192_000, 2, 0.3));
     app.waveforms
         .preload(base + 4, "Vocal 02.wav", peaks(96_000, 2, 1.7));
+    // T14 phase 7: the selected Vocal part (it covers a muted one, so it shows the badge).
+    app.audio_parts_ui.selected = [base + 8].into();
+    let epoch = app.view.project_epoch;
+    app.import_ui
+        .answer(epoch, case != "audio-missing", case != "audio-rate");
+    match case {
+        "audio-recording" => {
+            use clef_session::TransportPhase;
+            app.view.recording = true;
+            app.view.transport.phase = TransportPhase::Playing;
+            app.view.audio_recording_region = Some([1920, 3600]);
+            let live = clef_session::LivePeaks::default();
+            let blocks: Vec<[f32; 2]> = (0..300)
+                .map(|index| {
+                    let level = 0.2 + 0.5 * ((index as f32) / 23.0).sin().abs();
+                    [-level, level * 0.9]
+                })
+                .collect();
+            // The region starts at tick 1920: 48 000 frames at 120 BPM.
+            live.0.lock().unwrap().insert(base, (48_000, blocks));
+            app.view.audio_recording_peaks = Some(live);
+        }
+        "audio-new-tracks" => {
+            app.new_tracks = Some(crate::NewTracks {
+                kind: crate::NewKind::Audio,
+                count: 2,
+                ..Default::default()
+            });
+        }
+        "audio-interrupted" => {
+            app.view.interrupted = vec![clef_session::InterruptedView {
+                track: "Vocal".into(),
+                file: "Vocal 04.wav".into(),
+                length: "102.3 s".into(),
+            }];
+        }
+        "audio-stopped" => {
+            app.view.take_stopped = Some(clef_session::TakeStopped {
+                heading: "Recording stopped at bar 9".into(),
+                reason: "The disk is full. The take is in the project, one Undo step as usual."
+                    .into(),
+                rows: vec![["Vocal".into(), "Vocal 03.wav".into(), "16.0 s".into()]],
+            });
+        }
+        _ => {}
+    }
 }
 
 fn arrangement_fixture(app: &mut App, case: &str) {
@@ -876,7 +933,7 @@ impl Gallery {
         }
         if self.prefix == "t14" {
             egui::Popup::close_all(ctx);
-            audio_fixture(&mut self.app);
+            audio_fixture(&mut self.app, case);
             self.frames = 0;
             return;
         }
@@ -1063,6 +1120,10 @@ impl Gallery {
                 );
             } else {
                 self.app.confirmation(&ctx);
+            }
+            if self.prefix == "t14" {
+                self.app.new_tracks_window(&ctx);
+                self.app.import_dialogs(&ctx);
             }
         } else {
             self.app.startup_surface(ui, &ctx);

@@ -1,7 +1,8 @@
 # T14 — Audio Tracks and Recording
 
-- **Status** — In progress. Specification and written UI proposal approved by the user on
-  2026-11-22 (interview and Q1–Q6 the same day).
+- **Status** — Implemented 2026-11-22 (phases 1–7); awaiting the user's listening and hardware
+  checks (see [User checks](#user-checks-at-the-end-of-the-task)). Specification and written UI
+  proposal approved by the user on 2026-11-22 (interview and Q1–Q6 the same day).
 - **Priority** — P1.
 - **Updated** — 2026-11-22
 - **Task** — [T14](../../TASKS.md)
@@ -610,6 +611,61 @@ under [Progress](#progress).
   - Evidence (hardware): `native_t14_records_an_armed_audio_track_from_the_input` recorded 1.50 s
     from the Audient EVO16 into "Mic 01.wav" as one part at bar 1 with the "Record Audio" undo
     step. Alignment against a played click (R21) is part of the user's end-of-task checks.
+- 2026-11-22 — Phase 6 committed (`1b44412`).
+- 2026-11-22 — **Phase 7 (part editing, relink, conversion, New Tracks, polish) implemented.**
+  - `clef_model::audio::PartEdit` (Move, Trim, Split, Duplicate, Paste, Delete, Mute, Rename),
+    applied through a tick/frame `Grid`; moved and new parts go on top; a refused edit leaves
+    the parts unchanged. Session `Action::EditAudioParts`, one undo step each.
+  - R32 `Action::RelinkMedia`: the chosen file is decoded (converted to the media's rate when
+    needed) into the missing file's name; another channel count or a length off by more than
+    one frame is refused and nothing stays behind.
+  - U7 `Action::ConvertMedia`: a background job (the import job, shared) writes each media at
+    another rate as "<name> 48k.wav" (or the device rate), then repoints the media and scales
+    its parts' offsets and lengths, as one undo step ("Convert Audio"); originals stay.
+  - U5 `Action::AddAudioTracks` with Next free inputs; New Tracks offers Audio with Format and
+    Input; Cmd-double-click adds one mono audio track (the T45 test now expects that).
+  - UI: `audio_parts` (selection, drags with ghosts, trims, part menu, keys), Rename Part
+    dialog, Relink picker mode (walks the missing files), missing-audio and rate notices,
+    "Converting Audio" window, D106 "N muted below" badge (`Icon::Layers`), drop-target
+    feedback, the import window anchored over the timeline, the live waveform in the recording
+    region (the take writer publishes 256-frame peaks per track), and a status row that names
+    audio recording. Drawing helpers live in `primitives::timeline`.
+  - Gallery stage `t14` now has seven cases (parts, recording, New Tracks Audio, missing,
+    rate, interrupted, stopped) at 1024 and 760 points, checked by eye; every control is named.
+  - Not covered: drop ghosts as long as each dropped file (the outline, start bar and badge are
+    drawn); renaming in place (a small Rename Part window is used); `nanos`-per-column waveform
+    mapping and whole-file import memory stay with T19; Finder package display with T23.
+  - Evidence (automated): `split_duplicate_move_mute_and_delete`,
+    `trims_keep_the_file_in_place_and_refuse_to_pass_its_ends` (model);
+    `audio_part_edits_are_one_undo_step_and_new_tracks_take_the_next_free_inputs`,
+    `relink_accepts_a_matching_file_and_conversion_moves_media_to_the_device_rate` (session);
+    `import_picker_lists_audio_files_and_an_unsaved_project_asks_to_save_first`,
+    `t45_double_click_modifiers_choose_the_new_track_kind` (UI). `cargo test --locked`:
+    339 passed, 0 failed, 35 ignored; clippy `-D warnings` and `fmt --check` clean.
+  - Evidence (hardware, all `native_t14_*` rerun at the end): input list; capture 0 underruns
+    on both paths; playback peak 0.5 with 0 late blocks; a 1.50 s recording from the Audient;
+    drift ratio settling to 0.99999 against the real output with 0 underruns; monitor latency
+    1 052 frames (21.9 ms) at 48 kHz / 256.
+
+## User checks at the end of the task
+
+Agreed 2026-11-22: the user runs these by hand once the task is implemented.
+
+1. **Monitoring by ear**: an audio track without inserts on Monitor On (low-latency path), then
+   with an insert (through-inserts path); compare the latency shown in the inspector.
+2. **Recording alignment (R21)**: record a click played from Clef back through the Audient's
+   input; the recorded part's transients should sit on the grid.
+3. **Punch and count-in**: record with Punch on and a 2-bar count-in; only the punch range is
+   written and the count-in clicks two bars.
+4. **Loop recording**: three passes over a loop; the last plays, the earlier ones are muted
+   underneath ("N muted below").
+5. **Separate input and output**: Audient in, Mac mini out (Audio/MIDI Settings → Audio input);
+   record and play back a long take and listen for drift.
+6. **Import and editing**: drop WAV/AIFF/FLAC/MP3 files, then move, trim, split, duplicate,
+   copy/paste and mute parts; undo each step.
+7. **Missing, relink and conversion**: rename a file in `Audio/`, reopen, relink it; switch the
+   device to 44.1 kHz and convert.
+8. **Crash recovery**: quit Clef forcibly while recording; reopen and Recover.
 
 ## Verification intent
 

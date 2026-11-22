@@ -729,6 +729,8 @@ impl App {
         // T14: header changes to audio tracks, sent after the rows are drawn.
         let mut audio_change: Option<(u64, clef_model::project::AudioTrack)> = None;
         let mut audio_arm: Option<(u64, bool)> = None;
+        let mut audio_request: Option<crate::audio_parts::Request> = None;
+        self.audio_parts_ui.begin_frame();
         let has_audio = self.view.project.tracks.iter().any(|t| t.is_audio());
         let mut rename_end = None;
         let mut reorder_press = None;
@@ -867,6 +869,11 @@ impl App {
             egui::vec2(header_width + lane_width + bar, tracks_height),
             egui::Sense::hover(),
         );
+        // T14 (D05): the import call-out sits over the timeline, at the lanes' top left.
+        self.import_ui.set_anchor(egui::pos2(
+            tracks.left() + header_width + 16.0,
+            tracks.top() + 8.0,
+        ));
         let rows_area = egui::Rect::from_min_size(
             tracks.min,
             egui::vec2(header_width + lane_width, tracks_height),
@@ -1208,24 +1215,37 @@ impl App {
                     if let Some(pointer) = ui.ctx().input(|input| input.pointer.latest_pos())
                         && rect.contains(pointer)
                     {
-                        self.drop_target = (
-                            track.is_audio().then_some(track.id),
-                            viewport.tick_at(pointer.x - rect.left()),
-                        );
+                        let tick = viewport.tick_at(pointer.x - rect.left());
+                        self.drop_target = (track.is_audio().then_some(track.id), tick);
+                        // D05: files dragged over the window outline the target lane and mark
+                        // where they start; a badge names them.
+                        let hovered = ui.ctx().input(|input| input.raw.hovered_files.len());
+                        if hovered > 0 {
+                            crate::primitives::timeline::paint_drop_target(
+                                ui,
+                                rect,
+                                viewport.x(tick) + rect.left(),
+                                hovered,
+                                timeline.position(tick).bar,
+                                track.is_audio(),
+                            );
+                        }
                     }
                     if bus {
                         // T46: no clips, no clip gestures and no take lanes on a bus.
                     } else if track.is_audio() {
                         // T14: audio parts draw here; their editing arrives with phase 7.
-                        draw_audio_parts(
-                            &mut self.waveforms,
+                        if let Some(request) = draw_audio_parts(
+                            (&mut self.waveforms, &mut self.audio_parts_ui),
                             &self.view,
                             ui,
-                            &viewport,
+                            (&viewport, self.arrangement_ui.settings.snap),
                             [rect.left(), rect.top(), rect.right(), rect.bottom()],
                             track,
                             colour,
-                        );
+                        ) {
+                            audio_request = Some(request);
+                        }
                     } else {
                         let lane = Lane {
                             track: track.id,
@@ -1261,6 +1281,23 @@ impl App {
                         && let Some(range) = self.view.audio_recording_region
                     {
                         viewport.recording(ui, rect, range, timeline.loop_range, None, colour);
+                        if let Some(peaks) = &self.view.audio_recording_peaks
+                            && let Some((first, blocks)) = peaks
+                                .0
+                                .lock()
+                                .unwrap_or_else(|e| e.into_inner())
+                                .get(&track.id)
+                                .cloned()
+                        {
+                            viewport.live_waveform(
+                                ui,
+                                rect,
+                                timeline,
+                                self.view.rate,
+                                first,
+                                &blocks,
+                            );
+                        }
                     }
                     let armed = self.view.armed == Some(track.id);
                     if armed && let Some(range) = self.view.recording_region {
@@ -1451,7 +1488,7 @@ impl App {
                 egui::WidgetInfo::labeled(
                     egui::WidgetType::Other,
                     true,
-                    "Double-click to add a track; Cmd-Shift-double-click to add a bus",
+                    "Double-click to add a track, Cmd-double-click an audio track, Cmd-Shift-double-click a bus",
                 )
             });
             if response.double_clicked() {
@@ -1589,6 +1626,22 @@ impl App {
                 smpte_fps,
                 ..self.view.project.format
             }));
+        }
+        let audio_track = self.view.selected.filter(|id| {
+            self.view
+                .project
+                .tracks
+                .iter()
+                .any(|t| t.id == *id && t.is_audio())
+        });
+        if !ui.ctx().egui_wants_keyboard_input() {
+            audio_request = audio_request.or_else(|| {
+                self.audio_parts_ui
+                    .keys(ui, audio_track, self.view.transport.audible_tick)
+            });
+        }
+        if let Some(request) = audio_request {
+            self.audio_part_request(request);
         }
         if let Some((track, audio)) = audio_change {
             self.send(Action::SetAudioTrack(track, audio));
@@ -1903,14 +1956,20 @@ fn rate_label(rate: u32) -> Option<String> {
 
 /// T14: draw the parts of audio track `track` in its lane (D05, D106).
 fn draw_audio_parts(
-    waveforms: &mut crate::waveforms::Waveforms,
+    (waveforms, parts_ui): (
+        &mut crate::waveforms::Waveforms,
+        &mut crate::audio_parts::AudioPartsUi,
+    ),
     view: &clef_session::Snapshot,
     ui: &egui::Ui,
-    viewport: &crate::primitives::timeline::Viewport,
+    (viewport, snap): (
+        &crate::primitives::timeline::Viewport,
+        clef_model::midi::Snap,
+    ),
     [left, top, right, bottom]: [f32; 4],
     track: &clef_model::project::Track,
     colour: egui::Color32,
-) {
+) -> Option<crate::audio_parts::Request> {
     {
         use crate::primitives::timeline::{AudioPartState, AudioPartView};
         let rect = egui::Rect::from_min_max(egui::pos2(left, top), egui::pos2(right, bottom));
@@ -1972,11 +2031,32 @@ fn draw_audio_parts(
                     },
                     state,
                     muted: part.muted,
-                    selected: false,
+                    selected: parts_ui.selected.contains(&part.id),
                 }
             })
             .collect();
         viewport.audio_parts(ui, rect, timeline, (&track.name, colour), &views);
+        let geometry: Vec<crate::audio_parts::Geometry> = views
+            .iter()
+            .map(|part| crate::audio_parts::Geometry {
+                id: part.id,
+                start: part.start,
+                end: part.end,
+                muted: part.muted,
+                missing: matches!(part.state, AudioPartState::Missing),
+                unavailable: matches!(part.state, AudioPartState::Unavailable(_)),
+            })
+            .collect();
+        parts_ui.lane(
+            ui,
+            viewport,
+            timeline,
+            snap,
+            rect,
+            (track.id, &track.name),
+            &geometry,
+            view.transport.audible_tick,
+        )
     }
 }
 

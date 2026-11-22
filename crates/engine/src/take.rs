@@ -22,6 +22,29 @@ use std::{
 };
 
 const CHUNK: usize = 1024;
+/// Frames per live peak of the recording region (D106).
+pub const LIVE_BLOCK: u64 = 256;
+
+/// D106: the incoming waveform of each recording track's current pass: its first song frame and
+/// one (min, max) per `LIVE_BLOCK` frames. Shared with the UI; the writer holds the lock only
+/// to append a block.
+#[derive(Clone, Default)]
+pub struct LivePeaks(pub Arc<Mutex<LiveTracks>>);
+
+/// Per track: the first song frame of the current pass and its (min, max) blocks.
+pub type LiveTracks = std::collections::HashMap<u64, (u64, Vec<[f32; 2]>)>;
+
+impl PartialEq for LivePeaks {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+}
+impl Eq for LivePeaks {}
+impl std::fmt::Debug for LivePeaks {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("LivePeaks")
+    }
+}
 
 /// One armed track of a take.
 #[derive(Clone, Debug)]
@@ -102,6 +125,7 @@ pub struct Take {
     pub written: Arc<AtomicU64>,
     /// The first song frame written, once known (for the live recording region).
     pub first: Arc<Mutex<Option<u64>>>,
+    pub live: LivePeaks,
 }
 
 impl Take {
@@ -120,7 +144,9 @@ impl Take {
         let cancel = Arc::new(AtomicBool::new(false));
         let written = Arc::new(AtomicU64::new(0));
         let first = Arc::new(Mutex::new(None));
+        let live = LivePeaks::default();
         let writer = Writer {
+            live: live.clone(),
             folder: folder.to_owned(),
             tracks,
             history,
@@ -142,6 +168,7 @@ impl Take {
             cancel,
             written,
             first,
+            live,
         })
     }
 
@@ -179,9 +206,13 @@ struct Open {
     writer: Option<hound::WavWriter<BufWriter<std::fs::File>>>,
     frames: u64,
     segments: Vec<Segment>,
+    /// The live peak being accumulated, and frames in it.
+    peak: [f32; 2],
+    peak_frames: u64,
 }
 
 struct Writer {
+    live: LivePeaks,
     folder: PathBuf,
     tracks: Vec<TakeTrack>,
     history: Arc<History>,
@@ -251,6 +282,8 @@ impl Writer {
                 writer: None,
                 frames: 0,
                 segments: Vec::new(),
+                peak: [0.0; 2],
+                peak_frames: 0,
             });
         }
         let mut cursor: Option<u64> = None;
@@ -372,6 +405,7 @@ impl Writer {
         for &sample in samples {
             write_sample(writer, sample, self.bits).map_err(stopped)?;
         }
+        let new_pass = !matches!(file.segments.last(), Some(last) if last.pass == pass);
         match file.segments.last_mut() {
             Some(last) if last.pass == pass && last.song + last.frames == song => last.frames += 1,
             _ => file.segments.push(Segment {
@@ -382,6 +416,36 @@ impl Writer {
             }),
         }
         file.frames += 1;
+        // D106: the live peaks follow the current pass.
+        let mono = if channels == 2 {
+            (frame[0] + frame[1]) * 0.5
+        } else {
+            frame[0]
+        };
+        if new_pass {
+            file.peak = [0.0; 2];
+            file.peak_frames = 0;
+            self.live
+                .0
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .insert(file.track.id, (song, Vec::new()));
+        }
+        file.peak = [file.peak[0].min(mono), file.peak[1].max(mono)];
+        file.peak_frames += 1;
+        if file.peak_frames == LIVE_BLOCK {
+            if let Some((_, peaks)) = self
+                .live
+                .0
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .get_mut(&file.track.id)
+            {
+                peaks.push(file.peak);
+            }
+            file.peak = [0.0; 2];
+            file.peak_frames = 0;
+        }
         Ok(())
     }
 

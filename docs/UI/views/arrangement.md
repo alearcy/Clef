@@ -297,8 +297,27 @@ is view state.
   A file at another rate than the device uses the same form with "· 44.1 kHz" and
   "Plays silence · Convert Audio…" (U7).
 - Muted parts draw first, at 22 % with the dashed outline, "· Muted" and the `muted` glyph.
-- Not yet: part selection and editing (phase 7), the "N muted below" badge, drop ghosts and the
-  lane outline while dragging files over the window.
+- Phase 7 ([snapshots](../snapshots/egui/t14-audio-parts-1024.png)): a playing part over muted
+  pieces shows the D106 "N muted below" badge (`layers` glyph). While files are dragged over the
+  window the lane under the pointer gets the 1.5-point `accent` outline, a 2-point `accent` bar
+  where they would start and a `field` badge ("N files · bar B", or "New audio track" over a lane
+  that is not an audio track). Drop ghosts as long as each file are not drawn.
+- **Editing (R26a)**: a click selects a part (Cmd toggles, Shift adds; audio and MIDI selections
+  never mix); dragging moves the selection in time (beat snap, Option free) and onto another
+  audio track, with `accent` outlines where it would land; the 6-point end bands trim (neither
+  edge passes the file). The part menu: Copy, Paste (at the playhead on this track), Duplicate,
+  Split at Playhead, Mute Part (ticked), Rename Part…, Relink Missing Audio… or Convert Audio…
+  when the file is missing or at another rate, then Delete. Keys: Backspace/Delete, Cmd-D,
+  Cmd-C, Cmd-V. Each edit is one undo step; files never change.
+- **Recording**: an armed audio track's D106 region fills with the incoming waveform in `danger`
+  at 75 % (one column per 256 frames, the current pass of a loop take); the status row says
+  "Recording audio" (or "MIDI and audio").
+- **Notices**: missing audio on open ("An audio file is missing" / "N audio files are missing";
+  File, Parts, Last location; Later, Relink… which asks for each file in turn and copies it in);
+  files at another rate (U7: "N audio files do not match 48 kHz"; File, Rate, Parts; Later,
+  Convert, then the "Converting Audio" window with Cancel Conversion); an interrupted recording
+  (U6: Track, File, Length; Discard, Recover); a take the disk stopped (D106 stopped form).
+  The import and conversion window opens over the timeline's top left.
 
 **Import Audio…** (Track menu, registry command `track.import-audio`) picks one WAV, AIFF, FLAC or
 MP3 file; it goes onto the selected audio track at the playhead, else onto a new audio track. Files
