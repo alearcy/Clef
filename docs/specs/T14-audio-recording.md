@@ -714,7 +714,7 @@ under [Progress](#progress).
   and piano roll then moved from 8 to 1 point per quarter (user, 2026-11-23), so Fit Width
   shows about 13 minutes at 120 BPM on a 1600-point lane; saved views stay valid. Evidence:
   `fit_width_shows_a_four_minute_song_whole` (UI); `cargo test --locked` 348 passed, 0 failed,
-  35 ignored. Open: an unexpected quit after scrolling to the end left no crash report and did not
+  35 ignored. GUI: the user confirmed the zoom in the app (2026-11-23). Open: an unexpected quit after scrolling to the end left no crash report and did not
   reproduce headless (scrolling a 4-minute part to its end at every zoom draws in ~3 ms per
   frame), so a run from a terminal is needed to capture it.
 
