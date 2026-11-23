@@ -4,7 +4,7 @@ use super::{
     AudioPart, AudioParts, Grid, PartEdit, exact,
     fade::{self, Curve, Fade, Joint, ms_frames},
     play::{self, halves, lower_at_end, lower_at_start, visible},
-    takes::{Section, Takes},
+    takes::{self, Section, Takes},
 };
 use crate::Result;
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -295,6 +295,59 @@ impl AudioParts {
             }
         }
         result
+    }
+
+    /// T27 R4: what parts `ids` of `track` play, as one take of a part whose content starts at
+    /// song frame `base` (the take 1 of a New take recording that joins them).
+    pub fn join_take(&self, track: u64, ids: &[u64], base: u64, grid: &impl Grid) -> takes::Take {
+        let list: Vec<AudioPart> = self
+            .parts(track)
+            .iter()
+            .filter(|part| ids.contains(&part.id))
+            .cloned()
+            .collect();
+        let gains = self.take_gains.get(&track).map_or(&[][..], Vec::as_slice);
+        let pieces = play::paint(
+            &list,
+            grid,
+            &play::Paint {
+                take_gains: gains,
+                comp_default: self.comp_crossfade,
+                ..play::Paint::plain(grid.rate())
+            },
+        );
+        let regions = pieces
+            .into_iter()
+            .filter(|piece| piece.start >= base && piece.end > piece.start)
+            .map(|piece| {
+                let fade_in = piece
+                    .ramps
+                    .iter()
+                    .find(|r| r.rising && r.start == piece.start && r.len > 0)
+                    .map_or(Fade::NONE, |r| {
+                        Fade::new(r.len.min(piece.end - piece.start), r.curve)
+                    });
+                let fade_out = piece
+                    .ramps
+                    .iter()
+                    .find(|r| !r.rising && r.start + r.len == piece.end && r.len > 0)
+                    .map_or(Fade::NONE, |r| Fade::new(r.len, r.curve));
+                let frames = piece.end - piece.start;
+                takes::Region {
+                    media: piece.media,
+                    offset: piece.offset,
+                    at: piece.start - base,
+                    frames,
+                    gain: (200.0 * piece.gain.log10()).round().clamp(-300.0, 120.0) as i16,
+                    fade_in,
+                    fade_out: Fade::new(
+                        fade_out.frames.min(frames - fade_in.frames),
+                        fade_out.curve,
+                    ),
+                }
+            })
+            .collect();
+        takes::Take { regions, slip: 0 }
     }
 
     /// Apply a T27 edit (the T14 edits are handled by the caller).

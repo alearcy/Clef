@@ -496,6 +496,18 @@ and part menus, transport and inspector record modes, and Settings › Editing.
   Evidence: `cargo test` 367 passed (engine `a_crossfade_sums_both_parts_with_their_ramps_in_one_span`,
   session `t27_audio_edits_are_undo_steps_and_a_comp_edit_or_undo_ends_the_solo`), clippy clean.
 
+- **Phase 4 (2026-11-23).** Recording freezes each audio track's effective mode at Record
+  (its own, or the audio global mode). Merge is T14's placement; Replace removes the covered
+  pieces and keeps the last complete pass; New take joins the touched parts into one part
+  whose take 1 is what they played (as heard: several joined parts' own takes are not kept as
+  separate takes), keeps an existing part's takes and appends to them, grows the part over the
+  recorded range, and adds one take per complete pass (a loop pass cut short by Stop is dropped
+  when an earlier pass is complete). Hosts made in one pass form a take group; members of an
+  existing group that did not record get an empty take at the same index. Evidence:
+  `new_take_joins_the_part_under_it_groups_tracks_and_fills_absent_members`,
+  `replace_removes_the_covered_piece_and_loop_new_take_keeps_complete_passes`; `cargo test`
+  369 passed, clippy clean. Recording through a real input stays hardware evidence.
+
 ## Approval gate
 
 Implementation starts after the user approves this specification and then the written UI
