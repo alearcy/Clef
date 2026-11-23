@@ -4050,6 +4050,52 @@ mod tests {
         assert_eq!(app.actions_in_flight, sent + 1, "Remove Track was sent");
     }
 
+    #[test]
+    fn backspace_while_renaming_edits_the_name_and_keeps_the_track() {
+        let ctx = egui::Context::default();
+        crate::theme::install_fonts(&ctx);
+        let mut app = three_track_app();
+        let render = |app: &mut App, events| {
+            ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(1024.0, 700.0),
+                    )),
+                    events,
+                    ..Default::default()
+                },
+                |ui| app.main_surface(ui, &ctx),
+            )
+        };
+        app.arrangement_ui.renaming = Some(crate::arrangement::Renaming {
+            track: 1,
+            text: "Bass".into(),
+            focus: true,
+        });
+        let _ = render(&mut app, vec![]);
+        let _ = render(&mut app, vec![]);
+        let sent = app.actions_in_flight;
+        let _ = render(
+            &mut app,
+            vec![egui::Event::Key {
+                key: egui::Key::Backspace,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers: egui::Modifiers::NONE,
+            }],
+        );
+        assert!(app.confirm.is_none());
+        assert_eq!(app.actions_in_flight, sent, "no track was removed");
+        let edit = app
+            .arrangement_ui
+            .renaming
+            .as_ref()
+            .expect("still renaming");
+        assert_eq!(edit.text, "Bas");
+    }
+
     fn press_in_dialog(
         ctx: &egui::Context,
         app: &mut App,

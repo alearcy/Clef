@@ -1413,7 +1413,13 @@ impl App {
                         });
                     }
                     headers.push((track.id, response.clone()));
-                    if response.has_focus() {
+                    // While renaming, `response` is the name field: its keys edit the text.
+                    let renaming = self
+                        .arrangement_ui
+                        .renaming
+                        .as_ref()
+                        .is_some_and(|edit| edit.track == track.id);
+                    if response.has_focus() && !renaming {
                         // T44: the header has the last focus, so Backspace/Delete remove tracks.
                         if ui.input_mut(|i| {
                             i.consume_key(Modifiers::NONE, Key::Backspace)
