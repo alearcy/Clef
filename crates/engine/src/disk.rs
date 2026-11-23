@@ -1,16 +1,25 @@
-//! T14 phase 3: audio-track playback from disk (R25, R26).
+//! T14 phase 3: audio-track playback from disk (R25, R26); T27: fades, crossfades and comps.
 //!
-//! An audio track plays a flat plan: its unmuted parts painted in order onto the song's sample
-//! timeline, later parts covering earlier ones. A reader thread per track renders the plan into
-//! blocks ahead of the track's broker and hands them over through a bounded ring. The broker
-//! never waits: a block that is not ready plays silence and is counted.
+//! An audio track plays the pieces the model paints (`clef_model::audio::play`): stretches of
+//! files with gain ramps, later parts covering earlier ones except across crossfades. The plan
+//! splits the song timeline into spans, each with the few pieces that sound there, so a reader
+//! thread per track renders and sums them into blocks ahead of the track's broker and hands
+//! them over through a bounded ring. The broker never waits: a block that is not ready plays
+//! silence and is counted.
 
 use crate::{
     protocol::{BLOCK, Frame, Result},
     recording::Projection,
     transport::SampleMap,
 };
-use clef_model::{audio::AudioPart, project::ChannelFormat};
+use clef_model::{
+    audio::{
+        AudioParts,
+        fade::Ramp,
+        play::{Paint, Piece},
+    },
+    project::ChannelFormat,
+};
 use rtrb::{Consumer, Producer, RingBuffer};
 use std::{
     collections::HashMap,
@@ -35,27 +44,54 @@ pub struct Source {
     pub frames: u64,
 }
 
-/// One stretch of the song's sample timeline that plays a stretch of a file.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct Segment {
+/// One piece of a file on the song's sample timeline, with its gain ramps.
+#[derive(Clone, Debug, PartialEq)]
+struct Voice {
     start: u64,
     end: u64,
     source: usize,
     offset: u64,
+    gain: f64,
+    ramps: Vec<Ramp>,
+}
+
+impl Voice {
+    fn level(&self, frame: u64) -> f32 {
+        self.ramps
+            .iter()
+            .fold(self.gain, |gain, ramp| gain * ramp.gain(frame)) as f32
+    }
+}
+
+/// Song frames `[start, end)` where the same voices sound: `voices[first..first + count]` of
+/// the plan's member list.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Span {
+    start: u64,
+    end: u64,
+    first: usize,
+    count: usize,
 }
 
 /// What an audio track plays, prepared off the audio threads.
-#[derive(Debug, Default, PartialEq, Eq)]
+#[derive(Debug, Default, PartialEq)]
 pub struct TrackAudio {
     format: ChannelFormat,
     sources: Vec<Source>,
-    segments: Vec<Segment>,
+    voices: Vec<Voice>,
+    spans: Vec<Span>,
+    members: Vec<usize>,
 }
 
 /// The audio parts of one audio track, as the session hands them to the engine.
 pub struct TrackParts<'a> {
     pub format: ChannelFormat,
-    pub parts: &'a [AudioPart],
+    pub parts: &'a AudioParts,
+    pub track: u64,
+    /// D70 anti-click fades (an application preference).
+    pub anti_click: bool,
+    /// T27 solo take: the take index the track plays instead of its comp.
+    pub solo: Option<usize>,
     /// Resolves a part's media to its file; `None` when it is missing or unavailable (R26,
     /// R31), so its parts play silence.
     pub media: &'a dyn Fn(u64) -> Option<Source>,
@@ -64,42 +100,50 @@ pub struct TrackParts<'a> {
     pub silence: Option<(u64, Option<u64>)>,
 }
 
-/// Cut `[start, end)` out of the sorted, disjoint `segments`.
-fn cut(segments: &mut Vec<Segment>, start: u64, end: u64) {
-    let mut kept = Vec::with_capacity(segments.len() + 2);
-    for segment in segments.drain(..) {
-        if segment.end <= start || segment.start >= end {
-            kept.push(segment);
+/// Cut `[start, end)` out of every voice.
+fn cut(voices: &mut Vec<Voice>, start: u64, end: u64) {
+    let mut kept = Vec::with_capacity(voices.len() + 2);
+    for voice in voices.drain(..) {
+        if voice.end <= start || voice.start >= end {
+            kept.push(voice);
             continue;
         }
-        if segment.start < start {
-            kept.push(Segment {
+        if voice.start < start {
+            kept.push(Voice {
                 end: start,
-                ..segment
+                ..voice.clone()
             });
         }
-        if segment.end > end {
-            kept.push(Segment {
+        if voice.end > end {
+            kept.push(Voice {
+                offset: voice.offset + (end - voice.start),
                 start: end,
-                offset: segment.offset + (end - segment.start),
-                ..segment
+                ..voice
             });
         }
     }
-    *segments = kept;
+    *voices = kept;
 }
 
 impl TrackAudio {
-    /// Paint the unmuted parts in order: a later part replaces whatever it covers.
+    /// Paint the track's parts and index the result by span.
     pub fn new(track: &TrackParts<'_>, map: &SampleMap) -> Self {
+        let pieces: Vec<Piece> = track.parts.paint(
+            track.track,
+            map,
+            Paint {
+                anti_click: track.anti_click,
+                solo: track.solo,
+                ..Paint::plain(map.rate())
+            },
+        );
         let mut sources: Vec<Source> = Vec::new();
-        let mut segments: Vec<Segment> = Vec::new();
-        for part in track.parts.iter().filter(|part| !part.muted) {
-            let start = map.sample_at(part.start);
-            let end = start.saturating_add(part.frames);
-            // A covering part cuts the segments under it, even when it plays silence.
-            cut(&mut segments, start, end);
-            let Some(source) = (track.media)(part.media) else {
+        let mut voices: Vec<Voice> = Vec::with_capacity(pieces.len());
+        for piece in pieces {
+            let Some(media) = track.parts.media(piece.media) else {
+                continue;
+            };
+            let Some(source) = (track.media)(media.id) else {
                 continue;
             };
             let index = match sources.iter().position(|known| *known == source) {
@@ -109,39 +153,66 @@ impl TrackAudio {
                     sources.len() - 1
                 }
             };
-            let at = segments.partition_point(|segment| segment.start < start);
-            segments.insert(
-                at,
-                Segment {
-                    start,
-                    end,
-                    source: index,
-                    offset: part.offset,
-                },
-            );
+            voices.push(Voice {
+                start: piece.start,
+                end: piece.end,
+                source: index,
+                offset: piece.offset,
+                gain: piece.gain,
+                ramps: piece.ramps,
+            });
         }
         if let Some((start, end)) = track.silence {
             let end = end.map_or(u64::MAX, |end| map.sample_at(end));
-            cut(&mut segments, map.sample_at(start), end);
+            cut(&mut voices, map.sample_at(start), end);
+        }
+        voices.retain(|voice| voice.start < voice.end);
+        voices.sort_by_key(|voice| (voice.start, voice.end));
+        let mut edges: Vec<u64> = voices.iter().flat_map(|v| [v.start, v.end]).collect();
+        edges.sort_unstable();
+        edges.dedup();
+        let mut spans = Vec::new();
+        let mut members = Vec::new();
+        for edge in edges.windows(2) {
+            let first = members.len();
+            members.extend(
+                voices
+                    .iter()
+                    .enumerate()
+                    .take_while(|(_, v)| v.start <= edge[0])
+                    .filter(|(_, v)| v.end > edge[0])
+                    .map(|(index, _)| index),
+            );
+            let count = members.len() - first;
+            if count > 0 {
+                spans.push(Span {
+                    start: edge[0],
+                    end: edge[1],
+                    first,
+                    count,
+                });
+            }
         }
         Self {
             format: track.format,
             sources,
-            segments,
+            voices,
+            spans,
+            members,
         }
     }
 
     pub fn is_empty(&self) -> bool {
-        self.segments.is_empty()
+        self.voices.is_empty()
     }
 
-    fn segment(&self, frame: u64) -> Option<&Segment> {
-        let index = self
-            .segments
-            .partition_point(|segment| segment.end <= frame);
-        self.segments
-            .get(index)
-            .filter(|segment| segment.start <= frame)
+    /// The indices of the voices that sound at song frame `frame`.
+    fn voices_at(&self, frame: u64) -> &[usize] {
+        let index = self.spans.partition_point(|span| span.end <= frame);
+        match self.spans.get(index).filter(|span| span.start <= frame) {
+            Some(span) => &self.members[span.first..span.first + span.count],
+            None => &[],
+        }
     }
 }
 
@@ -456,20 +527,32 @@ impl Reader {
             let Some((_, song)) = projection.position(block.at + offset as u64) else {
                 continue;
             };
-            let Some(segment) = plan.segment(song) else {
-                continue;
-            };
-            let file = self
-                .files
-                .entry(segment.source)
-                .or_insert_with(|| File::open(&plan.sources[segment.source]));
-            let Some(file) = file else {
-                continue;
-            };
-            let sample = file.frame(segment.offset + (song - segment.start));
+            let mut sum = [0.0_f32; 2];
+            for &key in plan.voices_at(song) {
+                let voice = &plan.voices[key];
+                let level = voice.level(song);
+                if level == 0.0 {
+                    continue;
+                }
+                // Each voice reads through its own cache: two passes of one loop file may
+                // sound at once, far apart in the file.
+                if self.files.len() >= 32 && !self.files.contains_key(&key) {
+                    self.files.clear();
+                }
+                let file = self
+                    .files
+                    .entry(key)
+                    .or_insert_with(|| File::open(&plan.sources[voice.source]));
+                let Some(file) = file else {
+                    continue;
+                };
+                let sample = file.frame(voice.offset + (song - voice.start));
+                sum[0] += sample[0] * level;
+                sum[1] += sample[1] * level;
+            }
             *frame = match plan.format {
-                ChannelFormat::Mono => [(sample[0] + sample[1]) * 0.5; 2],
-                ChannelFormat::Stereo => sample,
+                ChannelFormat::Mono => [(sum[0] + sum[1]) * 0.5; 2],
+                ChannelFormat::Stereo => sum,
             };
         }
     }
@@ -478,7 +561,7 @@ impl Reader {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use clef_model::timeline::Timeline;
+    use clef_model::{audio::AudioPart, timeline::Timeline};
 
     fn part(id: u64, media: u64, start_frame: u64, frames: u64, muted: bool) -> AudioPart {
         AudioPart {
@@ -497,6 +580,22 @@ mod tests {
         plan_silenced(parts, None)
     }
 
+    fn audio_parts(parts: &[AudioPart]) -> AudioParts {
+        AudioParts {
+            media: [1, 2, 3, 9]
+                .map(|id| clef_model::audio::Media {
+                    id,
+                    file: format!("{id}.wav"),
+                    channels: 1,
+                    rate: 48_000,
+                    frames: 1_000_000,
+                })
+                .into(),
+            tracks: [(1, parts.to_vec())].into(),
+            ..AudioParts::default()
+        }
+    }
+
     fn plan_silenced(parts: &[AudioPart], silence: Option<(u64, Option<u64>)>) -> TrackAudio {
         let resolve = |id: u64| {
             (id != 9).then(|| Source {
@@ -506,15 +605,27 @@ mod tests {
             })
         };
         let map = SampleMap::new(&Timeline::default(), 48_000).unwrap();
+        let parts = audio_parts(parts);
         TrackAudio::new(
             &TrackParts {
                 format: ChannelFormat::Mono,
-                parts,
+                parts: &parts,
+                track: 1,
+                anti_click: false,
+                solo: None,
                 media: &resolve,
                 silence,
             },
             &map,
         )
+    }
+
+    fn shape(audio: &TrackAudio) -> Vec<(u64, u64, usize, u64)> {
+        audio
+            .voices
+            .iter()
+            .map(|v| (v.start, v.end, v.source, v.offset))
+            .collect()
     }
 
     #[test]
@@ -524,13 +635,8 @@ mod tests {
             part(2, 2, 500, 200, false),
             part(3, 3, 0, 5000, true),
         ]);
-        let spans: Vec<_> = audio
-            .segments
-            .iter()
-            .map(|s| (s.start, s.end, s.source, s.offset))
-            .collect();
         assert_eq!(
-            spans,
+            shape(&audio),
             [(0, 500, 0, 0), (500, 700, 1, 0), (700, 1000, 0, 700)]
         );
     }
@@ -540,7 +646,7 @@ mod tests {
         let parts = [part(1, 1, 0, 1000, false), part(2, 2, 2000, 1000, false)];
         let spans = |audio: TrackAudio| -> Vec<_> {
             audio
-                .segments
+                .voices
                 .iter()
                 .map(|s| (s.start, s.end, s.offset))
                 .collect()
@@ -560,9 +666,31 @@ mod tests {
     #[test]
     fn an_unavailable_part_still_covers_what_is_under_it() {
         let audio = plan(&[part(1, 1, 0, 1000, false), part(2, 9, 250, 500, false)]);
-        let spans: Vec<_> = audio.segments.iter().map(|s| (s.start, s.end)).collect();
+        let spans: Vec<_> = audio.voices.iter().map(|s| (s.start, s.end)).collect();
         assert_eq!(spans, [(0, 250), (750, 1000)]);
-        assert!(audio.segment(300).is_none());
+        assert!(audio.voices_at(300).is_empty());
+    }
+
+    #[test]
+    fn a_crossfade_sums_both_parts_with_their_ramps_in_one_span() {
+        let mut lower = part(1, 1, 0, 1000, false);
+        lower.fade_out = clef_model::audio::Fade::new(200, clef_model::audio::Curve::Linear);
+        let mut upper = part(2, 2, 800, 1000, false);
+        upper.fade_in = clef_model::audio::Fade::new(200, clef_model::audio::Curve::Linear);
+        upper.joint_in = Some(clef_model::audio::Joint {
+            shape: clef_model::audio::XShape::EqualGain,
+            ..clef_model::audio::Joint::new(200)
+        });
+        let audio = plan(&[lower, upper]);
+        let voices = audio.voices_at(900);
+        assert_eq!(voices.len(), 2);
+        let sum: f32 = voices
+            .iter()
+            .map(|index| audio.voices[*index].level(900))
+            .sum();
+        assert!((sum - 1.0).abs() < 1e-6, "equal gain sums to one");
+        assert_eq!(audio.voices_at(500).len(), 1);
+        assert_eq!(audio.voices_at(1500).len(), 1);
     }
 
     #[test]
@@ -591,10 +719,14 @@ mod tests {
         let mut part = part(5, 1, 0, 4000, false);
         part.offset = 10;
         let plans = Arc::new(Plans::default());
+        let parts = audio_parts(&[part]);
         let audio = TrackAudio::new(
             &TrackParts {
                 format: ChannelFormat::Stereo,
-                parts: std::slice::from_ref(&part),
+                parts: &parts,
+                track: 1,
+                anti_click: false,
+                solo: None,
                 media: &resolve,
                 silence: None,
             },

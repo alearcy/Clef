@@ -34,6 +34,7 @@ use std::{
 };
 mod audio;
 mod edit_history;
+mod editing;
 mod inserts;
 mod instruments;
 pub use inserts::{InsertAction, InsertView};
@@ -261,6 +262,19 @@ pub enum Action {
     },
     /// T14 R32: relink missing media to a file.
     RelinkMedia(u64, PathBuf),
+    /// T27: solo one take of an audio track instead of its comp, or end the solo. View state:
+    /// never saved, never an undo step.
+    SoloTake {
+        track: u64,
+        take: Option<usize>,
+    },
+    /// T27 (D70): anti-click fades on audio parts (an application preference).
+    SetAntiClick(bool),
+    /// T27: copy one take of an audio track's parts to a new audio track below it.
+    AudioTakeToNewTrack {
+        track: u64,
+        take: usize,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -310,6 +324,8 @@ pub enum TransportAction {
     Record,
     Arm(u64),
     SetRecordMode(Mode),
+    /// T27: the audio global record mode.
+    SetAudioRecordMode(Mode),
     SetTrackRecordMode(u64, TrackMode),
     Stop,
     Locate(u64),
@@ -412,6 +428,10 @@ pub struct Snapshot {
     pub audio_armed: std::collections::BTreeSet<u64>,
     /// T14 D106: the audio take's recording region in ticks while it records.
     pub audio_recording_region: Option<[u64; 2]>,
+    /// T27 (D70): anti-click fades on audio parts, an application preference.
+    pub anti_click: bool,
+    /// T27: the take each audio track solos instead of its comp (view state, never saved).
+    pub solo_takes: BTreeMap<u64, usize>,
     /// T14 D106: the incoming waveform of each recording track.
     pub audio_recording_peaks: Option<clef_engine::take::LivePeaks>,
     /// T14 R23: the last take the disk stopped (D106 stopped notice), until dismissed.
@@ -552,6 +572,8 @@ impl Snapshot {
             audio_armed: self.audio_armed.clone(),
             take_stopped: self.take_stopped.clone(),
             audio_recording_region: self.audio_recording_region,
+            anti_click: self.anti_click,
+            solo_takes: self.solo_takes.clone(),
             audio_recording_peaks: self.audio_recording_peaks.clone(),
             interrupted: self.interrupted.clone(),
             monitoring: self.monitoring.clone(),
@@ -669,6 +691,8 @@ pub struct Session {
     volatile: Volatile,
     paths: Paths,
     preferences: audio::Preferences,
+    /// T27: the editing preferences (anti-click fades).
+    editing: editing::Editing,
     shortcuts_path: Option<PathBuf>,
     /// Start audio automatically when a project opens (the app; tests start it explicitly).
     auto_audio: bool,
@@ -723,6 +747,11 @@ impl Session {
             .filter(|p| p.is_absolute())
             .map(|p| audio::Preferences::read(p.join("audio.json")))
             .unwrap_or_default();
+        let (editing, editing_error) = registry
+            .parent()
+            .filter(|p| p.is_absolute())
+            .map(|p| editing::Editing::read(p.join("editing.json")))
+            .unwrap_or_default();
         let shortcuts_path = registry
             .parent()
             .filter(|p| p.is_absolute())
@@ -737,8 +766,9 @@ impl Session {
             view: Snapshot {
                 quarantine: entries,
                 audio_preferences: preferences.audio.clone(),
+                anti_click: editing.anti_click,
                 shortcuts: Arc::new(shortcuts),
-                message: [preferences_error, shortcuts_error]
+                message: [preferences_error, editing_error, shortcuts_error]
                     .into_iter()
                     .flatten()
                     .collect::<Vec<_>>()
@@ -774,6 +804,7 @@ impl Session {
             volatile: Volatile::default(),
             paths: Paths::default(),
             preferences,
+            editing,
             shortcuts_path,
             auto_audio: false,
             load_failure_sequence: 0,
@@ -1043,7 +1074,10 @@ impl Session {
                     id,
                     clef_engine::disk::TrackParts {
                         format,
-                        parts: parts.parts(id),
+                        parts: &parts,
+                        track: id,
+                        anti_click: self.view.anti_click,
+                        solo: self.view.solo_takes.get(&id).copied(),
                         media: &resolve,
                         silence: recording
                             .filter(|recording| recording.tracks.contains(&id))
@@ -1340,6 +1374,8 @@ impl Session {
             );
         }
         self.edits.target(version, target)?;
+        // T27: undo and redo end a solo take.
+        self.view.solo_takes.clear();
         let mut cursor = self.edits.cursor();
         if cursor == target {
             return Ok(());
@@ -2016,6 +2052,8 @@ impl Session {
                 if let Some((id, name)) = track_name {
                     self.rename(id, name)?;
                 }
+                // T27: saving ends a solo take; the project keeps the comp.
+                self.view.solo_takes.clear();
                 self.view.dirty = true;
                 let _lock = if replace && path.exists() {
                     let file = std::fs::OpenOptions::new()
@@ -2279,6 +2317,14 @@ impl Session {
             Action::DiscardInterrupted => self.discard_interrupted()?,
             Action::DismissTakeStopped => self.view.take_stopped = None,
             Action::EditAudioParts(edit) => self.edit_audio_parts(edit)?,
+            Action::SoloTake { track, take } => self.solo_take(track, take)?,
+            Action::SetAntiClick(on) => {
+                self.editing.set_anti_click(on)?;
+                self.view.anti_click = on;
+            }
+            Action::AudioTakeToNewTrack { track, take } => {
+                self.audio_take_to_new_track(track, take)?
+            }
             Action::ConvertMedia => self.start_convert()?,
             Action::AddAudioTracks {
                 count,
@@ -2985,6 +3031,22 @@ impl Session {
                         after: mode,
                     });
                     self.view.message = format!("Record mode: {}", mode.label());
+                }
+            }
+            SetAudioRecordMode(mode) => {
+                if self.view.project.audio_record_mode != mode {
+                    if self.view.recording || self.view.transport.pending {
+                        return Err(
+                            "Wait for the transport before changing the record mode.".into()
+                        );
+                    }
+                    let before = self.view.project.audio_record_mode;
+                    self.view.project.audio_record_mode = mode;
+                    self.record_edit(Edit::AudioRecordMode {
+                        before,
+                        after: mode,
+                    });
+                    self.view.message = format!("Audio record mode: {}", mode.label());
                 }
             }
             SetTrackRecordMode(id, mode) => {
@@ -5329,6 +5391,139 @@ mod tests {
                 frames: 48_000,
                 ..Default::default()
             }],
+        );
+    }
+
+    /// T27: an audio track whose one part has two takes of `Take.wav` (the second slipped).
+    fn audio_takes_track(session: &mut Session) -> (u64, u64) {
+        use clef_model::audio::{Fade, Region, Takes, takes::Take};
+        session.apply(Action::New).unwrap();
+        session
+            .apply(Action::AddTracks {
+                kind: TrackKind::Audio(Default::default()),
+                count: 1,
+                name: String::new(),
+                plugin: None,
+            })
+            .unwrap();
+        let track = session.view.project.tracks[0].id;
+        add_audio_part(session, track);
+        let parts = Arc::make_mut(&mut session.view.project.audio_parts);
+        let part = &mut parts.tracks.get_mut(&track).unwrap()[0];
+        let region = Region {
+            media: part.media,
+            offset: 0,
+            at: 0,
+            frames: 48_000,
+            gain: 0,
+            fade_in: Fade::NONE,
+            fade_out: Fade::NONE,
+        };
+        part.takes = Some(Box::new(Takes::new(
+            vec![
+                Take {
+                    regions: vec![region.clone()],
+                    slip: 0,
+                },
+                Take {
+                    regions: vec![region],
+                    slip: 100,
+                },
+            ],
+            0,
+        )));
+        (track, part.id)
+    }
+
+    #[test]
+    fn t27_audio_edits_are_undo_steps_and_a_comp_edit_or_undo_ends_the_solo() {
+        use clef_model::audio::PartEdit;
+        let (directory, mut session) = isolated();
+        let (track, part) = audio_takes_track(&mut session);
+        let cursor = session.edits.cursor();
+        let fade = PartEdit::Fade {
+            part,
+            out: false,
+            frames: 4_800,
+        };
+        session.apply(Action::EditAudioParts(fade.clone())).unwrap();
+        assert_eq!(session.edits.cursor(), cursor + 1);
+        session.apply(Action::EditAudioParts(fade)).unwrap();
+        assert_eq!(session.edits.cursor(), cursor + 1, "no change, no step");
+        session
+            .apply(Action::SoloTake {
+                track,
+                take: Some(1),
+            })
+            .unwrap();
+        assert_eq!(session.view.solo_takes.get(&track), Some(&1));
+        assert_eq!(session.edits.cursor(), cursor + 1, "solo is not an edit");
+        assert!(
+            session
+                .apply(Action::SoloTake {
+                    track,
+                    take: Some(2)
+                })
+                .is_err()
+        );
+        session
+            .apply(Action::EditAudioParts(PartEdit::Comp {
+                track,
+                range: [0, 24_000],
+                take: 1,
+            }))
+            .unwrap();
+        assert!(
+            session.view.solo_takes.is_empty(),
+            "a comp edit ends the solo"
+        );
+        session
+            .apply(Action::SoloTake {
+                track,
+                take: Some(0),
+            })
+            .unwrap();
+        seek(&mut session, cursor).unwrap();
+        assert!(session.view.solo_takes.is_empty(), "undo ends the solo");
+        let restored = &session.view.project.audio_parts.parts(track)[0];
+        assert_eq!(restored.fade_in.frames, 0);
+        assert_eq!(restored.take_count(), 2);
+
+        session
+            .apply(Action::AudioTakeToNewTrack { track, take: 1 })
+            .unwrap();
+        let tracks = &session.view.project.tracks;
+        assert_eq!(tracks.len(), 2);
+        assert_eq!(tracks[1].name, "Take 2");
+        let copy = session.view.project.audio_parts.parts(tracks[1].id);
+        assert_eq!(
+            (
+                copy.len(),
+                copy[0].start_frame(&session.audio_grid().unwrap())
+            ),
+            (1, 100)
+        );
+        assert!(copy[0].takes.is_none());
+        seek(&mut session, cursor).unwrap();
+        assert_eq!(session.view.project.tracks.len(), 1);
+
+        session
+            .apply(Action::Transport(TransportAction::SetAudioRecordMode(
+                Mode::NewTake,
+            )))
+            .unwrap();
+        assert_eq!(session.view.project.audio_record_mode, Mode::NewTake);
+        assert_eq!(
+            session.view.project.record_mode,
+            Mode::Merge,
+            "MIDI keeps its own"
+        );
+        session.apply(Action::SetAntiClick(true)).unwrap();
+        assert!(session.view.anti_click);
+        assert!(
+            editing::Editing::read(directory.0.join("editing.json"))
+                .0
+                .anti_click
         );
     }
 

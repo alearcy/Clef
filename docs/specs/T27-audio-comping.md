@@ -485,6 +485,17 @@ and part menus, transport and inspector record modes, and Settings › Editing.
     crossfade keeps equal power, that 0 ms is a hard cut, that crossfades shorten to fit, and
     that Flatten renders identically to the comp (`tests_t27.rs`).
 
+- **Phases 2–3 (2026-11-23).** The engine's disk plan (`crates/engine/src/disk.rs`) now takes
+  the painted pieces: it indexes them into spans of the voices sounding together and the reader
+  thread sums them with their ramps; each voice reads through its own file cache, so two passes
+  of one loop file can crossfade. The device callback and the broker are unchanged. The session
+  adds `Action::SoloTake`, `Action::SetAntiClick` (saved in `editing.json` beside the audio
+  preferences), `Action::AudioTakeToNewTrack`, and `TransportAction::SetAudioRecordMode`; an
+  audio edit that changes nothing records no step; Delete Take shifts the lane view state of
+  the tracks it touched; a change to a track's takes, undo, redo, and save end its solo.
+  Evidence: `cargo test` 367 passed (engine `a_crossfade_sums_both_parts_with_their_ramps_in_one_span`,
+  session `t27_audio_edits_are_undo_steps_and_a_comp_edit_or_undo_ends_the_solo`), clippy clean.
+
 ## Approval gate
 
 Implementation starts after the user approves this specification and then the written UI

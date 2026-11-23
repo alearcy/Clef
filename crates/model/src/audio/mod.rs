@@ -342,9 +342,9 @@ impl AudioParts {
                 }
             }
         }
-        for (track, gains) in &self.take_gains {
-            if !audio_tracks.contains(track)
-                || gains.len() > takes::MAX_TAKES
+        // Gains of a removed track stay for its undo; they apply to nothing meanwhile.
+        for gains in self.take_gains.values() {
+            if gains.len() > takes::MAX_TAKES
                 || gains.iter().any(|gain| !fade::TAKE_GAIN.contains(gain))
             {
                 return Err("invalid take gains".into());

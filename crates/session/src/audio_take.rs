@@ -148,8 +148,8 @@ impl clef_model::audio::Grid for MapGrid {
 }
 
 impl Session {
-    /// T14 R26a: edit audio parts as one undo step; the media files never change.
-    pub(super) fn edit_audio_parts(&mut self, edit: clef_model::audio::PartEdit) -> Result<()> {
+    /// The tempo map at the rate the audio parts play at.
+    pub(super) fn audio_grid(&self) -> Result<MapGrid> {
         let rate = self
             .engine
             .as_ref()
@@ -160,22 +160,52 @@ impl Session {
             } else {
                 clef_model::DEFAULT_SAMPLE_RATE
             });
-        let grid = MapGrid(SampleMap::new(&self.view.project.timeline, rate)?);
-        let audio: HashSet<u64> = self
-            .view
+        Ok(MapGrid(SampleMap::new(&self.view.project.timeline, rate)?))
+    }
+
+    fn audio_track_ids(&self) -> HashSet<u64> {
+        self.view
             .project
             .tracks
             .iter()
             .filter(|track| track.is_audio())
             .map(|track| track.id)
-            .collect();
+            .collect()
+    }
+
+    /// T14 R26a: edit audio parts as one undo step; the media files never change. T27: an
+    /// edit that changes nothing records no step; Delete Take shifts the lane view state of the
+    /// tracks it touched, and any change to a track's takes ends its solo.
+    pub(super) fn edit_audio_parts(&mut self, edit: clef_model::audio::PartEdit) -> Result<()> {
+        let grid = self.audio_grid()?;
+        let audio = self.audio_track_ids();
         let before = self.view.project.audio_parts.clone();
         let mut project = self.view.project.clone();
         let mut next = project.next_id;
         Arc::make_mut(&mut project.audio_parts).apply(&edit, &grid, &audio, &mut next)?;
+        if project.audio_parts == before {
+            return Ok(());
+        }
         project.next_id = next;
+        if let clef_model::audio::PartEdit::DeleteTake { track, take } = &edit {
+            for id in before.group_tracks(*track) {
+                if let Some(track) = project.tracks.iter_mut().find(|t| t.id == id) {
+                    track.take_lanes.remove(*take);
+                }
+            }
+        }
         project.validate()?;
         let after = project.audio_parts.clone();
+        let takes = |parts: &clef_model::audio::AudioParts, track: u64| {
+            parts
+                .parts(track)
+                .iter()
+                .map(|part| part.takes.clone())
+                .collect::<Vec<_>>()
+        };
+        self.view
+            .solo_takes
+            .retain(|track, _| takes(&before, *track) == takes(&after, *track));
         self.view.project = project;
         self.record_edit(Edit::Audio {
             label: edit.label(),
@@ -183,6 +213,93 @@ impl Session {
             after,
             added: Vec::new(),
         });
+        self.sync_audio_tracks()
+    }
+
+    /// T27 R21: solo a take of an audio track, or end its solo.
+    pub(super) fn solo_take(&mut self, track: u64, take: Option<usize>) -> Result<()> {
+        match take {
+            Some(take) => {
+                if take >= self.view.project.audio_parts.take_count(track) {
+                    return Err("The track has no such take.".into());
+                }
+                self.view.solo_takes.insert(track, take);
+            }
+            None => {
+                self.view.solo_takes.remove(&track);
+            }
+        }
+        Ok(())
+    }
+
+    /// T27 R16: a new audio track below `track` holding take `take` of its parts.
+    pub(super) fn audio_take_to_new_track(&mut self, track: u64, take: usize) -> Result<()> {
+        let grid = self.audio_grid()?;
+        let owner = self
+            .view
+            .project
+            .tracks
+            .iter()
+            .position(|item| item.id == track)
+            .ok_or("track no longer exists")?;
+        let source = &self.view.project.tracks[owner];
+        let format = source
+            .kind
+            .audio()
+            .ok_or("Take to New Track needs an audio track.")?
+            .format;
+        if self.view.project.tracks.len() >= crate::project::MAX_TRACKS {
+            return Err("project track safety limit reached".into());
+        }
+        let name = source.take_lanes.name(take);
+        let before = self.view.project.audio_parts.clone();
+        let mut project = self.view.project.clone();
+        let id = project.next_id;
+        let mut next = id.checked_add(1).ok_or("track ID exhausted")?;
+        let parts = before.take_parts(track, take, &grid, &mut next);
+        if parts.is_empty() {
+            return Err("The take has no audio.".into());
+        }
+        let new_track = clef_model::project::Track {
+            id,
+            name,
+            plugin: None,
+            instrument_bypassed: false,
+            instrument_offline: false,
+            record_mode: clef_model::project::TrackMode::Global,
+            take_lanes: Default::default(),
+            kind: TrackKind::Audio(AudioTrack {
+                format,
+                ..Default::default()
+            }),
+            output: None,
+            sends: Vec::new(),
+            mix: Default::default(),
+            inserts: Vec::new(),
+            colour: Some(clef_model::project::next_track_colour(project.tracks.len())),
+            state: Arc::default(),
+        };
+        project.tracks.insert(owner + 1, new_track.clone());
+        Arc::make_mut(&mut project.audio_parts)
+            .tracks
+            .insert(id, parts);
+        project.next_id = next;
+        project.validate()?;
+        let after = project.audio_parts.clone();
+        self.view.project = project;
+        self.view.selected = Some(id);
+        self.record_edit(Edit::Audio {
+            label: "Take to New Track",
+            before,
+            after,
+            added: vec![TrackSlot {
+                track: new_track,
+                index: owner + 1,
+                clips: Vec::new(),
+                audio: Vec::new(),
+            }],
+        });
+        self.view.message = "Take copied to a new track.".into();
         self.sync_audio_tracks()
     }
 }

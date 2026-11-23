@@ -39,6 +39,23 @@ pub struct SampleSpan {
     pub next: u64,
 }
 
+/// T27: the tempo map at the device rate is the audio parts' grid.
+impl clef_model::audio::Grid for SampleMap {
+    fn rate(&self) -> u32 {
+        self.rate
+    }
+    fn frame(&self, tick: u64) -> u64 {
+        self.sample_at(tick)
+    }
+    fn tick(&self, frame: u64) -> u64 {
+        let mut tick = self.tick_at(frame);
+        while self.sample_at(tick) < frame {
+            tick += 1;
+        }
+        tick
+    }
+}
+
 impl SampleMap {
     /// True when both maps place every tick at the same sample.
     pub(crate) fn same_mapping(&self, other: &Self) -> bool {

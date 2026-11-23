@@ -208,6 +208,11 @@ pub(super) enum Edit {
         before: Mode,
         after: Mode,
     },
+    /// T27: the audio global record mode.
+    AudioRecordMode {
+        before: Mode,
+        after: Mode,
+    },
     TrackMode {
         id: u64,
         before: TrackMode,
@@ -395,6 +400,7 @@ impl Edit {
             Self::TakeToNewTrack { .. } => "Take to New Track",
             Self::Mix { control, .. } | Self::MixBatch { control, .. } => control.label(),
             Self::RecordMode { .. } => "Change MIDI Record Mode",
+            Self::AudioRecordMode { .. } => "Change Audio Record Mode",
             Self::TrackMode { .. } => "Change Track MIDI Record Mode",
             Self::AudioTrack { before, after, .. } if before.input != after.input => {
                 "Change Audio Input"
@@ -450,6 +456,7 @@ impl Edit {
                 Self::Move { .. }
                 | Self::Loop { .. }
                 | Self::RecordMode { .. }
+                | Self::AudioRecordMode { .. }
                 | Self::TrackMode { .. }
                 | Self::AudioTrack { .. }
                 | Self::InstrumentBypass { .. }
@@ -678,6 +685,9 @@ impl Edit {
             }
             Self::RecordMode { before, after } => {
                 project.record_mode = if forward { *after } else { *before };
+            }
+            Self::AudioRecordMode { before, after } => {
+                project.audio_record_mode = if forward { *after } else { *before };
             }
             Self::TrackMode { id, before, after } => {
                 let index = track_index(project, *id)?;
