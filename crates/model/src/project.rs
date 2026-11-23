@@ -884,7 +884,6 @@ impl Project {
                 if track.is_audio()
                     && (track.plugin.is_some()
                         || !track.state.is_empty()
-                        || track.take_lanes != TakeLanes::default()
                         || track.instrument_bypassed
                         || track.instrument_offline)
                 {
@@ -1485,6 +1484,14 @@ mod tests {
         assert_eq!(decoded, project);
         let audio = decoded.tracks.last().unwrap();
         assert!(audio.is_audio() && audio.is_source() && !audio.is_instrument());
+        let mut lanes = project.clone();
+        lanes.tracks.last_mut().unwrap().take_lanes = TakeLanes {
+            visible: true,
+            lanes: vec![TakeLane::default(); 2],
+        };
+        lanes
+            .validate()
+            .expect("T27: audio tracks keep take lanes (autosave)");
         assert_eq!(audio.kind.audio().unwrap().format.channels(), 2);
 
         let mut invalid = project.clone();

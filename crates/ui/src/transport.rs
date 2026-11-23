@@ -2100,6 +2100,27 @@ fn draw_audio_parts(
             .collect();
         let grid = clef_session::PartGrid::new(timeline, view.rate).ok()?;
         let tick = |frame: u64| crate::audio_takes::tick_of(&grid, frame);
+        // T27: the pointer edits hit-test the parts as they are; the lane draws the edit a
+        // fade, shape or cut-crossfade drag will make on release.
+        let original = parts.clone();
+        let parts = parts_ui
+            .preview(track.id)
+            .and_then(|edit| {
+                let audio: std::collections::HashSet<u64> = view
+                    .project
+                    .tracks
+                    .iter()
+                    .filter(|t| t.is_audio())
+                    .map(|t| t.id)
+                    .collect();
+                let mut preview = (*parts).clone();
+                let mut next = view.project.next_id;
+                preview
+                    .apply(edit, &grid, &audio, &mut next)
+                    .ok()
+                    .map(|()| std::sync::Arc::new(preview))
+            })
+            .unwrap_or(parts);
         let list = parts.parts(track.id);
         let edges = clef_model::audio::play::edges(list, &grid);
         let entries: Vec<_> = list
@@ -2209,25 +2230,27 @@ fn draw_audio_parts(
             })
             .collect();
         viewport.audio_parts(ui, rect, timeline, (&track.name, colour), &views);
-        let geometry: Vec<crate::audio_parts::Geometry> = views
+        let list = original.parts(track.id);
+        let geometry: Vec<crate::audio_parts::Geometry> = list
             .iter()
-            .zip(entries.iter().zip(&cut_spans))
-            .map(|(view_part, ((part, _, edges), cuts))| {
+            .zip(clef_model::audio::play::edges(list, &grid))
+            .filter_map(|(part, edges)| {
+                let media = original.media(part.media)?;
                 let start = part.start_frame(&grid);
-                crate::audio_parts::Geometry {
-                    id: view_part.id,
-                    start: view_part.start,
-                    end: view_part.end,
-                    muted: view_part.muted,
-                    missing: matches!(view_part.state, AudioPartState::Missing),
-                    unavailable: matches!(view_part.state, AudioPartState::Unavailable(_)),
+                Some(crate::audio_parts::Geometry {
+                    id: part.id,
+                    start: part.start,
+                    end: tick(start + part.frames).max(part.start + 1),
+                    muted: part.muted,
+                    missing: view.missing_media.contains(&media.id),
+                    unavailable: view.unavailable_media.contains(&media.id),
                     frames: [start, start + part.frames],
                     fades: [edges.fade_in, edges.fade_out],
                     crossed: edges.crossed,
-                    cuts: cuts.clone(),
+                    cuts: clef_model::audio::play::cut_spans(part, &grid, original.comp_crossfade),
                     takes: part.take_count(),
                     linked: part.group().is_some(),
-                }
+                })
             })
             .collect();
         parts_ui.lane(

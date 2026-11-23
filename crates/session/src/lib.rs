@@ -5441,6 +5441,16 @@ mod tests {
         use clef_model::audio::PartEdit;
         let (directory, mut session) = isolated();
         let (track, part) = audio_takes_track(&mut session);
+        // Shown take lanes are part of an audio track's valid state (every edit validates).
+        session
+            .apply(Action::TrackView {
+                track,
+                lanes: clef_model::project::TakeLanes {
+                    visible: true,
+                    lanes: Vec::new(),
+                },
+            })
+            .unwrap();
         let cursor = session.edits.cursor();
         let fade = PartEdit::Fade {
             part,

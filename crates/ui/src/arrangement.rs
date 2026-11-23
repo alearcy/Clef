@@ -1320,6 +1320,103 @@ mod tests {
     }
 
     #[test]
+    fn dragging_on_an_audio_take_lane_comps_the_range() {
+        use egui::{RawInput, pos2, vec2};
+        let model = Arrangement::default();
+        let track = Track {
+            colour: None,
+            id: 1,
+            name: "Vox".into(),
+            plugin: None,
+            instrument_bypassed: false,
+            instrument_offline: false,
+            record_mode: Default::default(),
+            mix: Default::default(),
+            inserts: Vec::new(),
+            take_lanes: TakeLanes {
+                visible: true,
+                lanes: Vec::new(),
+            },
+            kind: Default::default(),
+            output: None,
+            sends: Vec::new(),
+            state: Default::default(),
+        };
+        let context = egui::Context::default();
+        crate::theme::install_fonts(&context);
+        let mut editor = ArrangementUi::default();
+        editor.settings.snap = Snap::Off;
+        let timeline = Timeline::default();
+        let viewport = Viewport::with_snap(&timeline, 0, 96.0, 480.0, Snap::Off);
+        let header = Rect::from_min_size(pos2(0.0, 100.0), vec2(160.0, 48.0));
+        let band = Rect::from_min_size(pos2(170.0, 100.0), vec2(480.0, 48.0));
+        let (from, to) = (pos2(200.0, 120.0), pos2(300.0, 120.0));
+        let press = |pos, pressed| egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        };
+        let mut result = None;
+        for events in [
+            vec![egui::Event::PointerMoved(from)],
+            vec![press(from, true)],
+            vec![egui::Event::PointerMoved(pos2(250.0, 120.0))],
+            vec![egui::Event::PointerMoved(to)],
+            vec![press(to, false)],
+        ] {
+            let _ = context.run_ui(
+                RawInput {
+                    events,
+                    ..Default::default()
+                },
+                |ui| {
+                    let action = editor.take_lane(
+                        ui,
+                        TakeLaneInput {
+                            viewport: &viewport,
+                            timeline: &timeline,
+                            arrangement: &model,
+                            track: &track,
+                            row: TakeLaneRow {
+                                track: 1,
+                                lane: 1,
+                                header,
+                                band,
+                            },
+                            enabled: true,
+                            audio: Some(AudioLane {
+                                strips: Vec::new(),
+                                parts: vec![(7, 0, 7_680)],
+                                active: Vec::new(),
+                                cuts: Vec::new(),
+                                gain: 0,
+                                solo: false,
+                                other_solo: false,
+                                linked: 1,
+                            }),
+                        },
+                    );
+                    if action.is_some() {
+                        result = action;
+                    }
+                },
+            );
+        }
+        assert!(
+            matches!(
+                result,
+                Some(TakeAction::Comp {
+                    track: 1,
+                    lane: 1,
+                    edit: CompEdit::SelectRange { start, end },
+                }) if start < end
+            ),
+            "a drag on an audio take lane comps"
+        );
+    }
+
+    #[test]
     fn take_lane_draws_note_marks_for_the_take() {
         use clef_model::midi::{Event, Message, Mode};
         use egui::{pos2, vec2};
@@ -2899,11 +2996,10 @@ impl ArrangementUi {
                 _ => {}
             }
         }
-        if ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape))
-            && matches!(
-                self.take_drag,
-                Some(TakeDrag::AudioCut { .. } | TakeDrag::Slip { .. })
-            )
+        if matches!(
+            self.take_drag,
+            Some(TakeDrag::AudioCut { .. } | TakeDrag::Slip { .. })
+        ) && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape))
         {
             self.take_drag = None;
         }
@@ -3071,9 +3167,27 @@ impl ArrangementUi {
                     .step(0.1, 1.0)
                     .default_value(0.0)
                     .unit("dB")
-                    .width(84.0)
+                    .width(96.0)
+                    .track()
                     .enabled(enabled)
                     .show(ui);
+                    // U4: the 0 dB mark on the travel, and the value beside it.
+                    let body = crate::paint::body_rect(response.rect);
+                    let zero = body.left() + body.width() * 30.0 / 42.0;
+                    ui.painter().vline(
+                        zero,
+                        body.y_range().shrink(3.0),
+                        egui::Stroke::new(1.0_f32, theme::SECONDARY.gamma_multiply(0.7)),
+                    );
+                    ui.label(
+                        egui::RichText::new(format!("{value:.1} dB"))
+                            .font(egui::FontId::monospace(10.0))
+                            .color(if value == 0.0 {
+                                theme::SECONDARY
+                            } else {
+                                theme::TEXT
+                            }),
+                    );
                     let reset = response.double_clicked();
                     if reset {
                         value = 0.0;

@@ -68,8 +68,9 @@ waveform slides inside the fixed bands, a dashed 50 % ink line marks the start, 
 - the `link` glyph and the number of linked tracks while the take belongs to a take group (hover:
   "Linked with n tracks — comp edits apply to all");
 - from 40 points a second row with the **S** lamp (the solo lamp, lit while that take is soloed)
-  and the take gain [value slider](../components/value-slider.md) (−30 to +12 dB, 0.1 dB steps,
-  double-click or Option-click resets, one `Take gain` step on release); below 40 points the S lamp
+  and the take gain [value slider](../components/value-slider.md) in its track form (96 points,
+  −30 to +12 dB, 0.1 dB steps, a mark at 0 dB, the value in `mono` 10 beside it, `secondary` at
+  0 dB; one `Take gain` step on release; Reset Take Gain in the lane menu); below 40 points the S lamp
   sits before the menu and a gain other than 0 dB shows as a `field` chip after the name;
 - `Plays …` on a third row from 56 points.
 

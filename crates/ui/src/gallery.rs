@@ -1361,6 +1361,72 @@ mod tests {
         ("t27", TAKES_CASES),
     ];
 
+    #[test]
+    fn dragging_on_an_audio_take_lane_in_the_app_sends_a_comp() {
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        let mut gallery = Gallery {
+            app: App::new(ctx.clone(), PathBuf::new()),
+            output: PathBuf::new(),
+            width: 1024,
+            scale: 1,
+            prefix: "t27",
+            cases: TAKES_CASES,
+            frames: 0,
+            case: 0,
+            specimens: crate::primitives::specimens::Specimens::for_screenshots(),
+            result: Default::default(),
+        };
+        gallery.install(&ctx);
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1024.0, 768.0));
+        let run = |events: Vec<egui::Event>, gallery: &mut Gallery| {
+            ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(screen),
+                    events,
+                    ..Default::default()
+                },
+                |ui| gallery.draw(ui, &ctx),
+            )
+        };
+        let mut band = None;
+        for _ in 0..3 {
+            let output = run(Vec::new(), &mut gallery);
+            if let Some(tree) = output.platform_output.accesskit_update {
+                for (_, node) in &tree.nodes {
+                    if node.label().is_some_and(|l| l.ends_with("take 1 lane")) {
+                        band = node.bounds();
+                    }
+                }
+            }
+        }
+        let band = band.expect("take 1 lane band");
+        let y = ((band.y0 + band.y1) / 2.0) as f32;
+        let from = egui::pos2(band.x0 as f32 + 120.0, y);
+        let to = egui::pos2(band.x0 as f32 + 220.0, y);
+        let press = |pos, pressed| egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        assert!(gallery.app.busy_since.is_none());
+        for events in [
+            vec![egui::Event::PointerMoved(from)],
+            vec![press(from, true)],
+            vec![egui::Event::PointerMoved(from + egui::vec2(40.0, 0.0))],
+            vec![egui::Event::PointerMoved(to)],
+            vec![press(to, false)],
+        ] {
+            run(events, &mut gallery);
+        }
+        assert!(
+            gallery.app.busy_since.is_some(),
+            "the drag sent no action; status: {}",
+            gallery.app.status
+        );
+    }
+
     /// Interactive accesskit nodes without a name, or sliders without a value, in one case.
     fn unnamed(prefix: &'static str, cases: &'static [&'static str], case: usize) -> Vec<String> {
         use egui::accesskit::{Action, Role};

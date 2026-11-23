@@ -131,12 +131,23 @@ pub struct AudioPartsUi {
     previous: Vec<(u64, Rect)>,
     /// T27: the comp cut (part, section index) pressed or pointed at last.
     pub last_cut: Option<(u64, usize)>,
+    /// T27: the edit the fade, shape or cut-crossfade drag in progress makes on release, and
+    /// its track; the lane draws it while the pointer moves.
+    pending: Option<(u64, PartEdit)>,
 }
 
 impl AudioPartsUi {
     /// Start a frame: last frame's lanes become the move targets.
     pub fn begin_frame(&mut self) {
         self.previous = std::mem::take(&mut self.lanes);
+    }
+
+    /// The edit the drag in progress on `track` previews.
+    pub fn preview(&self, track: u64) -> Option<&PartEdit> {
+        self.pending
+            .as_ref()
+            .filter(|(id, _)| *id == track && self.drag.is_some())
+            .map(|(_, edit)| edit)
     }
 
     fn snapped(snap: Snap, timeline: &Timeline, tick: u64, free: bool) -> u64 {
@@ -316,11 +327,14 @@ impl AudioPartsUi {
                 drag,
                 pos,
             );
+            self.pending = None;
             if ui.input(|input| input.key_pressed(egui::Key::Escape)) {
                 self.drag = None;
             } else if response.drag_stopped() || !ui.input(|input| input.pointer.any_down()) {
                 self.drag = None;
                 request = edit.map(Request::Edit);
+            } else {
+                self.pending = edit.map(|edit| (track, edit));
             }
         }
         if let Some(drag) = self.drag.filter(|drag| {
@@ -857,5 +871,84 @@ impl crate::App {
         } else if open && !ctx.input(|input| input.key_pressed(egui::Key::Escape)) {
             self.audio_rename = Some((id, name));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use egui::{Event, PointerButton, RawInput, pos2, vec2};
+
+    #[test]
+    fn a_fade_drag_previews_its_edit_until_release() {
+        let timeline = Timeline::default();
+        let grid = PartGrid::new(&timeline, 48_000).unwrap();
+        let viewport = Viewport::with_snap(&timeline, 0, 96.0, 480.0, Snap::Off);
+        let keys = crate::commands::Keymap::default();
+        let lane = Rect::from_min_size(pos2(0.0, 100.0), vec2(480.0, 60.0));
+        let part = Geometry {
+            id: 5,
+            start: 0,
+            end: crate::audio_takes::tick_of(&grid, 96_000),
+            muted: false,
+            missing: false,
+            unavailable: false,
+            frames: [0, 96_000],
+            fades: [(0, Curve::Convex), (0, Curve::Convex)],
+            crossed: [false; 2],
+            cuts: Vec::new(),
+            takes: 0,
+            linked: false,
+        };
+        let context = egui::Context::default();
+        let mut ui_state = AudioPartsUi::default();
+        let (from, to) = (pos2(lane.left() + 7.0, lane.top() + 4.0), pos2(80.0, 104.0));
+        let press = |pos, pressed| Event::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        };
+        let frame = |events: Vec<Event>, ui_state: &mut AudioPartsUi| {
+            let mut request = None;
+            let _ = context.run_ui(
+                RawInput {
+                    events,
+                    ..Default::default()
+                },
+                |ui| {
+                    ui_state.begin_frame();
+                    request = ui_state.lane(
+                        ui,
+                        (&viewport, &grid),
+                        &timeline,
+                        Snap::Off,
+                        lane,
+                        (1, "Vox"),
+                        std::slice::from_ref(&part),
+                        (0, &keys),
+                    );
+                },
+            );
+            request
+        };
+        frame(vec![Event::PointerMoved(from)], &mut ui_state);
+        frame(vec![press(from, true)], &mut ui_state);
+        frame(vec![Event::PointerMoved(pos2(40.0, 104.0))], &mut ui_state);
+        frame(vec![Event::PointerMoved(to)], &mut ui_state);
+        assert!(
+            matches!(
+                ui_state.preview(1),
+                Some(PartEdit::Fade { part: 5, out: false, frames }) if *frames > 0
+            ),
+            "the fade draws while the pointer moves"
+        );
+        assert!(ui_state.preview(2).is_none(), "only on the dragged track");
+        let request = frame(vec![press(to, false)], &mut ui_state);
+        assert!(matches!(
+            request,
+            Some(Request::Edit(PartEdit::Fade { part: 5, .. }))
+        ));
+        assert!(ui_state.preview(1).is_none(), "release ends the preview");
     }
 }

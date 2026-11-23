@@ -524,11 +524,12 @@ and part menus, transport and inspector record modes, and Settings › Editing.
   from 1100 points both chips show; below 1100 one `REC` chip holds both menus (the proposal moved
   them into Transport Settings below 860 points; at 1024 points two full chips do not fit).
 - **U4:** the S toggle is the shared solo lamp (lit in the solo colour, not `accent`); the take gain
-  is the shared value slider (number form, 84 points), not a groove with a cap. Below 40 points the
-  S lamp sits before the menu; there is no Take gain… call-out (Reset Take Gain is in the menu).
+  is the shared value slider's track form (96 points, a 0 dB mark, the value beside it) rather
+  than a groove with a cap. Below 40 points the S lamp sits before the menu; there is no Take
+  gain… call-out (Reset Take Gain is in the menu).
 - **U5/D70:** Option + vertical drag steps shapes from the fade handle only (not anywhere on the
-  curve); fades and crossfades are not previewed while parts are dragged; there is no hover chip
-  on a part crossfade.
+  curve); a fade, shape or cut-crossfade drag draws its result live, but fades and crossfades are
+  not previewed while parts are moved; there is no hover chip on a part crossfade.
 - **U7:** the shape choices are captioned rows in the part menu (the menu primitive has no
   submenus).
 - **U8:** as proposed, but the Comp crossfade slider is 96 points.
@@ -567,6 +568,27 @@ listed above). Not yet checked by the user.
    undo it.
 6. Flatten Comp and hear it unchanged; Take to New Track; Delete Take down to one.
 7. Loop-record New take passes; Replace over an existing part.
+
+### User check round 1 — 2026-11-23
+
+The user reported four problems; all fixed:
+
+1. **Take lane header unlike the mockup** (no gain slider): the take gain is now the value
+   slider's track form with a 0 dB mark and the value beside it.
+2. **`Autosave failed: invalid audio track state`**: project validation still rejected take lanes
+   on audio tracks (a T14 rule). Every audio part edit validates the project, so this was also
+   the cause of 3.
+3. **Select drag on a take lane made no comp**: the comp edit failed that same validation once
+   the lanes were shown.
+4. **A fade appeared only on release**: the lane now draws the edit a fade, fade-shape,
+   crossfade-shape or cut-crossfade drag will make, while the pointer moves.
+
+Also fixed: an audio take lane consumed Escape on every frame. Regression tests:
+`audio_tracks_and_parts_round_trip_and_audio_tracks_hold_no_instrument` (model),
+`t27_audio_edits_are_undo_steps_and_a_comp_edit_or_undo_ends_the_solo` with shown lanes
+(session), `dragging_on_an_audio_take_lane_comps_the_range`,
+`dragging_on_an_audio_take_lane_in_the_app_sends_a_comp` and
+`a_fade_drag_previews_its_edit_until_release` (UI). Snapshots re-rendered.
 
 ## Approval gate
 
