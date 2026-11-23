@@ -717,8 +717,8 @@ under [Progress](#progress).
   and Relink starts in the package's `Audio/` folder with the missing file's name filled in.
   Evidence: `import_picker_lists_audio_files_and_an_unsaved_project_asks_to_save_first` now
   lists a package; `relink_opens_in_the_package_audio_folder` (UI); `cargo test --locked` 349
-  passed, 0 failed, 35 ignored; clippy and fmt clean. Rate conversion (check 7) passed. User
-  re-check of the relink pending.
+  passed, 0 failed, 35 ignored; clippy and fmt clean. Rate conversion (check 7) passed. GUI:
+  the user confirmed the relink in the app (2026-11-23).
 
 - Completion (user, 2026-11-23): after a forced quit with unsaved changes, Recover at launch
   shows the recovered copy's waveforms; scrolling a 4-minute imported part to its end no
