@@ -494,6 +494,7 @@ impl Snapshot {
                 audio: self.project.audio.clone(),
                 timeline: self.project.timeline.clone(),
                 record_mode: self.project.record_mode,
+                audio_record_mode: self.project.audio_record_mode,
                 midi: self.project.midi.clone(),
                 arrangement_view: self.project.arrangement_view,
                 master: self.project.master,
@@ -5326,8 +5327,7 @@ mod tests {
                 start: 0,
                 offset: 0,
                 frames: 48_000,
-                muted: false,
-                name: String::new(),
+                ..Default::default()
             }],
         );
     }

@@ -522,6 +522,9 @@ pub struct Project {
     pub timeline: Timeline,
     #[serde(default)]
     pub record_mode: Mode,
+    /// T27: the audio global record mode, separate from the MIDI one.
+    #[serde(default)]
+    pub audio_record_mode: Mode,
     #[serde(default)]
     pub midi: Arc<Arrangement>,
     #[serde(default)]
@@ -628,6 +631,8 @@ struct Metadata {
     timeline: Timeline,
     #[serde(default, skip_serializing_if = "is_merge")]
     record_mode: Mode,
+    #[serde(default, skip_serializing_if = "is_merge")]
+    audio_record_mode: Mode,
     #[serde(default, skip_serializing_if = "Arrangement::is_default")]
     midi: Arc<Arrangement>,
     #[serde(default, skip_serializing_if = "default_arrangement_view")]
@@ -684,6 +689,7 @@ impl Default for Project {
             audio: None,
             timeline: Timeline::default(),
             record_mode: Mode::Merge,
+            audio_record_mode: Mode::Merge,
             midi: Arc::default(),
             arrangement_view: ArrangementView::default(),
             piano_roll_view: PianoRollView::default(),
@@ -980,6 +986,7 @@ impl Project {
             audio_override: self.audio.clone(),
             timeline: self.timeline.clone(),
             record_mode: self.record_mode,
+            audio_record_mode: self.audio_record_mode,
             midi: self.midi.clone(),
             arrangement_view: self.arrangement_view,
             piano_roll_view: self.piano_roll_view,
@@ -1080,6 +1087,7 @@ impl Project {
                     audio: None,
                     timeline: Timeline::default(),
                     record_mode: Mode::Merge,
+                    audio_record_mode: Mode::Merge,
                     midi: Arc::default(),
                     arrangement_view: ArrangementView::default(),
                     piano_roll_view: PianoRollView::default(),
@@ -1117,6 +1125,7 @@ impl Project {
                     },
                     timeline: metadata.timeline,
                     record_mode,
+                    audio_record_mode: metadata.audio_record_mode,
                     midi,
                     arrangement_view: metadata.arrangement_view,
                     piano_roll_view: metadata.piano_roll_view,
@@ -1460,6 +1469,7 @@ mod tests {
                 frames: 9_000,
                 muted: true,
                 name: "Verse".into(),
+                ..Default::default()
             }],
         );
         project
@@ -1518,8 +1528,7 @@ mod tests {
                 start: 960,
                 offset: 0,
                 frames: 48_000 * 240,
-                muted: false,
-                name: String::new(),
+                ..Default::default()
             }],
         );
         // Four minutes at the default 120 BPM are 480 quarters after the part's start.

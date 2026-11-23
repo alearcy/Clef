@@ -489,7 +489,7 @@ mod tests {
             offset: 0,
             frames,
             muted,
-            name: String::new(),
+            ..AudioPart::default()
         }
     }
 

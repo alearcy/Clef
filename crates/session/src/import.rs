@@ -533,8 +533,7 @@ impl Session {
                 start: job.at,
                 offset: 0,
                 frames: imported.frames,
-                muted: false,
-                name: String::new(),
+                ..AudioPart::default()
             });
         }
         project.validate()?;

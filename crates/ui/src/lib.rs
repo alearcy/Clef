@@ -3403,8 +3403,7 @@ mod tests {
                 start: 0,
                 offset: 0,
                 frames: 48_000,
-                muted: false,
-                name: String::new(),
+                ..Default::default()
             }],
         );
         app.view.missing_media = [2].into();

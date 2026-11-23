@@ -332,7 +332,7 @@ fn audio_fixture(app: &mut App, case: &str) {
         offset: 0,
         frames,
         muted,
-        name: String::new(),
+        ..AudioPart::default()
     };
     let parts = std::sync::Arc::make_mut(&mut project.audio_parts);
     parts.media = vec![

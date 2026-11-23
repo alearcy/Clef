@@ -78,6 +78,10 @@ impl SampleMap {
         self.segments[..self.len].partition_point(|segment| segment.frame <= frame) - 1
     }
 
+    pub fn rate(&self) -> u32 {
+        self.rate
+    }
+
     pub fn sample_at(&self, tick: u64) -> u64 {
         let tick = tick.min(MAX_TICK);
         let index = self.segments[..self.len].partition_point(|segment| segment.tick <= tick) - 1;

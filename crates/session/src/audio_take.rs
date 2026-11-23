@@ -132,6 +132,9 @@ fn cover(
 /// T14 R26a: the tempo map at the device rate as the parts' grid.
 pub(super) struct MapGrid(pub SampleMap);
 impl clef_model::audio::Grid for MapGrid {
+    fn rate(&self) -> u32 {
+        self.0.rate()
+    }
     fn frame(&self, tick: u64) -> u64 {
         self.0.sample_at(tick)
     }
@@ -441,7 +444,7 @@ impl Session {
                     offset,
                     frames,
                     muted: segment.pass != last_pass,
-                    name: String::new(),
+                    ..AudioPart::default()
                 })
             })
             .collect();
@@ -607,8 +610,7 @@ mod tests {
             start: start_frame / 25,
             offset: 0,
             frames,
-            muted: false,
-            name: String::new(),
+            ..AudioPart::default()
         }
     }
 
@@ -628,8 +630,8 @@ mod tests {
     fn a_recording_mutes_only_the_covered_piece_of_an_older_part() {
         let map = SampleMap::new(&Timeline::default(), 48_000).unwrap();
         let mut parts = AudioParts {
-            media: Vec::new(),
             tracks: [(5, vec![part(10, 0, 10_000)])].into(),
+            ..AudioParts::default()
         };
         let mut next = 100;
         cover(&mut parts, 5, [2_000, 4_000], &map, &mut next);
