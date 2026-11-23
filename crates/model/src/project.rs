@@ -552,7 +552,7 @@ pub struct ArrangementView {
 }
 
 /// Time zoom range shared by the editing surfaces, in thousandths of a point per quarter.
-pub const ZOOM_MILLI: std::ops::RangeInclusive<u32> = 8_000..=240_000;
+pub const ZOOM_MILLI: std::ops::RangeInclusive<u32> = 1_000..=240_000;
 /// Arrangement track height range and default, in points (T40, the D18 Micro…Jumbo range).
 pub const TRACK_HEIGHT: std::ops::RangeInclusive<u16> = 24..=320;
 pub const DEFAULT_TRACK_HEIGHT: u16 = 44;

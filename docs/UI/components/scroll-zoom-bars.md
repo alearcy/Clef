@@ -32,6 +32,9 @@ delta continuously (×1.25 per 0.05 of delta); the buttons and the vertical zoom
 whose content is a window of a longer axis (the arrangement, D105) gives the bar the whole width and the view's
 position through `horizontalAxis` and takes its moves through `onHorizontalScroll`. Fit-to-width and fit-to-height
 live as glyph buttons in the [tool row](../views/tool-row.md), never zoom in a toolbar.
+The time zoom of the arrangement and the piano roll runs from 1 to 240 points per quarter
+(`transport::ZOOM_RANGE`); the floor lets Fit Width show a long song whole (T14, 2026-11-23).
+Fit Width spans the end of the last MIDI clip or audio part, and the horizontal scroll reaches it.
 
 ## Clef Rust/egui — T18
 

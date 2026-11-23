@@ -671,9 +671,7 @@ impl App {
                     .content_end()
                     .max(timeline.loop_range[1])
                     .max(timeline.bar_start(2));
-                let next = (lane_width * clef_model::timeline::QUARTER as f32 / end as f32)
-                    .clamp(*controls::ZOOM_RANGE.start(), *controls::ZOOM_RANGE.end());
-                settings.zoom_milli = (next * 1_000.0).round() as u32;
+                settings.zoom_milli = fitted_zoom_milli(lane_width, end);
                 settings.offset = 0;
                 self.arrangement_ui
                     .fit_width
@@ -2049,6 +2047,17 @@ fn draw_audio_parts(
     }
 }
 
+/// Fit Width: the zoom, in thousandths of a point per quarter, that shows ticks up to `end`
+/// across `lane_width` points, within the zoom range.
+fn fitted_zoom_milli(lane_width: f32, end: u64) -> u32 {
+    let zoom = (f64::from(lane_width) * clef_model::timeline::QUARTER as f64 / end.max(1) as f64)
+        .clamp(
+            f64::from(*controls::ZOOM_RANGE.start()),
+            f64::from(*controls::ZOOM_RANGE.end()),
+        );
+    (zoom * 1_000.0).round() as u32
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2380,5 +2389,21 @@ mod tests {
         assert_eq!(rate_digits(0), "--.-");
         assert_eq!(bit_digits(BitDepth::Int24), ("24", "bit"));
         assert_eq!(bit_digits(BitDepth::Float32), ("32", "float"));
+    }
+
+    #[test]
+    fn fit_width_shows_a_four_minute_song_whole() {
+        // Four minutes at 120 BPM are 480 quarters; fitted, they span the lane and no more.
+        let end = 480 * clef_model::timeline::QUARTER;
+        for lane in [700.0, 1400.0, 2400.0] {
+            let zoom = fitted_zoom_milli(lane, end) as f32 / 1_000.0;
+            assert!(
+                (480.0 * zoom - lane).abs() <= 1.0,
+                "zoom {zoom} at lane {lane}"
+            );
+        }
+        // An empty arrangement and a very long one stay inside the zoom range.
+        assert_eq!(fitted_zoom_milli(1400.0, 0), 240_000);
+        assert_eq!(fitted_zoom_milli(1400.0, u64::MAX / 2), 1_000);
     }
 }

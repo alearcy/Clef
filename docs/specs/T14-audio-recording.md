@@ -710,9 +710,11 @@ under [Progress](#progress).
   the horizontal scroll stopped before the part's end; both measured the arrangement by its
   MIDI clips only. Both now use `Project::content_end`, which also covers audio parts.
   Evidence: `content_end_covers_audio_parts_past_the_last_clip` (model); `cargo test --locked`
-  347 passed, 0 failed, 35 ignored; clippy and fmt clean. Open: the 8 points-per-quarter zoom
-  floor still keeps a 4-minute song wider than the lane after Fit Width (decision pending with
-  the user); an unexpected quit after scrolling to the end left no crash report and did not
+  347 passed, 0 failed, 35 ignored; clippy and fmt clean. The time zoom floor of the arrangement
+  and piano roll then moved from 8 to 1 point per quarter (user, 2026-11-23), so Fit Width
+  shows about 13 minutes at 120 BPM on a 1600-point lane; saved views stay valid. Evidence:
+  `fit_width_shows_a_four_minute_song_whole` (UI); `cargo test --locked` 348 passed, 0 failed,
+  35 ignored. Open: an unexpected quit after scrolling to the end left no crash report and did not
   reproduce headless (scrolling a 4-minute part to its end at every zoom draws in ~3 ms per
   frame), so a run from a terminal is needed to capture it.
 

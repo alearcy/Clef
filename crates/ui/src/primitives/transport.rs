@@ -89,7 +89,7 @@ pub fn band(ui: &mut Ui, draw: impl FnOnce(&mut Ui)) {
 }
 
 /// Zoom range of the editing surfaces, in pixels per quarter note.
-pub const ZOOM_RANGE: std::ops::RangeInclusive<f32> = 8.0..=240.0;
+pub const ZOOM_RANGE: std::ops::RangeInclusive<f32> = 1.0..=240.0;
 /// One zoom button step.
 const ZOOM_STEP: f32 = 1.25;
 
