@@ -73,8 +73,8 @@ Settings, Commands). The startup chooser has no menu bar.
 | --- | --- |
 | File | New Project, Open Project… · Save, Save As…, Rename Project… (T47) · Close Clef |
 | Edit | Undo *edit*, Redo *edit*, Edit History… · Select All Clips, Duplicate, Split at Playhead, Delete |
-| Track | Add Instrument Track, Add Bus, Rename Track, Move Track Up/Down, Remove Track… · Choose Instrument, Open/Close Editor, Restart Instrument, Toggle Instrument Bypass/Offline · Toggle Record Arm, Show/Hide Take Lanes, *Track Record Mode* (Global, Merge, Replace, New take, ticked) |
-| Transport | Play / Stop, Return to Start, Record MIDI · Loop, Metronome, One-Bar Count-In (ticked) · *Record Mode* (ticked) · *Stop Mode* (ticked) · Tempo and Meter Map…, Transport Settings… |
+| Track | Add Instrument Track, Add Bus, Rename Track, Move Track Up/Down, Remove Track… · Choose Instrument, Open/Close Editor, Restart Instrument, Toggle Instrument Bypass/Offline · Toggle Record Arm, Show/Hide Take Lanes, *Track MIDI Record Mode* (Global, Merge, Replace, New take, ticked) |
+| Transport | Play / Stop, Return to Start, Record MIDI · Loop, Metronome, One-Bar Count-In (ticked) · *MIDI Record Mode* (ticked) · *Stop Mode* (ticked) · Tempo and Meter Map…, Transport Settings… |
 | View | Show Mixer / Hide Mixer, Show Editor (T41) · Lower Panel: Half / Full Height, Detach / Attach · Wider / Narrower Track Column (T41 round 3) · Fit Arrangement to Width/Height, Fit Piano Roll to Width/Height |
 | Window | Commands / Keyboard Shortcuts, Command Palette…, Audio/MIDI Settings, Track Diagnostics (T41) · Show Quarantined Plugins…, Rescan Plugins, Refresh Devices · Primitive Gallery (Debug) — debug builds only, not a registry command |
 

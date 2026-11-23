@@ -215,7 +215,13 @@ impl App {
             ui.add_enabled_ui(
                 !self.view.recording && self.confirm.is_none() && self.file.is_none(),
                 |ui| {
-                    let button = ui.button(format!("REC {}   ", mode.label()));
+                    // Below 860 points the chip drops the mode to keep the row on one line;
+                    // the menu ticks it and the hover names it.
+                    let button = if compact {
+                        ui.button("MIDI REC   ")
+                    } else {
+                        ui.button(format!("MIDI REC {}   ", mode.label()))
+                    };
                     crate::primitives::menu::show(crate::primitives::menu::under(&button), |ui| {
                         for (mode, command) in Mode::ALL.into_iter().zip([
                             Command::RecordMerge,
@@ -242,7 +248,8 @@ impl App {
                             egui::vec2(10.0, 18.0),
                         ),
                     );
-                    menu.response.on_hover_text("MIDI record mode");
+                    menu.response
+                        .on_hover_text(format!("MIDI record mode: {}", mode.label()));
                 },
             );
             if self.transport_tool(ui, Command::TogglePunch, Icon::Punch, timeline.punch) {
@@ -2193,6 +2200,8 @@ mod tests {
             let mut app = App::new(context.clone(), PathBuf::new());
             app.view.project_open = true;
             app.view.active = true;
+            // The longest mode label is the widest chip.
+            app.view.project.record_mode = Mode::NewTake;
             app.view.selected = Some(1);
             app.view.armed = Some(1);
             app.view.project.tracks.push(Track {
@@ -2287,7 +2296,11 @@ mod tests {
                 let record = find("Record MIDI");
                 assert_eq!(stop.is_disabled(), phase == TransportPhase::Stopped);
                 assert_eq!(record.is_disabled(), phase != TransportPhase::Stopped);
-                let mode = find("REC Merge");
+                let mode = find(if width < 860.0 {
+                    "MIDI REC"
+                } else {
+                    "MIDI REC New take"
+                });
                 let labels = [
                     stop,
                     record,
@@ -2299,8 +2312,9 @@ mod tests {
                     let bounds = node.bounds().unwrap();
                     assert!(
                         bounds.x0 >= 0.0 && bounds.x1 <= f64::from(width),
-                        "out of frame: {:?}",
-                        node.label()
+                        "out of frame at {width}: {:?} {:?}",
+                        node.label(),
+                        bounds
                     );
                 }
                 let arm = find(if phase == TransportPhase::Playing {

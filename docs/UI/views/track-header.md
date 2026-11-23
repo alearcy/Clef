@@ -90,7 +90,7 @@ track context menu as the same commands.
 ## Context menu (UI10 Fix 6)
 Right-click on a header (or a mixer strip) opens one menu, `Arrangement::trackMenu`, in sections:
 the track's name (Rename, Track Height ▸, colours); **Play and Record** (Mute, Solo or MONO on the
-master; Record Enable, MIDI Monitoring, Record Mode ▸, take lanes and New Take on MIDI tracks; Record
+master; Record Enable, MIDI Monitoring, MIDI Record Mode ▸, take lanes and New Take on MIDI tracks; Record
 Enable and Audio Monitoring on audio tracks); **Input** (MIDI Input… on MIDI tracks;
 Audio Input… and Configure Audio Input Groups… on audio tracks); **Routing** (Plugin… on MIDI tracks,
 Audio Effects…, Sends…, Output…, Audio Interface Output… on MIDI and audio tracks, Route to New Bus,

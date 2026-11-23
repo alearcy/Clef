@@ -28,7 +28,7 @@ Stop is available during playback, count-in, or a pending Play request while aud
 ```text
 row
   Return to Start · Play · Stop · Record
-  REC mode menu · Loop
+  MIDI REC mode menu · Punch · Loop
   wide only: Metronome · 1 Bar · BPM and meter
   musical position · Transport Settings
 ```
@@ -52,6 +52,12 @@ widths, Metronome, Count-In, and Tempo and Meter Map appear in Transport Setting
 stays on one row. Record and the mode options use the command registry and assignable shortcuts.
 
 See the [T06 specification](../../specs/T06-midi-recording.md) for recording behavior and verification.
+
+T14 (2026-11-23, user): the chip reads **MIDI REC** with the mode ("MIDI REC Merge"), and the
+menus say *MIDI Record Mode* and *Track MIDI Record Mode*, because Merge, Replace and New take
+apply to MIDI only; audio takes always go on top with the covered pieces muted below. Below 860
+points the chip shows "MIDI REC" alone (the menu ticks the mode, the hover names it) so the
+longest mode, New take, still fits one row at 760 points.
 
 ## Reference anatomy, left to right
 Back to start, Play (with a caret in its own 16-pixel slot opening the play-start menu), Stop,

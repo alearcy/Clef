@@ -482,8 +482,8 @@ fn text_buttons(ui: &mut Ui) {
         TextButton::new("Open ↩").primary(true).show(ui);
     });
     state_row(ui, "toggle off / on", |ui| {
-        TextButton::new("REC Merge").toggle(false).show(ui);
-        TextButton::new("REC Merge").toggle(true).show(ui);
+        TextButton::new("MIDI REC Merge").toggle(false).show(ui);
+        TextButton::new("MIDI REC Merge").toggle(true).show(ui);
     });
     state_row(ui, "small, min width", |ui| {
         TextButton::new("TAP").small().min_width(44.0).show(ui);
@@ -732,10 +732,12 @@ fn menu_rows(ui: &mut Ui) {
         .show(ui);
     Item::new("Delete").shortcut("⌫").show(ui);
     menu::separator(ui);
-    menu::caption(ui, "Record Mode");
-    Item::new("Record Mode: Merge").ticked(true).show(ui);
-    Item::new("Record Mode: Replace").ticked(false).show(ui);
-    Item::new("Record Mode: New take")
+    menu::caption(ui, "MIDI Record Mode");
+    Item::new("MIDI Record Mode: Merge").ticked(true).show(ui);
+    Item::new("MIDI Record Mode: Replace")
+        .ticked(false)
+        .show(ui);
+    Item::new("MIDI Record Mode: New take")
         .ticked(false)
         .enabled(false)
         .show(ui);

@@ -394,8 +394,8 @@ impl Edit {
             Self::InstrumentOffline { .. } => "Toggle Instrument Offline",
             Self::TakeToNewTrack { .. } => "Take to New Track",
             Self::Mix { control, .. } | Self::MixBatch { control, .. } => control.label(),
-            Self::RecordMode { .. } => "Change Record Mode",
-            Self::TrackMode { .. } => "Change Track Record Mode",
+            Self::RecordMode { .. } => "Change MIDI Record Mode",
+            Self::TrackMode { .. } => "Change Track MIDI Record Mode",
             Self::AudioTrack { before, after, .. } if before.input != after.input => {
                 "Change Audio Input"
             }

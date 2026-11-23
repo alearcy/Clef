@@ -166,11 +166,11 @@ mod tests {
     #[test]
     fn toggle_reports_its_state() {
         let output = run(|ui| {
-            TextButton::new("REC Merge").toggle(true).show(ui);
+            TextButton::new("MIDI REC Merge").toggle(true).show(ui);
         });
         let tree = output.platform_output.accesskit_update.unwrap();
         assert!(tree.nodes.iter().any(|(_, node)| {
-            node.label() == Some("REC Merge")
+            node.label() == Some("MIDI REC Merge")
                 && node.toggled() == Some(egui::accesskit::Toggled::True)
         }));
     }

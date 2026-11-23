@@ -89,7 +89,7 @@ impl App {
                     ));
                     menu::separator(ui);
                     picked = picked.or(self.menu_commands(ui, &[ArmTrack, ShowTakeLanes]));
-                    menu::caption(ui, "Track Record Mode");
+                    menu::caption(ui, "Track MIDI Record Mode");
                     picked.or(self.menu_choices(
                         ui,
                         &[
@@ -113,7 +113,7 @@ impl App {
                         ],
                     ));
                     let mode = self.view.project.record_mode;
-                    menu::caption(ui, "Record Mode");
+                    menu::caption(ui, "MIDI Record Mode");
                     picked = picked.or(self.menu_choices(
                         ui,
                         &[

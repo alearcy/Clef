@@ -686,6 +686,14 @@ under [Progress](#progress).
   `outstanding_blocks_are_bounded_and_only_a_sustained_stall_fails` failed once under load and
   passed 3/3 alone and in the full rerun).
 
+- Record modes (user, 2026-11-23, fourth round): audio keeps "new take on top, covered pieces
+  muted below" in every mode; Merge, Replace and New take stay MIDI-only. To say so the
+  transport chip is renamed **MIDI REC** and the menus, commands and edit-history labels say
+  *MIDI Record Mode*; below 860 points the chip drops the mode name. Evidence:
+  `record_controls_and_clips_fit_both_workspace_widths` now checks the widest mode (New take)
+  at 760 and 1024 points; gallery snapshots regenerated at both widths; `cargo test --locked`
+  342 passed, 0 failed, 35 ignored.
+
 ## User checks at the end of the task
 
 Agreed 2026-11-22: the user runs these by hand once the task is implemented.
