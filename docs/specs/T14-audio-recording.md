@@ -1,10 +1,10 @@
 # T14 — Audio Tracks and Recording
 
-- **Status** — Implemented 2026-11-22 (phases 1–7); awaiting the user's listening and hardware
-  checks (see [User checks](#user-checks-at-the-end-of-the-task)). Specification and written UI
-  proposal approved by the user on 2026-11-22 (interview and Q1–Q6 the same day).
+- **Status** — Done 2026-11-23. Implemented 2026-11-22 (phases 1–7); the user's checks 1–8
+  passed on 2026-11-23 after the fixes recorded in [Progress](#progress). Specification and
+  written UI proposal approved by the user on 2026-11-22 (interview and Q1–Q6 the same day).
 - **Priority** — P1.
-- **Updated** — 2026-11-22
+- **Updated** — 2026-11-23
 - **Task** — [T14](../../TASKS.md)
 - **Roadmap** — [Post-T03 backlog](../planning/post-T03-backlog.md)
 - **Depends on** — T05 timeline; T06 MIDI recording (transport, arm, count-in); T11 mixer;
@@ -709,8 +709,11 @@ under [Progress](#progress).
 - Check 8, interrupted recording (user, 2026-11-23): a forced quit while recording into a just
   saved package left `.recording-*.wav` and its sidecar in `Audio/`; relaunching showed no
   project recovery (nothing unsaved, so no journal), and opening the project offered Recover,
-  which added the take correctly (R8). GUI: passed. The waveform fix above for a recovered
-  unsaved copy still awaits the user's look.
+  which added the take correctly (R8). GUI: passed.
+
+- Completion (user, 2026-11-23): after a forced quit with unsaved changes, Recover at launch
+  shows the recovered copy's waveforms; scrolling a 4-minute imported part to its end no
+  longer quits Clef. All user checks passed; T14 is done.
 
 - Bug (user, 2026-11-23): with a 4-minute imported file, Fit Width ignored the audio part and
   the horizontal scroll stopped before the part's end; both measured the arrangement by its
