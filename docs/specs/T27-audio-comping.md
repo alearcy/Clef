@@ -1,7 +1,8 @@
 # T27 — Audio Comping, Take Lanes, and Fades
 
-**Status:** Specification approved by the user on 2026-11-23 ("Approvo, fai la UI"); the UI
-proposal awaits approval before implementation.
+**Status:** Implemented 2026-11-23 (phases 1–6); awaiting the user's GUI, listening and
+hardware checks. Specification approved 2026-11-23 ("Approvo, fai la UI"); UI proposal approved
+2026-11-23 ("Approvo, implementa").
 **Priority:** P2.
 **Date:** 2026-11-18 (planning draft); interview 2026-11-23.
 **Task:** [T27](../../TASKS.md)
@@ -272,7 +273,7 @@ None remaining from the interview. The UI proposal (below) is still to be writte
 
 ## UI proposal
 
-Status: **written 2026-11-23, awaiting the user's approval**. Mockup:
+Status: **approved by the user on 2026-11-23** ("Approvo, implementa"). Mockup:
 [T27-audio-comping.html](../UI/proposals/T27-audio-comping.html) (eight states, switch at the
 top). Derived from [track lanes](../UI/views/track-lanes.md),
 [arrangement](../UI/views/arrangement.md), [track header](../UI/views/track-header.md),
@@ -508,7 +509,65 @@ and part menus, transport and inspector record modes, and Settings › Editing.
   `replace_removes_the_covered_piece_and_loop_new_take_keeps_complete_passes`; `cargo test`
   369 passed, clippy clean. Recording through a real input stays hardware evidence.
 
+- **Phases 5–6 (2026-11-23).** UI (`crates/ui/src/audio_takes.rs`, `audio_parts.rs`,
+  `arrangement.rs`, `primitives/timeline.rs`, `transport.rs`, `audio_import.rs`, `lib.rs`): the
+  record-mode chips, the audio inspector's Record row, the `T n` chip and lanes for audio tracks,
+  audio lane bands, header rows, slip, cut drag, part fades, crossfade and cut X marks with their
+  gestures and readouts, the part and lane menu rows, Settings › Editing, 24 registry commands
+  (no default keystrokes) and the `link` icon. UI documentation updated: track lanes,
+  arrangement, transport bar, settings, icons, index. Gallery stage `t27` (`examples/t27_gallery.rs`)
+  renders `docs/UI/snapshots/egui/t27-takes-{lanes,solo,fades,settings}-{1024,760}.png`.
+
+### Differences from the approved UI proposal
+
+- **U1:** a project without audio tracks shows only `MIDI REC` (as before). With audio tracks,
+  from 1100 points both chips show; below 1100 one `REC` chip holds both menus (the proposal moved
+  them into Transport Settings below 860 points; at 1024 points two full chips do not fit).
+- **U4:** the S toggle is the shared solo lamp (lit in the solo colour, not `accent`); the take gain
+  is the shared value slider (number form, 84 points), not a groove with a cap. Below 40 points the
+  S lamp sits before the menu; there is no Take gain… call-out (Reset Take Gain is in the menu).
+- **U5/D70:** Option + vertical drag steps shapes from the fade handle only (not anywhere on the
+  curve); fades and crossfades are not previewed while parts are dragged; there is no hover chip
+  on a part crossfade.
+- **U7:** the shape choices are captioned rows in the part menu (the menu primitive has no
+  submenus).
+- **U8:** as proposed, but the Comp crossfade slider is 96 points.
+
+## Verification — 2026-11-23
+
+Automated (all on macOS arm64, `rtk cargo` with `--locked`):
+
+- `cargo test` — 370 passed, 35 ignored (17 suites); `cargo clippy --all-targets -- -D warnings`
+  clean; `cargo fmt --all --check` clean.
+- Model: equal-power and equal-gain sums at comp cuts and part crossfades, 0 ms hard cut,
+  crossfade fitting, Flatten sample-identical to the comp (`tests_t27.rs`), Crossfade Selected
+  Parts extension and refusals, reconciliation keeping pre-T27 overlaps covering, groups, slip,
+  take gain, solo, Delete Take down to an ordinary part, JSON round trip.
+- Engine: summed voices and ramps in one span (`disk.rs`); the reader streaming test passes.
+- Session: one undo step per audio edit, no step for a no-op, solo ended by a comp edit and by
+  undo, Take to New Track and its undo, audio record mode separate from MIDI, the anti-click
+  preference saved; recording commits in Merge, Replace and New take including joins, loop
+  passes and groups (`audio_take.rs` tests).
+- UI: every gallery control named (including the new stage), transport and session layouts fit
+  at 760 and 1024 points, lane strip splitting.
+
+GUI evidence: the gallery renders above, compared by eye with the approved mockup (differences
+listed above). Not yet checked by the user.
+
+### For the user to check (GUI, listening, hardware)
+
+1. Record two New take passes on one audio track over an existing part; open `T n`; comp by Select
+   drag; drag a cut; listen across cuts at 10 ms and 0 ms; drag a cut's X edge on the track row and
+   Option-drag it to Equal gain.
+2. Record two audio tracks together in New take; comp one and hear both follow; Unlink Takes.
+3. Slip a take with Cmd-drag; change its take gain; Solo Take and back; save, reopen.
+4. Drag fade handles, step shapes with Option, move one part over another and hear the crossfade;
+   Remove Fades; Crossfade Selected Parts on two split parts.
+5. Toggle Anti-click fades in Settings › Editing and hear a hard split; change Comp crossfade and
+   undo it.
+6. Flatten Comp and hear it unchanged; Take to New Track; Delete Take down to one.
+7. Loop-record New take passes; Replace over an existing part.
+
 ## Approval gate
 
-Implementation starts after the user approves this specification and then the written UI
-proposal.
+Both gates were passed on 2026-11-23. The task closes after the user's checks above.

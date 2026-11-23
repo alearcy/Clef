@@ -95,3 +95,9 @@ lower panel's own-window control), `Icon::PanelFull` (a frame with its upper par
 full height, lit `accent` while full), and three empty-state glyphs drawn at 48 points:
 `Icon::Keys` (an octave), `Icon::Faders` (three faders) and `Icon::Lanes` (stacked track lanes).
 `Icon::ALL` holds 21 glyphs.
+
+## Clef T27
+
+`Icon::Link` (two chain links): an audio take lane linked with other tracks in a take group,
+drawn 11 points in `secondary` beside the lane name with the number of linked tracks.
+`Icon::ALL` holds 26 glyphs.

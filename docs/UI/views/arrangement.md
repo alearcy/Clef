@@ -176,6 +176,24 @@ Approved boards: [Fades and Crossfades (D70)](https://claude.ai/artifact/8cNxVaN
   (`danger`), then the Fade In Shape, Fade Out Shape and Crossfade Shape submenus, each row a registry command
   with its live binding, ticked on the shape the selection shares; a submenu is disabled without that fade.
 
+**Clef T27.** Clef draws and plays fades with one curve function (`clef_model::audio::Curve`), so the
+drawing is what plays. A removed crossfade does not sum: the upper part covers the overlap as in
+T14, so the dashed end of a summed overlap is not drawn. The lower part of a crossfade shows no
+handle at its crossfaded edge. A part with takes draws its comp strip by strip, its name reads
+"Vocal 01 · 3 takes", and each comp cut draws the crossfade X across its fitted width (a cut under
+4 points is a 50 % ink line). Hovering a cut shows "Comp crossfade · Equal power · 10 ms · default"
+(or "· own") and makes it the target of the Comp Crossfade Shape commands; dragging either edge of
+the X sets that cut's own length symmetrically around it ("Comp crossfade 24 ms", "· limit" at 200 ms
+or where it would pass a neighbour or an edge); Option + vertical drag on the X or on a part
+crossfade toggles Equal power / Equal gain; Option + vertical drag on a fade handle steps through
+the four shapes. The part menu adds a *Takes* group (Flatten Comp, Unlink Takes) and a *Fades* group
+(Fade In to Playhead, Fade Out from Playhead, Crossfade Selected Parts, Remove Fades in `danger`),
+then the shape groups as captioned rows (the menu primitive has no submenus): Fade In Shape and
+Fade Out Shape (shown when a selected part has that fade, the shared shape ticked), Crossfade Shape,
+and Comp Crossfade Shape when the cut pointed at last belongs to the selection. Not built in T27:
+the fade curves following a part while it is dragged, the shape step on the curve itself (the
+handle carries it), and a crossfade readout on hover. Snapshot: `snapshots/egui/t27-takes-fades-1024.png`.
+
 ## Part-edge time stretch (D71)
 Approved boards: [D71 Part-Edge Stretch](https://claude.ai/artifact/MunZusFeJH89xRSmwgJvDv). Snapshots:
 `snapshots/stretch-hover.png`, `stretch-midi.png`, `stretch-audio.png`, `stretch-badge.png`.

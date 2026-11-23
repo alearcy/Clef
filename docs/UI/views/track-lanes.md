@@ -56,6 +56,30 @@ Escape cancels. A 3-point `accent` strip in the piano roll marks the ranges wher
 the edited take. Tracks have no colours yet, so lane bands use the `accent` role. Clef has no Track
 Height command set, so the seam is the only height control.
 
+**Clef T27 — audio take lane.** An audio track with two or more takes gets the same chip, lanes,
+names, heights, seam, comp drag, cut drag and lane menu. The band paints each part as the 8 %
+`accent` band, the comp sections of the take at 24 % with an `accent` edge, and the take's
+waveform in `text`: full where the comp plays it, 40 % elsewhere, empty where the take has no audio.
+Comp cuts are the dashed `accent` lines; a cut is grabbed within 4 points and snaps to the grid
+(Option free). Cmd-drag on a take's audio slips it inside its part (snapped, Cmd-Option free): the
+waveform slides inside the fixed bands, a dashed 50 % ink line marks the start, and a chip reads
+"Slip +0.050 s · grid". The header adds:
+
+- the `link` glyph and the number of linked tracks while the take belongs to a take group (hover:
+  "Linked with n tracks — comp edits apply to all");
+- from 40 points a second row with the **S** lamp (the solo lamp, lit while that take is soloed)
+  and the take gain [value slider](../components/value-slider.md) (−30 to +12 dB, 0.1 dB steps,
+  double-click or Option-click resets, one `Take gain` step on release); below 40 points the S lamp
+  sits before the menu and a gain other than 0 dB shows as a `field` chip after the name;
+- `Plays …` on a third row from 56 points.
+
+While a take is soloed the other lanes' comp sections and waveforms draw dimmed, the `T n` chip
+stays lit, and the part on the track row shows a `accent` "Solo Take n" chip and hides its cut
+marks. The audio lane menu is Rename…, Solo Take, Reset Take Gain · Use Whole Take, Unlink Takes ·
+Delete Take, Flatten Comp, Take to New Track (no Edit in editor: audio takes have no editor).
+Snapshots: `snapshots/egui/t27-takes-lanes-1024.png`, `t27-takes-solo-1024.png` and their 760-point
+renders.
+
 ## Macro lane (D59.2)
 A recessed `canvas` band with the track stripe, "MACROS" caption and 56 × 64
 [knob cells](../components/knob-cell.md) in rows as wide as the header.

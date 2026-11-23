@@ -109,3 +109,15 @@ line at 1024 points the second counter now yields below 1040 points (it yielded 
 Record is available with audio arms alone. Recording audio into an untitled, read-only or
 recovered project first asks to save it (the notice box question, Save As…), then records; a
 saved single-file project is converted to a package without a question.
+
+## Clef T27: AUDIO REC
+
+T27 (2026-11-23, user): audio has its own global record mode. A project with audio tracks shows a
+second chip, **AUDIO REC** with its mode, after **MIDI REC**; each chip's menu holds its three
+modes with the current one ticked, and the Transport menu lists *MIDI Record Mode* and *Audio
+Record Mode* groups. A project without audio tracks shows the MIDI chip alone, as before. Below
+1100 points a project with audio tracks shows one **REC** chip (accessible name "Record modes")
+whose menu holds both groups and whose hover names both modes, so the row still fits at 1024 and
+760 points (the approved proposal moved the chips into Transport Settings below 860 points; the
+single chip keeps them one click away). The track record-mode commands read *Track Record Mode:*
+and apply to the selected track of either kind; an audio track on Global follows AUDIO REC.

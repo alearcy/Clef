@@ -47,3 +47,18 @@ segmented control wins because the library gives up to four exclusive choices to
 Below Chord gestures, **Anti-click fades** is a [checkbox](../components/checkbox.md) labelled "On" with its
 11-px caption; it runs the Anti-click Fades command (its tooltip shows the live binding). Snapshot:
 `snapshots/settings-anti-click.png`.
+
+## Clef T27: Editing section
+
+Clef has one settings window, titled **Settings** since T27 (the Commands entry stays *Audio/MIDI
+Settings*; *Editing Settings…* opens the same window). Below the audio settings, whose *Applies to*
+and Apply keep restarting audio, an **EDITING** section applies at once:
+
+- **Anti-click fades** — the checkbox labelled "On" runs the Anti-click Fades command (tooltip with
+  its live binding); caption "All projects. Adds a 5 ms fade to every audio part edge without one."
+  It is an application preference in `editing.json`, never in the project or the undo history.
+- **Comp crossfade** — a 96-point value slider, 0–200 ms, 1 ms steps, double-click or Option-click
+  resets to 10 ms; caption "This project. Used by every comp cut without its own length." Each
+  release is one `Comp crossfade` undo step.
+
+Snapshots: `snapshots/egui/t27-takes-settings-1024.png`, `…-760.png`.
