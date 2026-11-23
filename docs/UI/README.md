@@ -21,9 +21,9 @@ then [contract](contract.md), then only the component and view files the change 
 
 ## Authority, in order
 
-1. `crates/ui/src/theme.rs` and `crates/ui/src/primitives/` — the Rust that actually paints. When it exists, it
-   wins. **It does not exist yet** (T18): until it does, `crates/ui/src/lib.rs` is the interim implementation,
-   and every surface it draws is provisional, not the design.
+1. `crates/ui/src/theme.rs` and `crates/ui/src/primitives/` — the Rust that actually paints. It wins. It exists
+   since T18, and since T50 a static test keeps raw egui controls, text and tooltips out of the
+   surfaces.
 2. [foundations](foundations.md) — the design values: colours, typography, metrics, depth, states,
    separation. A test compares its tables with `theme.rs`; a disagreement fails the build.
 3. Component and view files — the contract for each surface and primitive. The `impl` field says

@@ -15,8 +15,9 @@ use clef_session::PartGrid;
 use eframe::egui::{self, Modifiers, Pos2, Rect, Sense};
 use std::collections::BTreeSet;
 
-/// The trim band at each end of a part (D05).
-const EDGE: f32 = 6.0;
+use crate::theme::lane::{
+    FADE_BAND as HANDLE_BAND, FADE_HANDLE as HANDLE, PART_EDGE as EDGE, SHAPE_STEP,
+};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind {
@@ -34,12 +35,6 @@ enum Kind {
     /// T27 U5: Option + vertical drag on a comp cut's X toggles its shape.
     CutShape(usize),
 }
-
-/// The fade handle's band under the part's top edge, and its width at each corner (D70).
-const HANDLE_BAND: f32 = 10.0;
-const HANDLE: f32 = 7.0;
-/// Vertical travel that steps to the next shape (D70).
-const SHAPE_STEP: f32 = 12.0;
 
 #[derive(Clone, Copy)]
 struct Drag {
@@ -75,26 +70,17 @@ impl Geometry {
     }
 }
 
-/// A `peacock` readout chip above `at` (D70 trim and fade chips).
+/// The readout chip above `at` (D70 trim and fade chips), over everything else.
 fn readout(ui: &egui::Ui, at: Pos2, text: &str) {
     let painter = ui.ctx().layer_painter(egui::LayerId::new(
         egui::Order::Tooltip,
         egui::Id::new("audio part readout"),
     ));
-    let galley = painter.layout_no_wrap(
-        text.to_owned(),
-        egui::FontId::proportional(crate::theme::text::CAPTION),
-        crate::theme::TEXT,
-    );
-    let rect = Rect::from_min_size(
-        Pos2::new(at.x, at.y - 21.0),
-        egui::vec2(galley.size().x + 12.0, 18.0),
-    );
-    painter.rect_filled(rect, 2.0, crate::theme::PEACOCK);
-    painter.galley(
-        Pos2::new(rect.left() + 6.0, rect.center().y - galley.size().y / 2.0),
-        galley,
-        crate::theme::TEXT,
+    crate::primitives::readout::readout(
+        &painter,
+        Pos2::new(at.x, at.y - 12.0),
+        text,
+        ui.ctx().content_rect(),
     );
 }
 

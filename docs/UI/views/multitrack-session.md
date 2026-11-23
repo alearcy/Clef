@@ -220,7 +220,7 @@ this document does not claim that they already exist as Rust theme tokens.
 | Primitive | Role | Commands/state | Current evidence |
 | --- | --- | --- | --- |
 | text-button | Project, track, audio and recovery actions | Shared registry; enabled/disabled | `TextButton` (T18 gallery) |
-| text-field | Rename and project path | Enter/escape/staged text | `TextField` (T18 gallery); inline take-lane rename still provisional |
+| text-field | Rename and project path | Enter/escape/staged text | `TextField` (T18 gallery), including the inline take-lane rename (T50) |
 | list-row | Track identity/plugin/status | Stable-ID selection; long/missing/quarantined | `ListRow::header` via `App::track_row` |
 | selection-edge | Selection distinct from focus | Selected and keyboard-focused | `paint::selection_edge` |
 | notice-box | Once-on-open quarantine information | Continue / Show Quarantined Plugins | `NoticeBox` with plugin/track/reason rows |

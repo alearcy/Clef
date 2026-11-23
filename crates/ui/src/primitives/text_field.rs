@@ -128,6 +128,11 @@ impl<'a> TextField<'a> {
     }
 }
 
+/// Whether `id` is a text field the user has typed in or placed a caret in.
+pub fn is_editing(ctx: &egui::Context, id: egui::Id) -> bool {
+    egui::TextEdit::load_state(ctx, id).is_some()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

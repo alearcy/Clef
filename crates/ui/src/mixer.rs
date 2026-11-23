@@ -113,17 +113,14 @@ struct SendCommit {
     level: i16,
 }
 
-const MIX_ROUTING_HEIGHT: f32 = 96.0;
-const MIX_OUTPUT_HEIGHT: f32 = 36.0;
-
 /// The Output field of every strip: one size and style for the track menu, a bus, and Master.
-fn output_button(ui: &mut egui::Ui, label: &str) -> egui::Response {
-    ui.add_sized(
-        [ui.available_width(), 18.0],
-        egui::Button::new(egui::RichText::new(label).size(MIX_SMALL))
-            .truncate()
-            .fill(theme::FIELD)
-            .stroke(egui::Stroke::new(1.0_f32, theme::DIVIDER)),
+fn output_button(ui: &mut egui::Ui, label: &str, hint: &str) -> egui::Response {
+    controls::field_button(
+        ui,
+        label,
+        MIX_SMALL,
+        [ui.available_width(), MIX_FIELD_HEIGHT],
+        hint,
     )
 }
 
@@ -1096,13 +1093,16 @@ impl App {
                                         self.output_menu(ui, track_id, output)
                                     } else if bus {
                                         controls::small_label(ui, "Output");
-                                        let _ = output_button(ui, "Master")
-                                            .on_hover_text("Buses output to Master");
+                                        let _ =
+                                            output_button(ui, "Master", "Buses output to Master");
                                         None
                                     } else {
                                         controls::small_label(ui, "Output");
-                                        let _ = output_button(ui, "Device")
-                                            .on_hover_text("Master outputs to the audio device");
+                                        let _ = output_button(
+                                            ui,
+                                            "Device",
+                                            "Master outputs to the audio device",
+                                        );
                                         None
                                     };
                                     fill_height(ui, MIX_OUTPUT_HEIGHT);
@@ -1170,24 +1170,19 @@ impl App {
                         let row = ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 0.5;
                             ui.spacing_mut().button_padding.x = 1.0;
-                            let pre = if send.pre { "PRE" } else { "POST" };
-                            let tap = ui
-                                .add_sized(
-                                    [16.0, 16.0],
-                                    egui::Button::new(egui::RichText::new(pre).size(6.5).color(
-                                        if send.pre {
-                                            theme::ACCENT
-                                        } else {
-                                            theme::SECONDARY
-                                        },
-                                    ))
-                                    .small(),
-                                )
-                                .on_hover_text(if send.pre {
-                                    "Pre-fader send; click for post-fader"
-                                } else {
-                                    "Post-fader send; click for pre-fader"
-                                });
+                            let destination = self
+                                .view
+                                .project
+                                .bus(send.target)
+                                .map_or("Missing", |bus| bus.name.as_str());
+                            let tap = crate::primitives::tap_button::tap_button(
+                                ui,
+                                destination,
+                                send.pre,
+                                crate::primitives::tap_button::NARROW,
+                                MIX_SEND_ROW,
+                                true,
+                            );
                             if tap.clicked() {
                                 event = Some(Event::SendPre {
                                     track,
@@ -1195,19 +1190,13 @@ impl App {
                                     pre: !send.pre,
                                 });
                             }
-                            let destination = self
-                                .view
-                                .project
-                                .bus(send.target)
-                                .map_or("Missing", |bus| bus.name.as_str());
-                            let destination_button = ui.add_sized(
-                                [28.0, 16.0],
-                                egui::Button::new(egui::RichText::new(destination).size(7.5))
-                                    .truncate()
-                                    .small(),
+                            let destination_button = controls::field_button(
+                                ui,
+                                destination,
+                                theme::text::TINY,
+                                [MIX_SEND_DESTINATION, MIX_SEND_ROW],
+                                &format!("Send to {destination}"),
                             );
-                            let destination_button =
-                                destination_button.on_hover_text(format!("Send to {destination}"));
                             menu::show(menu::under(&destination_button), |ui| {
                                 for bus in
                                     self.view.project.tracks.iter().filter(|bus| bus.is_bus())
@@ -1249,7 +1238,8 @@ impl App {
                                 "{name}, {} Send to {destination}",
                                 if send.enabled { "Bypass" } else { "Enable" }
                             );
-                            if inserts::bypass(ui, 14.0, 16.0, &bypass, send.enabled, true) {
+                            if inserts::bypass(ui, 14.0, MIX_SEND_ROW, &bypass, send.enabled, true)
+                            {
                                 event = Some(Event::SendEnabled {
                                     track,
                                     id: send.id,
@@ -1300,7 +1290,7 @@ impl App {
         let label = output
             .and_then(|id| self.view.project.bus(id))
             .map_or("Master", |bus| bus.name.as_str());
-        let button = output_button(ui, label).on_hover_text(format!("Output: {label}"));
+        let button = output_button(ui, label, &format!("Output: {label}"));
         menu::show(menu::under(&button), |ui| {
             if menu::Item::new("Master").ticked(output.is_none()).show(ui) {
                 event = Some(Event::Output {

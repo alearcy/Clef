@@ -30,6 +30,9 @@ can read exactly: a **token**, a **signature**, and a **golden image**.
 | Evidence | `crates/ui/src/gallery.rs`, `docs/UI/snapshots/egui/` | one render per primitive per state | claims not backed by an image |
 
 Dependencies point downward only. A primitive never knows about a surface; a surface never paints.
+Two things are not painting in this sense (T50): a region's background fill, and the 1-point
+line of a drag in progress (a divider being moved, a drop position). Anything with a state, a
+label or a hit target is a primitive.
 
 ## Token contract
 
@@ -171,6 +174,9 @@ A view doc (`docs/UI/views/<id>.md`) describes composition only. It must contain
    stop and ask. Never substitute a raw widget "just for now": that is how the current surface
    happened.
 4. Never introduce a colour, size, radius or font outside `theme.rs`.
+   `raw_widgets_and_literals_stay_out_of_surfaces` (in `theme.rs`) fails on a raw egui control,
+   label, modal, context menu, spinner or `on_hover_text` outside `primitives/`, and on an alpha
+   colour or a numeric font size outside `theme.rs`.
 5. Never introduce a visual pattern that has no contract entry and golden. Novelty is a proposal,
    not an implementation detail.
 6. Done means: gallery case updated, snapshot committed, tests green, primitive and surface docs

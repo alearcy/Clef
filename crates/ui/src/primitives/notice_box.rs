@@ -65,14 +65,8 @@ impl<'a> NoticeBox<'a> {
     /// Escape or a click outside dismisses it.
     pub fn show(self, ctx: &Context) -> Option<Outcome> {
         let mut outcome = None;
-        let modal = egui::Modal::new(egui::Id::new(self.id))
-            .frame(
-                egui::Frame::new()
-                    .fill(theme::PANEL)
-                    .stroke(Stroke::new(1.0_f32, theme::DIVIDER))
-                    .corner_radius(4)
-                    .inner_margin(PADDING),
-            )
+        let (_, dismissed) = super::window_frame::Modal::new(egui::Id::new(self.id))
+            .padding(PADDING)
             .show(ctx, |ui| {
                 ui.set_width(
                     WIDTH.min(ctx.content_rect().width() - 48.0) - 2.0 * f32::from(PADDING),
@@ -115,7 +109,7 @@ impl<'a> NoticeBox<'a> {
                     outcome = Some(Outcome::Primary);
                 }
             });
-        outcome.or_else(|| modal.should_close().then_some(Outcome::Dismissed))
+        outcome.or_else(|| dismissed.then_some(Outcome::Dismissed))
     }
 
     fn table(&self, ui: &mut Ui) {

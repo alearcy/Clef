@@ -25,7 +25,7 @@ pub struct PanelState {
 /// Draws the controls in `ui`, which must lay out right to left: the row then reads
 /// Detach (or Attach), Half / Full, Close, with Close at the far right. Half / Full is lit
 /// while Full and absent from a detached window, which has no height to share.
-fn controls(ui: &mut Ui, state: PanelState, keyboard: bool) -> Option<PanelControl> {
+pub fn controls(ui: &mut Ui, state: PanelState, keyboard: bool) -> Option<PanelControl> {
     let mut picked = None;
     if tool_button(ui, Icon::Close, "Close", true, false, keyboard).clicked() {
         picked = Some(PanelControl::Close);

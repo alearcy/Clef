@@ -154,7 +154,7 @@ impl Viewport {
                     Pos2::new(x + 3.0, rect.top() + 2.0),
                     Align2::LEFT_TOP,
                     bar,
-                    FontId::proportional(11.0),
+                    FontId::proportional(theme::text::SMALL),
                     theme::TEXT,
                 );
             }
@@ -271,7 +271,7 @@ impl Viewport {
                 Pos2::new(x + 3.0, rect.top() + 2.0),
                 Align2::LEFT_TOP,
                 text,
-                FontId::proportional(10.0),
+                FontId::proportional(theme::text::CAPTION),
                 theme::SECONDARY,
             );
             mark += step;
@@ -526,7 +526,7 @@ impl Viewport {
             let takes = clip.takes.len();
             // The title needs a line of its own above the note marks.
             if area.width() >= 32.0 && area.height() >= 32.0 {
-                let font = FontId::proportional(11.0);
+                let font = FontId::proportional(theme::text::SMALL);
                 let title = if takes == 1 {
                     "MIDI".into()
                 } else {
@@ -1203,7 +1203,7 @@ impl Viewport {
             let x = lane.left() + self.x(tick);
             painter.vline(x, lane.y_range(), Stroke::new(1.0_f32, theme::ACCENT));
         }
-        let font = FontId::proportional(11.0);
+        let font = FontId::proportional(theme::text::SMALL);
         let text = painter.layout_no_wrap(label.to_owned(), font, theme::TEXT);
         let size = text.size() + egui::vec2(12.0, 4.0);
         if size.x <= visible.width() && size.y <= visible.height() {
@@ -1469,7 +1469,7 @@ pub fn locator_label(ui: &mut Ui, width: f32, name: &str) {
         Pos2::new(rect.right() - 8.0, rect.center().y),
         Align2::RIGHT_CENTER,
         name,
-        theme::text::font(theme::text::CAPTION),
+        FontId::proportional(theme::text::CAPTION),
         theme::SECONDARY,
     );
 }
@@ -1573,7 +1573,11 @@ pub fn paint_drop_target(
         (n, true) => format!("{n} files · bar {bar}"),
         (n, false) => format!("{n} new audio tracks · bar {bar}"),
     };
-    let galley = painter.layout_no_wrap(text, theme::text::font(theme::text::CAPTION), theme::TEXT);
+    let galley = painter.layout_no_wrap(
+        text,
+        FontId::proportional(theme::text::CAPTION),
+        theme::TEXT,
+    );
     let at = egui::pos2(x + 6.0, lane.top() + 4.0);
     painter.rect_filled(
         egui::Rect::from_min_size(at, galley.size() + egui::vec2(10.0, 6.0)),
@@ -1750,6 +1754,221 @@ fn dashed_rect(painter: &egui::Painter, rect: Rect, color: Color32) {
             3.0,
             3.0,
         ));
+    }
+}
+
+/// Take-lane painters (T27, moved here by T50): the view owns state, gestures and actions and
+/// draws a lane only through these.
+pub mod take {
+    use crate::primitives::{icons::Icon, readout};
+    use crate::{paint, theme, theme::text};
+    use eframe::egui::{
+        self, Align2, Painter, Pos2, Rect, Response, Sense, Stroke, StrokeKind, Ui, pos2, vec2,
+    };
+
+    /// Width of the header's `accent` stripe.
+    const STRIPE: f32 = 2.0;
+    /// Tints of `accent` on a lane: the part or clip body, a comp drag, a played section, a cut.
+    const BODY_TINT: f32 = 0.08;
+    const PREVIEW_TINT: f32 = 0.16;
+    const SECTION_TINT: f32 = 0.24;
+    const CUT_TINT: f32 = 0.6;
+    /// Strength of the ink of a take that is not playing: note marks and waveform.
+    const IDLE_NOTE: f32 = 0.28;
+    const IDLE_WAVE: f32 = 0.4;
+    const DASH: f32 = 3.0;
+
+    /// The header's `panel` fill.
+    pub fn header_fill(painter: &Painter, header: Rect) {
+        painter.rect_filled(header, 0.0, theme::PANEL);
+    }
+
+    /// The `accent` stripe that marks a header as a take lane.
+    pub fn header_stripe(painter: &Painter, header: Rect) {
+        painter.rect_filled(
+            Rect::from_min_size(header.left_top(), vec2(STRIPE, header.height())),
+            0.0,
+            theme::ACCENT,
+        );
+    }
+
+    /// Width of a lane name as [`name`] draws it.
+    pub fn name_width(ui: &Ui, name: &str) -> f32 {
+        ui.painter()
+            .layout_no_wrap(
+                name.to_owned(),
+                egui::FontId::proportional(text::SMALL),
+                theme::TEXT,
+            )
+            .size()
+            .x
+    }
+
+    /// The lane's name, left-centred at `at`.
+    pub fn name(painter: &Painter, at: Pos2, name: &str) {
+        painter.text(
+            at,
+            Align2::LEFT_CENTER,
+            name,
+            egui::FontId::proportional(text::SMALL),
+            theme::TEXT,
+        );
+    }
+
+    /// A `secondary` caption in the header ("Plays 2 ranges", a link count).
+    pub fn caption(painter: &Painter, at: Pos2, value: &str) {
+        painter.text(
+            at,
+            Align2::LEFT_CENTER,
+            value,
+            egui::FontId::proportional(text::CAPTION),
+            theme::SECONDARY,
+        );
+    }
+
+    /// The link glyph and the number of linked tracks after a lane's name.
+    pub fn linked(painter: &Painter, at: Pos2, count: usize) {
+        Icon::Link.paint(painter, pos2(at.x + 5.0, at.y), 11.0, theme::SECONDARY);
+        caption(painter, pos2(at.x + 12.0, at.y), &count.to_string());
+    }
+
+    /// The body of the clip or part that holds the take.
+    pub fn body(painter: &Painter, rect: Rect) {
+        painter.rect_filled(rect, 2.0, theme::ACCENT.gamma_multiply(BODY_TINT));
+        painter.rect_stroke(
+            rect,
+            2.0,
+            Stroke::new(1.0_f32, theme::DIVIDER),
+            StrokeKind::Inside,
+        );
+    }
+
+    /// A range the comp plays from this take.
+    pub fn section(painter: &Painter, rect: Rect) {
+        painter.rect_filled(rect, 1.0, theme::ACCENT.gamma_multiply(SECTION_TINT));
+        painter.rect_stroke(
+            rect,
+            1.0,
+            Stroke::new(1.0_f32, theme::ACCENT),
+            StrokeKind::Inside,
+        );
+    }
+
+    /// The range a comp drag is about to choose; `edged` adds the `accent` outline.
+    pub fn preview(painter: &Painter, rect: Rect, edged: bool) {
+        painter.rect_filled(rect, 1.0, theme::ACCENT.gamma_multiply(PREVIEW_TINT));
+        if edged {
+            painter.rect_stroke(
+                rect,
+                1.0,
+                Stroke::new(1.0_f32, theme::ACCENT),
+                StrokeKind::Inside,
+            );
+        }
+    }
+
+    /// A comp cut next to the take: a dashed line down the band, inset one point.
+    pub fn cut(painter: &Painter, x: f32, band: Rect) {
+        let (top, bottom) = (band.top() + 1.0, band.bottom() - 1.0);
+        let mut y = top;
+        while y < bottom {
+            painter.line_segment(
+                [pos2(x, y), pos2(x, (y + DASH).min(bottom))],
+                Stroke::new(1.0_f32, theme::ACCENT.gamma_multiply(CUT_TINT)),
+            );
+            y += 2.0 * DASH;
+        }
+    }
+
+    /// A cut under the pointer or being dragged: a solid 2-point `accent` line.
+    pub fn cut_handle(painter: &Painter, x: f32, band: Rect) {
+        painter.rect_filled(
+            Rect::from_min_max(pos2(x - 1.0, band.top()), pos2(x + 1.0, band.bottom())),
+            0.0,
+            theme::ACCENT,
+        );
+    }
+
+    /// Where a slip drag started.
+    pub fn slip_anchor(painter: &Painter, x: f32, band: Rect) {
+        painter.vline(
+            x,
+            band.y_range(),
+            Stroke::new(1.0_f32, theme::TEXT.gamma_multiply(0.5)),
+        );
+    }
+
+    /// One note mark of a MIDI take; dim when the comp does not play it.
+    pub fn note(painter: &Painter, rect: Rect, active: bool) {
+        painter.rect_filled(rect, 1.0, ink(active, IDLE_NOTE));
+    }
+
+    /// The waveform ink of an audio take; dim when it is not heard.
+    pub fn wave_ink(active: bool) -> egui::Color32 {
+        ink(active, IDLE_WAVE)
+    }
+
+    fn ink(active: bool, idle: f32) -> egui::Color32 {
+        if active {
+            theme::TEXT
+        } else {
+            theme::TEXT.gamma_multiply(idle)
+        }
+    }
+
+    /// The 0 dB mark on a take-gain slider's travel (−30…+12 dB).
+    pub fn zero_mark(painter: &Painter, slider: Rect) {
+        let body = paint::body_rect(slider);
+        painter.vline(
+            body.left() + body.width() * 30.0 / 42.0,
+            body.y_range().shrink(3.0),
+            Stroke::new(1.0_f32, theme::SECONDARY.gamma_multiply(0.7)),
+        );
+    }
+
+    /// The value badge beside the pointer during a lane drag.
+    pub fn drag_readout(painter: &Painter, pointer: Pos2, label: &str) {
+        readout::readout(
+            painter,
+            pointer + vec2(12.0, -12.0),
+            label,
+            painter.clip_rect(),
+        );
+    }
+
+    /// The lane's menu button: the `More` glyph on `rect`, lifted on hover.
+    pub fn menu_button(ui: &Ui, rect: Rect, id: egui::Id, enabled: bool) -> Response {
+        let response = ui.interact(
+            rect,
+            id,
+            if enabled {
+                Sense::click()
+            } else {
+                Sense::hover()
+            },
+        );
+        response.widget_info(|| {
+            egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, "Take lane menu")
+        });
+        if enabled && response.hovered() {
+            ui.painter().rect_filled(rect, 2.0, paint::hover_fill());
+        }
+        Icon::More.paint(
+            ui.painter(),
+            rect.center(),
+            theme::TOOL_GLYPH,
+            if enabled {
+                theme::SECONDARY
+            } else {
+                theme::DISABLED
+            },
+        );
+        response.on_hover_text("Take lane menu")
+    }
+
+    /// An invisible hover target with a tooltip (the link count's explanation).
+    pub fn hint(ui: &Ui, rect: Rect, id: egui::Id, text: &str) {
+        ui.interact(rect, id, Sense::hover()).on_hover_text(text);
     }
 }
 

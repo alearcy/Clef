@@ -2,7 +2,7 @@ use crate::{
     Action, App, Command,
     arrangement::{
         ArrangementUi, Fit, Lane, LaneInput, RenameEnd, Renaming, TakeLaneInput, TakeLaneRow,
-        clamp_height, paint_kebab,
+        clamp_height,
     },
     primitives::{
         list_row::ListRow,
@@ -249,17 +249,26 @@ impl App {
                 ui.add_enabled_ui(
                     !self.view.recording && self.confirm.is_none() && self.file.is_none(),
                     |ui| {
-                        let button = match chip.as_slice() {
-                            [only] if compact => ui.button(format!("{} REC   ", kinds[*only].0)),
-                            [only] => ui.button(format!(
-                                "{} REC {}   ",
-                                kinds[*only].0,
-                                kinds[*only].1.label()
-                            )),
-                            _ => ui.button("REC   "),
+                        // T50: the standard menu button; its tooltip and accessible name
+                        // read "{name}: {value}".
+                        let (name, caption, value) = match chip.as_slice() {
+                            [only] if compact => {
+                                let name = format!("{} REC", kinds[*only].0);
+                                (name.clone(), None, name)
+                            }
+                            [only] => {
+                                let name = format!("{} REC", kinds[*only].0);
+                                (name.clone(), Some(name), kinds[*only].1.label().to_owned())
+                            }
+                            _ => ("Record modes".to_owned(), None, "REC".to_owned()),
                         };
-                        crate::primitives::menu::show(
-                            crate::primitives::menu::under(&button),
+                        crate::primitives::menu_button::menu_button(
+                            ui,
+                            ("record-mode", chip[0], chip.len()),
+                            &name,
+                            caption.as_deref(),
+                            &value,
+                            true,
                             |ui| {
                                 for &index in &chip {
                                     let (kind, mode, commands) = kinds[index];
@@ -281,36 +290,6 @@ impl App {
                                 }
                             },
                         );
-                        let menu = egui::InnerResponse::new((), button);
-                        paint_kebab(
-                            ui,
-                            egui::Rect::from_center_size(
-                                egui::pos2(
-                                    menu.response.rect.right() - 9.0,
-                                    menu.response.rect.center().y,
-                                ),
-                                egui::vec2(10.0, 18.0),
-                            ),
-                        );
-                        let hover = chip
-                            .iter()
-                            .map(|&index| {
-                                let (kind, mode, _) = kinds[index];
-                                let noun = if kind == "MIDI" { "MIDI" } else { "Audio" };
-                                format!("{noun} record mode: {}", mode.label())
-                            })
-                            .collect::<Vec<_>>()
-                            .join("\n");
-                        if chip.len() > 1 {
-                            menu.response.widget_info(|| {
-                                egui::WidgetInfo::labeled(
-                                    egui::WidgetType::Button,
-                                    true,
-                                    "Record modes",
-                                )
-                            });
-                        }
-                        menu.response.on_hover_text(hover);
                     },
                 );
             }
@@ -388,9 +367,10 @@ impl App {
                 let display = crate::primitives::segment_display::segment_display(
                     ui, &label, &text, recording, 120.0,
                 );
-                let display = ui
-                    .interact(display.rect, display.id.with("pick"), egui::Sense::click())
-                    .on_hover_text(format!("{label} — click to choose the counter"));
+                let display = crate::primitives::tooltip::tooltip(
+                    ui.interact(display.rect, display.id.with("pick"), egui::Sense::click()),
+                    format!("{label} — click to choose the counter"),
+                );
                 display.widget_info(|| {
                     egui::WidgetInfo::labeled(
                         egui::WidgetType::Button,
@@ -435,13 +415,14 @@ impl App {
                 ],
             );
             let tooltip = self.transport_tooltip(ui, Command::ProjectFormat);
-            let readout = ui
-                .interact(
+            let readout = crate::primitives::tooltip::tooltip(
+                ui.interact(
                     readout.rect,
                     readout.id.with("format"),
                     egui::Sense::click(),
-                )
-                .on_hover_text(tooltip);
+                ),
+                tooltip,
+            );
             readout.widget_info(|| {
                 egui::WidgetInfo::labeled(
                     egui::WidgetType::Button,
@@ -1824,7 +1805,7 @@ impl App {
         }
         // Header context menus: the track actions that left the inspector (T41 round 2).
         for (id, response) in &headers {
-            response.context_menu(|ui| {
+            crate::primitives::menu::show(crate::primitives::menu::context(response), |ui| {
                 // T44: a selected header keeps the selection; another one is selected alone.
                 if !selected_tracks.contains(id) {
                     choose = Some(*id);
@@ -2018,7 +1999,7 @@ impl App {
                     }
                 });
                 ui.horizontal(|ui| {
-                    ui.label("On Stop");
+                    crate::primitives::text::body(ui, "On Stop");
                     for (choice, value, label) in [
                         (
                             Command::KeepStopPosition,
@@ -2557,7 +2538,7 @@ mod tests {
                 let mode = find(if width < 860.0 {
                     "MIDI REC"
                 } else {
-                    "MIDI REC New take"
+                    "MIDI REC: New take"
                 });
                 let labels = [
                     stop,

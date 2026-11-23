@@ -55,3 +55,11 @@ and [recovery with fallback](../snapshots/egui/t07-recovery-fallback-760.png).
 `theme::install_fonts` also maps egui's `Heading`, `Body`, `Button` and `Small` text styles to these
 sizes, so a plain `ui.label` renders as `body`. `primitives::project::{heading, body, caption}`
 delegate here.
+
+## Added roles — T50
+
+`text::accent` (13-point `accent`: the line naming what is being edited instead of the usual
+content, "Editing Take 2 · …"), `text::value` (fixed-width caption-size value that changes
+while dragged; `secondary` at its default) and `text::body_truncated` (one body line cut at a
+width, full text on hover). Surfaces use these instead of `ui.label`, `colored_label` or
+`RichText`.

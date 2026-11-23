@@ -79,8 +79,7 @@ impl Startup {
     }
 }
 
-/// Width kept clear in the selected recent row for its Open (or Locate…) and Remove.
-const ROW_ACTIONS_WIDTH: f32 = 112.0;
+use crate::theme::lane::ROW_ACTIONS as ROW_ACTIONS_WIDTH;
 
 fn name(path: Option<&Path>) -> String {
     path.and_then(Path::file_stem).map_or_else(
@@ -299,7 +298,7 @@ impl App {
             primitives::{icons::Icon, text_button::TextButton, tool_button::tool_button},
             theme::{self, metric, text},
         };
-        const GAP: f32 = 4.0;
+        const GAP: f32 = theme::lane::ROW_ACTION_GAP;
         let locate = self
             .startup
             .command_available(Command::LocateRecent, &self.view);

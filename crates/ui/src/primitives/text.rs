@@ -48,6 +48,41 @@ pub fn caption(ui: &mut Ui, value: &str) -> Response {
     )
 }
 
+/// Body text on one line, cut with an ellipsis at `width`; the full text shows on hover.
+pub fn body_truncated(ui: &mut Ui, value: &str, width: f32) -> Response {
+    ui.add_sized(
+        [width, ui.spacing().interact_size.y],
+        egui::Label::new(
+            RichText::new(value)
+                .font(text::font(text::BODY))
+                .color(theme::TEXT),
+        )
+        .selectable(false)
+        .truncate(),
+    )
+}
+
+/// A value that changes while dragged: fixed-width caption size, `text` when `set` and
+/// `secondary` at its default.
+pub fn value(ui: &mut Ui, value: &str, set: bool) -> Response {
+    label(
+        ui,
+        RichText::new(value)
+            .font(text::mono(text::CAPTION))
+            .color(if set { theme::TEXT } else { theme::SECONDARY }),
+    )
+}
+
+/// The line naming what is being edited instead of the usual content: 13-point `accent`.
+pub fn accent(ui: &mut Ui, value: &str) -> Response {
+    label(
+        ui,
+        RichText::new(value)
+            .font(text::font(text::BODY))
+            .color(theme::ACCENT),
+    )
+}
+
 /// Unavailable data or a disabled description: 11-point `disabled`.
 pub fn unavailable(ui: &mut Ui, value: &str) -> Response {
     label(

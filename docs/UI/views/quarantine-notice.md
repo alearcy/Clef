@@ -2,7 +2,7 @@
 name: Quarantine notice
 kind: view
 status: app
-impl: planned
+impl: app
 reference-source: [Source/QuarantineViews.h (QuarantineNotice), Source/MainComponent.cpp (showQuarantineNotice)]
 components: [notice-box, text-button, icons, caption-and-heading]
 snapshot: snapshots/quarantine-notice.png

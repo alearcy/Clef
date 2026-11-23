@@ -141,6 +141,16 @@ fn luminance(colour: Color32) -> f32 {
     0.2126 * channel(colour.r()) + 0.7152 * channel(colour.g()) + 0.0722 * channel(colour.b())
 }
 
+/// A shadow tone: black at `alpha` (0–255). Shadows and recesses only.
+pub fn shade(alpha: u8) -> Color32 {
+    Color32::from_black_alpha(alpha)
+}
+
+/// A light tone: white at `alpha` (0–255). Top lights and lit edges only.
+pub fn light(alpha: u8) -> Color32 {
+    Color32::from_white_alpha(alpha)
+}
+
 /// The six text styles. Surfaces use a style, never an ad-hoc size.
 pub mod text {
     use super::{FontFamily, FontId};
@@ -155,6 +165,11 @@ pub mod text {
 
     pub fn font(size: f32) -> FontId {
         FontId::new(size, FontFamily::Name(SF_PRO.into()))
+    }
+
+    /// The fixed-width face for values that change while dragged, at a text-style size.
+    pub fn mono(size: f32) -> FontId {
+        FontId::new(size, FontFamily::Monospace)
     }
 
     #[cfg(test)]
@@ -267,6 +282,28 @@ pub mod metric {
     ];
 }
 
+/// Arrangement lane and surface gesture metrics (`theme::lane`), moved out of the views by T50.
+pub mod lane {
+    /// Take-lane height changes in steps of this many points.
+    pub const TAKE_HEIGHT_STEP: f32 = 4.0;
+    /// Height of the seam under a take lane that resizes it.
+    pub const TAKE_SEAM: f32 = 4.0;
+    /// Distance within which the pointer takes a comp cut.
+    pub const CUT_TARGET: f32 = 4.0;
+    /// The trim band at each end of an audio part.
+    pub const PART_EDGE: f32 = 6.0;
+    /// The fade handle's band under a part's top edge, and its width at each corner.
+    pub const FADE_BAND: f32 = 10.0;
+    pub const FADE_HANDLE: f32 = 7.0;
+    /// Vertical travel that steps a fade to its next shape.
+    pub const SHAPE_STEP: f32 = 12.0;
+    /// Gap between the piano roll's drawer and its keyboard.
+    pub const DRAWER_GAP: f32 = 8.0;
+    /// Width kept clear in a selected recent-project row for its actions, and their gap.
+    pub const ROW_ACTIONS: f32 = 112.0;
+    pub const ROW_ACTION_GAP: f32 = 4.0;
+}
+
 /// Piano-roll metrics (`theme::roll`).
 pub mod roll {
     pub const KEYBED_WIDTH: f32 = 56.0;
@@ -365,6 +402,15 @@ pub const MIX_GROUP: f32 = 12.0;
 pub const MIX_ROW: f32 = 3.0;
 pub const MIX_PADDING: [i8; 4] = [5, 5, 8, 6];
 pub const MIX_SMALL: f32 = text::SMALL;
+/// Height of a strip's routing block (sends, or a bus's inputs).
+pub const MIX_ROUTING_HEIGHT: f32 = 96.0;
+/// Height of a strip's Output block: its caption and field.
+pub const MIX_OUTPUT_HEIGHT: f32 = 36.0;
+/// Height of a strip's field button.
+pub const MIX_FIELD_HEIGHT: f32 = 18.0;
+/// Height of a send row and width of its destination field.
+pub const MIX_SEND_ROW: f32 = 16.0;
+pub const MIX_SEND_DESTINATION: f32 = 32.0;
 pub const MIX_SCALE_TEXT: f32 = text::CAPTION;
 
 #[cfg(test)]
@@ -511,6 +557,96 @@ mod tests {
         assert!(
             offenders.is_empty(),
             "colour literals outside theme.rs: {offenders:?}"
+        );
+    }
+
+    /// T50: surfaces compose primitives. Outside `primitives/` no raw egui control, text or
+    /// tooltip; outside this file no alpha colour or font size literal.
+    #[test]
+    fn raw_widgets_and_literals_stay_out_of_surfaces() {
+        const RAW: &[&str] = &[
+            "egui::Button",
+            "egui::Label",
+            "egui::TextEdit::",
+            "egui::ComboBox",
+            "egui::Modal",
+            "egui::Window",
+            "egui::RichText",
+            "egui::Spinner",
+            "ui.button(",
+            "ui.label(",
+            "ui.colored_label(",
+            "ui.heading(",
+            "ui.collapsing(",
+            "ui.spinner(",
+            ".context_menu(",
+            ".on_hover_text(",
+        ];
+        const LITERAL: &[&str] = &[
+            "from_black_alpha(",
+            "from_white_alpha(",
+            "from_rgba_",
+            "FontId::proportional(",
+            "FontId::monospace(",
+            "FontId::new(",
+        ];
+        fn visit(dir: &std::path::Path, primitives: bool, offenders: &mut Vec<String>) {
+            for entry in std::fs::read_dir(dir).unwrap() {
+                let path = entry.unwrap().path();
+                let name = path.file_name().unwrap().to_string_lossy().into_owned();
+                if path.is_dir() {
+                    visit(&path, primitives || name == "primitives", offenders);
+                } else if name.ends_with(".rs") && name != "theme.rs" && name != "gallery.rs" {
+                    let source = std::fs::read_to_string(&path).unwrap();
+                    // Inside a `#[cfg(test)]` item: the line that closes it.
+                    let mut test_end: Option<String> = None;
+                    let mut lines = source.lines().enumerate().peekable();
+                    while let Some((number, line)) = lines.next() {
+                        if let Some(end) = &test_end {
+                            if line == end {
+                                test_end = None;
+                            }
+                            continue;
+                        }
+                        if line.trim() == "#[cfg(test)]" {
+                            let indent = &line[..line.len() - line.trim_start().len()];
+                            match lines.peek() {
+                                Some((_, next)) if next.trim_end().ends_with(';') => {
+                                    lines.next();
+                                }
+                                _ => test_end = Some(format!("{indent}}}")),
+                            }
+                            continue;
+                        }
+                        if line.trim_start().starts_with("//") {
+                            continue;
+                        }
+                        let raw = !primitives && RAW.iter().any(|p| line.contains(p));
+                        let literal = LITERAL.iter().any(|p| {
+                            line.match_indices(p).any(|(at, _)| {
+                                !p.starts_with("FontId")
+                                    || line[at + p.len()..]
+                                        .trim_start()
+                                        .starts_with(|c: char| c.is_ascii_digit())
+                            })
+                        });
+                        if raw || literal {
+                            offenders.push(format!("{}:{}", path.display(), number + 1));
+                        }
+                    }
+                }
+            }
+        }
+        let mut offenders = Vec::new();
+        visit(
+            &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
+            false,
+            &mut offenders,
+        );
+        assert!(
+            offenders.is_empty(),
+            "raw widgets or literals in surfaces:\n{}",
+            offenders.join("\n")
         );
     }
 

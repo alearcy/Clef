@@ -38,6 +38,7 @@ mod primitives {
     pub mod power_button;
     pub mod project;
     pub mod range_overlay;
+    pub mod readout;
     pub mod scroll_zoom_bars;
     pub mod search_field;
     pub mod search_list;
@@ -45,12 +46,15 @@ mod primitives {
     pub mod segmented;
     pub mod slot_button;
     pub mod specimens;
+    pub mod sweep_bar;
     pub mod tabs;
+    pub mod tap_button;
     pub mod text;
     pub mod text_button;
     pub mod text_field;
     pub mod timeline;
     pub mod tool_button;
+    pub mod tooltip;
     pub mod track_state;
     pub mod transport;
     pub mod value_slider;
@@ -79,7 +83,7 @@ use primitives::{
     text,
     text_button::TextButton,
     text_field::TextField,
-    window_frame::{self, DialogKey, ToolWindow, frame},
+    window_frame::{self, DialogKey, ToolWindow},
 };
 mod transport;
 mod waveforms;
@@ -332,6 +336,8 @@ struct App {
     devices: Devices,
     device_job: Option<mpsc::Receiver<std::result::Result<Devices, String>>>,
     picker_open: bool,
+    /// The plugin picker's "scan failures" section is expanded.
+    scan_failures_open: bool,
     catalog: Catalog,
     scan_job: Option<crate::catalog::ScanJob>,
     plugin_search: String,
@@ -447,6 +453,7 @@ impl App {
             devices: Devices::default(),
             device_job: None,
             picker_open: false,
+            scan_failures_open: false,
             catalog: Catalog::default(),
             scan_job: None,
             plugin_search: String::new(),
@@ -1212,7 +1219,7 @@ impl App {
         }
         let text_has_focus = ctx
             .memory(|memory| memory.focused())
-            .is_some_and(|id| egui::TextEdit::load_state(ctx, id).is_some());
+            .is_some_and(|id| primitives::text_field::is_editing(ctx, id));
         let composing = ctx.output(|output| output.ime.is_some());
         let arrangement = self.arrangement_ui.focused(ctx);
         // T44: an open dialog owns Return and Escape.
@@ -1713,7 +1720,11 @@ impl App {
                     }
                     if scanning {
                         ui.horizontal(|ui| {
-                            ui.spinner();
+                            primitives::sweep_bar::sweep_bar(
+                                ui,
+                                primitives::sweep_bar::WIDTH,
+                                "Scanning plugins",
+                            );
                             text::caption(ui, "Scanning plugins in isolated processes…");
                         });
                     } else if plugins.is_empty() {
@@ -1934,20 +1945,21 @@ impl App {
             ToolWindow::new("Quarantined Plugins")
                 .width(560.0)
                 .show(ctx, &mut open, |ui| {
-                    ui.label(
+                    text::body(
+                        ui,
                         "Reactivation clears the block; instruments load only on explicit use.",
                     );
                     if self.view.quarantine.is_empty() {
-                        ui.label("No quarantined plugins.");
+                        text::body(ui, "No quarantined plugins.");
                     }
                     egui::ScrollArea::vertical()
                         .max_height(320.0)
                         .show(ui, |ui| {
                             for entry in &self.view.quarantine {
-                                ui.label(format!(
-                                    "{} · {}",
-                                    entry.plugin.name, entry.plugin.format
-                                ));
+                                text::body(
+                                    ui,
+                                    &format!("{} · {}", entry.plugin.name, entry.plugin.format),
+                                );
                                 text::caption(ui, &entry.reason);
                                 if TextButton::new("Reactivate Plugin…")
                                     .enabled(self.busy_since.is_none())
@@ -2028,7 +2040,7 @@ impl App {
             text::caption(ui, "Audio off");
         }
         if self.busy_visible {
-            ui.spinner();
+            primitives::sweep_bar::sweep_bar(ui, primitives::sweep_bar::WIDTH, "Working");
             text::caption(ui, "Working…");
         }
     }
@@ -2525,8 +2537,12 @@ impl App {
                 });
                 if self.scan_job.is_some() {
                     ui.horizontal(|ui| {
-                        ui.spinner();
-                        ui.label("Scanning plugins in isolated processes…");
+                        primitives::sweep_bar::sweep_bar(
+                            ui,
+                            primitives::sweep_bar::WIDTH,
+                            "Scanning plugins",
+                        );
+                        text::caption(ui, "Scanning plugins in isolated processes…");
                     });
                 }
                 // T41 round 6: the shared search list; ↑/↓ and Return pick, Escape closes.
@@ -2578,8 +2594,10 @@ impl App {
                     None => {}
                 }
                 if !self.catalog.failures.is_empty() {
-                    ui.collapsing(
-                        format!("{} scan failures", self.catalog.failures.len()),
+                    primitives::accordion::section(
+                        ui,
+                        &format!("{} scan failures", self.catalog.failures.len()),
+                        &mut self.scan_failures_open,
                         |ui| {
                             egui::ScrollArea::vertical()
                                 .id_salt("scan-failures")
@@ -2617,7 +2635,7 @@ impl App {
         let mut comp_ms: Option<u16> = None;
         ToolWindow::new("Settings").width(580.0).show(ctx, &mut open, |ui| {
             ui.horizontal(|ui| {
-                ui.label("Applies to");
+                text::body(ui, "Applies to");
                 primitives::segmented::Segmented::new(
                     "Applies to",
                     &mut self.settings_project,
@@ -2626,9 +2644,9 @@ impl App {
                 .show(ui);
             });
             text::caption(ui, "All projects saves Clef's audio preferences. This project saves an override in the project file.");
-            ui.label("Applying restarts audio.");
+            text::body(ui, "Applying restarts audio.");
             if self.button(ui,Command::Refresh) { action = Some(Command::Refresh); }
-            if self.device_job.is_some() { ui.spinner(); }
+            if self.device_job.is_some() { primitives::sweep_bar::sweep_bar(ui, primitives::sweep_bar::WIDTH, "Refreshing devices"); }
             ui.add_space(12.0);
             let name = self.devices.audio.iter().find(|d| d.id == self.settings.device).map(|d| d.name.as_str()).unwrap_or("Choose an audio output");
             let (_, device) = menu_button(ui, "audio-output", "Audio output", Some("Audio output"), name, true, |ui| {
@@ -2692,8 +2710,8 @@ impl App {
             if let Some(Some(id)) = chosen { self.settings.midi = id; }
             ui.add_space(12.0);
             match self.devices.validate(&self.settings) { Ok(()) => { if self.button(ui,Command::ApplySettings) { action = Some(Command::ApplySettings); } }, Err(e) => { text::caption(ui, &e.to_string()); } }
-            if !self.view.actual.is_empty() { ui.label(&self.view.actual); }
-            ui.label("The device may use a different callback size; actual values appear after audio starts.");
+            if !self.view.actual.is_empty() { text::body(ui, &self.view.actual); }
+            text::body(ui, "The device may use a different callback size; actual values appear after audio starts.");
             // T27 U8: editing settings apply at once, outside Applies to and without a restart.
             ui.add_space(16.0);
             let section = text::section(ui, "Editing");
@@ -2704,7 +2722,7 @@ impl App {
             ui.horizontal(|ui| {
                 text::caption(ui, "Anti-click fades");
                 let response = primitives::checkbox::checkbox(ui, "On", &mut anti_click, true);
-                response.on_hover_text(self.keymap.tooltip(ui.ctx(), Command::AntiClickFades));
+                primitives::tooltip::tooltip(response, self.keymap.tooltip(ui.ctx(), Command::AntiClickFades));
             });
             if anti_click != self.view.anti_click {
                 action = Some(Command::AntiClickFades);
@@ -2891,11 +2909,11 @@ impl App {
             }
         };
         let mut choice = None;
-        egui::Modal::new(egui::Id::new("confirmation"))
-            .frame(frame().inner_margin(16))
+        window_frame::Modal::new(egui::Id::new("confirmation"))
+            .persistent()
             .show(ctx, |ui| {
                 ui.set_max_width(460.0);
-                ui.label(message);
+                text::body(ui, message);
                 match confirm {
                     Confirm::Remove(ids) => {
                         for track in self
@@ -2905,24 +2923,24 @@ impl App {
                             .iter()
                             .filter(|t| ids.contains(&t.id))
                         {
-                            ui.label(&track.name);
+                            text::body(ui, &track.name);
                         }
                     }
                     Confirm::Reactivate(plugin) => {
-                        ui.label(&plugin.name);
+                        text::body(ui, &plugin.name);
                         for track in &self.view.project.tracks {
                             if track
                                 .plugin
                                 .as_ref()
                                 .is_some_and(|p| crate::quarantine::same(p, plugin))
                             {
-                                ui.label(&track.name);
+                                text::body(ui, &track.name);
                             }
                         }
                     }
                     Confirm::Retained(_) => {
                         for name in self.view.losses() {
-                            ui.label(name);
+                            text::body(ui, &name);
                         }
                     }
                     _ => {}
@@ -3076,7 +3094,7 @@ impl App {
                     if !spec.title.to_lowercase().contains(&search) { continue; }
                     let waiting = self.rebinding == Some(command);
                     ui.horizontal(|ui| {
-                        ui.add_sized([300.0, ui.spacing().interact_size.y], egui::Label::new(spec.title).truncate());
+                        text::body_truncated(ui, spec.title, 300.0);
                         let shortcut = self.keymap.text(ctx, command);
                         text::caption(ui, if waiting { "Press a shortcut…" } else if shortcut.is_empty() { "Unbound" } else { &shortcut });
                         if TextButton::new("Set").toggle(waiting).accessible(&format!("Set shortcut for {}", spec.title)).show(ui).clicked() { rebind = Some(command); }

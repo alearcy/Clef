@@ -91,7 +91,12 @@ fn button<R>(
         ui.interact(rect, id, Sense::click())
     });
     let enabled = response.enabled();
-    let label = format!("{name}: {value}");
+    // A button that shows its own name (a compact chip) is named once.
+    let label = if name == value {
+        name.to_owned()
+    } else {
+        format!("{name}: {value}")
+    };
     response.widget_info(|| WidgetInfo::labeled(WidgetType::ComboBox, enabled, &label));
     let open = Popup::is_id_open(ui.ctx(), Popup::default_response_id(&response));
     if ui.is_rect_visible(response.rect) {

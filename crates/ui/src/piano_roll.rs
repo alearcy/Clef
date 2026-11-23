@@ -96,8 +96,7 @@ pub struct PianoRoll {
 
 /// Width of the MIDI Functions drawer (S6), the inspector's width.
 const DRAWER_WIDTH: f32 = theme::metric::INSPECTOR_WIDTH;
-/// Gap between the drawer and the keyboard.
-const DRAWER_GAP: f32 = 8.0;
+use crate::theme::lane::DRAWER_GAP;
 
 impl Default for PianoRoll {
     fn default() -> Self {
@@ -401,9 +400,9 @@ impl PianoRoll {
                         })
                         .map(|track| track.take_lanes.name(lane))
                         .unwrap_or_else(|| format!("Take {}", lane + 1));
-                    ui.colored_label(
-                        theme::ACCENT,
-                        format!(
+                    crate::primitives::text::accent(
+                        ui,
+                        &format!(
                             "Editing Take {} · {name} · {} clips",
                             lane + 1,
                             self.takes.len()

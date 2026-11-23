@@ -51,11 +51,17 @@ pub enum Icon {
     Layers,
     /// Two chain links (T27 U4): a take lane linked with other tracks in a take group.
     Link,
+    /// A fader path with the send branching above the cap (T50): a pre-fader send.
+    SendPre,
+    /// The send branching below the cap (T50): a post-fader send.
+    SendPost,
+    /// Three dots in a column (T50): a row's menu.
+    More,
 }
 
 impl Icon {
     /// Every glyph, in gallery order.
-    pub const ALL: [Self; 26] = [
+    pub const ALL: [Self; 29] = [
         Self::Start,
         Self::Play,
         Self::Stop,
@@ -82,6 +88,9 @@ impl Icon {
         Self::Punch,
         Self::Layers,
         Self::Link,
+        Self::SendPre,
+        Self::SendPost,
+        Self::More,
     ];
 }
 
@@ -282,6 +291,20 @@ impl Icon {
                         stroke,
                         egui::StrokeKind::Middle,
                     );
+                }
+            }
+            // The fader path runs top to bottom with the cap as a bar across it; the send
+            // branches to the right above the cap (pre) or below it (post).
+            Self::SendPre | Self::SendPost => {
+                line(&[(-0.4, -0.9), (-0.4, 0.9)]);
+                line(&[(-0.8, 0.0), (0.0, 0.0)]);
+                let y = if self == Self::SendPre { -0.55 } else { 0.55 };
+                line(&[(-0.4, y), (0.8, y)]);
+                line(&[(0.45, y - 0.3), (0.8, y), (0.45, y + 0.3)]);
+            }
+            Self::More => {
+                for y in [-0.6, 0.0, 0.6] {
+                    painter.circle_filled(point(0.0, y), size * 0.08, color);
                 }
             }
             Self::Link => {

@@ -14,7 +14,7 @@ use clef_model::{
     },
     timeline::{MAX_TICK, Timeline},
 };
-use eframe::egui::{self, Color32, Id, Key, Modifiers, Pos2, Rect, Sense, Ui};
+use eframe::egui::{self, Id, Key, Modifiers, Pos2, Rect, Sense, Ui};
 use std::{collections::BTreeSet, sync::Arc};
 
 pub const CLIP_MENU: [Command; 3] = [
@@ -423,9 +423,7 @@ impl ArrangementUi {
                     } else {
                         Command::ResizeClipLonger
                     });
-                    response
-                        .clone()
-                        .on_hover_text(format!("{label}  {shortcut}"));
+                    crate::primitives::tooltip::command(response.clone(), label, &shortcut);
                 }
             }
         }
@@ -1833,9 +1831,9 @@ mod tests {
     }
 }
 
-const TAKE_LANE_HEIGHT_STEP: f32 = 4.0;
-const TAKE_LANE_SEAM: f32 = 4.0;
-const CUT_TARGET: f32 = 4.0;
+use crate::theme::lane::{
+    CUT_TARGET, TAKE_HEIGHT_STEP as TAKE_LANE_HEIGHT_STEP, TAKE_SEAM as TAKE_LANE_SEAM,
+};
 
 #[derive(Clone, Debug)]
 pub enum TakeAction {
@@ -2020,7 +2018,7 @@ impl ArrangementUi {
                 .collect(),
         };
         let painter = ui.painter();
-        painter.rect_filled(row.header, 0.0, theme::PANEL);
+        crate::primitives::timeline::take::header_fill(painter, row.header);
         let pointer = ui.input(|i| i.pointer.interact_pos());
         if let Some(audio) = &audio {
             action = self.audio_band(ui, (viewport, timeline), track, row, enabled, audio);
@@ -2040,13 +2038,7 @@ impl ArrangementUi {
                 if !clip_rect.is_positive() {
                     continue;
                 }
-                painter.rect_filled(clip_rect, 2.0, theme::ACCENT.gamma_multiply(0.08));
-                painter.rect_stroke(
-                    clip_rect,
-                    2.0,
-                    egui::Stroke::new(1.0_f32, theme::DIVIDER),
-                    egui::StrokeKind::Inside,
-                );
+                crate::primitives::timeline::take::body(painter, clip_rect);
                 let id = clip.takes[row.lane].id;
                 for section in &clip.sections {
                     if section.take != id {
@@ -2068,13 +2060,7 @@ impl ArrangementUi {
                         ),
                     );
                     if rect.is_positive() {
-                        painter.rect_filled(rect, 1.0, theme::ACCENT.gamma_multiply(0.24));
-                        painter.rect_stroke(
-                            rect,
-                            1.0,
-                            egui::Stroke::new(1.0_f32, theme::ACCENT),
-                            egui::StrokeKind::Inside,
-                        );
+                        crate::primitives::timeline::take::section(painter, rect);
                     }
                 }
                 for pair in clip.sections.windows(2) {
@@ -2083,21 +2069,11 @@ impl ArrangementUi {
                     }
                     let x = row.band.left() + viewport.x(pair[1].start);
                     if x > row.band.left() && x < row.band.right() {
-                        dashed_line(
-                            painter,
-                            egui::pos2(x, row.band.top() + 1.0),
-                            egui::pos2(x, row.band.bottom() - 1.0),
-                            theme::ACCENT.gamma_multiply(0.6),
-                        );
+                        crate::primitives::timeline::take::cut(painter, x, row.band);
                     }
                 }
                 for (rect, active) in take_note_rects(clip, row.lane, row.band, viewport) {
-                    let color = if active {
-                        theme::TEXT
-                    } else {
-                        theme::TEXT.gamma_multiply(0.28)
-                    };
-                    painter.rect_filled(rect, 1.0, color);
+                    crate::primitives::timeline::take::note(painter, rect, active);
                 }
             }
             let band_response = ui.interact(
@@ -2223,15 +2199,9 @@ impl ArrangementUi {
                                     row.band.bottom() - 1.0,
                                 ),
                             );
-                            painter.rect_filled(rect, 1.0, theme::ACCENT.gamma_multiply(0.16));
-                            painter.rect_stroke(
-                                rect,
-                                1.0,
-                                egui::Stroke::new(1.0_f32, theme::ACCENT),
-                                egui::StrokeKind::Inside,
-                            );
+                            crate::primitives::timeline::take::preview(painter, rect, true);
                             let at = timeline.position(end);
-                            readout(
+                            crate::primitives::timeline::take::drag_readout(
                                 painter,
                                 pos,
                                 &format!("Comp take · {}.{}.{:03}", at.bar, at.beat, at.tick),
@@ -2272,16 +2242,9 @@ impl ArrangementUi {
                             upper,
                         });
                         let x = row.band.left() + viewport.x(current);
-                        painter.rect_filled(
-                            Rect::from_min_max(
-                                egui::pos2(x - 1.0, row.band.top()),
-                                egui::pos2(x + 1.0, row.band.bottom()),
-                            ),
-                            0.0,
-                            theme::ACCENT,
-                        );
+                        crate::primitives::timeline::take::cut_handle(painter, x, row.band);
                         let at = timeline.position(current);
-                        readout(
+                        crate::primitives::timeline::take::drag_readout(
                             painter,
                             pos,
                             &format!("Cut {}.{}.{:03}", at.bar, at.beat, at.tick),
@@ -2370,32 +2333,26 @@ impl ArrangementUi {
                 ),
             )
         });
-        let stripe =
-            Rect::from_min_size(row.header.left_top(), egui::vec2(2.0, row.header.height()));
-        painter.rect_filled(stripe, 0.0, theme::ACCENT);
+        crate::primitives::timeline::take::header_stripe(painter, row.header);
         let name_rect = Rect::from_min_size(
             egui::pos2(row.header.left() + 8.0, row.header.top() + 5.0),
             egui::vec2((row.header.width() - 44.0).max(20.0), 16.0),
         );
         if self.lane_rename == Some((row.track, row.lane)) {
-            // T44: a flat text well under a frameless editor, like every text field.
-            crate::paint::control_body(
-                ui.painter(),
-                name_rect.expand2(egui::vec2(4.0, 3.0)),
-                crate::paint::Depth::Flat,
-                crate::paint::BodyState {
-                    focused: true,
-                    ..Default::default()
-                },
+            // T50: the standard text field, in a scope on the name's place.
+            let field = Rect::from_min_size(
+                egui::pos2(name_rect.left() - 4.0, row.header.top() + 1.0),
+                egui::vec2(name_rect.width() + 8.0, theme::metric::CONTROL_HEIGHT),
             );
-            let edit = ui.put(
-                name_rect,
-                egui::TextEdit::singleline(&mut self.lane_name)
-                    .id_salt(("take lane name", row.track, row.lane))
-                    .frame(egui::Frame::NONE)
-                    .margin(egui::Margin::ZERO)
-                    .desired_width(name_rect.width()),
-            );
+            let id = ui.id().with(("take lane name", row.track, row.lane));
+            let edit = ui
+                .scope_builder(egui::UiBuilder::new().max_rect(field), |ui| {
+                    crate::primitives::text_field::TextField::new(&mut self.lane_name, "Take name")
+                        .id(id)
+                        .width(field.width())
+                        .show(ui)
+                })
+                .inner;
             if !edit.has_focus() {
                 edit.request_focus();
             }
@@ -2414,49 +2371,29 @@ impl ArrangementUi {
                 self.lane_rename = None;
             }
         } else {
-            painter.text(
-                name_rect.left_center(),
-                egui::Align2::LEFT_CENTER,
-                &name,
-                egui::FontId::proportional(11.0),
-                theme::TEXT,
-            );
+            crate::primitives::timeline::take::name(ui.painter(), name_rect.left_center(), &name);
             if let Some(audio) = &audio {
                 if let Some(next) = self.audio_lane_header(ui, track, row, enabled, audio, &name) {
                     action = Some(next);
                 }
                 if row.header.height() >= 64.0 {
-                    ui.painter().text(
+                    crate::primitives::timeline::take::caption(
+                        ui.painter(),
                         egui::pos2(name_rect.left(), row.header.top() + 54.0),
-                        egui::Align2::LEFT_CENTER,
-                        plays_summary(timeline, &active_ranges),
-                        egui::FontId::proportional(10.0),
-                        theme::SECONDARY,
+                        &plays_summary(timeline, &active_ranges),
                     );
                 }
             } else if row.header.height() >= 32.0 {
-                painter.text(
+                crate::primitives::timeline::take::caption(
+                    ui.painter(),
                     egui::pos2(name_rect.left(), row.header.top() + 24.0),
-                    egui::Align2::LEFT_CENTER,
-                    plays_summary(timeline, &active_ranges),
-                    egui::FontId::proportional(10.0),
-                    theme::SECONDARY,
+                    &plays_summary(timeline, &active_ranges),
                 );
             }
             let name_hit = Rect::from_min_max(
                 name_rect.left_top(),
                 egui::pos2(
-                    name_rect.left()
-                        + ui.fonts_mut(|fonts| {
-                            fonts
-                                .layout_no_wrap(
-                                    name.clone(),
-                                    egui::FontId::proportional(11.0),
-                                    theme::TEXT,
-                                )
-                                .size()
-                                .x
-                        }),
+                    name_rect.left() + crate::primitives::timeline::take::name_width(ui, &name),
                     name_rect.bottom(),
                 ),
             );
@@ -2519,23 +2456,12 @@ impl ArrangementUi {
                 egui::pos2(row.header.right() - 15.0, row.header.center().y),
                 egui::vec2(26.0, 24.0),
             );
-            let menu_response = ui.interact(
+            let menu_response = crate::primitives::timeline::take::menu_button(
+                ui,
                 menu_rect,
                 ui.id().with(("take lane menu", row.track, row.lane)),
-                if enabled {
-                    Sense::click()
-                } else {
-                    Sense::hover()
-                },
+                enabled,
             );
-            if enabled && menu_response.hovered() {
-                ui.painter().rect_filled(menu_rect, 2.0, theme::FIELD);
-            }
-            paint_kebab(ui, menu_rect);
-            menu_response.widget_info(|| {
-                egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, "Take lane menu")
-            });
-            menu_response.clone().on_hover_text("Take lane menu");
             if menu_response.clicked() {
                 self.focused_lane = Some((row.track, row.lane));
             }
@@ -2731,13 +2657,7 @@ impl ArrangementUi {
                 egui::pos2(x(end).min(row.band.right()), row.band.bottom() - 1.0),
             );
             if rect.is_positive() {
-                painter.rect_filled(rect, 2.0, theme::ACCENT.gamma_multiply(0.08));
-                painter.rect_stroke(
-                    rect,
-                    2.0,
-                    egui::Stroke::new(1.0_f32, theme::DIVIDER),
-                    egui::StrokeKind::Inside,
-                );
+                crate::primitives::timeline::take::body(&painter, rect);
             }
         }
         if !audio.solo && !audio.other_solo {
@@ -2747,13 +2667,7 @@ impl ArrangementUi {
                     egui::pos2(x(end), row.band.bottom() - 1.0),
                 );
                 if rect.is_positive() {
-                    painter.rect_filled(rect, 1.0, theme::ACCENT.gamma_multiply(0.24));
-                    painter.rect_stroke(
-                        rect,
-                        1.0,
-                        egui::Stroke::new(1.0_f32, theme::ACCENT),
-                        egui::StrokeKind::Inside,
-                    );
+                    crate::primitives::timeline::take::section(&painter, rect);
                 }
             }
         }
@@ -2780,11 +2694,9 @@ impl ArrangementUi {
             if !area.is_positive() {
                 continue;
             }
-            let ink = if audio.solo || (strip.active && !audio.other_solo) {
-                theme::TEXT
-            } else {
-                theme::TEXT.gamma_multiply(0.4)
-            };
+            let ink = crate::primitives::timeline::take::wave_ink(
+                audio.solo || (strip.active && !audio.other_solo),
+            );
             viewport.strip_waveform(
                 &painter,
                 [row.band, area],
@@ -2797,12 +2709,7 @@ impl ArrangementUi {
         for &(_, _, tick, _, _) in &audio.cuts {
             let at = x(tick);
             if at > row.band.left() && at < row.band.right() {
-                dashed_line(
-                    &painter,
-                    egui::pos2(at, row.band.top() + 1.0),
-                    egui::pos2(at, row.band.bottom() - 1.0),
-                    theme::ACCENT.gamma_multiply(0.6),
-                );
+                crate::primitives::timeline::take::cut(&painter, at, row.band);
             }
         }
         let response = ui.interact(
@@ -2844,14 +2751,7 @@ impl ArrangementUi {
         {
             if let Some(cut) = cut_at(pos) {
                 ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
-                painter.rect_filled(
-                    Rect::from_min_max(
-                        egui::pos2(x(cut.2) - 1.0, row.band.top()),
-                        egui::pos2(x(cut.2) + 1.0, row.band.bottom()),
-                    ),
-                    0.0,
-                    theme::ACCENT,
-                );
+                crate::primitives::timeline::take::cut_handle(&painter, x(cut.2), row.band);
             } else if command && part_at(pos).is_some() {
                 ui.ctx().set_cursor_icon(egui::CursorIcon::Grab);
             }
@@ -2913,9 +2813,9 @@ impl ArrangementUi {
                             egui::pos2(x(start), row.band.top() + 1.0),
                             egui::pos2(x(end), row.band.bottom() - 1.0),
                         );
-                        painter.rect_filled(rect, 1.0, theme::ACCENT.gamma_multiply(0.16));
+                        crate::primitives::timeline::take::preview(&painter, rect, false);
                         let at = timeline.position(end);
-                        readout(
+                        crate::primitives::timeline::take::drag_readout(
                             &painter,
                             pos,
                             &format!("Comp take · {}.{}.{:03}", at.bar, at.beat, at.tick),
@@ -2952,16 +2852,9 @@ impl ArrangementUi {
                         lower,
                         upper,
                     });
-                    painter.rect_filled(
-                        Rect::from_min_max(
-                            egui::pos2(x(current) - 1.0, row.band.top()),
-                            egui::pos2(x(current) + 1.0, row.band.bottom()),
-                        ),
-                        0.0,
-                        theme::ACCENT,
-                    );
+                    crate::primitives::timeline::take::cut_handle(&painter, x(current), row.band);
                     let at = timeline.position(current);
-                    readout(
+                    crate::primitives::timeline::take::drag_readout(
                         &painter,
                         pos,
                         &format!("Cut {}.{}.{:03}", at.bar, at.beat, at.tick),
@@ -2980,17 +2873,13 @@ impl ArrangementUi {
                         anchor,
                         current,
                     });
-                    painter.vline(
-                        x(anchor),
-                        row.band.y_range(),
-                        egui::Stroke::new(1.0_f32, theme::TEXT.gamma_multiply(0.5)),
-                    );
+                    crate::primitives::timeline::take::slip_anchor(&painter, x(anchor), row.band);
                     let seconds = (timeline.nanos(current.max(anchor))
                         - timeline.nanos(current.min(anchor)))
                         as f64
                         / 1e9;
                     let sign = if current >= anchor { "+" } else { "−" };
-                    readout(
+                    crate::primitives::timeline::take::drag_readout(
                         &painter,
                         pos,
                         &format!(
@@ -3077,42 +2966,20 @@ impl ArrangementUi {
         name: &str,
     ) -> Option<TakeAction> {
         let painter = ui.painter_at(row.header);
-        let name_width = ui.fonts_mut(|fonts| {
-            fonts
-                .layout_no_wrap(
-                    name.to_owned(),
-                    egui::FontId::proportional(11.0),
-                    theme::TEXT,
-                )
-                .size()
-                .x
-        });
+        let name_width = crate::primitives::timeline::take::name_width(ui, name);
         let x = row.header.left() + 8.0 + name_width + 6.0;
         let y = row.header.top() + 13.0;
         if audio.linked > 1 {
-            crate::primitives::icons::Icon::Link.paint(
-                &painter,
-                egui::pos2(x + 5.0, y),
-                11.0,
-                theme::SECONDARY,
-            );
-            painter.text(
-                egui::pos2(x + 12.0, y),
-                egui::Align2::LEFT_CENTER,
-                audio.linked.to_string(),
-                egui::FontId::proportional(10.0),
-                theme::SECONDARY,
-            );
-            let hint = Rect::from_min_size(egui::pos2(x, y - 7.0), egui::vec2(22.0, 14.0));
-            ui.interact(
-                hint,
+            crate::primitives::timeline::take::linked(&painter, egui::pos2(x, y), audio.linked);
+            crate::primitives::timeline::take::hint(
+                ui,
+                Rect::from_min_size(egui::pos2(x, y - 7.0), egui::vec2(22.0, 14.0)),
                 ui.id().with(("take link", row.track, row.lane)),
-                Sense::hover(),
-            )
-            .on_hover_text(format!(
-                "Linked with {} tracks — comp edits apply to all",
-                audio.linked - 1
-            ));
+                &format!(
+                    "Linked with {} tracks — comp edits apply to all",
+                    audio.linked - 1
+                ),
+            );
         }
         let mut action = None;
         // The second row: a lane is at least AUDIO_TAKE_LANE_MIN_HEIGHT, so it always fits
@@ -3160,22 +3027,8 @@ impl ArrangementUi {
                     .enabled(enabled)
                     .show(ui);
                     // U4: the 0 dB mark on the travel, and the value beside it.
-                    let body = crate::paint::body_rect(response.rect);
-                    let zero = body.left() + body.width() * 30.0 / 42.0;
-                    ui.painter().vline(
-                        zero,
-                        body.y_range().shrink(3.0),
-                        egui::Stroke::new(1.0_f32, theme::SECONDARY.gamma_multiply(0.7)),
-                    );
-                    ui.label(
-                        egui::RichText::new(format!("{value:.1} dB"))
-                            .font(egui::FontId::monospace(10.0))
-                            .color(if value == 0.0 {
-                                theme::SECONDARY
-                            } else {
-                                theme::TEXT
-                            }),
-                    );
+                    crate::primitives::timeline::take::zero_mark(ui.painter(), response.rect);
+                    crate::primitives::text::value(ui, &format!("{value:.1} dB"), value != 0.0);
                     let reset = response.double_clicked();
                     if reset {
                         value = 0.0;
@@ -3197,17 +3050,6 @@ impl ArrangementUi {
             },
         );
         action
-    }
-}
-
-pub(crate) fn paint_kebab(ui: &Ui, rect: Rect) {
-    let center = rect.center();
-    for offset in [-4.0, 0.0, 4.0] {
-        ui.painter().circle_filled(
-            egui::pos2(center.x, center.y + offset),
-            1.4,
-            theme::SECONDARY,
-        );
     }
 }
 
@@ -3286,42 +3128,6 @@ fn plays_summary(timeline: &Timeline, ranges: &[[u64; 2]]) -> String {
             )
         }
         ranges => format!("Plays {} ranges", ranges.len()),
-    }
-}
-
-fn readout(painter: &egui::Painter, pos: Pos2, text: &str) {
-    let galley = painter.layout_no_wrap(
-        text.to_owned(),
-        egui::FontId::proportional(10.0),
-        theme::TEXT,
-    );
-    let rect = Rect::from_min_size(
-        egui::pos2(pos.x + 12.0, pos.y - 20.0),
-        galley.size() + egui::vec2(10.0, 4.0),
-    );
-    painter.rect_filled(rect, 2.0, theme::FIELD);
-    painter.rect_stroke(
-        rect,
-        2.0,
-        egui::Stroke::new(1.0_f32, theme::DIVIDER),
-        egui::StrokeKind::Inside,
-    );
-    painter.galley(rect.min + egui::vec2(5.0, 2.0), galley, theme::TEXT);
-}
-
-fn dashed_line(painter: &egui::Painter, from: Pos2, to: Pos2, color: Color32) {
-    let length = (to.y - from.y).abs();
-    let mut offset = 0.0;
-    while offset < length {
-        let end = (offset + 3.0).min(length);
-        painter.line_segment(
-            [
-                egui::pos2(from.x, from.y + offset),
-                egui::pos2(to.x, from.y + end),
-            ],
-            egui::Stroke::new(1.0_f32, color),
-        );
-        offset += 6.0;
     }
 }
 

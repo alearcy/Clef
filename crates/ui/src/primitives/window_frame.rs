@@ -67,6 +67,65 @@ impl<'a> ToolWindow<'a> {
     }
 }
 
+/// A modal dialog in the window frame (T50): centred, or hung from a fraction of the window's
+/// height, over a dimmed window. The one place a surface gets a modal from.
+#[must_use]
+pub struct Modal {
+    id: egui::Id,
+    padding: i8,
+    top: Option<f32>,
+    dismissible: bool,
+}
+
+impl Modal {
+    pub fn new(id: egui::Id) -> Self {
+        Self {
+            id,
+            padding: 16,
+            top: None,
+            dismissible: true,
+        }
+    }
+
+    /// Inner padding in points (16 by default).
+    pub fn padding(mut self, padding: i8) -> Self {
+        self.padding = padding;
+        self
+    }
+
+    /// A dialog that only its own buttons and keys close: Escape and a click outside are left
+    /// to the owner (see [`dialog_key`]).
+    pub fn persistent(mut self) -> Self {
+        self.dismissible = false;
+        self
+    }
+
+    /// Hangs the dialog's top edge at `fraction` of the window's height instead of centring.
+    pub fn top(mut self, fraction: f32) -> Self {
+        self.top = Some(fraction);
+        self
+    }
+
+    /// Returns the content's value and whether a click outside asked to close the dialog.
+    pub fn show<R>(self, ctx: &Context, draw: impl FnOnce(&mut Ui) -> R) -> (R, bool) {
+        let mut modal = egui::Modal::new(self.id).frame(frame().inner_margin(self.padding));
+        if let Some(fraction) = self.top {
+            let content = ctx.content_rect();
+            modal = modal.area(
+                egui::Modal::default_area(self.id)
+                    .pivot(egui::Align2::CENTER_TOP)
+                    .fixed_pos(egui::pos2(
+                        content.center().x,
+                        content.top() + content.height() * fraction,
+                    )),
+            );
+        }
+        let response = modal.show(ctx, draw);
+        let dismissed = self.dismissible && response.should_close();
+        (response.inner, dismissed)
+    }
+}
+
 /// What Return or Escape asks of an open dialog (T44).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DialogKey {

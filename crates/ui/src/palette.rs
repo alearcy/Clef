@@ -3,9 +3,8 @@
 use crate::{
     commands::Command,
     primitives::{list_row::ListRow, search_field::SearchField, window_frame},
-    theme,
 };
-use eframe::egui::{self, Align2, Id, Key, Modifiers};
+use eframe::egui::{self, Id, Key, Modifiers};
 
 /// One registry command as the palette shows it.
 pub(crate) struct Row {
@@ -95,16 +94,9 @@ impl Palette {
         let mut outcome = run.then_some(self.highlighted.map(Outcome::Run)).flatten();
         let content = ctx.content_rect();
         let id = self.id;
-        let modal = egui::Modal::new(id)
-            .frame(window_frame::frame())
-            .area(
-                egui::Modal::default_area(id)
-                    .pivot(Align2::CENTER_TOP)
-                    .fixed_pos(egui::pos2(
-                        content.center().x,
-                        content.top() + content.height() / 6.0,
-                    )),
-            )
+        let modal = window_frame::Modal::new(id)
+            .padding(12)
+            .top(1.0 / 6.0)
             .show(ctx, |ui| {
                 ui.set_width(560.0_f32.min(content.width() - 32.0));
                 let field = SearchField::new(&mut self.query, "Search commands")
@@ -117,7 +109,7 @@ impl Palette {
                     .show(ui, |ui| {
                         ui.spacing_mut().item_spacing.y = 0.0;
                         if shown.is_empty() {
-                            ui.colored_label(theme::SECONDARY, "No matching commands.");
+                            crate::primitives::text::caption(ui, "No matching commands.");
                         }
                         for row in &shown {
                             let highlighted = self.highlighted == Some(row.command);
@@ -135,7 +127,7 @@ impl Palette {
                         }
                     });
             });
-        if modal.should_close() && outcome.is_none() {
+        if modal.1 && outcome.is_none() {
             outcome = Some(Outcome::Close);
         }
         outcome

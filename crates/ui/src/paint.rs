@@ -93,7 +93,7 @@ pub fn control_body(painter: &Painter, bounds: Rect, depth: Depth, state: BodySt
                 painter.hline(
                     body.x_range().shrink(f32::from(metric::CORNER_CONTROL)),
                     body.top() + 0.5,
-                    Stroke::new(1.0_f32, Color32::from_white_alpha(TOP_LIGHT)),
+                    Stroke::new(1.0_f32, theme::light(TOP_LIGHT)),
                 );
             }
         }
@@ -104,13 +104,13 @@ pub fn control_body(painter: &Painter, bounds: Rect, depth: Depth, state: BodySt
                 painter.hline(
                     body.x_range(),
                     body.top() + step as f32 + 0.5,
-                    Stroke::new(1.0_f32, Color32::from_black_alpha(alpha)),
+                    Stroke::new(1.0_f32, theme::shade(alpha)),
                 );
             }
             painter.hline(
                 body.x_range().shrink(f32::from(metric::CORNER_CONTROL)),
                 body.bottom() - 0.5,
-                Stroke::new(1.0_f32, Color32::from_white_alpha(18)),
+                Stroke::new(1.0_f32, theme::light(18)),
             );
         }
         Depth::Flat => {
@@ -142,7 +142,7 @@ pub fn under_shadow(painter: &Painter, body: Rect) {
             offset: [0, 1],
             blur: 3,
             spread: 0,
-            color: Color32::from_black_alpha(RAISED_SHADOW),
+            color: theme::shade(RAISED_SHADOW),
         }
         .as_shape(body, CornerRadius::same(metric::CORNER_CONTROL)),
     );
@@ -156,7 +156,7 @@ pub fn lift_shadow(painter: &Painter, body: Rect) {
             offset: [0, 4],
             blur: 12,
             spread: 0,
-            color: Color32::from_black_alpha(115),
+            color: theme::shade(115),
         }
         .as_shape(body, CornerRadius::ZERO),
     );
@@ -185,7 +185,7 @@ pub fn region_shadow(painter: &Painter, region: Rect) {
         painter.rect_filled(
             Rect::from_x_y_ranges(region.x_range(), top..=top + REGION_SHADOW / steps as f32),
             0,
-            Color32::from_black_alpha((alpha * 255.0).round() as u8),
+            theme::shade((alpha * 255.0).round() as u8),
         );
     }
 }

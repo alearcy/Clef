@@ -2,7 +2,7 @@
 name: Settings
 kind: view
 status: app
-impl: planned
+impl: app
 reference-source: [Source/SettingsPanel.h, Source/AudioSettingsPanel.h, Source/StartupChooser.h (StartupModeChoice)]
 components: [list-row, text-field, segmented-control, menu-button, checkbox, caption-and-heading]
 snapshot: snapshots/settings.png

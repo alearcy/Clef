@@ -3,11 +3,11 @@ name: Window frame
 kind: component
 status: shared
 impl: gallery
-api: ui::primitives::window_frame::{ToolWindow, frame}
+api: ui::primitives::window_frame::{ToolWindow, Modal, frame}
 tokens: [panel, divider, text]
 used-in: [settings, command-palette, edit-history, multitrack-session, transport-bar]
 snapshot: snapshots/egui/t18-window-frame-1024.png
-evidence: [t18-window-frame]
+evidence: [t18-window-frame, t18-notice-box, t18-command-palette]
 ---
 
 # Window frame
@@ -64,3 +64,17 @@ Tracks, Project Format, the Open/Save/Locate file picker and the startup recover
 box, Choose Instrument, the effect picker and the command palette already did). Both keys wait
 while a menu or popup inside the dialog is open, and app shortcuts bound to plain Return or Escape
 pause while such a dialog is open. API: `window_frame::dialog_key(ctx) -> Option<DialogKey>`.
+
+## Modal — T50
+
+```rust
+window_frame::Modal::new(id)   // padding 16, centred, closes on Escape or a click outside
+    .padding(12)               // inner padding
+    .top(1.0 / 6.0)            // hang the top edge at a fraction of the window's height
+    .persistent()              // only the dialog's own buttons and keys close it
+    .show(ctx, |ui| …) -> (R, bool /* dismissed */)
+```
+
+The one modal a surface may open: the window frame over a dimmed window. The notice box, the
+command palette (`top`, padding 12) and the confirmation dialog (`persistent`, with
+`dialog_key` for Return and Escape) are built on it. `egui::Modal` appears nowhere else.

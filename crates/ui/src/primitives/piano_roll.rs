@@ -157,7 +157,7 @@ impl PitchGrid<'_> {
                     painter.rect_filled(
                         key.translate(egui::vec2(offset, offset)),
                         1.5,
-                        egui::Color32::from_black_alpha(alpha),
+                        theme::shade(alpha),
                     );
                 }
                 painter.rect_filled(key, 1.0, theme::BACKGROUND);
@@ -167,7 +167,7 @@ impl PitchGrid<'_> {
                         egui::pos2(key.right() - 1.0, key.bottom() - 1.0),
                     ),
                     0.0,
-                    egui::Color32::from_white_alpha(22),
+                    theme::light(22),
                 );
                 if cursor == Some(pitch) {
                     painter.rect_filled(key, 1.0, theme::ACCENT.gamma_multiply(0.45));

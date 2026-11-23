@@ -5,9 +5,9 @@ status: shared
 impl: gallery
 tokens: [secondary]
 used-in: [piano-roll, mixer, arrangement]
-snapshot: snapshots/egui/t41-empty-1024.png
+snapshot: snapshots/egui/t18-empty-state-1024.png
 api: ui::primitives::empty_state
-evidence: [t41-empty, t41-no-clip]
+evidence: [t18-empty-state, t41-empty, t41-no-clip]
 ---
 
 # Empty state

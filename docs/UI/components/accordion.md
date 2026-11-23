@@ -5,9 +5,9 @@ status: shared
 impl: gallery
 tokens: [text, secondary, accent]
 used-in: [midi-functions]
-snapshot: snapshots/egui/t41-functions-1024.png
+snapshot: snapshots/egui/t18-accordion-1024.png
 api: ui::primitives::accordion::section
-evidence: [t41-functions]
+evidence: [t18-accordion, t41-functions]
 ---
 
 # Accordion section

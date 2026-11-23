@@ -38,6 +38,25 @@ pub(crate) fn strip(ui: &mut Ui, selected: bool, content: impl FnOnce(&mut Ui)) 
         .response
 }
 
+/// A strip's field button (T50): the Output field and a send's destination. `field` fill,
+/// 1-point `divider` edge, the strip's small text cut with an ellipsis; `hint` is the tooltip.
+pub(crate) fn field_button(
+    ui: &mut Ui,
+    label: &str,
+    text_size: f32,
+    size: [f32; 2],
+    hint: &str,
+) -> Response {
+    ui.add_sized(
+        size,
+        egui::Button::new(egui::RichText::new(label).font(text::font(text_size)))
+            .truncate()
+            .fill(theme::FIELD)
+            .stroke(Stroke::new(1.0_f32, theme::DIVIDER)),
+    )
+    .on_hover_text(hint)
+}
+
 pub(crate) fn small_label(ui: &mut Ui, text: &str) {
     ui.label(
         egui::RichText::new(text)

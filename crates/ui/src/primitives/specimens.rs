@@ -68,6 +68,12 @@ pub const CASES: &[&str] = &[
     "mute-solo",
     "power-button",
     "slot-button",
+    "tap-button",
+    "sweep-bar",
+    "readout",
+    "accordion",
+    "empty-state",
+    "panel-controls",
 ];
 
 /// Cases drawn as floating windows or modal overlays; the one-page view opens them on request.
@@ -81,6 +87,9 @@ const OVERLAYS: [&str; 4] = [
 /// Persistent text for the field specimens.
 #[derive(Default)]
 pub struct Specimens {
+    /// The accordion specimen: the first section starts open, the second closed.
+    accordion_closed: bool,
+    accordion_open: bool,
     /// The gallery stage: menus that a screenshot must show are held open.
     screenshot: bool,
     /// The overlay cases the one-page view currently shows.
@@ -129,6 +138,22 @@ fn forced(ui: &mut Ui, label: &str, state: BodyState) {
         style::font(style::BODY),
         colour,
     );
+}
+
+impl Specimens {
+    fn accordions(&mut self, ui: &mut Ui) {
+        ui.scope(|ui| {
+            ui.set_width(320.0);
+            let mut open = !self.accordion_closed;
+            super::accordion::section(ui, "Quantize", &mut open, |ui| {
+                text::caption(ui, "Grid, strength and swing of the selected notes.");
+            });
+            self.accordion_closed = !open;
+            super::accordion::section(ui, "Transpose", &mut self.accordion_open, |ui| {
+                text::caption(ui, "Semitones and octaves.");
+            });
+        });
+    }
 }
 
 impl Specimens {
@@ -222,6 +247,12 @@ impl Specimens {
             "mute-solo" => mute_solo(ui),
             "power-button" => power_buttons(ui),
             "slot-button" => slot_buttons(ui),
+            "tap-button" => tap_buttons(ui),
+            "sweep-bar" => sweep_bars(ui),
+            "readout" => readouts(ui),
+            "accordion" => self.accordions(ui),
+            "empty-state" => empty_states(ui),
+            "panel-controls" => panel_controls(ui),
             _ => {}
         }
     }
@@ -519,6 +550,72 @@ fn tool_buttons(ui: &mut Ui) {
             tool_button(ui, glyph, "Specimen", false, false, false);
         }
     });
+}
+
+fn tap_buttons(ui: &mut Ui) {
+    use super::tap_button::{NARROW, tap_button};
+    for (label, pre, enabled) in [
+        ("post", false, true),
+        ("pre", true, true),
+        ("disabled", false, false),
+        ("disabled, pre", true, false),
+    ] {
+        state_row(ui, label, |ui| {
+            tap_button(ui, "Reverb", pre, NARROW, 16.0, enabled);
+        });
+    }
+}
+
+fn sweep_bars(ui: &mut Ui) {
+    use super::sweep_bar::{WIDTH, sweep_bar};
+    state_row(ui, "beside a caption", |ui| {
+        sweep_bar(ui, WIDTH, "Scanning plugins");
+        text::caption(ui, "Scanning plugins in isolated processes…");
+    });
+    state_row(ui, "wide", |ui| {
+        sweep_bar(ui, 240.0, "Loading session");
+    });
+}
+
+fn readouts(ui: &mut Ui) {
+    for (label, value) in [
+        ("comp", "Comp take · 5.1.000"),
+        ("slip", "Slip +0.125 s · grid"),
+        ("fade", "Fade in 12 ms"),
+    ] {
+        state_row(ui, label, |ui| {
+            let (rect, _) = ui.allocate_exact_size(vec2(200.0, 20.0), egui::Sense::hover());
+            super::readout::readout(ui.painter(), rect.left_center(), value, rect);
+        });
+    }
+}
+
+fn empty_states(ui: &mut Ui) {
+    for (glyph, value) in [
+        (Icon::Lanes, "No tracks yet. Double-click here to add one."),
+        (Icon::Keys, "Select a MIDI clip to edit it."),
+        (Icon::Faders, "No channels to mix."),
+    ] {
+        let (rect, _) = ui.allocate_exact_size(vec2(360.0, 96.0), egui::Sense::hover());
+        ui.painter().rect_filled(rect, 0.0, theme::PANEL);
+        super::empty_state::paint(ui, rect, glyph, value);
+    }
+}
+
+fn panel_controls(ui: &mut Ui) {
+    use super::panel_controls::{PanelState, controls};
+    for (label, detached, full) in [
+        ("docked, half", false, false),
+        ("docked, full", false, true),
+        ("detached", true, false),
+    ] {
+        state_row(ui, label, |ui| {
+            ui.spacing_mut().item_spacing.x = 4.0;
+            ui.push_id(label, |ui| {
+                controls(ui, PanelState { detached, full }, false)
+            });
+        });
+    }
 }
 
 fn chips(ui: &mut Ui) {

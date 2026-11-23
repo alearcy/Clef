@@ -7,7 +7,8 @@ impl: gallery
 api: ui::primitives::panel_controls
 tokens: [text, accent]
 used-in: [fx-rack, ara-editor, piano-roll, mixer]
-snapshot: snapshots/shared-controls.png
+snapshot: snapshots/egui/t18-panel-controls-1024.png
+evidence: [t18-panel-controls, t41-editor, t41-mixer]
 ---
 
 > **Legacy reference (C++).** The symbols and code here describe the original Composer

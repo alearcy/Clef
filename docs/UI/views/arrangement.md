@@ -3,7 +3,7 @@ name: Arrangement
 kind: view
 reference: paintFolderPreview, folderPartBounds, paintGlobalHeader, trackBandHeight, SearchField, paintMatchHighlight, paintRangeOverlay, paintLiftShadow, paintNote
 status: mixed
-impl: planned
+impl: app
 reference-source: [Source/Arrangement.cpp, Source/ArrangementLane.cpp, Source/MarkerLanes.cpp, Source/ChordLane.cpp, Source/TempoLane.h, Source/AudioImportViews.h]
 components: [note, range-overlay, shadows, chip, colour-picker, scroll-zoom-bars, search-field, menus, notice-box, callout]
 views: [track-header, timeline-rulers, track-lanes, tool-row, chord-lane]
