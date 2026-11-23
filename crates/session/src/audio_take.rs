@@ -190,6 +190,12 @@ impl AudioRecording {
     }
 }
 
+/// The drawn recording region in ticks: it stops at punch-out, where the take stops writing.
+fn recording_region(start: u64, now: u64, punch_out: Option<u64>) -> [u64; 2] {
+    let end = punch_out.map_or(now, |out| now.min(out));
+    [start, end.max(start)]
+}
+
 impl Session {
     /// Why Record cannot start an audio take, when audio tracks are armed.
     pub(super) fn audio_record_unavailable(&self) -> Option<String> {
@@ -312,7 +318,11 @@ impl Session {
                 let (_, now) = window.position(engine.recording_end())?;
                 let first = first?;
                 let start = if now >= first { first } else { window.left };
-                Some([recording.map.tick_at(start), recording.map.tick_at(now)])
+                Some(recording_region(
+                    recording.map.tick_at(start),
+                    recording.map.tick_at(now),
+                    recording.silence.1,
+                ))
             });
             return Ok(());
         }
@@ -581,6 +591,13 @@ impl Session {
 mod tests {
     use super::*;
     use clef_model::timeline::Timeline;
+
+    #[test]
+    fn the_recording_region_stops_at_punch_out() {
+        assert_eq!(recording_region(960, 4000, Some(3840)), [960, 3840]);
+        assert_eq!(recording_region(960, 2000, Some(3840)), [960, 2000]);
+        assert_eq!(recording_region(960, 9000, None), [960, 9000]);
+    }
 
     fn part(id: u64, start_frame: u64, frames: u64) -> AudioPart {
         AudioPart {

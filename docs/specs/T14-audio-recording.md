@@ -694,6 +694,10 @@ under [Progress](#progress).
   at 760 and 1024 points; gallery snapshots regenerated at both widths; `cargo test --locked`
   342 passed, 0 failed, 35 ignored.
 
+- Bug (user, 2026-11-23): with Punch on, the drawn recording region kept growing past
+  punch-out although the take stops writing there. The region now ends at punch-out, as it
+  starts at punch-in. Evidence: `the_recording_region_stops_at_punch_out` (session).
+
 ## User checks at the end of the task
 
 Agreed 2026-11-22: the user runs these by hand once the task is implemented.
