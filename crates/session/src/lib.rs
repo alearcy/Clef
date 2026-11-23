@@ -24,7 +24,7 @@ use clef_plugin_host::{
 };
 use std::{
     collections::{BTreeMap, HashMap},
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::mpsc,
     sync::{
         Arc,
@@ -4076,13 +4076,33 @@ pub struct Backend {
     thread: Option<std::thread::JoinHandle<()>>,
 }
 impl Backend {
+    /// The application backend: history, preferences and quarantine in Clef's Application
+    /// Support directory.
     pub fn spawn(executable: PathBuf, notify: impl Fn() + Send + 'static) -> Self {
+        Self::start(move || Session::new(executable), notify)
+    }
+
+    /// A backend whose history, preferences and quarantine live in `support` instead of the
+    /// user's Application Support directory, so tests never touch the user's recent projects.
+    pub fn spawn_in(
+        support: &Path,
+        executable: PathBuf,
+        notify: impl Fn() + Send + 'static,
+    ) -> Self {
+        let registry = support.join("quarantine.json");
+        Self::start(move || Session::with_registry(registry, executable), notify)
+    }
+
+    fn start(
+        session: impl FnOnce() -> Session + Send + 'static,
+        notify: impl Fn() + Send + 'static,
+    ) -> Self {
         let (send, actions) = mpsc::channel();
         let (updates, receive) = mpsc::channel();
         let silence = Arc::new(AtomicBool::new(true));
         let stopping = silence.clone();
         let thread = std::thread::spawn(move || {
-            let mut session = Session::new(executable);
+            let mut session = session();
             session.silence = stopping;
             session.load_history();
             let mut last_view = None;
@@ -4906,7 +4926,8 @@ mod tests {
 
     #[test]
     fn unchanged_idle_snapshots_do_not_repaint_but_commands_still_complete() {
-        let backend = Backend::spawn(PathBuf::new(), || {});
+        let directory = crate::project::TemporaryDirectory::new("t04-backend").unwrap();
+        let backend = Backend::spawn_in(&directory.0, PathBuf::new(), || {});
         let (_, completed) = backend
             .receive
             .recv_timeout(Duration::from_secs(3))

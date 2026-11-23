@@ -4,7 +4,7 @@ kind: view
 status: app
 impl: gallery
 reference-source: [Source/StartupChooser.h, Source/MainComponent.cpp (StartupLoadingView)]
-components: [caption-and-heading, list-row, text-button, project-dialog]
+components: [caption-and-heading, list-row, text-button, tool-button, project-dialog]
 reference: composer::style::paintStartupBackdrop, paintStartupPanel
 snapshot: snapshots/startup-chooser.png
 ---
@@ -27,7 +27,8 @@ startup (1024 × 640, minimum 760 × 480)
       heading: Clef
       caption: Recent Projects
       row: scrolling recent rows + selected project details (wrap)
-      row wrap: Recovery…, Remove, Locate…, Open, Open…, New Project
+        selected row, right edge: Open ↩ (Locate… when missing), Remove ✕
+      row wrap: Recovery… (when available), Open Other…, New Project
       status and error feedback when needed
 
 recovery
@@ -43,8 +44,16 @@ minimum height. Paths wrap in the details area. Each row line truncates independ
 The row tooltip and accessible name retain the full path and status. Up/Down select a recent
 project and Return opens the selected readable project. Tab moves between actions.
 
-A missing project remains selectable and exposes Locate. An incompatible project explains
-the failure and disables Open. A read-only project can open and routes Save to Save As.
+The selected recent row carries its own actions at its right edge (T48): **Open ↩**, a
+primary text button whose accessible name is "Open" and whose tooltip names Return, and a
+Close glyph tool button, "Remove from Recent Projects". The row's text truncates before them.
+Unselected rows show no actions. The chooser's own row keeps only actions that do not depend
+on the selection: Recovery… when recoverable data exists, **Open Other…** (the file picker)
+and New Project, which is primary while nothing is selected.
+
+A missing project remains selectable and shows **Locate…** in place of Open. An incompatible
+project explains the failure and shows Open disabled. A read-only project can open and routes
+Save to Save As.
 
 The recovery dialog opens when recoverable data exists, with a list when multiple sessions
 are available. Fallback displays the usable checkpoint time and the latest checkpoint's
@@ -56,14 +65,16 @@ recovery or cancels discard confirmation.
 | --- | --- |
 | [Caption and heading](../components/caption-and-heading.md) | Titles, paths, dates, preparation, empty and error states. |
 | [List row](../components/list-row.md) | Select recent projects or recovery sessions. Activate a readable recent item with Return or a double-click. |
-| [Text button](../components/text-button.md) | Bind Open, Locate, Remove, New Project and recovery actions to shared commands. |
+| [Text button](../components/text-button.md) | Bind Open ↩ and Locate… (in the selected row), Open Other…, New Project and recovery actions to shared commands. |
+| [Tool button](../components/tool-button.md) | Remove from Recent Projects: the Close glyph in the selected row. |
 | [Project dialog](../components/project-dialog.md) | Recovery chooser and destructive discard confirmation. |
 
 The [egui gallery](../snapshots/egui/) covers loading, empty, recent, missing, incompatible,
 read-only, available recovery, fallback, unavailable recovery, discard confirmation and Later
 at 1024 and 760 points. See [recent projects](../snapshots/egui/t07-startup-recent-1024.png),
 [narrow recovery](../snapshots/egui/t07-recovery-ready-760.png) and the
-[T07 acceptance evidence](../../specs/T07-autosave-recovery.md).
+[T07 acceptance evidence](../../specs/T07-autosave-recovery.md). The in-row actions are
+recorded in [T48](../../specs/T48-recent-row-actions.md).
 
 ## Legacy Startup Reference
 

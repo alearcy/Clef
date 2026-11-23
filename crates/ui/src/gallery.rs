@@ -2117,7 +2117,17 @@ mod tests {
             for (case, labels) in [
                 (
                     "startup-missing",
-                    &["Not found", "Locate…", "Open", "New Project"][..],
+                    &[
+                        "Not found",
+                        "Locate…",
+                        "Remove from Recent Projects",
+                        "Open Other…",
+                        "New Project",
+                    ][..],
+                ),
+                (
+                    "startup-incompatible",
+                    &["Open", "Remove from Recent Projects", "Open Other…"][..],
                 ),
                 (
                     "recovery-ready",
@@ -2157,7 +2167,7 @@ mod tests {
                         "{label} overflows {width}"
                     );
                     if *label == "Open" {
-                        assert!(node.is_disabled());
+                        assert!(node.is_disabled(), "an incompatible project cannot open");
                     }
                 }
             }
@@ -2523,6 +2533,63 @@ mod tests {
         let picker = app.file.take().unwrap();
         assert!(matches!(picker.mode, crate::FileMode::Save));
         assert_eq!(picker.name, "Evening Sketch No. 4-copy.clef");
+    }
+
+    #[test]
+    fn selected_recent_row_carries_open_and_remove_and_the_chooser_keeps_open_other() {
+        for (label, sent) in [("Open", 1), ("Remove from Recent Projects", 1)] {
+            let ctx = egui::Context::default();
+            ctx.enable_accesskit();
+            let mut app = App::new(ctx.clone(), PathBuf::new());
+            app.view = fixture("startup-recent");
+            app.startup.update(&app.view);
+            let bounds = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1024.0, 640.0));
+            let frame = |app: &mut App, events: Vec<egui::Event>| {
+                ctx.run_ui(
+                    egui::RawInput {
+                        screen_rect: Some(bounds),
+                        events,
+                        ..Default::default()
+                    },
+                    |ui| app.startup_surface(ui, &ctx),
+                )
+            };
+            let _ = frame(&mut app, vec![]);
+            let tree = frame(&mut app, vec![])
+                .platform_output
+                .accesskit_update
+                .unwrap();
+            let named = |name: &str| {
+                tree.nodes
+                    .iter()
+                    .filter(|(_, node)| node.label() == Some(name))
+                    .map(|(_, node)| node.bounds().unwrap())
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(named("Open").len(), 1, "only the selected row offers Open");
+            assert_eq!(named("Open Other…").len(), 1);
+            assert!(named("Open…").is_empty(), "the old label is gone");
+            let target = named(label)[0];
+            let point = egui::pos2(
+                ((target.x0 + target.x1) / 2.0) as f32,
+                ((target.y0 + target.y1) / 2.0) as f32,
+            );
+            let press = |pressed| egui::Event::PointerButton {
+                pos: point,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::NONE,
+            };
+            let _ = frame(&mut app, vec![egui::Event::PointerMoved(point)]);
+            let _ = frame(&mut app, vec![press(true)]);
+            let _ = frame(&mut app, vec![press(false)]);
+            assert_eq!(app.actions_in_flight, sent, "{label} runs its command");
+            assert_eq!(
+                app.startup.selected.as_ref(),
+                Some(&app.view.recents[0].path),
+                "{label} acts on the selected project"
+            );
+        }
     }
 
     #[test]

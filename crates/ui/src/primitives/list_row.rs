@@ -12,6 +12,7 @@ pub struct ListRow<'a> {
     name: &'a str,
     detail: Option<&'a str>,
     trailing: Option<&'a str>,
+    reserve: f32,
     accessible: Option<&'a str>,
     height: f32,
     width: Option<f32>,
@@ -27,6 +28,7 @@ impl<'a> ListRow<'a> {
             name,
             detail: None,
             trailing: None,
+            reserve: 0.0,
             accessible: None,
             height: 22.0,
             width: None,
@@ -46,6 +48,13 @@ impl<'a> ListRow<'a> {
     /// Right-aligned `secondary` text on the first line: a command's live shortcut.
     pub fn trailing(mut self, trailing: &'a str) -> Self {
         self.trailing = (!trailing.is_empty()).then_some(trailing);
+        self
+    }
+
+    /// Width kept clear at the right edge for controls the caller places over the row (the
+    /// selected recent project's Open and Remove); every line truncates before it.
+    pub fn reserve(mut self, width: f32) -> Self {
+        self.reserve = width.max(0.0);
         self
     }
 
@@ -134,7 +143,7 @@ impl<'a> ListRow<'a> {
                 ],
                 None => &[(self.name, text::BODY, theme::TEXT)],
             };
-            let mut name_width = width - metric::CONTROL_PADDING * 2.0;
+            let mut name_width = width - metric::CONTROL_PADDING * 2.0 - self.reserve;
             if let Some(trailing) = self.trailing {
                 let galley = painter.layout_no_wrap(
                     trailing.to_owned(),

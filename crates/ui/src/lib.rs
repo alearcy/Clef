@@ -303,6 +303,10 @@ struct App {
     executable: PathBuf,
     quit_gate: Option<QuitGate>,
     backend: Backend,
+    /// Tests keep the backend's history and preferences here, never in Application Support.
+    /// Declared after `backend` so the backend stops before the directory is removed.
+    #[cfg(test)]
+    _support: clef_model::project::TemporaryDirectory,
     view: Snapshot,
     actions_in_flight: usize,
     busy_since: Option<Instant>,
@@ -383,6 +387,9 @@ impl App {
         style.spacing.interact_size.y = 24.0;
         style.interaction.selectable_labels = false;
         context.set_global_style(style);
+        #[cfg(test)]
+        let support = clef_model::project::TemporaryDirectory::new("ui-backend")
+            .expect("a temporary support directory for the test backend");
         Self {
             transport_ui: transport::TransportUi::default(),
             arrangement_ui: arrangement::ArrangementUi::default(),
@@ -405,7 +412,14 @@ impl App {
             inspector_height: 0.0,
             mixer_ui: mixer::MixerUi::default(),
             quit_gate: None,
+            #[cfg(not(test))]
             backend: Backend::spawn(executable.clone(), move || context.request_repaint()),
+            #[cfg(test)]
+            backend: Backend::spawn_in(&support.0, executable.clone(), move || {
+                context.request_repaint()
+            }),
+            #[cfg(test)]
+            _support: support,
             executable,
             view: Snapshot::default(),
             actions_in_flight: 0,

@@ -107,3 +107,12 @@ nothing. The [command palette](../views/command-palette.md) uses it for live sho
 
 `.header()` rows keep `panel` when selected and paint no selection edge: the track header that
 owns the row draws the edge around its whole bounds.
+
+## Clef T48 reserved edge
+
+`ListRow::reserve(width)` keeps `width` points clear at the row's right edge for controls the
+caller draws over the row after it (they take the pointer there). Every line truncates before
+the reserved edge. The startup chooser reserves it on the selected recent row for Open ↩ (or
+Locate…) and Remove; `primitives::project::row` takes it as its last argument (0 for recovery
+rows).
+

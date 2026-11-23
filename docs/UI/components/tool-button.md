@@ -6,7 +6,7 @@ status: shared
 impl: gallery
 api: ui::primitives::tool_button::tool_button
 tokens: [text, secondary, accent, danger, disabled, CAP_LIGHT, LOOP_ACTIVE]
-used-in: [tool-row, transport-bar, window]
+used-in: [tool-row, transport-bar, window, startup]
 snapshot: snapshots/egui/t18-tool-button-1024.png
 evidence: [t18-tool-button, t34 gallery, primitives::transport::tests]
 ---

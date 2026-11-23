@@ -57,11 +57,13 @@ pub fn row(
     accessible_detail: &str,
     selected: bool,
     available: bool,
+    reserve: f32,
 ) -> egui::Response {
     let full = format!("{name}, {accessible_detail}");
     super::list_row::ListRow::new(name)
         .detail(detail)
         .accessible(&full)
+        .reserve(reserve)
         .height(44.0)
         .selected(selected)
         .available(available)

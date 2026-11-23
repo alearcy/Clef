@@ -79,6 +79,9 @@ impl Startup {
     }
 }
 
+/// Width kept clear in the selected recent row for its Open (or Locate…) and Remove.
+const ROW_ACTIONS_WIDTH: f32 = 112.0;
+
 fn name(path: Option<&Path>) -> String {
     path.and_then(Path::file_stem).map_or_else(
         || "Untitled".into(),
@@ -175,16 +178,12 @@ impl App {
                 ui.horizontal_top(|ui| {
                     ui.vertical(|ui| {
                         ui.set_width(380.0);
-                        if self.recent_rows(ui) {
-                            action = Some(Command::OpenRecent);
-                        }
+                        action = self.recent_rows(ui);
                     });
                     ui.vertical(|ui| self.recent_details(ui));
                 });
             } else {
-                if self.recent_rows(ui) {
-                    action = Some(Command::OpenRecent);
-                }
+                action = self.recent_rows(ui);
                 self.recent_details(ui);
             }
             ui.horizontal_wrapped(|ui| {
@@ -195,26 +194,7 @@ impl App {
                         false,
                         !self.view.recoveries.is_empty(),
                     ),
-                    (
-                        Command::RemoveRecent,
-                        "Remove",
-                        false,
-                        self.startup.selected.is_some(),
-                    ),
-                    (
-                        Command::LocateRecent,
-                        "Locate…",
-                        false,
-                        self.startup
-                            .command_available(Command::LocateRecent, &self.view),
-                    ),
-                    (
-                        Command::OpenRecent,
-                        "Open",
-                        self.enabled(Command::OpenRecent),
-                        self.startup.selected.is_some(),
-                    ),
-                    (Command::Open, "Open…", false, true),
+                    (Command::Open, "Open Other…", false, true),
                     (
                         Command::New,
                         "New Project",
@@ -258,8 +238,11 @@ impl App {
         }
     }
 
-    fn recent_rows(&mut self, ui: &mut egui::Ui) -> bool {
-        let mut open = false;
+    /// The recent list. The selected row carries its own actions at the right edge (Open,
+    /// or Locate… for a missing project, and Remove), so they never read as the chooser's
+    /// Open Other…. Returns the command a row asked for.
+    fn recent_rows(&mut self, ui: &mut egui::Ui) -> Option<Command> {
+        let mut action = None;
         egui::ScrollArea::vertical()
             .max_height(220.0)
             .show(ui, |ui| {
@@ -275,17 +258,20 @@ impl App {
                     } else {
                         format!("{path}, {detail}")
                     };
+                    let selected = Some(&entry.path) == self.startup.selected.as_ref();
                     let response = project::row(
                         ui,
                         &name(Some(&entry.path)),
                         detail,
                         &accessible,
-                        Some(&entry.path) == self.startup.selected.as_ref(),
+                        selected,
                         entry.status.can_open(),
+                        if selected { ROW_ACTIONS_WIDTH } else { 0.0 },
                     );
-                    if self.startup.scroll_recent
-                        && Some(&entry.path) == self.startup.selected.as_ref()
-                    {
+                    if selected {
+                        action = action.or(self.row_actions(ui, response.rect));
+                    }
+                    if self.startup.scroll_recent && selected {
                         self.startup.scroll_recent = false;
                         response.scroll_to_me(None);
                     }
@@ -294,13 +280,75 @@ impl App {
                         && self.file.is_none()
                     {
                         self.startup.selected = Some(entry.path.clone());
-                        open = response.double_clicked()
+                        if response.double_clicked()
                             || (response.clicked()
-                                && !response.clicked_by(egui::PointerButton::Primary));
+                                && !response.clicked_by(egui::PointerButton::Primary))
+                        {
+                            action = Some(Command::OpenRecent);
+                        }
                     }
                 }
             });
-        open
+        action
+    }
+
+    /// Open ↩ (Locate… when the project is missing) and Remove, right-aligned over the
+    /// selected row in that focus order. Drawn after the row, so they take the pointer over it.
+    fn row_actions(&self, ui: &mut egui::Ui, row: egui::Rect) -> Option<Command> {
+        use crate::{
+            primitives::{icons::Icon, text_button::TextButton, tool_button::tool_button},
+            theme::{self, metric, text},
+        };
+        const GAP: f32 = 4.0;
+        let locate = self
+            .startup
+            .command_available(Command::LocateRecent, &self.view);
+        let (command, label, name, shortcut) = if locate {
+            (Command::LocateRecent, "Locate…", "Locate…", "")
+        } else {
+            (Command::OpenRecent, "Open ↩", "Open", "Return")
+        };
+        let label_width = ui
+            .painter()
+            .layout_no_wrap(label.into(), text::font(text::BODY), theme::TEXT)
+            .size()
+            .x;
+        let width = label_width + metric::CONTROL_PADDING * 2.0 + GAP + theme::TOOL_TARGET;
+        let right = row.right() - metric::CONTROL_PADDING / 2.0;
+        let mut ui = ui.new_child(
+            egui::UiBuilder::new()
+                .max_rect(egui::Rect::from_min_max(
+                    egui::pos2(right - width, row.top()),
+                    egui::pos2(right, row.bottom()),
+                ))
+                .layout(egui::Layout::left_to_right(egui::Align::Center)),
+        );
+        ui.spacing_mut().item_spacing.x = GAP;
+        let mut action = None;
+        let enabled = self.enabled(command);
+        if TextButton::new(label)
+            .primary(enabled)
+            .enabled(enabled)
+            .accessible(name)
+            .shortcut(shortcut)
+            .show(&mut ui)
+            .clicked()
+        {
+            action = Some(command);
+        }
+        if tool_button(
+            &mut ui,
+            Icon::Close,
+            "Remove from Recent Projects",
+            self.enabled(Command::RemoveRecent),
+            false,
+            self.keyboard_mode,
+        )
+        .clicked()
+        {
+            action = Some(Command::RemoveRecent);
+        }
+        action
     }
 
     fn recent_details(&self, ui: &mut egui::Ui) {
@@ -374,6 +422,7 @@ impl App {
                                     &time,
                                     selected,
                                     entry.checkpoint.is_some(),
+                                    0.0,
                                 )
                                 .clicked()
                                 {
