@@ -711,6 +711,15 @@ under [Progress](#progress).
   project recovery (nothing unsaved, so no journal), and opening the project offered Recover,
   which added the take correctly (R8). GUI: passed.
 
+- Bug (user check 7, 2026-11-23, after completion): Relink could not reach a renamed file
+  inside the project, because the picker showed `*.clef` packages as single project items and
+  hid them when looking for audio. The Import and Relink pickers now open packages as folders,
+  and Relink starts in the package's `Audio/` folder with the missing file's name filled in.
+  Evidence: `import_picker_lists_audio_files_and_an_unsaved_project_asks_to_save_first` now
+  lists a package; `relink_opens_in_the_package_audio_folder` (UI); `cargo test --locked` 349
+  passed, 0 failed, 35 ignored; clippy and fmt clean. Rate conversion (check 7) passed. User
+  re-check of the relink pending.
+
 - Completion (user, 2026-11-23): after a forced quit with unsaved changes, Recover at launch
   shows the recovered copy's waveforms; scrolling a 4-minute imported part to its end no
   longer quits Clef. All user checks passed; T14 is done.

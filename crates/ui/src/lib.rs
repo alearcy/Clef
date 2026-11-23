@@ -185,10 +185,12 @@ fn list_folder(
         .map_err(|error| error.to_string())?
         .filter_map(|entry| entry.ok().map(|entry| entry.path()))
         .filter_map(|path| {
-            // T14: a `*.clef` folder is a project package, picked as one item.
-            let folder = path.is_dir() && !clef_model::project::is_package(&path);
+            // T14: a `*.clef` folder is a project package, picked as one item; looking for
+            // audio, it opens like a folder so its `Audio/` files can be reached.
+            let audio = matches!(mode, FileMode::Import | FileMode::Relink(_));
+            let folder = path.is_dir() && (audio || !clef_model::project::is_package(&path));
             let name = path.file_name()?.to_string_lossy().into_owned();
-            let file = if matches!(mode, FileMode::Import | FileMode::Relink(_)) {
+            let file = if audio {
                 audio_import::is_audio_file(&path)
             } else {
                 path.extension().is_some_and(|e| e == "clef")
@@ -3341,6 +3343,7 @@ mod tests {
         ] {
             std::fs::write(folder.join(name), []).unwrap();
         }
+        std::fs::create_dir_all(folder.join("Song.clef").join("Audio")).unwrap();
         let context = egui::Context::default();
         crate::theme::install_fonts(&context);
         let mut app = App::new(context.clone(), PathBuf::new());
@@ -3354,7 +3357,14 @@ mod tests {
         };
         assert_eq!(
             names,
-            ["Takes", "Guitar.AIFF", "Mix.flac", "Song.mp3", "Vocal.wav"]
+            [
+                "Song.clef",
+                "Takes",
+                "Guitar.AIFF",
+                "Mix.flac",
+                "Song.mp3",
+                "Vocal.wav"
+            ]
         );
 
         app.view.project_open = true;
@@ -3366,6 +3376,43 @@ mod tests {
             "an unsaved project asks to be saved first"
         );
         assert_eq!(app.actions_in_flight, 0, "nothing is sent before the save");
+    }
+
+    #[test]
+    fn relink_opens_in_the_package_audio_folder() {
+        let directory = clef_model::project::TemporaryDirectory::new("t14-ui-relink").unwrap();
+        let package = directory.0.join("Song.clef");
+        std::fs::create_dir_all(package.join("Audio")).unwrap();
+        let context = egui::Context::default();
+        let mut app = App::new(context, PathBuf::new());
+        app.view.project_open = true;
+        app.view.path = Some(package.clone());
+        let parts = std::sync::Arc::make_mut(&mut app.view.project.audio_parts);
+        parts.media.push(clef_model::audio::Media {
+            id: 2,
+            file: "Take.wav".into(),
+            channels: 1,
+            rate: 48_000,
+            frames: 48_000,
+        });
+        parts.tracks.insert(
+            1,
+            vec![clef_model::audio::AudioPart {
+                id: 3,
+                media: 2,
+                start: 0,
+                offset: 0,
+                frames: 48_000,
+                muted: false,
+                name: String::new(),
+            }],
+        );
+        app.view.missing_media = [2].into();
+        app.relink_part(3);
+        let picker = app.file.as_ref().expect("the relink picker opens");
+        assert!(matches!(picker.mode, FileMode::Relink(2)));
+        assert_eq!(picker.folder, package.join("Audio"));
+        assert_eq!(picker.name, "Take.wav");
     }
 
     #[test]

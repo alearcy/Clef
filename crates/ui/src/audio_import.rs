@@ -558,6 +558,15 @@ impl App {
                 if let Some(file) = self.view.project.audio_parts.media(media) {
                     picker.name = file.file.clone();
                 }
+                // A renamed file usually still sits in the package's `Audio/` folder.
+                if let Some(audio) = self
+                    .view
+                    .media_package()
+                    .map(|package| package.join(clef_model::project::PACKAGE_AUDIO))
+                    .filter(|audio| audio.is_dir())
+                {
+                    picker.folder = audio;
+                }
                 self.file = Some(picker);
                 return;
             }

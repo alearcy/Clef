@@ -313,7 +313,8 @@ is view state.
   at 75 % (one column per 256 frames, the current pass of a loop take); the status row says
   "Recording audio" (or "MIDI and audio").
 - **Notices**: missing audio on open ("An audio file is missing" / "N audio files are missing";
-  File, Parts, Last location; Later, Relink… which asks for each file in turn and copies it in);
+  File, Parts, Last location; Later, Relink… which asks for each file in turn, starting in the package's `Audio/` folder,
+  and copies it in; the Import and Relink pickers open `*.clef` packages as folders);
   files at another rate (U7: "N audio files do not match 48 kHz"; File, Rate, Parts; Later,
   Convert, then the "Converting Audio" window with Cancel Conversion); an interrupted recording
   (U6: Track, File, Length; Discard, Recover); a take the disk stopped (D106 stopped form).
