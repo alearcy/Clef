@@ -49,7 +49,7 @@ impl App {
                 0 => {
                     let picked = self.menu_commands(ui, &[New, Open]);
                     menu::separator(ui);
-                    let saved = self.menu_commands(ui, &[Save, SaveAs]);
+                    let saved = self.menu_commands(ui, &[Save, SaveAs, RenameProject]);
                     menu::separator(ui);
                     picked.or(saved).or(self.menu_commands(ui, &[Close]))
                 }

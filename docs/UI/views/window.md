@@ -71,7 +71,7 @@ Settings, Commands). The startup chooser has no menu bar.
 
 | Menu | Entries (registry commands; captions in italics) |
 | --- | --- |
-| File | New Project, Open Project… · Save, Save As… · Close Clef |
+| File | New Project, Open Project… · Save, Save As…, Rename Project… (T47) · Close Clef |
 | Edit | Undo *edit*, Redo *edit*, Edit History… · Select All Clips, Duplicate, Split at Playhead, Delete |
 | Track | Add Instrument Track, Add Bus, Rename Track, Move Track Up/Down, Remove Track… · Choose Instrument, Open/Close Editor, Restart Instrument, Toggle Instrument Bypass/Offline · Toggle Record Arm, Show/Hide Take Lanes, *Track Record Mode* (Global, Merge, Replace, New take, ticked) |
 | Transport | Play / Stop, Return to Start, Record MIDI · Loop, Metronome, One-Bar Count-In (ticked) · *Record Mode* (ticked) · *Stop Mode* (ticked) · Tempo and Meter Map…, Transport Settings… |

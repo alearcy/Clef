@@ -50,6 +50,7 @@ pub(crate) enum Command {
     LoopClipShorter,
     LoopClipLonger,
     SaveAs,
+    RenameProject,
     Close,
     OpenRecent,
     LocateRecent,
@@ -201,6 +202,7 @@ specs! {
     Open, "file.open", "Open Project…", cmd(Key::O), Global;
     Save, "file.save", "Save", cmd(Key::S), Global;
     SaveAs, "file.save-as", "Save As…", None, Global;
+    RenameProject, "file.rename", "Rename Project…", None, Global;
     Close, "file.quit", "Close Clef", cmd(Key::Q), Global;
     Redo, "edit.redo", "Redo", key(CMD_SHIFT, Key::Z), Global;
     Undo, "edit.undo", "Undo", cmd(Key::Z), Global;

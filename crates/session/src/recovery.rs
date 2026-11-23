@@ -345,6 +345,14 @@ impl Drop for Journal {
     }
 }
 impl Journal {
+    /// The project was renamed: recovery offers the new path.
+    pub(super) fn set_original(&self, original: &Path) -> Result<()> {
+        atomic_write(&self.path.join("original"), true, |file| {
+            file.write_all(original.as_os_str().as_bytes())?;
+            Ok(())
+        })
+    }
+
     pub(super) fn original(&self) -> Option<PathBuf> {
         let bytes = read_metadata(&self.path.join("original")).ok()?;
         let path = PathBuf::from(OsStr::from_bytes(&bytes));

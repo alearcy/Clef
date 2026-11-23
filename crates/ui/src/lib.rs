@@ -272,6 +272,8 @@ struct App {
     audio_parts_ui: audio_parts::AudioPartsUi,
     /// T14: the audio part being renamed, with the name typed so far.
     audio_rename: Option<(u64, String)>,
+    /// The Rename Project dialog's name field.
+    project_rename: Option<String>,
     /// T14: where a file dropped this frame lands: the audio track under the pointer and tick.
     drop_target: (Option<u64>, u64),
     /// T14: waveform peaks of the audio parts, loaded in the background.
@@ -387,6 +389,7 @@ impl App {
             import_ui: Default::default(),
             audio_parts_ui: Default::default(),
             audio_rename: None,
+            project_rename: None,
             drop_target: (None, 0),
             waveforms: Default::default(),
             piano_roll: piano_roll::PianoRoll::default(),
@@ -489,7 +492,7 @@ impl App {
         }
         if self.view.recording {
             match command {
-                New | Open | Close | Save | SaveAs | ApplySettings => return false,
+                New | Open | Close | Save | SaveAs | RenameProject | ApplySettings => return false,
                 Instrument | Restart if self.view.selected == self.view.armed => {
                     return false;
                 }
@@ -733,6 +736,29 @@ impl App {
             self.file = Some(picker);
         }
     }
+    /// File ▸ Rename Project…: rename the saved project in its folder.
+    fn project_rename_dialog(&mut self, ctx: &egui::Context) {
+        use crate::primitives::{
+            text_button::TextButton, text_field::TextField, window_frame::ToolWindow,
+        };
+        let Some(mut name) = self.project_rename.take() else {
+            return;
+        };
+        let mut open = true;
+        let mut done = false;
+        ToolWindow::new("Rename Project")
+            .width(320.0)
+            .show(ctx, &mut open, |ui| {
+                TextField::new(&mut name, "Project name").show(ui);
+                done = TextButton::new("Rename").primary(true).show(ui).clicked()
+                    || ui.input(|input| input.key_pressed(egui::Key::Enter));
+            });
+        if done {
+            self.send(Action::RenameProject(name));
+        } else if open && !ctx.input(|input| input.key_pressed(egui::Key::Escape)) {
+            self.project_rename = Some(name);
+        }
+    }
     fn refresh_devices(&mut self, ctx: egui::Context) {
         if self.device_job.is_some() {
             return;
@@ -773,6 +799,17 @@ impl App {
             Open => self.file = Some(FilePicker::new(FileMode::Open, self.view.path.as_ref())),
             Save => self.save(false),
             SaveAs => self.save(true),
+            RenameProject => match self.view.path.as_ref().filter(|_| !self.view.read_only) {
+                Some(path) => {
+                    self.project_rename = Some(
+                        path.file_stem()
+                            .map(|stem| stem.to_string_lossy().into_owned())
+                            .unwrap_or_default(),
+                    )
+                }
+                // Untitled or read-only: naming it is Save As.
+                None => self.save(true),
+            },
             Undo => self.seek_history(self.view.edit_history.cursor - 1),
             Redo => self.seek_history(self.view.edit_history.cursor + 1),
             EditHistory => self.history_window.open = true,
@@ -3104,6 +3141,7 @@ impl eframe::App for App {
         self.load_failure_notice(&ctx);
         self.import_dialogs(&ctx);
         self.audio_rename_dialog(&ctx);
+        self.project_rename_dialog(&ctx);
         self.take_dropped_files(&ctx, self.drop_target);
         self.confirmation(&ctx);
         if let Some(started) = self.busy_since

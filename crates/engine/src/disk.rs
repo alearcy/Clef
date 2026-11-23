@@ -59,6 +59,34 @@ pub struct TrackParts<'a> {
     /// Resolves a part's media to its file; `None` when it is missing or unavailable (R26,
     /// R31), so its parts play silence.
     pub media: &'a dyn Fn(u64) -> Option<Source>,
+    /// T14: the ticks a running recording writes on this track, start and optional end; the
+    /// parts under them play nothing until the take is committed.
+    pub silence: Option<(u64, Option<u64>)>,
+}
+
+/// Cut `[start, end)` out of the sorted, disjoint `segments`.
+fn cut(segments: &mut Vec<Segment>, start: u64, end: u64) {
+    let mut kept = Vec::with_capacity(segments.len() + 2);
+    for segment in segments.drain(..) {
+        if segment.end <= start || segment.start >= end {
+            kept.push(segment);
+            continue;
+        }
+        if segment.start < start {
+            kept.push(Segment {
+                end: start,
+                ..segment
+            });
+        }
+        if segment.end > end {
+            kept.push(Segment {
+                start: end,
+                offset: segment.offset + (end - segment.start),
+                ..segment
+            });
+        }
+    }
+    *segments = kept;
 }
 
 impl TrackAudio {
@@ -70,27 +98,7 @@ impl TrackAudio {
             let start = map.sample_at(part.start);
             let end = start.saturating_add(part.frames);
             // A covering part cuts the segments under it, even when it plays silence.
-            let mut kept = Vec::with_capacity(segments.len() + 2);
-            for segment in segments.drain(..) {
-                if segment.end <= start || segment.start >= end {
-                    kept.push(segment);
-                    continue;
-                }
-                if segment.start < start {
-                    kept.push(Segment {
-                        end: start,
-                        ..segment
-                    });
-                }
-                if segment.end > end {
-                    kept.push(Segment {
-                        start: end,
-                        offset: segment.offset + (end - segment.start),
-                        ..segment
-                    });
-                }
-            }
-            segments = kept;
+            cut(&mut segments, start, end);
             let Some(source) = (track.media)(part.media) else {
                 continue;
             };
@@ -111,6 +119,10 @@ impl TrackAudio {
                     offset: part.offset,
                 },
             );
+        }
+        if let Some((start, end)) = track.silence {
+            let end = end.map_or(u64::MAX, |end| map.sample_at(end));
+            cut(&mut segments, map.sample_at(start), end);
         }
         Self {
             format: track.format,
@@ -482,6 +494,10 @@ mod tests {
     }
 
     fn plan(parts: &[AudioPart]) -> TrackAudio {
+        plan_silenced(parts, None)
+    }
+
+    fn plan_silenced(parts: &[AudioPart], silence: Option<(u64, Option<u64>)>) -> TrackAudio {
         let resolve = |id: u64| {
             (id != 9).then(|| Source {
                 path: PathBuf::from(format!("/{id}.wav")),
@@ -495,6 +511,7 @@ mod tests {
                 format: ChannelFormat::Mono,
                 parts,
                 media: &resolve,
+                silence,
             },
             &map,
         )
@@ -515,6 +532,28 @@ mod tests {
         assert_eq!(
             spans,
             [(0, 500, 0, 0), (500, 700, 1, 0), (700, 1000, 0, 700)]
+        );
+    }
+
+    #[test]
+    fn a_running_recording_silences_the_parts_it_writes_over() {
+        let parts = [part(1, 1, 0, 1000, false), part(2, 2, 2000, 1000, false)];
+        let spans = |audio: TrackAudio| -> Vec<_> {
+            audio
+                .segments
+                .iter()
+                .map(|s| (s.start, s.end, s.offset))
+                .collect()
+        };
+        // Ticks are 25 frames: punch from frame 250 to 2500.
+        assert_eq!(
+            spans(plan_silenced(&parts, Some((10, Some(100))))),
+            [(0, 250, 0), (2500, 3000, 500)]
+        );
+        // No punch: from the record position to the end.
+        assert_eq!(
+            spans(plan_silenced(&parts, Some((20, None)))),
+            [(0, 500, 0)]
         );
     }
 
@@ -557,6 +596,7 @@ mod tests {
                 format: ChannelFormat::Stereo,
                 parts: std::slice::from_ref(&part),
                 media: &resolve,
+                silence: None,
             },
             &map,
         );

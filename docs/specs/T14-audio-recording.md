@@ -664,6 +664,19 @@ under [Progress](#progress).
     saved as a package. `cargo test --locked`: 340 passed, 0 failed, 35 ignored; clippy and
     fmt clean.
 
+- User check feedback (2026-11-23, second round):
+  - R20a (decision, user): while an audio take runs, each recorded track plays nothing where
+    the take writes — from the record position on (from the loop start in loop recording), or
+    across the punch range with Punch on. Count-in and the stretch before punch-in still play
+    the old parts; other tracks play normally. Applies whatever the record mode. The track's
+    disk plan carries the range (`TrackParts::silence`) and is republished when the take
+    starts and when it is committed.
+  - Rename Project in the File menu is its own record: [T47](T47-rename-project.md).
+  - Evidence (automated): `a_running_recording_silences_the_parts_it_writes_over` (engine);
+    hardware `native_t14_records_an_armed_audio_track_from_the_input` checks the recorded track
+    and its silent range (passed). `cargo test --locked`: 342 passed, 0 failed, 35 ignored;
+    clippy and fmt clean. Listening check pending (record over an existing part).
+
 ## User checks at the end of the task
 
 Agreed 2026-11-22: the user runs these by hand once the task is implemented.

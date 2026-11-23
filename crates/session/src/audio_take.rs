@@ -15,6 +15,10 @@ pub(super) struct AudioRecording {
     take: take::Take,
     map: SampleMap,
     rate: u32,
+    /// The recorded tracks and the ticks the take writes on them, start and optional end: the
+    /// parts there stay silent while it runs (user decision 2026-11-23).
+    pub(super) tracks: Vec<u64>,
+    pub(super) silence: (u64, Option<u64>),
 }
 
 /// A take the disk stopped (D106 stopped form): the reason and Track · File · Kept rows.
@@ -260,10 +264,25 @@ impl Session {
                 map.sample_at(timeline.punch_range[1]),
             ]
         });
+        let ids = tracks.iter().map(|track| track.id).collect();
+        let silence = if timeline.punch {
+            (timeline.punch_range[0], Some(timeline.punch_range[1]))
+        } else if timeline.looping {
+            // Later passes write from the loop start.
+            (self.view.transport.tick.min(timeline.loop_range[0]), None)
+        } else {
+            (self.view.transport.tick, None)
+        };
         let take =
             engine.begin_audio_take(&folder, tracks, self.view.project.format.bits, punch)?;
-        self.audio_recording = Some(AudioRecording { take, map, rate });
-        Ok(())
+        self.audio_recording = Some(AudioRecording {
+            take,
+            map,
+            rate,
+            tracks: ids,
+            silence,
+        });
+        self.sync_audio_tracks()
     }
 
     /// Stop the transport when the take failed (R23, R24); commit it once it has finished.
@@ -304,7 +323,10 @@ impl Session {
         if self.recording.is_none() {
             self.view.recording = false;
         }
-        self.commit_take(outcome, &recording.map, recording.rate)
+        let committed = self.commit_take(outcome, &recording.map, recording.rate);
+        // The recorded range plays again (the new parts, or what was there).
+        let synced = self.sync_audio_tracks();
+        committed.and(synced)
     }
 
     fn commit_take(&mut self, outcome: Outcome, map: &SampleMap, rate: u32) -> Result<()> {

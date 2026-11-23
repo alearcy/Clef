@@ -148,6 +148,8 @@ pub enum Action {
     DiscardRecovery(String),
     RemoveRecent(PathBuf),
     RelinkRecent(PathBuf, PathBuf),
+    /// Rename the open, saved project on disk in its folder; `.clef` is added.
+    RenameProject(String),
     Save {
         path: PathBuf,
         replace: bool,
@@ -821,6 +823,52 @@ impl Session {
         }
     }
 
+    /// Rename the project package (or single file) in its folder. Unsaved changes stay
+    /// unsaved; recents and the recovery journal follow the new path.
+    fn rename_project(&mut self, name: &str) -> Result<()> {
+        let old = self
+            .view
+            .path
+            .clone()
+            .ok_or("Save the project before renaming it.")?;
+        if self.view.read_only {
+            return Err("This project is read-only; use Save As.".into());
+        }
+        let mut name = name.trim();
+        if name.len() > 5 && name[name.len() - 5..].eq_ignore_ascii_case(".clef") {
+            name = name[..name.len() - 5].trim_end();
+        }
+        if name.is_empty() || name.starts_with('.') || name.contains(['/', ':']) {
+            return Err("Use a name without “/”, “:” or a leading dot.".into());
+        }
+        let new = old.with_file_name(format!("{name}.clef"));
+        if new == old {
+            return Ok(());
+        }
+        // A change of case alone renames the same entry on a case-insensitive disk.
+        let same_entry =
+            new.to_string_lossy().to_lowercase() == old.to_string_lossy().to_lowercase();
+        if !same_entry && std::fs::symlink_metadata(&new).is_ok() {
+            return Err(format!("A project named “{name}” already exists in this folder.").into());
+        }
+        // Recents hold canonical paths.
+        let listed = old.canonicalize().unwrap_or_else(|_| old.clone());
+        std::fs::rename(&old, &new)?;
+        self.view.path = Some(new.clone());
+        self.file_stamp = Some(FileStamp::read(&new)?);
+        if let Err(error) = self.update_recents(RecentChange::Relink(&listed, &new)) {
+            self.view.history_message = format!("Could not update recent projects: {error}");
+        }
+        self.finish_checkpoint();
+        if let Some(journal) = &self.journal
+            && let Err(error) = journal.set_original(&std::path::absolute(&new)?)
+        {
+            self.view.history_message = format!("Recovery still names the old path: {error}");
+        }
+        self.view.message = format!("Project renamed to {name}.");
+        self.sync_audio_tracks()
+    }
+
     fn retire_journal(&mut self) -> Result<()> {
         self.finish_checkpoint();
         if let Some(journal) = &self.journal {
@@ -987,6 +1035,7 @@ impl Session {
                 frames: media.frames,
             })
         };
+        let recording = self.audio_recording.as_ref();
         let tracks: Vec<_> = audio
             .iter()
             .map(|&(id, format)| {
@@ -996,6 +1045,9 @@ impl Session {
                         format,
                         parts: parts.parts(id),
                         media: &resolve,
+                        silence: recording
+                            .filter(|recording| recording.tracks.contains(&id))
+                            .map(|recording| recording.silence),
                     },
                 )
             })
@@ -1827,6 +1879,7 @@ impl Session {
                 | Action::DiscardBeforeClose
                 | Action::Recover(_)
                 | Action::Save { .. }
+                | Action::RenameProject(_)
                 | Action::Settings { .. } => {
                     return Err("Stop recording before changing or saving the project.".into());
                 }
@@ -1950,6 +2003,7 @@ impl Session {
             Action::RelinkRecent(old, new) => {
                 self.update_recents(RecentChange::Relink(&old, &new))?
             }
+            Action::RenameProject(name) => self.rename_project(&name)?,
             Action::Save {
                 path,
                 replace,
@@ -5524,6 +5578,15 @@ mod tests {
         session
             .apply(Action::Transport(TransportAction::Record))
             .unwrap();
+        let recording = session
+            .audio_recording
+            .as_ref()
+            .expect("an audio take runs");
+        assert_eq!(
+            (recording.tracks.as_slice(), recording.silence),
+            ([id].as_slice(), (0, None)),
+            "the armed track is silent from the record position on"
+        );
         let started = Instant::now();
         while started.elapsed() < Duration::from_millis(1500) {
             session.poll();
@@ -5556,6 +5619,49 @@ mod tests {
             "Record Audio"
         );
         assert!(session.view.take_stopped.is_none());
+    }
+
+    #[test]
+    fn rename_project_moves_the_package_and_refuses_clashes() {
+        let (directory, mut session) = isolated();
+        session.apply(Action::New).unwrap();
+        assert!(session.apply(Action::RenameProject("Song".into())).is_err());
+        let package = directory.0.join("Draft.clef");
+        save(&mut session, package.clone(), false, false).unwrap();
+        std::fs::create_dir(directory.0.join("Taken.clef")).unwrap();
+        for bad in ["", "  ", ".hidden", "a/b", "Taken", "Taken.clef"] {
+            assert!(
+                session.apply(Action::RenameProject(bad.into())).is_err(),
+                "{bad:?}"
+            );
+        }
+        assert_eq!(session.view.path.as_ref(), Some(&package));
+        session
+            .apply(Action::RenameProject(" Song One.CLEF ".into()))
+            .unwrap();
+        let renamed = directory.0.join("Song One.clef");
+        assert_eq!(session.view.path.as_ref(), Some(&renamed));
+        assert!(clef_model::project::is_package(&renamed) && !package.exists());
+        let listed = |path: &PathBuf| {
+            let path = path.canonicalize().unwrap_or_else(|_| path.clone());
+            session
+                .view
+                .recents
+                .iter()
+                .any(|recent| recent.path == path)
+        };
+        assert!(listed(&renamed), "{}", session.view.history_message);
+        assert!(
+            !session
+                .view
+                .recents
+                .iter()
+                .any(|recent| !recent.path.exists())
+        );
+        // The renamed project still saves in place.
+        session.view.dirty = true;
+        save(&mut session, renamed.clone(), true, false).unwrap();
+        assert!(!session.view.dirty);
     }
 
     #[test]
