@@ -204,6 +204,9 @@ impl Default for AudioSettings {
 pub const TAKE_LANE_DEFAULT_HEIGHT: u16 = 40;
 pub const TAKE_LANE_MIN_HEIGHT: u16 = 24;
 pub const TAKE_LANE_MAX_HEIGHT: u16 = 320;
+/// T27: an audio take lane's header holds its name and, below it, the S lamp and the take gain
+/// slider; shorter stored heights (a MIDI lane's minimum, the default) show at this height.
+pub const AUDIO_TAKE_LANE_MIN_HEIGHT: u16 = 48;
 const TAKE_LANE_HEIGHT_STEP: u16 = 4;
 const MAX_TAKE_LANES: usize = 4096;
 const MAX_TAKE_NAME: usize = 256;
@@ -495,6 +498,17 @@ impl Track {
     }
 
     /// T14: whether this is an audio track.
+    /// The height take lane `lane` shows at: its stored height, at least
+    /// [`AUDIO_TAKE_LANE_MIN_HEIGHT`] on an audio track.
+    pub fn take_lane_height(&self, lane: usize) -> u16 {
+        let height = self.take_lanes.height(lane);
+        if self.is_audio() {
+            height.max(AUDIO_TAKE_LANE_MIN_HEIGHT)
+        } else {
+            height
+        }
+    }
+
     pub fn is_audio(&self) -> bool {
         self.kind.audio().is_some()
     }
@@ -1492,6 +1506,12 @@ mod tests {
         lanes
             .validate()
             .expect("T27: audio tracks keep take lanes (autosave)");
+        let audio = lanes.tracks.last().unwrap();
+        assert_eq!(audio.take_lane_height(0), AUDIO_TAKE_LANE_MIN_HEIGHT);
+        assert_eq!(
+            lanes.tracks[0].take_lane_height(0),
+            TAKE_LANE_DEFAULT_HEIGHT
+        );
         assert_eq!(audio.kind.audio().unwrap().format.channels(), 2);
 
         let mut invalid = project.clone();

@@ -495,7 +495,7 @@ fn takes_fixture(app: &mut App, case: &str) {
     app.view.missing_media.clear();
     let lanes = &mut project.tracks[0].take_lanes;
     lanes.visible = true;
-    lanes.set_height(1, 56);
+    lanes.set_height(1, 64);
     lanes.set_height(2, 40);
     lanes.set_name(2, Some("Chorus best".into()));
     app.audio_parts_ui.selected = match case {

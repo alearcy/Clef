@@ -525,8 +525,10 @@ and part menus, transport and inspector record modes, and Settings › Editing.
   them into Transport Settings below 860 points; at 1024 points two full chips do not fit).
 - **U4:** the S toggle is the shared solo lamp (lit in the solo colour, not `accent`); the take gain
   is the shared value slider's track form (96 points, a 0 dB mark, the value beside it) rather
-  than a groove with a cap. Below 40 points the S lamp sits before the menu; there is no Take
-  gain… call-out (Reset Take Gain is in the menu).
+  than a groove with a cap. An audio take lane is at least 48 points (the user found the 24-point
+  minimum pushed the S lamp out of the lane), so the two-row header always shows and the 24-point
+  one-row form and gain chip are gone; `Plays …` shows from 64 points. There is no Take gain…
+  call-out (Reset Take Gain is in the menu).
 - **U5/D70:** Option + vertical drag steps shapes from the fade handle only (not anywhere on the
   curve); a fade, shape or cut-crossfade drag draws its result live, but fades and crossfades are
   not previewed while parts are moved; there is no hover chip on a part crossfade.
@@ -582,6 +584,10 @@ The user reported four problems; all fixed:
    the lanes were shown.
 4. **A fade appeared only on release**: the lane now draws the edit a fade, fade-shape,
    crossfade-shape or cut-crossfade drag will make, while the pointer moves.
+
+Round 2: the user confirmed comp, fades and Flatten work, and asked for a taller minimum lane
+height because the S lamp spilled out of short lanes. Audio take lanes are now at least 48 points
+(`Track::take_lane_height`; MIDI lanes keep 24).
 
 Also fixed: an audio take lane consumed Escape on every frame. Regression tests:
 `audio_tracks_and_parts_round_trip_and_audio_tracks_hold_no_instrument` (model),

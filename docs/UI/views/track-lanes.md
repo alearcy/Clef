@@ -67,12 +67,13 @@ waveform slides inside the fixed bands, a dashed 50 % ink line marks the start, 
 
 - the `link` glyph and the number of linked tracks while the take belongs to a take group (hover:
   "Linked with n tracks — comp edits apply to all");
-- from 40 points a second row with the **S** lamp (the solo lamp, lit while that take is soloed)
-  and the take gain [value slider](../components/value-slider.md) in its track form (96 points,
-  −30 to +12 dB, 0.1 dB steps, a mark at 0 dB, the value in `mono` 10 beside it, `secondary` at
-  0 dB; one `Take gain` step on release; Reset Take Gain in the lane menu); below 40 points the S lamp
-  sits before the menu and a gain other than 0 dB shows as a `field` chip after the name;
-- `Plays …` on a third row from 56 points.
+- a second row with the **S** lamp (the solo lamp, lit while that take is soloed) and the take
+  gain [value slider](../components/value-slider.md) in its track form (96 points, −30 to +12 dB,
+  0.1 dB steps, a mark at 0 dB, the value in `mono` 10 beside it, `secondary` at 0 dB; one
+  `Take gain` step on release; Reset Take Gain in the lane menu). An audio take lane is at least
+  48 points (`AUDIO_TAKE_LANE_MIN_HEIGHT`, user 2026-11-23) so this row always fits: a shorter
+  stored height shows at 48 and the seam stops there;
+- `Plays …` on a third row from 64 points.
 
 While a take is soloed the other lanes' comp sections and waveforms draw dimmed, the `T n` chip
 stays lit, and the part on the track row shows a `accent` "Solo Take n" chip and hides its cut

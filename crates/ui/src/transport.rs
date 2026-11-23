@@ -660,7 +660,7 @@ impl App {
                     height_preview
                         .filter(|(id, index, _)| *id == track.id && *index == lane)
                         .map_or_else(
-                            || f32::from(track.take_lanes.height(lane)),
+                            || f32::from(track.take_lane_height(lane)),
                             |(_, _, height)| f32::from(height),
                         )
                 })

@@ -2425,9 +2425,9 @@ impl ArrangementUi {
                 if let Some(next) = self.audio_lane_header(ui, track, row, enabled, audio, &name) {
                     action = Some(next);
                 }
-                if row.header.height() >= 56.0 {
+                if row.header.height() >= 64.0 {
                     ui.painter().text(
-                        egui::pos2(name_rect.left(), row.header.top() + 46.0),
+                        egui::pos2(name_rect.left(), row.header.top() + 54.0),
                         egui::Align2::LEFT_CENTER,
                         plays_summary(timeline, &active_ranges),
                         egui::FontId::proportional(10.0),
@@ -2483,7 +2483,7 @@ impl ArrangementUi {
                     egui::pos2(name_hit.right() + 4.0, row.header.top()),
                     egui::pos2(
                         row.header.right() - 30.0,
-                        if audio.is_some() && row.header.height() >= 40.0 {
+                        if audio.is_some() {
                             row.header.top() + 18.0
                         } else {
                             row.header.bottom() - TAKE_LANE_SEAM
@@ -2631,6 +2631,7 @@ impl ArrangementUi {
                 }
             }
         }
+        let track_is_audio = track.is_audio();
         let seam = Rect::from_min_max(
             egui::pos2(row.header.left(), row.band.bottom() - TAKE_LANE_SEAM),
             egui::pos2(row.band.right(), row.band.bottom()),
@@ -2660,8 +2661,8 @@ impl ArrangementUi {
             self.take_drag = Some(TakeDrag::Height {
                 track: row.track,
                 lane: row.lane,
-                start: track.take_lanes.height(row.lane) as f32,
-                height: track.take_lanes.height(row.lane),
+                start: track.take_lane_height(row.lane) as f32,
+                height: track.take_lane_height(row.lane),
                 pointer: pos.y,
             });
         }
@@ -2675,7 +2676,12 @@ impl ArrangementUi {
             }) = self.take_drag
             && let Some(pos) = pointer
         {
-            let height = quantize_height(start + pos.y - anchor);
+            let minimum = if track_is_audio {
+                clef_model::project::AUDIO_TAKE_LANE_MIN_HEIGHT
+            } else {
+                MODEL_MIN_HEIGHT
+            };
+            let height = quantize_height(start + pos.y - anchor, minimum);
             self.lane_height_preview = Some((track, lane, height));
             self.take_drag = Some(TakeDrag::Height {
                 track,
@@ -3081,21 +3087,8 @@ impl ArrangementUi {
                 .size()
                 .x
         });
-        let mut x = row.header.left() + 8.0 + name_width + 6.0;
+        let x = row.header.left() + 8.0 + name_width + 6.0;
         let y = row.header.top() + 13.0;
-        let tall = row.header.height() >= 40.0;
-        if !tall && audio.gain != 0 {
-            let galley = painter.layout_no_wrap(
-                format!("{:+.1} dB", f32::from(audio.gain) / 10.0),
-                egui::FontId::proportional(10.0),
-                theme::TEXT,
-            );
-            let chip =
-                Rect::from_min_size(egui::pos2(x, y - 7.0), galley.size() + egui::vec2(8.0, 2.0));
-            painter.rect_filled(chip, 2.0, theme::FIELD);
-            painter.galley(chip.min + egui::vec2(4.0, 1.0), galley, theme::TEXT);
-            x = chip.right() + 6.0;
-        }
         if audio.linked > 1 {
             crate::primitives::icons::Icon::Link.paint(
                 &painter,
@@ -3122,17 +3115,12 @@ impl ArrangementUi {
             ));
         }
         let mut action = None;
-        let controls = if tall {
-            Rect::from_min_max(
-                egui::pos2(row.header.left() + 8.0, row.header.top() + 19.0),
-                egui::pos2(row.header.right() - 8.0, row.header.top() + 39.0),
-            )
-        } else {
-            Rect::from_min_max(
-                egui::pos2(row.header.right() - 58.0, row.header.top() + 2.0),
-                egui::pos2(row.header.right() - 30.0, row.header.top() + 22.0),
-            )
-        };
+        // The second row: a lane is at least AUDIO_TAKE_LANE_MIN_HEIGHT, so it always fits
+        // above the seam.
+        let controls = Rect::from_min_max(
+            egui::pos2(row.header.left() + 8.0, row.header.top() + 20.0),
+            egui::pos2(row.header.right() - 8.0, row.header.top() + 44.0),
+        );
         ui.scope_builder(
             egui::UiBuilder::new()
                 .max_rect(controls)
@@ -3153,7 +3141,7 @@ impl ArrangementUi {
                         lane: row.lane,
                     });
                 }
-                if tall {
+                {
                     let mut value = self
                         .gain_edit
                         .filter(|(t, l, _)| *t == row.track && *l == row.lane)
@@ -3280,9 +3268,9 @@ fn snap(snap: Snap, timeline: &Timeline, tick: u64) -> u64 {
     }
 }
 
-fn quantize_height(height: f32) -> u16 {
+fn quantize_height(height: f32, minimum: u16) -> u16 {
     let step = TAKE_LANE_HEIGHT_STEP;
-    let clamped = height.clamp(MODEL_MIN_HEIGHT as f32, MODEL_MAX_HEIGHT as f32);
+    let clamped = height.clamp(minimum as f32, MODEL_MAX_HEIGHT as f32);
     (clamped / step).round() as u16 * step as u16
 }
 
