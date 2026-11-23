@@ -84,6 +84,8 @@ const AUDIO_CASES: &[&str] = &[
     "audio-interrupted",
     "audio-stopped",
 ];
+/// T27: audio take lanes, Solo Take, fades and crossfades, and Settings › Editing.
+const TAKES_CASES: &[&str] = &["takes-lanes", "takes-solo", "takes-fades", "takes-settings"];
 const EDITING_CASES: &[&str] = &[
     "arrangement-five",
     "arrangement-height-24",
@@ -426,6 +428,85 @@ fn audio_fixture(app: &mut App, case: &str) {
             });
         }
         _ => {}
+    }
+}
+
+/// T27: the T14 audio session with a comped Vocal part of three takes (lanes open), and two
+/// crossfaded parts with fades on Guitar.
+fn takes_fixture(app: &mut App, case: &str) {
+    use clef_model::audio::{AudioPart, Curve, Fade, Region, Takes, takes::Take};
+    audio_fixture(app, "audio-parts");
+    let project = &mut app.view.project;
+    let vocal = project.tracks[0].id;
+    let guitar = project.tracks[1].id;
+    let parts = std::sync::Arc::make_mut(&mut project.audio_parts);
+    let (one, two) = (parts.media[0].id, parts.media[1].id);
+    let region = |media, at, frames| Region {
+        media,
+        offset: 0,
+        at,
+        frames,
+        gain: 0,
+        fade_in: Fade::NONE,
+        fade_out: Fade::NONE,
+    };
+    let mut takes = Takes::new(
+        vec![
+            Take {
+                regions: vec![region(one, 0, 192_000)],
+                slip: 0,
+            },
+            Take {
+                regions: vec![region(two, 48_000, 96_000)],
+                slip: 0,
+            },
+            Take {
+                regions: vec![region(one, 0, 180_000)],
+                slip: 2_400,
+            },
+        ],
+        0,
+    );
+    takes.comp(48_000, 96_000, 1);
+    takes.comp(96_000, 144_000, 2);
+    takes.sections[2].cut.frames = Some(4_800);
+    let list = parts.tracks.get_mut(&vocal).expect("fixture track");
+    list.retain(|part| !part.muted);
+    list[0].takes = Some(Box::new(takes));
+    let host = list[0].id;
+    parts.take_gains.insert(vocal, vec![0, -30]);
+    // Two parts of Vocal 02 on Guitar: fades, and a crossfade where they overlap.
+    let guitar_part = |id, start: u64, frames| AudioPart {
+        id,
+        media: two,
+        start,
+        frames,
+        ..AudioPart::default()
+    };
+    let first = project.next_id;
+    let mut a = guitar_part(first, 960, 72_000);
+    a.fade_in = Fade::new(9_600, Curve::Convex);
+    let mut b = guitar_part(first + 1, 960 + (72_000 - 12_000) / 25, 84_000);
+    b.offset = 6_000;
+    b.fade_out = Fade::new(14_400, Curve::SCurve);
+    b.joint_in = Some(clef_model::audio::Joint::new(12_000));
+    parts.tracks.insert(guitar, vec![a, b]);
+    project.next_id += 2;
+    app.view.missing_media.clear();
+    let lanes = &mut project.tracks[0].take_lanes;
+    lanes.visible = true;
+    lanes.set_height(1, 56);
+    lanes.set_height(2, 40);
+    lanes.set_name(2, Some("Chorus best".into()));
+    app.audio_parts_ui.selected = match case {
+        "takes-fades" => [first].into(),
+        _ => [host].into(),
+    };
+    if case == "takes-solo" {
+        app.view.solo_takes = [(vocal, 1)].into();
+    }
+    if case == "takes-settings" {
+        app.settings_open = true;
     }
 }
 
@@ -937,6 +1018,12 @@ impl Gallery {
             self.frames = 0;
             return;
         }
+        if self.prefix == "t27" {
+            egui::Popup::close_all(ctx);
+            takes_fixture(&mut self.app, case);
+            self.frames = 0;
+            return;
+        }
         if self.prefix == "t40" {
             egui::Popup::close_all(ctx);
             editing_fixture(&mut self.app, case);
@@ -1108,7 +1195,7 @@ impl Gallery {
             });
         } else if matches!(
             self.prefix,
-            "t08" | "t09" | "t10" | "t11" | "t12" | "t14" | "t15" | "t34" | "t40" | "t41"
+            "t08" | "t09" | "t10" | "t11" | "t12" | "t14" | "t15" | "t27" | "t34" | "t40" | "t41"
         ) {
             // main_surface lays out its own margins (T41).
             self.app.main_surface(ui, &ctx);
@@ -1124,6 +1211,9 @@ impl Gallery {
             if self.prefix == "t14" {
                 self.app.new_tracks_window(&ctx);
                 self.app.import_dialogs(&ctx);
+            }
+            if self.prefix == "t27" {
+                self.app.settings(&ctx);
             }
         } else {
             self.app.startup_surface(ui, &ctx);
@@ -1177,6 +1267,10 @@ pub fn render_audio(output: PathBuf, width: u32, scale: u32) -> Result<()> {
     render(output, width, scale, "t14", AUDIO_CASES)
 }
 
+pub fn render_takes(output: PathBuf, width: u32, scale: u32) -> Result<()> {
+    render(output, width, scale, "t27", TAKES_CASES)
+}
+
 pub fn render_session(output: PathBuf, width: u32, scale: u32) -> Result<()> {
     render(output, width, scale, "t41", SESSION_CASES)
 }
@@ -1203,7 +1297,7 @@ fn render(
     std::fs::create_dir_all(&output)?;
     let height = if prefix == "t15" {
         900.0
-    } else if matches!(prefix, "t11" | "t12" | "t41" | "t14") {
+    } else if matches!(prefix, "t11" | "t12" | "t41" | "t14" | "t27") {
         768.0
     } else {
         640.0
@@ -1264,6 +1358,7 @@ mod tests {
         ("t40", EDITING_CASES),
         ("t41", SESSION_CASES),
         ("t14", AUDIO_CASES),
+        ("t27", TAKES_CASES),
     ];
 
     /// Interactive accesskit nodes without a name, or sliders without a value, in one case.

@@ -103,6 +103,8 @@ pub(super) struct Effective {
     pub fade_out: Vec<(u64, Curve)>,
     pub open_in: Vec<u64>,
     pub open_out: Vec<u64>,
+    /// Edges that are the lower side of an upper part's crossfade.
+    pub under: Vec<[bool; 2]>,
 }
 
 pub(super) fn effective(parts: &[AudioPart], spans: &[Option<[u64; 2]>]) -> Effective {
@@ -117,6 +119,7 @@ pub(super) fn effective(parts: &[AudioPart], spans: &[Option<[u64; 2]>]) -> Effe
             .collect(),
         open_in: vec![0; parts.len()],
         open_out: vec![0; parts.len()],
+        under: vec![[false; 2]; parts.len()],
     };
     for (upper, part) in parts.iter().enumerate() {
         if let Some(joint) = part.joint_in.filter(|joint| joint.on)
@@ -126,6 +129,7 @@ pub(super) fn effective(parts: &[AudioPart], spans: &[Option<[u64; 2]>]) -> Effe
             fades.fade_in[upper] = (overlap, curve);
             fades.open_in[upper] = overlap;
             fades.fade_out[lower] = (overlap, curve);
+            fades.under[lower][1] = true;
         }
         if let Some(joint) = part.joint_out.filter(|joint| joint.on)
             && let Some((lower, overlap)) = lower_at_end(spans, upper)
@@ -134,6 +138,7 @@ pub(super) fn effective(parts: &[AudioPart], spans: &[Option<[u64; 2]>]) -> Effe
             fades.fade_out[upper] = (overlap, curve);
             fades.open_out[upper] = overlap;
             fades.fade_in[lower] = (overlap, curve);
+            fades.under[lower][0] = true;
         }
     }
     for (index, part) in parts.iter().enumerate() {
@@ -226,7 +231,7 @@ pub fn paint(parts: &[AudioPart], grid: &impl Grid, paint: &Paint<'_>) -> Vec<Pi
 }
 
 /// The visible sections of a comp, clipped to `[from, to)` content frames.
-pub(super) fn visible(sections: &[Section], from: u64, to: u64) -> Vec<Section> {
+pub fn visible(sections: &[Section], from: u64, to: u64) -> Vec<Section> {
     sections
         .iter()
         .filter(|s| s.end > from && s.start < to)
@@ -332,4 +337,79 @@ fn comp(part: &AudioPart, takes: &Takes, start: u64, paint: &Paint<'_>, click: u
         }
     }
     pieces
+}
+
+/// What one part's edges play, for drawing: its own fades and, where a crossfade is on, the
+/// crossfade's length and curve instead.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Edges {
+    pub fade_in: (u64, Curve),
+    pub fade_out: (u64, Curve),
+    pub cross_in: Option<(u64, Curve)>,
+    pub cross_out: Option<(u64, Curve)>,
+    /// Whether each edge (in, out) takes part in a crossfade, as the upper or the lower part.
+    pub crossed: [bool; 2],
+}
+
+/// The edges of every part of one track's list, in list order.
+pub fn edges(parts: &[AudioPart], grid: &impl Grid) -> Vec<Edges> {
+    let spans = spans(parts, grid);
+    let fades = effective(parts, &spans);
+    (0..parts.len())
+        .map(|index| {
+            let cross_in = (fades.open_in[index] > 0).then_some(fades.fade_in[index]);
+            let cross_out = (fades.open_out[index] > 0).then_some(fades.fade_out[index]);
+            Edges {
+                fade_in: fades.fade_in[index],
+                fade_out: fades.fade_out[index],
+                cross_in,
+                cross_out,
+                crossed: [
+                    cross_in.is_some() || fades.under[index][0],
+                    cross_out.is_some() || fades.under[index][1],
+                ],
+            }
+        })
+        .collect()
+}
+
+/// A visible comp cut of a part with takes: its section index, the song frames where its
+/// crossfade starts, the cut itself and where the crossfade ends, and its shape.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CutSpan {
+    pub section: usize,
+    pub start: u64,
+    pub at: u64,
+    pub end: u64,
+    pub shape: super::XShape,
+    /// Whether the cut keeps the project's Comp crossfade.
+    pub default: bool,
+}
+
+/// The cuts a part with takes plays, with their fitted crossfades (`comp_default` in ms).
+pub fn cut_spans(part: &AudioPart, grid: &impl Grid, comp_default: u16) -> Vec<CutSpan> {
+    let Some(takes) = &part.takes else {
+        return Vec::new();
+    };
+    let window = [part.offset, part.offset + part.frames];
+    let visible = visible(&takes.sections, window[0], window[1]);
+    let halves = halves(&visible, ms_frames(u64::from(comp_default), grid.rate()));
+    let base = part.content_base(grid);
+    let song = |content: u64| (base + i128::from(content)).max(0) as u64;
+    visible
+        .iter()
+        .enumerate()
+        .skip(1)
+        .filter_map(|(k, section)| {
+            let index = takes.cut_at(section.start)?;
+            Some(CutSpan {
+                section: index,
+                start: song(section.start - halves[k]),
+                at: song(section.start),
+                end: song(section.start + halves[k]),
+                shape: section.cut.shape,
+                default: section.cut.frames.is_none(),
+            })
+        })
+        .collect()
 }

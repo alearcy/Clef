@@ -314,8 +314,21 @@ fn new_take(
     Some(id)
 }
 
-/// T14 R26a: the tempo map at the device rate as the parts' grid.
-pub(super) struct MapGrid(pub SampleMap);
+/// T14 R26a: the tempo map at the device rate as the parts' grid. T27: the UI uses it to
+/// place fades, takes and cuts, which are counted in frames.
+pub struct MapGrid(pub(super) SampleMap);
+
+impl MapGrid {
+    /// The grid of `timeline` at `rate` (the default rate while audio is off).
+    pub fn new(timeline: &clef_model::timeline::Timeline, rate: u32) -> Result<Self> {
+        let rate = if rate > 0 {
+            rate
+        } else {
+            clef_model::DEFAULT_SAMPLE_RATE
+        };
+        Ok(Self(SampleMap::new(timeline, rate)?))
+    }
+}
 impl clef_model::audio::Grid for MapGrid {
     fn rate(&self) -> u32 {
         self.0.rate()

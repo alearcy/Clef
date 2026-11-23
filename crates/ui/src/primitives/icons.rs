@@ -49,11 +49,13 @@ pub enum Icon {
     Punch,
     /// Two stacked parts (D106): the "N muted below" badge.
     Layers,
+    /// Two chain links (T27 U4): a take lane linked with other tracks in a take group.
+    Link,
 }
 
 impl Icon {
     /// Every glyph, in gallery order.
-    pub const ALL: [Self; 25] = [
+    pub const ALL: [Self; 26] = [
         Self::Start,
         Self::Play,
         Self::Stop,
@@ -79,6 +81,7 @@ impl Icon {
         Self::Muted,
         Self::Punch,
         Self::Layers,
+        Self::Link,
     ];
 }
 
@@ -276,6 +279,17 @@ impl Icon {
                             point(x + 0.55, y + 0.4),
                         ),
                         size * 0.05,
+                        stroke,
+                        egui::StrokeKind::Middle,
+                    );
+                }
+            }
+            Self::Link => {
+                for (x, y) in [(-0.3, 0.3), (0.3, -0.3)] {
+                    painter.rect_stroke(
+                        egui::Rect::from_center_size(point(x, y), vec2(0.95, 0.5) * (size / 2.0))
+                            .rotate_bb(egui::emath::Rot2::from_angle(-0.785)),
+                        size * 0.12,
                         stroke,
                         egui::StrokeKind::Middle,
                     );

@@ -7,10 +7,11 @@
 
 use crate::primitives::{menu, timeline::Viewport};
 use clef_model::{
-    audio::{AudioPart, PartEdit},
+    audio::{AudioPart, Curve, Grid, PartEdit, XShape, play::CutSpan},
     midi::Snap,
     timeline::Timeline,
 };
+use clef_session::PartGrid;
 use eframe::egui::{self, Modifiers, Pos2, Rect, Sense};
 use std::collections::BTreeSet;
 
@@ -22,7 +23,23 @@ enum Kind {
     Move,
     Left,
     Right,
+    /// T27 (D70): a fade handle; `true` is the fade out.
+    Fade(bool),
+    /// T27 (D70): Option + vertical drag on a fade's handle steps through the shapes.
+    FadeShape(bool),
+    /// T27 (D70): Option + vertical drag on a crossfade toggles its shape.
+    CrossShape,
+    /// T27 U5: an edge of a comp cut's crossfade X (the cut's index in the part's cut list).
+    CutLength(usize),
+    /// T27 U5: Option + vertical drag on a comp cut's X toggles its shape.
+    CutShape(usize),
 }
+
+/// The fade handle's band under the part's top edge, and its width at each corner (D70).
+const HANDLE_BAND: f32 = 10.0;
+const HANDLE: f32 = 7.0;
+/// Vertical travel that steps to the next shape (D70).
+const SHAPE_STEP: f32 = 12.0;
 
 #[derive(Clone, Copy)]
 struct Drag {
@@ -30,6 +47,8 @@ struct Drag {
     part: u64,
     track: u64,
     grab: u64,
+    /// Where the drag started, for the vertical shape gestures.
+    origin: Pos2,
 }
 
 /// What the lane draws and edits for one part (its span in ticks and state).
@@ -40,6 +59,54 @@ pub struct Geometry {
     pub muted: bool,
     pub missing: bool,
     pub unavailable: bool,
+    /// T27: its song frames, its fades as played (in and out), whether each edge crossfades,
+    /// its comp cuts, take count and whether it is in a take group.
+    pub frames: [u64; 2],
+    pub fades: [(u64, Curve); 2],
+    pub crossed: [bool; 2],
+    pub cuts: Vec<CutSpan>,
+    pub takes: usize,
+    pub linked: bool,
+}
+
+impl Geometry {
+    fn x(viewport: &Viewport, grid: &PartGrid, lane: Rect, frame: u64) -> f32 {
+        lane.left() + viewport.x(crate::audio_takes::tick_of(grid, frame))
+    }
+}
+
+/// A `peacock` readout chip above `at` (D70 trim and fade chips).
+fn readout(ui: &egui::Ui, at: Pos2, text: &str) {
+    let painter = ui.ctx().layer_painter(egui::LayerId::new(
+        egui::Order::Tooltip,
+        egui::Id::new("audio part readout"),
+    ));
+    let galley = painter.layout_no_wrap(
+        text.to_owned(),
+        egui::FontId::proportional(crate::theme::text::CAPTION),
+        crate::theme::TEXT,
+    );
+    let rect = Rect::from_min_size(
+        Pos2::new(at.x, at.y - 21.0),
+        egui::vec2(galley.size().x + 12.0, 18.0),
+    );
+    painter.rect_filled(rect, 2.0, crate::theme::PEACOCK);
+    painter.galley(
+        Pos2::new(rect.left() + 6.0, rect.center().y - galley.size().y / 2.0),
+        galley,
+        crate::theme::TEXT,
+    );
+}
+
+fn seconds(frames: u64, rate: u32) -> String {
+    format!("{:.3} s", frames as f64 / f64::from(rate.max(1)))
+}
+
+fn milliseconds(frames: u64, rate: u32) -> String {
+    format!(
+        "{} ms",
+        (frames as f64 * 1000.0 / f64::from(rate.max(1))).round()
+    )
 }
 
 /// What a part menu asks the app to do beyond an edit.
@@ -50,6 +117,8 @@ pub enum Request {
     Relink(u64),
     Convert,
     Rename(u64),
+    /// T27: a registry command on the selected parts (fades, shapes, Unlink Takes).
+    Command(crate::commands::Command),
 }
 
 #[derive(Default)]
@@ -60,6 +129,8 @@ pub struct AudioPartsUi {
     /// This frame's audio lanes, and last frame's (drop targets for a move).
     lanes: Vec<(u64, Rect)>,
     previous: Vec<(u64, Rect)>,
+    /// T27: the comp cut (part, section index) pressed or pointed at last.
+    pub last_cut: Option<(u64, usize)>,
 }
 
 impl AudioPartsUi {
@@ -81,13 +152,13 @@ impl AudioPartsUi {
     pub fn lane(
         &mut self,
         ui: &egui::Ui,
-        viewport: &Viewport,
+        (viewport, grid): (&Viewport, &PartGrid),
         timeline: &Timeline,
         snap: Snap,
         lane: Rect,
         (track, name): (u64, &str),
         parts: &[Geometry],
-        playhead: u64,
+        (playhead, keys): (u64, &crate::commands::Keymap),
     ) -> Option<Request> {
         self.lanes.push((track, lane));
         let response = ui.interact(
@@ -110,6 +181,50 @@ impl AudioPartsUi {
                     if !area.contains(pos) {
                         return None;
                     }
+                    let x = |frame| Geometry::x(viewport, grid, lane, frame);
+                    let option = ui.input(|input| input.modifiers.alt);
+                    // T27: comp cut X edges, then fade handles, then crossfade X marks.
+                    for (index, cut) in part.cuts.iter().enumerate() {
+                        let (from, to) = (x(cut.start), x(cut.end));
+                        let near = |edge: f32| (pos.x - edge).abs() <= 3.0;
+                        if option && pos.x >= from - 3.0 && pos.x <= to + 3.0 {
+                            return Some((part, Kind::CutShape(index)));
+                        }
+                        if (to - from >= 4.0 && (near(from) || near(to))) || near(x(cut.at)) {
+                            return Some((part, Kind::CutLength(index)));
+                        }
+                    }
+                    if !part.muted && area.width() >= 24.0 && pos.y - area.top() <= HANDLE_BAND {
+                        let in_end = x(part.frames[0] + part.fades[0].0).max(area.left() + HANDLE);
+                        let out_start =
+                            x(part.frames[1] - part.fades[1].0).min(area.right() - HANDLE);
+                        if !part.crossed[0] && (pos.x - in_end).abs() <= HANDLE {
+                            return Some((
+                                part,
+                                if option {
+                                    Kind::FadeShape(false)
+                                } else {
+                                    Kind::Fade(false)
+                                },
+                            ));
+                        }
+                        if !part.crossed[1] && (pos.x - out_start).abs() <= HANDLE {
+                            return Some((
+                                part,
+                                if option {
+                                    Kind::FadeShape(true)
+                                } else {
+                                    Kind::Fade(true)
+                                },
+                            ));
+                        }
+                    }
+                    if option
+                        && ((part.crossed[0] && pos.x <= x(part.frames[0] + part.fades[0].0))
+                            || (part.crossed[1] && pos.x >= x(part.frames[1] - part.fades[1].0)))
+                    {
+                        return Some((part, Kind::CrossShape));
+                    }
                     let kind = if pos.x - area.left() <= EDGE && area.width() > 3.0 * EDGE {
                         Kind::Left
                     } else if area.right() - pos.x <= EDGE && area.width() > 3.0 * EDGE {
@@ -121,10 +236,34 @@ impl AudioPartsUi {
                 })
         };
         if let Some(pos) = response.hover_pos()
-            && let Some((_, kind)) = hit(pos)
+            && let Some((part, kind)) = hit(pos)
             && kind != Kind::Move
         {
-            ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
+            ui.ctx().set_cursor_icon(match kind {
+                Kind::FadeShape(_) | Kind::CrossShape | Kind::CutShape(_) => {
+                    egui::CursorIcon::ResizeVertical
+                }
+                Kind::Fade(_) => egui::CursorIcon::Grab,
+                _ => egui::CursorIcon::ResizeHorizontal,
+            });
+            // T27 U5: hovering a cut names its crossfade and makes it the shape commands'
+            // target.
+            if let Kind::CutLength(index) | Kind::CutShape(index) = kind
+                && self.drag.is_none()
+            {
+                let cut = part.cuts[index];
+                self.last_cut = Some((part.id, cut.section));
+                readout(
+                    ui,
+                    pos,
+                    &format!(
+                        "Comp crossfade · {} · {} · {}",
+                        cut.shape.label(),
+                        milliseconds(cut.end - cut.start, grid.rate()),
+                        if cut.default { "default" } else { "own" }
+                    ),
+                );
+            }
         }
         let modifiers = ui.input(|input| input.modifiers);
         if response.clicked()
@@ -151,16 +290,42 @@ impl AudioPartsUi {
                 self.selected = BTreeSet::from([part.id]);
             }
             let grab = viewport.tick_at(origin.x - lane.left());
+            if let Kind::CutLength(index) | Kind::CutShape(index) = kind {
+                self.last_cut = Some((part.id, part.cuts[index].section));
+            }
             self.drag = Some(Drag {
                 kind,
                 part: part.id,
                 track,
                 grab,
+                origin,
             });
         }
         let mut request = None;
-        if let Some(drag) = self.drag.filter(|drag| drag.track == track)
-            && let Some(pos) = ui.input(|input| input.pointer.latest_pos())
+        if let Some(drag) = self.drag.filter(|drag| {
+            drag.track == track && !matches!(drag.kind, Kind::Move | Kind::Left | Kind::Right)
+        }) && let Some(pos) = ui.input(|input| input.pointer.latest_pos())
+            && let Some(part) = parts.iter().find(|part| part.id == drag.part)
+        {
+            let edit = self.t27_drag(
+                ui,
+                (viewport, grid),
+                (timeline, snap),
+                lane,
+                part,
+                drag,
+                pos,
+            );
+            if ui.input(|input| input.key_pressed(egui::Key::Escape)) {
+                self.drag = None;
+            } else if response.drag_stopped() || !ui.input(|input| input.pointer.any_down()) {
+                self.drag = None;
+                request = edit.map(Request::Edit);
+            }
+        }
+        if let Some(drag) = self.drag.filter(|drag| {
+            drag.track == track && matches!(drag.kind, Kind::Move | Kind::Left | Kind::Right)
+        }) && let Some(pos) = ui.input(|input| input.pointer.latest_pos())
         {
             let free = modifiers.alt;
             let tick = viewport.tick_at(pos.x - lane.left());
@@ -185,7 +350,7 @@ impl AudioPartsUi {
                         .map(|(_, shift)| shift)
                         .unwrap_or(delta)
                 }
-                Kind::Left | Kind::Right => 0,
+                _ => 0,
             };
             // Ghosts of the result while dragging.
             let lane_of = |id: u64| {
@@ -233,7 +398,7 @@ impl AudioPartsUi {
                         }))
                     }
                     Kind::Move => None,
-                    Kind::Left | Kind::Right => Some(Request::Edit(PartEdit::Trim {
+                    _ => Some(Request::Edit(PartEdit::Trim {
                         part: drag.part,
                         left: drag.kind == Kind::Left,
                         tick: Self::snapped(snap, timeline, tick, free),
@@ -318,6 +483,107 @@ impl AudioPartsUi {
             {
                 pick = Some(Request::Convert);
             }
+            // T27 U7: takes, then the D70 fade rows, each a registry command.
+            use crate::commands::Command as C;
+            let chosen: Vec<&Geometry> = parts
+                .iter()
+                .filter(|p| self.selected.contains(&p.id))
+                .collect();
+            let row = |ui: &mut egui::Ui, command: C, enabled: bool, ticked: Option<bool>| {
+                let shortcut = keys.text(ui.ctx(), command);
+                let mut item = menu::Item::new(command.title())
+                    .shortcut(&shortcut)
+                    .enabled(enabled)
+                    .destructive(command.destructive());
+                if let Some(on) = ticked {
+                    item = item.ticked(on);
+                }
+                item.show(ui)
+            };
+            if chosen.iter().any(|p| p.takes > 0) {
+                menu::caption(ui, "Takes");
+                if row(ui, C::FlattenComp, true, None) {
+                    pick = Some(Request::Edit(PartEdit::Flatten { track }));
+                }
+                if chosen.iter().any(|p| p.linked) && row(ui, C::UnlinkTakes, true, None) {
+                    pick = Some(Request::Command(C::UnlinkTakes));
+                }
+            }
+            if any {
+                menu::caption(ui, "Fades");
+                let inside = chosen
+                    .iter()
+                    .any(|p| p.start < playhead && playhead < p.end);
+                for (command, enabled) in [
+                    (C::FadeInToPlayhead, inside),
+                    (C::FadeOutFromPlayhead, inside),
+                    (C::CrossfadeSelectedParts, chosen.len() >= 2),
+                    (C::RemoveFades, true),
+                ] {
+                    if row(ui, command, enabled, None) {
+                        pick = Some(Request::Command(command));
+                    }
+                }
+                let shared = |out: bool| {
+                    let fades: Vec<Curve> = chosen
+                        .iter()
+                        .filter(|p| !p.crossed[usize::from(out)] && p.fades[usize::from(out)].0 > 0)
+                        .map(|p| p.fades[usize::from(out)].1)
+                        .collect();
+                    (!fades.is_empty())
+                        .then(|| fades.iter().all(|c| *c == fades[0]).then_some(fades[0]))
+                };
+                for (out, caption, commands) in [
+                    (
+                        false,
+                        "Fade In Shape",
+                        [
+                            C::FadeInLinear,
+                            C::FadeInConvex,
+                            C::FadeInConcave,
+                            C::FadeInSCurve,
+                        ],
+                    ),
+                    (
+                        true,
+                        "Fade Out Shape",
+                        [
+                            C::FadeOutLinear,
+                            C::FadeOutConvex,
+                            C::FadeOutConcave,
+                            C::FadeOutSCurve,
+                        ],
+                    ),
+                ] {
+                    if let Some(current) = shared(out) {
+                        menu::caption(ui, caption);
+                        for (command, curve) in commands.into_iter().zip(Curve::ALL) {
+                            if row(ui, command, true, Some(current == Some(curve))) {
+                                pick = Some(Request::Command(command));
+                            }
+                        }
+                    }
+                }
+                if chosen.iter().any(|p| p.crossed[0] || p.crossed[1]) {
+                    menu::caption(ui, "Crossfade Shape");
+                    for command in [C::CrossfadeEqualPower, C::CrossfadeEqualGain] {
+                        if row(ui, command, true, None) {
+                            pick = Some(Request::Command(command));
+                        }
+                    }
+                }
+                if self
+                    .last_cut
+                    .is_some_and(|(id, _)| chosen.iter().any(|p| p.id == id))
+                {
+                    menu::caption(ui, "Comp Crossfade Shape");
+                    for command in [C::CompCrossfadeEqualPower, C::CompCrossfadeEqualGain] {
+                        if row(ui, command, true, None) {
+                            pick = Some(Request::Command(command));
+                        }
+                    }
+                }
+            }
             menu::separator(ui);
             if menu::Item::new("Delete")
                 .enabled(any)
@@ -332,6 +598,154 @@ impl AudioPartsUi {
         })
         .flatten();
         request.or(chosen)
+    }
+
+    /// T27: preview a fade, shape or cut-crossfade drag; returns the edit its release makes.
+    #[allow(clippy::too_many_arguments)]
+    fn t27_drag(
+        &mut self,
+        ui: &egui::Ui,
+        (viewport, grid): (&Viewport, &PartGrid),
+        (timeline, snap): (&Timeline, Snap),
+        lane: Rect,
+        part: &Geometry,
+        drag: Drag,
+        pos: Pos2,
+    ) -> Option<PartEdit> {
+        let rate = grid.rate();
+        let steps = ((drag.origin.y - pos.y) / SHAPE_STEP).round() as i64;
+        let command = ui.input(|input| input.modifiers.command);
+        let raw = viewport.tick_at((pos.x - lane.left()).max(0.0));
+        // D70: fades are free; Cmd snaps their end to the grid.
+        let tick = if command && snap != Snap::Off {
+            snap.nearest(timeline, raw)
+        } else {
+            raw
+        };
+        let frame = grid.frame(tick);
+        let x = |frame| Geometry::x(viewport, grid, lane, frame);
+        let length = part.frames[1] - part.frames[0];
+        match drag.kind {
+            Kind::Fade(out) => {
+                let other = part.fades[usize::from(!out)].0;
+                let frames = if out {
+                    part.frames[1].saturating_sub(frame)
+                } else {
+                    frame.saturating_sub(part.frames[0])
+                }
+                .min(length - other);
+                let edge = if out {
+                    part.frames[1] - frames
+                } else {
+                    part.frames[0] + frames
+                };
+                if command {
+                    ui.painter().vline(
+                        x(edge),
+                        lane.y_range(),
+                        egui::Stroke::new(1.0_f32, crate::theme::ACCENT),
+                    );
+                }
+                readout(
+                    ui,
+                    Pos2::new(x(edge), lane.top()),
+                    &format!(
+                        "{} {}{}",
+                        if out { "Fade out" } else { "Fade in" },
+                        seconds(frames, rate),
+                        if command { " · grid" } else { "" }
+                    ),
+                );
+                Some(PartEdit::Fade {
+                    part: part.id,
+                    out,
+                    frames,
+                })
+            }
+            Kind::FadeShape(out) => {
+                let current = part.fades[usize::from(out)].1;
+                let index = Curve::ALL.iter().position(|c| *c == current).unwrap_or(1) as i64;
+                let curve = Curve::ALL[(index + steps).rem_euclid(4) as usize];
+                readout(
+                    ui,
+                    pos,
+                    &format!(
+                        "{} · {}",
+                        if out { "Fade out" } else { "Fade in" },
+                        curve.label()
+                    ),
+                );
+                (steps != 0).then(|| PartEdit::FadeCurve {
+                    parts: vec![part.id],
+                    out,
+                    curve,
+                })
+            }
+            Kind::CrossShape => {
+                let current =
+                    if part.fades[0].1 == Curve::Linear || part.fades[1].1 == Curve::Linear {
+                        XShape::EqualGain
+                    } else {
+                        XShape::EqualPower
+                    };
+                let shape = if steps.rem_euclid(2) == 1 {
+                    match current {
+                        XShape::EqualPower => XShape::EqualGain,
+                        XShape::EqualGain => XShape::EqualPower,
+                    }
+                } else {
+                    current
+                };
+                readout(ui, pos, &format!("Crossfade · {}", shape.label()));
+                (steps.rem_euclid(2) == 1).then_some(PartEdit::CrossfadeShape {
+                    parts: vec![part.id],
+                    shape,
+                })
+            }
+            Kind::CutLength(index) => {
+                let cut = part.cuts[index];
+                let limit = clef_model::audio::fade::ms_frames(200, rate);
+                let wanted = 2 * grid.frame(raw).abs_diff(cut.at);
+                let frames = wanted.min(limit);
+                let room = 2 * (cut.at - part.frames[0]).min(part.frames[1] - cut.at);
+                readout(
+                    ui,
+                    Pos2::new(x(cut.at), lane.top()),
+                    &format!(
+                        "Comp crossfade {}{}",
+                        milliseconds(frames.min(room), rate),
+                        if frames > room || wanted > limit {
+                            " · limit"
+                        } else {
+                            ""
+                        }
+                    ),
+                );
+                Some(PartEdit::CutLength {
+                    part: part.id,
+                    cut: cut.section,
+                    frames: Some(frames),
+                })
+            }
+            Kind::CutShape(index) => {
+                let cut = part.cuts[index];
+                let shape = if steps.rem_euclid(2) == 1 {
+                    match cut.shape {
+                        XShape::EqualPower => XShape::EqualGain,
+                        XShape::EqualGain => XShape::EqualPower,
+                    }
+                } else {
+                    cut.shape
+                };
+                readout(ui, pos, &format!("Comp crossfade · {}", shape.label()));
+                (steps.rem_euclid(2) == 1).then_some(PartEdit::CutShape {
+                    part: part.id,
+                    cut: cut.section,
+                    shape,
+                })
+            }
+            Kind::Move | Kind::Left | Kind::Right => None,
+        }
     }
 
     /// Keys on a focused arrangement with audio parts selected: Delete, Cmd-D, Cmd-C, Cmd-V.
@@ -407,6 +821,11 @@ impl crate::App {
             }
             Request::Relink(part) => self.relink_part(part),
             Request::Convert => self.send(clef_session::Action::ConvertMedia),
+            Request::Command(command) => {
+                if self.audio_command_enabled(command) {
+                    self.dispatch_audio_command(command);
+                }
+            }
         }
     }
 

@@ -528,6 +528,41 @@ impl App {
         if next != audio && enabled {
             self.send(Action::SetAudioTrack(track.id, next));
         }
+        // T27 U2: the audio track's record mode; on Global it names the AUDIO REC mode.
+        let global = self.view.project.audio_record_mode;
+        let value = match track.record_mode {
+            clef_model::project::TrackMode::Global => format!("Global · {}", global.label()),
+            mode => mode.label().to_owned(),
+        };
+        let (_, chosen) = menu_button(
+            ui,
+            ("track-record-mode", track.id),
+            "Record",
+            Some("Record mode"),
+            &value,
+            enabled && !self.view.transport.pending,
+            |ui| {
+                clef_model::project::TrackMode::ALL
+                    .into_iter()
+                    .find(|&mode| {
+                        let label = match mode {
+                            clef_model::project::TrackMode::Global => {
+                                format!("Global (AUDIO REC: {})", global.label())
+                            }
+                            mode => mode.label().to_owned(),
+                        };
+                        choice(ui, &label, mode == track.record_mode)
+                    })
+            },
+        );
+        if let Some(Some(mode)) = chosen
+            && mode != track.record_mode
+        {
+            self.send(Action::Transport(
+                clef_session::TransportAction::SetTrackRecordMode(track.id, mode),
+            ));
+        }
+        text::caption(ui, "Global follows AUDIO REC.");
     }
 }
 

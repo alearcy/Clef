@@ -662,6 +662,14 @@ impl Viewport {
                     self.waveform(&painter, [lane, area], timeline, part, ink);
                 }
             }
+            // T27 (D70): fades, crossfades and comp cuts over the waveform.
+            let dim = matches!(part.state, AudioPartState::Waveform { .. });
+            let ink = if part.muted || !dim {
+                colour
+            } else {
+                theme::foreground_on(colour)
+            };
+            self.fades(&painter, lane, area, part, ink, dim);
             let label = if part.muted || !matches!(part.state, AudioPartState::Waveform { .. }) {
                 theme::TEXT
             } else {
@@ -676,7 +684,21 @@ impl Viewport {
                     icon.paint(&painter, Pos2::new(x + 5.5, y + 6.5), 11.0, *tint);
                     x += 14.0;
                 }
-                let name = painter.layout_no_wrap(part.name.into(), small.clone(), label);
+                let title = if part.takes > 0 {
+                    format!("{} · {} takes", part.name, part.takes)
+                } else {
+                    part.name.to_owned()
+                };
+                // D70: the name clears the corner handle and any fade in at the start.
+                let fade_end = part
+                    .fade_in
+                    .or(part.cross_in)
+                    .map_or(area.left(), |(tick, _)| lane.left() + self.x(tick) + 6.0);
+                x = x
+                    .max(fade_end)
+                    .min(area.right() - 24.0)
+                    .max(area.left() + 6.0);
+                let name = painter.layout_no_wrap(title, small.clone(), label);
                 let name_width = name.size().x;
                 painter.galley(Pos2::new(x, y), name, label);
                 if let Some((text, tint, icon)) = suffix {
@@ -692,6 +714,19 @@ impl Viewport {
                             theme::TEXT,
                         );
                     }
+                }
+                if let Some(take) = part.solo
+                    && part.takes > take
+                {
+                    let galley = painter.layout_no_wrap(
+                        format!(" Solo Take {} ", take + 1),
+                        small.clone(),
+                        theme::BACKGROUND,
+                    );
+                    let at = Pos2::new(x + name_width + 6.0, y);
+                    let chip = Rect::from_min_size(at, galley.size());
+                    painter.rect_filled(chip, 2.0, theme::ACCENT);
+                    painter.galley(at, galley, theme::BACKGROUND);
                 }
                 if let Some(second) = second
                     && area.height() >= 34.0
@@ -796,6 +831,120 @@ impl Viewport {
         focus
     }
 
+    /// T27 (D70): a part's fade curves (the audio outside them dimmed), its crossfade X marks
+    /// and its comp cuts' X marks, and the fade handles on a hovered or selected part.
+    fn fades(
+        &self,
+        painter: &egui::Painter,
+        lane: Rect,
+        area: Rect,
+        part: &AudioPartView<'_>,
+        ink: Color32,
+        dim: bool,
+    ) {
+        let x = |tick: u64| lane.left() + self.x(tick);
+        let (left, right) = (x(part.start), x(part.end));
+        let (top, bottom) = (area.top(), area.bottom());
+        let curve = |from: f32, to: f32, kind: clef_model::audio::Curve, rising: bool| {
+            let steps = ((to - from).abs() / 2.0).clamp(2.0, 64.0) as usize;
+            (0..=steps)
+                .map(|i| {
+                    let t = i as f64 / steps as f64;
+                    let gain = kind.rise(if rising { t } else { 1.0 - t }) as f32;
+                    Pos2::new(
+                        from + (to - from) * t as f32,
+                        bottom - gain * (bottom - top),
+                    )
+                })
+                .collect::<Vec<_>>()
+        };
+        let draw = |points: &[Pos2], shade: bool| {
+            if shade && dim {
+                let mut mesh = egui::Mesh::default();
+                let fill = theme::CANVAS.gamma_multiply(0.45);
+                for (i, point) in points.iter().enumerate() {
+                    mesh.colored_vertex(Pos2::new(point.x, top), fill);
+                    mesh.colored_vertex(*point, fill);
+                    if i > 0 {
+                        let k = (i as u32) * 2;
+                        mesh.add_triangle(k - 2, k - 1, k);
+                        mesh.add_triangle(k - 1, k, k + 1);
+                    }
+                }
+                painter.add(egui::Shape::mesh(mesh));
+            }
+            painter.add(egui::Shape::line(
+                points.to_vec(),
+                Stroke::new(1.5_f32, ink),
+            ));
+        };
+        if let Some((end, kind)) = part.fade_in {
+            draw(&curve(left, x(end), kind, true), true);
+        }
+        if let Some((start, kind)) = part.fade_out {
+            draw(&curve(x(start), right, kind, false), true);
+        }
+        let mark = |from: f32, to: f32, kind: clef_model::audio::Curve| {
+            if to - from < 4.0 {
+                painter.vline(
+                    (from + to) / 2.0,
+                    area.y_range(),
+                    Stroke::new(1.0_f32, ink.gamma_multiply(0.5)),
+                );
+                return;
+            }
+            painter.rect_filled(
+                Rect::from_x_y_ranges(from..=to, area.y_range()),
+                0.0,
+                theme::CANVAS.gamma_multiply(0.18),
+            );
+            draw(&curve(from, to, kind, true), false);
+            draw(&curve(from, to, kind, false), false);
+        };
+        if let Some((end, kind)) = part.cross_in {
+            mark(left, x(end), kind);
+        }
+        if let Some((start, kind)) = part.cross_out {
+            mark(x(start), right, kind);
+        }
+        if part.solo.is_none() {
+            for (from, to, kind) in &part.cuts {
+                mark(x(*from), x(*to), *kind);
+            }
+        }
+        let hovered = painter
+            .ctx()
+            .pointer_hover_pos()
+            .is_some_and(|pos| area.contains(pos));
+        if (hovered || part.selected) && area.width() >= 24.0 && area.height() >= 18.0 {
+            let handle = |centre: f32| {
+                let rect =
+                    Rect::from_center_size(Pos2::new(centre, top + 5.0), egui::vec2(7.0, 7.0));
+                painter.rect_filled(rect, 0.0, ink);
+                painter.rect_stroke(
+                    rect,
+                    0.0,
+                    Stroke::new(1.0_f32, theme::CAP_LIGHT),
+                    egui::StrokeKind::Inside,
+                );
+            };
+            if !part.crossed[0] {
+                handle(
+                    part.fade_in
+                        .map_or(left + 4.5, |(end, _)| x(end))
+                        .max(left + 4.5),
+                );
+            }
+            if !part.crossed[1] {
+                handle(
+                    part.fade_out
+                        .map_or(right - 4.5, |(start, _)| x(start))
+                        .min(right - 4.5),
+                );
+            }
+        }
+    }
+
     /// The waveform of `part` under its name (D05): per pixel column the peak range from the
     /// coarsest peak level finer than a column, a 3-column maximum then a 5-column average,
     /// filled between the upper and lower edges. From the Big row height each channel of a
@@ -808,6 +957,35 @@ impl Viewport {
         part: &AudioPartView<'_>,
         ink: Color32,
     ) {
+        if !part.strips.is_empty() {
+            for strip in &part.strips {
+                let Some(peaks) = strip.peaks else { continue };
+                let strip_area = self
+                    .clip_rect(lane, [strip.start, strip.end])
+                    .intersect(area);
+                if !strip_area.is_positive() {
+                    continue;
+                }
+                let ink = if strip.active {
+                    ink
+                } else {
+                    ink.gamma_multiply(0.4)
+                };
+                let band = Rect::from_min_max(
+                    Pos2::new(strip_area.left(), area.top()),
+                    Pos2::new(strip_area.right(), area.bottom()),
+                );
+                self.strip_waveform(
+                    painter,
+                    [lane, band],
+                    timeline,
+                    (strip.start, peaks, strip.offset, strip.rate),
+                    ink,
+                    16.0,
+                );
+            }
+            return;
+        }
         let AudioPartState::Waveform {
             peaks: Some(peaks),
             offset,
@@ -817,9 +995,30 @@ impl Viewport {
         else {
             return;
         };
+        self.strip_waveform(
+            painter,
+            [lane, area],
+            timeline,
+            (part.start, peaks, offset, rate),
+            ink,
+            16.0,
+        );
+    }
+
+    /// T27: one file's waveform across `area` (from `top` points under its top), its frame
+    /// `offset` at tick `start`. Take lanes draw with `top` 2.
+    pub fn strip_waveform(
+        &self,
+        painter: &egui::Painter,
+        [lane, area]: [Rect; 2],
+        timeline: &Timeline,
+        (start, peaks, offset, rate): (u64, &clef_session::Peaks, u64, u32),
+        ink: Color32,
+        top: f32,
+    ) {
         let channels = usize::from(peaks.channels.max(1));
         let band = Rect::from_min_max(
-            Pos2::new(area.left(), area.top() + 16.0),
+            Pos2::new(area.left(), area.top() + top),
             Pos2::new(area.right(), area.bottom() - 2.0),
         );
         if band.height() < 4.0 {
@@ -827,7 +1026,7 @@ impl Viewport {
         }
         let split = channels == 2 && area.height() + 8.0 >= 76.0;
         let columns = band.width().ceil() as usize;
-        let start_nanos = timeline.nanos(part.start);
+        let start_nanos = timeline.nanos(start);
         // The file frame under column `x` of the band.
         let frame_at = |x: f32| -> u64 {
             let tick = self.tick_at(band.left() + x - lane.left());
@@ -1407,6 +1606,66 @@ pub struct AudioPartView<'a> {
     pub state: AudioPartState<'a>,
     pub muted: bool,
     pub selected: bool,
+    /// T27: the comp of a part with takes, drawn strip by strip instead of one waveform.
+    pub strips: Vec<StripView<'a>>,
+    /// T27 (D70): the tick where the fade in ends, and its curve (own fades only).
+    pub fade_in: Option<(u64, clef_model::audio::Curve)>,
+    /// T27 (D70): the tick where the fade out starts, and its curve.
+    pub fade_out: Option<(u64, clef_model::audio::Curve)>,
+    /// T27 (D70): the tick where a crossfade at the start ends, with its curve.
+    pub cross_in: Option<(u64, clef_model::audio::Curve)>,
+    /// T27 (D70): the tick where a crossfade at the end starts, with its curve.
+    pub cross_out: Option<(u64, clef_model::audio::Curve)>,
+    /// T27: each comp cut's crossfade as (left tick, right tick, curve); a 0 ms cut has
+    /// equal ticks.
+    pub cuts: Vec<(u64, u64, clef_model::audio::Curve)>,
+    /// T27: the part's take count (0 without takes) and the take soloed on its track.
+    pub takes: usize,
+    pub solo: Option<usize>,
+    /// T27: edges that take part in a crossfade (no fade handle there).
+    pub crossed: [bool; 2],
+}
+
+impl<'a> AudioPartView<'a> {
+    /// A part with no T27 decoration.
+    pub fn plain(
+        id: u64,
+        [start, end]: [u64; 2],
+        name: &'a str,
+        state: AudioPartState<'a>,
+        muted: bool,
+        selected: bool,
+    ) -> Self {
+        Self {
+            id,
+            start,
+            end,
+            name,
+            state,
+            muted,
+            selected,
+            strips: Vec::new(),
+            fade_in: None,
+            fade_out: None,
+            cross_in: None,
+            cross_out: None,
+            cuts: Vec::new(),
+            takes: 0,
+            solo: None,
+            crossed: [false; 2],
+        }
+    }
+}
+
+/// T27: a stretch of one file inside a part or a take lane.
+pub struct StripView<'a> {
+    pub start: u64,
+    pub end: u64,
+    pub peaks: Option<&'a clef_session::Peaks>,
+    pub offset: u64,
+    pub rate: u32,
+    /// False where the comp does not play it (dimmed).
+    pub active: bool,
 }
 
 pub enum AudioPartState<'a> {

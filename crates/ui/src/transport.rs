@@ -189,6 +189,8 @@ impl App {
         let tempo = timeline.section_at(transport.audible_tick).1;
         let mut chosen = None;
         let compact = ui.available_width() < 860.0;
+        // T27: below 1100 points the two record-mode chips drop their "REC".
+        let short = ui.available_width() < 1100.0;
         // T14: Punch and the count-in menu widened the row; the second counter yields first
         // (transport rule), now below 1040 points.
         let counter = ui.available_width() >= 1040.0;
@@ -211,47 +213,107 @@ impl App {
                     chosen = Some(command);
                 }
             }
-            let mode = self.view.project.record_mode;
-            ui.add_enabled_ui(
-                !self.view.recording && self.confirm.is_none() && self.file.is_none(),
-                |ui| {
-                    // Below 860 points the chip drops the mode to keep the row on one line;
-                    // the menu ticks it and the hover names it.
-                    let button = if compact {
-                        ui.button("MIDI REC   ")
-                    } else {
-                        ui.button(format!("MIDI REC {}   ", mode.label()))
-                    };
-                    crate::primitives::menu::show(crate::primitives::menu::under(&button), |ui| {
-                        for (mode, command) in Mode::ALL.into_iter().zip([
-                            Command::RecordMerge,
-                            Command::RecordReplace,
-                            Command::RecordNewTake,
-                        ]) {
-                            if self.menu_command(
-                                ui,
-                                command,
-                                Some(mode == self.view.project.record_mode),
-                            ) {
-                                chosen = Some(command);
-                            }
-                        }
-                    });
-                    let menu = egui::InnerResponse::new((), button);
-                    paint_kebab(
-                        ui,
-                        egui::Rect::from_center_size(
-                            egui::pos2(
-                                menu.response.rect.right() - 9.0,
-                                menu.response.rect.center().y,
+            // T26 MIDI REC and T27 AUDIO REC: one chip per kind, each with its global mode.
+            // Below 860 points one REC chip holds both menus to keep the row on one line.
+            let kinds = [
+                (
+                    "MIDI",
+                    self.view.project.record_mode,
+                    [
+                        Command::RecordMerge,
+                        Command::RecordReplace,
+                        Command::RecordNewTake,
+                    ],
+                ),
+                (
+                    "AUDIO",
+                    self.view.project.audio_record_mode,
+                    [
+                        Command::AudioRecordMerge,
+                        Command::AudioRecordReplace,
+                        Command::AudioRecordNewTake,
+                    ],
+                ),
+            ];
+            // Without audio tracks only the MIDI chip shows; with them, below 1100 points
+            // one REC chip holds both menus.
+            let has_audio = self.view.project.tracks.iter().any(|t| t.is_audio());
+            let chips: Vec<Vec<usize>> = if !has_audio {
+                vec![vec![0]]
+            } else if short {
+                vec![vec![0, 1]]
+            } else {
+                vec![vec![0], vec![1]]
+            };
+            for chip in chips {
+                ui.add_enabled_ui(
+                    !self.view.recording && self.confirm.is_none() && self.file.is_none(),
+                    |ui| {
+                        let button = match chip.as_slice() {
+                            [only] if compact => ui.button(format!("{} REC   ", kinds[*only].0)),
+                            [only] => ui.button(format!(
+                                "{} REC {}   ",
+                                kinds[*only].0,
+                                kinds[*only].1.label()
+                            )),
+                            _ => ui.button("REC   "),
+                        };
+                        crate::primitives::menu::show(
+                            crate::primitives::menu::under(&button),
+                            |ui| {
+                                for &index in &chip {
+                                    let (kind, mode, commands) = kinds[index];
+                                    if chip.len() > 1 {
+                                        crate::primitives::menu::caption(
+                                            ui,
+                                            if kind == "MIDI" {
+                                                "MIDI Record Mode"
+                                            } else {
+                                                "Audio Record Mode"
+                                            },
+                                        );
+                                    }
+                                    for (choice, command) in Mode::ALL.into_iter().zip(commands) {
+                                        if self.menu_command(ui, command, Some(choice == mode)) {
+                                            chosen = Some(command);
+                                        }
+                                    }
+                                }
+                            },
+                        );
+                        let menu = egui::InnerResponse::new((), button);
+                        paint_kebab(
+                            ui,
+                            egui::Rect::from_center_size(
+                                egui::pos2(
+                                    menu.response.rect.right() - 9.0,
+                                    menu.response.rect.center().y,
+                                ),
+                                egui::vec2(10.0, 18.0),
                             ),
-                            egui::vec2(10.0, 18.0),
-                        ),
-                    );
-                    menu.response
-                        .on_hover_text(format!("MIDI record mode: {}", mode.label()));
-                },
-            );
+                        );
+                        let hover = chip
+                            .iter()
+                            .map(|&index| {
+                                let (kind, mode, _) = kinds[index];
+                                let noun = if kind == "MIDI" { "MIDI" } else { "Audio" };
+                                format!("{noun} record mode: {}", mode.label())
+                            })
+                            .collect::<Vec<_>>()
+                            .join("\n");
+                        if chip.len() > 1 {
+                            menu.response.widget_info(|| {
+                                egui::WidgetInfo::labeled(
+                                    egui::WidgetType::Button,
+                                    true,
+                                    "Record modes",
+                                )
+                            });
+                        }
+                        menu.response.on_hover_text(hover);
+                    },
+                );
+            }
             if self.transport_tool(ui, Command::TogglePunch, Icon::Punch, timeline.punch) {
                 chosen = Some(Command::TogglePunch);
             }
@@ -586,8 +648,10 @@ impl App {
             .max(row_height);
         let height_preview = self.arrangement_ui.lane_height_preview;
         let midi = &self.view.project.midi;
+        let audio_parts = &self.view.project.audio_parts;
         let take_rows = |track: &clef_model::project::Track| -> Vec<f32> {
-            let count = ArrangementUi::take_count(midi, track.id);
+            let count =
+                ArrangementUi::take_count(midi, track.id).max(audio_parts.take_count(track.id));
             if !(track.take_lanes.visible && count >= 2) {
                 return Vec::new();
             }
@@ -976,7 +1040,8 @@ impl App {
                     } else {
                         format!("{plugin} · {state}")
                     };
-                    let take_count = ArrangementUi::take_count(&self.view.project.midi, track.id);
+                    let take_count = ArrangementUi::take_count(&self.view.project.midi, track.id)
+                        .max(self.view.project.audio_parts.take_count(track.id));
                     let chip = take_count >= 2;
                     let colour = crate::theme::track_colour(track.colour());
                     let row = place(row_height);
@@ -1242,7 +1307,7 @@ impl App {
                             (&viewport, self.arrangement_ui.settings.snap),
                             [rect.left(), rect.top(), rect.right(), rect.bottom()],
                             track,
-                            colour,
+                            (colour, &self.keymap),
                         ) {
                             audio_request = Some(request);
                         }
@@ -1380,6 +1445,59 @@ impl App {
                             header,
                             band,
                         };
+                        // T27: an audio track's lane shows its takes' audio.
+                        let parts = &self.view.project.audio_parts;
+                        let solo = self.view.solo_takes.get(&track.id) == Some(&take_lane);
+                        let content = track
+                            .is_audio()
+                            .then(|| clef_session::PartGrid::new(timeline, self.view.rate).ok())
+                            .flatten()
+                            .map(|grid| {
+                                crate::audio_takes::lane_content(
+                                    parts, track.id, take_lane, &grid, solo,
+                                )
+                            });
+                        let package = self.view.media_package();
+                        let peaks: Vec<_> = content
+                            .iter()
+                            .flat_map(|content| &content.strips)
+                            .map(|strip| {
+                                let media = parts.media(strip.media)?;
+                                let peaks = (!self.view.missing_media.contains(&media.id))
+                                    .then(|| {
+                                        self.waveforms.get(
+                                            ui.ctx(),
+                                            package.as_deref(),
+                                            media.id,
+                                            &media.file,
+                                        )
+                                    })
+                                    .flatten();
+                                Some((peaks, media.rate))
+                            })
+                            .collect();
+                        let audio = content
+                            .as_ref()
+                            .map(|content| crate::arrangement::AudioLane {
+                                strips: content
+                                    .strips
+                                    .iter()
+                                    .zip(&peaks)
+                                    .map(|(strip, peaks)| {
+                                        let (peaks, rate) = peaks
+                                            .as_ref()
+                                            .map_or((None, 48_000), |(p, r)| (p.as_deref(), *r));
+                                        (*strip, peaks, rate)
+                                    })
+                                    .collect(),
+                                parts: content.parts.clone(),
+                                active: content.active.clone(),
+                                cuts: content.cuts.clone(),
+                                gain: parts.take_gain(track.id, take_lane),
+                                solo,
+                                other_solo: !solo && self.view.solo_takes.contains_key(&track.id),
+                                linked: content.linked,
+                            });
                         if let Some(action) = self.arrangement_ui.take_lane(
                             ui,
                             TakeLaneInput {
@@ -1389,6 +1507,7 @@ impl App {
                                 track,
                                 row,
                                 enabled: take_enabled,
+                                audio,
                             },
                         ) {
                             take_action = Some(action);
@@ -1958,7 +2077,7 @@ fn draw_audio_parts(
     ),
     [left, top, right, bottom]: [f32; 4],
     track: &clef_model::project::Track,
-    colour: egui::Color32,
+    (colour, keys): (egui::Color32, &crate::commands::Keymap),
 ) -> Option<crate::audio_parts::Request> {
     {
         use crate::primitives::timeline::{AudioPartState, AudioPartView};
@@ -1979,23 +2098,58 @@ fn draw_audio_parts(
             .iter()
             .filter_map(|id| Some((*id, rate_label(parts.media(*id)?.rate))))
             .collect();
-        let entries: Vec<_> = parts
-            .parts(track.id)
+        let grid = clef_session::PartGrid::new(timeline, view.rate).ok()?;
+        let tick = |frame: u64| crate::audio_takes::tick_of(&grid, frame);
+        let list = parts.parts(track.id);
+        let edges = clef_model::audio::play::edges(list, &grid);
+        let entries: Vec<_> = list
             .iter()
-            .filter_map(|part| parts.media(part.media).map(|media| (part, media)))
+            .zip(&edges)
+            .filter_map(|(part, edges)| parts.media(part.media).map(|media| (part, media, edges)))
             .collect();
+        let peaks_of = |waveforms: &mut crate::waveforms::Waveforms, id: u64| {
+            let media = parts.media(id)?;
+            (!view.missing_media.contains(&id))
+                .then(|| waveforms.get(ui.ctx(), package.as_deref(), media.id, &media.file))
+                .flatten()
+        };
         let peaks: Vec<_> = entries
             .iter()
-            .map(|(_, media)| {
-                (!view.missing_media.contains(&media.id))
-                    .then(|| waveforms.get(ui.ctx(), package.as_deref(), media.id, &media.file))
-                    .flatten()
+            .map(|(_, media, _)| peaks_of(waveforms, media.id))
+            .collect();
+        let solo = view.solo_takes.get(&track.id).copied();
+        // T27: a part with takes draws its comp (or its soloed take) strip by strip.
+        let comp_strips: Vec<
+            Vec<(
+                crate::audio_takes::Strip,
+                Option<std::sync::Arc<clef_session::Peaks>>,
+            )>,
+        > = entries
+            .iter()
+            .map(|(part, _, _)| {
+                let strips = match solo {
+                    Some(take) if part.takes.is_some() => {
+                        crate::audio_takes::lane_strips(part, take, &grid, true)
+                    }
+                    _ => crate::audio_takes::row_strips(&parts, track.id, part, &grid),
+                };
+                strips
+                    .into_iter()
+                    .map(|strip| (strip, peaks_of(waveforms, strip.media)))
+                    .collect()
+            })
+            .collect();
+        let cut_spans: Vec<Vec<clef_model::audio::play::CutSpan>> = entries
+            .iter()
+            .map(|(part, _, _)| {
+                clef_model::audio::play::cut_spans(part, &grid, parts.comp_crossfade)
             })
             .collect();
         let views: Vec<AudioPartView<'_>> = entries
             .iter()
             .zip(&peaks)
-            .map(|((part, media), peaks)| {
+            .zip(comp_strips.iter().zip(&cut_spans))
+            .map(|(((part, media, edges), peaks), (strips, cuts))| {
                 let state = if view.missing_media.contains(&media.id) {
                     AudioPartState::Missing
                 } else if let Some((_, rate)) = rates.iter().find(|(id, _)| *id == media.id) {
@@ -2007,42 +2161,84 @@ fn draw_audio_parts(
                         rate: media.rate,
                     }
                 };
-                AudioPartView {
-                    id: part.id,
-                    start: part.start,
-                    end: timeline.tick_after_frames(part.start, part.frames, media.rate),
-                    name: if part.name.is_empty() {
+                let start = part.start_frame(&grid);
+                let end = start + part.frames;
+                let mut view_part = AudioPartView::plain(
+                    part.id,
+                    [part.start, tick(end).max(part.start + 1)],
+                    if part.name.is_empty() {
                         media.file.strip_suffix(".wav").unwrap_or(&media.file)
                     } else {
                         &part.name
                     },
                     state,
-                    muted: part.muted,
-                    selected: parts_ui.selected.contains(&part.id),
+                    part.muted,
+                    parts_ui.selected.contains(&part.id),
+                );
+                view_part.strips = strips
+                    .iter()
+                    .map(|(strip, peaks)| crate::primitives::timeline::StripView {
+                        start: strip.start,
+                        end: strip.end,
+                        peaks: peaks.as_deref(),
+                        offset: strip.offset,
+                        rate: media.rate,
+                        active: strip.active,
+                    })
+                    .collect();
+                view_part.cross_in = edges
+                    .cross_in
+                    .map(|(frames, curve)| (tick(start + frames), curve));
+                view_part.cross_out = edges
+                    .cross_out
+                    .map(|(frames, curve)| (tick(end - frames), curve));
+                if !edges.crossed[0] && edges.fade_in.0 > 0 {
+                    view_part.fade_in = Some((tick(start + edges.fade_in.0), edges.fade_in.1));
                 }
+                if !edges.crossed[1] && edges.fade_out.0 > 0 {
+                    view_part.fade_out = Some((tick(end - edges.fade_out.0), edges.fade_out.1));
+                }
+                view_part.crossed = edges.crossed;
+                view_part.cuts = cuts
+                    .iter()
+                    .map(|cut| (tick(cut.start), tick(cut.end), cut.shape.curve()))
+                    .collect();
+                view_part.takes = part.take_count();
+                view_part.solo = solo.filter(|_| part.takes.is_some());
+                view_part
             })
             .collect();
         viewport.audio_parts(ui, rect, timeline, (&track.name, colour), &views);
         let geometry: Vec<crate::audio_parts::Geometry> = views
             .iter()
-            .map(|part| crate::audio_parts::Geometry {
-                id: part.id,
-                start: part.start,
-                end: part.end,
-                muted: part.muted,
-                missing: matches!(part.state, AudioPartState::Missing),
-                unavailable: matches!(part.state, AudioPartState::Unavailable(_)),
+            .zip(entries.iter().zip(&cut_spans))
+            .map(|(view_part, ((part, _, edges), cuts))| {
+                let start = part.start_frame(&grid);
+                crate::audio_parts::Geometry {
+                    id: view_part.id,
+                    start: view_part.start,
+                    end: view_part.end,
+                    muted: view_part.muted,
+                    missing: matches!(view_part.state, AudioPartState::Missing),
+                    unavailable: matches!(view_part.state, AudioPartState::Unavailable(_)),
+                    frames: [start, start + part.frames],
+                    fades: [edges.fade_in, edges.fade_out],
+                    crossed: edges.crossed,
+                    cuts: cuts.clone(),
+                    takes: part.take_count(),
+                    linked: part.group().is_some(),
+                }
             })
             .collect();
         parts_ui.lane(
             ui,
-            viewport,
+            (viewport, &grid),
             timeline,
             snap,
             rect,
             (track.id, &track.name),
             &geometry,
-            view.transport.audible_tick,
+            (view.transport.audible_tick, keys),
         )
     }
 }
@@ -2320,7 +2516,11 @@ mod tests {
                 } else {
                     vec![stop]
                 } {
-                    assert!(control.supports_action(focus));
+                    assert!(
+                        control.supports_action(focus),
+                        "{:?} at {width}",
+                        control.label()
+                    );
                     assert!(control.supports_action(click));
                 }
                 assert!(find("Lead, MIDI clip").supports_action(focus));

@@ -97,6 +97,30 @@ pub(crate) enum Command {
     TakeToNewTrack,
     RenameTake,
     EditTake,
+    AudioRecordMerge,
+    AudioRecordReplace,
+    AudioRecordNewTake,
+    SoloTake,
+    ResetTakeGain,
+    UnlinkTakes,
+    CompCrossfadeEqualPower,
+    CompCrossfadeEqualGain,
+    FadeInToPlayhead,
+    FadeOutFromPlayhead,
+    CrossfadeSelectedParts,
+    RemoveFades,
+    FadeInLinear,
+    FadeInConvex,
+    FadeInConcave,
+    FadeInSCurve,
+    FadeOutLinear,
+    FadeOutConvex,
+    FadeOutConcave,
+    FadeOutSCurve,
+    CrossfadeEqualPower,
+    CrossfadeEqualGain,
+    AntiClickFades,
+    EditingSettings,
     Stop,
     PlayStop,
     ReturnToStart,
@@ -282,10 +306,13 @@ specs! {
     RecordMerge, "transport.record-merge", "MIDI Record Mode: Merge", None, Global;
     RecordReplace, "transport.record-replace", "MIDI Record Mode: Replace", None, Global;
     RecordNewTake, "transport.record-new-take", "MIDI Record Mode: New take", None, Global;
-    RecordTrackGlobal, "track.record-global", "Track MIDI Record Mode: Global", None, Global;
-    RecordTrackMerge, "track.record-merge", "Track MIDI Record Mode: Merge", None, Global;
-    RecordTrackReplace, "track.record-replace", "Track MIDI Record Mode: Replace", None, Global;
-    RecordTrackNewTake, "track.record-new-take", "Track MIDI Record Mode: New take", None, Global;
+    RecordTrackGlobal, "track.record-global", "Track Record Mode: Global", None, Global;
+    RecordTrackMerge, "track.record-merge", "Track Record Mode: Merge", None, Global;
+    RecordTrackReplace, "track.record-replace", "Track Record Mode: Replace", None, Global;
+    RecordTrackNewTake, "track.record-new-take", "Track Record Mode: New take", None, Global;
+    AudioRecordMerge, "transport.audio-record-merge", "Audio Record Mode: Merge", None, Global;
+    AudioRecordReplace, "transport.audio-record-replace", "Audio Record Mode: Replace", None, Global;
+    AudioRecordNewTake, "transport.audio-record-new-take", "Audio Record Mode: New take", None, Global;
     ShowTakeLanes, "track.take-lanes", "Show/Hide Take Lanes", None, Global;
     UseWholeTake, "take.use-whole", "Use Whole Take", None, Arrangement;
     DeleteTake, "take.delete", "Delete Take", None, Arrangement;
@@ -293,6 +320,27 @@ specs! {
     TakeToNewTrack, "take.to-new-track", "Take to New Track", None, Arrangement;
     RenameTake, "take.rename", "Rename Take", None, Arrangement;
     EditTake, "take.edit", "Edit Take", None, Arrangement;
+    SoloTake, "take.solo", "Solo Take", None, Arrangement;
+    ResetTakeGain, "take.reset-gain", "Reset Take Gain", None, Arrangement;
+    UnlinkTakes, "take.unlink", "Unlink Takes", None, Arrangement;
+    CompCrossfadeEqualPower, "take.cut-equal-power", "Comp Crossfade Shape: Equal Power", None, Arrangement;
+    CompCrossfadeEqualGain, "take.cut-equal-gain", "Comp Crossfade Shape: Equal Gain", None, Arrangement;
+    FadeInToPlayhead, "fade.in-to-playhead", "Fade In to Playhead", None, Arrangement;
+    FadeOutFromPlayhead, "fade.out-from-playhead", "Fade Out from Playhead", None, Arrangement;
+    CrossfadeSelectedParts, "fade.crossfade-selected", "Crossfade Selected Parts", None, Arrangement;
+    RemoveFades, "fade.remove", "Remove Fades", None, Arrangement;
+    FadeInLinear, "fade.in-linear", "Fade In Shape: Linear", None, Arrangement;
+    FadeInConvex, "fade.in-convex", "Fade In Shape: Convex", None, Arrangement;
+    FadeInConcave, "fade.in-concave", "Fade In Shape: Concave", None, Arrangement;
+    FadeInSCurve, "fade.in-s-curve", "Fade In Shape: S-curve", None, Arrangement;
+    FadeOutLinear, "fade.out-linear", "Fade Out Shape: Linear", None, Arrangement;
+    FadeOutConvex, "fade.out-convex", "Fade Out Shape: Convex", None, Arrangement;
+    FadeOutConcave, "fade.out-concave", "Fade Out Shape: Concave", None, Arrangement;
+    FadeOutSCurve, "fade.out-s-curve", "Fade Out Shape: S-curve", None, Arrangement;
+    CrossfadeEqualPower, "fade.crossfade-equal-power", "Crossfade Shape: Equal Power", None, Arrangement;
+    CrossfadeEqualGain, "fade.crossfade-equal-gain", "Crossfade Shape: Equal Gain", None, Arrangement;
+    AntiClickFades, "settings.anti-click", "Anti-click Fades", None, Global;
+    EditingSettings, "window.editing-settings", "Editing Settings…", None, Global;
     Stop, "transport.stop", "Stop", None, Global;
     PlayStop, "transport.play-stop", "Play / Stop", plain(Key::Space), Global;
     ReturnToStart, "transport.return", "Return to Start", None, Global;
@@ -377,6 +425,7 @@ impl Command {
                 | InsertRemove
                 | RollDelete
                 | FlattenComp
+                | RemoveFades
         )
     }
 }

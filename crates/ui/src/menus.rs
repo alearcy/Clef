@@ -122,6 +122,16 @@ impl App {
                             (RecordNewTake, mode == Mode::NewTake),
                         ],
                     ));
+                    let mode = self.view.project.audio_record_mode;
+                    menu::caption(ui, "Audio Record Mode");
+                    picked = picked.or(self.menu_choices(
+                        ui,
+                        &[
+                            (AudioRecordMerge, mode == Mode::Merge),
+                            (AudioRecordReplace, mode == Mode::Replace),
+                            (AudioRecordNewTake, mode == Mode::NewTake),
+                        ],
+                    ));
                     menu::caption(ui, "Stop Mode");
                     picked = picked.or(self.menu_choices(
                         ui,

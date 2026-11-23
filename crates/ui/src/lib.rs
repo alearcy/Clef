@@ -59,6 +59,7 @@ mod primitives {
 mod arrangement;
 mod audio_import;
 mod audio_parts;
+mod audio_takes;
 mod commands;
 mod menus;
 mod palette;
@@ -321,6 +322,10 @@ struct App {
     confirm: Option<Confirm>,
     file: Option<FilePicker>,
     settings_open: bool,
+    /// T27: Settings opened by Editing Settings…, scrolled to its EDITING section.
+    settings_editing: bool,
+    /// T27: the Comp crossfade being dragged in Settings, sent on release.
+    comp_crossfade_edit: Option<u16>,
     /// Audio/MIDI Settings applies to this project only (an override) instead of all projects.
     settings_project: bool,
     settings: AudioSettings,
@@ -435,6 +440,8 @@ impl App {
             confirm: None,
             file: None,
             settings_open: false,
+            settings_editing: false,
+            comp_crossfade_edit: None,
             settings_project: false,
             settings: AudioSettings::default(),
             devices: Devices::default(),
@@ -611,13 +618,16 @@ impl App {
                         crate::arrangement::ArrangementUi::take_count(
                             &self.view.project.midi,
                             track.id,
-                        ) >= 2
+                        )
+                        .max(self.view.project.audio_parts.take_count(track.id))
+                            >= 2
                     })
                     && !self.view.recording
             }
             UseWholeTake | DeleteTake | FlattenComp | TakeToNewTrack | RenameTake | EditTake => {
                 self.take_command_enabled(command)
             }
+            command if Self::is_audio_command(command) => self.audio_command_enabled(command),
             FitArrangementWidth | FitArrangementHeight => self.view.project_open,
             TogglePanelFull => {
                 self.view.project_open
@@ -1004,6 +1014,7 @@ impl App {
             UseWholeTake | DeleteTake | FlattenComp | TakeToNewTrack | RenameTake | EditTake => {
                 self.dispatch_take_command(command);
             }
+            _ => self.dispatch_audio_command(command),
         }
     }
 
@@ -1072,10 +1083,19 @@ impl App {
             .clips(track.id)
             .iter()
             .filter(|clip| lane < clip.takes.len())
-            .count();
+            .count()
+            + self
+                .view
+                .project
+                .audio_parts
+                .parts(track.id)
+                .iter()
+                .filter(|part| lane < part.take_count())
+                .count();
         match command {
             Command::RenameTake => present > 0,
-            Command::EditTake => present > 0 && !self.view.recording,
+            // T27: audio takes have no editor.
+            Command::EditTake => present > 0 && !self.view.recording && !track.is_audio(),
             _ => present > 0 && !self.view.recording && self.view.edit_history.available,
         }
     }
@@ -2591,7 +2611,8 @@ impl App {
         }
         let mut open = true;
         let mut action = None;
-        ToolWindow::new("Audio/MIDI Settings").width(580.0).show(ctx, &mut open, |ui| {
+        let mut comp_ms: Option<u16> = None;
+        ToolWindow::new("Settings").width(580.0).show(ctx, &mut open, |ui| {
             ui.horizontal(|ui| {
                 ui.label("Applies to");
                 primitives::segmented::Segmented::new(
@@ -2670,7 +2691,52 @@ impl App {
             match self.devices.validate(&self.settings) { Ok(()) => { if self.button(ui,Command::ApplySettings) { action = Some(Command::ApplySettings); } }, Err(e) => { text::caption(ui, &e.to_string()); } }
             if !self.view.actual.is_empty() { ui.label(&self.view.actual); }
             ui.label("The device may use a different callback size; actual values appear after audio starts.");
+            // T27 U8: editing settings apply at once, outside Applies to and without a restart.
+            ui.add_space(16.0);
+            let section = text::section(ui, "Editing");
+            if std::mem::take(&mut self.settings_editing) {
+                section.scroll_to_me(Some(egui::Align::TOP));
+            }
+            let mut anti_click = self.view.anti_click;
+            ui.horizontal(|ui| {
+                text::caption(ui, "Anti-click fades");
+                let response = primitives::checkbox::checkbox(ui, "On", &mut anti_click, true);
+                response.on_hover_text(self.keymap.tooltip(ui.ctx(), Command::AntiClickFades));
+            });
+            if anti_click != self.view.anti_click {
+                action = Some(Command::AntiClickFades);
+            }
+            text::caption(ui, "All projects. Adds a 5 ms fade to every audio part edge without one.");
+            let mut value = self.comp_crossfade_edit.unwrap_or(self.view.project.audio_parts.comp_crossfade);
+            let editable = self.view.project_open && !self.view.recording && self.view.edit_history.available;
+            ui.horizontal(|ui| {
+                text::caption(ui, "Comp crossfade");
+                let response = primitives::value_slider::ValueSlider::new("Comp crossfade", &mut value, 0..=200)
+                    .step(1.0, 10.0)
+                    .default_value(10)
+                    .unit("ms")
+                    .width(96.0)
+                    .enabled(editable)
+                    .show(ui);
+                if response.double_clicked() {
+                    value = 10;
+                }
+                if response.dragged() {
+                    self.comp_crossfade_edit = Some(value);
+                } else if response.drag_stopped() || response.changed() || response.double_clicked() {
+                    self.comp_crossfade_edit = None;
+                    if value != self.view.project.audio_parts.comp_crossfade {
+                        comp_ms = Some(value);
+                    }
+                }
+            });
+            text::caption(ui, "This project. Used by every comp cut without its own length.");
         });
+        if let Some(ms) = comp_ms {
+            self.send(Action::EditAudioParts(
+                clef_model::audio::PartEdit::CompCrossfade { ms },
+            ));
+        }
         self.settings_open = open;
         if let Some(command) = action {
             self.dispatch(command, ctx);

@@ -48,6 +48,7 @@ use edit_history::{
 };
 use recovery::{Journal, RecentChange, Store};
 mod audio_take;
+pub use audio_take::MapGrid as PartGrid;
 mod import;
 pub use audio_take::{InterruptedView, TakeStopped};
 pub use clef_engine::media::{PEAK_BLOCKS, Peaks};
