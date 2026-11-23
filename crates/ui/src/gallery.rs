@@ -2034,6 +2034,288 @@ mod tests {
         }
     }
 
+    /// Drives the whole app (every window and dialog) through the state changes a user makes
+    /// and returns each one after which egui painted a debug warning: the 2-pixel red outline
+    /// of `warn_if_rect_changes_id` (a rect whose every widget ID changed between two frames)
+    /// or an ID-clash message. `all` sweeps every gallery case; otherwise one or two per stage.
+    fn widget_id_warnings(all: bool) -> Vec<String> {
+        use crate::Command::*;
+        type Fixture = fn(&mut App, &str);
+        let stages: &[(&str, Fixture, &[&str])] = &[
+            ("t09", arrangement_fixture, ARRANGEMENT_CASES),
+            ("t10", piano_roll_fixture, ROLL_CASES),
+            ("t11", mixer_fixture, MIXER_CASES),
+            ("t12", insert_fixture, INSERT_CASES),
+            ("t15", routing_fixture, ROUTING_CASES),
+            ("t40", editing_fixture, EDITING_CASES),
+            ("t41", session_fixture, SESSION_CASES),
+            ("t14", audio_fixture, AUDIO_CASES),
+            ("t27", takes_fixture, TAKES_CASES),
+        ];
+        let commands = [
+            ShowMixer,
+            ShowEditor,
+            ToggleLeftDrawer,
+            TogglePanelFull,
+            TogglePanelDetach,
+            WiderTrackColumn,
+            NarrowerTrackColumn,
+            NewTracks,
+            ProjectFormat,
+            EditHistory,
+            Settings,
+            TrackDiagnostics,
+            Commands,
+            Palette,
+            Instrument,
+            Editor,
+            CloseEditor,
+            Rename,
+            RenameProject,
+            NextTrack,
+            PreviousTrack,
+            ShowTakeLanes,
+            RenameTake,
+            EditTake,
+            SoloTake,
+            EditingSettings,
+            TempoMap,
+            TransportSettings,
+            ToggleLoop,
+            TogglePunch,
+            ToggleClick,
+            ToggleCountIn,
+            FitArrangementWidth,
+            FitArrangementHeight,
+            FitRollWidth,
+            FitRollHeight,
+            MixerNext,
+            MixerPrevious,
+            InsertAdd,
+            ArmTrack,
+            ImportAudio,
+            SelectAllClips,
+        ];
+        let mut report = std::collections::BTreeMap::<String, Vec<String>>::new();
+        for (prefix, fixture, cases) in stages {
+            for case in *cases {
+                const QUICK: &[&str] = &[
+                    "t09-arrangement-selected",
+                    "t10-dock",
+                    "t11-stopped",
+                    "t12-populated",
+                    "t15-buses",
+                    "t40-arrangement-five",
+                    "t41-editor",
+                    "t41-mixer",
+                    "t14-audio-parts",
+                    "t27-takes-lanes",
+                ];
+                if !all && !QUICK.contains(&format!("{prefix}-{case}").as_str()) {
+                    continue;
+                }
+                let ctx = egui::Context::default();
+                crate::theme::install_fonts(&ctx);
+                let mut app = App::new(ctx.clone(), PathBuf::new());
+                fixture(&mut app, case);
+                let run = |app: &mut App, events: Vec<egui::Event>| {
+                    fn red(shape: &egui::Shape, found: &mut Vec<String>) {
+                        match shape {
+                            egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| red(s, found)),
+                            egui::Shape::Rect(rect)
+                                if rect.stroke.color == egui::Color32::RED
+                                    && rect.fill == egui::Color32::TRANSPARENT =>
+                            {
+                                found.push(format!("rect-id {:?}", rect.rect));
+                            }
+                            egui::Shape::Text(text) if text.galley.text().contains(" ID ") => {
+                                found.push(format!("clash {}", text.galley.text()));
+                            }
+                            _ => {}
+                        }
+                    }
+                    let output = ctx.run_ui(
+                        egui::RawInput {
+                            screen_rect: Some(egui::Rect::from_min_size(
+                                egui::Pos2::ZERO,
+                                egui::vec2(1280.0, 800.0),
+                            )),
+                            events,
+                            ..Default::default()
+                        },
+                        |ui| app.surface(ui),
+                    );
+                    let mut found = Vec::new();
+                    for clipped in &output.shapes {
+                        red(&clipped.shape, &mut found);
+                    }
+                    found
+                };
+                let mut note = |what: String, found: Vec<String>| {
+                    if !found.is_empty() {
+                        report.entry(what).or_default().extend(found);
+                    }
+                };
+                for n in 0..3 {
+                    let found = run(&mut app, vec![]);
+                    if n > 0 {
+                        note(format!("{prefix}-{case} steady"), found);
+                    }
+                }
+                let escape = || {
+                    vec![egui::Event::Key {
+                        key: egui::Key::Escape,
+                        physical_key: None,
+                        pressed: true,
+                        repeat: false,
+                        modifiers: Default::default(),
+                    }]
+                };
+                for command in commands {
+                    for round in 0..2 {
+                        if !app.enabled(command) {
+                            continue;
+                        }
+                        app.dispatch(command, &ctx);
+                        for _ in 0..2 {
+                            let found = run(&mut app, vec![]);
+                            note(format!("{prefix}-{case} {command:?} #{round}"), found);
+                        }
+                        let found = run(&mut app, escape());
+                        note(format!("{prefix}-{case} {command:?} #{round} esc"), found);
+                        let found = run(&mut app, vec![]);
+                        note(format!("{prefix}-{case} {command:?} #{round} esc"), found);
+                    }
+                }
+                // Model-side view changes the session would answer with.
+                let tracks: Vec<u64> = app.view.project.tracks.iter().map(|t| t.id).collect();
+                for (index, id) in tracks.iter().enumerate() {
+                    for round in 0..2 {
+                        let lanes = &mut app.view.project.tracks[index].take_lanes;
+                        lanes.visible = !lanes.visible;
+                        for _ in 0..2 {
+                            let found = run(&mut app, vec![]);
+                            note(format!("{prefix}-{case} lanes track {id} #{round}"), found);
+                        }
+                    }
+                    app.view.selected = Some(*id);
+                    for _ in 0..2 {
+                        let found = run(&mut app, vec![]);
+                        note(format!("{prefix}-{case} select track {id}"), found);
+                    }
+                }
+                for round in 0..2 {
+                    app.view.recording = !app.view.recording;
+                    for _ in 0..2 {
+                        let found = run(&mut app, vec![]);
+                        note(format!("{prefix}-{case} recording #{round}"), found);
+                    }
+                }
+                for index in 0..app.view.project.tracks.len() {
+                    let kept = std::mem::take(&mut app.view.project.tracks[index].inserts);
+                    for _ in 0..2 {
+                        let found = run(&mut app, vec![]);
+                        note(format!("{prefix}-{case} inserts cleared"), found);
+                    }
+                    app.view.project.tracks[index].inserts = kept;
+                    app.view.project.tracks[index]
+                        .inserts
+                        .push(clef_model::project::Insert {
+                            id: 90_000 + index as u64,
+                            plugin: gallery_plugin("Probe", "VST3"),
+                            bypassed: false,
+                            state: Default::default(),
+                        });
+                    for _ in 0..2 {
+                        let found = run(&mut app, vec![]);
+                        note(format!("{prefix}-{case} insert added"), found);
+                    }
+                }
+                if app.view.project.tracks.len() > 2 {
+                    let id = app.view.project.tracks[1].id;
+                    app.view.project.tracks.remove(1);
+                    for _ in 0..2 {
+                        let found = run(&mut app, vec![]);
+                        note(format!("{prefix}-{case} remove second track {id}"), found);
+                    }
+                }
+                if !app.view.project.tracks.is_empty() {
+                    app.view.project.tracks.remove(0);
+                    for _ in 0..2 {
+                        let found = run(&mut app, vec![]);
+                        note(format!("{prefix}-{case} remove first track"), found);
+                    }
+                }
+                while app.view.project.tracks.len() > 1 {
+                    app.view.project.tracks.pop();
+                    for _ in 0..2 {
+                        let found = run(&mut app, vec![]);
+                        note(format!("{prefix}-{case} remove last track"), found);
+                    }
+                }
+            }
+        }
+        // The startup surface and the history window, moving from each case to the next.
+        for (prefix, cases) in [("t07", CASES), ("t08", HISTORY_CASES)] {
+            let ctx = egui::Context::default();
+            crate::theme::install_fonts(&ctx);
+            let mut gallery = Gallery {
+                app: App::new(ctx.clone(), PathBuf::new()),
+                output: PathBuf::new(),
+                width: 1280,
+                scale: 1,
+                prefix,
+                cases,
+                frames: 0,
+                case: 0,
+                specimens: crate::primitives::specimens::Specimens::for_screenshots(),
+                result: Default::default(),
+            };
+            for (case, name) in cases.iter().enumerate() {
+                gallery.case = case;
+                gallery.install(&ctx);
+                gallery.app.view.project_open = prefix == "t08";
+                for n in 0..3 {
+                    let output = ctx.run_ui(
+                        egui::RawInput {
+                            screen_rect: Some(egui::Rect::from_min_size(
+                                egui::Pos2::ZERO,
+                                egui::vec2(1280.0, 800.0),
+                            )),
+                            ..Default::default()
+                        },
+                        |ui| gallery.app.surface(ui),
+                    );
+                    let red = output.shapes.iter().filter(|c| matches!(&c.shape, egui::Shape::Rect(r) if r.stroke.color == egui::Color32::RED && r.fill == egui::Color32::TRANSPARENT)).count();
+                    if red > 0 {
+                        report
+                            .entry(format!("{prefix}-{} frame {n}", name))
+                            .or_default()
+                            .push(format!("{red} rects"));
+                    }
+                }
+            }
+        }
+        report
+            .into_iter()
+            .map(|(what, found)| format!("{what}: {}", found.join(", ")))
+            .collect()
+    }
+
+    /// The rule in `docs/UI/contract.md` ("Stable widget IDs"): no state change may make egui
+    /// outline a widget in red or report an ID clash.
+    #[test]
+    fn state_changes_keep_widget_ids() {
+        assert_eq!(widget_id_warnings(false), Vec::<String>::new());
+    }
+
+    /// The same sweep over every gallery case (about a minute in a debug build).
+    #[test]
+    #[ignore = "slow: run after changing layout scopes, lists or panels"]
+    fn state_changes_keep_widget_ids_in_every_gallery_case() {
+        assert_eq!(widget_id_warnings(true), Vec::<String>::new());
+    }
+
     /// T43: failures from one request share one modal notice, which OK dismisses; the track's
     /// inspector keeps the reason.
     #[test]

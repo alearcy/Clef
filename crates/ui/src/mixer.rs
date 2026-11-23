@@ -33,6 +33,9 @@ pub(super) struct MixerUi {
     pub(super) paint: std::cell::RefCell<Option<MixPaint>>,
 }
 
+/// Scope salt of a strip's first insert row: the Plugin slot, or the chain without one.
+const INSERT_HEAD: &str = "insert-head";
+
 impl MixerUi {
     /// T41: the lamp state to show: a channel the paint gesture touched shows the painted value.
     pub(super) fn painted(&self, target: Target, control: Control, stored: bool) -> bool {
@@ -1602,128 +1605,156 @@ impl App {
                 if let Some(track) = track.filter(|track| track.is_instrument()) {
                     self.instrument_slot(ui, track, name, &mut event);
                 }
-                egui::ScrollArea::vertical()
-                    .id_salt("insert-chain")
-                    .scroll_bar_visibility(
-                        egui::scroll_area::ScrollBarVisibility::VisibleWhenNeeded,
-                    )
-                    .max_height(effects_rows as f32 * height)
-                    .auto_shrink([false, false])
-                    .show_rows(ui, height, chain.len() + 1, |ui, rows| {
-                        ui.spacing_mut().item_spacing.y = 0.0;
-                        for index in rows {
-                            let Some(slot) = chain.get(index) else {
-                                ui.add_space(inserts::GAP_HEIGHT);
-                                let append = inserts::append(ui, name);
-                                if append.clicked() {
-                                    event = Some(Event::Insert(Command::InsertAdd, target, None));
-                                }
-                                if let Some(source) = append
-                                    .dnd_release_payload::<DragInsert>()
-                                    .filter(|s| s.0 == target)
-                                {
-                                    event = Some(Event::DropInsert(target, source.1, None));
-                                }
-                                continue;
-                            };
-                            // Positional, like the strip: rows keep their IDs across tracks.
-                            ui.push_id(index, |ui| {
-                                if index > 0 {
-                                    let gap = inserts::gap(
-                                        ui,
-                                        &format!(
-                                            "{name}, insert effect before {}",
-                                            slot.plugin.name
-                                        ),
-                                        self.mixer_ui.gallery_insert_focus == Some(slot.id),
-                                    );
-                                    if gap.clicked() {
-                                        event = Some(Event::Insert(
-                                            Command::InsertAdd,
-                                            target,
-                                            Some(slot.id),
-                                        ));
-                                    }
-                                    if let Some(source) = gap
-                                        .dnd_release_payload::<DragInsert>()
-                                        .filter(|s| s.0 == target)
-                                    {
-                                        event = Some(Event::DropInsert(
-                                            target,
-                                            source.1,
-                                            Some(slot.id),
-                                        ));
-                                    }
-                                } else {
-                                    ui.add_space(inserts::GAP_HEIGHT);
-                                }
-                                let status = self.view.inserts.get(&slot.id);
-                                let (state, description) = if status
-                                    .is_some_and(|status| status.missing)
-                                {
-                                    (inserts::State::Missing, "Missing".to_owned())
-                                } else if let Some(error) = status
-                                    .map(|status| status.error.as_str())
-                                    .filter(|s| !s.is_empty())
-                                {
-                                    (inserts::State::Failed, error.to_owned())
-                                } else if slot.bypassed {
-                                    (inserts::State::Bypassed, "Bypassed".to_owned())
-                                } else if let Some(late) = status.and_then(|status| status.late) {
-                                    (inserts::State::Late, inserts::late_description(late))
-                                } else {
-                                    (inserts::State::Active, "Open original editor".to_owned())
-                                };
-                                let (response, activate, power) = inserts::slot(
-                                    ui,
-                                    &slot.plugin.name,
-                                    name,
-                                    "Effect",
-                                    state,
-                                    &description,
-                                    f32::from(MIX_PADDING[1]),
-                                );
-                                response.dnd_set_drag_payload(DragInsert(target, slot.id));
-                                if response.has_focus()
-                                    && self.mixer_ui.insert_focus != Some((target, slot.id))
-                                    && event.is_none()
-                                {
-                                    event = Some(Event::FocusInsert(target, slot.id));
-                                }
-                                if activate {
-                                    event = Some(Event::Insert(
-                                        Command::InsertOpen,
-                                        target,
-                                        Some(slot.id),
-                                    ));
-                                }
-                                if power {
-                                    event = Some(Event::Insert(
-                                        Command::InsertBypass,
-                                        target,
-                                        Some(slot.id),
-                                    ));
-                                }
-                                menu::show(menu::context(&response), |ui| {
-                                    for (command, label) in [
-                                        (Command::InsertAfter, "Insert Effect After…"),
-                                        (Command::InsertMoveUp, "Move Up"),
-                                        (Command::InsertMoveDown, "Move Down"),
-                                        (Command::InsertRemove, "Remove"),
-                                    ] {
-                                        if inserts::menu_item(
-                                            ui,
-                                            label,
-                                            self.insert_command_enabled(command, target, slot.id),
-                                        ) {
-                                            event =
-                                                Some(Event::Insert(command, target, Some(slot.id)));
+                // The strip's first row is the Plugin slot or, without one, the chain. Both
+                // sit in a scope with the same ID, so the row keeps one ID when the drawer
+                // swaps an instrument strip for an audio one (egui's debug build outlines a
+                // rect whose every ID changed).
+                let instrument = track.is_some_and(|track| track.is_instrument());
+                ui.push_id(
+                    if instrument {
+                        "insert-chain"
+                    } else {
+                        INSERT_HEAD
+                    },
+                    |ui| {
+                        egui::ScrollArea::vertical()
+                            .id_salt("insert-chain")
+                            .scroll_bar_visibility(
+                                egui::scroll_area::ScrollBarVisibility::VisibleWhenNeeded,
+                            )
+                            .max_height(effects_rows as f32 * height)
+                            .auto_shrink([false, false])
+                            .show_rows(ui, height, chain.len() + 1, |ui, rows| {
+                                ui.spacing_mut().item_spacing.y = 0.0;
+                                for index in rows {
+                                    let Some(slot) = chain.get(index) else {
+                                        ui.add_space(inserts::GAP_HEIGHT);
+                                        let append = inserts::append(ui, name);
+                                        if append.clicked() {
+                                            event = Some(Event::Insert(
+                                                Command::InsertAdd,
+                                                target,
+                                                None,
+                                            ));
                                         }
-                                    }
-                                });
+                                        if let Some(source) = append
+                                            .dnd_release_payload::<DragInsert>()
+                                            .filter(|s| s.0 == target)
+                                        {
+                                            event = Some(Event::DropInsert(target, source.1, None));
+                                        }
+                                        continue;
+                                    };
+                                    // Positional, like the strip: rows keep their IDs across tracks.
+                                    ui.push_id(index, |ui| {
+                                        if index > 0 {
+                                            let gap = inserts::gap(
+                                                ui,
+                                                &format!(
+                                                    "{name}, insert effect before {}",
+                                                    slot.plugin.name
+                                                ),
+                                                self.mixer_ui.gallery_insert_focus == Some(slot.id),
+                                            );
+                                            if gap.clicked() {
+                                                event = Some(Event::Insert(
+                                                    Command::InsertAdd,
+                                                    target,
+                                                    Some(slot.id),
+                                                ));
+                                            }
+                                            if let Some(source) = gap
+                                                .dnd_release_payload::<DragInsert>()
+                                                .filter(|s| s.0 == target)
+                                            {
+                                                event = Some(Event::DropInsert(
+                                                    target,
+                                                    source.1,
+                                                    Some(slot.id),
+                                                ));
+                                            }
+                                        } else {
+                                            ui.add_space(inserts::GAP_HEIGHT);
+                                        }
+                                        let status = self.view.inserts.get(&slot.id);
+                                        let (state, description) = if status
+                                            .is_some_and(|status| status.missing)
+                                        {
+                                            (inserts::State::Missing, "Missing".to_owned())
+                                        } else if let Some(error) = status
+                                            .map(|status| status.error.as_str())
+                                            .filter(|s| !s.is_empty())
+                                        {
+                                            (inserts::State::Failed, error.to_owned())
+                                        } else if slot.bypassed {
+                                            (inserts::State::Bypassed, "Bypassed".to_owned())
+                                        } else if let Some(late) =
+                                            status.and_then(|status| status.late)
+                                        {
+                                            (inserts::State::Late, inserts::late_description(late))
+                                        } else {
+                                            (
+                                                inserts::State::Active,
+                                                "Open original editor".to_owned(),
+                                            )
+                                        };
+                                        let (response, activate, power) = inserts::slot(
+                                            ui,
+                                            &slot.plugin.name,
+                                            name,
+                                            "Effect",
+                                            state,
+                                            &description,
+                                            f32::from(MIX_PADDING[1]),
+                                        );
+                                        response.dnd_set_drag_payload(DragInsert(target, slot.id));
+                                        if response.has_focus()
+                                            && self.mixer_ui.insert_focus != Some((target, slot.id))
+                                            && event.is_none()
+                                        {
+                                            event = Some(Event::FocusInsert(target, slot.id));
+                                        }
+                                        if activate {
+                                            event = Some(Event::Insert(
+                                                Command::InsertOpen,
+                                                target,
+                                                Some(slot.id),
+                                            ));
+                                        }
+                                        if power {
+                                            event = Some(Event::Insert(
+                                                Command::InsertBypass,
+                                                target,
+                                                Some(slot.id),
+                                            ));
+                                        }
+                                        menu::show(menu::context(&response), |ui| {
+                                            for (command, label) in [
+                                                (Command::InsertAfter, "Insert Effect After…"),
+                                                (Command::InsertMoveUp, "Move Up"),
+                                                (Command::InsertMoveDown, "Move Down"),
+                                                (Command::InsertRemove, "Remove"),
+                                            ] {
+                                                if inserts::menu_item(
+                                                    ui,
+                                                    label,
+                                                    self.insert_command_enabled(
+                                                        command, target, slot.id,
+                                                    ),
+                                                ) {
+                                                    event = Some(Event::Insert(
+                                                        command,
+                                                        target,
+                                                        Some(slot.id),
+                                                    ));
+                                                }
+                                            }
+                                        });
+                                    });
+                                }
                             });
-                        }
-                    });
+                    },
+                );
                 // A strip without a Plugin slot (audio track, bus, Master) keeps its row so
                 // every strip's later sections line up.
                 if reserved_vi && !track.is_some_and(|track| track.is_instrument()) {
@@ -1777,7 +1808,7 @@ impl App {
             (inserts::State::Active, "Open instrument editor", true)
         };
         let display = plugin.map_or("No instrument", |plugin| plugin.name.as_str());
-        ui.push_id("instrument-slot", |ui| {
+        ui.push_id(INSERT_HEAD, |ui| {
             ui.add_space(inserts::GAP_HEIGHT);
             let (response, activate, power) = inserts::slot(
                 ui,

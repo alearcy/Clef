@@ -64,8 +64,11 @@ pub fn at_right(
 ) -> Option<PanelControl> {
     use eframe::egui::{Align, Layout, Rect, UiBuilder, pos2};
     let rect = Rect::from_min_max(pos2(row.right() - WIDTH, row.top()), row.max);
+    // A global ID: the Editor and the Mixer draw these at the same place after different
+    // widgets, and automatic IDs would change when one replaces the other.
     ui.scope_builder(
         UiBuilder::new()
+            .id(eframe::egui::Id::new("clef-panel-controls"))
             .max_rect(rect)
             .layout(Layout::right_to_left(Align::Center)),
         |ui| {

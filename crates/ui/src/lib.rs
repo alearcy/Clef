@@ -2055,6 +2055,9 @@ impl App {
             );
             // A hidden drawer gives its width to the arrangement.
             let right = if self.left_drawer_hidden {
+                // The drawer's child would take one automatic ID: keep the count, or every
+                // widget drawn after it changes ID when the drawer toggles.
+                ui.skip_ahead_auto_ids(1);
                 body
             } else {
                 selected = self.left_column(&mut ui.new_child(region(left)), left);
@@ -3190,6 +3193,13 @@ impl eframe::App for App {
         }
     }
     fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
+        self.surface(ui);
+    }
+}
+
+impl App {
+    /// One frame of the whole app: the main surface and every window and dialog.
+    fn surface(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         if self.view.project_open {
             self.main_surface(ui, &ctx);

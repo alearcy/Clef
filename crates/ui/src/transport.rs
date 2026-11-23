@@ -1050,216 +1050,259 @@ impl App {
                     let rect = egui::Rect::from_min_max(egui::pos2(lane_left, row.top()), row.max);
                     ui.painter().rect_filled(header, 0, crate::theme::PANEL);
                     let mut response = None;
+                    // Two global IDs on the header rect. The outer one is the screen slot
+                    // (tracks count from the top, docked buses from the bottom), the inner one
+                    // the track: a header keeps an ID at its rect when take lanes open above
+                    // it, when a track is added or removed (the rows slide from their old
+                    // place, so the track's ID stays) and when another project replaces the
+                    // rows (the slot's ID stays). egui's debug build outlines a rect whose
+                    // every ID changed.
+                    let slot_index = if bus { buses.len() - index } else { index };
                     ui.scope_builder(
                         egui::UiBuilder::new()
-                            .max_rect(header)
-                            .layout(egui::Layout::left_to_right(egui::Align::Center)),
+                            .id(egui::Id::new(("clef-track-header-slot", bus, slot_index)))
+                            .max_rect(header),
                         |ui| {
-                            ui.spacing_mut().item_spacing = egui::vec2(2.0, 0.0);
-                            ui.add_space(crate::theme::metric::STRIPE + 1.0);
-                            let full = format!("{}\n{detail}", track.name);
-                            // Visual (and focus) order: name, take chip, arm, mute, solo, meter at
-                            // the edge (T41; Monitor waits for T14 audio tracks).
-                            let meter_left = header.right() - crate::theme::HEADER_METER;
-                            let lamps_left = meter_left
-                                - 2.0
-                                - 2.0 * (crate::primitives::mute_solo::LAMP_WIDTH + 2.0);
-                            // T14 U1: the monitor column sits between arm and Mute while any
-                            // track is an audio track; other rows leave it empty.
-                            let monitor_left = if has_audio {
-                                lamps_left - 28.0
-                            } else {
-                                lamps_left
-                            };
-                            let arm_left = monitor_left - 28.0;
-                            let chip_left = if chip {
-                                arm_left - 2.0 - 34.0
-                            } else {
-                                arm_left
-                            };
-                            let slot = |left: f32, right: f32| {
+                            ui.scope_builder(
                                 egui::UiBuilder::new()
-                                    .max_rect(egui::Rect::from_x_y_ranges(
-                                        left..=right,
-                                        header.y_range(),
-                                    ))
-                                    .layout(egui::Layout::left_to_right(egui::Align::Center))
-                            };
-                            let name_left = ui.cursor().left();
-                            let name_width = (chip_left - 2.0 - name_left).max(24.0);
-                            let header_response = ui
-                                .scope_builder(slot(name_left, chip_left - 2.0), |ui| {
-                                    if let Some(edit) = self.arrangement_ui.renaming.as_mut()
-                                        && edit.track == track.id
-                                    {
-                                        // T41 round 2: rename in place.
-                                        let id = ui.make_persistent_id(("rename", track.id));
-                                        let focused = ui.memory(|memory| memory.has_focus(id));
-                                        let key = |ui: &mut egui::Ui, modifiers, key| {
-                                            focused
-                                                && ui.input_mut(|i| i.consume_key(modifiers, key))
-                                        };
-                                        let end = if key(ui, Modifiers::SHIFT, Key::Tab) {
-                                            Some(RenameEnd::Next(-1))
-                                        } else if key(ui, Modifiers::NONE, Key::Tab) {
-                                            Some(RenameEnd::Next(1))
-                                        } else if key(ui, Modifiers::NONE, Key::Escape) {
-                                            Some(RenameEnd::Cancel)
-                                        } else {
-                                            None
-                                        };
-                                        let field = TextField::new(&mut edit.text, "Track name")
-                                            .id(id)
-                                            .width(name_width - 4.0)
-                                            .show(ui);
-                                        if edit.focus {
-                                            field.request_focus();
-                                            edit.focus = false;
-                                        }
-                                        rename_end = end.or((!edit.focus && field.lost_focus())
-                                            .then_some(RenameEnd::Commit));
-                                        return field;
-                                    }
-                                    let mut row_widget = ListRow::new(&track.name)
-                                        .accessible(&full)
-                                        .height(row_height)
-                                        .width(name_width)
-                                        .selected(self.view.selected == Some(track.id))
-                                        .enabled(self.confirm.is_none())
-                                        .header();
-                                    if row_height >= crate::theme::ARRANGEMENT_TRACK_HEIGHT {
-                                        row_widget = row_widget.detail(&detail);
-                                    }
-                                    row_widget.show(ui)
-                                })
-                                .inner;
-                            if chip {
-                                ui.scope_builder(slot(chip_left, arm_left - 2.0), |ui| {
-                                    let response = crate::primitives::chip::chip(
-                                        ui,
-                                        &format!("T {take_count}"),
-                                        &format!("Take lanes, {take_count} takes"),
-                                        track.take_lanes.visible,
-                                        !self.view.recording,
-                                    );
-                                    if response.clicked() {
-                                        let mut lanes = track.take_lanes.clone();
-                                        lanes.visible = !lanes.visible;
-                                        take_toggle = Some((track.id, lanes));
-                                    }
-                                });
-                            }
-                            if let Some(audio) = track.kind.audio() {
-                                ui.scope_builder(slot(monitor_left, lamps_left - 2.0), |ui| {
-                                    let active = self.view.monitoring.contains_key(&track.id);
-                                    if crate::primitives::track_state::monitor(
-                                        ui,
-                                        &track.name,
-                                        audio.monitor,
-                                        active,
-                                        !self.view.recording && self.confirm.is_none(),
-                                        self.keyboard_mode,
-                                    ) {
-                                        use clef_model::project::Monitor;
-                                        let monitor = if audio.monitor == Monitor::Off {
-                                            Monitor::On
-                                        } else {
-                                            Monitor::Off
-                                        };
-                                        audio_change = Some((
-                                            track.id,
-                                            clef_model::project::AudioTrack { monitor, ..audio },
-                                        ));
-                                    }
-                                });
-                            }
-                            ui.scope_builder(slot(arm_left, monitor_left - 2.0), |ui| {
-                                if bus {
-                                    return;
-                                }
-                                if track.is_audio() {
-                                    // T14 R12: audio tracks arm independently (D106).
-                                    let armed = self.view.audio_armed.contains(&track.id);
-                                    if crate::primitives::track_state::record_arm_for(
-                                        ui,
-                                        &track.name,
-                                        "audio",
-                                        !self.view.recording && self.confirm.is_none(),
-                                        armed,
-                                        false,
-                                        self.keyboard_mode,
-                                    ) {
-                                        audio_arm = Some((track.id, !armed));
-                                    }
-                                    return;
-                                }
-                                let armed = self.view.armed == Some(track.id);
-                                let arm_enabled = !self.view.recording
-                                    && !transport.pending
-                                    && self.confirm.is_none()
-                                    && self.file.is_none()
-                                    && self.busy_since.is_none()
-                                    && (armed || track.plugin.is_some());
-                                if crate::primitives::track_state::record_arm(
-                                    ui,
-                                    &track.name,
-                                    arm_enabled,
-                                    armed,
-                                    armed && self.view.recording_region.is_some(),
-                                    self.keyboard_mode,
-                                ) {
-                                    action = Some(TransportAction::Arm(track.id));
-                                }
-                            });
-                            ui.scope_builder(slot(lamps_left, meter_left - 2.0), |ui| {
-                                use clef_model::mixer::{Control, Target};
-                                for (label, command, control, lit) in [
-                                    ("M", Command::MixerMute, Control::Mute, track.mix.mute),
-                                    ("S", Command::MixerSolo, Control::Solo, track.mix.solo),
-                                ] {
-                                    let solo = control == Control::Solo;
-                                    let verb = if solo { "Solo" } else { "Mute" };
-                                    let mut hint = format!("{verb} {}", track.name);
-                                    let keys = self.keymap.text(ui.ctx(), command);
-                                    if !keys.is_empty() {
-                                        hint.push_str(&format!(" ({keys})"));
-                                    }
-                                    let target = if bus {
-                                        Target::Bus(track.id)
+                                    .id(egui::Id::new(("clef-track-header", track.id)))
+                                    .max_rect(header)
+                                    .layout(egui::Layout::left_to_right(egui::Align::Center)),
+                                |ui| {
+                                    ui.spacing_mut().item_spacing = egui::vec2(2.0, 0.0);
+                                    ui.add_space(crate::theme::metric::STRIPE + 1.0);
+                                    let full = format!("{}\n{detail}", track.name);
+                                    // Visual (and focus) order: name, take chip, arm, mute, solo, meter at
+                                    // the edge (T41; Monitor waits for T14 audio tracks).
+                                    let meter_left = header.right() - crate::theme::HEADER_METER;
+                                    let lamps_left = meter_left
+                                        - 2.0
+                                        - 2.0 * (crate::primitives::mute_solo::LAMP_WIDTH + 2.0);
+                                    // T14 U1: the monitor column sits between arm and Mute while any
+                                    // track is an audio track; other rows leave it empty.
+                                    let monitor_left = if has_audio {
+                                        lamps_left - 28.0
                                     } else {
-                                        Target::Track(track.id)
+                                        lamps_left
                                     };
-                                    let shown = self.mixer_ui.painted(target, control, lit);
-                                    let response = crate::primitives::mute_solo::lamp(
-                                        ui,
-                                        label,
-                                        &hint,
-                                        solo,
-                                        shown,
-                                        mix_enabled,
-                                    );
-                                    // Press and drag paints the state over other tracks (T41).
-                                    if self
-                                        .mixer_ui
-                                        .paint_lamp(ui, &response, target, control, shown)
-                                    {
-                                        mix_command = Some((command, target));
+                                    let arm_left = monitor_left - 28.0;
+                                    let chip_left = if chip {
+                                        arm_left - 2.0 - 34.0
+                                    } else {
+                                        arm_left
+                                    };
+                                    let slot = |left: f32, right: f32| {
+                                        egui::UiBuilder::new()
+                                            .max_rect(egui::Rect::from_x_y_ranges(
+                                                left..=right,
+                                                header.y_range(),
+                                            ))
+                                            .layout(egui::Layout::left_to_right(
+                                                egui::Align::Center,
+                                            ))
+                                    };
+                                    let name_left = ui.cursor().left();
+                                    let name_width = (chip_left - 2.0 - name_left).max(24.0);
+                                    let header_response = ui
+                                        .scope_builder(slot(name_left, chip_left - 2.0), |ui| {
+                                            if let Some(edit) =
+                                                self.arrangement_ui.renaming.as_mut()
+                                                && edit.track == track.id
+                                            {
+                                                // T41 round 2: rename in place.
+                                                let id =
+                                                    ui.make_persistent_id(("rename", track.id));
+                                                let focused =
+                                                    ui.memory(|memory| memory.has_focus(id));
+                                                let key = |ui: &mut egui::Ui, modifiers, key| {
+                                                    focused
+                                                        && ui.input_mut(|i| {
+                                                            i.consume_key(modifiers, key)
+                                                        })
+                                                };
+                                                let end = if key(ui, Modifiers::SHIFT, Key::Tab) {
+                                                    Some(RenameEnd::Next(-1))
+                                                } else if key(ui, Modifiers::NONE, Key::Tab) {
+                                                    Some(RenameEnd::Next(1))
+                                                } else if key(ui, Modifiers::NONE, Key::Escape) {
+                                                    Some(RenameEnd::Cancel)
+                                                } else {
+                                                    None
+                                                };
+                                                let field =
+                                                    TextField::new(&mut edit.text, "Track name")
+                                                        .id(id)
+                                                        .width(name_width - 4.0)
+                                                        .show(ui);
+                                                if edit.focus {
+                                                    field.request_focus();
+                                                    edit.focus = false;
+                                                }
+                                                rename_end = end
+                                                    .or((!edit.focus && field.lost_focus())
+                                                        .then_some(RenameEnd::Commit));
+                                                return field;
+                                            }
+                                            let mut row_widget = ListRow::new(&track.name)
+                                                .accessible(&full)
+                                                .height(row_height)
+                                                .width(name_width)
+                                                .selected(self.view.selected == Some(track.id))
+                                                .enabled(self.confirm.is_none())
+                                                .header();
+                                            if row_height >= crate::theme::ARRANGEMENT_TRACK_HEIGHT
+                                            {
+                                                row_widget = row_widget.detail(&detail);
+                                            }
+                                            row_widget.show(ui)
+                                        })
+                                        .inner;
+                                    if chip {
+                                        ui.scope_builder(slot(chip_left, arm_left - 2.0), |ui| {
+                                            let response = crate::primitives::chip::chip(
+                                                ui,
+                                                &format!("T {take_count}"),
+                                                &format!("Take lanes, {take_count} takes"),
+                                                track.take_lanes.visible,
+                                                !self.view.recording,
+                                            );
+                                            if response.clicked() {
+                                                let mut lanes = track.take_lanes.clone();
+                                                lanes.visible = !lanes.visible;
+                                                take_toggle = Some((track.id, lanes));
+                                            }
+                                        });
                                     }
-                                }
-                            });
-                            ui.scope_builder(slot(meter_left, header.right()), |ui| {
-                                crate::primitives::mixer::header_meter(
-                                    ui,
-                                    row_height,
-                                    &track.name,
-                                    self.view
-                                        .track_meters
-                                        .get(&track.id)
-                                        .copied()
-                                        .unwrap_or_default(),
-                                );
-                            });
-                            response = Some(header_response);
+                                    if let Some(audio) = track.kind.audio() {
+                                        ui.scope_builder(
+                                            slot(monitor_left, lamps_left - 2.0),
+                                            |ui| {
+                                                let active =
+                                                    self.view.monitoring.contains_key(&track.id);
+                                                if crate::primitives::track_state::monitor(
+                                                    ui,
+                                                    &track.name,
+                                                    audio.monitor,
+                                                    active,
+                                                    !self.view.recording && self.confirm.is_none(),
+                                                    self.keyboard_mode,
+                                                ) {
+                                                    use clef_model::project::Monitor;
+                                                    let monitor = if audio.monitor == Monitor::Off {
+                                                        Monitor::On
+                                                    } else {
+                                                        Monitor::Off
+                                                    };
+                                                    audio_change = Some((
+                                                        track.id,
+                                                        clef_model::project::AudioTrack {
+                                                            monitor,
+                                                            ..audio
+                                                        },
+                                                    ));
+                                                }
+                                            },
+                                        );
+                                    }
+                                    ui.scope_builder(slot(arm_left, monitor_left - 2.0), |ui| {
+                                        if bus {
+                                            return;
+                                        }
+                                        if track.is_audio() {
+                                            // T14 R12: audio tracks arm independently (D106).
+                                            let armed = self.view.audio_armed.contains(&track.id);
+                                            if crate::primitives::track_state::record_arm_for(
+                                                ui,
+                                                &track.name,
+                                                "audio",
+                                                !self.view.recording && self.confirm.is_none(),
+                                                armed,
+                                                false,
+                                                self.keyboard_mode,
+                                            ) {
+                                                audio_arm = Some((track.id, !armed));
+                                            }
+                                            return;
+                                        }
+                                        let armed = self.view.armed == Some(track.id);
+                                        let arm_enabled = !self.view.recording
+                                            && !transport.pending
+                                            && self.confirm.is_none()
+                                            && self.file.is_none()
+                                            && self.busy_since.is_none()
+                                            && (armed || track.plugin.is_some());
+                                        if crate::primitives::track_state::record_arm(
+                                            ui,
+                                            &track.name,
+                                            arm_enabled,
+                                            armed,
+                                            armed && self.view.recording_region.is_some(),
+                                            self.keyboard_mode,
+                                        ) {
+                                            action = Some(TransportAction::Arm(track.id));
+                                        }
+                                    });
+                                    ui.scope_builder(slot(lamps_left, meter_left - 2.0), |ui| {
+                                        use clef_model::mixer::{Control, Target};
+                                        for (label, command, control, lit) in [
+                                            (
+                                                "M",
+                                                Command::MixerMute,
+                                                Control::Mute,
+                                                track.mix.mute,
+                                            ),
+                                            (
+                                                "S",
+                                                Command::MixerSolo,
+                                                Control::Solo,
+                                                track.mix.solo,
+                                            ),
+                                        ] {
+                                            let solo = control == Control::Solo;
+                                            let verb = if solo { "Solo" } else { "Mute" };
+                                            let mut hint = format!("{verb} {}", track.name);
+                                            let keys = self.keymap.text(ui.ctx(), command);
+                                            if !keys.is_empty() {
+                                                hint.push_str(&format!(" ({keys})"));
+                                            }
+                                            let target = if bus {
+                                                Target::Bus(track.id)
+                                            } else {
+                                                Target::Track(track.id)
+                                            };
+                                            let shown = self.mixer_ui.painted(target, control, lit);
+                                            let response = crate::primitives::mute_solo::lamp(
+                                                ui,
+                                                label,
+                                                &hint,
+                                                solo,
+                                                shown,
+                                                mix_enabled,
+                                            );
+                                            // Press and drag paints the state over other tracks (T41).
+                                            if self
+                                                .mixer_ui
+                                                .paint_lamp(ui, &response, target, control, shown)
+                                            {
+                                                mix_command = Some((command, target));
+                                            }
+                                        }
+                                    });
+                                    ui.scope_builder(slot(meter_left, header.right()), |ui| {
+                                        crate::primitives::mixer::header_meter(
+                                            ui,
+                                            row_height,
+                                            &track.name,
+                                            self.view
+                                                .track_meters
+                                                .get(&track.id)
+                                                .copied()
+                                                .unwrap_or_default(),
+                                        );
+                                    });
+                                    response = Some(header_response);
+                                },
+                            );
                         },
                     );
                     ui.painter().rect_filled(

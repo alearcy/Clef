@@ -32,3 +32,4 @@ reference and remains a planning draft.
 | T13 — Export and Bounce | Todo | [T13 specification](docs/specs/T13-export.md) | P1, deferred to the end on 2026-11-20; after T23 and before T29, which needs its render path. |
 | T29 — ARA 2 Hosting and Audio Part Editing | Todo | [T29 specification](docs/specs/T29-ara2-hosting.md) | P3. After T14, T13, and T16; ARA host probe gates implementation. |
 | T42 — Multi-Project Window with Tabs (Exploratory) | Todo | [T42 specification](docs/specs/T42-multi-project-tabs.md) | P3. After T41; interview required. |
+| T50 — UI Primitive Coherence | In Progress | [T50 specification](docs/specs/T50-ui-primitive-coherence.md) | P2. Specification and proposals P1–P5 approved 2026-11-24; implementation in one block. |

@@ -199,6 +199,39 @@ record the relevant evidence in the task specification. See [T25](../specs/T25-u
 Use frame-level assertions for deterministic UI state and live observation or a recording for
 transient compositor behavior. A settled screenshot covers the final state only.
 
+## Stable widget IDs
+
+A debug build of egui paints two warnings; both are defects, never noise to ignore or switch off:
+
+- a **2-pixel red outline** for one frame (`warn_if_rect_changes_id`): a rect held a widget on
+  two consecutive frames, no ID stayed on it, one of the old IDs is gone, and the old and new
+  widgets share a parent. Every `Ui` scope counts as a widget.
+- a **1-pixel outline with a "First/Second use of … ID" text** (`warn_on_id_clash`): two widgets
+  used one ID in the same frame.
+
+egui gives a widget without an explicit ID the parent's running counter, so anything drawn
+conditionally moves the ID of everything drawn after it in the same `Ui`. The rules:
+
+1. **A conditional child keeps the count.** When a branch skips a child `Ui` or widget, call
+   `ui.skip_ahead_auto_ids(n)` for what it skipped, or draw what follows in a global scope.
+2. **A region that can appear after different content gets a global ID**:
+   `ui.scope_builder(UiBuilder::new().id(Id::new("clef-…")), …)`. `push_id` and `id_salt` are not
+   enough: they still mix in the parent's counter. A global ID may be drawn once per frame.
+3. **A list row is keyed by its screen slot** (index from the edge the list is anchored to), not
+   by the item, so replacing the item in a slot moves no ID. Items that slide from their old
+   place (the track rows) add an inner global scope keyed by the item on the same rect; data
+   widgets inside (notes, points, clips) carry the item's ID in their own ID.
+4. **Two different controls that can take the same rect** (the strip's Plugin slot and insert
+   chain) sit in scopes with the same salt, so one ID stays on the rect.
+5. Explicit IDs made with `ui.id().with(…)` or `Id::new(…)` must be unique in a frame; include
+   the track, lane, clip or row.
+
+`state_changes_keep_widget_ids` in `crates/ui/src/gallery.rs` drives the whole app through
+panel, window, selection, take-lane, insert and track changes and fails on either warning. Add
+the transition a change introduces to that sweep, and run the ignored
+`state_changes_keep_widget_ids_in_every_gallery_case` after changing layout scopes, lists or
+panels. See [T49](../specs/T49-widget-id-stability.md), [T32](../specs/T32-piano-roll-lane-id-stability.md).
+
 ## Dense editing surfaces
 
 These rules apply to the timeline, arrangement, and piano roll:
@@ -273,4 +306,6 @@ These rules apply to the timeline, arrangement, and piano roll:
 - [ ] 1024 and 760 points rendered; nothing clipped or overlapping.
 - [ ] Long names truncate with a tooltip; unavailable data shows a dash.
 - [ ] Keyboard path and accesskit names exist.
+- [ ] No red debug outline or ID-clash text on any state change; the ID sweep covers the new
+      transition.
 - [ ] Docs, index and task spec updated in the same change.
