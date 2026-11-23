@@ -706,6 +706,12 @@ under [Progress](#progress).
   (session); `cargo test --locked` 346 passed, 0 failed, 35 ignored; clippy and fmt clean.
   User re-check of check 8 pending.
 
+- Check 8, interrupted recording (user, 2026-11-23): a forced quit while recording into a just
+  saved package left `.recording-*.wav` and its sidecar in `Audio/`; relaunching showed no
+  project recovery (nothing unsaved, so no journal), and opening the project offered Recover,
+  which added the take correctly (R8). GUI: passed. The waveform fix above for a recovered
+  unsaved copy still awaits the user's look.
+
 - Bug (user, 2026-11-23): with a 4-minute imported file, Fit Width ignored the audio part and
   the horizontal scroll stopped before the part's end; both measured the arrangement by its
   MIDI clips only. Both now use `Project::content_end`, which also covers audio parts.
