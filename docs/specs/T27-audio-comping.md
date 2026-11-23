@@ -1,7 +1,7 @@
 # T27 — Audio Comping, Take Lanes, and Fades
 
-**Status:** Implemented 2026-11-23 (phases 1–6); awaiting the user's GUI, listening and
-hardware checks. Specification approved 2026-11-23 ("Approvo, fai la UI"); UI proposal approved
+**Status:** Done 2026-11-23. Implemented in phases 1–6, fixed after two user check rounds, and
+confirmed by the user ("tutto testato e funzionante"). Specification approved 2026-11-23 ("Approvo, fai la UI"); UI proposal approved
 2026-11-23 ("Approvo, implementa").
 **Priority:** P2.
 **Date:** 2026-11-18 (planning draft); interview 2026-11-23.
@@ -598,4 +598,5 @@ Also fixed: an audio take lane consumed Escape on every frame. Regression tests:
 
 ## Approval gate
 
-Both gates were passed on 2026-11-23. The task closes after the user's checks above.
+Both gates were passed on 2026-11-23. On 2026-11-23 the user ran every check above in the app
+(GUI, listening and hardware) and reported "tutto testato e funzionante"; T27 is complete.
