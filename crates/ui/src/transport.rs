@@ -668,13 +668,7 @@ impl App {
                 let end = self
                     .view
                     .project
-                    .midi
-                    .tracks
-                    .values()
-                    .flatten()
-                    .map(|clip| clip.end)
-                    .max()
-                    .unwrap_or(0)
+                    .content_end()
                     .max(timeline.loop_range[1])
                     .max(timeline.bar_start(2));
                 let next = (lane_width * clef_model::timeline::QUARTER as f32 / end as f32)
@@ -1555,17 +1549,7 @@ impl App {
                         .saturating_add(16),
                 ),
             )
-            .max(
-                self.view
-                    .project
-                    .midi
-                    .tracks
-                    .values()
-                    .flatten()
-                    .map(|clip| clip.end)
-                    .max()
-                    .unwrap_or(0),
-            )
+            .max(self.view.project.content_end())
             .max(settings.offset)
             .min(MAX_TICK);
         let edit = match self.arrangement_ui.finish_frame(

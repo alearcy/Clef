@@ -706,6 +706,16 @@ under [Progress](#progress).
   (session); `cargo test --locked` 346 passed, 0 failed, 35 ignored; clippy and fmt clean.
   User re-check of check 8 pending.
 
+- Bug (user, 2026-11-23): with a 4-minute imported file, Fit Width ignored the audio part and
+  the horizontal scroll stopped before the part's end; both measured the arrangement by its
+  MIDI clips only. Both now use `Project::content_end`, which also covers audio parts.
+  Evidence: `content_end_covers_audio_parts_past_the_last_clip` (model); `cargo test --locked`
+  347 passed, 0 failed, 35 ignored; clippy and fmt clean. Open: the 8 points-per-quarter zoom
+  floor still keeps a 4-minute song wider than the lane after Fit Width (decision pending with
+  the user); an unexpected quit after scrolling to the end left no crash report and did not
+  reproduce headless (scrolling a 4-minute part to its end at every zoom draws in ~3 ms per
+  frame), so a run from a terminal is needed to capture it.
+
 ## User checks at the end of the task
 
 Agreed 2026-11-22: the user runs these by hand once the task is implemented.

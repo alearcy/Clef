@@ -696,6 +696,24 @@ impl Default for Project {
 }
 
 impl Project {
+    /// The tick where the last MIDI clip or audio part ends (0 for an empty arrangement).
+    pub fn content_end(&self) -> u64 {
+        let clips = self.midi.tracks.values().flatten().map(|clip| clip.end);
+        let parts = self
+            .audio_parts
+            .tracks
+            .values()
+            .flatten()
+            .filter_map(|part| {
+                let media = self.audio_parts.media(part.media)?;
+                Some(
+                    self.timeline
+                        .tick_after_frames(part.start, part.frames, media.rate),
+                )
+            });
+        clips.chain(parts).max().unwrap_or(0)
+    }
+
     pub fn inserts(&self, target: crate::mixer::Target) -> Option<&[Insert]> {
         match target {
             crate::mixer::Target::Master => Some(&self.master_inserts),
@@ -1478,6 +1496,34 @@ mod tests {
             invalid.validate().is_err(),
             "audio parts live on audio tracks"
         );
+    }
+
+    #[test]
+    fn content_end_covers_audio_parts_past_the_last_clip() {
+        let mut project = Project::default();
+        assert_eq!(project.content_end(), 0);
+        let parts = Arc::make_mut(&mut project.audio_parts);
+        parts.media.push(crate::audio::Media {
+            id: 1,
+            file: "Long.wav".into(),
+            channels: 2,
+            rate: 48_000,
+            frames: 48_000 * 240,
+        });
+        parts.tracks.insert(
+            2,
+            vec![crate::audio::AudioPart {
+                id: 3,
+                media: 1,
+                start: 960,
+                offset: 0,
+                frames: 48_000 * 240,
+                muted: false,
+                name: String::new(),
+            }],
+        );
+        // Four minutes at the default 120 BPM are 480 quarters after the part's start.
+        assert_eq!(project.content_end(), 960 + 480 * crate::timeline::QUARTER);
     }
 
     #[test]
