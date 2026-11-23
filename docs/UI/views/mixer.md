@@ -248,7 +248,9 @@ on master) and ◆, output, and the name box tinted by the track or role colour 
   sections (TRACK, Input, Trim, Inserts, Sends, Automation, Pan / Width, Fader, M/S, Output + name)
   are groups 12 px apart with 3 px between rows inside a group. Never rules between them.
 - A strip's colour tints only its name box, never its background; selection uses the
-  [selection edge](../components/selection-edge.md).
+  [selection edge](../components/selection-edge.md). Clef: a MIDI or audio track's name box
+  takes the track colour (the arrangement header's), a bus and Master the peacock role colour;
+  the name takes the light or dark foreground with the higher contrast.
 - Fader caps of routing channels take their role colour.
 - The Sections menu stays open while toggling (`ToggleMenuItem` rows, UI10.6): click, Return or
   Space toggles a section and the strips relayout at once; each toggle is a registry command.

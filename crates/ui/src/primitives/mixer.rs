@@ -46,11 +46,17 @@ pub(crate) fn small_label(ui: &mut Ui, text: &str) {
     );
 }
 
-pub(crate) fn footer(ui: &mut Ui, name: &str, master: bool, hint: &str) -> Response {
-    let label = egui::Label::new(egui::RichText::new(name).size(MIX_SMALL))
-        .truncate()
-        .sense(Sense::click());
-    let frame = egui::Frame::new().fill(if master { theme::PEACOCK } else { theme::FIELD });
+/// The strip's name box, filled with the track or role colour; the label takes the
+/// foreground with the higher contrast on it.
+pub(crate) fn footer(ui: &mut Ui, name: &str, fill: Color32, hint: &str) -> Response {
+    let label = egui::Label::new(
+        egui::RichText::new(name)
+            .size(MIX_SMALL)
+            .color(theme::foreground_on(fill)),
+    )
+    .truncate()
+    .sense(Sense::click());
+    let frame = egui::Frame::new().fill(fill);
     let response = frame
         .show(ui, |ui| {
             ui.add_sized([ui.available_width(), 20.0], label)

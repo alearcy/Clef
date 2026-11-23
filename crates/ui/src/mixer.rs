@@ -192,6 +192,8 @@ struct Strip<'a> {
     sends: &'a [Send],
     output: Option<u64>,
     inputs: usize,
+    /// The name box fill: the track's colour, or the role colour of a bus or Master (UI10.4).
+    colour: egui::Color32,
 }
 
 impl MixerUi {
@@ -642,6 +644,7 @@ impl App {
                 sends: &[],
                 output: None,
                 inputs: 0,
+                colour: theme::PEACOCK,
             },
         )
     }
@@ -949,6 +952,7 @@ impl App {
             sends,
             output,
             inputs,
+            colour,
         } = strip;
         let mut event = None;
         let mut footer_hovered = false;
@@ -1107,7 +1111,7 @@ impl App {
                         let response = controls::footer(
                             ui,
                             name,
-                            master || bus,
+                            colour,
                             &format!("{name} — click to select"),
                         );
                         footer_hovered = response.contains_pointer();
@@ -1350,6 +1354,11 @@ impl App {
                 sends: &track.sends,
                 output: track.output,
                 inputs: self.view.project.has_sources(track.id),
+                colour: if track.is_bus() {
+                    theme::PEACOCK
+                } else {
+                    theme::track_colour(track.colour())
+                },
             },
         )
     }
@@ -1860,7 +1869,10 @@ mod tests {
     }
 
     fn app_with_two_inserts() -> App {
-        let ctx = egui::Context::default();
+        app_with_two_inserts_in(egui::Context::default())
+    }
+
+    fn app_with_two_inserts_in(ctx: egui::Context) -> App {
         let mut app = App::new(ctx, PathBuf::new());
         let mut project = Project::default();
         project.tracks.push(Track {
@@ -1889,6 +1901,39 @@ mod tests {
         app.left_drawer_hidden = true;
         app.catalog.effects = vec![insert(4, "Plate Reverb").plugin];
         app
+    }
+
+    #[test]
+    fn a_strip_name_box_takes_the_track_colour() {
+        let ctx = egui::Context::default();
+        let mut app = app_with_two_inserts_in(ctx.clone());
+        let colour = [0x12, 0x34, 0x56];
+        app.view.project.tracks[0].colour = Some(colour);
+        let output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(400.0, 1200.0),
+                )),
+                ..Default::default()
+            },
+            |ui| app.selected_strips(ui),
+        );
+        let name_boxes = |fill| {
+            output
+                .shapes
+                .iter()
+                .filter(|clipped| {
+                    matches!(&clipped.shape, egui::Shape::Rect(rect)
+                        if rect.fill == fill && rect.rect.height() >= 20.0)
+                })
+                .count()
+        };
+        assert_eq!(
+            name_boxes(theme::track_colour(colour)),
+            1,
+            "the track's name box"
+        );
     }
 
     #[test]
