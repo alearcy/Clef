@@ -698,6 +698,14 @@ under [Progress](#progress).
   punch-out although the take stops writing there. The region now ends at punch-out, as it
   starts at punch-in. Evidence: `the_recording_region_stops_at_punch_out` (session).
 
+- Bug (user check 8, 2026-11-23): after a forced quit and Recover, the recovered project's
+  audio parts drew no waveforms. The session resolved media from the saved path or, for a
+  recovered copy, the package it came from (R5), but the arrangement derived the package from
+  the saved path only, which a recovered copy does not have. Both now use one
+  `Snapshot::media_package`. Evidence: `recovered_package_project_keeps_resolving_its_media`
+  (session); `cargo test --locked` 346 passed, 0 failed, 35 ignored; clippy and fmt clean.
+  User re-check of check 8 pending.
+
 ## User checks at the end of the task
 
 Agreed 2026-11-22: the user runs these by hand once the task is implemented.

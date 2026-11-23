@@ -1983,10 +1983,7 @@ fn draw_audio_parts(
         let rect = egui::Rect::from_min_max(egui::pos2(left, top), egui::pos2(right, bottom));
         let timeline = &view.project.timeline;
         let parts = view.project.audio_parts.clone();
-        let package = view
-            .path
-            .clone()
-            .filter(|path| clef_model::project::is_package(path));
+        let package = view.media_package();
         let rate_label = |rate: u32| {
             let khz = f64::from(rate) / 1000.0;
             if khz.fract() == 0.0 {

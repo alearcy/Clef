@@ -426,6 +426,14 @@ pub struct Snapshot {
     pub import_report: Option<import::ImportReport>,
 }
 impl Snapshot {
+    /// T14 R5/R31: the package the project's media live in, the saved package or the one a
+    /// recovered project came from.
+    pub fn media_package(&self) -> Option<PathBuf> {
+        self.path
+            .clone()
+            .or_else(|| self.recovered_from.clone())
+            .filter(|path| clef_model::project::is_package(path))
+    }
     pub fn track(&self) -> Option<&Track> {
         self.project
             .tracks
@@ -955,14 +963,8 @@ impl Session {
         self.refresh_missing_media();
     }
 
-    /// T14 R31: the package the project's media live in, the saved package or the one a
-    /// recovered project came from.
     fn media_package(&self) -> Option<PathBuf> {
-        self.view
-            .path
-            .clone()
-            .or_else(|| self.view.recovered_from.clone())
-            .filter(|path| clef_model::project::is_package(path))
+        self.view.media_package()
     }
 
     /// T14 R25/R26: give every audio track a disk broker while audio runs, and publish what
@@ -1018,10 +1020,7 @@ impl Session {
             .collect();
         let folder = self
             .view
-            .path
-            .clone()
-            .or_else(|| self.view.recovered_from.clone())
-            .filter(|path| clef_model::project::is_package(path))
+            .media_package()
             .map(|package| package.join(clef_model::project::PACKAGE_AUDIO));
         let (missing, unavailable) = (&self.view.missing_media, &self.view.unavailable_media);
         let resolve = |id: u64| {
@@ -5807,6 +5806,39 @@ mod tests {
         let cursor = session.view.edit_history.cursor;
         seek(&mut session, cursor - 1).unwrap();
         assert_eq!(session.view.project.audio_parts.parts(id).len(), 1);
+    }
+
+    #[test]
+    fn recovered_package_project_keeps_resolving_its_media() {
+        let (directory, mut session) = isolated();
+        session.apply(Action::New).unwrap();
+        let audio_track = || Action::AddTracks {
+            kind: TrackKind::Audio(Default::default()),
+            count: 1,
+            name: String::new(),
+            plugin: None,
+        };
+        session.apply(audio_track()).unwrap();
+        let id = session.view.project.tracks[0].id;
+        add_audio_part(&mut session, id);
+        let package = directory.0.join("Crashed.clef");
+        save(&mut session, package.clone(), false, false).unwrap();
+        wav(&package.join("Audio").join("Take.wav"), 48_000, 1, 48_000);
+        session.apply(audio_track()).unwrap();
+        session.poll_autosave(session.last_checkpoint + AUTOSAVE_INTERVAL);
+        session.finish_checkpoint();
+        drop(session);
+
+        let mut session =
+            Session::with_registry(directory.0.join("quarantine.json"), test_executable());
+        session.load_history();
+        let entry = session.view.recoveries[0].id.clone();
+        session.apply(Action::Recover(entry)).unwrap();
+        assert!(session.view.path.is_none());
+        // R5: the recovered copy reads the media from the package it came from; the
+        // arrangement's waveforms and the disk brokers both resolve through this.
+        assert_eq!(session.view.media_package(), Some(package));
+        assert!(session.view.missing_media.is_empty());
     }
 
     #[test]
