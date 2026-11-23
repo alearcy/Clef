@@ -1043,7 +1043,7 @@ impl App {
                         });
                         ui.add_space(MIX_GROUP - MIX_ROW);
                         if master {
-                            ui.allocate_space(egui::vec2(0.0, controls::LAMP_HEIGHT));
+                            ui.allocate_space(egui::vec2(0.0, controls::lamp_height(ui)));
                         } else {
                             ui.horizontal(|ui| {
                                 for (index, (control, label, command, active)) in [
