@@ -88,43 +88,17 @@ impl App {
         self.import_ui.question = Some(next);
     }
 
-    /// T14 R4a: Record with armed audio tracks saves a project that is not a package without
-    /// asking: an open project in place (a single file becomes a package), an untitled one as
-    /// the next free `~/Music/Clef/Untitled N.clef`. Recording starts once the save succeeds.
-    /// A read-only or recovered project still needs a name, so it asks.
+    /// T14 R4a: Record with armed audio tracks into a project that is not a package. An
+    /// untitled, read-only or recovered project asks once, so the user picks where it goes
+    /// (Save As); a saved single-file project is converted in place without asking. Recording
+    /// starts once the save succeeds.
     pub(crate) fn save_before_recording(&mut self) {
-        let untitled = self.view.path.is_none() && self.view.recovered_from.is_none();
-        if self.view.read_only || (!untitled && self.view.path.is_none()) {
+        if self.view.read_only || self.view.path.is_none() {
             self.ask_to_save(Transition::Record);
             return;
         }
         self.pending_after_save = Some(Transition::Record);
-        if !untitled {
-            self.save(false);
-            return;
-        }
-        let losses = self.view.retained_losses();
-        let path = std::env::var_os("HOME")
-            .map(|home| Path::new(&home).join("Music").join("Clef"))
-            .filter(|_| {
-                losses
-                    .iter()
-                    .all(|loss| self.retained_approved.contains(loss))
-            })
-            .and_then(|folder| untitled_package(&folder));
-        match path {
-            Some(path) => {
-                self.awaiting_save = true;
-                self.send(Action::Save {
-                    path,
-                    replace: false,
-                    track_name: self.view.selected.map(|id| (id, self.rename.clone())),
-                    use_retained: self.retained_approved.clone(),
-                });
-            }
-            // No home folder, or crashed tracks that need consent: the ordinary Save As path.
-            None => self.save(false),
-        }
+        self.save(false);
     }
 
     #[cfg(test)]
@@ -589,12 +563,4 @@ impl App {
             }
         }
     }
-}
-
-/// The first `Untitled N.clef` that does not exist in `folder`, creating the folder.
-pub(crate) fn untitled_package(folder: &Path) -> Option<PathBuf> {
-    std::fs::create_dir_all(folder).ok()?;
-    (1..10_000)
-        .map(|n| folder.join(format!("Untitled {n}.clef")))
-        .find(|path| !path.exists())
 }

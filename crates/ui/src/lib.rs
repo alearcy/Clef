@@ -3355,19 +3355,20 @@ mod tests {
     }
 
     #[test]
-    fn record_with_armed_audio_saves_without_asking_then_records() {
+    fn record_with_armed_audio_asks_only_for_an_untitled_project() {
         let directory = clef_model::project::TemporaryDirectory::new("t14-ui-autosave").unwrap();
-        let folder = directory.0.join("Music").join("Clef");
-        let first = crate::audio_import::untitled_package(&folder).unwrap();
-        assert_eq!(first, folder.join("Untitled 1.clef"));
-        std::fs::create_dir(&first).unwrap();
-        assert_eq!(
-            crate::audio_import::untitled_package(&folder).unwrap(),
-            folder.join("Untitled 2.clef")
-        );
-
         let context = egui::Context::default();
         crate::theme::install_fonts(&context);
+        let mut app = App::new(context.clone(), PathBuf::new());
+        app.view.project_open = true;
+        app.view.audio_armed.insert(1);
+        app.dispatch_transport(Command::Record);
+        assert!(
+            matches!(app.import_ui_question(), Some(Transition::Record)),
+            "an untitled project asks where to save"
+        );
+        assert_eq!(app.actions_in_flight, 0);
+
         let mut app = App::new(context.clone(), PathBuf::new());
         app.view.project_open = true;
         app.view.audio_armed.insert(1);

@@ -677,6 +677,15 @@ under [Progress](#progress).
     and its silent range (passed). `cargo test --locked`: 342 passed, 0 failed, 35 ignored;
     clippy and fmt clean. Listening check pending (record over an existing part).
 
+- R4a revised (user, 2026-11-23, third round): the automatic `~/Music/Clef/Untitled N.clef`
+  save is withdrawn. An untitled project asks once (the save question, then Save As…) so the
+  user picks its place; once it is a package Record never asks again. A saved single-file
+  project is still converted in place without a question; read-only or recovered projects ask.
+  Evidence: `record_with_armed_audio_asks_only_for_an_untitled_project` (UI); `cargo test
+  --locked` 342 passed, 0 failed, 35 ignored (one rerun: the plugin-host timing test
+  `outstanding_blocks_are_bounded_and_only_a_sustained_stall_fails` failed once under load and
+  passed 3/3 alone and in the full rerun).
+
 ## User checks at the end of the task
 
 Agreed 2026-11-22: the user runs these by hand once the task is implemented.
