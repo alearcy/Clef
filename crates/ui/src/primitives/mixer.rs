@@ -3,7 +3,7 @@ use super::fader::SCALE;
 pub(super) use super::fader::{axis, fader_value, fraction, paint_fader};
 pub(super) use super::knob::paint_knob;
 pub(crate) use super::level_meter::{header_meter, master_header, scale, strip_meter};
-pub(crate) use super::mute_solo::lamp;
+pub(crate) use super::mute_solo::{LAMP_HEIGHT, lamp};
 use crate::{theme, theme::*};
 use clef_model::mixer::Control;
 use eframe::egui::{

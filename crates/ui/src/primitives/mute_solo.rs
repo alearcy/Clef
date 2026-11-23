@@ -6,6 +6,8 @@ use eframe::egui::{self, Ui, WidgetInfo, WidgetType, vec2};
 
 /// Width of a mute or solo lamp (the header reserves this per lamp).
 pub(crate) const LAMP_WIDTH: f32 = 25.0;
+/// Height of a mute or solo lamp (Master reserves this row so strips line up).
+pub(crate) const LAMP_HEIGHT: f32 = 20.0;
 
 pub(crate) fn lamp(
     ui: &mut Ui,
@@ -24,7 +26,7 @@ pub(crate) fn lamp(
         enabled,
         egui::Button::new(egui::RichText::new(label).color(color))
             .fill(fill)
-            .min_size(vec2(LAMP_WIDTH, 20.0)),
+            .min_size(vec2(LAMP_WIDTH, LAMP_HEIGHT)),
     );
     response.widget_info(|| WidgetInfo::selected(WidgetType::Checkbox, enabled, lit, hint));
     register_activation_focus(&response);

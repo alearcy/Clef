@@ -113,6 +113,17 @@ struct SendCommit {
 const MIX_ROUTING_HEIGHT: f32 = 96.0;
 const MIX_OUTPUT_HEIGHT: f32 = 36.0;
 
+/// The Output field of every strip: one size and style for the track menu, a bus, and Master.
+fn output_button(ui: &mut egui::Ui, label: &str) -> egui::Response {
+    ui.add_sized(
+        [ui.available_width(), 18.0],
+        egui::Button::new(egui::RichText::new(label).size(MIX_SMALL))
+            .truncate()
+            .fill(theme::FIELD)
+            .stroke(egui::Stroke::new(1.0_f32, theme::DIVIDER)),
+    )
+}
+
 fn fill_height(ui: &mut egui::Ui, target: f32) {
     let used = ui.min_rect().height();
     if used < target {
@@ -1032,7 +1043,7 @@ impl App {
                         });
                         ui.add_space(MIX_GROUP - MIX_ROW);
                         if master {
-                            ui.allocate_space(egui::vec2(0.0, ui.spacing().interact_size.y));
+                            ui.allocate_space(egui::vec2(0.0, controls::LAMP_HEIGHT));
                         } else {
                             ui.horizontal(|ui| {
                                 for (index, (control, label, command, active)) in [
@@ -1078,28 +1089,12 @@ impl App {
                                         self.output_menu(ui, track_id, output)
                                     } else if bus {
                                         controls::small_label(ui, "Output");
-                                        let _ = ui
-                                            .add_sized(
-                                                [ui.available_width(), 18.0],
-                                                egui::Button::new(
-                                                    egui::RichText::new("Master").size(MIX_SMALL),
-                                                )
-                                                .fill(theme::FIELD)
-                                                .stroke(egui::Stroke::new(1.0_f32, theme::DIVIDER)),
-                                            )
+                                        let _ = output_button(ui, "Master")
                                             .on_hover_text("Buses output to Master");
                                         None
                                     } else {
                                         controls::small_label(ui, "Output");
-                                        let _ = ui
-                                            .add_sized(
-                                                [ui.available_width(), 18.0],
-                                                egui::Button::new(
-                                                    egui::RichText::new("Device").size(MIX_SMALL),
-                                                )
-                                                .fill(theme::FIELD)
-                                                .stroke(egui::Stroke::new(1.0_f32, theme::DIVIDER)),
-                                            )
+                                        let _ = output_button(ui, "Device")
                                             .on_hover_text("Master outputs to the audio device");
                                         None
                                     };
@@ -1298,7 +1293,7 @@ impl App {
         let label = output
             .and_then(|id| self.view.project.bus(id))
             .map_or("Master", |bus| bus.name.as_str());
-        let button = ui.button(label).on_hover_text(format!("Output: {label}"));
+        let button = output_button(ui, label).on_hover_text(format!("Output: {label}"));
         menu::show(menu::under(&button), |ui| {
             if menu::Item::new("Master").ticked(output.is_none()).show(ui) {
                 event = Some(Event::Output {
@@ -1720,7 +1715,9 @@ impl App {
                             });
                         }
                     });
-                if track.is_none() && reserved_vi {
+                // A strip without a Plugin slot (audio track, bus, Master) keeps its row so
+                // every strip's later sections line up.
+                if reserved_vi && !track.is_some_and(|track| track.is_instrument()) {
                     ui.add_space(height);
                 }
             },

@@ -55,6 +55,10 @@ track. With no track selected the half shows "No track selected".
 The left drawer shows two strips side by side: the selected track's and its output
 destination's (its bus, else Master), both the mixer's own strips.
 
+Every strip keeps the same section heights so the two strips line up row by row: a strip
+without a Plugin slot (audio track, bus, Master) keeps that insert row empty, Master reserves
+the M / S row, and every Output field is the same full-width field.
+
 ## Clef T14 audio inspector
 
 [T14](../../specs/T14-audio-recording.md) U2: for an audio track the inspector's Instrument and
