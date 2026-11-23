@@ -101,4 +101,6 @@ toggle is a [menu button](../components/menu-button.md) reading "No Count-in", "
 and one bar. Below 860 points both move to Transport Settings as before. To keep the row on one
 line at 1024 points the second counter now yields below 1040 points (it yielded below 860).
 Record is available with audio arms alone; recording audio into a project that is not a package
-first asks to save it (the notice box question), then records.
+first saves it without a question (in place, or as the next free `~/Music/Clef/Untitled N.clef`
+when untitled), then records. A read-only or recovered project still asks (the notice box
+question).

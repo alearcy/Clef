@@ -647,6 +647,23 @@ under [Progress](#progress).
     drift ratio settling to 0.99999 against the real output with 0 underruns; monitor latency
     1 052 frames (21.9 ms) at 48 kHz / 256.
 
+- User check feedback (2026-11-23), fixed:
+  - Bug: Record stayed disabled after the save it had asked for. Saving takes its snapshot by
+    stopping audio and did not restart it, so Record saw "Audio is off". Save now restarts
+    audio when it was running (a failed restart is reported in the save message; a failed
+    save leaves the restart to the automatic start). Applies to every save.
+  - R4a (decision, user): Record with armed audio tracks no longer asks to save. An open
+    project is saved in place (a single file becomes a package); an untitled one is saved as
+    the next free `~/Music/Clef/Untitled N.clef` (folder created as needed); recording starts
+    once the save succeeds. A read-only or recovered project, or crashed tracks needing
+    consent, still go through the question or Save As. Import keeps its question.
+  - Evidence (automated): `record_with_armed_audio_saves_without_asking_then_records` (UI);
+    hardware `native_t14_records_an_armed_audio_track_from_the_input` now starts audio and arms
+    before the first save, then records without restarting audio by hand (passed).
+  - The model round-trip test now reads a local fixture's state file when the fixture was
+    saved as a package. `cargo test --locked`: 340 passed, 0 failed, 35 ignored; clippy and
+    fmt clean.
+
 ## User checks at the end of the task
 
 Agreed 2026-11-22: the user runs these by hand once the task is implemented.

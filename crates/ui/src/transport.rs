@@ -87,7 +87,8 @@ impl App {
         use Command::*;
         let action = match command {
             Play => TransportAction::Play,
-            // T14: recording audio into a project that is not a package asks to save first.
+            // T14 R4a: recording audio into a project that is not a package saves it first,
+            // without a question, then records.
             Record
                 if !self.view.audio_armed.is_empty()
                     && !self
@@ -96,7 +97,7 @@ impl App {
                         .as_deref()
                         .is_some_and(clef_model::project::is_package) =>
             {
-                self.ask_to_save(crate::Transition::Record);
+                self.save_before_recording();
                 return;
             }
             Record => TransportAction::Record,

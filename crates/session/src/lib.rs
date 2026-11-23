@@ -1980,6 +1980,10 @@ impl Session {
                 {
                     return Err("project changed outside this session; use Save As".into());
                 }
+                // The snapshot stops audio; it restarts once the save is done (and, should the
+                // save fail, by the automatic start) so Record and monitoring keep working.
+                let resume = self.engine.is_some();
+                self.audio_pending |= resume;
                 let candidate = self.capture(&use_retained)?;
                 if replace
                     && self.view.path.as_ref() == Some(&path)
@@ -2007,9 +2011,16 @@ impl Session {
                     runtime.lost = false;
                 }
                 self.clear_insert_losses();
-                self.view.message =
-                    "Project saved. Audio stopped and editors closed for a coherent snapshot."
-                        .into();
+                self.view.message = "Project saved. Editors closed for a coherent snapshot.".into();
+                if resume {
+                    match self.start_audio() {
+                        Ok(()) => self.audio_pending = false,
+                        Err(error) => {
+                            self.view.message =
+                                format!("Project saved, but audio did not restart: {error}")
+                        }
+                    }
+                }
                 if let Err(error) = self.retire_journal() {
                     self.view.history_message =
                         format!("Project saved, but old recovery could not be removed: {error}");
@@ -5498,10 +5509,17 @@ mod tests {
             })
             .unwrap();
         let id = session.view.project.tracks[0].id;
-        let package = directory.0.join("Record.clef");
-        save(&mut session, package.clone(), false, false).unwrap();
+        // The user's order: audio runs and the track is armed before the first save.
         session.start_audio().unwrap();
         session.apply(Action::ArmAudio(id, true)).unwrap();
+        let package = directory.0.join("Record.clef");
+        save(&mut session, package.clone(), false, false).unwrap();
+        assert!(session.engine.is_some(), "saving restarts audio");
+        assert!(
+            session.view.audio_armed.contains(&id),
+            "the arm survives the save"
+        );
+        assert_eq!(session.record_unavailable(), None);
         std::thread::sleep(Duration::from_millis(300));
         session
             .apply(Action::Transport(TransportAction::Record))

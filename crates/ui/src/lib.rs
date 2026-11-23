@@ -3317,6 +3317,42 @@ mod tests {
     }
 
     #[test]
+    fn record_with_armed_audio_saves_without_asking_then_records() {
+        let directory = clef_model::project::TemporaryDirectory::new("t14-ui-autosave").unwrap();
+        let folder = directory.0.join("Music").join("Clef");
+        let first = crate::audio_import::untitled_package(&folder).unwrap();
+        assert_eq!(first, folder.join("Untitled 1.clef"));
+        std::fs::create_dir(&first).unwrap();
+        assert_eq!(
+            crate::audio_import::untitled_package(&folder).unwrap(),
+            folder.join("Untitled 2.clef")
+        );
+
+        let context = egui::Context::default();
+        crate::theme::install_fonts(&context);
+        let mut app = App::new(context.clone(), PathBuf::new());
+        app.view.project_open = true;
+        app.view.audio_armed.insert(1);
+        app.view.path = Some(directory.0.join("Legacy.clef"));
+        app.dispatch_transport(Command::Record);
+        assert!(app.import_ui_question().is_none(), "no save question");
+        assert!(app.awaiting_save && app.file.is_none());
+        assert!(matches!(app.pending_after_save, Some(Transition::Record)));
+        assert_eq!(app.actions_in_flight, 1, "the save is sent at once");
+
+        let mut app = App::new(context.clone(), PathBuf::new());
+        app.view.project_open = true;
+        app.view.audio_armed.insert(1);
+        app.view.path = Some(directory.0.join("Shared.clef"));
+        app.view.read_only = true;
+        app.dispatch_transport(Command::Record);
+        assert!(
+            matches!(app.import_ui_question(), Some(Transition::Record)),
+            "a read-only project still asks for a name"
+        );
+    }
+
+    #[test]
     fn dirty_project_transition_waits_for_confirmation_and_cancel_keeps_it() {
         let context = egui::Context::default();
         crate::theme::install_fonts(&context);

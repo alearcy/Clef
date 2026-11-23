@@ -2185,7 +2185,8 @@ mod tests {
             if path.extension().is_none_or(|extension| extension != "clef") {
                 continue;
             }
-            let original = std::fs::read(&path).unwrap();
+            // T14: a fixture saved since then is a package; compare its state file.
+            let original = std::fs::read(state_path(&path)).unwrap();
             let Ok(project) = Project::decode(&mut original.as_slice()) else {
                 continue;
             };
