@@ -7,3 +7,5 @@
   accessibility paths and keep Clef-owned controls in egui.
 
 - `primitives/mod.rs`: primitives ownership extracted from the crate root (P03).
+
+- `app/commands.rs`: commands ownership extracted from the crate root (P03).
