@@ -92,3 +92,8 @@ The `tests/project.rs` group is declared as `projects` to avoid shadowing the pr
 
 Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 [Command results](reports/P03/14-tests-project-checks.json). CI status is tracked separately by revision.
+
+## 15-tests-audio
+
+Formatting, Clippy (`-D warnings`) and default workspace tests passed.
+[Command results](reports/P03/15-tests-audio-checks.json). CI status is tracked separately by revision.

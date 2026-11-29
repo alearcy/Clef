@@ -20,3 +20,4 @@
 - `coordinator/mod.rs`: session state, construction, action dispatch, polling and teardown.
 - `tests/history.rs`: history regression tests.
 - `tests/project.rs`: project regression tests.
+- `tests/audio.rs`: audio regression tests.
