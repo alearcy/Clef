@@ -1,0 +1,1964 @@
+{
+  "baseline_revision": "c04bdc03d8e269d1c7b5f7ad32e36e671f5fe97d",
+  "word_method": "Python str.split() (whitespace-separated words)",
+  "spec_corpus": [
+    "docs/specs/P01-macos-ci.md",
+    "docs/specs/P02-evidence-archive.md",
+    "docs/specs/P03-source-module-split.md",
+    "docs/specs/P04-advance-t20.md",
+    "docs/specs/T01-engine-foundation.md",
+    "docs/specs/T02-engine-validation.md",
+    "docs/specs/T02-handoff.md",
+    "docs/specs/T03-single-instrument-project.md",
+    "docs/specs/T04-multitrack-session-ui.md",
+    "docs/specs/T04-multitrack-session.md",
+    "docs/specs/T05-transport-timeline.md",
+    "docs/specs/T06-midi-recording.md",
+    "docs/specs/T07-autosave-recovery.md",
+    "docs/specs/T08-undo-redo.md",
+    "docs/specs/T09-arrangement-editing.md",
+    "docs/specs/T10-piano-roll.md",
+    "docs/specs/T11-mixer.md",
+    "docs/specs/T12-effect-hosting.md",
+    "docs/specs/T13-export.md",
+    "docs/specs/T14-audio-recording.md",
+    "docs/specs/T15-routing.md",
+    "docs/specs/T16-plugin-management.md",
+    "docs/specs/T17-device-resilience.md",
+    "docs/specs/T18-ui-foundation.md",
+    "docs/specs/T19-performance.md",
+    "docs/specs/T20-regression-harness.md",
+    "docs/specs/T21-au-hosting.md",
+    "docs/specs/T22-native-tools.md",
+    "docs/specs/T23-packaging.md",
+    "docs/specs/T24-rust-workspace-boundaries.md",
+    "docs/specs/T25-ui-flicker.md",
+    "docs/specs/T26-midi-comping.md",
+    "docs/specs/T27-audio-comping.md",
+    "docs/specs/T28-fx-rack.md",
+    "docs/specs/T29-ara2-hosting.md",
+    "docs/specs/T30-piano-roll-repeat-focus.md",
+    "docs/specs/T31-velocity-lane-extent-drag.md",
+    "docs/specs/T32-piano-roll-lane-id-stability.md",
+    "docs/specs/T33-piano-roll-selection-reveals-clip.md",
+    "docs/specs/T34-transport-glyphs.md",
+    "docs/specs/T35-instrument-slot.md",
+    "docs/specs/T36-audit-fixes.md",
+    "docs/specs/T37-audit-limits.md",
+    "docs/specs/T38-first-play-readiness.md",
+    "docs/specs/T39-always-on-audio.md",
+    "docs/specs/T40-editing-surfaces-cleanup.md",
+    "docs/specs/T41-session-window-layout.md",
+    "docs/specs/T42-multi-project-tabs.md",
+    "docs/specs/T43-multi-bus-instruments.md",
+    "docs/specs/T44-track-selection-and-removal.md",
+    "docs/specs/T45-track-creation-gestures.md",
+    "docs/specs/T46-arrangement-bus-rows.md",
+    "docs/specs/T47-rename-project.md",
+    "docs/specs/T48-recent-row-actions.md",
+    "docs/specs/T49-widget-id-stability.md",
+    "docs/specs/T50-ui-primitive-coherence.md"
+  ],
+  "sections": [
+    {
+      "source": "docs/specs/P01-macos-ci.md",
+      "destination": "docs/evidence/P01-macos-ci.md",
+      "heading": "Before and After",
+      "source_start_line": 22,
+      "source_end_line": 30,
+      "original_sha256": "27a1d96edc25c3714e35fb9e4c4d3dd7af7d71b9b7a7551eb49cfc1463ec4e5f",
+      "original_words": 157
+    },
+    {
+      "source": "docs/specs/P01-macos-ci.md",
+      "destination": "docs/evidence/P01-macos-ci.md",
+      "heading": "Verification",
+      "source_start_line": 31,
+      "source_end_line": 39,
+      "original_sha256": "e38cd6d3769ec9824953adadb86b8cfabd3cd8d1e27faf3658d876aa3d0d3cfa",
+      "original_words": 247
+    },
+    {
+      "source": "docs/specs/P01-macos-ci.md",
+      "destination": "docs/evidence/P01-macos-ci.md",
+      "heading": "Ignored-Test Inventory",
+      "source_start_line": 40,
+      "source_end_line": 114,
+      "original_sha256": "b4059dd711d8f8a1f0dc247f400d09423a8097278eb103b23a09c351d4df28a0",
+      "original_words": 544
+    },
+    {
+      "source": "docs/specs/T01-engine-foundation.md",
+      "destination": "docs/evidence/T01-engine-foundation.md",
+      "heading": "Evaluation Record \u2014 2026-11-16",
+      "source_start_line": 80,
+      "source_end_line": 87,
+      "original_sha256": "0e52773b94bce428ed02ae754fb7b41f4f7e3fc2587eac0403e1e3d45a2d010a",
+      "original_words": 175
+    },
+    {
+      "source": "docs/specs/T01-engine-foundation.md",
+      "destination": "docs/evidence/T01-engine-foundation.md",
+      "heading": "Additional T02 Candidate Evidence \u2014 2026-11-16",
+      "source_start_line": 88,
+      "source_end_line": 91,
+      "original_sha256": "91dd94c481e9f20cfba37b52ccc21ab00256c9bb251fd9d0b2f32fdc5346edbe",
+      "original_words": 80
+    },
+    {
+      "source": "docs/specs/T01-engine-foundation.md",
+      "destination": "docs/evidence/T01-engine-foundation.md",
+      "heading": "T02 Validation Evidence \u2014 2026-11-17",
+      "source_start_line": 92,
+      "source_end_line": 103,
+      "original_sha256": "3b8736c1d01080e4c969c44745ebe854706801e4e3e0d3c7599a275513ce911d",
+      "original_words": 89
+    },
+    {
+      "source": "docs/specs/T01-engine-foundation.md",
+      "destination": "docs/evidence/T01-engine-foundation.md",
+      "heading": "Completed T02 Evidence \u2014 2026-11-17",
+      "source_start_line": 104,
+      "source_end_line": 115,
+      "original_sha256": "dc93d08ee7d976e87841d9e7cd25debd15dca88190735bdd32ee84d173983adc",
+      "original_words": 86
+    },
+    {
+      "source": "docs/specs/T02-engine-validation.md",
+      "destination": "docs/evidence/T02-engine-validation.md",
+      "heading": "User Correction and Paused Checkpoint \u2014 2026-11-17",
+      "source_start_line": 3,
+      "source_end_line": 27,
+      "original_sha256": "68fe8475477462e10b0c1f37b5b35b22a29a50addd3dc72122b77cd2fdca321f",
+      "original_words": 183
+    },
+    {
+      "source": "docs/specs/T02-engine-validation.md",
+      "destination": "docs/evidence/T02-engine-validation.md",
+      "heading": "Evidence and Completion",
+      "source_start_line": 100,
+      "source_end_line": 109,
+      "original_sha256": "ed8c44327af4cc0f9ec0ad3c419bd4c6dbfab64d866841b0152abed7f234ee72",
+      "original_words": 268
+    },
+    {
+      "source": "docs/specs/T02-engine-validation.md",
+      "destination": "docs/evidence/T02-engine-validation.md",
+      "heading": "Implementation Checkpoint \u2014 2026-11-16",
+      "source_start_line": 110,
+      "source_end_line": 144,
+      "original_sha256": "bd636774807f0fbf81e664ae46c982912c2fe439f3dbb91ba93c37a93298380b",
+      "original_words": 846
+    },
+    {
+      "source": "docs/specs/T02-engine-validation.md",
+      "destination": "docs/evidence/T02-engine-validation.md",
+      "heading": "Continuation \u2014 2026-11-17: VST3 Editor-Close Resize",
+      "source_start_line": 145,
+      "source_end_line": 182,
+      "original_sha256": "ba46a3dc0855ae0085bfa245b17605d234cdb1ed360c74baeb3eac794eb0abaa",
+      "original_words": 308
+    },
+    {
+      "source": "docs/specs/T02-engine-validation.md",
+      "destination": "docs/evidence/T02-engine-validation.md",
+      "heading": "Approved SDK Bridge Amendment \u2014 2026-11-17",
+      "source_start_line": 183,
+      "source_end_line": 219,
+      "original_sha256": "33f55970bd200f14a2ca44e4b7b34312f2732bae5120d93d5594d1d20dead8b7",
+      "original_words": 324
+    },
+    {
+      "source": "docs/specs/T02-engine-validation.md",
+      "destination": "docs/evidence/T02-engine-validation.md",
+      "heading": "Physical Pianoverse Acceptance Evidence \u2014 2026-11-17",
+      "source_start_line": 220,
+      "source_end_line": 257,
+      "original_sha256": "a995804a27b13cbadad84278eae13dee4ac10d39af747b825eed817734091c10",
+      "original_words": 316
+    },
+    {
+      "source": "docs/specs/T02-engine-validation.md",
+      "destination": "docs/evidence/T02-engine-validation.md",
+      "heading": "Final Acceptance Continuation \u2014 2026-11-17",
+      "source_start_line": 258,
+      "source_end_line": 294,
+      "original_sha256": "96bde7c9606f7ef09a41fd860bfe01e30624229d0fbdd94d28d3f6533a386b25",
+      "original_words": 296
+    },
+    {
+      "source": "docs/specs/T02-engine-validation.md",
+      "destination": "docs/evidence/T02-engine-validation.md",
+      "heading": "Completion \u2014 2026-11-17",
+      "source_start_line": 295,
+      "source_end_line": 349,
+      "original_sha256": "b7d91f899d31f106d6abd083b508787842c785c00410e089bea31e518f42bd12",
+      "original_words": 412
+    },
+    {
+      "source": "docs/specs/T02-handoff.md",
+      "destination": "docs/evidence/T02-handoff.md",
+      "heading": "Completed \u2014 2026-11-17",
+      "source_start_line": 3,
+      "source_end_line": 25,
+      "original_sha256": "b591e74e2bc076b0191c6bb97067056b16b9144279ff07c24985754c5b5157c3",
+      "original_words": 170
+    },
+    {
+      "source": "docs/specs/T02-handoff.md",
+      "destination": "docs/evidence/T02-handoff.md",
+      "heading": "Resumed Progress \u2014 2026-11-17",
+      "source_start_line": 26,
+      "source_end_line": 68,
+      "original_sha256": "d70845b5cd73071010816c3ff97cbeacea3afbb0171257157f7617723ac5de92",
+      "original_words": 354
+    },
+    {
+      "source": "docs/specs/T02-handoff.md",
+      "destination": "docs/evidence/T02-handoff.md",
+      "heading": "User Correction and Paused Checkpoint \u2014 2026-11-17",
+      "source_start_line": 69,
+      "source_end_line": 87,
+      "original_sha256": "ca84621b5c155f142a6894922f6289f03f0c0d7e31072a7144c706f9a9c4df74",
+      "original_words": 157
+    },
+    {
+      "source": "docs/specs/T02-handoff.md",
+      "destination": "docs/evidence/T02-handoff.md",
+      "heading": "Active Goal and Current Checkpoint \u2014 2026-11-17",
+      "source_start_line": 88,
+      "source_end_line": 152,
+      "original_sha256": "1b9fee353bd11ee10e4580cb24c909669c78370d0582be9f2d7917c96ee10a6c",
+      "original_words": 579
+    },
+    {
+      "source": "docs/specs/T02-handoff.md",
+      "destination": "docs/evidence/T02-handoff.md",
+      "heading": "Latest Continuation \u2014 2026-11-17",
+      "source_start_line": 153,
+      "source_end_line": 172,
+      "original_sha256": "b3c90f961dc94235771612e6535afcb2730c33af7dfbb6a3a8d987a41e625d3e",
+      "original_words": 152
+    },
+    {
+      "source": "docs/specs/T02-handoff.md",
+      "destination": "docs/evidence/T02-handoff.md",
+      "heading": "Latest User Direction and Authority",
+      "source_start_line": 173,
+      "source_end_line": 180,
+      "original_sha256": "5fe258813df78eefb144f4925bb360d462fccb19f048dd529a4197e3b2049b19",
+      "original_words": 172
+    },
+    {
+      "source": "docs/specs/T02-handoff.md",
+      "destination": "docs/evidence/T02-handoff.md",
+      "heading": "Approved Dependencies and Earlier Investigation",
+      "source_start_line": 181,
+      "source_end_line": 195,
+      "original_sha256": "877be084532b04cbcdb53e8d9293c22cdbb810e80cfec9629f2e3e4aa98bfca0",
+      "original_words": 165
+    },
+    {
+      "source": "docs/specs/T02-handoff.md",
+      "destination": "docs/evidence/T02-handoff.md",
+      "heading": "Current Implementation",
+      "source_start_line": 196,
+      "source_end_line": 213,
+      "original_sha256": "c21f76f22ebb02207ca6452c0053b5f96ee239f3f15eaf3b735858a7c682ae49",
+      "original_words": 379
+    },
+    {
+      "source": "docs/specs/T02-handoff.md",
+      "destination": "docs/evidence/T02-handoff.md",
+      "heading": "Verification Results \u2014 2026-11-16",
+      "source_start_line": 214,
+      "source_end_line": 234,
+      "original_sha256": "fed570bd1672c90eb707a2b1e298d8e313fa5c14f711e0f4c20acdc8ae03ccb3",
+      "original_words": 324
+    },
+    {
+      "source": "docs/specs/T02-handoff.md",
+      "destination": "docs/evidence/T02-handoff.md",
+      "heading": "Newly Reproduced Issues \u2014 Resume Here",
+      "source_start_line": 235,
+      "source_end_line": 240,
+      "original_sha256": "9d347144b6c29e4005011b01bcb9c65171d6fdb3c5f2dcafa7180e31d082eac0",
+      "original_words": 272
+    },
+    {
+      "source": "docs/specs/T02-handoff.md",
+      "destination": "docs/evidence/T02-handoff.md",
+      "heading": "Remaining T02 Implementation / Acceptance",
+      "source_start_line": 241,
+      "source_end_line": 256,
+      "original_sha256": "f2702bc76636588242a113bd2bd2625180fdb6d258b1c1f285b79bbce29e66c9",
+      "original_words": 245
+    },
+    {
+      "source": "docs/specs/T02-handoff.md",
+      "destination": "docs/evidence/T02-handoff.md",
+      "heading": "Current CLAP GUI Check",
+      "source_start_line": 257,
+      "source_end_line": 274,
+      "original_sha256": "528975c83c32a1e96ae0d551ad4f0ddbbaa53bebee86f7902218f22e37e4f422",
+      "original_words": 152
+    },
+    {
+      "source": "docs/specs/T03-single-instrument-project.md",
+      "destination": "docs/evidence/T03-single-instrument-project.md",
+      "heading": "Implementation Record \u2014 2026-11-17",
+      "source_start_line": 151,
+      "source_end_line": 183,
+      "original_sha256": "85108f46db7d3b06681e505c87a798859ddd44ff256bcf6c604e352a8c41f211",
+      "original_words": 316
+    },
+    {
+      "source": "docs/specs/T03-single-instrument-project.md",
+      "destination": "docs/evidence/T03-single-instrument-project.md",
+      "heading": "Completion \u2014 2026-11-17",
+      "source_start_line": 184,
+      "source_end_line": 213,
+      "original_sha256": "41ce848737b1f3361a0cb11f643335dae77669f81bf5b741da34753df4920b03",
+      "original_words": 266
+    },
+    {
+      "source": "docs/specs/T04-multitrack-session-ui.md",
+      "destination": "docs/evidence/T04-multitrack-session-ui.md",
+      "heading": "Functional Verification and Visual Boundary \u2014 2026-11-18",
+      "source_start_line": 128,
+      "source_end_line": 135,
+      "original_sha256": "180a8826484db7f217f142cbeb82da9e3b72fbc81795b95b30fbff53781fb7b4",
+      "original_words": 73
+    },
+    {
+      "source": "docs/specs/T04-multitrack-session.md",
+      "destination": "docs/evidence/T04-multitrack-session.md",
+      "heading": "Source Investigation \u2014 2026-11-17",
+      "source_start_line": 223,
+      "source_end_line": 243,
+      "original_sha256": "ebb48b3e957887871a834b15e246b4c9dc6e61908152b4937eb1bde8430fb86a",
+      "original_words": 213
+    },
+    {
+      "source": "docs/specs/T04-multitrack-session.md",
+      "destination": "docs/evidence/T04-multitrack-session.md",
+      "heading": "Implementation Record \u2014 2026-11-18",
+      "source_start_line": 244,
+      "source_end_line": 267,
+      "original_sha256": "c60fff808105646f0bd81eaa90aa103e3a289edb51c89991cbc55590562f3f33",
+      "original_words": 226
+    },
+    {
+      "source": "docs/specs/T04-multitrack-session.md",
+      "destination": "docs/evidence/T04-multitrack-session.md",
+      "heading": "User Acceptance and Measurement Boundaries",
+      "source_start_line": 268,
+      "source_end_line": 284,
+      "original_sha256": "3fa79bf3accb27511dd52a4b3b8e7c471af7bd72dcabdba437cb4d4f3fd431a8",
+      "original_words": 163
+    },
+    {
+      "source": "docs/specs/T04-multitrack-session.md",
+      "destination": "docs/evidence/T04-multitrack-session.md",
+      "heading": "Implementation Verification and Scope Confirmation \u2014 2026-11-18",
+      "source_start_line": 291,
+      "source_end_line": 356,
+      "original_sha256": "52199254595bb14831c59a74cd641cda9a333034c01e2c16bd780f85433fe13c",
+      "original_words": 722
+    },
+    {
+      "source": "docs/specs/T05-transport-timeline.md",
+      "destination": "docs/evidence/T05-transport-timeline.md",
+      "heading": "Verification",
+      "source_start_line": 36,
+      "source_end_line": 39,
+      "original_sha256": "cd90f88591857ad882d15eedfbe32017525e41edfb35413753be18c36434c993",
+      "original_words": 104
+    },
+    {
+      "source": "docs/specs/T06-midi-recording.md",
+      "destination": "docs/evidence/T06-midi-recording.md",
+      "heading": "Implementation",
+      "source_start_line": 155,
+      "source_end_line": 169,
+      "original_sha256": "d7b3893b3f7fdd414fb4cd3af3a7fa9e6a8225984474f3b6c0ace815b262a6df",
+      "original_words": 149
+    },
+    {
+      "source": "docs/specs/T06-midi-recording.md",
+      "destination": "docs/evidence/T06-midi-recording.md",
+      "heading": "Verification \u2014 2026-11-19",
+      "source_start_line": 170,
+      "source_end_line": 189,
+      "original_sha256": "bff1a1a42fe19f10c26185bbf9d88b7cc43501369519289b85d4bbc79d657314",
+      "original_words": 195
+    },
+    {
+      "source": "docs/specs/T06-midi-recording.md",
+      "destination": "docs/evidence/T06-midi-recording.md",
+      "heading": "Note preview verification",
+      "source_start_line": 221,
+      "source_end_line": 237,
+      "original_sha256": "1a0ddf087658c5ee95dcb35dd026e189b8f5b12f090c9f7d2c904c40eea3380e",
+      "original_words": 171
+    },
+    {
+      "source": "docs/specs/T06-midi-recording.md",
+      "destination": "docs/evidence/T06-midi-recording.md",
+      "heading": "Completion \u2014 2026-11-19",
+      "source_start_line": 238,
+      "source_end_line": 242,
+      "original_sha256": "a61618fe0a3ff2be311342e9e06df42cafeec728ea298e352b62b5d4ee303af3",
+      "original_words": 36
+    },
+    {
+      "source": "docs/specs/T07-autosave-recovery.md",
+      "destination": "docs/evidence/T07-autosave-recovery.md",
+      "heading": "Decisions and Implementation",
+      "source_start_line": 117,
+      "source_end_line": 135,
+      "original_sha256": "9c53aff49e386e04582c0b68fd61e15eeaf83cd48b4f66b4a9d81517c0e9b4fe",
+      "original_words": 174
+    },
+    {
+      "source": "docs/specs/T07-autosave-recovery.md",
+      "destination": "docs/evidence/T07-autosave-recovery.md",
+      "heading": "Verification \u2014 2026-11-19",
+      "source_start_line": 136,
+      "source_end_line": 157,
+      "original_sha256": "71441f5dd2b6f173a57c4de555f47af2a25b6386d417c9649b6cc455eb212a81",
+      "original_words": 243
+    },
+    {
+      "source": "docs/specs/T08-undo-redo.md",
+      "destination": "docs/evidence/T08-undo-redo.md",
+      "heading": "Verification \u2014 2026-11-19",
+      "source_start_line": 130,
+      "source_end_line": 158,
+      "original_sha256": "bdd11de5858a8b2c00052289a34c0c749fdd976fbe054f42d6f7483d4e5adee7",
+      "original_words": 250
+    },
+    {
+      "source": "docs/specs/T08-undo-redo.md",
+      "destination": "docs/evidence/T08-undo-redo.md",
+      "heading": "Completion \u2014 2026-11-19",
+      "source_start_line": 159,
+      "source_end_line": 163,
+      "original_sha256": "b76a820a3bb9fe8fa804a8f13eb06e807f07b127d25e519b7da2d933e3c04b59",
+      "original_words": 32
+    },
+    {
+      "source": "docs/specs/T09-arrangement-editing.md",
+      "destination": "docs/evidence/T09-arrangement-editing.md",
+      "heading": "Implementation",
+      "source_start_line": 168,
+      "source_end_line": 177,
+      "original_sha256": "a4e62b3b6794ab830dba7459941f43a8fdaf3b7981de4af780e332a494a58da2",
+      "original_words": 73
+    },
+    {
+      "source": "docs/specs/T09-arrangement-editing.md",
+      "destination": "docs/evidence/T09-arrangement-editing.md",
+      "heading": "Verification",
+      "source_start_line": 178,
+      "source_end_line": 207,
+      "original_sha256": "bccd4f6f69eb35890acc2b74ea2ef012b94b9f63281e7301e3ca6047f986eecc",
+      "original_words": 206
+    },
+    {
+      "source": "docs/specs/T09-arrangement-editing.md",
+      "destination": "docs/evidence/T09-arrangement-editing.md",
+      "heading": "Completion \u2014 2026-11-19",
+      "source_start_line": 208,
+      "source_end_line": 212,
+      "original_sha256": "1c98596184cb2181775e17c4a28b6b4edf2be81231cedfa4158d3d6385b6dce3",
+      "original_words": 25
+    },
+    {
+      "source": "docs/specs/T09-arrangement-editing.md",
+      "destination": "docs/evidence/T09-arrangement-editing.md",
+      "heading": "Loop Length Correction \u2014 2026-11-19",
+      "source_start_line": 213,
+      "source_end_line": 228,
+      "original_sha256": "8947c7794deaa1f014aba8fb298218933c2682413cf2e37a05501f7054967964",
+      "original_words": 118
+    },
+    {
+      "source": "docs/specs/T09-arrangement-editing.md",
+      "destination": "docs/evidence/T09-arrangement-editing.md",
+      "heading": "Loop Tail Correction \u2014 2026-11-19",
+      "source_start_line": 229,
+      "source_end_line": 240,
+      "original_sha256": "c8d06a1f35a8f4d6b293f275a0fe0a46fd2e95c0831452b58fc42c521c81c714",
+      "original_words": 116
+    },
+    {
+      "source": "docs/specs/T09-arrangement-editing.md",
+      "destination": "docs/evidence/T09-arrangement-editing.md",
+      "heading": "Split State Correction \u2014 2026-11-19",
+      "source_start_line": 241,
+      "source_end_line": 259,
+      "original_sha256": "6556509a4fde1d36fd534ae27b50f431215c8bc7c5e5bf15a8c4af23e1f973ce",
+      "original_words": 178
+    },
+    {
+      "source": "docs/specs/T10-piano-roll.md",
+      "destination": "docs/evidence/T10-piano-roll.md",
+      "heading": "Implementation",
+      "source_start_line": 154,
+      "source_end_line": 184,
+      "original_sha256": "85cc006a7e78d40d4a0e6a0c152084cb90782779c28e08a07d2c716cc88c5036",
+      "original_words": 318
+    },
+    {
+      "source": "docs/specs/T10-piano-roll.md",
+      "destination": "docs/evidence/T10-piano-roll.md",
+      "heading": "Verification",
+      "source_start_line": 185,
+      "source_end_line": 208,
+      "original_sha256": "ef88bbe9e6f375cb211077871e30a455bc413710463a3f5b4d862651c84e9dbb",
+      "original_words": 187
+    },
+    {
+      "source": "docs/specs/T10-piano-roll.md",
+      "destination": "docs/evidence/T10-piano-roll.md",
+      "heading": "Accessibility \u2014 2026-11-19",
+      "source_start_line": 221,
+      "source_end_line": 235,
+      "original_sha256": "e6c469af85617d0c3a40b2f18cb33520213f6649b925ff702f42b667b56faf46",
+      "original_words": 126
+    },
+    {
+      "source": "docs/specs/T10-piano-roll.md",
+      "destination": "docs/evidence/T10-piano-roll.md",
+      "heading": "Known Cross-Task Gaps",
+      "source_start_line": 236,
+      "source_end_line": 242,
+      "original_sha256": "e3a64d0764dd53ae70560730447c5d569c256b58d106351303241f58e44132fd",
+      "original_words": 36
+    },
+    {
+      "source": "docs/specs/T10-piano-roll.md",
+      "destination": "docs/evidence/T10-piano-roll.md",
+      "heading": "Progress \u2014 2026-11-19",
+      "source_start_line": 243,
+      "source_end_line": 248,
+      "original_sha256": "80ec720780bb286d59f1abb1c655d35d766e29072724ca697b6e60359b2d33fa",
+      "original_words": 37
+    },
+    {
+      "source": "docs/specs/T10-piano-roll.md",
+      "destination": "docs/evidence/T10-piano-roll.md",
+      "heading": "Completion \u2014 2026-11-19",
+      "source_start_line": 249,
+      "source_end_line": 267,
+      "original_sha256": "fae5b85943512b68228324c9ef42ed6d59e6dc003bf1c36555c16a9d6ccc6bcf",
+      "original_words": 184
+    },
+    {
+      "source": "docs/specs/T10-piano-roll.md",
+      "destination": "docs/evidence/T10-piano-roll.md",
+      "heading": "Follow-up \u2014 2026-11-19",
+      "source_start_line": 268,
+      "source_end_line": 282,
+      "original_sha256": "51398bac8b66e1777033b83514279ca76ca570a7ce37f64e0f33037bfb62bdb3",
+      "original_words": 104
+    },
+    {
+      "source": "docs/specs/T11-mixer.md",
+      "destination": "docs/evidence/T11-mixer.md",
+      "heading": "Implementation and Verification",
+      "source_start_line": 126,
+      "source_end_line": 153,
+      "original_sha256": "e4de7a5c2e4e871bf4e5a045c537224eb214811020da848ae56953b7f990bbfe",
+      "original_words": 298
+    },
+    {
+      "source": "docs/specs/T12-effect-hosting.md",
+      "destination": "docs/evidence/T12-effect-hosting.md",
+      "heading": "Implementation and Verification (2026-11-19, updated 2026-11-20)",
+      "source_start_line": 124,
+      "source_end_line": 287,
+      "original_sha256": "60f322f7b89a62b32af8de1265df73fe3005a7e8f84d23b328e294c28a9b49ea",
+      "original_words": 1575
+    },
+    {
+      "source": "docs/specs/T14-audio-recording.md",
+      "destination": "docs/evidence/T14-audio-recording.md",
+      "heading": "Progress",
+      "source_start_line": 363,
+      "source_end_line": 738,
+      "original_sha256": "8c621ac757b47b86e77243921a5056c9177336eee6a9cd14ddc8ea011857efc0",
+      "original_words": 4258
+    },
+    {
+      "source": "docs/specs/T15-routing.md",
+      "destination": "docs/evidence/T15-routing.md",
+      "heading": "Implementation Progress (2026-11-20)",
+      "source_start_line": 409,
+      "source_end_line": 432,
+      "original_sha256": "6c6fb8155a7676327786da2650b49849dffb08d11c49805e4bfe9288c8221979",
+      "original_words": 259
+    },
+    {
+      "source": "docs/specs/T15-routing.md",
+      "destination": "docs/evidence/T15-routing.md",
+      "heading": "UI Feedback Pass (2026-11-20)",
+      "source_start_line": 433,
+      "source_end_line": 453,
+      "original_sha256": "29c791e584aaf2e468d4874f291d3a8ed4ffb6a20d05c604fe5e879d5f714aed",
+      "original_words": 198
+    },
+    {
+      "source": "docs/specs/T15-routing.md",
+      "destination": "docs/evidence/T15-routing.md",
+      "heading": "Crash Regression (2026-11-20)",
+      "source_start_line": 454,
+      "source_end_line": 468,
+      "original_sha256": "4d364f78c4f91795f9927057d8c55c6d6b5392c9a5b6d9746742c22cde0dd7ee",
+      "original_words": 110
+    },
+    {
+      "source": "docs/specs/T15-routing.md",
+      "destination": "docs/evidence/T15-routing.md",
+      "heading": "Listening Pass Findings (2026-11-20)",
+      "source_start_line": 469,
+      "source_end_line": 488,
+      "original_sha256": "31bae9a5b77513f00d6a1a24ec8a3fa52b6088c76ad1d78aec75795f30262e00",
+      "original_words": 211
+    },
+    {
+      "source": "docs/specs/T15-routing.md",
+      "destination": "docs/evidence/T15-routing.md",
+      "heading": "Completion (2026-11-21)",
+      "source_start_line": 489,
+      "source_end_line": 510,
+      "original_sha256": "ca20f5aad59e3f464ddc3d325e43aed876990eee47cd2a7e07fcbfb64b90d892",
+      "original_words": 149
+    },
+    {
+      "source": "docs/specs/T15-routing.md",
+      "destination": "docs/evidence/T15-routing.md",
+      "heading": "Verification",
+      "source_start_line": 522,
+      "source_end_line": 566,
+      "original_sha256": "723f5f5d10731d71ff2d60c8d19df5212592bc7b05ad1286445ea37e5c178f25",
+      "original_words": 237
+    },
+    {
+      "source": "docs/specs/T18-ui-foundation.md",
+      "destination": "docs/evidence/T18-ui-foundation.md",
+      "heading": "Documentation normalization (2026-11-17)",
+      "source_start_line": 52,
+      "source_end_line": 74,
+      "original_sha256": "5140d2d2ecbf35e6fd89dbc49ff5bfeac8690aeab3ecf7c6e8b2b04ce0c16fc9",
+      "original_words": 183
+    },
+    {
+      "source": "docs/specs/T18-ui-foundation.md",
+      "destination": "docs/evidence/T18-ui-foundation.md",
+      "heading": "Phase 1 progress and evidence (2026-11-21)",
+      "source_start_line": 138,
+      "source_end_line": 187,
+      "original_sha256": "fb80210f11cdd8dcaa12add3380fc6e0ce49594ac0f77a0ca85bd4cb3fd2d1f8",
+      "original_words": 436
+    },
+    {
+      "source": "docs/specs/T18-ui-foundation.md",
+      "destination": "docs/evidence/T18-ui-foundation.md",
+      "heading": "Phase 2 progress and evidence (2026-11-21)",
+      "source_start_line": 329,
+      "source_end_line": 398,
+      "original_sha256": "c3bbea19d67bb1c99229de608f915838d0e612cd859aefde1bdb8fadea69e7a2",
+      "original_words": 674
+    },
+    {
+      "source": "docs/specs/T18-ui-foundation.md",
+      "destination": "docs/evidence/T18-ui-foundation.md",
+      "heading": "Phase 3 progress and evidence (2026-11-21)",
+      "source_start_line": 520,
+      "source_end_line": 601,
+      "original_sha256": "71ef5d09c1da83fa8480513cf384ad636389b6e0194011124247daebf4379bee",
+      "original_words": 781
+    },
+    {
+      "source": "docs/specs/T24-rust-workspace-boundaries.md",
+      "destination": "docs/evidence/T24-rust-workspace-boundaries.md",
+      "heading": "Implementation and verification",
+      "source_start_line": 66,
+      "source_end_line": 90,
+      "original_sha256": "4ababb763f9298093bba7305159cf26724c2f30b4e424863fe6aa29dcb333585",
+      "original_words": 268
+    },
+    {
+      "source": "docs/specs/T25-ui-flicker.md",
+      "destination": "docs/evidence/T25-ui-flicker.md",
+      "heading": "Initial findings",
+      "source_start_line": 18,
+      "source_end_line": 23,
+      "original_sha256": "e2b0336f41c63154afb53afc8a3f984a21088528ea0d1db677a17e8fc14a1a36",
+      "original_words": 165
+    },
+    {
+      "source": "docs/specs/T25-ui-flicker.md",
+      "destination": "docs/evidence/T25-ui-flicker.md",
+      "heading": "Implementation and verification",
+      "source_start_line": 31,
+      "source_end_line": 38,
+      "original_sha256": "f52f5560b29e73bc4ab3dd40b485e49e687a1bca0b6a023a269ff68aae2a820d",
+      "original_words": 237
+    },
+    {
+      "source": "docs/specs/T25-ui-flicker.md",
+      "destination": "docs/evidence/T25-ui-flicker.md",
+      "heading": "Follow-up after user testing",
+      "source_start_line": 39,
+      "source_end_line": 45,
+      "original_sha256": "f343afb1889a566bbe909eb0bf4338132ed9210156c98beee5f3608ece14e7bc",
+      "original_words": 169
+    },
+    {
+      "source": "docs/specs/T25-ui-flicker.md",
+      "destination": "docs/evidence/T25-ui-flicker.md",
+      "heading": "Final acceptance",
+      "source_start_line": 46,
+      "source_end_line": 50,
+      "original_sha256": "926c6cdef885dba859953b80b7264c60213f0b3bfbda2881a5d4d41ba3ccbb21",
+      "original_words": 80
+    },
+    {
+      "source": "docs/specs/T26-midi-comping.md",
+      "destination": "docs/evidence/T26-midi-comping.md",
+      "heading": "Implementation \u2014 2026-11-19",
+      "source_start_line": 365,
+      "source_end_line": 388,
+      "original_sha256": "3667d32fc837c89dfc39315e7816d4d84339c22d35612088ed7dc9bef10995c5",
+      "original_words": 256
+    },
+    {
+      "source": "docs/specs/T26-midi-comping.md",
+      "destination": "docs/evidence/T26-midi-comping.md",
+      "heading": "Verification \u2014 2026-11-19",
+      "source_start_line": 389,
+      "source_end_line": 411,
+      "original_sha256": "ac0ecb3f2c03c69eff85d515e4595f130516198dcd17e0e771052712f3b207aa",
+      "original_words": 195
+    },
+    {
+      "source": "docs/specs/T26-midi-comping.md",
+      "destination": "docs/evidence/T26-midi-comping.md",
+      "heading": "Completion \u2014 2026-11-19",
+      "source_start_line": 412,
+      "source_end_line": 424,
+      "original_sha256": "2c422b77978a693bb55a575954713adfe4e0cb8bb2a62ad7248e2a0b30194ca6",
+      "original_words": 122
+    },
+    {
+      "source": "docs/specs/T27-audio-comping.md",
+      "destination": "docs/evidence/T27-audio-comping.md",
+      "heading": "Progress",
+      "source_start_line": 470,
+      "source_end_line": 538,
+      "original_sha256": "336b7f9f741659efec5a337808e4983fac8d6c692bafd7052e11802dba591340",
+      "original_words": 786
+    },
+    {
+      "source": "docs/specs/T27-audio-comping.md",
+      "destination": "docs/evidence/T27-audio-comping.md",
+      "heading": "Verification \u2014 2026-11-23",
+      "source_start_line": 539,
+      "source_end_line": 598,
+      "original_sha256": "9e7d49d7c929751f9e7bf6b967134e297c36dd4f21104d69685eb1d76ab4f181",
+      "original_words": 555
+    },
+    {
+      "source": "docs/specs/T30-piano-roll-repeat-focus.md",
+      "destination": "docs/evidence/T30-piano-roll-repeat-focus.md",
+      "heading": "Verification \u2014 2026-11-19",
+      "source_start_line": 46,
+      "source_end_line": 59,
+      "original_sha256": "57586882a7cea8b3890fe64bc4a6cddc005507d52ce45a099420cf58d93bd06e",
+      "original_words": 129
+    },
+    {
+      "source": "docs/specs/T30-piano-roll-repeat-focus.md",
+      "destination": "docs/evidence/T30-piano-roll-repeat-focus.md",
+      "heading": "Completion \u2014 2026-11-19",
+      "source_start_line": 66,
+      "source_end_line": 71,
+      "original_sha256": "49a64f7f7e24060710b49cb581f669c255ae01a1bdb2dbbe4d2b6b28560df35a",
+      "original_words": 51
+    },
+    {
+      "source": "docs/specs/T31-velocity-lane-extent-drag.md",
+      "destination": "docs/evidence/T31-velocity-lane-extent-drag.md",
+      "heading": "Verification \u2014 2026-11-19",
+      "source_start_line": 64,
+      "source_end_line": 82,
+      "original_sha256": "d5fded3c257be647bf584cabf09cdadb98352eb8728fa322965b6cc8d4c4d34a",
+      "original_words": 172
+    },
+    {
+      "source": "docs/specs/T31-velocity-lane-extent-drag.md",
+      "destination": "docs/evidence/T31-velocity-lane-extent-drag.md",
+      "heading": "Implementation \u2014 2026-11-19",
+      "source_start_line": 83,
+      "source_end_line": 92,
+      "original_sha256": "5066aeed5922eacdb6c5b09aa067513f5ec67e6f474a37fed84ed6f9cbcbf4f7",
+      "original_words": 87
+    },
+    {
+      "source": "docs/specs/T31-velocity-lane-extent-drag.md",
+      "destination": "docs/evidence/T31-velocity-lane-extent-drag.md",
+      "heading": "Completion \u2014 2026-11-19",
+      "source_start_line": 98,
+      "source_end_line": 102,
+      "original_sha256": "000c0e07125b98dd8a404224f3d33cc5c045d355f29bf6fcf321a22ebbb8e39e",
+      "original_words": 40
+    },
+    {
+      "source": "docs/specs/T32-piano-roll-lane-id-stability.md",
+      "destination": "docs/evidence/T32-piano-roll-lane-id-stability.md",
+      "heading": "Verification \u2014 2026-11-19",
+      "source_start_line": 43,
+      "source_end_line": 55,
+      "original_sha256": "d9f435381c0ff6731c387fe2122764bdc77df4d106eb424ff9a5a2718cdf7f91",
+      "original_words": 117
+    },
+    {
+      "source": "docs/specs/T32-piano-roll-lane-id-stability.md",
+      "destination": "docs/evidence/T32-piano-roll-lane-id-stability.md",
+      "heading": "Implementation \u2014 2026-11-19",
+      "source_start_line": 56,
+      "source_end_line": 61,
+      "original_sha256": "ba9a91346fc8ce9fe0fe7e9831df98609552da813b54f793504fc342874b57d2",
+      "original_words": 40
+    },
+    {
+      "source": "docs/specs/T33-piano-roll-selection-reveals-clip.md",
+      "destination": "docs/evidence/T33-piano-roll-selection-reveals-clip.md",
+      "heading": "Verification \u2014 2026-11-19",
+      "source_start_line": 50,
+      "source_end_line": 59,
+      "original_sha256": "e5046b604d4c29259e63d148fad8c40f63fe405cde43a1d65e48da2717eeb9d6",
+      "original_words": 95
+    },
+    {
+      "source": "docs/specs/T33-piano-roll-selection-reveals-clip.md",
+      "destination": "docs/evidence/T33-piano-roll-selection-reveals-clip.md",
+      "heading": "Implementation \u2014 2026-11-19",
+      "source_start_line": 60,
+      "source_end_line": 64,
+      "original_sha256": "3d88974f100589074615725aac819c48483e962a99443a59b200fba52ba4af26",
+      "original_words": 29
+    },
+    {
+      "source": "docs/specs/T34-transport-glyphs.md",
+      "destination": "docs/evidence/T34-transport-glyphs.md",
+      "heading": "Verification",
+      "source_start_line": 54,
+      "source_end_line": 78,
+      "original_sha256": "e0ac963f5cff10cf5a3fff0ff3d6e2686e5e775fa902ca4e43e5c3c783000892",
+      "original_words": 227
+    },
+    {
+      "source": "docs/specs/T35-instrument-slot.md",
+      "destination": "docs/evidence/T35-instrument-slot.md",
+      "heading": "Implementation and Verification (2026-11-20)",
+      "source_start_line": 87,
+      "source_end_line": 199,
+      "original_sha256": "d721965f0e60a06e38099912ab10125a8dbd8bedafa72b1b434e66f345f711cc",
+      "original_words": 1091
+    },
+    {
+      "source": "docs/specs/T36-audit-fixes.md",
+      "destination": "docs/evidence/T36-audit-fixes.md",
+      "heading": "Verification Evidence",
+      "source_start_line": 172,
+      "source_end_line": 285,
+      "original_sha256": "02ea93251e4b0c0f155ca3f97ce3e0ce1236ba04cd496867e337395b3e451fc6",
+      "original_words": 995
+    },
+    {
+      "source": "docs/specs/T36-audit-fixes.md",
+      "destination": "docs/evidence/T36-audit-fixes.md",
+      "heading": "Completion (2026-11-21)",
+      "source_start_line": 286,
+      "source_end_line": 293,
+      "original_sha256": "592c2e6fd3864736aba7a2c1822103b8ba6ff84bec764cb200183a896ac389f8",
+      "original_words": 66
+    },
+    {
+      "source": "docs/specs/T37-audit-limits.md",
+      "destination": "docs/evidence/T37-audit-limits.md",
+      "heading": "Verification Evidence",
+      "source_start_line": 123,
+      "source_end_line": 154,
+      "original_sha256": "9d97798eb8e44e014e735dadbe1cfdf9fa0c78498fb542a2d7fbc46f7ba0d71f",
+      "original_words": 242
+    },
+    {
+      "source": "docs/specs/T38-first-play-readiness.md",
+      "destination": "docs/evidence/T38-first-play-readiness.md",
+      "heading": "Implementation (2026-11-20)",
+      "source_start_line": 92,
+      "source_end_line": 105,
+      "original_sha256": "3f621c243466880eaa84d492c9daad3995ca7935a08a69556e94edac988a6db8",
+      "original_words": 149
+    },
+    {
+      "source": "docs/specs/T38-first-play-readiness.md",
+      "destination": "docs/evidence/T38-first-play-readiness.md",
+      "heading": "Verification Evidence",
+      "source_start_line": 106,
+      "source_end_line": 121,
+      "original_sha256": "c75a96aa772f5e3a59b5e766347ad0733f735725c604ad8c5962a1e91cabdbd7",
+      "original_words": 142
+    },
+    {
+      "source": "docs/specs/T39-always-on-audio.md",
+      "destination": "docs/evidence/T39-always-on-audio.md",
+      "heading": "Implementation (2026-11-20)",
+      "source_start_line": 105,
+      "source_end_line": 129,
+      "original_sha256": "f209fe79cb0150f685c9e6d91edfbc4cbe02bdcb9a83c70015aca3f788f35f1c",
+      "original_words": 229
+    },
+    {
+      "source": "docs/specs/T39-always-on-audio.md",
+      "destination": "docs/evidence/T39-always-on-audio.md",
+      "heading": "Verification Evidence",
+      "source_start_line": 130,
+      "source_end_line": 149,
+      "original_sha256": "55108f22961b46a0d02d7b01905fc0339a46c2909e1b20c1c0c9a381734c3918",
+      "original_words": 187
+    },
+    {
+      "source": "docs/specs/T40-editing-surfaces-cleanup.md",
+      "destination": "docs/evidence/T40-editing-surfaces-cleanup.md",
+      "heading": "Progress and evidence (2026-11-21)",
+      "source_start_line": 163,
+      "source_end_line": 224,
+      "original_sha256": "e6961a91a00bd85e5fb252d68395d7096ce6af9f0f95383172446cdb60f2bbda",
+      "original_words": 458
+    },
+    {
+      "source": "docs/specs/T41-session-window-layout.md",
+      "destination": "docs/evidence/T41-session-window-layout.md",
+      "heading": "Progress",
+      "source_start_line": 323,
+      "source_end_line": 338,
+      "original_sha256": "3c0aedb3b86adc4259a8efb68eb398c9cd29e7b9faa675c61245f43263ba0e29",
+      "original_words": 127
+    },
+    {
+      "source": "docs/specs/T41-session-window-layout.md",
+      "destination": "docs/evidence/T41-session-window-layout.md",
+      "heading": "Round 2 implementation notes",
+      "source_start_line": 339,
+      "source_end_line": 359,
+      "original_sha256": "c2809955496953846658931e9f6326088fc601c65aac03d27fcb34f52d5c13b7",
+      "original_words": 184
+    },
+    {
+      "source": "docs/specs/T41-session-window-layout.md",
+      "destination": "docs/evidence/T41-session-window-layout.md",
+      "heading": "Round 3 implementation notes",
+      "source_start_line": 360,
+      "source_end_line": 383,
+      "original_sha256": "ecd2ba045574099862df8036e8299265f2033dea51b68aa096a36ad0ab05ee8d",
+      "original_words": 205
+    },
+    {
+      "source": "docs/specs/T41-session-window-layout.md",
+      "destination": "docs/evidence/T41-session-window-layout.md",
+      "heading": "Round 4 implementation notes",
+      "source_start_line": 384,
+      "source_end_line": 398,
+      "original_sha256": "2f07c67b83503513a98a7d2eeca89eda5301a3f1c960289289313fbbdec2f39f",
+      "original_words": 160
+    },
+    {
+      "source": "docs/specs/T41-session-window-layout.md",
+      "destination": "docs/evidence/T41-session-window-layout.md",
+      "heading": "Implementation notes",
+      "source_start_line": 399,
+      "source_end_line": 413,
+      "original_sha256": "08dcdb78c8c9a0d238cc0cf08a88ded59285d6d09d289d0078459dc1ba46de1d",
+      "original_words": 133
+    },
+    {
+      "source": "docs/specs/T41-session-window-layout.md",
+      "destination": "docs/evidence/T41-session-window-layout.md",
+      "heading": "Verification",
+      "source_start_line": 414,
+      "source_end_line": 477,
+      "original_sha256": "3f78fdc8e760d3ce8843eadb0112dca798db99e2e068afdafcb1b235e1b2355b",
+      "original_words": 424
+    },
+    {
+      "source": "docs/specs/T43-multi-bus-instruments.md",
+      "destination": "docs/evidence/T43-multi-bus-instruments.md",
+      "heading": "Progress",
+      "source_start_line": 71,
+      "source_end_line": 77,
+      "original_sha256": "93dec4e79b9879b625a67d930340d3c128b33c3c41af41bb9f0258c2d21f2476",
+      "original_words": 37
+    },
+    {
+      "source": "docs/specs/T43-multi-bus-instruments.md",
+      "destination": "docs/evidence/T43-multi-bus-instruments.md",
+      "heading": "Implementation notes",
+      "source_start_line": 78,
+      "source_end_line": 101,
+      "original_sha256": "742fcdac280d70ca205d2cb0e8a895f7fc9d949aabc928c6e56a4d89b6398a77",
+      "original_words": 255
+    },
+    {
+      "source": "docs/specs/T43-multi-bus-instruments.md",
+      "destination": "docs/evidence/T43-multi-bus-instruments.md",
+      "heading": "Verification",
+      "source_start_line": 102,
+      "source_end_line": 127,
+      "original_sha256": "2709429604a68c191e8edef473fce62d72e75a8ac84f3bec8fec136dd5169d9a",
+      "original_words": 191
+    },
+    {
+      "source": "docs/specs/T44-track-selection-and-removal.md",
+      "destination": "docs/evidence/T44-track-selection-and-removal.md",
+      "heading": "Implementation (2026-11-22)",
+      "source_start_line": 97,
+      "source_end_line": 111,
+      "original_sha256": "b8769596428b432b9b10eb1761af8e374c822f77ab6a3a6be7ec4233393e5824",
+      "original_words": 127
+    },
+    {
+      "source": "docs/specs/T44-track-selection-and-removal.md",
+      "destination": "docs/evidence/T44-track-selection-and-removal.md",
+      "heading": "Verification",
+      "source_start_line": 112,
+      "source_end_line": 131,
+      "original_sha256": "b8af45dfd0188e3913301e3db042f46ebfc8ea78b1665a3f562a4f68252ac7b9",
+      "original_words": 103
+    },
+    {
+      "source": "docs/specs/T45-track-creation-gestures.md",
+      "destination": "docs/evidence/T45-track-creation-gestures.md",
+      "heading": "Implementation",
+      "source_start_line": 63,
+      "source_end_line": 75,
+      "original_sha256": "d9c432b5995439afd18ed7a2b63a45f23a34c489f4460d314eb51f207d6253f7",
+      "original_words": 119
+    },
+    {
+      "source": "docs/specs/T45-track-creation-gestures.md",
+      "destination": "docs/evidence/T45-track-creation-gestures.md",
+      "heading": "Verification",
+      "source_start_line": 76,
+      "source_end_line": 88,
+      "original_sha256": "4d36864da0e5cf6c557fc43b04057127cbce69dd9929fedbf1e82af9e1d040ee",
+      "original_words": 72
+    },
+    {
+      "source": "docs/specs/T46-arrangement-bus-rows.md",
+      "destination": "docs/evidence/T46-arrangement-bus-rows.md",
+      "heading": "Implementation",
+      "source_start_line": 81,
+      "source_end_line": 95,
+      "original_sha256": "4956efdf31c7e20f350ec1e5fe46ed021dfbcbfac3f35514b51b6028a0ba6817",
+      "original_words": 172
+    },
+    {
+      "source": "docs/specs/T46-arrangement-bus-rows.md",
+      "destination": "docs/evidence/T46-arrangement-bus-rows.md",
+      "heading": "Verification",
+      "source_start_line": 96,
+      "source_end_line": 109,
+      "original_sha256": "fc287d6b0bdadddb37df4de587161075df8d112554149f2bf6b3e33463c21f8d",
+      "original_words": 107
+    },
+    {
+      "source": "docs/specs/T47-rename-project.md",
+      "destination": "docs/evidence/T47-rename-project.md",
+      "heading": "Evidence",
+      "source_start_line": 26,
+      "source_end_line": 32,
+      "original_sha256": "5489358221d57301259cccaf0b6ebed40d2039cec735adca68bdc5f0d8cde03c",
+      "original_words": 50
+    },
+    {
+      "source": "docs/specs/T48-recent-row-actions.md",
+      "destination": "docs/evidence/T48-recent-row-actions.md",
+      "heading": "Evidence",
+      "source_start_line": 54,
+      "source_end_line": 71,
+      "original_sha256": "3c8e95c1931a2ee878fcd6264be73c31c5c30a81f707fe0b53e3a715e17c5482",
+      "original_words": 148
+    },
+    {
+      "source": "docs/specs/T49-widget-id-stability.md",
+      "destination": "docs/evidence/T49-widget-id-stability.md",
+      "heading": "Verification \u2014 2026-11-24",
+      "source_start_line": 36,
+      "source_end_line": 51,
+      "original_sha256": "6780e9710aad98923a783c9504a28f0aa700ecc321e6f47a5e232d89b6dad1c0",
+      "original_words": 154
+    },
+    {
+      "source": "docs/specs/T50-ui-primitive-coherence.md",
+      "destination": "docs/evidence/T50-ui-primitive-coherence.md",
+      "heading": "Implementation \u2014 2026-11-24",
+      "source_start_line": 102,
+      "source_end_line": 144,
+      "original_sha256": "664d960b2d17321e5d2d4714e2da6bf1cfcb48162a74be449007fa777c62c8fd",
+      "original_words": 441
+    },
+    {
+      "source": "docs/specs/T50-ui-primitive-coherence.md",
+      "destination": "docs/evidence/T50-ui-primitive-coherence.md",
+      "heading": "Verification \u2014 2026-11-24",
+      "source_start_line": 145,
+      "source_end_line": 157,
+      "original_sha256": "f88b1578793d76368764a2447f856d1451becd0fc6690ddcb2000aef1d8c62d1",
+      "original_words": 142
+    },
+    {
+      "source": "docs/specs/T50-ui-primitive-coherence.md",
+      "destination": "docs/evidence/T50-ui-primitive-coherence.md",
+      "heading": "Audit findings (2026-11-23)",
+      "source_start_line": 158,
+      "source_end_line": 209,
+      "original_sha256": "c36b63f4c8a0cc51b15385d894f01059b21a0b0446a741f78eab862d12c848ad",
+      "original_words": 296
+    }
+  ],
+  "reports": {
+    "reports/T02-pianoverse-scheduled-10min-poll.log": {
+      "sha256": "024698a72929f4ab8daf0fa2f5be73adc5b4a52a5296f78a885a5d86fad4a1c9",
+      "bytes": 137495
+    },
+    "reports/T02-pianoverse-scheduled-10min-poll.json": {
+      "sha256": "fef100012fd3f732630b0480f947467fdfb90c5ae663fc5190a0fad79e278e0e",
+      "bytes": 1287
+    },
+    "reports/T02-testsynth-sdk-worker-2026-11-17.json": {
+      "sha256": "73a419a9a72c3f79a0681cedede3f1f0fe0f48b748fd7a4265ba0fd9312d0dab",
+      "bytes": 441
+    },
+    "reports/T02-vst3-live-reconfiguration.log": {
+      "sha256": "260390006eb42bd55567fc903f5e2662ad8e9a895ad01d27cbaed7de9b7098da",
+      "bytes": 7790
+    },
+    "reports/T02-zebrahz-vst3-in1-qos-midi-5min.json": {
+      "sha256": "eee6a4a5c4ccd5b5046c923489f2d4baea80265a2150c21dd94f43760c3859ee",
+      "bytes": 2524
+    },
+    "reports/T02-pianoverse-in1-qos-midi-5min.json": {
+      "sha256": "75d90d257aef993c1ffab26ada11546b597365d031e6b29178361e8b1cfc1c71",
+      "bytes": 2500
+    },
+    "reports/T02-zebrahz-vst3-editor-probe-2026-11-17.json": {
+      "sha256": "d18e9c4a51e7c4b5c556c43ab1d3818764c136815a67272293a06894e2ac5deb",
+      "bytes": 414
+    },
+    "reports/T02-zebrahz-clap-in1-qos-midi-5min.log": {
+      "sha256": "63657d47cce8f134508a5750e56631d92dc112b456fe6e6049c07bc5e019ec01",
+      "bytes": 155652
+    },
+    "reports/T02-pianoverse-editor-quiesce-live.log": {
+      "sha256": "5f5c1b582167e073fe7528a50b382b5fe61ff04e1c6f507975041ee196bef702",
+      "bytes": 2323
+    },
+    "reports/T02-zebrahz-clap-scheduled-10min-activity.log": {
+      "sha256": "a6c62da81413dee71cb81abd5164e4c9b1ec9e9f5858c0739b3c3e677a499d71",
+      "bytes": 474448
+    },
+    "reports/T02-clap-live-reconfiguration.json": {
+      "sha256": "fc1843a0fd2fa4b66d59bac3e487386dc432d43e8df2707b532838f128df47e2",
+      "bytes": 2756
+    },
+    "reports/T02-pianoverse-editor-surface-live.json": {
+      "sha256": "9fa2a0729f24fe9d73925200d761bb38f84b490df241517fba918842f2b6ea65",
+      "bytes": 1248
+    },
+    "reports/T02-pianoverse-poll-process-samples.json": {
+      "sha256": "f797515c7f6cc3de35490b4870066478310d2d9433a5c34c70b21187e68efcc2",
+      "bytes": 108
+    },
+    "reports/T02-pianoverse-scheduled-10min-final.json": {
+      "sha256": "3b8b3249d0f8441a68db8980c79715c54b8222dbe52df33eadc52acf4c14e788",
+      "bytes": 1368
+    },
+    "reports/T02-live-recovery-final.log": {
+      "sha256": "9ad87ba7f7ec9bccd9428be863fd51b6b792081f444b27eaf1ef64792fbdd964",
+      "bytes": 7266
+    },
+    "reports/T02-pianoverse-scheduled-10min-final.log": {
+      "sha256": "a20e917ca0993f751b292068d3094137fb92fd32f59f94dd4b763ef206a6201a",
+      "bytes": 216755
+    },
+    "reports/T02-pianoverse-sdk-midi-5min-2026-11-17.json": {
+      "sha256": "07802d4693fd279f9e61bd3f07f99cafa16937d983c019710e06ca671e598aa1",
+      "bytes": 1403
+    },
+    "reports/T02-offline-final.json": {
+      "sha256": "7ae1e67ddcaca06a58be72ef4755d6b4c5440a7fc333a0c1a683e6a250fe79fd",
+      "bytes": 2053
+    },
+    "reports/T02-clap-resize-fixed-sequence.json": {
+      "sha256": "61ae2e0728e3040bd0451eadff652a52eb7553a698c9a49e39694da8342f1cfc",
+      "bytes": 2883
+    },
+    "reports/T02-pianoverse-editor-pool-live.json": {
+      "sha256": "ec8f25f54318528be9d6ebe86424f4dc75f26c00cf04431762a4e7c36acdd0aa",
+      "bytes": 1248
+    },
+    "reports/T03-project-container-observations.json": {
+      "sha256": "65a2afe5520bf45ab3f962a512666c9e9f47b151aeb3813cf0a2f70b1f0956ed",
+      "bytes": 1830
+    },
+    "reports/T02-live-crash-hang-recovery.log": {
+      "sha256": "19778905d405536745321b2927a9140a39f2ff5308c5b660cd14b918ca5167be",
+      "bytes": 6974
+    },
+    "reports/T02-clap-live-reconfiguration-final.json": {
+      "sha256": "83055f560fc8a7e1a7c588253877b1f3374ad7ce4e545cfea397c1302d7df403",
+      "bytes": 2806
+    },
+    "reports/T02-clap-format-latency.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "reports/T02-export-cancellation.json": {
+      "sha256": "ad98787139b330eb8dc1d3f3114d950b20bfb1232ec21367243c6e01213c092a",
+      "bytes": 218
+    },
+    "reports/T02-clap-live-reconfiguration-final.log": {
+      "sha256": "29e7c4761caa58a7fae0db4ad286ffd734e2294839df24866617bd2490c5cd10",
+      "bytes": 4902
+    },
+    "reports/T02-sdk-fixture-offline-2026-11-17.log": {
+      "sha256": "d878bc3120bc99ae4a323bb7bee9fd89cf7b4f135febcaca5abef7278049646d",
+      "bytes": 38
+    },
+    "reports/T02-zebrahz-clap-scheduled-10min-activity.json": {
+      "sha256": "5b1998d8923a243210475af19284b0e3d82a88909d98bf29c8ba95cc67c1504f",
+      "bytes": 3319
+    },
+    "reports/T02-pianoverse-editor-layer-lifetime-live.json": {
+      "sha256": "15f36f0ff63f37a6c181641d6b044fe8dd8c1c5c766712f8b0ed1b3cd663317e",
+      "bytes": 2964
+    },
+    "reports/T02-vst3-live-reconfiguration.json": {
+      "sha256": "da157e3e9791d9bc9da9a0d01481c7403da07df1b08dafadde944f73fdd55a88",
+      "bytes": 2756
+    },
+    "reports/T02-vst3-reconfiguration-activity.json": {
+      "sha256": "b7cef448ac12fd62daed5247fd2ee78224396c924c154118f0bdb892abfbaab0",
+      "bytes": 2993
+    },
+    "reports/T04-native-fixture-2026-11-18.json": {
+      "sha256": "fa7ba60ef8033be2bcafa984715057ffdbe07a7008441cbc46672871c7b0b95b",
+      "bytes": 2470
+    },
+    "reports/T02-export-cancellation-terminal-before.json": {
+      "sha256": "f747168602cd5b800a9c9be02700536e9db40ee618cdb246159deb29e2dd90d0",
+      "bytes": 769
+    },
+    "reports/T02-pianoverse-vst3-editor-probe.json": {
+      "sha256": "e98a5c4d4bbbadc76bb163ea46a0678f52793eaa35c0636d76d7b5259004a494",
+      "bytes": 2099
+    },
+    "reports/T02-offline-probe.json": {
+      "sha256": "61ecd558321ec337080be587eb9ed40c5364b1c050014734a552cc4a527079d8",
+      "bytes": 982
+    },
+    "reports/T02-zebrahz-vst3-scheduled-10min-activity.log": {
+      "sha256": "812805c536db91e1e7d741f1e1a24972bc4fcab9256154fda22e84076123c70b",
+      "bytes": 466724
+    },
+    "reports/T02-pianoverse-scheduled-10min.json": {
+      "sha256": "70f8bda00ce0f68227a0b1b79868f6bfaaad114f15c962f36ef976ef85ec744c",
+      "bytes": 1249
+    },
+    "reports/T02-pianoverse-editor-surface-live.log": {
+      "sha256": "020455fd17af2c5c2cc578a0ed7ed3923aac2176b5b617922e909c0e489322a7",
+      "bytes": 2906
+    },
+    "reports/T02-pianoverse-scheduled-10min-r2.json": {
+      "sha256": "034256c28554c63a502183fb59637b44058d9aa1f13bbece78472cae0d644f57",
+      "bytes": 1249
+    },
+    "reports/T02-vst3-format-latency.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "reports/T02-pianoverse-scheduled-10min-r2.log": {
+      "sha256": "fb9d379148769818748c8b73bc7f708c36fda6d050dcabe5b24b6faa77ce7acc",
+      "bytes": 2912
+    },
+    "reports/T04-commercial-roundtrip-2026-11-18.json": {
+      "sha256": "9e0d0654334df8eea0f988a506315406b3e5cca55b97dd928c511d4b357b82d1",
+      "bytes": 215
+    },
+    "reports/T03-device-disconnect.json": {
+      "sha256": "d0969ce36beaa3e0313c612e3e377bae9f97d13c2d2c4022c6c219b5e3397bc1",
+      "bytes": 738
+    },
+    "reports/T02-zebrahz-clap-editor-probe.json": {
+      "sha256": "145d6246db4b5334921d89c86c9b5d21e71f2c87dca36e34d3b9ee06970ea09c",
+      "bytes": 2034
+    },
+    "reports/T02-vst3-live-reconfiguration-final.log": {
+      "sha256": "aa6dedb828649676734116da0924a2e862d83e0f7d2b0aa1c7f61af05ae3c0cf",
+      "bytes": 4897
+    },
+    "reports/T02-pianoverse-in1-timing-baseline.log": {
+      "sha256": "2c3979bd84f8710097ba89c2aee3ccff93ccf467fb7ed3fc412b767e3ab67047",
+      "bytes": 28485
+    },
+    "reports/T02-clap-live-reconfiguration.log": {
+      "sha256": "e33e4deb1700100bc76aad09b07ca511d2a8c153a8be74f8ef868ec0282e9fd8",
+      "bytes": 7795
+    },
+    "reports/T02-pianoverse-in1-timing-baseline.json": {
+      "sha256": "2b423407f7a8fee02ff7c2c97c73b07e4fc7ada01951d43ca152ad741505b62c",
+      "bytes": 2251
+    },
+    "reports/T02-pianoverse-editor-flush-live.log": {
+      "sha256": "44d40c7df5beecb94c3dc379bfa7223337786a795ea8d416501a5bcfcd358d0b",
+      "bytes": 2912
+    },
+    "reports/T02-realtime-activity-assertion.json": {
+      "sha256": "e4f7d97f8244ad5bf68f99caa92a8422c0da4050e21f6deb39a66177861cee8e",
+      "bytes": 268
+    },
+    "reports/T02-zebrahz-vst3-scheduled-10min-activity.json": {
+      "sha256": "d5ee571781a1c4c1ec1a7f952ff66a9c8dfc2a0ac00e7663a108ba4ddb14b2ef",
+      "bytes": 3321
+    },
+    "reports/T02-zebrahz-vst3-scheduled-10min.json": {
+      "sha256": "af924ba6480b5a9ad65f01e8fc7fe587c98c3ad9671da1706119a473e40a4ab0",
+      "bytes": 1489
+    },
+    "reports/T02-clap-reconfiguration-activity.json": {
+      "sha256": "e6387a789b53bdac04697fcd3e7139b7aa256e6bb99f414517397d318b14f81d",
+      "bytes": 2991
+    },
+    "reports/T02-clap-live-smoke-2026-11-17.log": {
+      "sha256": "ddeaca0da619042fbe884d9df1a13120f7cfd2054b10fadcc21f034eb10b414c",
+      "bytes": 2721
+    },
+    "reports/T02-editor-resize-observations.md": {
+      "sha256": "64a9e9715e83af741effd1060fefdb44c352f8c31e511ba590143b78f388e64d",
+      "bytes": 3662
+    },
+    "reports/T02-zebrahz-clap-in1-qos-midi-5min.json": {
+      "sha256": "927f1d2dfcdb4309fc1c732b15a92e874b30072d066b839c794736fe35bc3ab3",
+      "bytes": 2506
+    },
+    "reports/T02-vst3-format-latency.json": {
+      "sha256": "4c75eca379988aeba8366231faed0c99b91acb5dc43c65321ace32ce5017ec94",
+      "bytes": 391
+    },
+    "reports/T02 rust-vst3-host evaluation.md": {
+      "sha256": "0bcd95513501a6bec28f36c8eacba7401b72f07a7a5baaf07629d369d32b997f",
+      "bytes": 20815
+    },
+    "reports/T02-clap-format-latency.json": {
+      "sha256": "9ce0497172ca52b3723e2748c3e40bc8a615bada7dffa0df3f94dc5f397634ff",
+      "bytes": 398
+    },
+    "reports/T02-pianoverse-sdk-restore-diagnostic.log": {
+      "sha256": "c8a3684c5cf807b38f0a64c63ee29ecf7ecee26fa362317b2b35901f9dc65a4e",
+      "bytes": 101
+    },
+    "reports/T02-pianoverse-scheduled-10min.log": {
+      "sha256": "de3e4d09a9bf287c9dd7df819f64748fa94d8068ad341e3a69d0803821925e44",
+      "bytes": 2328
+    },
+    "reports/T02-zebrahz-clap-sequence-2026-11-17.json": {
+      "sha256": "20322da4b67dc8c4a0cddb213cd7016b789d072ebd0d1e38f8cb036f4c1cc831",
+      "bytes": 412
+    },
+    "reports/T03-commercial-state-roundtrip.log": {
+      "sha256": "a1f835511ebb1477402f785062bb8b3da72959a6d6845a7e919cb7ba698743fc",
+      "bytes": 52551
+    },
+    "reports/T02-pianoverse-in1-qos-midi-5min.log": {
+      "sha256": "9fac4242d2291bcd846815501f2cc58271bd9171221f99593fb4e3c0f1612c63",
+      "bytes": 139661
+    },
+    "reports/T02-clap-reconfiguration-activity.log": {
+      "sha256": "4ed687dff0ff42eeff7cf8da1c910c0c8a476f3628c396cb4944c77af340a5a5",
+      "bytes": 5102
+    },
+    "reports/T02-zebrahz-vst3-scheduled-10min.log": {
+      "sha256": "07f5569ea1ec3d870ee331b6d13eecd76ddd610bb3406dc593d4a315de568b87",
+      "bytes": 364985
+    },
+    "reports/T02-vst3-live-reconfiguration-final.json": {
+      "sha256": "6b6053440785da290473e0c6460452e04800b9a147b5136e9b96a4e5d645a17d",
+      "bytes": 2806
+    },
+    "reports/T02-zebrahz-clap-lifecycle-fixed-2026-11-17.json": {
+      "sha256": "b184c69a1e48e002d7186c339d41f8b31e13f0aac4ab7d5564642e1245c2d667",
+      "bytes": 2875
+    },
+    "reports/T02-zebrahz-vst3-editor-default-2026-11-17.json": {
+      "sha256": "2c90f848ec7373c309b70fd12c06a9de1f5ec4b74ed373811dccc0448a0d9d78",
+      "bytes": 2026
+    },
+    "reports/T02-pianoverse-scheduled-10min-activity.json": {
+      "sha256": "00c78c0a13ce57f136f7de774b3204220a0fcac35ba7356c8d6f28cd09afd4a2",
+      "bytes": 3319
+    },
+    "reports/T02-zebrahz-sdk-live-editors-2026-11-17.log": {
+      "sha256": "e09e887a5500bbaa524859c2f3f621f8f2ce21c13bedeffee420162f769e7097",
+      "bytes": 94842
+    },
+    "reports/T02-export-cancellation-terminal-fixed.json": {
+      "sha256": "1129913cbf26357714081fb76ed74896a31a049b76561c1c407a093cc4a41194",
+      "bytes": 734
+    },
+    "reports/T02-zebrahz-vst3-editor-probe.json": {
+      "sha256": "6b8c8261394874dd8684ce7d5522d876d25f9f404c472f0325893c7563799bbb",
+      "bytes": 735
+    },
+    "reports/T02-sdk-fixture-offline-retry-2026-11-17.log": {
+      "sha256": "d878bc3120bc99ae4a323bb7bee9fd89cf7b4f135febcaca5abef7278049646d",
+      "bytes": 38
+    },
+    "reports/T02-live-crash-hang-recovery.json": {
+      "sha256": "32007b49d1fb95948a8b2a966291a6ae197488d72c6b431a6141ba4dbb5e619d",
+      "bytes": 6887
+    },
+    "reports/T02-live-recovery-final.json": {
+      "sha256": "8a77e30e6e724ec525dd17184706792942740bd5255572fc9d433bca3ab7aa53",
+      "bytes": 7412
+    },
+    "reports/T02-pianoverse-sdk-midi-5min-2026-11-17.log": {
+      "sha256": "8951537365493eeec9ebf7ad95ef88d55ce7f2316da41074f58db0717cdbc5b4",
+      "bytes": 103056
+    },
+    "reports/T02-clap-resize-diagnostic.json": {
+      "sha256": "2b372b5b67313de880cf1640cc032038bc6d86d70a3cbe46ac739ab315f0294f",
+      "bytes": 2877
+    },
+    "reports/T02-pianoverse-editor-pool-live.log": {
+      "sha256": "d8f957468af07ab090b9ab51cb3c77b6795c817e4d7f61280db5b24f41d0a195",
+      "bytes": 2912
+    },
+    "reports/DAW engine foundation comparison.md": {
+      "sha256": "58dc9fe45f7e2e02a1efd1c2ce18634cbb14942588b0728bcea6a7c077eb5ed8",
+      "bytes": 21921
+    },
+    "reports/T02-pianoverse-editor-flush-live.json": {
+      "sha256": "ac32f1cde1953ba76fe9e66a695559eab2efff4e9994fb9bd198825e967fcb2a",
+      "bytes": 1248
+    },
+    "reports/T04-latency-notifications-2026-11-18.json": {
+      "sha256": "1bb4b5a0a08a1fc8d6b7f1dc88a0edcb2e500dfcf501eeaf79c494c93c3d447f",
+      "bytes": 782
+    },
+    "reports/Engine ownership and library selection.md": {
+      "sha256": "5a63d5716890edffd0db180409cb634fea9819a899c832c905c892dbe3f50e04",
+      "bytes": 20213
+    },
+    "reports/T02-pianoverse-editor-layer-lifetime-live.log": {
+      "sha256": "0193688da69fa66d69c8aae2bae424d3d46bcf2a37065e2e67314a70106bd8e2",
+      "bytes": 23210
+    },
+    "reports/T02-zebrahz-vst3-sequence-2026-11-17.json": {
+      "sha256": "5520bc8569d9614785e4495e77b13c794d8a4048c57f56bd185655fbf8b65f6c",
+      "bytes": 2086
+    },
+    "reports/T02-pianoverse-editor-quiesce-live.json": {
+      "sha256": "a08e992050fcd3578b02e433e949eddd1d3ce119ff73850646db32f967f71f14",
+      "bytes": 1248
+    },
+    "reports/T02-zebrahz-sdk-sequence-2026-11-17.json": {
+      "sha256": "f40ec2b01d354c445e025d02b10fc4c4aebf03966d1e329eabed65c359bae63d",
+      "bytes": 2820
+    },
+    "reports/T02-live-recovery-saved-unsaved.log": {
+      "sha256": "d2815bee44ed6a1a004620ee8a9deca7f10458839ef2c2ac7ffb2d7fbaf92c56",
+      "bytes": 7009
+    },
+    "reports/T02-zebrahz-clap-full-sequence-2026-11-17.json": {
+      "sha256": "0c990592572adde082bc252867648dada9fa7237880f51694a6a26073ecde4c3",
+      "bytes": 2092
+    },
+    "reports/T02-pianoverse-scheduled-10min-activity.log": {
+      "sha256": "0a8445a263800144f0b1fa558755d371fd73077e1bc0686931c1542c490b5d7b",
+      "bytes": 374129
+    },
+    "reports/T02-vst3-reconfiguration-activity.log": {
+      "sha256": "16b3fca39cdb60a8a6d1be144115239c3840c4fba24e1818c621175db6cf0a33",
+      "bytes": 5105
+    },
+    "reports/T02-zebrahz-vst3-in1-qos-midi-5min.log": {
+      "sha256": "d2fc7c2152be43eda3cf9a7458daaab942b7e21ee9e1e91c641da5f4df011cfa",
+      "bytes": 141883
+    },
+    "reports/T04-eight-commercial-2026-11-18.json": {
+      "sha256": "e74f635bc71d342bdd8ffde025ade6e8b1d791199d329d0221da6f0b64998a7c",
+      "bytes": 3077
+    },
+    "reports/T02-live-recovery-saved-unsaved.json": {
+      "sha256": "3037fa1384951cde66944e0842f733492b61803a2ac70c1bdec1c975d8b37331",
+      "bytes": 6890
+    },
+    "reports/T02 VST3 backend reassessment.md": {
+      "sha256": "b3d9376d08ea3f8808b926fef5251cfa16b808e813a67b4aaa85f14942307b11",
+      "bytes": 5164
+    }
+  },
+  "link_rewrites": [
+    {
+      "file": "docs/evidence/T03-single-instrument-project.md",
+      "before": "../../reports/T03-device-disconnect.json",
+      "after": "reports/T03-device-disconnect.json"
+    },
+    {
+      "file": "docs/evidence/T03-single-instrument-project.md",
+      "before": "../../reports/T03-project-container-observations.json",
+      "after": "reports/T03-project-container-observations.json"
+    },
+    {
+      "file": "docs/evidence/T03-single-instrument-project.md",
+      "before": "../../reports/T03-commercial-state-roundtrip.log",
+      "after": "reports/T03-commercial-state-roundtrip.log"
+    },
+    {
+      "file": "docs/evidence/T02-handoff.md",
+      "before": "T02-engine-validation.md",
+      "after": "../specs/T02-engine-validation.md"
+    },
+    {
+      "file": "docs/evidence/T02-handoff.md",
+      "before": "../../reports/T02%20rust-vst3-host%20evaluation.md",
+      "after": "reports/T02%20rust-vst3-host%20evaluation.md"
+    },
+    {
+      "file": "docs/evidence/T02-handoff.md",
+      "before": "../../reports/T02-offline-probe.json",
+      "after": "reports/T02-offline-probe.json"
+    },
+    {
+      "file": "docs/evidence/T02-handoff.md",
+      "before": "../../reports/T02-zebrahz-vst3-editor-probe.json",
+      "after": "reports/T02-zebrahz-vst3-editor-probe.json"
+    },
+    {
+      "file": "docs/evidence/T02-handoff.md",
+      "before": "../../reports/T02-pianoverse-vst3-editor-probe.json",
+      "after": "reports/T02-pianoverse-vst3-editor-probe.json"
+    },
+    {
+      "file": "docs/evidence/T02-handoff.md",
+      "before": "../../reports/T02-zebrahz-clap-editor-probe.json",
+      "after": "reports/T02-zebrahz-clap-editor-probe.json"
+    },
+    {
+      "file": "docs/evidence/T04-multitrack-session.md",
+      "before": "T18-ui-foundation.md",
+      "after": "../specs/T18-ui-foundation.md"
+    },
+    {
+      "file": "docs/evidence/T04-multitrack-session.md",
+      "before": "../../reports/T04-native-fixture-2026-11-18.json",
+      "after": "reports/T04-native-fixture-2026-11-18.json"
+    },
+    {
+      "file": "docs/evidence/T04-multitrack-session.md",
+      "before": "../../reports/T04-commercial-roundtrip-2026-11-18.json",
+      "after": "reports/T04-commercial-roundtrip-2026-11-18.json"
+    },
+    {
+      "file": "docs/evidence/T04-multitrack-session.md",
+      "before": "../../reports/T04-eight-commercial-2026-11-18.json",
+      "after": "reports/T04-eight-commercial-2026-11-18.json"
+    },
+    {
+      "file": "docs/evidence/T04-multitrack-session.md",
+      "before": "../../reports/T04-latency-notifications-2026-11-18.json",
+      "after": "reports/T04-latency-notifications-2026-11-18.json"
+    },
+    {
+      "file": "docs/evidence/T36-audit-fixes.md",
+      "before": "T37-audit-limits.md",
+      "after": "../specs/T37-audit-limits.md"
+    },
+    {
+      "file": "docs/evidence/T36-audit-fixes.md",
+      "before": "T37-audit-limits.md",
+      "after": "../specs/T37-audit-limits.md"
+    },
+    {
+      "file": "docs/evidence/T36-audit-fixes.md",
+      "before": "T37-audit-limits.md",
+      "after": "../specs/T37-audit-limits.md"
+    },
+    {
+      "file": "docs/evidence/T36-audit-fixes.md",
+      "before": "T37-audit-limits.md",
+      "after": "../specs/T37-audit-limits.md"
+    },
+    {
+      "file": "docs/evidence/T10-piano-roll.md",
+      "before": "T30-piano-roll-repeat-focus.md",
+      "after": "../specs/T30-piano-roll-repeat-focus.md"
+    },
+    {
+      "file": "docs/evidence/T10-piano-roll.md",
+      "before": "T31-velocity-lane-extent-drag.md",
+      "after": "../specs/T31-velocity-lane-extent-drag.md"
+    },
+    {
+      "file": "docs/evidence/T10-piano-roll.md",
+      "before": "T32-piano-roll-lane-id-stability.md",
+      "after": "../specs/T32-piano-roll-lane-id-stability.md"
+    },
+    {
+      "file": "docs/evidence/T10-piano-roll.md",
+      "before": "T33-piano-roll-selection-reveals-clip.md",
+      "after": "../specs/T33-piano-roll-selection-reveals-clip.md"
+    },
+    {
+      "file": "docs/evidence/T15-routing.md",
+      "before": "#stop-and-tails-added-2026-11-21-draft-awaiting-approval",
+      "after": "../specs/T15-routing.md#stop-and-tails-added-2026-11-21"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "T01-engine-foundation.md",
+      "after": "../specs/T01-engine-foundation.md"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "../../reports/T02-offline-probe.json",
+      "after": "reports/T02-offline-probe.json"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "../../reports/T02-pianoverse-vst3-editor-probe.json",
+      "after": "reports/T02-pianoverse-vst3-editor-probe.json"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "../../reports/T02-zebrahz-vst3-editor-probe.json",
+      "after": "reports/T02-zebrahz-vst3-editor-probe.json"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "../../reports/T02-zebrahz-clap-editor-probe.json",
+      "after": "reports/T02-zebrahz-clap-editor-probe.json"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "T02-handoff.md",
+      "after": "../specs/T02-handoff.md"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "../../reports/T02-zebrahz-vst3-editor-probe-2026-11-17.json",
+      "after": "reports/T02-zebrahz-vst3-editor-probe-2026-11-17.json"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "../../reports/T02-zebrahz-vst3-editor-default-2026-11-17.json",
+      "after": "reports/T02-zebrahz-vst3-editor-default-2026-11-17.json"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "../../reports/T02%20VST3%20backend%20reassessment.md",
+      "after": "reports/T02%20VST3%20backend%20reassessment.md"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "../../reports/T02-zebrahz-sdk-sequence-2026-11-17.json",
+      "after": "reports/T02-zebrahz-sdk-sequence-2026-11-17.json"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "../../reports/T02-zebrahz-sdk-live-editors-2026-11-17.log",
+      "after": "reports/T02-zebrahz-sdk-live-editors-2026-11-17.log"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "../../reports/T02-clap-live-smoke-2026-11-17.log",
+      "after": "reports/T02-clap-live-smoke-2026-11-17.log"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "../../reports/T02-pianoverse-in1-qos-midi-5min.json",
+      "after": "reports/T02-pianoverse-in1-qos-midi-5min.json"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "../../reports/T02-zebrahz-vst3-in1-qos-midi-5min.json",
+      "after": "reports/T02-zebrahz-vst3-in1-qos-midi-5min.json"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "../../reports/T02-clap-resize-fixed-sequence.json",
+      "after": "reports/T02-clap-resize-fixed-sequence.json"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "../../reports/T02-zebrahz-clap-in1-qos-midi-5min.json",
+      "after": "reports/T02-zebrahz-clap-in1-qos-midi-5min.json"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "../../reports/T02-editor-resize-observations.md",
+      "after": "reports/T02-editor-resize-observations.md"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "../../reports/T02-pianoverse-in1-qos-midi-5min.json",
+      "after": "reports/T02-pianoverse-in1-qos-midi-5min.json"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "../../reports/T02-pianoverse-scheduled-10min-activity.json",
+      "after": "reports/T02-pianoverse-scheduled-10min-activity.json"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "../../reports/T02-zebrahz-vst3-in1-qos-midi-5min.json",
+      "after": "reports/T02-zebrahz-vst3-in1-qos-midi-5min.json"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "../../reports/T02-zebrahz-vst3-scheduled-10min-activity.json",
+      "after": "reports/T02-zebrahz-vst3-scheduled-10min-activity.json"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "../../reports/T02-zebrahz-clap-in1-qos-midi-5min.json",
+      "after": "reports/T02-zebrahz-clap-in1-qos-midi-5min.json"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "../../reports/T02-zebrahz-clap-scheduled-10min-activity.json",
+      "after": "reports/T02-zebrahz-clap-scheduled-10min-activity.json"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "../../reports/T02-editor-resize-observations.md",
+      "after": "reports/T02-editor-resize-observations.md"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "../../reports/T02-vst3-format-latency.json",
+      "after": "reports/T02-vst3-format-latency.json"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "../../reports/T02-vst3-reconfiguration-activity.json",
+      "after": "reports/T02-vst3-reconfiguration-activity.json"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "../../reports/T02-clap-format-latency.json",
+      "after": "reports/T02-clap-format-latency.json"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "../../reports/T02-clap-reconfiguration-activity.json",
+      "after": "reports/T02-clap-reconfiguration-activity.json"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "../../reports/T02-live-recovery-final.json",
+      "after": "reports/T02-live-recovery-final.json"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "../../reports/T02-offline-final.json",
+      "after": "reports/T02-offline-final.json"
+    },
+    {
+      "file": "docs/evidence/T02-engine-validation.md",
+      "before": "../../reports/T02-export-cancellation-terminal-fixed.json",
+      "after": "reports/T02-export-cancellation-terminal-fixed.json"
+    },
+    {
+      "file": "docs/evidence/T12-effect-hosting.md",
+      "before": "T15-routing.md#stop-and-tails-added-2026-11-21",
+      "after": "../specs/T15-routing.md#stop-and-tails-added-2026-11-21"
+    },
+    {
+      "file": "docs/evidence/T01-engine-foundation.md",
+      "before": "../../reports/T02%20rust-vst3-host%20evaluation.md",
+      "after": "reports/T02%20rust-vst3-host%20evaluation.md"
+    },
+    {
+      "file": "docs/evidence/T14-audio-recording.md",
+      "before": "T47-rename-project.md",
+      "after": "../specs/T47-rename-project.md"
+    },
+    {
+      "file": "docs/specs/T04-multitrack-session-ui.md",
+      "before": "T04-multitrack-session.md#implementation-verification-and-scope-confirmation--2026-11-18",
+      "after": "../evidence/T04-multitrack-session.md#implementation-verification-and-scope-confirmation--2026-11-18"
+    },
+    {
+      "file": "docs/specs/T37-audit-limits.md",
+      "before": "T36-audit-fixes.md#known-limits-and-remaining-evidence",
+      "after": "../evidence/T36-audit-fixes.md#known-limits-and-remaining-evidence"
+    },
+    {
+      "file": "docs/specs/T04-multitrack-session.md",
+      "before": "#implementation-verification-and-scope-confirmation--2026-11-18",
+      "after": "../evidence/T04-multitrack-session.md#implementation-verification-and-scope-confirmation--2026-11-18"
+    },
+    {
+      "file": "docs/specs/T36-audit-fixes.md",
+      "before": "#completion-2026-11-21",
+      "after": "../evidence/T36-audit-fixes.md#completion-2026-11-21"
+    },
+    {
+      "file": "docs/specs/T15-routing.md",
+      "before": "#completion-2026-11-21",
+      "after": "../evidence/T15-routing.md#completion-2026-11-21"
+    },
+    {
+      "file": "docs/specs/T15-routing.md",
+      "before": "../specs/T18-ui-foundation.md",
+      "after": "T18-ui-foundation.md"
+    },
+    {
+      "file": "docs/specs/T02-engine-validation.md",
+      "before": "../../reports/Engine%20ownership%20and%20library%20selection.md",
+      "after": "../evidence/reports/Engine%20ownership%20and%20library%20selection.md"
+    },
+    {
+      "file": "docs/specs/T02-engine-validation.md",
+      "before": "../../reports/Engine%20ownership%20and%20library%20selection.md",
+      "after": "../evidence/reports/Engine%20ownership%20and%20library%20selection.md"
+    },
+    {
+      "file": "docs/specs/T02-engine-validation.md",
+      "before": "../../reports/T02%20rust-vst3-host%20evaluation.md",
+      "after": "../evidence/reports/T02%20rust-vst3-host%20evaluation.md"
+    },
+    {
+      "file": "docs/specs/T02-engine-validation.md",
+      "before": "../../reports/T02%20VST3%20backend%20reassessment.md",
+      "after": "../evidence/reports/T02%20VST3%20backend%20reassessment.md"
+    },
+    {
+      "file": "docs/specs/T01-engine-foundation.md",
+      "before": "../../reports/Engine%20ownership%20and%20library%20selection.md",
+      "after": "../evidence/reports/Engine%20ownership%20and%20library%20selection.md"
+    },
+    {
+      "file": "docs/specs/T01-engine-foundation.md",
+      "before": "../../reports/DAW%20engine%20foundation%20comparison.md",
+      "after": "../evidence/reports/DAW%20engine%20foundation%20comparison.md"
+    },
+    {
+      "file": "docs/specs/T01-engine-foundation.md",
+      "before": "../../reports/Engine%20ownership%20and%20library%20selection.md",
+      "after": "../evidence/reports/Engine%20ownership%20and%20library%20selection.md"
+    },
+    {
+      "file": "docs/specs/T14-audio-recording.md",
+      "before": "#progress",
+      "after": "../evidence/T14-audio-recording.md#progress"
+    },
+    {
+      "file": "docs/specs/T14-audio-recording.md",
+      "before": "#progress",
+      "after": "../evidence/T14-audio-recording.md#progress"
+    },
+    {
+      "file": "docs/evidence/reports/T02 rust-vst3-host evaluation.md",
+      "before": "../docs/specs/T02-engine-validation.md",
+      "after": "../../specs/T02-engine-validation.md"
+    },
+    {
+      "file": "docs/evidence/reports/T02 rust-vst3-host evaluation.md",
+      "before": "../patches/vst3-host/README.md",
+      "after": "../../../patches/vst3-host/README.md"
+    },
+    {
+      "file": "docs/evidence/reports/T02 rust-vst3-host evaluation.md",
+      "before": "../patches/vst3-host/0001-clear-stale-editor-values-on-state-restore.patch",
+      "after": "../../../patches/vst3-host/0001-clear-stale-editor-values-on-state-restore.patch"
+    },
+    {
+      "file": "docs/evidence/reports/T02 rust-vst3-host evaluation.md",
+      "before": "../patches/vst3-host/0001-clear-stale-editor-values-on-state-restore.patch",
+      "after": "../../../patches/vst3-host/0001-clear-stale-editor-values-on-state-restore.patch"
+    },
+    {
+      "file": "docs/evidence/reports/T02 rust-vst3-host evaluation.md",
+      "before": "../graphify-out/rust-vst3-host-review/graphify-out/GRAPH_REPORT.md",
+      "after": "../../../graphify-out/rust-vst3-host-review/graphify-out/GRAPH_REPORT.md"
+    },
+    {
+      "file": "docs/evidence/reports/T02 rust-vst3-host evaluation.md",
+      "before": "../graphify-out/rust-vst3-host-review/graphify-out/graph.html",
+      "after": "../../../graphify-out/rust-vst3-host-review/graphify-out/graph.html"
+    },
+    {
+      "file": "docs/evidence/reports/DAW engine foundation comparison.md",
+      "before": "../docs/specs/T01-engine-foundation.md",
+      "after": "../../specs/T01-engine-foundation.md"
+    },
+    {
+      "file": "docs/evidence/reports/Engine ownership and library selection.md",
+      "before": "../docs/specs/T01-engine-foundation.md",
+      "after": "../../specs/T01-engine-foundation.md"
+    },
+    {
+      "file": "docs/evidence/reports/Engine ownership and library selection.md",
+      "before": "../docs/specs/T02-engine-validation.md",
+      "after": "../../specs/T02-engine-validation.md"
+    },
+    {
+      "file": "docs/UI/views/single-instrument-project.md",
+      "before": "../../specs/T03-single-instrument-project.md#completion--2026-11-17",
+      "after": "../../evidence/T03-single-instrument-project.md#completion--2026-11-17"
+    },
+    {
+      "file": "docs/UI/views/multitrack-session.md",
+      "before": "../../specs/T04-multitrack-session.md#implementation-verification-and-scope-confirmation--2026-11-18",
+      "after": "../../evidence/T04-multitrack-session.md#implementation-verification-and-scope-confirmation--2026-11-18"
+    },
+    {
+      "file": "patches/vst3-host/README.md",
+      "before": "../../reports/T02%20rust-vst3-host%20evaluation.md",
+      "after": "../../docs/evidence/reports/T02%20rust-vst3-host%20evaluation.md"
+    },
+    {
+      "file": "patches/vst3-host/README.md",
+      "before": "../../reports/T02-zebrahz-vst3-editor-default-2026-11-17.json",
+      "after": "../../docs/evidence/reports/T02-zebrahz-vst3-editor-default-2026-11-17.json"
+    },
+    {
+      "file": "patches/vst3-host/README.md",
+      "before": "../../docs/specs/T02-engine-validation.md#completion--2026-11-17",
+      "after": "../../docs/evidence/T02-engine-validation.md#completion--2026-11-17"
+    }
+  ],
+  "carry_forward": [
+    "T02-engine-validation",
+    "T02-handoff",
+    "T04-multitrack-session",
+    "T07-autosave-recovery",
+    "T09-arrangement-editing",
+    "T10-piano-roll",
+    "T11-mixer",
+    "T12-effect-hosting",
+    "T14-audio-recording",
+    "T15-routing",
+    "T18-ui-foundation",
+    "T27-audio-comping",
+    "T50-ui-primitive-coherence"
+  ]
+}

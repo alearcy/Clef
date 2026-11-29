@@ -1,6 +1,6 @@
 # Choose components without outsourcing engine ownership
 
-**T01 extended evaluation — 2026-11-16.** [Specification](../docs/specs/T01-engine-foundation.md) · [T02 validation draft](../docs/specs/T02-engine-validation.md).
+**T01 extended evaluation — 2026-11-16.** [Specification](../../specs/T01-engine-foundation.md) · [T02 validation draft](../../specs/T02-engine-validation.md).
 
 **A Clef-owned core assembled from focused libraries is a reasonable next validation hypothesis, but it is not yet demonstrably cheaper or safer than adapting Maolan.** The concrete shortlist is CPAL for output, Clack for CLAP, and either vst3-rs or a narrow SDK-backed native bridge for VST3; add a bounded queue, hardware MIDI and WAV writing only where the agreed prototype requires them. VST3 and CLAP are joint first priorities, without a fixed order between them; AU follows later. Rust is preferred, not mandatory where native code provides a concrete advantage. Deeper inspection changes the original recommendation: Maolan's helper does not supply the missing native macOS VST3/CLAP editors, and truce-rack has critical host omissions. Neither offers a shortcut around the first hosting gate. **Validate complete hosting before committing to a new engine**, while retaining Maolan as the reuse baseline for the graph, PDC, streaming and lifecycle work Clef would otherwise own.
 

@@ -1,0 +1,4 @@
+# Evidence is read on demand, outside the working graph.
+docs/evidence/
+*.log
+*.json
