@@ -66,3 +66,8 @@ The global baseline includes `crates/engine/src/multitrack.rs` at 3,228 lines. T
 
 Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 [Command results](reports/P03/10-session-tracks-checks.json). CI status is tracked separately by revision.
+
+## 11-session-cache
+
+Formatting, Clippy (`-D warnings`) and default workspace tests passed.
+[Command results](reports/P03/11-session-cache-checks.json). CI status is tracked separately by revision.

@@ -16,3 +16,4 @@
 - `coordinator/recording.rs`: recording coordination.
 - `coordinator/transport.rs`: transport coordination.
 - `coordinator/tracks.rs`: tracks coordination.
+- `coordinator/cache.rs`: cache coordination.
