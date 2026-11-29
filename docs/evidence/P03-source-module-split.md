@@ -109,3 +109,8 @@ Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 
 Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 [Command results](reports/P03/17-tests-recording-checks.json). CI status is tracked separately by revision.
+
+## 18-tests-index
+
+Formatting, Clippy (`-D warnings`) and default workspace tests passed.
+[Command results](reports/P03/18-tests-index-checks.json). CI status is tracked separately by revision.

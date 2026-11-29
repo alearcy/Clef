@@ -23,3 +23,4 @@
 - `tests/audio.rs`: audio regression tests.
 - `tests/plugins.rs`: plugins regression tests.
 - `tests/recording.rs`: recording regression tests.
+- `tests/mod.rs`: shared fixtures.
