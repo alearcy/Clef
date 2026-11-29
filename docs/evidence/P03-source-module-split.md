@@ -52,3 +52,8 @@ Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 
 Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 [Command results](reports/P03/08-session-recording-checks.json). CI status is tracked separately by revision.
+
+## 09-session-transport
+
+Formatting, Clippy (`-D warnings`) and default workspace tests passed.
+[Command results](reports/P03/09-session-transport-checks.json). CI status is tracked separately by revision.
