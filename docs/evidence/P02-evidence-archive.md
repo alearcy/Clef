@@ -1,6 +1,6 @@
 # P02 — Evidence Archive Migration
 
-**Status:** Implemented and locally verified on 2026-11-29; CI on the task revision is pending.
+**Status:** Completed on 2026-11-29. Local verification and both macOS CI jobs passed.
 **Specification:** [P02](../specs/P02-evidence-archive.md).
 
 ## Baseline and Measurement Scope
@@ -14,7 +14,7 @@ text, archive links and carried-forward decisions. The machine-readable [verific
 is authoritative for final counts and byte sizes; it is regenerated after this record.
 
 The original specification corpus contained **96,331 words**; the after corpus contains
-**66,596 words**, a reduction of **29,735 words (30.9%)**, keeping all 56 specifications. Original `reports/` contained
+**66,602 words**, a reduction of **29,729 words (30.9%)**, keeping all 56 specifications. Original `reports/` contained
 **95 files / 3,034,547 bytes**; its relocated corpus contains **95 files / 3,034,569 bytes**.
 The 22-byte increase comes exclusively from relative Markdown link destinations.
 The archived Markdown corpus and its bytes are reported separately in `evidence_markdown`;
@@ -98,8 +98,14 @@ was not rerun locally because this change affects no application processing or U
 its CI fixture job remains required for closure. The existing app was rebuilt successfully:
 `/Users/arcy/dev/clef/target/debug/clef`.
 
-## Remaining Gate
+## Completion — 2026-11-29
 
-The task revision is being published on `codex/p02-evidence-archive` for its PR CI run.
-CI on the baseline or P01 is not evidence for this working revision. Keep P02 in `TASKS.md` until the task revision passes both macOS
-CI jobs; then record the run and completion date and remove its open-task row.
+Both macOS CI jobs passed for implementation commit `baaacda1457aa5b6e94942c3b46deba4adee059c`:
+[implementation CI run](https://github.com/alearcy/Clef/actions/runs/46268355120).
+The checks job passed formatting, Clippy and all 379 default tests (36 ignored); the fixture
+job passed all 23 explicitly selected ignored regressions. The mixed-section and migration
+diff review also passed. P02's row is removed from `TASKS.md`; no later task was started.
+
+The [PR #3 checks](https://github.com/alearcy/Clef/pull/3/checks) are the canonical CI record
+for the final revision, including this closure documentation. The PR remains available for
+review; this task does not merge it into `main`. No manual verification remains for P02.

@@ -1,6 +1,6 @@
 # P02 — Move Evidence Out of Working Context
 
-**Status:** In Progress. **Approved:** 2026-11-29. **Depends on:** P01 (completed).
+**Status:** Completed on 2026-11-29. **Approved:** 2026-11-29. **Depends on:** P01 (completed).
 
 ## Goal and Constraints
 
@@ -31,10 +31,10 @@ The manual P02 check is a review of mixed-section decisions and the migration di
 listening and hardware checks do not apply. Green CI on the task revision is required for
 closure under the repository rules.
 
-## Evidence and Closure Gate
+## Evidence and Completion
 
 The migration is implemented and locally verified. See the [P02 evidence record](../evidence/P02-evidence-archive.md)
 for the before/after measurements, paired passage word diff, report hashes, link checks and
-local command results. The task remains In Progress until CI passes on the published task
-revision. No GUI, listening or hardware acceptance is required for this documentation and
+local command results. Both macOS CI jobs passed on the implementation revision; the [PR checks](https://github.com/alearcy/Clef/pull/3/checks)
+record CI for the final task revision. No GUI, listening or hardware acceptance is required for this documentation and
 report-path migration.
