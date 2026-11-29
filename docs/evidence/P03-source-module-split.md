@@ -85,3 +85,10 @@ Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 
 Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 [Command results](reports/P03/13-tests-history-checks.json). CI status is tracked separately by revision.
+
+The `tests/project.rs` group is declared as `projects` to avoid shadowing the pre-existing `clef_model::project` alias used by other tests. The explicit test-path map records this private namespace choice.
+
+## 14-tests-project
+
+Formatting, Clippy (`-D warnings`) and default workspace tests passed.
+[Command results](reports/P03/14-tests-project-checks.json). CI status is tracked separately by revision.
