@@ -19,3 +19,5 @@
 - `app/dialogs.rs`: dialogs ownership extracted from the crate root (P03).
 
 - `app/files.rs`: files ownership extracted from the crate root (P03).
+
+- `launch.rs`: launch ownership extracted from the crate root (P03).

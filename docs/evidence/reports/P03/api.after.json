@@ -2064,6 +2064,26 @@
     }
   },
   "ui": {
+    "run": {
+      "kind": "function_item",
+      "shape": [
+        "pub",
+        "fn",
+        "run",
+        "(",
+        "executable",
+        ":",
+        "PathBuf",
+        ")",
+        "->",
+        "Result",
+        "<",
+        "(",
+        ")",
+        ">"
+      ],
+      "methods": {}
+    },
     "gallery": {
       "module": {
         "render_startup": [
@@ -2379,26 +2399,6 @@
           ">"
         ]
       }
-    },
-    "run": {
-      "kind": "function_item",
-      "shape": [
-        "pub",
-        "fn",
-        "run",
-        "(",
-        "executable",
-        ":",
-        "PathBuf",
-        ")",
-        "->",
-        "Result",
-        "<",
-        "(",
-        ")",
-        ">"
-      ],
-      "methods": {}
     }
   }
 }
