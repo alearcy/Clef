@@ -1,0 +1,40 @@
+[
+  {
+    "command": [
+      "rtk",
+      "cargo",
+      "fmt",
+      "--all",
+      "--check"
+    ],
+    "exit_code": 0,
+    "seconds": 0.77,
+    "log": "docs/evidence/reports/P03/31-extra-gallery-fixtures-fmt.log"
+  },
+  {
+    "command": [
+      "rtk",
+      "cargo",
+      "clippy",
+      "--all-targets",
+      "--locked",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit_code": 0,
+    "seconds": 14.89,
+    "log": "docs/evidence/reports/P03/31-extra-gallery-fixtures-clippy.log"
+  },
+  {
+    "command": [
+      "rtk",
+      "cargo",
+      "test",
+      "--locked"
+    ],
+    "exit_code": 0,
+    "seconds": 66.36,
+    "log": "docs/evidence/reports/P03/31-extra-gallery-fixtures-tests.log"
+  }
+]

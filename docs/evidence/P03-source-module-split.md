@@ -174,3 +174,8 @@ Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 
 Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 [Command results](reports/P03/30-extra-arrangement-takes-checks.json). CI status is tracked separately by revision.
+
+## 31-extra-gallery-fixtures
+
+Formatting, Clippy (`-D warnings`) and default workspace tests passed.
+[Command results](reports/P03/31-extra-gallery-fixtures-checks.json). CI status is tracked separately by revision.
