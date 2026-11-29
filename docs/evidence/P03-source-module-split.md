@@ -104,3 +104,8 @@ Moving the drift-correction test to an unindented file made rustfmt remove the b
 
 Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 [Command results](reports/P03/16-tests-plugins-checks.json). CI status is tracked separately by revision.
+
+## 17-tests-recording
+
+Formatting, Clippy (`-D warnings`) and default workspace tests passed.
+[Command results](reports/P03/17-tests-recording-checks.json). CI status is tracked separately by revision.

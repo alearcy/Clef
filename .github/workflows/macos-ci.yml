@@ -130,7 +130,7 @@ jobs:
             tests::plugins::native_new_tracks_loads_the_chosen_instrument_on_each_track \
             tests::plugins::native_nth_capture_failure_preserves_disk_and_previous_successful_capture \
             tests::plugins::native_t08_replacement_restores_an_isolated_workers_captured_state \
-            tests::native_t10_delivers_mapped_and_raw_cc_to_isolated_instruments \
+            tests::recording::native_t10_delivers_mapped_and_raw_cc_to_isolated_instruments \
             tests::plugins::native_t43_failed_loads_are_reported_per_track \
             tests::plugins::native_t43_multi_bus_fixtures_play_their_main_output || result=1
           run_ignored clef-ui lib \

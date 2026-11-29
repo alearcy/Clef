@@ -22,3 +22,4 @@
 - `tests/project.rs`: project regression tests.
 - `tests/audio.rs`: audio regression tests.
 - `tests/plugins.rs`: plugins regression tests.
+- `tests/recording.rs`: recording regression tests.
