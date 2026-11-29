@@ -1,0 +1,413 @@
+{
+  "checked_at_utc": "2026-11-29T19:59:32.302781+00:00",
+  "revision_count": 37,
+  "revisions": [
+    {
+      "revision": "596832854fb5d8606a07418d03e8d14204055282",
+      "title": "refactor(P03): extract session actions and record baseline",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46294593328,
+        "headSha": "596832854fb5d8606a07418d03e8d14204055282",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46294593328"
+      }
+    },
+    {
+      "revision": "cb53f669e87588daecea1e9198014b04653d76eb",
+      "title": "refactor(P03): extract session snapshot views",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46294677605,
+        "headSha": "cb53f669e87588daecea1e9198014b04653d76eb",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46294677605"
+      }
+    },
+    {
+      "revision": "81fa41baf6a719ae4434ad8c8edf2e0ce371affc",
+      "title": "refactor(P03): extract background session backend",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46294811358,
+        "headSha": "81fa41baf6a719ae4434ad8c8edf2e0ce371affc",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46294811358"
+      }
+    },
+    {
+      "revision": "ef752dba904db18d1a1c63ead0ba24155e924fc8",
+      "title": "refactor(P03): extract session project coordination",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46294924361,
+        "headSha": "ef752dba904db18d1a1c63ead0ba24155e924fc8",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46294924361"
+      }
+    },
+    {
+      "revision": "7743291edfa976fde1e87fe7d638bdab7c5c9f0c",
+      "title": "refactor(P03): extract session history coordination",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46295029009,
+        "headSha": "7743291edfa976fde1e87fe7d638bdab7c5c9f0c",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46295029009"
+      }
+    },
+    {
+      "revision": "dd8e03806bb57989071e8465c79a11df8a35d3c9",
+      "title": "refactor(P03): extract audio track coordination",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46295319350,
+        "headSha": "dd8e03806bb57989071e8465c79a11df8a35d3c9",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46295319350"
+      }
+    },
+    {
+      "revision": "2484f4ff584e5ae530100c1c9b04464601670753",
+      "title": "refactor(P03): extract session plugins coordination",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46295430580,
+        "headSha": "2484f4ff584e5ae530100c1c9b04464601670753",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46295430580"
+      }
+    },
+    {
+      "revision": "ccd13e2662369b2b52bd90c31264bc5b6dd7dafb",
+      "title": "refactor(P03): extract session recording coordination",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46295545351,
+        "headSha": "ccd13e2662369b2b52bd90c31264bc5b6dd7dafb",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46295545351"
+      }
+    },
+    {
+      "revision": "ebb894f33169aedaed3792e376ec38b159281b0b",
+      "title": "refactor(P03): extract session transport coordination",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46295662930,
+        "headSha": "ebb894f33169aedaed3792e376ec38b159281b0b",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46295662930"
+      }
+    },
+    {
+      "revision": "6c4e8ca52583d7d816f219b0b29836b8536d7f5b",
+      "title": "refactor(P03): extract session tracks coordination",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46295785244,
+        "headSha": "6c4e8ca52583d7d816f219b0b29836b8536d7f5b",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46295785244"
+      }
+    },
+    {
+      "revision": "84c86ec18c988ec3ce041f5f582698a79d6cabf3",
+      "title": "refactor(P03): extract session cache coordination",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46295910567,
+        "headSha": "84c86ec18c988ec3ce041f5f582698a79d6cabf3",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46295910567"
+      }
+    },
+    {
+      "revision": "cac6f69c80e05e3f10dfa7a7995a2e1547309e96",
+      "title": "refactor(P03): extract central session state and polling",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46296078777,
+        "headSha": "cac6f69c80e05e3f10dfa7a7995a2e1547309e96",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46296078777"
+      }
+    },
+    {
+      "revision": "4cebba9ea2ce1dc37a1fe714024609c2925953f1",
+      "title": "refactor(P03): extract tests history",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46296199939,
+        "headSha": "4cebba9ea2ce1dc37a1fe714024609c2925953f1",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46296199939"
+      }
+    },
+    {
+      "revision": "6dd85e7030a03ed417ae5c789fd4013b31e7b2f9",
+      "title": "refactor(P03): extract project regression tests",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46296397130,
+        "headSha": "6dd85e7030a03ed417ae5c789fd4013b31e7b2f9",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46296397130"
+      }
+    },
+    {
+      "revision": "7270a03988e9d50014523c6308627857b01a7b64",
+      "title": "refactor(P03): extract tests audio",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46296507570,
+        "headSha": "7270a03988e9d50014523c6308627857b01a7b64",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46296507570"
+      }
+    },
+    {
+      "revision": "779ad114d3610e3a21c8f11a728f30dcc9f9191b",
+      "title": "refactor(P03): extract plugin regression tests and preserve CI selections",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46296733649,
+        "headSha": "779ad114d3610e3a21c8f11a728f30dcc9f9191b",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46296733649"
+      }
+    },
+    {
+      "revision": "f4f171309f4e8c97734fd9074802d9d50868009b",
+      "title": "refactor(P03): extract tests recording",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46296856267,
+        "headSha": "f4f171309f4e8c97734fd9074802d9d50868009b",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46296856267"
+      }
+    },
+    {
+      "revision": "2f47ef0b650cdebb0322bd8fbdca8eeaa2238471",
+      "title": "refactor(P03): extract tests index",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46297032399,
+        "headSha": "2f47ef0b650cdebb0322bd8fbdca8eeaa2238471",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46297032399"
+      }
+    },
+    {
+      "revision": "d9e40a1e97e8972ec93d6dbcb574fb01e531e538",
+      "title": "refactor(P03): extract ui primitives",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46297198643,
+        "headSha": "d9e40a1e97e8972ec93d6dbcb574fb01e531e538",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46297198643"
+      }
+    },
+    {
+      "revision": "ff1f211724b884c1029202019e5feae6fbb26b90",
+      "title": "refactor(P03): extract ui commands",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46297354029,
+        "headSha": "ff1f211724b884c1029202019e5feae6fbb26b90",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46297354029"
+      }
+    },
+    {
+      "revision": "ff4ebf1fb4bedb8ea2711a9f4e3501a66504141a",
+      "title": "refactor(P03): extract ui project",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46297480620,
+        "headSha": "ff4ebf1fb4bedb8ea2711a9f4e3501a66504141a",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46297480620"
+      }
+    },
+    {
+      "revision": "560cdf14895398b6e2c67d2dbc2a70393d31cbfc",
+      "title": "refactor(P03): extract ui tracks",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46297607624,
+        "headSha": "560cdf14895398b6e2c67d2dbc2a70393d31cbfc",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46297607624"
+      }
+    },
+    {
+      "revision": "cb365f0c12bc10e29c03a56414760b24643f77cc",
+      "title": "refactor(P03): extract ui workspace",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46297734730,
+        "headSha": "cb365f0c12bc10e29c03a56414760b24643f77cc",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46297734730"
+      }
+    },
+    {
+      "revision": "d52a970e8893fe3993cacf2f92960239ce16cc25",
+      "title": "refactor(P03): extract ui dialogs",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46297860612,
+        "headSha": "d52a970e8893fe3993cacf2f92960239ce16cc25",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46297860612"
+      }
+    },
+    {
+      "revision": "7f02a23e6ffdb611feb6ddae0d2d9dd228e894c2",
+      "title": "refactor(P03): extract ui files",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46297988911,
+        "headSha": "7f02a23e6ffdb611feb6ddae0d2d9dd228e894c2",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46297988911"
+      }
+    },
+    {
+      "revision": "bbe827e6514274420a841c2698f9ca1cb1a0c85e",
+      "title": "refactor(P03): extract ui launch",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46298119454,
+        "headSha": "bbe827e6514274420a841c2698f9ca1cb1a0c85e",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46298119454"
+      }
+    },
+    {
+      "revision": "0dd2bd8745fe28af4d399feba2dbfa00776c7180",
+      "title": "refactor(P03): extract ui core",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46298242210,
+        "headSha": "0dd2bd8745fe28af4d399feba2dbfa00776c7180",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46298242210"
+      }
+    },
+    {
+      "revision": "9567a29ce6b61621462771c518cceac30e3d324c",
+      "title": "refactor(P03): extract ui tests",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46298365985,
+        "headSha": "9567a29ce6b61621462771c518cceac30e3d324c",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46298365985"
+      }
+    },
+    {
+      "revision": "9dcdb8b57770f63c53b34da0ba982908ef4e74e6",
+      "title": "refactor(P03): extract extra arrangement tests",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46298541987,
+        "headSha": "9dcdb8b57770f63c53b34da0ba982908ef4e74e6",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46298541987"
+      }
+    },
+    {
+      "revision": "9a9c5f4c9c79265a398c344096f1530b3e4efbde",
+      "title": "refactor(P03): extract arrangement take and comp lanes",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46298726756,
+        "headSha": "9a9c5f4c9c79265a398c344096f1530b3e4efbde",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46298726756"
+      }
+    },
+    {
+      "revision": "c3c6d0725dfc0c343fabaa2c3698db8dcce62de5",
+      "title": "refactor(P03): extract gallery fixture builders",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46298925562,
+        "headSha": "c3c6d0725dfc0c343fabaa2c3698db8dcce62de5",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46298925562"
+      }
+    },
+    {
+      "revision": "f49c1525b19a85674773f7e51377dea4bfc85506",
+      "title": "refactor(P03): extract extra gallery tests",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46299061828,
+        "headSha": "f49c1525b19a85674773f7e51377dea4bfc85506",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46299061828"
+      }
+    },
+    {
+      "revision": "63a836f0dd7852faacd5490a1b83d0785dd718c2",
+      "title": "refactor(P03): extract extra piano_roll tests",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46299193841,
+        "headSha": "63a836f0dd7852faacd5490a1b83d0785dd718c2",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46299193841"
+      }
+    },
+    {
+      "revision": "41964d236390cd0594cdcc9cd08756b733f5a920",
+      "title": "refactor(P03): extract extra transport audio_parts",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46299338485,
+        "headSha": "41964d236390cd0594cdcc9cd08756b733f5a920",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46299338485"
+      }
+    },
+    {
+      "revision": "ec9a70ed5a747ba853e3b863bd52f3687c8dcc6a",
+      "title": "refactor(P03): extract extra transport tests",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46299500545,
+        "headSha": "ec9a70ed5a747ba853e3b863bd52f3687c8dcc6a",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46299500545"
+      }
+    },
+    {
+      "revision": "2714e4f55751f79724080a00f278afad1a0237cb",
+      "title": "refactor(P03): extract engine tests",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46299661690,
+        "headSha": "2714e4f55751f79724080a00f278afad1a0237cb",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46299661690"
+      }
+    },
+    {
+      "revision": "8c8cf0916018846f5e155c558ed32ca58c390db1",
+      "title": "refactor(P03): extract engine callback_proof",
+      "ci": {
+        "conclusion": "success",
+        "databaseId": 46299807270,
+        "headSha": "8c8cf0916018846f5e155c558ed32ca58c390db1",
+        "status": "completed",
+        "url": "https://github.com/alearcy/Clef/actions/runs/46299807270"
+      }
+    }
+  ]
+}

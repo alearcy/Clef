@@ -1,0 +1,15 @@
+{
+  "fixture": "/private/tmp/clef-p03-manual-66674.clef",
+  "app": "/Users/arcy/dev/clef/target/Clef.app",
+  "passed": [
+    "App launch and startup chooser",
+    "Open two-track package",
+    "Track selection and inspector update",
+    "Play/Stop with advancing counters",
+    "Rename track 2 to P03 Saved Track",
+    "Save through File menu and reread name using model API",
+    "Reopen package and observe saved track name"
+  ],
+  "editor": "Native automated test passed. Manual original-window visibility awaits user confirmation; remote app surface shows only the main window.",
+  "physical_listening": "Not claimed"
+}

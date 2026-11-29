@@ -1,6 +1,11 @@
 use clef_model::{Plugin, project::{Project, Track, TrackKind, next_track_colour}};
 use std::{path::PathBuf, sync::Arc};
 fn main() -> clef_model::Result<()> {
+    if let Some(path) = std::env::args().nth(1) {
+        let project = Project::read(&PathBuf::from(path))?;
+        for track in project.tracks { println!("{}: {}", track.id, track.name); }
+        return Ok(());
+    }
     let root = PathBuf::from("/Users/arcy/dev/clef");
     let plugin = Plugin {
         path: root.join("vendor/rust-vst3-host/test_plugins/TestSynth.vst3").canonicalize()?,
@@ -20,7 +25,7 @@ fn main() -> clef_model::Result<()> {
         });
     }
     project.next_id = 3;
-    let path = std::env::temp_dir().join(format!("clef-p03-manual-{}.clef", std::process::id()));
+    let path = PathBuf::from("/private/tmp").join(format!("clef-p03-manual-{}.clef", std::process::id()));
     project.save_package(&path, false, None)?;
     assert_eq!(Project::read(&path)?, project);
     println!("{}", path.display());

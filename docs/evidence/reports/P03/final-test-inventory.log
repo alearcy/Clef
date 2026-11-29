@@ -1,0 +1,10 @@
+{
+  "before_discovered": 415,
+  "after_discovered": 415,
+  "renamed": 64,
+  "ignore_annotations_preserved": true,
+  "annotated_tests": 415,
+  "annotated_ignored": 36,
+  "removed": [],
+  "added": []
+}

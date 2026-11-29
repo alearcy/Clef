@@ -12,7 +12,7 @@ Keep the changes to moves and the declarations and re-exports needed to preserve
 
 For every commit, record green local Cargo formatting, Clippy and tests, and green CI for that revision. Compare discovered test sets and the crates' public exports before and after. Provide a before/after table of physical line counts per affected file and the count of files above 2,500 lines. Measure the baseline before the first move.
 
-## Proposed Module Map — 2026-11-29
+## Approved Module Map — 2026-11-29
 
 Approved by the user on 2026-11-29, including the additional large UI files. This map keeps
 existing modules and adds no dependencies, features, or public API. Internal visibility may
@@ -79,7 +79,7 @@ layout, widget identifiers, labels, keyboard handling or accessibility behavior.
   approximately 901 test lines; the initial map incorrectly described it as below threshold.
   Production callback, brokers and engine code stay together and unchanged.
 
-## Verification Plan and Pending Decisions
+## Verification and Acceptance
 
 Record baseline revision, physical line counts across first-party Rust sources, public exports
 and discovered tests before the first move. Repeat the same measurements after extraction.
@@ -90,10 +90,25 @@ unavoidable internal visibility changes. Do not add tests that merely mirror fil
 For each module commit, run formatting, Clippy and the existing test suite and obtain green
 CI on that revision. Refresh and consult Graphify after changes. At the end, build the runnable
 app and report its location. The approved manual acceptance covers app launch, project open/save,
-transport, track selection, plugin editor opening and the existing UI gallery/state checks;
+transport, track selection, plugin editor opening and the existing UI gallery/state checks.
 Record observed manual results separately from automated GUI and native tests. This reorganization introduces no new
 DSP or plugin-hosting foundation.
 
 The user approved the module map, scope, constraints and proposed manual acceptance on
 2026-11-29. Progress and raw measurements are recorded in
 `docs/evidence/P03-source-module-split.md` and `docs/evidence/reports/`.
+
+
+## Implementation Status and Evidence
+
+Implementation and automated verification are complete. Both library roots are indexes,
+and all seven originally large first-party Rust files are below the approximate threshold.
+Public APIs and the 415-test inventory are preserved, with 64 explicitly recorded session
+test namespace changes. Native editor and full gallery ID checks pass. All 37 module
+revisions have green macOS CI. Module maps, per-file measurements, command records, CI
+and manual observations are in the [P03 evidence archive](../evidence/P03-source-module-split.md).
+
+Manual launch, project open/save/reopen, track selection and transport checks passed on the
+final app. Original TestSynth editor visibility awaits user confirmation because the remote
+app surface exposes only the main window. Until that check passes, keep P03 In Progress.
+Runnable app: target/Clef.app.

@@ -213,3 +213,35 @@ Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 
 Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 [Command results](reports/P03/37-engine-callback_proof-checks.json). CI status is tracked separately by revision.
+
+## Final Automated and Source Proof
+
+All 37 module commits passed local formatting, Clippy with -D warnings and default workspace tests. All 37 revisions also have green macOS CI: [per-revision CI evidence](reports/P03/ci-revisions.json).
+
+Final check and build passed; scripts/bundle-clef.py verified the copied executable bytes and produced target/Clef.app. [Final command results](reports/P03/final-checks.json).
+
+The test inventory is 415 before and after, including the same 36 ignored tests. The 64 session namespace changes are explicitly mapped; no test was added or lost. [Test comparison](reports/P03/test-comparison.json). Public exports and signatures remain identical: 31 session exports and both UI exports. [Before](reports/P03/api.before.json), [after](reports/P03/api.after.json).
+
+All 1,593 session/UI definition fingerprints are preserved after the documented formatting/internal visibility normalization. All 111 multitrack definitions are preserved, and production source before the test blocks is byte-identical. [Engine comparison](reports/P03/engine-definitions-comparison.json).
+
+The existing ignored gallery state/ID sweep passed with one test selected. The native TestSynth editor lifecycle test passed with one selected after explicitly rebuilding and bundling TestSynth. [Gallery result](reports/P03/final-gallery-state-sweep.log), [native editor result](reports/P03/final-native-editor.log).
+
+Graphify was refreshed and queried after extraction; the new state/view/backend/picker owners are present. Its 29 pre-existing native/SDK C++ extraction warnings remain. Direct source and Cargo proof are authoritative. [Graph check](reports/P03/graphify-check.json).
+
+## Before/After Measurements
+
+See the [complete per-file line table](reports/P03/measurements.md) and [raw measurements](reports/P03/after.json).
+The library roots changed from 7,975 / 4,178 lines to 72 / 57 lines. First-party Rust files under src/ and crates/ above 2,500 physical lines changed from 7 to 0.
+
+Opening both crate roots exposes 299 whitespace-separated source words instead of 33,748: 33,449 fewer (99.1%). This measures the crate-root reading footprint, not session model tokens, total code, or total task context savings.
+
+## Manual App Evidence and Outstanding Acceptance
+
+The final app launched and opened a throwaway two-track package. Track selection updated the inspector. Play advanced the counters and Stop ended playback. Track 2 was renamed to P03 Saved Track and saved through File > Save. An independent model-API reread confirmed the name on disk; reopening the package retained the renamed track. [Structured observations](reports/P03/manual-checks.json), [fixture builder](reports/P03/manual-fixture.rs.txt).
+
+The native editor regression passes. Manual Open Editor was invoked, but the remote app surface exposes only the main application window; original TestSynth editor visibility awaits explicit user confirmation. Keep P03 In Progress until that manual check passes. No physical listening claim is made for this source-only refactor.
+
+## final-closeout
+
+Formatting, Clippy (`-D warnings`) and default workspace tests passed.
+[Command results](reports/P03/final-closeout-checks.json). CI status is tracked separately by revision.

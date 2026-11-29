@@ -1,0 +1,133 @@
+[
+  {
+    "label": "final-check",
+    "command": [
+      "rtk",
+      "cargo",
+      "check",
+      "--locked"
+    ],
+    "exit_code": 0,
+    "seconds": 8.7
+  },
+  {
+    "label": "final-build",
+    "command": [
+      "rtk",
+      "cargo",
+      "build",
+      "--locked"
+    ],
+    "exit_code": 0,
+    "seconds": 5.03
+  },
+  {
+    "label": "final-tests-list",
+    "command": [
+      "rtk",
+      "proxy",
+      "cargo",
+      "test",
+      "--locked",
+      "--",
+      "--list"
+    ],
+    "exit_code": 0,
+    "seconds": 50.07
+  },
+  {
+    "label": "final-test-inventory",
+    "command": [
+      "rtk",
+      "proxy",
+      "/Users/arcy/.local/share/uv/tools/graphifyy/bin/python",
+      "docs/evidence/reports/P03/verify_tests.py"
+    ],
+    "exit_code": 0,
+    "seconds": 2.77
+  },
+  {
+    "label": "final-engine-inventory",
+    "command": [
+      "rtk",
+      "proxy",
+      "/Users/arcy/.local/share/uv/tools/graphifyy/bin/python",
+      "docs/evidence/reports/P03/verify_engine.py"
+    ],
+    "exit_code": 0,
+    "seconds": 0.1
+  },
+  {
+    "label": "final-bundle",
+    "command": [
+      "rtk",
+      "proxy",
+      "python3",
+      "scripts/bundle-clef.py"
+    ],
+    "exit_code": 0,
+    "seconds": 0.23
+  },
+  {
+    "label": "final-test-synth-build",
+    "command": [
+      "rtk",
+      "cargo",
+      "build",
+      "--locked",
+      "-p",
+      "vst3-host-testplug"
+    ],
+    "exit_code": 0,
+    "seconds": 0.1
+  },
+  {
+    "label": "final-test-synth-bundle",
+    "command": [
+      "rtk",
+      "proxy",
+      "env",
+      "CARGO_TARGET_DIR=/Users/arcy/dev/clef/target",
+      "PROFILE=debug",
+      "bash",
+      "vendor/rust-vst3-host/scripts/bundle-test-plugin.sh"
+    ],
+    "exit_code": 0,
+    "seconds": 0.06
+  },
+  {
+    "label": "final-gallery-state-sweep",
+    "command": [
+      "rtk",
+      "cargo",
+      "test",
+      "--locked",
+      "-p",
+      "clef-ui",
+      "--lib",
+      "--",
+      "--ignored",
+      "--exact",
+      "gallery::tests::state_changes_keep_widget_ids_in_every_gallery_case"
+    ],
+    "exit_code": 0,
+    "seconds": 88.41
+  },
+  {
+    "label": "final-native-editor",
+    "command": [
+      "rtk",
+      "cargo",
+      "test",
+      "--locked",
+      "--test",
+      "editor_lifecycle",
+      "--",
+      "--ignored",
+      "--exact",
+      "test_synth_editor_opens_and_its_worker_keeps_processing"
+    ],
+    "exit_code": 0,
+    "seconds": 9.74
+  }
+]

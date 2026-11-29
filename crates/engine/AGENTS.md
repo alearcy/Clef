@@ -5,6 +5,11 @@
 - Keep plugin RPC, lifecycle and teardown on worker or broker paths.
 - Preserve event order, generation checks and latency alignment when changing scheduling.
 
-- `multitrack/tests.rs`: existing multitrack regression tests; module and test paths preserved (P03).
+## Multitrack module map (P03)
 
-- `multitrack/callback_proof.rs`: existing callback invariant proofs; module and test paths preserved (P03).
+- `src/multitrack.rs`: unchanged production clock, routing/mix callback, brokers and engine.
+- `src/multitrack/tests.rs`: existing multitrack regression tests.
+- `src/multitrack/callback_proof.rs`: existing callback invariant proofs and test allocator.
+
+Both test modules keep their original names and qualified test paths. P03 did not split or
+change production engine, callback, scheduling or routing code.
