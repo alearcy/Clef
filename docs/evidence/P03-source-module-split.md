@@ -25,3 +25,8 @@ Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 [Command results](reports/P03/03-session-backend-checks.json). CI status is tracked separately by revision.
 
 All 1,593 session/UI definition token fingerprints remain unchanged after the backend extraction. The comparison excludes comments, whitespace and visibility modifiers; public API visibility is reviewed separately.
+
+## 04-session-project
+
+Formatting, Clippy (`-D warnings`) and default workspace tests passed.
+[Command results](reports/P03/04-session-project-checks.json). CI status is tracked separately by revision.
