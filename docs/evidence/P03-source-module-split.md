@@ -42,3 +42,8 @@ The audio-track move made rustfmt wrap `set_audio_track` after adding crate-inte
 
 Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 [Command results](reports/P03/06-session-audio_tracks-checks.json). CI status is tracked separately by revision.
+
+## 07-session-plugins
+
+Formatting, Clippy (`-D warnings`) and default workspace tests passed.
+[Command results](reports/P03/07-session-plugins-checks.json). CI status is tracked separately by revision.
