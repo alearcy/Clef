@@ -1,0 +1,86 @@
+name: macOS CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CARGO_INCREMENTAL: '0'
+  CARGO_TERM_COLOR: never
+
+jobs:
+  macos:
+    name: macOS arm64 / ${{ matrix.suite }}
+    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [checks, fixtures]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Check architecture and resolve the Rust toolchain
+        id: inputs
+        run: |
+          test "$(uname -m)" = arm64
+          rustc -vV
+          rust_version=$(rustc -vV | shasum -a 256 | cut -d ' ' -f 1)
+          sdk_commit=$(git -C vendor/vst3sdk rev-parse HEAD)
+          test "$sdk_commit" = "$(git rev-parse HEAD:vendor/vst3sdk)"
+          echo "rust=$rust_version" >> "$GITHUB_OUTPUT"
+          echo "sdk=$sdk_commit" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Cargo downloads and build output
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target/
+          key: macos-15-${{ runner.arch }}-${{ matrix.suite }}-${{ steps.inputs.outputs.rust }}-${{ steps.inputs.outputs.sdk }}-${{ hashFiles('Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml') }}-${{ github.sha }}
+          restore-keys: |
+            macos-15-${{ runner.arch }}-${{ matrix.suite }}-${{ steps.inputs.outputs.rust }}-${{ steps.inputs.outputs.sdk }}-${{ hashFiles('Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml') }}-
+
+      - name: Check formatting
+        if: matrix.suite == 'checks'
+        run: cargo fmt --all --check
+
+      - name: Run Clippy
+        if: matrix.suite == 'checks'
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+      - name: Run default tests
+        if: matrix.suite == 'checks'
+        run: cargo test --locked
+
+      - name: Build and bundle TestSynth
+        if: matrix.suite == 'fixtures'
+        run: |
+          cargo build -p vst3-host-testplug --locked
+          CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target" PROFILE=debug \
+            bash vendor/rust-vst3-host/scripts/bundle-test-plugin.sh
+
+      - name: Run selected ignored tests
+        if: matrix.suite == 'fixtures'
+        run: |
+          cargo test --locked -p clef --test t03_native \
+            scanner_returns_stable_instrument_identity_and_rejects_a_broken_bundle \
+            -- --ignored --exact | tee "$RUNNER_TEMP/testsynth-scan.log"
+          grep -Fx 'running 1 test' "$RUNNER_TEMP/testsynth-scan.log"
+
+          cargo test --locked -p clef-ui --lib \
+            gallery::tests::state_changes_keep_widget_ids_in_every_gallery_case \
+            -- --ignored --exact | tee "$RUNNER_TEMP/gallery-sweep.log"
+          grep -Fx 'running 1 test' "$RUNNER_TEMP/gallery-sweep.log"

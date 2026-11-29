@@ -21,11 +21,15 @@ reference and remains a planning draft.
 
 | Task | Status | Specification | Next step / dependency |
 | --- | --- | --- | --- |
+| P01 — macOS CI | In Progress | [P01 specification](docs/specs/P01-macos-ci.md) | GitHub Actions acceptance pending. |
+| P02 — Move Evidence Out of Working Context | Todo | [P02 specification](docs/specs/P02-evidence-archive.md) | After P01. |
+| P03 — Split Large Source Files | Todo | [P03 specification](docs/specs/P03-source-module-split.md) | After P02. Approve module map before moves. |
+| P04 — Bring T20 Forward | Todo | [P04 specification](docs/specs/P04-advance-t20.md) | After P03. Interview and approve T20. |
+| T20 — Automated App Regression Harness | Todo | [T20 specification](docs/specs/T20-regression-harness.md) | Immediately after P03, prepared through P04. |
 | T28 — FX Rack and Virtual Cable Graph | Todo | [T28 specification](docs/specs/T28-fx-rack.md) | P2. After T12 and T15; audio and MIDI nodes connected by virtual cables. |
 | T16 — Plugin Management and Hosting Robustness | Todo | [T16 specification](docs/specs/T16-plugin-management.md) | P2. After T12; compatibility target required. |
 | T17 — Device Resilience and Preferences | Todo | [T17 specification](docs/specs/T17-device-resilience.md) | P2. After T04; extends T03 device handling. |
 | T19 — Performance, Scale, and Realtime Safety | Todo | [T19 specification](docs/specs/T19-performance.md) | P2. After T04/T11/T12/T14; measurable targets must be agreed first. |
-| T20 — Automated App Regression Harness | Todo | [T20 specification](docs/specs/T20-regression-harness.md) | P2. Build from T04 onward; keep evidence categories separate. |
 | T21 — AU Hosting | Todo | [T21 specification](docs/specs/T21-au-hosting.md) | P3. After T12; needs AU validation decision. |
 | T22 — Native MIDI/Audio Tools | Todo | [T22 specification](docs/specs/T22-native-tools.md) | P3. After T06/T10/T11 and T28; rack placement, behavior to agree. |
 | T23 — Packaging and Cross-Platform Groundwork | Todo | [T23 specification](docs/specs/T23-packaging.md) | P3. After a stable feature set; distribution and platform scope to agree. |
