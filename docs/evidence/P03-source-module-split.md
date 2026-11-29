@@ -1,0 +1,15 @@
+# P03 — Source Module Split Evidence
+
+## Baseline and approval
+
+- User approved the proposed map, additional UI splits and manual scope on 2026-11-29.
+- Baseline revision: `f2546964383d34af67dfcdfcfc2fdfaec52c97c7`.
+- [Physical source line counts](reports/P03/baseline.json); first-party `src/` and `crates/`, excluding vendor.
+- Original crate roots are retained as raw text for move/API comparison.
+- Graphify refreshed before analysis; 29 existing C++/vendor extraction warnings remain.
+- This is a move-only reorganization; no DSP, UI behavior or public API changes are authorized.
+
+## 01-session-actions
+
+Formatting, Clippy (`-D warnings`) and default workspace tests passed.
+[Command results](reports/P03/01-session-actions-checks.json). CI status is tracked separately by revision.
