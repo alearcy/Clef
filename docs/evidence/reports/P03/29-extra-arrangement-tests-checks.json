@@ -1,0 +1,40 @@
+[
+  {
+    "command": [
+      "rtk",
+      "cargo",
+      "fmt",
+      "--all",
+      "--check"
+    ],
+    "exit_code": 0,
+    "seconds": 0.78,
+    "log": "docs/evidence/reports/P03/29-extra-arrangement-tests-fmt.log"
+  },
+  {
+    "command": [
+      "rtk",
+      "cargo",
+      "clippy",
+      "--all-targets",
+      "--locked",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit_code": 0,
+    "seconds": 12.05,
+    "log": "docs/evidence/reports/P03/29-extra-arrangement-tests-clippy.log"
+  },
+  {
+    "command": [
+      "rtk",
+      "cargo",
+      "test",
+      "--locked"
+    ],
+    "exit_code": 0,
+    "seconds": 64.56,
+    "log": "docs/evidence/reports/P03/29-extra-arrangement-tests-tests.log"
+  }
+]

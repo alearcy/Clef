@@ -25,3 +25,4 @@
 - `app/mod.rs`: core ownership extracted from the crate root (P03).
 
 - `tests.rs`: tests ownership extracted from the crate root (P03).
+- `arrangement/tests.rs`: extracted tests ownership for arrangement (P03).
