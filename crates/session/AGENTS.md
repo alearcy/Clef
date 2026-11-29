@@ -7,3 +7,4 @@
 ## Module map (P03)
 
 - `actions.rs`: session commands and transport/send edits; re-exported at the crate root.
+- `snapshot.rs`: immutable UI views, project queries and blob-free projection.

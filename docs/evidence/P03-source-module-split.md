@@ -13,3 +13,8 @@
 
 Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 [Command results](reports/P03/01-session-actions-checks.json). CI status is tracked separately by revision.
+
+## 02-session-snapshot
+
+Formatting, Clippy (`-D warnings`) and default workspace tests passed.
+[Command results](reports/P03/02-session-snapshot-checks.json). CI status is tracked separately by revision.
