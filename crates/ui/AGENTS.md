@@ -15,3 +15,5 @@
 - `app/tracks.rs`: tracks ownership extracted from the crate root (P03).
 
 - `app/workspace.rs`: workspace ownership extracted from the crate root (P03).
+
+- `app/dialogs.rs`: dialogs ownership extracted from the crate root (P03).
