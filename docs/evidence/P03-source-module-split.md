@@ -47,3 +47,8 @@ Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 
 Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 [Command results](reports/P03/07-session-plugins-checks.json). CI status is tracked separately by revision.
+
+## 08-session-recording
+
+Formatting, Clippy (`-D warnings`) and default workspace tests passed.
+[Command results](reports/P03/08-session-recording-checks.json). CI status is tracked separately by revision.
