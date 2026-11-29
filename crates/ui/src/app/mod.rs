@@ -3,3 +3,4 @@ use super::*;
 mod command_dispatch;
 pub(crate) mod project;
 pub(crate) mod tracks;
+pub(crate) mod workspace;
