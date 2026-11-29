@@ -208,3 +208,8 @@ The UI index, binding rules, contract, foundations location pointers, window and
 
 Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 [Command results](reports/P03/36-engine-tests-checks.json). CI status is tracked separately by revision.
+
+## 37-engine-callback_proof
+
+Formatting, Clippy (`-D warnings`) and default workspace tests passed.
+[Command results](reports/P03/37-engine-callback_proof-checks.json). CI status is tracked separately by revision.
