@@ -184,3 +184,8 @@ Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 
 Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 [Command results](reports/P03/32-extra-gallery-tests-checks.json). CI status is tracked separately by revision.
+
+## 33-extra-piano_roll-tests
+
+Formatting, Clippy (`-D warnings`) and default workspace tests passed.
+[Command results](reports/P03/33-extra-piano_roll-tests-checks.json). CI status is tracked separately by revision.
