@@ -11,3 +11,4 @@
 - `backend.rs`: background session loop, command acknowledgements and orderly shutdown.
 - `coordinator/project.rs`: project coordination.
 - `coordinator/history.rs`: history coordination.
+- `coordinator/audio_tracks.rs`: audio tracks coordination.

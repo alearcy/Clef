@@ -35,3 +35,10 @@ Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 
 Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 [Command results](reports/P03/05-session-history-checks.json). CI status is tracked separately by revision.
+
+The audio-track move made rustfmt wrap `set_audio_track` after adding crate-internal visibility, adding an optional trailing parameter comma. Token normalization now excludes only such trailing commas in function parameter/argument lists, in addition to comments, whitespace and visibility. No executable token changed.
+
+## 06-session-audio_tracks
+
+Formatting, Clippy (`-D warnings`) and default workspace tests passed.
+[Command results](reports/P03/06-session-audio_tracks-checks.json). CI status is tracked separately by revision.

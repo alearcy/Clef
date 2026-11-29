@@ -1093,7 +1093,7 @@
   ],
   [
     "function_item ::a_fade_drag_previews_its_edit_until_release",
-    "1c65a5265d0aab58be09c73a4117f7a08085a9b734e6ea0c7d7485b3d915d625"
+    "df1a1da52f7dc60bae4aaf613f37366e83a6162d19ef5cd5cc88659d82fb5d14"
   ],
   [
     "function_item ::a_fader_drag_survives_another_action_and_its_release_commits_when_idle",
@@ -1105,7 +1105,7 @@
   ],
   [
     "function_item ::a_one_note_clip_edit_stores_only_the_changed_clip_and_round_trips",
-    "7f178d17cfaad27325aeba76661ec9a5e12ab4bbe14d8cb7b40e6f9b9b2e99fd"
+    "e997b30be9654a7f9c013ad39294bad21fa328a6669ab6e07a0a9b21ff357c31"
   ],
   [
     "function_item ::a_partial_or_bad_saved_form_keeps_the_defaults_and_reports",
@@ -1125,7 +1125,7 @@
   ],
   [
     "function_item ::a_strip_name_box_takes_the_track_colour",
-    "eebecab0b3845a53c30098b7718525061cda18a39513dad04175750d504cf995"
+    "948c45db082cdc887d9f7bc8003fa429547025593797d75dd993e750212e216b"
   ],
   [
     "function_item ::a_trimmed_note_resizes_from_its_visible_end",
@@ -1137,7 +1137,7 @@
   ],
   [
     "function_item ::accent",
-    "e70aee3b7c92714bd74c93a2e6543366769aa28522dbdcf6eb6fde14a8c16e35"
+    "ce5b3291824440b4aba5696d817bc4a860ed7383f352af4dc7adfbaed7433efb"
   ],
   [
     "function_item ::activation_has_focus",
@@ -1145,7 +1145,7 @@
   ],
   [
     "function_item ::add_audio_part",
-    "ab0cb3d8a647481c5781e2e026f14cc96f0380481492b3b38f349fc50deb4e03"
+    "181c0e73f0ec2ae2010de5b5691ad7fc0eb5c912cc816214c8892231a9ce2c88"
   ],
   [
     "function_item ::add_send_to_new_bus_is_one_undo_step",
@@ -1153,7 +1153,7 @@
   ],
   [
     "function_item ::allocate",
-    "260736dbfb26725e30e4ef591343db5d729e00380828290227e5c62e0fcd340f"
+    "0139311a7a2a0b9bd702c5ecf5e3935a41c42ae956e5c9cf49462a11dcd15df7"
   ],
   [
     "function_item ::an_unbound_command_shows_its_title_alone",
@@ -1181,19 +1181,19 @@
   ],
   [
     "function_item ::append_text",
-    "a1912301100f48b761009acfacbd88144bf8115f057502ba91b962b2451ac5c6"
+    "4d19b0f8925cd9a4d5ae39fc4525a34e300a537daf368a40d1e48c73522834ce"
   ],
   [
     "function_item ::arrangement_and_roll_each_paint_one_continuous_playhead",
-    "a2283dcc320e97e27e641a0f41e5c8742810c1114f3bf245b512401593c484e9"
+    "1fc96193274d1aaffe36678bb8e4a9ce535e5459ca8e5b77b3d34918152871f0"
   ],
   [
     "function_item ::arrangement_edit_history_is_atomic_and_view_settings_round_trip",
-    "072e4caa265b32d979746df1cb04b27e72571350eaab521f28043c70d72e43c6"
+    "04847cbb5b64e51fd0ed7d64b2eed7128a069f580a48c555174e0a246196b79f"
   ],
   [
     "function_item ::arrangement_fixture",
-    "07652009e9f5209783b88959d832db9d1756e7e28af4384b539c7e3099bca9e7"
+    "4856ff000772220014dec84e989972a5d72236cda02b682782960b438c59cd4d"
   ],
   [
     "function_item ::arrangement_scroll_and_zoom_never_start_an_autosave",
@@ -1205,11 +1205,11 @@
   ],
   [
     "function_item ::arrows_step_and_shift_arrows_take_the_large_step",
-    "5d7f3e874a8f1f0d45b6a0637b1a1de6eda32833c069c33f0aebac1cd6c5178b"
+    "37013d6fba5acb1f0062f07dfeb4f5c08b221942927dfbd18a5f2c643ed1bb14"
   ],
   [
     "function_item ::arrows_step_option_click_resets_and_typing_commits_or_cancels",
-    "97a8fcdd21b7bc36c65e0199d32374c66a48b3e3db4abcde135c92484b90c0aa"
+    "47b1131d17f4553e0fc8de262063cb6170dbf1b28be4d1924b7261b3a630aff6"
   ],
   [
     "function_item ::assert_same",
@@ -1217,7 +1217,7 @@
   ],
   [
     "function_item ::at_right",
-    "a6a84a471caef11e43765ed5eb3299b1b72fca41b34f883d6e6b419cfd5c13c7"
+    "b208f9d06700d5e0fcf3cff258c7265f6cc2c0d88c21c6f5283ab95bccf443e9"
   ],
   [
     "function_item ::audio_detail",
@@ -1225,7 +1225,7 @@
   ],
   [
     "function_item ::audio_fixture",
-    "eea2596dbea15d2d4f5b2824d062eefbc138bcbc02a2e570b8d8b03fdebfba4e"
+    "ad1fb4eceb07c188d9c5e00143e3c42e705bb60dcdb62d8e0c6ce5649942a685"
   ],
   [
     "function_item ::audio_part_edits_are_one_undo_step_and_new_tracks_take_the_next_free_inputs",
@@ -1233,7 +1233,7 @@
   ],
   [
     "function_item ::audio_takes_track",
-    "8ea05b21b4b098beb69383be09b80a89072c7e35d175418139bc56a6dcff3541"
+    "91d145400500801d9381fb9a56d9661e26a2bf5173f85e41d6ffa164b81ef8cc"
   ],
   [
     "function_item ::audio_track_settings_change_as_one_undo_step_each",
@@ -1241,7 +1241,7 @@
   ],
   [
     "function_item ::audio_tracks_are_sources_without_instruments_and_removal_undoes_their_parts",
-    "1389a20ce315f34aacd6ebb73f3dbbda25a77f8bbc72dc640cbe4ddae58a20b7"
+    "c5df12ff51a6513443874293b14574d72ff2f52f922ed826efec2cb038e12625"
   ],
   [
     "function_item ::audio_tracks_arm_independently_and_removal_disarms",
@@ -1261,7 +1261,7 @@
   ],
   [
     "function_item ::backspace_while_renaming_edits_the_name_and_keeps_the_track",
-    "9056daaf4551300214c8dcaadd24a6030794502cfae11eedba365f87f62ed2e2"
+    "536eaf2d0e683ba66dfc383e81fa8b7d74c0b001764583245039bfd29b4ff8b2"
   ],
   [
     "function_item ::band",
@@ -1269,11 +1269,11 @@
   ],
   [
     "function_item ::bar",
-    "15af27871c058f8c695f46ce0dfd1911a82e1885921cdbadbf91baed4da9a173"
+    "2c8ab8af02142dcb36205cde843f6cc2739223122d00060fd6ee61fdd3de45fa"
   ],
   [
     "function_item ::bar",
-    "233aaea0db0a342dac6b44e40528cb0e7573fdaa7f6a8e7845b89b99e2b7f8a5"
+    "730a47b40016f3ddb24bcc3f962ee5736ae63b3539ba8244b1831215e0236804"
   ],
   [
     "function_item ::begin",
@@ -1289,11 +1289,11 @@
   ],
   [
     "function_item ::body",
-    "199b6da3738a62a0e47432edc765e9d1167d4b9619c0a57d0c417d0220a0c00b"
+    "3c2d0d9b192767f7ebca3bbb9aac374bb6ea88ea47264eaa8447774727895f0f"
   ],
   [
     "function_item ::body",
-    "ab693f84b43521ce9a2cd618e6cc702b729fda87668e3d65fca70c2fae01ecc5"
+    "d0ee09778333aa20636fe42de34b247652dd39973dcbaf911ab3c96e37aba730"
   ],
   [
     "function_item ::body",
@@ -1301,11 +1301,11 @@
   ],
   [
     "function_item ::body_rect",
-    "2cae96add19557cfc61f4fc162bfe38a1ef5f6c54184bb3d735dbec6c3e1f9f8"
+    "4b90683ecd349931f298c70ea2027c98cb28ce554c03a38419f02fbd00b711bc"
   ],
   [
     "function_item ::body_truncated",
-    "266a1459556f2b8305a068ec72d76facf8f8d161fecded53497403da5786e27e"
+    "09920dea5eb45e663cc9d5cfadc86f1adf6b81454e9eb64f7e13d8adf7b5659b"
   ],
   [
     "function_item ::buses_outputs_sends_and_bus_removal_refusal_round_trip_without_workers",
@@ -1329,7 +1329,7 @@
   ],
   [
     "function_item ::button",
-    "f2cbc7115488a622c223d6a849c2b25b08312b290713181cab45a3369e6715f1"
+    "9794546cb2744ab00c183fec9839ec60a4725bf2a96b1da45dd70c6e5862e66b"
   ],
   [
     "function_item ::buttons_share_a_borderless_hover_background",
@@ -1345,19 +1345,19 @@
   ],
   [
     "function_item ::caption",
+    "217e67f20c2730db859732fbfdaf4459d53ebfa5c84af2de959c209be15e37fa"
+  ],
+  [
+    "function_item ::caption",
+    "a0a87861f768ba05893eff9d7afafdafc3dfe90b626f194c55a605374066ec91"
+  ],
+  [
+    "function_item ::caption",
     "a60f478ff1b16380d62358f1aee1da31e93fe6f648219701a82cc07ec95c7f6e"
   ],
   [
     "function_item ::caption",
-    "bb762ce54141fc927eebe8a0777de87c331931275b1502148544597bc21c57a6"
-  ],
-  [
-    "function_item ::caption",
-    "c3927dd2a3117739838b9b3607b23ad97bcec83119f49d8707248d39a16b8eb7"
-  ],
-  [
-    "function_item ::caption",
-    "f587781b7d1641ae6204382387a8fbd599646852e811084fa82e30f97f0db051"
+    "cfea217a5972ddd569d3ea34871fd6649574d2782398e542dcb8d2a6da0c6750"
   ],
   [
     "function_item ::captions",
@@ -1365,7 +1365,7 @@
   ],
   [
     "function_item ::captured",
-    "1c40cafe2b4edefbea84dd12fc3a9e15ff13ac76a076ae657eec1033bd97da88"
+    "94eafc3f298ed32b7d1e4f10cc930a580f6d0eb7e431ca40d5626fe4424117c2"
   ],
   [
     "function_item ::cc_name",
@@ -1373,7 +1373,7 @@
   ],
   [
     "function_item ::cc_picker",
-    "06577b7bc9b405518c7c9f4b4cbfa0ac125262fd0b2676c574e84186f561d138"
+    "fc8c077a1e2b1f85a84141988080b2b769260838e8ee986bf06dcdcfb97ecd24"
   ],
   [
     "function_item ::chains",
@@ -1385,11 +1385,11 @@
   ],
   [
     "function_item ::checkbox",
-    "753c851cb1429493bf302672acf38241214fe1bdf1a534673fd3e8a6ab686a5b"
+    "214c6027639ca4ba69c514cdfe24979226fb369205559a95b924f1736ae4cc08"
   ],
   [
     "function_item ::checkbox_flips_on_click_and_reports_its_state",
-    "a2413720c5292386bb9f8af692d606aea0afad7a244d7d9b2faed6b8183b5906"
+    "dc085273f95f4517a4ce468e106dfa2f4ef5324d09751dd594a1b0fc58c3f6c1"
   ],
   [
     "function_item ::checkpoint",
@@ -1413,7 +1413,7 @@
   ],
   [
     "function_item ::chooser_keyboard_selects_and_opens_the_selected_recent_project",
-    "080b28f83a553b554fc60121a32a9666c32a018aa98d628933cf99e55a8cc311"
+    "36f408e0b0172efcb5c8ec1d2c0f3a62e55e9dd9a5dc99bfa641445f6f2a1a89"
   ],
   [
     "function_item ::clamp_height",
@@ -1421,7 +1421,7 @@
   ],
   [
     "function_item ::click_and_arrows_select_and_each_segment_is_a_named_radio",
-    "d855a69b0090cbc01e931d872dcc1b863c1b143d00bde05e8d484f113c906230"
+    "cefa025fb534999431034dc2d9149eb8b44e21e9628e2edd811a2ebb5ebd9264"
   ],
   [
     "function_item ::clip_bytes",
@@ -1429,7 +1429,7 @@
   ],
   [
     "function_item ::clip_menu",
-    "94bd5a80ec2d798823e773988514a998656d2907f68319d83bd2b5e416753300"
+    "f507a18298245f31e463e873b32196c843695847bf1804ba0f3ed681e45527f6"
   ],
   [
     "function_item ::closing_a_clean_project_with_only_view_changes_saves_without_a_prompt",
@@ -1441,7 +1441,7 @@
   ],
   [
     "function_item ::co_located_lanes_get_distinct_names_and_labels",
-    "a38b675d0200d1b5bf89de2d82da219e993ad1daa28c2b56b8197e1412c3e30b"
+    "17d8b25d770255c8b922476145441846fe38ca024c0da914ea9b29343976328a"
   ],
   [
     "function_item ::collect",
@@ -1449,7 +1449,7 @@
   ],
   [
     "function_item ::colour_literals_live_only_in_the_theme",
-    "3ce81642af579152eb8ba2cf5a7e51aa5c07daa71822585d19cfe255e8c1fe18"
+    "4af91b6a046f7d8898f778f535da906f45913f9a12d4f0a22a07e5c39f400559"
   ],
   [
     "function_item ::colour_roles_match_the_foundations_table",
@@ -1469,7 +1469,7 @@
   ],
   [
     "function_item ::committed_clip_draws_active_notes_and_clips_their_tails",
-    "2b5848ffc616f528c28bdf7596b4d68f4e82dd6dc97126b2bd194d291f41c01b"
+    "8aaabbbf29a668eed807c4220ab06e73a586cdfc57290bdd1bbaed8024e98fd3"
   ],
   [
     "function_item ::comp_actions_are_one_step_and_take_to_new_track_is_undoable",
@@ -1481,11 +1481,11 @@
   ],
   [
     "function_item ::comp_strip",
-    "ec23b58eefbfa761b651363338ebef52d3fa9472147276f5cb67c890e98fd552"
+    "48f1e0ac42c52c0b51a748c7cf37adca8eb6450dcee139016ed9935015517b7f"
   ],
   [
     "function_item ::compact_send_knob_keeps_a_value_only_popup_visible_while_dragging",
-    "68324c7b5ab30980b6ea308d05f6aa24e7677b7a19fa5d7a470aa027e12c7a67"
+    "713477efb0c9d814d273d41358f9403d6f98779ab732cb68d7420b9392ec84c2"
   ],
   [
     "function_item ::complete_passes",
@@ -1513,7 +1513,7 @@
   ],
   [
     "function_item ::control_body",
-    "f2cdeb5fb638a9428a07ad9f14a287160f449c8fb64f51016dc999b169fb1ab6"
+    "0191fee239c89dc37d5d1b647f10e25960668e32dad044d8af60e63675e5b891"
   ],
   [
     "function_item ::controls",
@@ -1529,11 +1529,11 @@
   ],
   [
     "function_item ::cover",
-    "44892142caba040c25668b47341718e4c3ba56f412a051fef578676aef10271a"
+    "75dbdb6a08dcb4fff9844e075aca71a0b2065240219e80a8c4528a31953ea80a"
   ],
   [
     "function_item ::create_button",
-    "a2ab7eaba4cffddef7ff42864010251e7442c3bf7241040e52451ed3e184a504"
+    "45eeab05ea60ae2e5a7a8fa306dcd74940cf2476d6e73351c25961e25fd80180"
   ],
   [
     "function_item ::current_note_grows_over_the_previous_pass_on_the_same_pitch",
@@ -1541,15 +1541,15 @@
   ],
   [
     "function_item ::cut",
-    "dd6ae653395f71e8cd1d92296f533dbc6feb3ad72b4b376cc94153036fc10005"
+    "d0f60ac2089c2878874bac589869611ad13cba1bd5d908f6e32b6a7657512bb5"
   ],
   [
     "function_item ::cut_at",
-    "26f941876b6fd4a099fd3b3f2783847b26f9787f6ed48368d29efe2a8bee6895"
+    "a3b32588111c5bcff5db86e0cf8c122199703a54a5338bc786c0d381c3f5a77f"
   ],
   [
     "function_item ::cut_handle",
-    "71ef5cee8b4331748f3bea80da38907787c6e6ab840adbcd4e304cbbf5f06a7f"
+    "1256f871dc3948191cc8b5875eef321f90919c4c57f6db3fa35bed662abafb26"
   ],
   [
     "function_item ::cuts",
@@ -1557,15 +1557,15 @@
   ],
   [
     "function_item ::danger",
-    "54219ba8fea132d67d4feaa018bc44b3a94b43ed6e6b23a168fe190273290151"
+    "000b44b333c05cf3a65fb5435cb173d50a16c28fe73682aebee001465e048af1"
   ],
   [
     "function_item ::dashed_rect",
-    "b081339c133e57108a4ebcc258294b5a09a3dea4e717cf5bab91137f7ab2cba1"
+    "ad7c555fbcaf9fcee78da906f36c6d8b01947d557b0dcdcfc2f3e3b1c55d4a21"
   ],
   [
     "function_item ::date",
-    "c4286d7124471632bd1c7cec589cc2fd93c5845d0d396eec238f7d9885a33903"
+    "d1e26e32466e48ad47644cde7b5f9f2e017ecc89bf94e65df717993ecef784c1"
   ],
   [
     "function_item ::decode",
@@ -1589,7 +1589,7 @@
   ],
   [
     "function_item ::digit_sized",
-    "bfa91a40240b979e2ab89bea694e9c8c01835ee18301ebd91362aef542370811"
+    "44a3f1078c6419b504ca05f48743a3c0d2790ac25f35678a9a9de18ced2a2a48"
   ],
   [
     "function_item ::dirty_project_transition_waits_for_confirmation_and_cancel_keeps_it",
@@ -1609,43 +1609,43 @@
   ],
   [
     "function_item ::docked_close",
-    "069c765de68d8653ae29491237382e0bd4b69b213511722a203c26875d3f4d79"
+    "c71593dbc330fa1f9b94babd820a83426fb8464c213dc4a0f0e9d3006d758528"
   ],
   [
     "function_item ::double_click_types_a_value_and_option_click_resets",
-    "6b80e2e27aa8818e4a2d96d398946082bab985882b6aa01f474b8f9c3e8be4eb"
+    "34b5cd75e820efa0a1ea6fc21d3f2492736feb13062619ffaa3abda5617dfb19"
   ],
   [
     "function_item ::double_clicking_a_lane_clip_opens_that_take",
-    "87446a4a16086edd36af866d742694aa0afa3f51bd2c10957ef405d25ef26333"
+    "6ad9f8afd88eee0af158c71179bbca65a3b0620c2a4165e9ab200568c18fecb2"
   ],
   [
     "function_item ::double_clicking_a_selected_clip_opens_the_entire_selection",
-    "b6ebb7c7623671bfd903be8d6dd2f66b69db5638fde9109f57bed611aa777598"
+    "5f63ccc86d25a7333b7e754239f5fee4937e5b7f9879cba2b9e58763e8aca74c"
   ],
   [
     "function_item ::drag_ghost",
-    "9bbbff766ce52312899f24c55fb6c8606554f78b1620c645377a25d6b64073ab"
+    "7378bcf7b5d876550298cbb3755c3c6e71655ed397155da35fe65218176bb2ad"
   ],
   [
     "function_item ::drag_readout",
-    "97b8c7f133bb334813adacd6a976463c59c4efbb5d9ba3a73cd2e5a6355dfd3d"
+    "211489150aab0ccccd9641833dde6b713f265155553993f0990552ea4349f6cd"
   ],
   [
     "function_item ::dragging_on_an_audio_take_lane_comps_the_range",
-    "98614673304f56c1e9f51aa9d5d9db81aa0cb48b5bdd3a97e7ca126f96f725e2"
+    "88057042184b489fb6d0f8194df9cb1ed6ea0f1d7a27c1bd88b3c31be62c7fbc"
   ],
   [
     "function_item ::dragging_on_an_audio_take_lane_in_the_app_sends_a_comp",
-    "e5f860472a8b966406625ce3d6d2731030e26e2bbebbac4b001994ddda0866aa"
+    "46c35e8326d1bba2edaba9646b2bc40ac928b9f297bf47931be6a0c0c041f7a9"
   ],
   [
     "function_item ::draw_audio_parts",
-    "768378435bb88413baea373834cef387c3213446c75bd9c5f88255af3cd0b6db"
+    "9c8b5fcd6b7112b0be97b37851a26cf2d2e122878b3e6417fa455b7f084ba3c6"
   ],
   [
     "function_item ::editing_fixture",
-    "0b81b04c85474e44a8544327e4cfa328a4d20b685162395ceff74dc8b56c0a00"
+    "074eba9d8950536d87159ca0e579feb476ca92a839a521c8eafcf07515b99b4e"
   ],
   [
     "function_item ::empty_states",
@@ -1685,7 +1685,7 @@
   ],
   [
     "function_item ::field_button",
-    "12995629fee1e215b68312ea3db5ee907f60c3d22426894cc005d21ee649c93e"
+    "3fa86a932d657a2d2ba617ca0b1c4ee9d5ebe316e50a5285f738057d5919af56"
   ],
   [
     "function_item ::file_picker_lists_a_folder_once_until_navigation",
@@ -1709,11 +1709,11 @@
   ],
   [
     "function_item ::fitted_zoom_milli",
-    "05436aba169eaef41ce95f78bb9a363b30335e98d6abc0100f88a3b5ff12696d"
+    "e2d139902ed48df394890c4032bd661232ab8c789cb14047eb07fab038d96d02"
   ],
   [
     "function_item ::fixture",
-    "aea4cc913657a57c44bb4f2014dc6007dccf8ee4c60d9ebdae8ba79334e793cf"
+    "efc0804af6a90151767acc0e231b154f980ba57766d437d426322e51925c3b87"
   ],
   [
     "function_item ::focus_first_row",
@@ -1729,11 +1729,11 @@
   ],
   [
     "function_item ::footer",
-    "5087a23ca2049eb1f2aa4cd6963c693f8aa96456d8d43fa4c2999a6eda977627"
+    "e26a38e2577c59a3ecdf878930f2ac807e977f14b439a93b63516fb0b3ceeb3c"
   ],
   [
     "function_item ::forced",
-    "9a0f7406e8f1723122fb075410941c4b4f3093107ab0df1cc551516e0a5872df"
+    "136cdb9ea698adeb359db3beea7ab7a6bd9525c5402d71039a67ccd900d8c6d1"
   ],
   [
     "function_item ::foreground_on",
@@ -1745,7 +1745,7 @@
   ],
   [
     "function_item ::fraction",
-    "39d7e186737edf2915b425307504854e75892cdc240a85a9abadd0dee89fb4a8"
+    "6a283338bc9a7355ba187d59efe605612e427d941849febd215c128ce1d03b3e"
   ],
   [
     "function_item ::frame",
@@ -1753,7 +1753,7 @@
   ],
   [
     "function_item ::frame",
-    "9242a100577538dc48615d56743f6dd8f16f40a1a8e23d3d61d4c1a8aacfb136"
+    "317297b94ad067215e1dce0fef4599fdc9ae2f0539a4f58bac731d1816a74342"
   ],
   [
     "function_item ::frame",
@@ -1761,7 +1761,7 @@
   ],
   [
     "function_item ::full_height_and_track_selection_keep_widget_ids",
-    "ba1888a8497771e0b124d29c87d19952e3a9acfc97cd61691172583d99ba3e31"
+    "4b973e418f3aa3bca6b0dc2a9a24ed77758a08a70a25be5387f9f961e51dd8e1"
   ],
   [
     "function_item ::gallery_plugin",
@@ -1769,7 +1769,7 @@
   ],
   [
     "function_item ::gap",
-    "0c1903aefefc39b808d18e56385af0347c9cc502d02794cf2a6834475ccefde6"
+    "62926384c31c9cdf29876b38c468927f2435441df1cfc9497cc1dc883d2f3fa9"
   ],
   [
     "function_item ::generations",
@@ -1801,7 +1801,7 @@
   ],
   [
     "function_item ::header_stripe",
-    "8dea0cf84912b80733a1b2eb6a93160c73187d37f42dce03b0df8d1e255b7a65"
+    "675f7bd3caec6a1bbcec75a4a82857f3c0ddb55e97874a86bc6e6d873407b490"
   ],
   [
     "function_item ::header_width",
@@ -1809,11 +1809,11 @@
   ],
   [
     "function_item ::heading",
-    "0fc8e747dc9f8f57b880c0729282a9520e4c047a95d969aaa64a261f087da664"
+    "2d7b8090562313e740ca07afe4c5fd195b44dbeb1d0b7df401cc346c2fd2d359"
   ],
   [
     "function_item ::heading",
-    "2d7b8090562313e740ca07afe4c5fd195b44dbeb1d0b7df401cc346c2fd2d359"
+    "4408a3772f52b469a3ef7a2fd7c4257f326a07bbe6e3836d3bbab204887d116c"
   ],
   [
     "function_item ::hint",
@@ -1833,7 +1833,7 @@
   ],
   [
     "function_item ::history_restores_removed_midi_and_unavailable_instrument",
-    "f3c9ae5f833073f7d0e3832d65a8435ae967cac86fdbb5b07f3e014f148a13ae"
+    "eb577937073cf963738ee25b39df942503d352c4590ccf1b6b3be6921542dd66"
   ],
   [
     "function_item ::history_seek_is_atomic_when_an_instrument_has_unjournaled_changes",
@@ -1845,7 +1845,7 @@
   ],
   [
     "function_item ::history_slider_previews_then_commits_on_release_and_supports_cancel",
-    "592aee9da4cfd4e7a22d85edac12f839e8bbf495568f85373cbfa008bf0bd2b3"
+    "d48be28d11218b9e91d5756a777d4bebf46e92cf516f293c410e12e21469afe8"
   ],
   [
     "function_item ::horizontal",
@@ -1857,7 +1857,7 @@
   ],
   [
     "function_item ::icons",
-    "e9137aefdcfad30a77ec55065ba332fe84b454668fd606bc5f0cf0d4b6ce746d"
+    "42a228d8fe7f4e5047592e2f45572fc04ada7e99a88ded95988931d882aaa889"
   ],
   [
     "function_item ::idle_polls_inside_one_second_publish_no_new_view",
@@ -1905,7 +1905,7 @@
   ],
   [
     "function_item ::insert_fixture",
-    "a903a0fc4111c0c469b244a75f4161b352b83ba9299f867efb016690366c9430"
+    "69bf867931915a819cec3c50b9a2170a25a0a5956119e89f6cba7a0ea9265362"
   ],
   [
     "function_item ::insertion_anchors_survive_reordering_and_reject_stale_slots",
@@ -1977,7 +1977,7 @@
   ],
   [
     "function_item ::keyboard_opens_moves_between_menus_picks_and_escapes",
-    "3fb4d1803c8c26630eb9cdb65cf242c0cacddd476e6b5c413ad04a77839c118e"
+    "cd1657343b05f5265225a1e7eef386f6d7cc1dfb9328e066f30cc06922049a74"
   ],
   [
     "function_item ::lab",
@@ -1993,7 +1993,7 @@
   ],
   [
     "function_item ::lamp",
-    "861a827ced41a5a8e17564a63e83c03b44f8a77dfc82858af7b9129af70ad3f8"
+    "23ff0b28a44f8fdf8b08fd8dad44516016e7294036772c5f4434915c7281e31a"
   ],
   [
     "function_item ::lamp_height",
@@ -2001,7 +2001,7 @@
   ],
   [
     "function_item ::lane_content",
-    "2b87097ecb1278790dde259246e4ecf974668bf95e414b3a10cb240c8a9b6a2d"
+    "f65bac920163a120fd74b712d84ef4bc14e9635082d9c993dfad896651a42846"
   ],
   [
     "function_item ::lane_names",
@@ -2013,7 +2013,7 @@
   ],
   [
     "function_item ::lane_strips_split_where_the_comp_plays_the_take",
-    "10b00e60c2809d402cadf0de6ed4503a765e132296bfbfe7f042882f1d44bce9"
+    "2577199e2f942a7c325969dfe03549726ff825de756816edc75901db744acbea"
   ],
   [
     "function_item ::late_description",
@@ -2029,7 +2029,7 @@
   ],
   [
     "function_item ::lift_shadow",
-    "d5d0826591bf30a133e3caa1443b50fc9439c691434f7f800b19a707404ab1a4"
+    "4687678a8fa16e2a693e2a4134003e89218e0430b4f68d78acb214f7c67a0d22"
   ],
   [
     "function_item ::light",
@@ -2045,7 +2045,7 @@
   ],
   [
     "function_item ::list_folder",
-    "01a49c72fa0290c3cd27b877a72f546521934e64229f74832bd1eb69e936ea21"
+    "87fbc06158b9b6243dc29edc0cc8eaa83ca875efd13de37b7cdb213a8f01a29c"
   ],
   [
     "function_item ::list_rows",
@@ -2057,7 +2057,7 @@
   ],
   [
     "function_item ::locator_label",
-    "e3343aaeda725b5bdc853e2f3ef7e3219c9f0ca4baad6b794efadb3de359df6a"
+    "24ec440cab0c4e0db150214ab32ad0325f8609ac5367fcc10e27f64e115fff37"
   ],
   [
     "function_item ::lock",
@@ -2081,7 +2081,7 @@
   ],
   [
     "function_item ::master_header",
-    "7771ddc9ad3020fe681ec1b90b91ceb8e5c4f2f2c31a9c7a4ed7211fac556d9c"
+    "b53d0851e51180d49d69ec2204b5fc12b0a302299867870dc97f06eb9bde7353"
   ],
   [
     "function_item ::matches",
@@ -2089,19 +2089,19 @@
   ],
   [
     "function_item ::matching_is_exact_except_option_on_roll_steps_and_delete_for_backspace",
-    "aca77f52498b8e8b9ecde3656af6847e0bd36428e1d53ad9d860d8ef2cf79819"
+    "f55a80df0143976d25a1d9a7cf27647ea658a5c4df74bf81817c6c6b99590f65"
   ],
   [
     "function_item ::menu_bar",
-    "55ba39292f26fd74f787fecb5cb4d9f25eba78ede17926576288cc18526ea195"
+    "d292e3e563774c0ece6ec983b113d25786d52802f4a389e42b78882a8a689b72"
   ],
   [
     "function_item ::menu_button",
-    "4791dcf890c2d2036327afe54bff45ad10e429114d00c5570f21fb3a3830a447"
+    "2ead186a073bcc1b42c53a14e83bbac219a07886584230f7b4fcf5fd792689ad"
   ],
   [
     "function_item ::menu_button",
-    "5534e6f329a584857905605fceb1395bd0c64a9f04f4e448d4db72a4855af592"
+    "be4187126f36349458dd3a12e9eb3f1aec774cfb9f59035ff34e9d9c851f00d5"
   ],
   [
     "function_item ::menu_buttons",
@@ -2133,7 +2133,7 @@
   ],
   [
     "function_item ::metrics_match_the_foundations_tables",
-    "1a9837bacd43c05d5f7680d239469f37d74915a58c726031255f8a31712f3cb2"
+    "1bf6247251b3f92df435d7aed96e64ca2b981c06d60d12e9087212ea42597614"
   ],
   [
     "function_item ::milliseconds",
@@ -2141,23 +2141,23 @@
   ],
   [
     "function_item ::missing_midi_input_starts_without_midi",
-    "9f281b366c1a4fb2d3a52869bbc6d997082932bfca52150edd4b3183ecc73356"
+    "464765caf1984424374d646c2907f2a5f7aa235b0e9f309743cf124d789a8059"
   ],
   [
     "function_item ::missing_override_tries_the_global_device_before_the_system_default",
-    "0a62d5672ca8d21a65e3d5bc7228a47c78f94f0d8d633b8484601654666052be"
+    "e60f93705854d9e7129a6263690c60ccfc1611965e1b316e0a58b2873249c619"
   ],
   [
     "function_item ::mixer_controls",
-    "bb9e0ee36a4fdabbef48d5e76d842115b67f5927ea6d92aed3d931a1057cc2e8"
+    "38dc627965d6bf6388d4ffd6e5a2f3d97b8948aebc8cf9bc3ab85fcc6feedc06"
   ],
   [
     "function_item ::mixer_fixture",
-    "88a17564f9ed79f213f316c56b91494c3eac5f889e14ea8160da64ad21dba57d"
+    "07d877f294f71bc3d8acecd3f9e88673857cc118392f25f7a293aeb76e7a9540"
   ],
   [
     "function_item ::mixer_master_stays_docked_and_track_meters_line_up_at_both_widths",
-    "30fba98cbbc2f737a534058d5686bb66c46aa935f0cdc4c56755c1776c5c5e62"
+    "5272dfdb7514db0df2f1df6c53cc42d4695bffa89f263b1d620c535bdc70dced"
   ],
   [
     "function_item ::mixer_preview_is_transient_and_commit_has_one_undo_entry",
@@ -2165,7 +2165,7 @@
   ],
   [
     "function_item ::mixer_slider_commits_the_release_position_as_one_gesture",
-    "e7a70de72f6bc382e856ade3480c3116f1fd80d84a8637dd50b240a45da52b1f"
+    "7af599e8e37f0db34e18ac0517d8b3e1ec1cb98441aff8014a55499f64a96f88"
   ],
   [
     "function_item ::modal",
@@ -2173,7 +2173,7 @@
   ],
   [
     "function_item ::monitor",
-    "85631a370705b84ca9f2fb852397c0db746e130fea33081b47957f837334e607"
+    "bc724a00e091a34339c0100c76e808bfe8c1c09197248bda2068d1311c2aa230"
   ],
   [
     "function_item ::mono",
@@ -2185,19 +2185,19 @@
   ],
   [
     "function_item ::name",
-    "05488569798ec74cec6fc5a4a6d79b59e81263e71674a6579612cfec6770aa18"
-  ],
-  [
-    "function_item ::name",
-    "67bf884d0dc00e520ef832169c6bbf41f3177e34ab8f89338f465f15977f3c67"
+    "41efc53d60e05cf38f1214ed62b2e5cab760c0461907a493cc142a59f58b937e"
   ],
   [
     "function_item ::name",
     "761b06a7224cb12fbd456f459f731088d8a28dffbb71d9844eb9af300be5992a"
   ],
   [
+    "function_item ::name",
+    "f9ec31c834de79ef889a7809a98c089aa0508c25b6c8d227106e7d9300dc0559"
+  ],
+  [
     "function_item ::name_width",
-    "1a7d987bad7bc9310c9c30be397bececb9a913922e49e489c2eeb62432ae9d0f"
+    "cf950ee22a25138f651587ea0e0359c415885b6f356b232f1373fa6f2ab8f7dd"
   ],
   [
     "function_item ::native_audio_starts_by_itself_and_settings_scope_global_or_project",
@@ -2205,15 +2205,15 @@
   ],
   [
     "function_item ::native_eight_commercial_instruments_process_independently",
-    "fab0fbf84c83e31f92e249417c07714e568f8c906dc90dd199efff9a4a70b290"
+    "a92939c5ffb31a9ae10be5f5144ac1efa1b47407162dda3ee3d4dfa33f7e52f4"
   ],
   [
     "function_item ::native_multitrack_fixture_routing_and_failure_isolation",
-    "46cb2e873100a897cd3a217a18f44248888013ee73a5ebdfb546ec3b50db58d9"
+    "983f4c2c3df42859bf8808ae5bff13339527facb67748c9982c3ddc049c49f10"
   ],
   [
     "function_item ::native_multitrack_latency_notifications_rebuild_compensation_without_worker_failure",
-    "d9cd52832e8dc8ef7751b2f291f65d49c412a8ad8198d940631f2a2bcbc3d9fd"
+    "4481ff25b76051280640f034db1a835fa4183656c52518a2f640984b1d7636ec"
   ],
   [
     "function_item ::native_new_tracks_loads_the_chosen_instrument_on_each_track",
@@ -2221,23 +2221,23 @@
   ],
   [
     "function_item ::native_nth_capture_failure_preserves_disk_and_previous_successful_capture",
-    "685baf26f417e7c5a9ef31df63edb5c5d84e64a4ec093ab8fc49abf116738292"
+    "5c6c3161575b0cedb3190d8282503319181bcd83d1db30fecccf70d213a9d43b"
   ],
   [
     "function_item ::native_t06_records_routes_reopens_and_plays_an_instrument_clip",
-    "01e595e0866c174f46d05b9364ce04dc36530b9287c1cb81b0638f9116faad38"
+    "b5f548b09f02958c63912621c3f1bedc59729f639b0a8ce22f9a59938fef06ca"
   ],
   [
     "function_item ::native_t08_replacement_restores_an_isolated_workers_captured_state",
-    "58d8a9dbf0625779f79c7338a3daab777177139c5c698134b117ae753407c75c"
+    "0cbc47fdbfa8f9781fe429aa2044640ae8b682f0e63a2e537f17d889090dc684"
   ],
   [
     "function_item ::native_t10_delivers_mapped_and_raw_cc_to_isolated_instruments",
-    "04fb54bc1f0c2f3d7cb92c4eec983433f0f29947ace96936c97f13b6c15ff630"
+    "4c34d3d02b4248eeef0ffb456cd8c40c2fc95090abc2ed223d9308e5288be610"
   ],
   [
     "function_item ::native_t12_first_play_starts_on_an_aligned_graph",
-    "aa084703d8922743e332f4b90f74349581676787e1097f6d9dc78cd4ab489476"
+    "85610e9d204f9ca3354c708bb1cf036cc002edb4f140045d6e7bd5fa94521627"
   ],
   [
     "function_item ::native_t14_audio_track_plays_its_part_from_disk",
@@ -2265,15 +2265,15 @@
   ],
   [
     "function_item ::navigation",
-    "a0ef8739ffe8c622def7db64b05c5819a78c0a989c1b37f79bf512cad07c8b97"
+    "f04111ec288864d67a8864794197acde299af5e25cc506c265adb5941d6bed84"
   ],
   [
     "function_item ::new_take",
-    "1dc5ad8e28ac21cf00188e6c5bb2330c1ec83a5e8ccebcec748b54757f6ba6a2"
+    "d655daf98e6d372cedf3161c01d2d31a61ebf7e92e43670b3968557b790d862f"
   ],
   [
     "function_item ::new_take_joins_the_part_under_it_groups_tracks_and_fills_absent_members",
-    "1b3ca06e895e781e1dc3e63f9c04756035092eaa875e29582d5c656bfafa7d9b"
+    "4d84ddbbcab6c03564601c17dfb89dd2f6a4a0cdd5f3ac34b1b6e332d67eff4a"
   ],
   [
     "function_item ::new_tracks_adds_numbered_tracks_of_one_kind_and_refuses_past_the_limit",
@@ -2281,7 +2281,7 @@
   ],
   [
     "function_item ::new_tracks_keeps_the_chosen_instrument",
-    "38681561a3712a8833579eb46edd2d2855f26e4bef5fb2d71791114104d1661f"
+    "f730c72ca8931b5450c7ff895a9c0c743f757fd85caf3bb76a5e6234e1298608"
   ],
   [
     "function_item ::new_tracks_take_cycling_colours_and_the_roll_view_is_view_state",
@@ -2289,11 +2289,11 @@
   ],
   [
     "function_item ::newest_usable",
-    "105549366b6aa43a23f7921ef728a535a8ebf5d5f0f3001b4cccfb6e535dc2fc"
+    "cee675963b06ceadb0adc95dab76316565d8f1d2199a33237c8c3090e58ec61e"
   ],
   [
     "function_item ::nine_inserts_and_master_survive_ordered_edits_undo_and_reopen",
-    "0b6341e0795906bc787a0debafa6d5aab5ea25d6b583fc4ad6e62e20d53c573b"
+    "7cfbeb576ebcbe53a8b96e331aebfdb4b06f17b9c3e514c43860829e4fa6b9b7"
   ],
   [
     "function_item ::note",
@@ -2305,15 +2305,15 @@
   ],
   [
     "function_item ::note_focus",
-    "0ce481de3f7bae34b9aa206c3598c78c522bc84d9bf402611e33ef06c9654b71"
+    "eac2b424adde9ec47e0ca514a9b98ab72ee07a8bd27d4f20372ad2c7002109ce"
   ],
   [
     "function_item ::note_shift",
-    "0809e66574cb470c75ddb5d93f284bd7396cae6da04194c7ebe6998b50352a3d"
+    "cdbb6cf71f5039f8f122a855ae14e5586a246c9a6e32f3fc77c4f06c3d0d9dbc"
   ],
   [
     "function_item ::notice",
-    "cf2c84ea38e9ef49c61ad939c319ae6ba375b2b3c6e493aedbbffa47e502c84c"
+    "3d9317b94ab6d6518e36056a600e6b171ced021d7b5aef2db6bf0b33f4bf4b79"
   ],
   [
     "function_item ::now",
@@ -2321,11 +2321,11 @@
   ],
   [
     "function_item ::number",
-    "e484570a86c5f26c86eacfbf9e2606268a817f93a6fcf478e372bdaa4745e413"
+    "6b1d20b010be474dd0bc756bf71de11f6df0dc3967a238b83357a3de986c6533"
   ],
   [
     "function_item ::offline_releases_the_instrument_worker_and_keeps_its_state",
-    "466f9a2648461d1537e82d182e31165d7ea065432a1982e5611a2e99ebbae1b7"
+    "f9ae8c70408803e8e4509775afd89b6de38ec9497c18074694b501e0870c0b6b"
   ],
   [
     "function_item ::one_clip_bytes",
@@ -2341,31 +2341,31 @@
   ],
   [
     "function_item ::output_button",
-    "9918c5ecee3c1c39de1866a0b4d866790b3c05d7c1f97c27596fc193ab3d90c6"
+    "728fc04864cf358c24d5ced5397e62b1a7efcc2fe17e1d110247ba2004a0a391"
   ],
   [
     "function_item ::override_then_global_then_first_launch_defaults",
-    "c56eac601a289db9e08461760da60772a5328a5f0ff551c816bdda18b489d889"
+    "41508d2577b64bac237c250c5778dcbf2fbd0ea7a1c0653059aaee63af6680b0"
   ],
   [
     "function_item ::paint",
-    "9ecfb0838c8f37b126e0d055293c3c31d4b4d1e5c609984044390a530c4d394b"
+    "29eee0b2c5bf81e3fc47e74a984c323de305b2f79eff47915d287b37bca3a003"
   ],
   [
     "function_item ::paint_drop_target",
-    "be8eccdf2eb56e62bea7ecad4148ca148a00f1dbf5a83f081929fd32536cd9b3"
+    "28abfbe96e0742d6f046dbed75627e802f15b9f82088938c95f0eaa95f7d3d3d"
   ],
   [
     "function_item ::paint_fader",
-    "195898ed7d4c4396c1812fe9524f6d9f84cc435db2cb4792342849507875dde3"
+    "e87c25bf8431bf3bf4786415cce28149893fd0a8836879ae3c60a3711113c0c9"
   ],
   [
     "function_item ::paint_focus",
-    "a6b020c524396657b128f69ad39e6657c1d34b9db37c8a68ab375921b3040740"
+    "7cbb245af0eea098bc820bffdbeaaddc004d35ae5172c7c2b200a7bdff40243b"
   ],
   [
     "function_item ::paint_front_shade",
-    "1e6f986c817d275323a223cf39fce49ee0e1bae010c35783232fd3243ca4ad0d"
+    "31626de2b65b81bc1034ac6f57ad36116e24157b97341fc0d2b2e389e7f86a7f"
   ],
   [
     "function_item ::paint_header_meter",
@@ -2373,35 +2373,35 @@
   ],
   [
     "function_item ::paint_knob",
-    "0f8d9c6473f3869522cca8548c35bb25be655469fbeaf342f59abacf87bfb096"
+    "3634429810eb5ebdfe3a7470a2f7e4bca413416435389f5bf5e3e7f8337b055c"
   ],
   [
     "function_item ::paint_marker",
-    "6cdace02ce47228eddc246ecdd42583cca82a363be57b147540e39e887f3d5da"
+    "22ec6eee5a5eac7f1564a0991cbc6fadc851cef760280d09ab234a7f2eda3410"
   ],
   [
     "function_item ::paint_meter",
-    "e7597bcf7ca66dd010bf6916e50298414c659c5338f2bfa1332f30d2cb355348"
+    "4c4f0a8df79fe854b324b0b4aa7fb41ee7b887654b578a85f388e98d0aab6d7d"
   ],
   [
     "function_item ::paint_note",
-    "8d3642a1a9338e908d112d1e77fbe93f8e8609dd3372e8ede46604b4be6fc65a"
+    "b4cf68c6a71106270a96ed7c2947da3f8ee11aed4cffb64fe3e7e15c4c21880f"
   ],
   [
     "function_item ::paint_values",
-    "422b4823c4d1089b523a48095ab700839979bfa6fac74a18b781eb687cb567c4"
+    "1e4ad9753bfafe6b4d0479131b25ec250623e3ba29c722bbbf51686c5f1500f1"
   ],
   [
     "function_item ::paints_new_locators_on_release_and_while_waiting_for_session",
-    "bd970714a8a7ae2fbb2df0db101010639dbf7d8674bb0581efbb911ed5ecfe65"
+    "08828cb6fcb33956d9361b731191a2943646f9900dd2c9f4ec8a90d1f6d88428"
   ],
   [
     "function_item ::palette_shortcut_opens_it_and_a_clashing_assignment_asks_first",
-    "3b6987c233cd63eab829760da735dede16c2d61e4e4bebd74bf6fcf0808acf39"
+    "266c92fc655dd077230b979b90ae801289ee314f107b755ba89f5fb179e3bae6"
   ],
   [
     "function_item ::panel",
-    "e2f68fdf044d341e32197ddd50f482711881825507f6cd8dbb36467ce0a122a6"
+    "414f638ea48b46b73f4cd85bf5d2fbc04c495a518f43d5fe36aa72fe037ac30b"
   ],
   [
     "function_item ::panel_controls",
@@ -2437,15 +2437,15 @@
   ],
   [
     "function_item ::piano_roll_fixture",
-    "aa0251c8b1bd3be2e300a91f648f75ed683e2da4a188566462bde4639fcc4ef8"
+    "3f46dbc15042e57a80a6f1b1dbd8d222a28604b0991ebcae4ceb07d2c94cb9d5"
   ],
   [
     "function_item ::picker",
-    "991d084f1af18031d6ce71f37c69e085ff51a3010b068eb11763317289c962e1"
+    "edc6e1899ddfa0ded5f65c9bc01e7dbcc2efafdf71e926430882d976ddbeae3a"
   ],
   [
     "function_item ::pitch_area",
-    "088cff38c25fa4ca32b69a2e5d57fe53b50ad3c539253dfbf01dd77828221356"
+    "dcf064be5f2bde5bf8c0e95a4f3d609e1ba88e0cbdd5da375940766501e53304"
   ],
   [
     "function_item ::pitch_range",
@@ -2485,23 +2485,23 @@
   ],
   [
     "function_item ::plus_button_zooms_in",
-    "d3eda1843b0467b51d3d4ababc0489fdc4c4a3749faa988f5146c8ac0f825eb7"
+    "0e06e419b6f75e2d9305d59dab141589e2e345090bedfac8f648d8ca6a02295e"
   ],
   [
     "function_item ::point",
-    "05e971a993387455499e3cec0a1318f5ad889cd9b7fcf464c9dae73d24f7a9af"
+    "aa75fb27b53d9ff7be045d2c502a051c203b2ef9ff16eaff3adb60ef336fcb51"
   ],
   [
     "function_item ::point_focus",
-    "4bface215267578fb0863378569fca35977b744c80fc8a96eae749f3c4c69555"
+    "697f7e11a85e9e76c6758da86c1ecfc43a654f90b4442cfb576f009656646d70"
   ],
   [
     "function_item ::point_id",
-    "6b125e7bb6c5de741c0663c031fbb93519b72c3fa9e1ce3e4c6b624f58d0a3ea"
+    "091b8b0a68b0ebfe5db175a6b3ccce42351cf06eeed89d1767a3726c0e8a3619"
   ],
   [
     "function_item ::pointer_hover_and_click_open_the_effect_picker_at_the_visible_gap",
-    "6303e6e7dc418d5db144f1b0fc0af41a6294c1fac031370d9016f90ce3f5fcf8"
+    "a11e6adbe4e8479bcd3fb3598a64bb5c9ee8f4f5b36db5d93b41008fce7d58b1"
   ],
   [
     "function_item ::pointer_move_uses_a_shared_time_and_track_delta",
@@ -2509,7 +2509,7 @@
   ],
   [
     "function_item ::pointer_selection_targets_the_owning_clip_for_keyboard_edit_and_audition",
-    "c4e18a858d0f1c3114a806dacbf11924a70a8c70f94cf515a4ff659d2d3abcd7"
+    "9281ee9a50b555ad2179b5791e3085aa91501a47a2b086c9d334ed694130736e"
   ],
   [
     "function_item ::pointer_uses_distinct_edge_targets_and_option_bypasses_snap",
@@ -2525,7 +2525,7 @@
   ],
   [
     "function_item ::power_button",
-    "665d92d3a4fa2debd97626f1af2e3eac8a839015306458a747ecb04c63b9ed60"
+    "efa4c1365f4ecfbe8bf16cc36e9f80e14186ad0238dd322e9707740c8249f880"
   ],
   [
     "function_item ::power_buttons",
@@ -2541,11 +2541,11 @@
   ],
   [
     "function_item ::press_in_dialog",
-    "9a0a7dd50e5e901f96386851f4ab6eb8affc5d32a12a639ef818b2e9b655cd8a"
+    "dc8410132c400b1d37c5c181089c72d696217fa25bbd418978863f0a7854c27a"
   ],
   [
     "function_item ::preview",
-    "9178a5fe43bbaa428f610dfa76217fde9bb9733dc112b37564e67f00d71afda0"
+    "84af02900d420d3848b5986e067a0053fde01725c76e72208263e5f1d8083e5f"
   ],
   [
     "function_item ::probe",
@@ -2573,15 +2573,15 @@
   ],
   [
     "function_item ::question",
-    "4ed77b357af2fe487888971bef79b6803930ecb4a5bd440ae4b01f975991c835"
+    "a6b765216f5fa474e54ea625eeb314e0981c870cdf2f67660c9c63f086e1429d"
   ],
   [
     "function_item ::range_overlay",
-    "3dda176d4ba1adf05a91d51a4ae45f515d7c9bce4d01f3ffd4798067a37898e1"
+    "d1cc4276d7aa987aca10371e6fb0b1b4a33fbb6627498650d234e532d0e55825"
   ],
   [
     "function_item ::range_overlays",
-    "c0b9afa163747a6f5e35859451fd9b75c03e607ea21571df99ae9fd7a31aaec6"
+    "8eaef264dbb997a8ca06beefc7ed39c97277cb61eb18e2a1d9684a0a4350dfbf"
   ],
   [
     "function_item ::rate_digits",
@@ -2593,7 +2593,7 @@
   ],
   [
     "function_item ::raw_widgets_and_literals_stay_out_of_surfaces",
-    "ded7178953475c9098c69c2067bc5f85ec0d46c393bf2e140cdb64f47d21d9c0"
+    "6f471b471e1bd735f474c6225fbe38ca005ad7e88fdd46d8dec906cfc7770d30"
   ],
   [
     "function_item ::read",
@@ -2609,11 +2609,11 @@
   ],
   [
     "function_item ::readout",
-    "9db1a69024727e06390fe2bcc57483ee908bbccc01366465dd0766c8183eabe1"
+    "401171166c8a79754b1355585a53495f67ce8d76b372bf8d29ddc06259dc8536"
   ],
   [
     "function_item ::readout",
-    "bb1a6553b7263475631424219b671e819262bfd99ba337908ffb55963bf36f1e"
+    "8a84670eb827a005e33c283387a125f0709f8bc260bcf329ef5ea041351567fc"
   ],
   [
     "function_item ::readouts",
@@ -2629,23 +2629,23 @@
   ],
   [
     "function_item ::record_arm",
-    "e223bcce5b64ff48c7873e8b07647b2171937a1fe4135230fde1375243de2d3d"
+    "3ded3169a0604fbe862a57a4685b209ea75eeea8c6a03e3bd03c82545906a890"
   ],
   [
     "function_item ::record_arm_for",
-    "e0167336c69b412aaa2c9c923d8b121e3ade50ab54c732fb394a923b4276423c"
+    "e6b8acb13a2c2e55792ff62e8fd8f3a113c9b6bef521b00026a00544633dc346"
   ],
   [
     "function_item ::record_controls_and_clips_fit_both_workspace_widths",
-    "18a79c211bbc0aeb4f59ce9ca6e0837577457078f6092361c2790ca4f71922b6"
+    "e3347dc666f79ceda174aa1e62a439c9b8705a9c05a825f734dbeea1878fa828"
   ],
   [
     "function_item ::record_glyph_stays_red_from_press_through_release_and_recording",
-    "4370b81cfe21972431478b1b47a19ac12554fb8547e74c6f70051e7013c9f07a"
+    "72c5bdbee41dc0411518ac301bacc997d5c00ed0a80ccf3413605eb9b7b8452d"
   ],
   [
     "function_item ::record_modes_use_track_overrides_and_are_undoable",
-    "a1aa0935ac0046e8558f8b634ef43ace1e2849cf145639e2406d1e34baf21493"
+    "a7acd6b71bb4a159a8ebab1dbfbf5db2405ad210619b9f75584be9ea000b5687"
   ],
   [
     "function_item ::record_with_armed_audio_asks_only_for_an_untitled_project",
@@ -2677,11 +2677,11 @@
   ],
   [
     "function_item ::redo_shortcut_never_falls_through_to_undo",
-    "1eb3a9bce9c110d6f36abe491b22c9e1bab9f16f264cc150be7b7017a95c5bb7"
+    "c5c0f3ff386fcfb657d4eb8fdc27d02a13d8eff051704fbeb884f3040264666a"
   ],
   [
     "function_item ::region_shadow",
-    "275c9c8b547e54a5b553a2dd0e98a6bfca81a46f9dd3be2c6bfa608cef52a296"
+    "1540d1b849d07d55e8637d2473b0ec01a65931ec8a687ccbc6fac17caab737fb"
   ],
   [
     "function_item ::register_activation_focus",
@@ -2697,7 +2697,7 @@
   ],
   [
     "function_item ::relink_opens_in_the_package_audio_folder",
-    "9f5c3c2e5d846a5898e5aa770292c8c6b20c002738ca4d00ace1f621c7ce1b19"
+    "7ae8b537c671bc665042b2b5691638d5b120b842baa45f5ac490b21b3e243d07"
   ],
   [
     "function_item ::removing_several_tracks_is_one_undo_step_that_restores_order_and_clips",
@@ -2709,7 +2709,7 @@
   ],
   [
     "function_item ::render",
-    "f135552559eb75420ef14900828775a696f6396a9612874a59cffb0e8ccbe072"
+    "f10f3ff5032c6cf4d376f9538ac40c105ad76ae7146ef044ffb2931c0c290e5a"
   ],
   [
     "function_item ::render_arrangement",
@@ -2741,7 +2741,7 @@
   ],
   [
     "function_item ::render_primitives",
-    "e44aafcecefc9e15c9d6aa20730e3cc6deccaa908f8b1610b4d7baed0e06ef3c"
+    "9b974a02a38856e6e6bbbdd0c82981628ad90535c7e700515cd4afb2415c96fc"
   ],
   [
     "function_item ::render_routing",
@@ -2773,31 +2773,31 @@
   ],
   [
     "function_item ::repeated_clip_projections_get_distinct_point_focus_ids",
-    "67bd994da741acd57d2f4d92e9e3dba39fe0d61a892fea978710f5df87c000b3"
+    "7078bbf48274f994ea29dbfa76201e597380717e6f190b4f47ddac305a7c8812"
   ],
   [
     "function_item ::replace_removes_the_covered_piece_and_loop_new_take_keeps_complete_passes",
-    "995a5eb49d09ac30ab9cc039291866890e67a4a0d2483c122e1433da92dfb5c1"
+    "7474f857ea09663399985fdcb709082cc8af70bdf2f45a037e8d58f69389daf5"
   ],
   [
     "function_item ::resize_gutter",
-    "addc3c02fd1afd2d3aececdba24cb6ad776cf8cdb45b2978d59523d600d1b80d"
+    "0c05895afdc79dbe9f4a1adbe3862a71035147ba2c1a7568fe7b0454f0088d1e"
   ],
   [
     "function_item ::resizing_to_the_minimum_width_and_back_keeps_controls_in_the_window",
-    "c2f804d58a2894cca08b3ca3104c8d1c72efe2aae3abb8ece946e74cb52b980a"
-  ],
-  [
-    "function_item ::resolve",
-    "169899eed64ff3349aac518ffeeaeaa2118a78fd9915251787fafe09d8044152"
+    "ce24b8ea093dc0c41399cb56f66fe7dd5b4d910e96deb8bebdb846ffdea1b062"
   ],
   [
     "function_item ::resolve",
     "1be526b0582376c78a8f857c50094c32f36fe59b244739d93ecdb949d5f450bf"
   ],
   [
+    "function_item ::resolve",
+    "1c06eb8073dd008d304762959adf5d091f7b8ac798c61f1b8e18e7a34752b8e2"
+  ],
+  [
     "function_item ::retained_state_consent_does_not_cover_a_later_failure",
-    "92b836b48a0d34a7ff984f1da4a88ab65230a9a560c1467bd656326805f72fa0"
+    "e0f982289a0d65afc4deaf393a9dbe69e14f973883e4721606bcd391bcbd0404"
   ],
   [
     "function_item ::revision_label",
@@ -2805,19 +2805,19 @@
   ],
   [
     "function_item ::routing_fixture",
-    "a0146943930e8f94e69e778415313a298edb17d510d7ad0d6369e555e0ddb7b9"
+    "00d18f1464e3b26ac2264ddee6aff73fad81276dfadbb76ff87e2cd58c8bcaed"
   ],
   [
     "function_item ::row",
-    "512328820ac1639ca72207d12becd0d01253cb7657ce120a1d295de2149c5c8d"
+    "34f65dff09db2b31c4c5e109c69e7d56f4f08ea0ac8c905c5a67b2e65e0d7f27"
   ],
   [
     "function_item ::row",
-    "9f3e4819377e9bc48e274aa2e40da9d82dde791886208474bcbdbfb9715662de"
+    "6871939781cb203e82ca518812125b652c41259cb86fddd81138dc001fcb2ae9"
   ],
   [
     "function_item ::row_strips",
-    "1eb5b039a3bc57ef75b7368635f3b971757ca2f0fa32d08ff1ec3ebe9c893d1d"
+    "5b86617756eddb09757ec4323389fad6e5559de85793eb0276bbecbaf2b15d59"
   ],
   [
     "function_item ::row_width",
@@ -2837,23 +2837,23 @@
   ],
   [
     "function_item ::ruler_labels",
-    "c1952fdb88a05be8098182a6577968bc143186ca02939a9119a4fcbcfa1d6198"
+    "42641e7bcd67d346d2706c41bf378fb1d99562e693184b11f6a928bc27799792"
   ],
   [
     "function_item ::run",
-    "4b84e90dfa3c101b9a7a658decaeac3c61428f40e74d64e123c51176efe994f8"
+    "116ac8f1debad9cd20b809c4603e1319858d9d7790bc87f4deda4702cb9b5bf6"
+  ],
+  [
+    "function_item ::run",
+    "4e5eb405fe5a294995a1ecb9435a6a4843a4daeddb40ea95dd67749c380cadcf"
+  ],
+  [
+    "function_item ::run",
+    "792c48b63205bf5c5f7c5d4d5ad5378163ce89b5b4eca04523094ede866a2daa"
   ],
   [
     "function_item ::run",
     "a9ad48c5c8328b3ea066b5c8e481a2b20a44314bc9bc2043e961b926601ae852"
-  ],
-  [
-    "function_item ::run",
-    "ab09e07f682085e5cf1f0d81da2e9f8ed530afe03ec2539f5aeef9aacae6ebc7"
-  ],
-  [
-    "function_item ::run",
-    "bbf8176609862f6481dcc515165eddff1d04ea9154cfc19471d5f797da8d4a98"
   ],
   [
     "function_item ::save",
@@ -2869,11 +2869,11 @@
   ],
   [
     "function_item ::save_keeps_unloaded_missing_and_quarantined_state_and_requires_loss_consent",
-    "5abca17142b63f411c911bbc30b35c8f3a7bfdeed8205c3ff78597bd01e1f888"
+    "271c65fdf000d67c66bba91abf424afd0d8d380e0b64364a6da6fa6daa4bd841"
   ],
   [
     "function_item ::save_writes_a_package_and_converts_an_opened_single_file",
-    "2b3708146ec1430f96f11f8b86ced00b60bedb03bb23887df7a95a5a4c1394f1"
+    "d445d17209b650d79ea96543086b1b0755b8758a0c1e219ae8d61d738fb4914d"
   ],
   [
     "function_item ::saved_output",
@@ -2885,7 +2885,7 @@
   ],
   [
     "function_item ::scale",
-    "26047bccc0f2362785711184ff6253062661fc02d6dee80fefbbaa4b610653d5"
+    "f9aafe253d2ad2487ef6098418663267de4aa3d68c5ab7b64e958945a902eb40"
   ],
   [
     "function_item ::scan_test_synth",
@@ -2897,7 +2897,7 @@
   ],
   [
     "function_item ::scroll_bars",
-    "3452d1c529f74fc6be62d605aefaff04d70b7cd445025407278c5084101bc0c4"
+    "46e42a2828b19a234050cd50d02688d04ce72d15fa6317e491cb9ae9b3783f8a"
   ],
   [
     "function_item ::search_field_escape_and_clear_empty_the_text",
@@ -2905,7 +2905,7 @@
   ],
   [
     "function_item ::search_menu_button",
-    "eb8718126f2715923fbfc4bd22d705d9c32a8e6762531da966468eaef248fdeb"
+    "669ec234bf5ea7e510ea01a1c681588e1fcd0a2c612ab7803b8b0458253bcaed"
   ],
   [
     "function_item ::second_counter_label",
@@ -2913,7 +2913,7 @@
   ],
   [
     "function_item ::second_counter_text",
-    "c3510b9f466cea5fe522415c7f5669a0bf50ac0f97532527f03ec897ee0dbe36"
+    "88aeb6c73a3c7a892751e7965608e04a049896b804c0354a8dfaf97285fff308"
   ],
   [
     "function_item ::second_counters_read_time_samples_and_smpte",
@@ -2925,15 +2925,15 @@
   ],
   [
     "function_item ::section",
-    "49073126d629478ff34a1b2e4b9dda09f6e7bd884452aed2f587525637b50d0d"
+    "6b787e2942ca5b94c1e11af80f17e2a08e903cc822161b9351b14b3e08126ca7"
   ],
   [
     "function_item ::section",
-    "a27bc5cf275e12e9c9574b805c4d8def9831f5a1d8829c7de24b373e35a9bdc3"
+    "7d2e755fd6aa93186e5ac581d624ada70f4ec30819c678658ebfab0e4b09387b"
   ],
   [
     "function_item ::section",
-    "d8e6712104f6c4a156f56e5803b3b6e7f57da9ae8941dce52e9c6b5dd6de8102"
+    "ae93c76f58da1d684ea199c28206361f9fc7ad299fa665c78e9302c24470e0b9"
   ],
   [
     "function_item ::sections",
@@ -2949,7 +2949,7 @@
   ],
   [
     "function_item ::segment_display",
-    "150df81ad9a24091ee9b5965994a9bc4fb00b0c71b94ea665cf547ecee3df4dc"
+    "7c49b0356d1cd4ba171aa7d604d2a2361af6f7f2be0b14a1f22979214414ddad"
   ],
   [
     "function_item ::segment_display_reads_its_value",
@@ -2961,11 +2961,11 @@
   ],
   [
     "function_item ::selected_recent_row_carries_open_and_remove_and_the_chooser_keeps_open_other",
-    "3c807ef9e75a4edf00ed068ef65ce6b6e0f5c27eeefeb29f7ec7a94dc98b0c7a"
+    "8c9e288ea0109135875f592c1816b2af11b72eedbd2b89a5434696e3a73072e0"
   ],
   [
     "function_item ::selection_edge",
-    "00eb1213eadbcf139631b50a3dc03dd744abc3474b0006bfadd0296cc850ef35"
+    "fde7e7c6e39a9857af9318565bebc49528f5715322f69ebb930bd49b56ac21e7"
   ],
   [
     "function_item ::selection_edges",
@@ -2973,7 +2973,7 @@
   ],
   [
     "function_item ::send_bypass_and_enable_both_reach_the_session",
-    "18fb79adddbbabc16048d41d1a0598c800208ff376d886b86a3cc9b9980cc694"
+    "6d2f02403fd0dec771603b9c80f09cf774c218e79e3881b8b1c495a2dfd36882"
   ],
   [
     "function_item ::send_drags_preview_without_busy_state_and_the_release_always_commits",
@@ -2985,11 +2985,11 @@
   ],
   [
     "function_item ::separator",
-    "75622ba156e29ba2dee1aa00eaa604cf406a819c9e2e8515063e8c1a7a3c4c83"
+    "363f82f445b53a2b5ccf88fbc8b512bc0ce90458984d12718240fd12e0d30bca"
   ],
   [
     "function_item ::session",
-    "74ea6a7d25a5c698cd9cdef600242a465caaae90e3582b30c74f195c100e3df8"
+    "7982779843f1f1110bb05183ac28926887ba153cb433eba88aedb6d2487e784a"
   ],
   [
     "function_item ::session_fixture",
@@ -3009,15 +3009,15 @@
   ],
   [
     "function_item ::shift_drag_moves_a_quarter_as_far_without_a_jump",
-    "69d44e87ddbb18a8e7c5fbad0599a62522e9ec6c554cd0235100fe1ba11ea19a"
+    "7bc7c8a58da1bdd844da627345de1c04dfd895cd05629418d76b6dfd09d5dcc7"
   ],
   [
     "function_item ::shortcuts_round_trip_through_the_saved_form",
-    "106b9a25216a47979cfe782d13f3cb4b9309cea3bc38ee397d972a9fffa82f7f"
+    "6a735b70a7732fde89f790318767956284c2cc37a48e0b36580d91f262aadc42"
   ],
   [
     "function_item ::show",
-    "7cf6fceddb5f74f0a0c86833896ee3c15c4af58cf9f746ee604801fe2bc01d2b"
+    "328d03dfd4f953ec993ef49b1fc098488c050f49265ac2456c20f1cd4c2d7901"
   ],
   [
     "function_item ::show",
@@ -3025,11 +3025,11 @@
   ],
   [
     "function_item ::slip_anchor",
-    "e1c52c5c670ef661cd42099204c7bede84a5786a6583aa4e30b29e3465fc133a"
+    "00a3fa3f1de517d36c1dcfa443db17369ff526309211cd72b39d4d5772bd5326"
   ],
   [
     "function_item ::slot",
-    "9cc4021de3470cf89b9485594a66959aa8b1909f828637d67a7d8badbf7fe005"
+    "d74a7260de5d96c57e97ec0a4d90b8bc52c2a30b55011e2cf71aa793fb68d179"
   ],
   [
     "function_item ::slot_buttons",
@@ -3041,7 +3041,7 @@
   ],
   [
     "function_item ::small_label",
-    "78df8cc0378f6ec578f8820dff8d541ab10d18a61603f5ff1e6c8033089e1c62"
+    "7a94587acc27726d989e3d77008718bcd0e7d4f222bcf5dee70a7208c229edb0"
   ],
   [
     "function_item ::smooth_envelope",
@@ -3053,7 +3053,7 @@
   ],
   [
     "function_item ::snap_control",
-    "f0eadb7ca207d599bd906e30b6463abef2c9abcdca05920b65840ba8ce8462e5"
+    "efdd814948c0d99f53e9be89405b1de5e4c1ebba5f9b00203dd20cf05abac104"
   ],
   [
     "function_item ::snap_step_for_bar",
@@ -3081,7 +3081,7 @@
   ],
   [
     "function_item ::state_row",
-    "f07f6366b0464bd7c2fb238076cdfda3fcc77c6c2df55e46f4f6acdec405746c"
+    "356146c8b636210a0408f424819188fda3374e6168485c280f21180fea6ea4fa"
   ],
   [
     "function_item ::status",
@@ -3089,7 +3089,7 @@
   ],
   [
     "function_item ::status",
-    "efab0eef36c5c032f14394c361ad1ceac15df85aa03d105b55c762aa9dced95e"
+    "f0b0eae301cee1532686ac12cc38aea8b67e5d909392dc41623eb52dd2f0b585"
   ],
   [
     "function_item ::steps",
@@ -3101,7 +3101,7 @@
   ],
   [
     "function_item ::strip_meter",
-    "0b7a9478fc4eab3791c312bc270abe5d28d3f23657d502accaaf38414da57e84"
+    "dda79ba8eb9f97725e071b7c412808d9f7e423f53cd8b1124594bce14d1e6f9d"
   ],
   [
     "function_item ::summary",
@@ -3109,7 +3109,7 @@
   ],
   [
     "function_item ::sweep_bar",
-    "bb996d253260f6a36302d09cd3b1e3b3a2b9d6a11301e7dfc7e474983afae28b"
+    "7b7df428b6fe28b52643e14ce326d9faa2369f07754456d56dcbdf4ba8b0dbc3"
   ],
   [
     "function_item ::sweep_bars",
@@ -3117,43 +3117,43 @@
   ],
   [
     "function_item ::switching_arrangement_clip_does_not_flash_a_widget_rect_warning",
-    "17fe1a7b4d7587d6d03b001d36cf17fbc240d2479fc37fc19406431649e383a4"
+    "af31e2e32e18ac61b271e30ab364309b3ce281a979336e120453e7e4b9875e4a"
   ],
   [
     "function_item ::switching_the_edited_clip_reveals_its_start",
-    "83092427abf87ac8717d8507c89b5303fd63bb6da9159098fc533d66b4855701"
+    "c85d9c6f91c82836d11558298d20c68876cbb33a97d117f373116ffc499d57af"
   ],
   [
     "function_item ::t15_add_send_menu_can_create_a_bus_or_pick_an_existing_one",
-    "039bd64ccea4f2d3eca23c64f18744563fc3c5eb01cfc39b77f2e3ce0df5d8ab"
+    "543336b9100cdb5229acedb0107c7a367761586d9c820b70d44ea3becc35b912"
   ],
   [
     "function_item ::t15_buses_dock_right_and_strips_keep_one_width_and_height",
-    "5e9b8f372ac2aadd8e335055bb30dfd3b97af27beaf44cbafb4ae203ce4a479c"
+    "142ab9bf2738ed5d228577626378e45c9ca9417b6cae2416aa137fbfc8c51705"
   ],
   [
     "function_item ::t15_mixer_exposes_bus_sends_output_and_panel_controls_at_both_widths",
-    "c908c655408e5f5c9ee75dd1716ae4e7dab5413b80bf3426cb0d9577d8bdbf1d"
+    "cc8d5c905acf874dda177ff516b0a35bc559a5efd4d4c2948225fe0954855360"
   ],
   [
     "function_item ::t15_mixer_strip_click_selects_the_channel_and_reveals_it",
-    "1e5e44b9ecfae30a83fa0c3b97aaf09d6fe468606c396ec8859d25dad12f4eb3"
+    "51dca4f56fd49146949fc8b08270b64c1054403555bc2a1cbb41d26ae5af1ea3"
   ],
   [
     "function_item ::t15_send_bypass_glyph_click_reaches_the_session",
-    "04b03722985069b3a2c708279695cef820d072eab66706105562b7c71330abdb"
+    "c42726d8658d4ebffb8adb16cab7b87f71999568a73ba2988865d1975f175dd8"
   ],
   [
     "function_item ::t27_audio_edits_are_undo_steps_and_a_comp_edit_or_undo_ends_the_solo",
-    "e608827a8c9935d78ae355b7930b5c3b6a1482311d78aa6b8cd47532662d44ff"
+    "8dda2bf3ca183db5c1991443e489d166f8e4b2187889c7a20db359c591af7dda"
   ],
   [
     "function_item ::t43_load_failures_share_one_notice",
-    "06eefc9be1aa678af8626e3b027caa1edebabbcee39f21ebf29c6fb91df9e153"
+    "2d60f1bb2fcce349b52c5316eb4b92996f2f541d4104025d2f50b35d9ee1038b"
   ],
   [
     "function_item ::t44_backspace_on_a_focused_header_removes_the_track",
-    "5676b75a6ba2895b52a5534cbc1c1c63d23749f400aa5a430cdb3e6f0a885f85"
+    "1abae033a01f73ef828a2ca619540d33b8d8f779918232adb96d8ea405aa49b8"
   ],
   [
     "function_item ::t44_cmd_and_shift_clicks_build_the_track_selection",
@@ -3165,7 +3165,7 @@
   ],
   [
     "function_item ::t44_removal_asks_only_when_a_removed_track_holds_clips",
-    "b25f276286cb075369407fdc46a0f181e9ea568346e62f3b843469fe6810c8b2"
+    "1e7957792e9c59fff2a9eb6400a37b901216a0a4ca081270bf12248c9f727f86"
   ],
   [
     "function_item ::t44_return_confirms_and_escape_cancels_a_confirmation",
@@ -3181,7 +3181,7 @@
   ],
   [
     "function_item ::t46_buses_dock_above_the_master_row_and_stay_while_tracks_scroll",
-    "5ed0793ba84b9ecca3f79b304f212a2409002b487c47fe01d69b5fd94b1f2bc0"
+    "8c6971822ee2f299256e1cc4883bd12b9bacf3644821eadb603ba5eb2cd2ab85"
   ],
   [
     "function_item ::table",
@@ -3201,7 +3201,7 @@
   ],
   [
     "function_item ::take_commands_need_a_lane_and_have_no_default_shortcut",
-    "4fd28832b6aec1a299ed62d92741a7caea16b0382a3637d406ea90917c457767"
+    "5892a4141021d76e18f5d98bcff5902effc37781608f43c4e296af174668044b"
   ],
   [
     "function_item ::take_file",
@@ -3213,23 +3213,23 @@
   ],
   [
     "function_item ::take_fixture",
-    "986f6406f38a2cadb72bcee16c4b781ffb5a8a0ae2f81fe346f8591681277429"
+    "491a699888a2dab84056efc96c6060d84eb23d71d2e9868c739d44d76cbb8e1f"
   ],
   [
     "function_item ::take_lane_cut_drag_moves_the_cut",
-    "732ca6d55d95194bc6e05b723d980d6972ebf94a38bad5cedebf0544c417cd14"
+    "91281dee9a088bc27c06b583a30c196d6e09e9175c5a5ab3f7d9e603e0b865d8"
   ],
   [
     "function_item ::take_lane_drag_makes_one_comp_range_action",
-    "7c8b9771b84ff21489dde86fed9dd1a8d9153f58eeab10be9107f09325c6f778"
+    "a261f9e815a920fd81f00bce44e73f2c0cf938970922519b7ec0efaaa178e580"
   ],
   [
     "function_item ::take_lane_draws_note_marks_for_the_take",
-    "2bfe863e094f93d833a7b604de36053c5cde1cb4dfa487b8c2ef9ad672ef6dec"
+    "f2a934fdb0613e89b3033882242123eedc4f710b7f824e08a17886e4905fc3a0"
   ],
   [
     "function_item ::take_lane_menu_opens_with_the_shared_popup",
-    "f3f817879ff07107e99d210e3154869e52018f925730a405298c338b90f7c6e6"
+    "af4dc1e540cd73df5a829ee1da205396830701a2879de41e002e25f666ff1469"
   ],
   [
     "function_item ::take_lane_view_state_is_saved_but_not_undoable",
@@ -3237,7 +3237,7 @@
   ],
   [
     "function_item ::take_lanes_and_chip_render_at_both_widths",
-    "66ab9e01b54289bf16e505695cbc1b02a37fa07b936c43f271e901dfb1750815"
+    "632d56385a848e1a9027e4abf6d660be7def17ba43b28746e074e6409c1563d5"
   ],
   [
     "function_item ::take_note_rects",
@@ -3245,15 +3245,15 @@
   ],
   [
     "function_item ::take_view_lists_inactive_events_and_returns_to_the_comp",
-    "3395e0cdadcc6e93ef621a0eedfab33437b086d1b5a77cf5df00975b3504c53c"
+    "793972fd715cac8e1bed507ff90c7e76af6152dab171e17605a055a03c93462f"
   ],
   [
     "function_item ::takes_fixture",
-    "74b2277b06f3a1a2e45e96589d410c3eb5186e890702452bb6ffcfb9de688ab5"
+    "23a533d4691da1bc26f67e093c1cb5bae50c11610eeb225527c84567219c8ebd"
   ],
   [
     "function_item ::tap_button",
-    "83e00709ec0f383a78e2dda6946deb1dc26c67a2e1cb5b60b41320a34b592cc5"
+    "68b988f89a7a890e62b6ed8ecc30cd0b9f33680fbc1b7ee0ff01a3ddaa5019a8"
   ],
   [
     "function_item ::tap_buttons",
@@ -3261,7 +3261,7 @@
   ],
   [
     "function_item ::tempo_fields",
-    "c0fbb5ac43de019a2839f89c92d587ccc66edafb147b4d0817d5690e23388e66"
+    "67fc46ae8b4fad5945e7df9313de9beabc723f5dd6ad64b7b5b79338bb6545c2"
   ],
   [
     "function_item ::test_executable",
@@ -3269,7 +3269,7 @@
   ],
   [
     "function_item ::text_buttons",
-    "97ec0e2c4ca7ff2ad2db44af4c2da20bb6c8c990dcab917fabc28ff627f38e01"
+    "1cebd47826b453c71bf4dd7eb590709c86ea71027ff5bd6c807b1a2b2bbb6464"
   ],
   [
     "function_item ::text_field_body_is_flat",
@@ -3301,11 +3301,11 @@
   ],
   [
     "function_item ::the_keybed_auditions_the_focused_pitch_from_the_keyboard",
-    "36f7ceb06bc9a4862d17cfa68b0f37fb29b817803ac471200dcacadd07a16727"
+    "e6141cd3692bf8b462faac6a77a630f6f09dbdd3092c9a97d0260f3e80837721"
   ],
   [
     "function_item ::the_lower_panel_docks_one_view_and_full_height_hides_the_arrangement",
-    "e3aed9c2a9ac573100242663c3c68b2705795daa794a6ed19019a654953ff99d"
+    "b484b86df23b8278d24811858906fb4497a7f56b60fefbf7b5d4dddb842d93e0"
   ],
   [
     "function_item ::the_rate_readout_shows_kilohertz_and_hides_while_audio_is_off",
@@ -3329,7 +3329,7 @@
   ],
   [
     "function_item ::the_value_lane_inserts_a_point_at_the_playhead_from_the_keyboard",
-    "69cbcc5dfbccc909fafc73cfc2e0cbedc74f1ad0ff6d5c5f445254e3e6935ad0"
+    "de145c39c693f9ad5a0e6a73ca284af470a2632ae14d3f59df89b09d49bb3443"
   ],
   [
     "function_item ::three_track_app",
@@ -3357,7 +3357,7 @@
   ],
   [
     "function_item ::toggle_tabs",
-    "83040338cda42e05455cc1cd5e2aadfd5566479c326171c81cf7d3f00c6a7825"
+    "22a8c1f8c37778919f48cd25fdcfc4f3f07d24e86021a66f8b0f2b4c9af75101"
   ],
   [
     "function_item ::token",
@@ -3365,7 +3365,7 @@
   ],
   [
     "function_item ::tool_button",
-    "c3220de7170d0cf097072aff33646e6daffcbad8bf1e88830fe7657906fc4751"
+    "cdfe2fb235892fd5f98c243dbb7b0859cf81624aa767a87d5712516085f5b642"
   ],
   [
     "function_item ::tool_buttons",
@@ -3401,7 +3401,7 @@
   ],
   [
     "function_item ::two_row_readout",
-    "ab8d7638a1314afcef263bd0834ae05fcb177a6b5770d66918adad81323eb6f9"
+    "b03076267dc0a0e742636aecb7a07e577ca72d3520dc04722eb03ead603981f8"
   ],
   [
     "function_item ::two_tracks",
@@ -3413,7 +3413,7 @@
   ],
   [
     "function_item ::unavailable",
-    "cf0e6c14e24757b49e56661ca5aa9f54ddc0ad345e4d1faaf4174ac44ecd3226"
+    "08e56c5cda64e8faab6eaebd8deb70f6526e3feed260b8aa7c76eeda81596a07"
   ],
   [
     "function_item ::unchanged_idle_snapshots_do_not_repaint_but_commands_still_complete",
@@ -3425,7 +3425,7 @@
   ],
   [
     "function_item ::under_shadow",
-    "f0330bf417ec320ca1d0e77c77d26f4b1f400d0259675bbd3e39bf2ba15b76a4"
+    "0db076a554c72eec306806ec014ef69586e93ad8e04d63f2487b49911f642ae4"
   ],
   [
     "function_item ::unique_file",
@@ -3445,11 +3445,11 @@
   ],
   [
     "function_item ::unmodified_shortcuts_wait_while_text_is_typed",
-    "218949748a4abe51a7facc0730dc4892a0b8ddfb30cc44469bd929cbd3fa5276"
+    "f86b2bff4c1edf1780872d9e032df733185400c34bc8a0ea721992cac685a6ff"
   ],
   [
     "function_item ::unnamed",
-    "74a8f18bae251262dfaf49e814eb22d309748bbf7e85d2bbb9722fdca1609dab"
+    "ac805989e773a8610e0a1d4c6f0272f19b097a40fc9d7e482f0a727e931a5575"
   ],
   [
     "function_item ::unrelated_buttons_keep_their_paint_while_commands_are_waiting",
@@ -3469,7 +3469,7 @@
   ],
   [
     "function_item ::value",
-    "43a89c669b365e8730fb61b44c6a967dba838aec9ede84b122163af35fc4533a"
+    "34d6ef0b3ece50815556a898bc165f7f0dc6bfdc163fac96342741aa8961fc65"
   ],
   [
     "function_item ::value",
@@ -3477,7 +3477,7 @@
   ],
   [
     "function_item ::value_lane",
-    "a4f346a6d2885c94d5e05b51120acd9867abd0eaf18afb6d912ec3970ecb5f1d"
+    "daebe0df8adab566ae848d8503af96dc3c6d1dc65a7fb97bbc365e85a95b67a8"
   ],
   [
     "function_item ::value_span",
@@ -3493,7 +3493,7 @@
   ],
   [
     "function_item ::velocity_drag_previews_relative_to_the_grab_and_edits_once_on_release",
-    "1216f08130dfa4d4f3fe6d6ad668f0480036b485401f722e3bd4216b53453411"
+    "661f234dabc6ca657c435b02beab41ae2348f756053dc7e68fa0854db83c036d"
   ],
   [
     "function_item ::velocity_dragged",
@@ -3509,7 +3509,7 @@
   ],
   [
     "function_item ::vertical_to",
-    "7b1db13993eef522fb5a0bf7bdf5ca2d6691c67fe6a15963f2aeebec752c4dd1"
+    "d24d39abb625d21f34eb1b7e964aefddeb23fbf9bc4f0289b776f95ec0172cd7"
   ],
   [
     "function_item ::visit",
@@ -3529,7 +3529,7 @@
   ],
   [
     "function_item ::warning",
-    "bf044db8faf66c681d31db0a130dab646d161c7ff95cce2cc9cd6e7b80f5f37a"
+    "e0d70830287f058973cb231dc85ebf50cfb3e468dd11d1093e0a0b5d812b6aa2"
   ],
   [
     "function_item ::wav",
@@ -3549,7 +3549,7 @@
   ],
   [
     "function_item ::widget_id_warnings",
-    "41732f5af52e1a5cb067edcd85729c688a364fcdce3a55c67e8df17814194477"
+    "ec23a6e5d82712ab24a61a05da6db0989333512accb4bb5c0eb11be3741c092f"
   ],
   [
     "function_item ::width",
@@ -3577,11 +3577,11 @@
   ],
   [
     "function_item ::zero_mark",
-    "a2daf03b3eab34afb7169eabed1a4008474f10c7b18f5fd636459f8f9270371f"
+    "296dbc00f286bf1403c8a7cdcc298abfd45ad29685b8dee1f42806ec71c5fe54"
   ],
   [
     "function_item ::zoom_button",
-    "3a69c822a5f9463b2df2d199283e1602c9460ee8f3bab43bcfd9815463eaea9e"
+    "75bb08a1d9e81eba84c22e0f50fdfc6187ba8709f5f783db5bfb8123fb1acf65"
   ],
   [
     "function_item ::zoom_keeps_the_anchored_tick_and_scroll_moves_by_points",
@@ -3621,7 +3621,7 @@
   ],
   [
     "function_item App::audio_inspector",
-    "01e9c050b3ffc31ed3efcac91b059604e13fd91275ee775dc48888ba5db1e801"
+    "880ed065282f54330ddbb46c1fb1d29fda9173c514b196743323019ffd8756c3"
   ],
   [
     "function_item App::audio_take_action",
@@ -3645,11 +3645,11 @@
   ],
   [
     "function_item App::command_available",
-    "b320d06451581e1062df3f6d5d3d876e7ba951ea9529a7b058e9bd441959b6b8"
+    "9c80c5a230968d2e4b22825184d2483fb9e0ef15f273e401e86a533da96d3b71"
   ],
   [
     "function_item App::command_label",
-    "fe97c31bed4f7f982fbceafb0ea43f6f2317bd5753c70a04ea0fff7ff6346609"
+    "cc3508c2cefe45b8f6b2336a19a4723ffa6ff018d6d76381da1eef0aadac8c12"
   ],
   [
     "function_item App::command_palette",
@@ -3657,11 +3657,11 @@
   ],
   [
     "function_item App::command_window",
-    "79a2c94e3407c2d8ed7abf535df996b838ddf1432acc3671e523e2471d3161ed"
+    "02e2d40b7ca1a14582f8b24375a9096b8bde623fd84900efcc18f0c634fc7a20"
   ],
   [
     "function_item App::commit_clip_edit",
-    "90ba2754859ddfe21ae852548784caf1864b542c41cc46dc6751e9de7acaf874"
+    "b70a8ca72e6aa20c49e25ce6d57edc76a3da83d6d71b46a3f4c972836188cb53"
   ],
   [
     "function_item App::commit_mixer",
@@ -3681,11 +3681,11 @@
   ],
   [
     "function_item App::diagnostics_window",
-    "74c45d29f8290238435efa588a87497b2441ded9f9670f0e92bd9630ab4302fb"
+    "05942952c8337fd278a13592d56bed932ac1ab61524b2439d293f140bb74e08c"
   ],
   [
     "function_item App::dispatch",
-    "354d255045d2383919442d5f0db537fa28e30267426c55b7e9ee89244abc4991"
+    "da606d057b4765f6bce1c815530d3a0f4405469bf937ffef032d123f869f8c73"
   ],
   [
     "function_item App::dispatch_clip_command",
@@ -3705,7 +3705,7 @@
   ],
   [
     "function_item App::dispatch_startup",
-    "8fc610474b8e795c84b0641bb32250d8a1f32ba2df91955343a4b203e9dc6c73"
+    "6cbe0bfda2c92a94e2cf8cbbd29a7c49829303c6748576c5f0d72a9edd0988a8"
   ],
   [
     "function_item App::dispatch_take_command",
@@ -3721,7 +3721,7 @@
   ],
   [
     "function_item App::editing_column",
-    "6771a87f54309baed9f8eb7ba83043e8e7a5b7ec5912a816650e466bb956a0d2"
+    "f22ad097114fe56d3a9ec7841cd7c54d0fbef5b556fe35e88ffd7128bc263ea6"
   ],
   [
     "function_item App::editor_clip",
@@ -3741,7 +3741,7 @@
   ],
   [
     "function_item App::finish_mixer_frame",
-    "cf558fe22846a76910cbb42583eef8b2496725bc775995d128605a0ffe0183e3"
+    "f9dc528f88e59986738fdc20159f1e47fb2c8fe82335daa806877f9995c67d94"
   ],
   [
     "function_item App::finish_paint",
@@ -3773,7 +3773,7 @@
   ],
   [
     "function_item App::import_dialogs",
-    "c0cee1c0dc9b6a458f2f9fdcc1964c71644d624c9e1c17f88b65606ca0423474"
+    "513230a9c466624be24b6041b16b51198a1bcd8042f8c2ec24c3689487f3cb18"
   ],
   [
     "function_item App::import_target",
@@ -3793,7 +3793,7 @@
   ],
   [
     "function_item App::inspector",
-    "6f07af4ba2f42603dd85e81919816dc9d22d7f75ddc67583bc6f9397063cd9d3"
+    "b05dc8eaa16e6e68acd4fa27f81714dfe8ad01a04eefc596c2616db403cf3411"
   ],
   [
     "function_item App::instrument_command_available",
@@ -3801,7 +3801,7 @@
   ],
   [
     "function_item App::instrument_slot",
-    "41547c4478fa2933b8587983e9773c58291b10e41c7e0037e14ad1d82b236821"
+    "8f4224dd415593f928d9969a19c9eebcedc6e81f26f102a931e3f3e9d9b19dac"
   ],
   [
     "function_item App::instrument_target",
@@ -3809,15 +3809,15 @@
   ],
   [
     "function_item App::left_column",
-    "a63b001ac086321abb5b4107b708dfe53ce641c25f9136b52bb070db0dc42713"
+    "8f17ad71b77186192b6a596f8d394c3613960a7ddefc26ec902a4c52647750a6"
   ],
   [
     "function_item App::load_failure_notice",
-    "7db0a64541af98b3dc5da6e86a42a6590238120a1431ee58832a0367d312e590"
+    "c5457130d0748bf92639d71ab7eddee87b08931f836411f58ad8fd59d2e13d67"
   ],
   [
     "function_item App::lower_panel",
-    "e8b4e611576fcb94178edf48255c7c362dbe55bc6e02fafe1fb6045cd21fdcc3"
+    "53f93252654c282e888539c32866e9c73e2227c85accfdc8711b2b2623ac8185"
   ],
   [
     "function_item App::main_surface",
@@ -3829,11 +3829,11 @@
   ],
   [
     "function_item App::master_strip",
-    "43349954c63376cb3a0e5dcf96331c7e0b00f77cb84a8b70991f66cdf938b765"
+    "bff7733efa67f9d7718347c9e1018eca58d14ebc386fc8221698e37166d17faa"
   ],
   [
     "function_item App::menu_bar",
-    "5cbb09c549de6086b905351902ff35c93715be93988c622877cca1eeb310d536"
+    "56458869c1d8e10d33888923f3fe1c7daf1c03f6172fffb32af54da6ae770d6e"
   ],
   [
     "function_item App::menu_choices",
@@ -3865,7 +3865,7 @@
   ],
   [
     "function_item App::mixer_inserts",
-    "8e2408587d1b39c2c2b8cdb09b0c7824f01f7bbf62f5039b616ae982e8f2800c"
+    "4ea2b680148b961170ff299542624e658fd2577f95341cd8861681f9c94cb64c"
   ],
   [
     "function_item App::mixer_logic",
@@ -3877,7 +3877,7 @@
   ],
   [
     "function_item App::mixer_neighbor_from",
-    "94f1765cf37492bb4ad96613c27e6940c1b4736c1c443c197f9b5a9d9f200331"
+    "d9a931555edfa5bb12758a4614f85e6a7875119e621cc93cf63afabb57621123"
   ],
   [
     "function_item App::mixer_selection",
@@ -3885,15 +3885,15 @@
   ],
   [
     "function_item App::mixer_sends",
-    "44d7a15682deb9b305fce7db8bdd4b3c6e71ae2fa49751dc9f3d7af741aa1045"
+    "c96c7bfaf0e74d01845adbc9d9d00141b27c27d441478e0f50c87ace9cb85b72"
   ],
   [
     "function_item App::mixer_strip",
-    "3c8842a2670b21a4549db7cf287ae68aeec82b29a2354bbbce7fabbe8936b793"
+    "0fc0ee0017fd60267394dda5c165c084b9d269bb6148cee00c252f546284f642"
   ],
   [
     "function_item App::mixer_track",
-    "47f0b423739a618e70c225e5b39f471b17d7169be0ab691643cabc712bb7b2f8"
+    "30c874cbaa2f993a6f031af7296f54dfa8ebc947af73b818fa7885c6da39c77d"
   ],
   [
     "function_item App::new",
@@ -3901,7 +3901,7 @@
   ],
   [
     "function_item App::new_tracks_window",
-    "f166ca68520574b49e9fc596f392d7bf4f69b42c56f049a69999b2ef69865bd9"
+    "2dc62b522aa078f0924346c4842a437df5b11664f6880fc3dd1adff067f09d46"
   ],
   [
     "function_item App::next_relink",
@@ -3917,7 +3917,7 @@
   ],
   [
     "function_item App::open_palette",
-    "4221aee27ed6e1f3dee5226f4e44ec344649afdaf21b4eb8a860ba008d353c05"
+    "cbfe4aeb006bef53c41b350262630899cd72eb5f396dd08c3e7a991b35e56397"
   ],
   [
     "function_item App::output_menu",
@@ -3937,11 +3937,11 @@
   ],
   [
     "function_item App::plugin_picker",
-    "9d5fc01dd26410b8b1d5f4cf6adf2791da2a59a14be0df85a577d8551eca39ed"
+    "cdd23aecff9ecf954bbaaf1a2ceec38c186e62beb2742ea9d83b3095d8ecd689"
   ],
   [
     "function_item App::poll",
-    "f14cfeab9f888f32d1bedc6a0b46656f888f8e00ac7851a692bb5a6ccba62e06"
+    "5f1d1821886c8351138e56aa894c52a747469ba0a913976a11a85450a34b8bc5"
   ],
   [
     "function_item App::primitive_gallery_window",
@@ -3949,7 +3949,7 @@
   ],
   [
     "function_item App::project_format_window",
-    "cae2fbe8b92d9343e7b558db6b7c55c51393c9a4e6d0308fe69c9814c0924798"
+    "7514f405345ade1a96a84811515d2fe2f04d30072c46e2913398cfab4de4ae94"
   ],
   [
     "function_item App::project_rate",
@@ -3961,11 +3961,11 @@
   ],
   [
     "function_item App::project_title",
-    "c62d839a3224156cd00bcc7ba836480e0630f5278fbb96e8b75cf6e531900aff"
+    "2dfefbf21b406e22aaa79284edd523e88cf642ad2625707079a62f928f4bf59c"
   ],
   [
     "function_item App::quarantine_windows",
-    "e6b0751a301a9ee39cda4b07c0b0b41ae3118728c5c627f8aafda29884ee73ef"
+    "9609a693fe42e39016d8eae9fe5090137c22060ec3c59c0f07b099c41c328272"
   ],
   [
     "function_item App::recent_details",
@@ -3977,11 +3977,11 @@
   ],
   [
     "function_item App::recent_rows",
-    "f63a0d8ca4e3b5811efdc84c9bcb4704461799aa04f2c376e8472c58445006d6"
+    "952c335831f1c67b19e247e43046d6e74bdff158cad4c85f0367b1f63501d453"
   ],
   [
     "function_item App::recovery_modal",
-    "6ee8b48cb70772cedb0c6152714a040395b518c30eef4761eb2ff7e19c997779"
+    "d57032dfb354f514ab49144ba01f749445affa4593bfffcd743afc8989f4b1a0"
   ],
   [
     "function_item App::refresh_devices",
@@ -4005,11 +4005,11 @@
   ],
   [
     "function_item App::row_actions",
-    "9791f340a3f6e3c21a9004473e21bfbfff519354c4bfb87e9c0e7168afb0bcee"
+    "97b94fe3b8a811845c6fffa1f05df671634a2a2297066e8ad1060a8f6c211b16"
   ],
   [
     "function_item App::run_insert_command",
-    "5b6fc62a3fce27c1797ddb311a80af8336f036b41e19f795fa4cd1b0446dac7c"
+    "a03de5ac0b37285d3b3cf53062cda25674b7b4450882d3e3cc6b461867bd4434"
   ],
   [
     "function_item App::run_instrument_command",
@@ -4021,7 +4021,7 @@
   ],
   [
     "function_item App::save",
-    "1e0e995d84d09ce9a9426ab160398ba66df666a43db1bc914f456db816c7aba1"
+    "ee95da4055b5b682b3af3885e2cd43b97614cf63e3d9f7f0e1607ae8883ac990"
   ],
   [
     "function_item App::save_before_recording",
@@ -4033,7 +4033,7 @@
   ],
   [
     "function_item App::scan",
-    "ed4baad2fe162754b2c9e289035b57fb31cb737d8626498202dfc32bc4f55a62"
+    "015b1c1483f41c947472f861753215b132098a464555444b60bb9a7384b11c44"
   ],
   [
     "function_item App::seek_history",
@@ -4073,19 +4073,19 @@
   ],
   [
     "function_item App::settings",
-    "9db243f6eb17f4cdab1461d5d04908c98b6a60933ac4b5f7c86595ae3c89605f"
+    "09dba24d2983ff688bd958ffa049539733c4f1fd09cb4e0c9d1a8c180fc04d6a"
   ],
   [
     "function_item App::shortcuts",
-    "5ffa40209ceb1f8dab39b60d6c11d7b48ede4352ff73bfdaf7ae9dc726c906c6"
+    "d57938982bb3a9f1f769d9ce80f0781256365cc996afeaaa1da34765d2a12a7b"
   ],
   [
     "function_item App::show_effect_picker",
-    "cb91e3269a909f3308c26e591dc2784a53ed26398ccd78d27bb72b9408e5be20"
+    "bf4cf3a499f5f339f4bb0a7d45513f1e06336b8097267e118f333fbb2b819951"
   ],
   [
     "function_item App::show_mixer",
-    "457708c6e9fde6904ba89b385c941bfb30975bb5701527feb3a580ce284b00f0"
+    "4c401340d6d88e938dc56f1d602d6b5e8d229166be1ac2ed0ef83659662ba46b"
   ],
   [
     "function_item App::startup_surface",
@@ -4097,7 +4097,7 @@
   ],
   [
     "function_item App::status_row",
-    "86f35560d9017c7db3c3a7e31fa6273af6fb3089166695c9f5657d56c9c1a470"
+    "b01310ff480d59ca3bb822f20b2fe89be036e1ee2433908e6bcc7e5c2762edcd"
   ],
   [
     "function_item App::surface",
@@ -4125,7 +4125,7 @@
   ],
   [
     "function_item App::timeline_surface",
-    "beb2080adb20400ce82cb320b57c4d639f048b16ea131c1a0cc683792c141211"
+    "d617266f9f5a093c221b770422cf46934db7aea28772c5c97aca613c6b76e594"
   ],
   [
     "function_item App::toggle_editor",
@@ -4133,7 +4133,7 @@
   ],
   [
     "function_item App::tool_row",
-    "a42e25cdf642fac168a6c0bd9b9f525a707660722fbc1454c773cf15d1a35a36"
+    "2e87700930b9d0c27e8b2818a429c7fbfe830f7a9b4bdc6f34c13cc17e3f5766"
   ],
   [
     "function_item App::transition",
@@ -4149,7 +4149,7 @@
   ],
   [
     "function_item App::transport_controls",
-    "ce0416f762ab12d3b434158431cf517a4a7655d995a22db8e394e21a07c848f6"
+    "05347e0ffc256221a7db5f1de237f9c8f1a9df9ce913a5d96ad829bbfbe10843"
   ],
   [
     "function_item App::transport_enabled",
@@ -4157,7 +4157,7 @@
   ],
   [
     "function_item App::transport_tool",
-    "f98e74329365e411efd51ac4b752b6704a9bd3fdf19f79d56dbfbc9958226199"
+    "141dcd872466913bc95da999ce2a506ef96aaadb1f9e39ce9368c7a74dd35482"
   ],
   [
     "function_item App::transport_tooltip",
@@ -4165,7 +4165,7 @@
   ],
   [
     "function_item App::transport_windows",
-    "4a103dd82d27fd63935577227183face7b9e484e587449c12fb638934623934e"
+    "a0e2665f676fd7a3b10296e7bd4b834447ee2ef162fb01067859c23bba096ac8"
   ],
   [
     "function_item App::update_insert_rows",
@@ -4173,19 +4173,19 @@
   ],
   [
     "function_item App::workspace",
-    "708353802f9ed9e04077623255df7ce43de01195899c229038c7b2678591a7ab"
+    "66f86cad1a2a47ca6ee84dd6b68633117c3c8830c191c3cf3fad9ea312ac9ecb"
   ],
   [
     "function_item ArrangementUi::acknowledge",
-    "5c33b4f9a7d100610c18c15bf11ef8dce15929dd87c6f41d7af76c3ef92a091c"
+    "ed6b07d8606ce81561c226e75806c61035a832f5daf25ba2a9a96f450154f55e"
   ],
   [
     "function_item ArrangementUi::audio_band",
-    "b6ce40d1c1954905f0f318442f18c6a1003bd6bbb793c7017ba3a4f300c87a2a"
+    "0e1cdcb5122c40e9cecfcdc589e9302957582f17067522e2b71c310f1388a661"
   ],
   [
     "function_item ArrangementUi::audio_lane_header",
-    "19a813f68c772e40ceb49feb5dec1e90d011364c3f4d51fcf8c59be3acad76a7"
+    "2ccaabfbc8478654e8c7b0c862dcb1e9437e15c736a9e7a4debbe40835cd61ef"
   ],
   [
     "function_item ArrangementUi::begin_take_rename",
@@ -4197,7 +4197,7 @@
   ],
   [
     "function_item ArrangementUi::finish_frame",
-    "c21b8e1dc1db55a541b84fd0d29946c7c9cfef35f2702519cbf41155951311ce"
+    "627a40f249b57a4cd4f8166734f44dd7fcb05fe506ee2a75c09558c8146daf49"
   ],
   [
     "function_item ArrangementUi::focused",
@@ -4209,7 +4209,7 @@
   ],
   [
     "function_item ArrangementUi::lane",
-    "292c5032e969ef5697a61a25eeaabb97bfb33004333182817521ffc4dbeafb82"
+    "81441675d9460818f284cec095274d9fc57c4968424f3cc0a5a5f99469c30a04"
   ],
   [
     "function_item ArrangementUi::matches",
@@ -4221,7 +4221,7 @@
   ],
   [
     "function_item ArrangementUi::take_lane",
-    "0c5ac930fc718212dde2169337b18f892835ab9fae93e72c82415958979453a0"
+    "55c8daba507a46523bb00625e63632b5afbc52cb9490c8e2dc2c9eeb74eb241f"
   ],
   [
     "function_item ArrangementUi::take_lane_target",
@@ -4229,7 +4229,7 @@
   ],
   [
     "function_item AudioPartView<'a>::plain",
-    "6b34d7e00c3e31f1870248b938ad233859b3def5c31dc11f29dfe44bbeb7701c"
+    "b222213f44381b9d311858dd09f35641f61225fab171a47728fdfa499a17d611"
   ],
   [
     "function_item AudioPartsUi::begin_frame",
@@ -4241,7 +4241,7 @@
   ],
   [
     "function_item AudioPartsUi::lane",
-    "58945f83f56658b43caa2803077b65e787a655c4d16903688e93ff0e5da640c1"
+    "eac81a25dbc9e775c32754bd9154c4c273ffffff2af415cb58974f9eb571df41"
   ],
   [
     "function_item AudioPartsUi::preview",
@@ -4253,7 +4253,7 @@
   ],
   [
     "function_item AudioPartsUi::t27_drag",
-    "dd7e66ec78ceb5efb5408b3c66d957571f80498125610b1d4b0259e1bab93f0a"
+    "938d503e585371ec143795a93b227c12e1cac3e1854b1dec63630f18228d4e1d"
   ],
   [
     "function_item AudioRecording::take_cancel",
@@ -4273,11 +4273,11 @@
   ],
   [
     "function_item Backend::spawn_in",
-    "c51635bc04ad63052b962b03551937b3cc00d87933fea94deda2f2bf6b6fca44"
+    "7b2a2d1d1f191c0300063986f2499a935f6b20457051edf8bff55d0ea2644231"
   ],
   [
     "function_item Backend::start",
-    "87a408ef608944b4a8fec83d2570d75c24581fe546fd2b1c4aed3fa83790b000"
+    "1a6432bb9513cc9a6bf2ca50c5ad18d074d437c8b9fbea2a73df7cbf5f887fa4"
   ],
   [
     "function_item BodyState::lit",
@@ -4405,7 +4405,7 @@
   ],
   [
     "function_item Gallery as eframe::App::logic",
-    "e92fbff5686821f97bd203972d2fc7337d82aeebddcb9e0e6cff4f33b73f1880"
+    "04ce814fd5fa894d2dbc27cd30e77b17918e4e29a7c7eee0954413995aed28c5"
   ],
   [
     "function_item Gallery as eframe::App::ui",
@@ -4413,7 +4413,7 @@
   ],
   [
     "function_item Gallery::draw",
-    "b5bc974849d2b200e14d0a4a5cb1576219865f67b94cae3085933ab9adbac58e"
+    "d678855bc23168f3435d857dcd2edd5ffc9bfcb07e96285070b205fca4c3cded"
   ],
   [
     "function_item Gallery::install",
@@ -4425,27 +4425,27 @@
   ],
   [
     "function_item Harness::click",
-    "df2c323670e1d5b52753226bc1bf6351fff77221b88f92fd8cf1ecf10ca55e22"
+    "6925fa8ce3bad4bfe6dc08822d210160bde09eddeef74baacf6d2f68b9dd9acf"
   ],
   [
     "function_item Harness::drag",
-    "9890cf6eac796d0e7d580f8fa154dde6325a2e00d393d2039cb50bb09748d133"
+    "6a905a477585031fde00152643b2d92d11b1ba1c53289d771998734575dcac84"
   ],
   [
     "function_item Harness::frame",
-    "88b797f7c433e00a34f60e64cf224054ae06d621c21de171391fd558e7c48b45"
+    "32a681798cad882affae34c3167d16b5c89a6fd8740a77478217e73e616cdebf"
   ],
   [
     "function_item Harness::frame",
-    "c0344fcbd7d668dfb9df236a24dfd92aba3c55fce317842cee49fccc72be29ef"
+    "5ff66095284fbb92c4f4acac1ac676ed63e6e96c80672318d150d3e1b828ee73"
   ],
   [
     "function_item Harness::frame",
-    "da09f9aaf2833abafd55716fe25a924a77f83b7ef37ec0d9046b885d92f1b782"
+    "9f070e9637571ab9412aab076655f68e885b53e1ba108661548bf89865ac58cc"
   ],
   [
     "function_item Harness::new",
-    "1c5402551009c7029120e775c2e21e9b8b94ab716a4444c28ee2cb95c8eb7b81"
+    "061c70188d0b5cd13abe91697ea90dfa7ca0298e4d9099bc77287ea758e8233c"
   ],
   [
     "function_item Harness::new",
@@ -4493,11 +4493,11 @@
   ],
   [
     "function_item HistoryWindow::show",
-    "8a259e900f7f774f551f2bbf92e42659e9959808a443e73b6be93fa52443dd4a"
+    "70d120f39bbb426293a689ba300fb4c070a14e518d1f2a79003f4a6f695a4615"
   ],
   [
     "function_item Icon::paint",
-    "e88b954f3433c6938075cc8a9502b7c6af4a92668ed9975f381642a55d90d6c0"
+    "4a86b6737abccae8d10407242774a4bdd25a421ac5b8ea57904561a3cf7cdea8"
   ],
   [
     "function_item ImportJob as Drop::drop",
@@ -4533,7 +4533,7 @@
   ],
   [
     "function_item Item<'a>::response",
-    "13730c703be42a920cde078895c4028dec3f1b7193e785c2ab2b4c29fa159a17"
+    "6bdb41ff7d25e15c00f4bae6da3777e6ee9eac627cd1e2fe966d6a4ca6a3e5aa"
   ],
   [
     "function_item Item<'a>::shortcut",
@@ -4645,7 +4645,7 @@
   ],
   [
     "function_item ListRow<'a>::show",
-    "b0c4f08be243d9544ed66c32df8271216a8e8993dabcd26080d32cf2082b6c69"
+    "0ac05dc83174f0cabd45528e69aab20a077ad1c562ad09804642116ba803d102"
   ],
   [
     "function_item ListRow<'a>::trailing",
@@ -4693,7 +4693,7 @@
   ],
   [
     "function_item MixerUi::paint_lamp",
-    "7459891f3ec3c0d616465488fc83b048c62ed8809e7f9e8f0f5952dcd1bd0d73"
+    "2281943da5c0ddfa1f042bd418210e13b263728d6c35733a793f97e0c0f93efa"
   ],
   [
     "function_item MixerUi::painted",
@@ -4705,7 +4705,7 @@
   ],
   [
     "function_item MixerUi::slider",
-    "dcda5bc9a6a148de72357b5687fc13fff47c91df073f7b3b0e028eb0c03a933d"
+    "3b17ab323023bb21819ff1dc0c368befc898bce1ba65e303b401bee39b034749"
   ],
   [
     "function_item Modal::new",
@@ -4721,7 +4721,7 @@
   ],
   [
     "function_item Modal::show",
-    "9a34b4c5e2f9e873de60b19ef83bec95c2240479671e187195cdcfba8fa525a0"
+    "f50205403cd9443f1deee85a4f9be3ee52a0283e92a3f482237933f973daf06f"
   ],
   [
     "function_item Modal::top",
@@ -4749,11 +4749,11 @@
   ],
   [
     "function_item NoticeBox<'a>::show",
-    "92a35fc2fc077f146fd0bbd2a5d491532227da7647e28da3ba9a7df6caf590b4"
+    "71805b1a5f8099e3059efed5965a0e8322608344f6dcf4180cd5c2d9750e974c"
   ],
   [
     "function_item NoticeBox<'a>::table",
-    "79530f14bd73394a21fa70e5fd186ece57663907e801c51298d47dbcab83a6cf"
+    "5fc16e83c633d458c947da2d7902e76677a46cfea59a3ccc747f8134ce87337a"
   ],
   [
     "function_item Palette::matches",
@@ -4789,7 +4789,7 @@
   ],
   [
     "function_item PianoRoll::add_note",
-    "e746f6c18aa1f1f83ec4cc59a1258e53e58bab87ae7552b6ec73b2017b5854e9"
+    "5194fc9db0d1e542206327f76f76dd1f611c9b383347244c86a5305c04ba1c96"
   ],
   [
     "function_item PianoRoll::cancel",
@@ -4797,7 +4797,7 @@
   ],
   [
     "function_item PianoRoll::clip_events",
-    "9a2501acb774a7b35b09fc9463c19b9bf989b80d4f3f643d01c454b65c05c36c"
+    "c035c1d5e5353f7b4927ee915f5f3ad7f11aad5628ab0e504ee8a5e52d469d42"
   ],
   [
     "function_item PianoRoll::close_take",
@@ -4805,11 +4805,11 @@
   ],
   [
     "function_item PianoRoll::complete",
-    "c51f5365928b5be4923ba9d0830275b569f925c137d9c5fb736918f9912152cc"
+    "8d1c47a5f1c0a9e0cf65a0063ff582f1552e8fa9de791a5b6b5d675fb439b699"
   ],
   [
     "function_item PianoRoll::edit",
-    "9ffb0692bd69bb1f78463bb0846006039fb8f7c704fc3b1552bcc0e32fc80bc9"
+    "72617daf11e51d78e18a9a3da5f0b52333998898dcd4e0214ca3e19b33e7952f"
   ],
   [
     "function_item PianoRoll::fired",
@@ -4817,7 +4817,7 @@
   ],
   [
     "function_item PianoRoll::functions_drawer",
-    "ed76be6a453f7a9fbbeeda24ea64d8209fbc88b52eef32e0699dd8cb14b80009"
+    "36f54cc371f8abfa29f39621cb5d4565344b3d48f2520c8dec8c1cffa2310bfa"
   ],
   [
     "function_item PianoRoll::gallery_functions",
@@ -4837,15 +4837,15 @@
   ],
   [
     "function_item PianoRoll::insert_point",
-    "8e125518e32d62cd63728b652048af41ef8984578547c27605c7a59d2611ce43"
+    "9a53086f783ca1d701877550fa2d75a194a289235d761f03a667e568b0785a0e"
   ],
   [
     "function_item PianoRoll::midi_functions",
-    "f5edb0bfd00163acdd1d604806366c8475d47fbcab9c3dc6172a594b2dca43a7"
+    "195b322faa8eacfedd4ddbaab1712c62276e05958e1bf0f4fa2a0320054aef6f"
   ],
   [
     "function_item PianoRoll::notes",
-    "0a4ab271036b194a851e56504d9ea8d94cd163d27e83864c13401e60de9a27a3"
+    "e82ef6bf2189bf526dbc3d3147a6583ffa5ac3c1c30da9ef36b424846e3b0d6a"
   ],
   [
     "function_item PianoRoll::open",
@@ -4861,11 +4861,11 @@
   ],
   [
     "function_item PianoRoll::pitch_editor",
-    "f760f15b04128d7a8b236a64b1776c5e023c8107f62eb7e6a2554d837ffcbad5"
+    "72de7b5d5aa9b4295149d29ead7fc50d95e678c9bc9956619a972dd449ffa721"
   ],
   [
     "function_item PianoRoll::preview_notes",
-    "0ef72bc1c7786a0e09bbdcff8e988a770fcb31397075ba59587b8e9911077294"
+    "1f09ef1267df86a1e84336d170bb9248f001fe59fc144b3f363922844e27f88c"
   ],
   [
     "function_item PianoRoll::reveal",
@@ -4873,15 +4873,15 @@
   ],
   [
     "function_item PianoRoll::shortcuts",
-    "e9967b474163b106841265bfbbc4ae84b970368f0c493d3dcc0ed4b702bd60c1"
+    "485626447e158f24440ad6b7f44722044977380fd10db6c59f1f8a663a3e3e6d"
   ],
   [
     "function_item PianoRoll::show",
-    "b55cb7d3cdc9345ba593256681ee1c85664c154de7cab28260cb962c7a67c440"
+    "f2df0507ecb4e15b480eb77b5146688f374da344c688b3c81e88eee3c2450eae"
   ],
   [
     "function_item PianoRoll::show_lanes",
-    "56544c9ed9045811e16bcec541a993a84289e4ba5f923df70debad50449acd9c"
+    "3c3939c87eb78b008d7792c95325037d1bc3bf4237b0c6c9482355cf8d71cbd1"
   ],
   [
     "function_item PianoRoll::split_height",
@@ -4889,11 +4889,11 @@
   ],
   [
     "function_item PianoRoll::transform",
-    "a18f241f7ae1f9da0a83bacca083ff05058f4b087a38d26ff7d57184cf5d14a2"
+    "157d548c963c131f60797929f0105805dc2532cb49a00b704b89a2759263c623"
   ],
   [
     "function_item PianoRoll::values",
-    "0770fcdf9ef82d585b0f367dd85aa20b1c81f4f88f7f90923db5b05b960aadaa"
+    "9d8932865728e313f648ddc5f1aaf735df432546df37174385e76cbcfab8f503"
   ],
   [
     "function_item PianoRoll::zoom_rows",
@@ -4909,7 +4909,7 @@
   ],
   [
     "function_item PitchGrid<'_>::note",
-    "6e919a234615f55f91eef0cb70bdc304d746eedaa8a0c2484fce6d9713f8a237"
+    "8971950ca87cc512cdf139255b1fc358c4cf0689afa7eac4b6a6f761f6626515"
   ],
   [
     "function_item PitchGrid<'_>::paint_bounds",
@@ -4917,11 +4917,11 @@
   ],
   [
     "function_item PitchGrid<'_>::paint_grid",
-    "9bc25bd60d778e2112fd56fb00e11bc0e2aa14ee321a180eb639c599c519f0d8"
+    "8a3671c61ed494d536f8ecd6fd76473e23832cf5e3b0a4f391f06b3978fc8007"
   ],
   [
     "function_item PitchGrid<'_>::paint_keybed",
-    "f5f669e31a107ca03ef78954ada2736a60fb992a0f5dc22d8df5c94ae3b17f18"
+    "a6412e72d3c2a094fb339c827a7dfe131f397c56da2b0e66568a6378aa17e3f6"
   ],
   [
     "function_item PitchGrid<'_>::top",
@@ -4965,7 +4965,7 @@
   ],
   [
     "function_item RowLayout::new",
-    "8c0f5abd4ded5bf9fcb75807d5fd24f0ae95a0264b3a3f88703b01052174d2c3"
+    "66b3de194bcc865e957eb241bbf86e0d796d719b562a3a27fa79443319ce9449"
   ],
   [
     "function_item RowLayout::target",
@@ -4989,7 +4989,7 @@
   ],
   [
     "function_item SearchField<'a>::show",
-    "146ac210b1329fad76459f3a566aa5526100e5c114dd676a264963d6fb3a33a2"
+    "948eb4e107bf1b488fae9ef06eb502bba12e7f6151fd4628d257ba36f74df634"
   ],
   [
     "function_item SearchField<'a>::width",
@@ -5005,7 +5005,7 @@
   ],
   [
     "function_item Segmented<'a, T>::show",
-    "429c816fb2505935f1771e1dfc21d4d7d9624027467cc73f755d16c97a947888"
+    "644080694e63ca96b72b73efcc460b75916c5b13a069fccadc0ebc0289cb6146"
   ],
   [
     "function_item SendEdit::is_preview",
@@ -5017,11 +5017,11 @@
   ],
   [
     "function_item Session::add_audio_tracks",
-    "93598b8b4145b2f4ad535095ce6b58bee279ae7364d57450aa8a8331bfeff80d"
+    "e063c344993554e754f3c67678ca2d4c4c4c3dcafd0bf65e70f65dd405dee194"
   ],
   [
     "function_item Session::add_bus",
-    "b11a4248d267109214372a1a764fa6665754102d0e6dbfca5e0827acced3d9f9"
+    "ee04e068dc9601ef8c4d60fdac1e40dc58a92a631973cc498fe0601103afd52e"
   ],
   [
     "function_item Session::add_instrument",
@@ -5029,15 +5029,15 @@
   ],
   [
     "function_item Session::add_recorded",
-    "4bf3f63f6a226dd8abaab2eb68ef08c449a0f0378656af5490cfffb733a74104"
+    "1c6b3d97d972ddcc84a2ee9db14713deb681f2e195263192f0f309594b7a38c4"
   ],
   [
     "function_item Session::add_source",
-    "c01135a964e84a24ad27cd321c657775191104a263c18d1a28ab7fbd0b82b9c2"
+    "e040b2ab685e3f79015c57a2c86d23b1d0405688ee060e673512de3e0c3dd8cd"
   ],
   [
     "function_item Session::add_tracks",
-    "9f06701ce4b70012d11dbbb198aaf1a3b53f38f0c4881360b4ddc0949afda84f"
+    "adc8d5a768ac9a20769f75a3e2738ceb3e88c11418e303526a41e103c9d3f577"
   ],
   [
     "function_item Session::apply",
@@ -5081,11 +5081,11 @@
   ],
   [
     "function_item Session::capture",
-    "2a34f4ab6f319ec3bcba4de33dc15826e855db72a13a1d34a1403f5b62eb8d0c"
+    "85374f877cacd5dd1cf618fe08d3f977de041132b24e2f45d5b3c7ddeb5001ac"
   ],
   [
     "function_item Session::capture_inserts",
-    "be5ca47c720b91380f4afc8786d657080b05700635c40198f12a09bbf2b98357"
+    "f2761f0674e7f2ba2f2c5b0b2bd31041ffba864a17767baca91cd23dcb8ff493"
   ],
   [
     "function_item Session::capture_removed_inserts",
@@ -5105,11 +5105,11 @@
   ],
   [
     "function_item Session::commit_convert",
-    "58288d12e8214bec3d64af4acc991e9729ababd6a3eeeab4229ddb98ce0860cf"
+    "78dbe101f9d32f8212472072080b117a0292fcaa62ef95f24ca4aca8565484d6"
   ],
   [
     "function_item Session::commit_import",
-    "2738e3c9d331dc77fadd9a34b55a3e1aa7609e7f45fcb3a7681befaecb187901"
+    "4a4ec303a5ff93bc7661bb0c0666a26196e461a21f4a6310f9a6046c6d2c2cd2"
   ],
   [
     "function_item Session::commit_mix",
@@ -5121,11 +5121,11 @@
   ],
   [
     "function_item Session::commit_take",
-    "80e71b84fa9a056b8ed102e394dabee166e5bce70a602ca05f11d01158b89057"
+    "6c17ee9fd1582ea1a56238c2a9b4b7b1757750e6fdc34ebfd50ad83a1e13b087"
   ],
   [
     "function_item Session::comp_edit",
-    "b8df068d4cf1bdb09ee516cc3bac2e2f798b25cf47a02a8279489ba5d0af8672"
+    "0d74caafeb4ad54fb727540de2648cd5531fcc6d215ea94bd32761a5eeeff37e"
   ],
   [
     "function_item Session::detach_audio_tracks",
@@ -5133,7 +5133,7 @@
   ],
   [
     "function_item Session::device_rate",
-    "ad7c6ebcb1f7bad3e25383d759d0b8d0ad9d0a060bbef530a464832b75fccac4"
+    "cd373f8ccbd7d4169fefa5497a1ec32a5815fb56e7e7dfe84ef5230a51d50949"
   ],
   [
     "function_item Session::discard_interrupted",
@@ -5145,11 +5145,11 @@
   ],
   [
     "function_item Session::edit_clips",
-    "c755ffb827ef45a29dc7cbd78306d7042a489d87f60145574214a07a55fa0253"
+    "21e957c775a36dafe4f590c770458aa4a1b2b2e5bae74d938c8a8cfaadc43339"
   ],
   [
     "function_item Session::edit_inserts",
-    "89227347119209c451d6e18e36ac5e6a1bab3bd4ca6f9ab474e1526d917194d5"
+    "f72cbab954dc446b0d5ebe461466877ea871fdfe4df756c40df41ffae8aead09"
   ],
   [
     "function_item Session::edit_send",
@@ -5161,7 +5161,7 @@
   ],
   [
     "function_item Session::finish_recording",
-    "1c76da18f427b13abd2028e4e4bd03aef0bc8eeba343f8ef8af7d7cf00cf2c22"
+    "a6a17ca935eca5fe5f2d828cf1114ea0e3223981e26643081658cfdfe4c0c85b"
   ],
   [
     "function_item Session::finish_track_editor",
@@ -5169,7 +5169,7 @@
   ],
   [
     "function_item Session::group_takes",
-    "22afd41b22b30c43789c4f9629186c677afc8df423ffcb281cf0892b791834e4"
+    "96471790b6142fed5bc5efadf16399e5051efb5dc32f9d778be4a192e679b3ff"
   ],
   [
     "function_item Session::history_available",
@@ -5177,7 +5177,7 @@
   ],
   [
     "function_item Session::install_project",
-    "46946100ea938c32ddf64ad20457cdaccd31c71487d68f27a5cc7a38a8545105"
+    "8796d66ca5906eb248991046507dd89ecb614fc6819873ba065cfebafc542119"
   ],
   [
     "function_item Session::live_target",
@@ -5189,7 +5189,7 @@
   ],
   [
     "function_item Session::load_insert",
-    "0bc4b98ca5aebaafa86c0499d3efbe3333c7b6df36a1ef458756836608b3859b"
+    "7d47e5c66a6aeb4f925138df6b80991d3fb128c0e31c9646cc8fb5ef87bcd53c"
   ],
   [
     "function_item Session::mark_other_change",
@@ -5217,11 +5217,11 @@
   ],
   [
     "function_item Session::poll",
-    "55ba39fd26b98740ed97d1d19ce0e3666ec2ef9314b5bdfcd67dc27fc7f9d73a"
+    "4a4d684d53fd40c22e77d40da3f1cc1df694b2bfdc0dad3686611956b00c51e8"
   ],
   [
     "function_item Session::poll_audio_take",
-    "227b5753269eb82c21d784edf354348c9b5be828450e2eb828e383fa31614c14"
+    "90974ad0100cb900529606ab719bd2b28311593a64af1caed6447f4d55e2f9a1"
   ],
   [
     "function_item Session::poll_autosave",
@@ -5241,7 +5241,7 @@
   ],
   [
     "function_item Session::poll_recording",
-    "b010a97e0687206de1bd970c2b68483dd0b3006d2f71495c65a438646cb5dcf6"
+    "9903c80105eb1a0cbded2c124cfa3c354f4fc36e0e489dca87aa3e10c5beb0dc"
   ],
   [
     "function_item Session::preload_instruments",
@@ -5253,7 +5253,7 @@
   ],
   [
     "function_item Session::publish_history_playback",
-    "41a7ec1697ff9929cc3504050829c075eeddf65d631cb1d532cbbdea38bf29e0"
+    "39f2f653ceb9ddd255285c12245b761ab2d501ce53f529cdb9475493bb38b13d"
   ],
   [
     "function_item Session::publish_mix",
@@ -5317,7 +5317,7 @@
   ],
   [
     "function_item Session::relink_media",
-    "d720439ea4713b8b478eeafd3f4b4b4730b14703f0c2349ac8b8df092f1b29b9"
+    "77b0124d8e27543a4aed7a98eab09c29a6ea1402986ca92899670d068a9c531c"
   ],
   [
     "function_item Session::remove_tracks",
@@ -5333,7 +5333,7 @@
   ],
   [
     "function_item Session::request_load",
-    "17098c1b233e1dd6f9deecfd9db3f8e99d078f244d75a3aae9f4d83d88337f4c"
+    "6dcbc01f2770980be80b9ac750c6771edf98408297b36515a7d271af00064208"
   ],
   [
     "function_item Session::request_play",
@@ -5353,7 +5353,7 @@
   ],
   [
     "function_item Session::seek_history",
-    "bf5bae6518c3c9c017d78c22686e6b41987745f8554db20bfac4f714eb184bfc"
+    "55b428c2162de6b043e3c233b810102369ead583b3362d3ddf83a1bb9beb6162"
   ],
   [
     "function_item Session::select",
@@ -5365,11 +5365,11 @@
   ],
   [
     "function_item Session::set_instrument_bypass",
-    "2b0a7e7d5a888e2d71d04d8f103f416e5d4b07fd4b679208eb4f644fde189d6b"
+    "211c4c572c5b7b1c7c320a1ec7af4401344f29551d4655ce1a6dddf5c37846a4"
   ],
   [
     "function_item Session::set_instrument_offline",
-    "cc25c4ce34a6642cbe39afd01828c85bf71b98a62073ed683948d4037502cfc8"
+    "c1001ff99730dde422e46cab7bff1246213d55ca621ce6a2896ba914e6975d90"
   ],
   [
     "function_item Session::set_output",
@@ -5381,7 +5381,7 @@
   ],
   [
     "function_item Session::snapshot_insert",
-    "b2aec9afd31ded2f4394fb7593ec80359ad5f78020753dcf2b3a8b044b43325e"
+    "2e3a238bbaf58ccbbf05c6a143a095cac7000a34869c5d8248197b347fe59893"
   ],
   [
     "function_item Session::solo_take",
@@ -5389,11 +5389,11 @@
   ],
   [
     "function_item Session::spawn_job",
-    "46e3790cea58ba808f57a9a9ac59b2e819936019ae60fd55e4dcd928053b0b8e"
+    "550e8e74271db153cad9f1ed95b402acdd9fae0f7a496b8251575f07fbc3bb4d"
   ],
   [
     "function_item Session::start_audio",
-    "40590bb4127a0830c1a910a1bee071b9b2d4d5fb0596ec6a8f6602d70bde8966"
+    "d12b484cda3d0294f23e750c9cdba061a08b68c1c567513d36b9dc198dfd8495"
   ],
   [
     "function_item Session::start_audio_take",
@@ -5401,7 +5401,7 @@
   ],
   [
     "function_item Session::start_checkpoint",
-    "eb0a70bbf60cff067df63ba6ce5e4880875ced759969dda9206d3fad46dccca6"
+    "0bb2cfb4e5b5f0cb9d18ff6a5aa50e7d74517f7d4e545dd8b8ac79a820c74d7d"
   ],
   [
     "function_item Session::start_convert",
@@ -5409,7 +5409,7 @@
   ],
   [
     "function_item Session::start_import",
-    "3d9f605e01951a19cf14fc242f55b348557cf8ec36ef00fd449f29642f687fda"
+    "6e82e708dbb303123a10a812830f214ba06d09396de169bbd477fc783831d306"
   ],
   [
     "function_item Session::start_play",
@@ -5425,7 +5425,7 @@
   ],
   [
     "function_item Session::sync_audio_tracks",
-    "f5f2883d2812d85bc74b3542c18e2466e0adc073c3e66502cdb6b0772cd747a0"
+    "fbe638046093df753f2468c0de51c46223461e9bf0084c79e11dec5e96d35364"
   ],
   [
     "function_item Session::sync_instrument_bypasses",
@@ -5433,7 +5433,7 @@
   ],
   [
     "function_item Session::take_to_new_track",
-    "5ba218557ec2c906869c52af3fbccee8b5a476b49c68fa6493bc6e4fc1be697a"
+    "4db61c453198d676951b355302520a317f49aef58d3256ae1074b076e7c95d4c"
   ],
   [
     "function_item Session::track",
@@ -5477,7 +5477,7 @@
   ],
   [
     "function_item Slider<'_>::typing",
-    "f4442f9b0be2ad19c101b391ac122aaa265d0296a9f06a4bac7a9b7b3a6b55fd"
+    "ad5ea6d7d804f834c122d8acb5b1eae5badbf99365956bf8b1a0292857814115"
   ],
   [
     "function_item Snapshot::for_ui",
@@ -5485,7 +5485,7 @@
   ],
   [
     "function_item Snapshot::losses",
-    "b4ccc6ae947d5d6a6e8069afff140b8d36d2843f0f45b3394c88b4a012e99673"
+    "6a4093a38235e84e499ab56187632c4f8891e498ed3d0ead03d3546b762371b2"
   ],
   [
     "function_item Snapshot::media_package",
@@ -5493,7 +5493,7 @@
   ],
   [
     "function_item Snapshot::retained_losses",
-    "63254aab6334e7e3d138c58629b8470fc422cae48f02204373450b171a0dfa91"
+    "ff6308869842006c4f06510b92fa3a970719d5bc09164e1eb006f47d88837cbf"
   ],
   [
     "function_item Snapshot::state",
@@ -5537,11 +5537,11 @@
   ],
   [
     "function_item Specimens::search_lists",
-    "b15930e098915c4b6f43331afae030a34457080ef748f8e44d1ecb1344bee8a0"
+    "460e940826e651778982828f862ca6f64986a87844eea53b3a34e3acb79ffed0"
   ],
   [
     "function_item Specimens::segmented",
-    "57d3bf333268fc98a74af2584677c8dad6345ea55d18e07635be73394565810d"
+    "76ee0f5325cafd1103a16f6aa5c389854d0296e9135d7bb19ef3f092e9309956"
   ],
   [
     "function_item Specimens::show",
@@ -5553,7 +5553,7 @@
   ],
   [
     "function_item Specimens::tabs",
-    "733dff704869185f754ede29c539ae4b060193af54ba4896d07cabffe209b1b8"
+    "250ea4f5509a249324d7b6635c6dac393590b315e20259e4813a8723f6eb69ef"
   ],
   [
     "function_item Specimens::text_fields",
@@ -5601,11 +5601,11 @@
   ],
   [
     "function_item Store::update_recents",
-    "9a93f4185a91dd0697dabbdfc69eb556cb0488f47c900a9b6ff05ba299621f9a"
+    "4f797b777f3d8a4db86f79337d32a56fb7d74786841e75977edf859718e9fdb3"
   ],
   [
     "function_item Store::views",
-    "5e441d329b4c433c98c67f3009b69ef05177f6406649dd5fa7dd73e9b87aadc8"
+    "a6cf7c92065a973d41bbd5daf0639629a2d7bd45f2857d55f1112c2e55f47401"
   ],
   [
     "function_item TextButton<'a>::accessible",
@@ -5633,7 +5633,7 @@
   ],
   [
     "function_item TextButton<'a>::show",
-    "22f770f749d9f6d36ec54c94ae04c53f9be13fd632ac7b2d1fb68838acfe68ae"
+    "e88845337b81b14ff05e08509148fc96de48c35fcf719da3d851f1c228accb58"
   ],
   [
     "function_item TextButton<'a>::small",
@@ -5673,7 +5673,7 @@
   ],
   [
     "function_item TextField<'a>::show",
-    "c7d126d3ac97654f9bfae495158b9b87bf2ca2fcfe9bd1d358cda61bca93b9ab"
+    "c4901442a32242329cf59c710beac32860e6185a520011e32989e144cda32afd"
   ],
   [
     "function_item TextField<'a>::width",
@@ -5689,7 +5689,7 @@
   ],
   [
     "function_item ToolWindow<'a>::show",
-    "895900e2cd42e91876932434e49f12d6f3db655e085bf94ec670257a2a1dce99"
+    "42138c27492a89b19c7d0f394fb3cb963158e4d0b5db5f0f803ed14a78aef6ee"
   ],
   [
     "function_item ToolWindow<'a>::width",
@@ -5709,7 +5709,7 @@
   ],
   [
     "function_item ValueSlider<'a, T>::show",
-    "30e77b9698cf1adb06a11d5783627a3ff5b0432aec76f0b2e5ffd793a7b2a60b"
+    "d9ca5ffc92a4fee71a61f8ea94916e6e5e675c095bfdd18b7de20129ff3dc3bf"
   ],
   [
     "function_item ValueSlider<'a, T>::step",
@@ -5733,7 +5733,7 @@
   ],
   [
     "function_item Viewport::audio_parts",
-    "3b5f47986231f883173239933cacdeef5b978711b0de85e623744f183bf4ac67"
+    "2d6a3b0aa993dd4a4fef959003fa5cbca24ae81a8009d893d162334ea3523732"
   ],
   [
     "function_item Viewport::clip_at",
@@ -5741,15 +5741,15 @@
   ],
   [
     "function_item Viewport::clip_rect",
-    "5e4bc89b0d12056775e1e7502b3b5416e512804f3e66e909555b978f69183ca2"
+    "8784369a5a27b9eae1e7b690404fb16c3374cc6e9844a501444a44a8cb643665"
   ],
   [
     "function_item Viewport::clips",
-    "01dfcc604b551ff2518c2e4efacc180d28fe6071740cfa263cad8d4475888d14"
+    "346c6c99e1b57ca5a72558340f03b32c086a07bb1858f03e5fa4a2185c9bac71"
   ],
   [
     "function_item Viewport::edge_handles",
-    "93d30f35a4787b68b5c8b15aeecc4d16e7630400e2f7d68584c5a1191a8b5043"
+    "87c6fda8644fef3e729f1b87e0a135f466ad3ea81fbf6c4223b805fa6e032d3c"
   ],
   [
     "function_item Viewport::edge_target",
@@ -5757,15 +5757,15 @@
   ],
   [
     "function_item Viewport::edit_preview",
-    "773fe4fa42f12fc2d432ed3b55142d9ed7658b732e1ba3768b2863d74028c90e"
+    "03b36193ddc83684d222468e6453c28360105dc439e706854cb27aeb5a9fd4f4"
   ],
   [
     "function_item Viewport::fades",
-    "484531330a942d18fd916f9f3f35b3335d26ce1dd69f7180a986ed7082b59e94"
+    "8adc23e73eb048d5d3403146bf56fc6fa40c99cb9fa9298f29752279fab12f65"
   ],
   [
     "function_item Viewport::grid_lines",
-    "894839037f30e7f60ad06247b6ad020c0008eb17a06cec517cfbad50e049bf90"
+    "50a45286b1419730e091e2d8bed72a1fc2ce5f005e6b6569173a133b517acf9b"
   ],
   [
     "function_item Viewport::lane_grid",
@@ -5773,15 +5773,15 @@
   ],
   [
     "function_item Viewport::live_waveform",
-    "3d60b8f625c1b708e103a476f0b6389d6d45cdbfcb62fb9bb10ecbc87debd5d0"
+    "752e48bb18b538a221fcd761d873070a8241b8be25bf3b7c50832fbe1f9af250"
   ],
   [
     "function_item Viewport::locator_band",
-    "cb3dd1970e21db5f860d497c9f6db6150e7d1b63855e5639a6ab5c34ded83781"
+    "f93409c27ed5919f99764402cb735fa4d554874b2fb9f440c6aad714428cec17"
   ],
   [
     "function_item Viewport::loop_band",
-    "f2647a1929913a5f1e471b405af98ee1b218428874ff176b8d1aa1e13a28f9a8"
+    "523f4984b6d24e993ed8708e88299cf8e775f81dac5e6e94fbe93a8ca6f45f64"
   ],
   [
     "function_item Viewport::new",
@@ -5789,7 +5789,7 @@
   ],
   [
     "function_item Viewport::notes",
-    "5320402128390bbf4271136300e8ad7f66fc1774717c55114146813d13208b33"
+    "e5c44a46903e1b885532c71f3ce2945be92dd8986f39e07e9899778acccb1f88"
   ],
   [
     "function_item Viewport::offset_for_zoom",
@@ -5801,23 +5801,23 @@
   ],
   [
     "function_item Viewport::playhead",
-    "25455c54facf21e750dc9f1da8d3ac25c4c3fffec7b09e2a11b733773321161e"
+    "7df66324d6cd800bd65a362ed2df2293d437169bee7b47c3d519814f0cc60c93"
   ],
   [
     "function_item Viewport::punch_band",
-    "68e105cb7334dd2ee9029afea60a214b9f9d7d1a4d4ff53e0c2beeb749893605"
+    "48f74c57fc8b6bca50d6c306ff61c092e785f582a17de4db69d06239657dba0f"
   ],
   [
     "function_item Viewport::recording",
-    "f1462264b6ecdc1b540af167100b814f284494a5aa80dea5250389d81638c24b"
+    "3296b885d093a1f66017c61a306f33e34846368d20ad4776eeca828d1ab79d77"
   ],
   [
     "function_item Viewport::ruler",
-    "b06dd7781bb70653af7d85cad44a02eeee5ce19c519e719357a11351c74d025c"
+    "7d9cb85b795a63fc64fe17d468e9421a9493692253dc0ccd49b4663c93160aa6"
   ],
   [
     "function_item Viewport::strip_waveform",
-    "05c635e763ecd551a5fdec85faf79fd9cb4d852d739663a3304fa7252998bda9"
+    "874241c504a05604837b162f358d42f4b97b60f67ae0639a22bd9ff1d83ce964"
   ],
   [
     "function_item Viewport::tick_at",
@@ -5825,11 +5825,11 @@
   ],
   [
     "function_item Viewport::unit_ruler",
-    "2c400a756feba39e904ce8cd9e1bc9f0a029793716f467d741eed9c3bbd7866b"
+    "3d259d26d79a0c2bfd336b9f8dc8b892c50519cd370c865f3b64003531b877d3"
   ],
   [
     "function_item Viewport::waveform",
-    "1b0317644639f097fa8289e4721e19fb74815578ccac5c97495ad4f30ffad9e7"
+    "c220d2b26832eef54bed677080da047cbcf966d159dac0a0abfe7fe19c654da1"
   ],
   [
     "function_item Viewport::with_snap",
@@ -5853,7 +5853,7 @@
   ],
   [
     "function_item Waveforms::get",
-    "b2464664a9078cafbddafe46708274cd6558a6399933995edeb1656a778e70b8"
+    "a4a97ce9787e0701113ee365c152fa7330b8f2654376157d863306fe6adb0209"
   ],
   [
     "function_item Waveforms::preload",
@@ -5877,7 +5877,7 @@
   ],
   [
     "function_item crate::App::dispatch_audio_command",
-    "dc50fd4077758ec154313e844e20331a0e61b0d657a20b4cd3d70ecf595095a1"
+    "951f51a3acd0bca6aa45752ab92dff7a06175a89f211610d89a7f53ff2beff62"
   ],
   [
     "function_item crate::App::fade_shape",
