@@ -8,3 +8,4 @@
 
 - `actions.rs`: session commands and transport/send edits; re-exported at the crate root.
 - `snapshot.rs`: immutable UI views, project queries and blob-free projection.
+- `backend.rs`: background session loop, command acknowledgements and orderly shutdown.
