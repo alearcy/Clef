@@ -97,3 +97,10 @@ Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 
 Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 [Command results](reports/P03/15-tests-audio-checks.json). CI status is tracked separately by revision.
+
+Moving the drift-correction test to an unindented file made rustfmt remove the braces around a single boolean-expression filter closure. The token comparison now normalizes only a closure-body block containing exactly one binary expression; statements, declarations, unsafe blocks and other scopes remain checked. The before/after expression tokens are identical.
+
+## 16-tests-plugins
+
+Formatting, Clippy (`-D warnings`) and default workspace tests passed.
+[Command results](reports/P03/16-tests-plugins-checks.json). CI status is tracked separately by revision.

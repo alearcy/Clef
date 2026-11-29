@@ -9,6 +9,7 @@ out=Path(__file__).resolve().parent
 
 def tokens(n):
     if n.type in ('line_comment','block_comment','visibility_modifier'):return []
+    if n.type=='block' and n.parent.type=='closure_expression' and len(n.named_children)==1 and n.named_children[0].type=='binary_expression':return tokens(n.named_children[0])
     if n.type==',' and n.parent.type in ('parameters','arguments') and n.next_sibling is not None and n.next_sibling.type==')':return []
     if not n.children:return [n.text.decode()]
     return [t for c in n.children for t in tokens(c)]

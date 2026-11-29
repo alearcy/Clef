@@ -127,12 +127,12 @@ jobs:
           run_ignored clef-session lib \
             inserts::tests::nine_inserts_and_master_survive_ordered_edits_undo_and_reopen \
             instruments::tests::offline_releases_the_instrument_worker_and_keeps_its_state \
-            tests::native_new_tracks_loads_the_chosen_instrument_on_each_track \
-            tests::native_nth_capture_failure_preserves_disk_and_previous_successful_capture \
-            tests::native_t08_replacement_restores_an_isolated_workers_captured_state \
+            tests::plugins::native_new_tracks_loads_the_chosen_instrument_on_each_track \
+            tests::plugins::native_nth_capture_failure_preserves_disk_and_previous_successful_capture \
+            tests::plugins::native_t08_replacement_restores_an_isolated_workers_captured_state \
             tests::native_t10_delivers_mapped_and_raw_cc_to_isolated_instruments \
-            tests::native_t43_failed_loads_are_reported_per_track \
-            tests::native_t43_multi_bus_fixtures_play_their_main_output || result=1
+            tests::plugins::native_t43_failed_loads_are_reported_per_track \
+            tests::plugins::native_t43_multi_bus_fixtures_play_their_main_output || result=1
           run_ignored clef-ui lib \
             gallery::tests::state_changes_keep_widget_ids_in_every_gallery_case || result=1
           exit "$result"

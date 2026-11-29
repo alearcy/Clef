@@ -1325,11 +1325,11 @@
   ],
   [
     "function_item ::button",
-    "948bf98d88cfd9c67f3c37e50f3d7dfdeea92e4841df3d9148db1b46b37c8622"
+    "8a17e822f39e3820db4e8ceeef2ef414b31902d9196790c7d7c4b36874730253"
   ],
   [
     "function_item ::button",
-    "9794546cb2744ab00c183fec9839ec60a4725bf2a96b1da45dd70c6e5862e66b"
+    "948bf98d88cfd9c67f3c37e50f3d7dfdeea92e4841df3d9148db1b46b37c8622"
   ],
   [
     "function_item ::buttons_share_a_borderless_hover_background",
@@ -1425,7 +1425,7 @@
   ],
   [
     "function_item ::clip_bytes",
-    "fb21bdc6e07596035dea4109fab71950452450f95709149eb9aa7be494b5312c"
+    "7016aac7d509fefb7cd883d51a450b5bd38d40b04acd463400d822f83e250126"
   ],
   [
     "function_item ::clip_menu",
@@ -1553,7 +1553,7 @@
   ],
   [
     "function_item ::cuts",
-    "8970757eaca4530be2d8e073133a0917a64702f99ad514b0d094ef5ce550272b"
+    "1ad38b05e8c0557c099bd3e4f82e6f300b924ce55cdfed5ef4db537581a827fb"
   ],
   [
     "function_item ::danger",
@@ -1901,7 +1901,7 @@
   ],
   [
     "function_item ::insert_bytes",
-    "c35c1be44edc6ba3c1b91ab8dafd84473586a7a59fd734be653550a485b2fc0a"
+    "bf8a06c881906dec9ea9e7f6bb7c78d115b00c2119f3f9aad4146cb6709b4a43"
   ],
   [
     "function_item ::insert_fixture",
@@ -2213,7 +2213,7 @@
   ],
   [
     "function_item ::native_multitrack_latency_notifications_rebuild_compensation_without_worker_failure",
-    "4481ff25b76051280640f034db1a835fa4183656c52518a2f640984b1d7636ec"
+    "a5bd3c0fe2cd14963df14c0106e57a5bcb215ae410cb05bedc8d96094f932941"
   ],
   [
     "function_item ::native_new_tracks_loads_the_chosen_instrument_on_each_track",
@@ -2225,7 +2225,7 @@
   ],
   [
     "function_item ::native_t06_records_routes_reopens_and_plays_an_instrument_clip",
-    "b5f548b09f02958c63912621c3f1bedc59729f639b0a8ce22f9a59938fef06ca"
+    "82daad39e987570dd3577c509f57f866ef28f678fa9432a9a917b36de4e20213"
   ],
   [
     "function_item ::native_t08_replacement_restores_an_isolated_workers_captured_state",
@@ -2245,7 +2245,7 @@
   ],
   [
     "function_item ::native_t14_drift_correction_holds_a_separate_input_against_the_real_output",
-    "90308a2534384993ee36463b30c5f10f4e8973aea1f82ab3b1c1afcfcb37d177"
+    "abe78594651d02799aed07bfc2f3467d53f303d92c1ae703c0a2842382d84e4f"
   ],
   [
     "function_item ::native_t14_records_an_armed_audio_track_from_the_input",
@@ -2477,7 +2477,7 @@
   ],
   [
     "function_item ::plugin_bytes",
-    "55af26527e541fe5885c5987829197da0734f6d01bddf51005a9110f5d958a5f"
+    "936e3987199bc69e37de768c0b39de05e431d8b43e5d52e880ee864c88bb412c"
   ],
   [
     "function_item ::plugin_paths_are_cached_and_rechecked_on_the_rescan_cadence",
@@ -2525,7 +2525,7 @@
   ],
   [
     "function_item ::power_button",
-    "efa4c1365f4ecfbe8bf16cc36e9f80e14186ad0238dd322e9707740c8249f880"
+    "9757e542bef23332296c0e02a50002c3d1ae9dbabdb3aae3e568e756955c94aa"
   ],
   [
     "function_item ::power_buttons",
@@ -2593,7 +2593,7 @@
   ],
   [
     "function_item ::raw_widgets_and_literals_stay_out_of_surfaces",
-    "6f471b471e1bd735f474c6225fbe38ca005ad7e88fdd46d8dec906cfc7770d30"
+    "c896519ade63f1276babc06d6c6cfd974c74f06d1aadea702694212b024f90ea"
   ],
   [
     "function_item ::read",
@@ -2809,7 +2809,7 @@
   ],
   [
     "function_item ::row",
-    "34f65dff09db2b31c4c5e109c69e7d56f4f08ea0ac8c905c5a67b2e65e0d7f27"
+    "028c42f2597d3068e9ea358c4997c2dbb01492ed3af10a590299b6e304cc627b"
   ],
   [
     "function_item ::row",
@@ -3029,7 +3029,7 @@
   ],
   [
     "function_item ::slot",
-    "d74a7260de5d96c57e97ec0a4d90b8bc52c2a30b55011e2cf71aa793fb68d179"
+    "99356b9bc843fb23f72fdd7f8c4ff3853441e3e19de3104f791b09d4642eec83"
   ],
   [
     "function_item ::slot_buttons",
@@ -3241,7 +3241,7 @@
   ],
   [
     "function_item ::take_note_rects",
-    "e4b7d9b9be20f6b877e889eb8443f4edc9a17c173292abf44d55c7a7f2306482"
+    "0d6e2f38a2883d10ab9f513c1578ad8030699da273ea6be662728c4570428a50"
   ],
   [
     "function_item ::take_view_lists_inactive_events_and_returns_to_the_comp",
@@ -3461,7 +3461,7 @@
   ],
   [
     "function_item ::valid_id",
-    "09de2dd60882527df481cf513e0d917f6860f3e0980c6c85410a623918f750d9"
+    "e8d5b36a61be2137c90adefada1802e35ad22bae3d6fcaf92ede4702ece2a488"
   ],
   [
     "function_item ::validate",
@@ -3517,7 +3517,7 @@
   ],
   [
     "function_item ::visit",
-    "0e9fbdbb4e65d2aac821a46331ee8872117a10517f37abfd6240f28078f786ef"
+    "9960eb07537d60c813d0f36ed26829eb2bd3c1c5f4f87c85602985954ceeadc1"
   ],
   [
     "function_item ::volatile_diagnostics_refresh_at_most_once_per_second",
@@ -3621,7 +3621,7 @@
   ],
   [
     "function_item App::audio_inspector",
-    "880ed065282f54330ddbb46c1fb1d29fda9173c514b196743323019ffd8756c3"
+    "9066469efee24f8a0404b2f01e9f594f440d93719f27b9afce77de350c0f9f9e"
   ],
   [
     "function_item App::audio_take_action",
@@ -3645,7 +3645,7 @@
   ],
   [
     "function_item App::command_available",
-    "9c80c5a230968d2e4b22825184d2483fb9e0ef15f273e401e86a533da96d3b71"
+    "1bcb6cc9c468cb3d8fb9c6ee40191d63fca2ceb6b645a23ae97f0d82de8ed6ca"
   ],
   [
     "function_item App::command_label",
@@ -3861,7 +3861,7 @@
   ],
   [
     "function_item App::mixer_event",
-    "5da3e96f9f34cb704a9170bacd54ac12b27d0286b69d93c9cdda74ff9b9ed7c7"
+    "8833f99362eb9e58f1878e43d8605daaa129db3d5724314e382c942c760fcbcb"
   ],
   [
     "function_item App::mixer_inserts",
@@ -4077,7 +4077,7 @@
   ],
   [
     "function_item App::shortcuts",
-    "d57938982bb3a9f1f769d9ce80f0781256365cc996afeaaa1da34765d2a12a7b"
+    "cc7b5da856e0feab844685be36b41d21067f722511765ce51a185cb3b70fd09e"
   ],
   [
     "function_item App::show_effect_picker",
@@ -4125,7 +4125,7 @@
   ],
   [
     "function_item App::timeline_surface",
-    "d617266f9f5a093c221b770422cf46934db7aea28772c5c97aca613c6b76e594"
+    "46fa133f46116fbbccbd88fbb516aa14cb09451a5e6640097fa8a235bd7f70bf"
   ],
   [
     "function_item App::toggle_editor",
@@ -4153,7 +4153,7 @@
   ],
   [
     "function_item App::transport_enabled",
-    "d488cf53fb09a3eab45157786774389ff201a6d62d2b0148b7a68fb75a45f6f3"
+    "6cb3d90edbd88c717d48857469b7f975f15c135b58a606338234308fb1f24738"
   ],
   [
     "function_item App::transport_tool",
@@ -4221,7 +4221,7 @@
   ],
   [
     "function_item ArrangementUi::take_lane",
-    "55c8daba507a46523bb00625e63632b5afbc52cb9490c8e2dc2c9eeb74eb241f"
+    "4b91a1ee8d3062937be1b9d3cb2de7dbbadbce74589430bc52811b869d24001d"
   ],
   [
     "function_item ArrangementUi::take_lane_target",
@@ -4241,7 +4241,7 @@
   ],
   [
     "function_item AudioPartsUi::lane",
-    "eac81a25dbc9e775c32754bd9154c4c273ffffff2af415cb58974f9eb571df41"
+    "20300336198b0896d80c9abcb4edd7fd3026a59d18ba227993fe08dcb7700f88"
   ],
   [
     "function_item AudioPartsUi::preview",
@@ -4337,7 +4337,7 @@
   ],
   [
     "function_item Edit::bytes",
-    "bf71d01191b95cec017c2041d5c3f5dcfa36166c81dfde6748829f3afb880dba"
+    "a2dc7d2bf796d24428ea1348888e8e8b6b034675fab205f39e360af592f16e41"
   ],
   [
     "function_item Edit::label",
@@ -4573,7 +4573,7 @@
   ],
   [
     "function_item Keymap::conflict",
-    "1001ef7ac2f02e94d4b965bffc6b01873e418df4401fdfa4240158c327b389b9"
+    "7169f765bc01cd4ed86d759dc337c91c7127dc6f63df0c0ce10a92b5b0c05383"
   ],
   [
     "function_item Keymap::consume",
@@ -4893,7 +4893,7 @@
   ],
   [
     "function_item PianoRoll::values",
-    "9d8932865728e313f648ddc5f1aaf735df432546df37174385e76cbcfab8f503"
+    "e3a732e782d21e6f90f93b68f42594d7b7095547fbbf2d93841e24beb8dbac19"
   ],
   [
     "function_item PianoRoll::zoom_rows",
@@ -5213,7 +5213,7 @@
   ],
   [
     "function_item Session::play_waiting",
-    "48918174513ec41b57621b709a4970157284b5860d1fc2a6eccc2c3fa23f1048"
+    "5fc957cfdca2a768538fe564f1f004071669a4eaf1c6b2b3b525036911cf81c1"
   ],
   [
     "function_item Session::poll",
@@ -5245,7 +5245,7 @@
   ],
   [
     "function_item Session::preload_instruments",
-    "e625019db8fda3ba8002360f2609c84b64de51ba045f0a1b9533668d33c4c4d2"
+    "eb49fb53de82ac67f09821e4c57d80dec07ef40de20b2f2bd9eba78365c97583"
   ],
   [
     "function_item Session::preview_mix",
@@ -5269,7 +5269,7 @@
   ],
   [
     "function_item Session::ready",
-    "44b93f49547f1e7db7101ed4fcd6f7b937790058cb3ccd149fadfe025748c075"
+    "bdb7528857c424723484012fcf2040c30181169e3a841cd2bfb43d1a61a8738b"
   ],
   [
     "function_item Session::reconcile_inserts",
@@ -5589,7 +5589,7 @@
   ],
   [
     "function_item Store::records",
-    "4598fd1729e17855515b6aafe15a2c4decef2bb60cd35849c84d8eb773bb70db"
+    "81dec262a7da0745f2c019a90159f2fe87a6d86e53611e4661bfa911ebc63f51"
   ],
   [
     "function_item Store::recoveries",
@@ -5861,7 +5861,7 @@
   ],
   [
     "function_item crate::App::audio_command_enabled",
-    "d771e66d8c62964fe2e506fc5186217ca90b46a9b06b71f997426e75c2821de9"
+    "a1b4fb1edfa137a89f7c3d17fd0bac4a639526106b0b24beca14abb09a02bde2"
   ],
   [
     "function_item crate::App::audio_lane",
