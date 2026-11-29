@@ -5,4 +5,5 @@ mod history;
 mod midi_recording;
 mod plugins;
 mod project;
+mod tracks;
 mod transport;

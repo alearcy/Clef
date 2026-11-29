@@ -17,7 +17,9 @@ For every commit, record green local Cargo formatting, Clippy and tests, and gre
 Approved by the user on 2026-11-29, including the additional large UI files. This map keeps
 existing modules and adds no dependencies, features, or public API. Internal visibility may
 change only where required to connect extracted modules; public paths remain available
-through the original crate-root re-exports. Each extraction is a separate buildable commit.
+through the original crate-root re-exports. Each extraction is a separate buildable commit. Private module declarations may use a local
+alias to avoid shadowing existing model/engine/command-registry namespaces while preserving
+file destinations and executable code.
 
 ### Session crate (first)
 
@@ -71,7 +73,11 @@ layout, widget identifiers, labels, keyboard handling or accessibility behavior.
   production implementation below the approximate threshold.
 - `transport.rs`: move existing audio-part drawing helpers into `transport/audio_parts.rs`
   and tests into `transport/tests.rs`.
-- `multitrack.rs`: no split proposed; it is below the approximate threshold in the current tree.
+- `engine/multitrack.rs`: extract its existing `tests` and `callback_proof` blocks into
+  `multitrack/tests.rs` and `multitrack/callback_proof.rs`, preserving module/test names.
+  Correction approved by the user on 2026-11-29: the file has 3,228 lines, including
+  approximately 901 test lines; the initial map incorrectly described it as below threshold.
+  Production callback, brokers and engine code stay together and unchanged.
 
 ## Verification Plan and Pending Decisions
 

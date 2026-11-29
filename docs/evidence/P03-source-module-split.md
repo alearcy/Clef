@@ -57,3 +57,12 @@ Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 
 Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 [Command results](reports/P03/09-session-transport-checks.json). CI status is tracked separately by revision.
+
+## Approved engine test extraction correction
+
+The global baseline includes `crates/engine/src/multitrack.rs` at 3,228 lines. The initial detailed session/UI scan omitted it when describing the proposed map. The user approved extracting the existing `tests` and `callback_proof` blocks on 2026-11-29, preserving test paths and production code. The callback implementation is not reorganized.
+
+## 10-session-tracks
+
+Formatting, Clippy (`-D warnings`) and default workspace tests passed.
+[Command results](reports/P03/10-session-tracks-checks.json). CI status is tracked separately by revision.

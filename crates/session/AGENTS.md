@@ -15,3 +15,4 @@
 - `coordinator/plugins.rs`: plugins coordination.
 - `coordinator/recording.rs`: recording coordination.
 - `coordinator/transport.rs`: transport coordination.
+- `coordinator/tracks.rs`: tracks coordination.
