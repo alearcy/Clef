@@ -31,3 +31,4 @@
 - `gallery/tests.rs`: extracted tests ownership for gallery (P03).
 - `piano_roll/tests.rs`: extracted tests ownership for piano_roll (P03).
 - `transport/audio_parts.rs`: extracted audio_parts ownership for transport (P03).
+- `transport/tests.rs`: extracted tests ownership for transport (P03).
