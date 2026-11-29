@@ -63,7 +63,7 @@ Keep the existing surface and command-registry modules. Preserve `run` and publi
 entry points. Update the UI implementation-location documentation and index without changing
 layout, widget identifiers, labels, keyboard handling or accessibility behavior.
 
-### Additional large UI files (subject to interview scope)
+### Approved additional large files
 
 - `arrangement.rs`: extract the existing take-lane/comp rendering and interaction section into
   `arrangement/takes.rs`; move its existing test block into `arrangement/tests.rs`.
@@ -89,9 +89,9 @@ unavoidable internal visibility changes. Do not add tests that merely mirror fil
 
 For each module commit, run formatting, Clippy and the existing test suite and obtain green
 CI on that revision. Refresh and consult Graphify after changes. At the end, build the runnable
-app and report its location. Manual acceptance should cover app launch, project open/save,
+app and report its location. The approved manual acceptance covers app launch, project open/save,
 transport, track selection, plugin editor opening and the existing UI gallery/state checks;
-agree the precise manual scope before implementation. This reorganization introduces no new
+Record observed manual results separately from automated GUI and native tests. This reorganization introduces no new
 DSP or plugin-hosting foundation.
 
 The user approved the module map, scope, constraints and proposed manual acceptance on

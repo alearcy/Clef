@@ -6,29 +6,31 @@
 - Use session commands and views for application behavior. Preserve keyboard and
   accessibility paths and keep Clef-owned controls in egui.
 
-- `primitives/mod.rs`: primitives ownership extracted from the crate root (P03).
+## Module map (P03)
 
-- `app/commands.rs`: commands ownership extracted from the crate root (P03).
+`src/lib.rs` is the module/alias index. The public entry points remain `run` and `gallery`.
 
-- `app/project.rs`: project ownership extracted from the crate root (P03).
+| Module | Responsibility |
+| --- | --- |
+| `launch.rs` | Startup and the existing native quit gate (platform glue only) |
+| `app/mod.rs` | App state, initialization, backend polling and eframe lifecycle |
+| `app/commands.rs` | Availability, dispatch, shortcuts, palette and command windows; declared as `command_dispatch` to retain the registry namespace |
+| `commands.rs` | Existing command registry and keymap (distinct from app dispatch) |
+| `app/project.rs` | Project transitions, save/close confirmations and rename |
+| `app/tracks.rs` | Track dialog, selection and removal |
+| `app/files.rs` | Picker state, cached directory listing and file dialogs |
+| `app/dialogs.rs` | Format/settings, plugin picker, load/quarantine notices and diagnostics |
+| `app/workspace.rs` | Main composition, columns, inspector, docked/detached panel and status |
+| `primitives/mod.rs` | Primitive module declarations; individual primitive implementations stay in place |
+| `arrangement.rs`, `arrangement/takes.rs` | Arrangement core and existing take/comp lane composition/interaction |
+| `transport.rs`, `transport/audio_parts.rs` | Transport/header composition and audio-part drawing |
+| `piano_roll.rs`, `mixer.rs` | Existing piano roll and mixer surfaces |
+| `audio_import.rs`, `audio_parts.rs`, `audio_takes.rs`, `waveforms.rs` | Existing audio editing and waveform support |
+| `startup.rs`, `menus.rs`, `palette.rs` | Existing startup, menus and palette composition |
+| `theme.rs`, `paint.rs` | Design tokens and primitive painting helpers |
+| `gallery.rs`, `gallery/fixtures.rs` | Stable gallery registry/rendering and fixture data |
+| `tests.rs`, surface `tests.rs` files | Existing regression tests with their original qualified paths |
 
-- `app/tracks.rs`: tracks ownership extracted from the crate root (P03).
-
-- `app/workspace.rs`: workspace ownership extracted from the crate root (P03).
-
-- `app/dialogs.rs`: dialogs ownership extracted from the crate root (P03).
-
-- `app/files.rs`: files ownership extracted from the crate root (P03).
-
-- `launch.rs`: launch ownership extracted from the crate root (P03).
-
-- `app/mod.rs`: core ownership extracted from the crate root (P03).
-
-- `tests.rs`: tests ownership extracted from the crate root (P03).
-- `arrangement/tests.rs`: extracted tests ownership for arrangement (P03).
-- `arrangement/takes.rs`: extracted takes ownership for arrangement (P03).
-- `gallery/fixtures.rs`: extracted fixtures ownership for gallery (P03).
-- `gallery/tests.rs`: extracted tests ownership for gallery (P03).
-- `piano_roll/tests.rs`: extracted tests ownership for piano_roll (P03).
-- `transport/audio_parts.rs`: extracted audio_parts ownership for transport (P03).
-- `transport/tests.rs`: extracted tests ownership for transport (P03).
+Extracted app fields and methods retain their previous effective crate scope through internal
+visibility. Preserve field/drop order, widget IDs, command routing and keyboard/accessibility
+behavior. File location is not permission to introduce a raw widget into a surface.

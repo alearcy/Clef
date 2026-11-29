@@ -3,7 +3,7 @@ name: Clef Multitrack Session
 kind: view
 status: app
 impl: app
-source: [crates/ui/src/lib.rs, crates/session/src/lib.rs, crates/engine/src/multitrack.rs, crates/model/src/project.rs, crates/plugin-host/src/quarantine.rs]
+source: [crates/ui/src/app/workspace.rs, crates/ui/src/arrangement.rs, crates/session/src/coordinator/mod.rs, crates/engine/src/multitrack.rs, crates/model/src/project.rs, crates/plugin-host/src/quarantine.rs]
 components: [text-button, menu-button, text-field, list-row, selection-edge, notice-box]
 snapshot: pending
 ---
@@ -253,3 +253,11 @@ keyboard path scrolls the selected row into view, including row eight and narrow
 The selected-track details and transport draw from the same workspace state. Session waits
 retain the appearance of otherwise available buttons. Longer work still displays the
 working indicator. See [T25](../../specs/T25-ui-flicker.md).
+
+## P03 source ownership
+
+The existing composition is in `crates/ui/src/app/workspace.rs`, with track operations in
+`app/tracks.rs`, project flow in `app/project.rs` and the unchanged arrangement surface in
+`arrangement.rs` and `arrangement/takes.rs`. Session state and coordination are in
+`crates/session/src/coordinator/`. The crate roots are indexes. This reorganization changes
+no layout, primitive, command, accessibility path or gallery case.

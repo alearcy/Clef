@@ -4,3 +4,5 @@
   reclaim retired state off the callback.
 - Keep plugin RPC, lifecycle and teardown on worker or broker paths.
 - Preserve event order, generation checks and latency alignment when changing scheduling.
+
+- `multitrack/tests.rs`: existing multitrack regression tests; module and test paths preserved (P03).

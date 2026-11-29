@@ -199,3 +199,12 @@ Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 
 Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 [Command results](reports/P03/35-extra-transport-tests-checks.json). CI status is tracked separately by revision.
+
+## UI source ownership and static guard
+
+The UI index, binding rules, contract, foundations location pointers, window and multitrack view documents now identify the extracted owners. Layout, tokens, keyboard/accessibility paths and case identifiers are unchanged. The out-of-line keyboard-input regression carries an explicit `cfg(test)` declaration so the existing recursive source-style guard retains its original test exemption; the guard itself was not weakened or changed.
+
+## 36-engine-tests
+
+Formatting, Clippy (`-D warnings`) and default workspace tests passed.
+[Command results](reports/P03/36-engine-tests-checks.json). CI status is tracked separately by revision.

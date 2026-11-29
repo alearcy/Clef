@@ -2,7 +2,7 @@
 name: Clef UI library
 kind: index
 version: 2.0.0
-updated: 2026-11-17
+updated: 2026-11-29
 ---
 
 # Clef UI library
@@ -64,7 +64,7 @@ Every component and view file has two independent facts:
   built for one surface, move it into a primitive when a second surface needs it; **mixed** — a
   primitive paints it, the surface wraps behaviour around it; **deprecated** — do not use.
 - `impl` — Rust availability: **planned** — no Clef code exists (the legacy C++ reference may);
-  **app** — implemented inline in `crates/ui/src/lib.rs`, provisional; **gallery** — implemented in
+  **app** — implemented in `crates/ui/src/app/` and the surface modules, provisional; **gallery** — implemented in
   `crates/ui/src/primitives/` with a golden image and tests, reuse it as is.
 
 `status: shared` does not mean the code exists. `impl` answers that question. Since T18 Phase 1
