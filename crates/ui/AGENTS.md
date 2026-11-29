@@ -23,3 +23,5 @@
 - `launch.rs`: launch ownership extracted from the crate root (P03).
 
 - `app/mod.rs`: core ownership extracted from the crate root (P03).
+
+- `tests.rs`: tests ownership extracted from the crate root (P03).
