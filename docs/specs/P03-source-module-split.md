@@ -1,6 +1,6 @@
 # P03 — Split Large Source Files
 
-**Status:** In Progress. **Approved:** 2026-11-29. **Depends on:** P02 (completed).
+**Status:** Completed on 2026-11-29. **Approved:** 2026-11-29. **Depends on:** P02 (completed).
 
 ## Goal and Constraints
 
@@ -109,6 +109,7 @@ revisions have green macOS CI. Module maps, per-file measurements, command recor
 and manual observations are in the [P03 evidence archive](../evidence/P03-source-module-split.md).
 
 Manual launch, project open/save/reopen, track selection and transport checks passed on the
-final app. Original TestSynth editor visibility awaits user confirmation because the remote
-app surface exposes only the main window. Until that check passes, keep P03 In Progress.
+final app. The user confirmed on 2026-11-29 that the original TestSynth editor opens. All approved
+manual checks passed. CI for the closing documentation revision is linked from the evidence
+archive and must be green before final handoff.
 Runnable app: target/Clef.app.

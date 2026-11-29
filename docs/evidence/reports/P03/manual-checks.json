@@ -10,6 +10,7 @@
     "Save through File menu and reread name using model API",
     "Reopen package and observe saved track name"
   ],
-  "editor": "Native automated test passed. Manual original-window visibility awaits user confirmation; remote app surface shows only the main window.",
-  "physical_listening": "Not claimed"
+  "editor": "User explicitly confirmed on 2026-11-29 that selecting P03 Track 1 and Track > Open Editor opens the original TestSynth editor.",
+  "physical_listening": "Not claimed",
+  "acceptance": "All approved manual checks passed"
 }

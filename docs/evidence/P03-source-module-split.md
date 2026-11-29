@@ -245,3 +245,14 @@ The native editor regression passes. Manual Open Editor was invoked, but the rem
 
 Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 [Command results](reports/P03/final-closeout-checks.json). CI status is tracked separately by revision.
+
+## Final Manual Acceptance and Completion — 2026-11-29
+
+The user explicitly confirmed that the original TestSynth editor opens from P03 Track 1 / Track > Open Editor. This resolves the remote observation limit recorded above. All approved manual checks have passed, so P03 is completed and its row is removed from TASKS.md.
+
+All 37 source module revisions have green CI. The final documentation revisions also run both macOS suites; their status is available in the [PR checks](https://github.com/alearcy/Clef/pull/4/checks) and is verified before final handoff. Formatting, Clippy and the default tests are rerun for the closure commit. After all tests, rebuild and repackage the local app once more so the delivered bundle matches the final default build rather than an executable relinked by cargo test.
+
+## final-completion
+
+Formatting, Clippy (`-D warnings`) and default workspace tests passed.
+[Command results](reports/P03/final-completion-checks.json). CI status is tracked separately by revision.
