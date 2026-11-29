@@ -18,3 +18,4 @@
 - `coordinator/tracks.rs`: tracks coordination.
 - `coordinator/cache.rs`: cache coordination.
 - `coordinator/mod.rs`: session state, construction, action dispatch, polling and teardown.
+- `tests/history.rs`: history regression tests.

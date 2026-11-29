@@ -80,3 +80,8 @@ Session tests retain their existing function names and attributes while gaining 
 
 Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 [Command results](reports/P03/12-session-core-checks.json). CI status is tracked separately by revision.
+
+## 13-tests-history
+
+Formatting, Clippy (`-D warnings`) and default workspace tests passed.
+[Command results](reports/P03/13-tests-history-checks.json). CI status is tracked separately by revision.
