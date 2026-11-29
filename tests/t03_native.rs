@@ -1,4 +1,4 @@
-use std::{
+use std :: {
     path::PathBuf,
     process::Command,
     time::{SystemTime, UNIX_EPOCH},
