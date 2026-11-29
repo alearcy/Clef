@@ -1,0 +1,10 @@
+{
+  "total": 72,
+  "headless": 56,
+  "gui": 56,
+  "fully_automatable": 16,
+  "residual_manual": 56,
+  "listening": 37,
+  "physical": 17,
+  "visual": 18
+}

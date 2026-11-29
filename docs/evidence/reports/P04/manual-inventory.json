@@ -1,0 +1,578 @@
+[
+  {
+    "id": "M01",
+    "commit": "72fc740",
+    "task": "T02",
+    "workflow": "Pianoverse physical MIDI gestures, sustain, bend and modulation",
+    "automation": "H",
+    "residual": "LP"
+  },
+  {
+    "id": "M02",
+    "commit": "72fc740",
+    "task": "T02",
+    "workflow": "ZebraHZ VST3 physical MIDI gestures and continuity",
+    "automation": "H",
+    "residual": "LP"
+  },
+  {
+    "id": "M03",
+    "commit": "72fc740",
+    "task": "T02",
+    "workflow": "ZebraHZ CLAP physical MIDI gestures and continuity",
+    "automation": "H",
+    "residual": "LP"
+  },
+  {
+    "id": "M04",
+    "commit": "72fc740",
+    "task": "T02",
+    "workflow": "Live versus exported sound and ten-second tails",
+    "automation": "H",
+    "residual": "L"
+  },
+  {
+    "id": "M05",
+    "commit": "72fc740",
+    "task": "T03",
+    "workflow": "Commercial instrument save/reopen restores the selected sound",
+    "automation": "HG",
+    "residual": "LP"
+  },
+  {
+    "id": "M06",
+    "commit": "b1d8e42",
+    "task": "T04",
+    "workflow": "Eight instruments play; only the selected track receives new notes",
+    "automation": "HG",
+    "residual": "LP"
+  },
+  {
+    "id": "M07",
+    "commit": "b1d8e42",
+    "task": "T04",
+    "workflow": "Held notes and sustain release on selection changes, with tails",
+    "automation": "H",
+    "residual": "LP"
+  },
+  {
+    "id": "M08",
+    "commit": "b1d8e42",
+    "task": "T04",
+    "workflow": "Healthy tracks continue when another worker fails",
+    "automation": "H",
+    "residual": "L"
+  },
+  {
+    "id": "M09",
+    "commit": "b1d8e42",
+    "task": "T04",
+    "workflow": "Save/reopen restores multitrack instrument sound",
+    "automation": "HG",
+    "residual": "L"
+  },
+  {
+    "id": "M10",
+    "commit": "b1d8e42",
+    "task": "T04",
+    "workflow": "Editor startup and a single Dock icon",
+    "automation": "G",
+    "residual": "V"
+  },
+  {
+    "id": "M11",
+    "commit": "b1d8e42",
+    "task": "T05",
+    "workflow": "Timeline layout and navigation",
+    "automation": "G",
+    "residual": "V"
+  },
+  {
+    "id": "M12",
+    "commit": "b1d8e42",
+    "task": "T05",
+    "workflow": "Both Stop modes",
+    "automation": "HG",
+    "residual": "-"
+  },
+  {
+    "id": "M13",
+    "commit": "b1d8e42",
+    "task": "T05",
+    "workflow": "Loop locators and loop playback",
+    "automation": "HG",
+    "residual": "-"
+  },
+  {
+    "id": "M14",
+    "commit": "b1d8e42",
+    "task": "T05",
+    "workflow": "Tempo and meter changes",
+    "automation": "HG",
+    "residual": "-"
+  },
+  {
+    "id": "M15",
+    "commit": "b1d8e42",
+    "task": "T05",
+    "workflow": "Audible count-in and live MIDI while stopped",
+    "automation": "HG",
+    "residual": "LP"
+  },
+  {
+    "id": "M16",
+    "commit": "b1d8e42",
+    "task": "T05",
+    "workflow": "Timeline settings survive save/reopen",
+    "automation": "HG",
+    "residual": "-"
+  },
+  {
+    "id": "M17",
+    "commit": "b1d8e42",
+    "task": "T06",
+    "workflow": "MIDI recording in Merge, Replace and New take",
+    "automation": "HG",
+    "residual": "P"
+  },
+  {
+    "id": "M18",
+    "commit": "b1d8e42",
+    "task": "T06",
+    "workflow": "Live notes and previous-pass overlay in all three modes",
+    "automation": "G",
+    "residual": "V"
+  },
+  {
+    "id": "M19",
+    "commit": "b1d8e42",
+    "task": "T08",
+    "workflow": "Undo/redo and edit-history workflow",
+    "automation": "HG",
+    "residual": "-"
+  },
+  {
+    "id": "M20",
+    "commit": "b1d8e42",
+    "task": "T09",
+    "workflow": "Arrangement split correction and editing workflow",
+    "automation": "HG",
+    "residual": "-"
+  },
+  {
+    "id": "M21",
+    "commit": "b1d8e42",
+    "task": "T25",
+    "workflow": "Loop-range release has no visual artifact",
+    "automation": "G",
+    "residual": "V"
+  },
+  {
+    "id": "M22",
+    "commit": "b1d8e42",
+    "task": "T25",
+    "workflow": "Unrelated buttons, including Stop, retain brightness",
+    "automation": "G",
+    "residual": "V"
+  },
+  {
+    "id": "M23",
+    "commit": "b1d8e42",
+    "task": "T25",
+    "workflow": "Pocket Strings editor opens/reopens without a black flash",
+    "automation": "G",
+    "residual": "V"
+  },
+  {
+    "id": "M24",
+    "commit": "cf909d1",
+    "task": "T12",
+    "workflow": "VST3 and CLAP insert processing and bypass",
+    "automation": "HG",
+    "residual": "L"
+  },
+  {
+    "id": "M25",
+    "commit": "cf909d1",
+    "task": "T12",
+    "workflow": "Pro-Q 4 native editor analyzer feedback",
+    "automation": "G",
+    "residual": "V"
+  },
+  {
+    "id": "M26",
+    "commit": "cf909d1",
+    "task": "T12",
+    "workflow": "Unequal insert latency aligns through delayed Master",
+    "automation": "H",
+    "residual": "L"
+  },
+  {
+    "id": "M27",
+    "commit": "cf909d1",
+    "task": "T12",
+    "workflow": "Insert sound and settings survive reopen",
+    "automation": "HG",
+    "residual": "L"
+  },
+  {
+    "id": "M28",
+    "commit": "cf909d1",
+    "task": "T26",
+    "workflow": "MIDI take lanes, comp and Edit Take workflow",
+    "automation": "HG",
+    "residual": "-"
+  },
+  {
+    "id": "M29",
+    "commit": "cf909d1",
+    "task": "T35",
+    "workflow": "All-offline template; bring tracks online one at a time",
+    "automation": "HG",
+    "residual": "L"
+  },
+  {
+    "id": "M30",
+    "commit": "cf909d1",
+    "task": "T35",
+    "workflow": "Instrument bypass mutes while worker remains online",
+    "automation": "HG",
+    "residual": "L"
+  },
+  {
+    "id": "M31",
+    "commit": "cf909d1",
+    "task": "T35",
+    "workflow": "Offline flags and preserved states survive reopen",
+    "automation": "HG",
+    "residual": "-"
+  },
+  {
+    "id": "M32",
+    "commit": "cf909d1",
+    "task": "T35",
+    "workflow": "Stop has no click (later Stop contract preserves tails)",
+    "automation": "H",
+    "residual": "L"
+  },
+  {
+    "id": "M33",
+    "commit": "ca03e4d",
+    "task": "T37",
+    "workflow": "Fader drag survives Play and is one undo step",
+    "automation": "HG",
+    "residual": "-"
+  },
+  {
+    "id": "M34",
+    "commit": "ca03e4d",
+    "task": "T37",
+    "workflow": "View-only scroll/zoom persists without a quit prompt",
+    "automation": "HG",
+    "residual": "-"
+  },
+  {
+    "id": "M35",
+    "commit": "ca03e4d",
+    "task": "T37",
+    "workflow": "Latency restart preserves insert tails",
+    "automation": "H",
+    "residual": "L"
+  },
+  {
+    "id": "M36",
+    "commit": "ca03e4d",
+    "task": "T37",
+    "workflow": "Heavy insert shows Late and recovers after load falls",
+    "automation": "HG",
+    "residual": "L"
+  },
+  {
+    "id": "M37",
+    "commit": "9c7f431",
+    "task": "T38",
+    "workflow": "First and second Play after opening are clean",
+    "automation": "H",
+    "residual": "L"
+  },
+  {
+    "id": "M38",
+    "commit": "e4e9719",
+    "task": "T39",
+    "workflow": "Settings scope, captions and removal of Enable control",
+    "automation": "G",
+    "residual": "V"
+  },
+  {
+    "id": "M39",
+    "commit": "e4e9719",
+    "task": "T39",
+    "workflow": "Audio starts on open; global Audient settings persist; fallback works",
+    "automation": "HG",
+    "residual": "LP"
+  },
+  {
+    "id": "M40",
+    "commit": "22dbe68",
+    "task": "T15",
+    "workflow": "Mixer, Output menu and solo states",
+    "automation": "HG",
+    "residual": "-"
+  },
+  {
+    "id": "M41",
+    "commit": "22dbe68",
+    "task": "T15",
+    "workflow": "Send bypass stops input while bus tail decays",
+    "automation": "HG",
+    "residual": "L"
+  },
+  {
+    "id": "M42",
+    "commit": "22dbe68",
+    "task": "T15",
+    "workflow": "Pre/post sends, solo returns and bus PDC",
+    "automation": "H",
+    "residual": "L"
+  },
+  {
+    "id": "M43",
+    "commit": "22dbe68",
+    "task": "T15",
+    "workflow": "Stop preserves instrument, track, bus and Master tails",
+    "automation": "H",
+    "residual": "L"
+  },
+  {
+    "id": "M44",
+    "commit": "22dbe68",
+    "task": "T36",
+    "workflow": "Edit a stopped VST3 editor, save and reopen",
+    "automation": "HG",
+    "residual": "V"
+  },
+  {
+    "id": "M45",
+    "commit": "22dbe68",
+    "task": "T36",
+    "workflow": "Send drag during another action",
+    "automation": "HG",
+    "residual": "-"
+  },
+  {
+    "id": "M46",
+    "commit": "22dbe68",
+    "task": "T36",
+    "workflow": "Bus routing above 128-frame device buffer",
+    "automation": "H",
+    "residual": "LP"
+  },
+  {
+    "id": "M47",
+    "commit": "22dbe68",
+    "task": "T36",
+    "workflow": "Bus Gain without inserts",
+    "automation": "H",
+    "residual": "L"
+  },
+  {
+    "id": "M48",
+    "commit": "7d3e92e",
+    "task": "T18",
+    "workflow": "Gallery, menu bar, palette, hues, shadows and snapshots",
+    "automation": "G",
+    "residual": "V"
+  },
+  {
+    "id": "M49",
+    "commit": "7d3e92e",
+    "task": "T18",
+    "workflow": "Debug primitive gallery page works",
+    "automation": "G",
+    "residual": "V"
+  },
+  {
+    "id": "M50",
+    "commit": "7d3e92e",
+    "task": "T40",
+    "workflow": "Wheel/trackpad navigation and pointer-anchored zoom on both surfaces",
+    "automation": "G",
+    "residual": "PV"
+  },
+  {
+    "id": "M51",
+    "commit": "72c1f2e",
+    "task": "T41",
+    "workflow": "New Tracks while scanning and searchable plugin lists",
+    "automation": "G",
+    "residual": "V"
+  },
+  {
+    "id": "M52",
+    "commit": "ca2e72b",
+    "task": "T14.1",
+    "workflow": "Monitoring without/with inserts and displayed latency",
+    "automation": "HG",
+    "residual": "LP"
+  },
+  {
+    "id": "M53",
+    "commit": "ca2e72b",
+    "task": "T14.2",
+    "workflow": "Audient loopback click recording alignment",
+    "automation": "H",
+    "residual": "LP"
+  },
+  {
+    "id": "M54",
+    "commit": "ca2e72b",
+    "task": "T14.3",
+    "workflow": "Punch range and two-bar count-in",
+    "automation": "HG",
+    "residual": "LP"
+  },
+  {
+    "id": "M55",
+    "commit": "ca2e72b",
+    "task": "T14.4",
+    "workflow": "Three loop passes and muted-underneath feedback",
+    "automation": "HG",
+    "residual": "L"
+  },
+  {
+    "id": "M56",
+    "commit": "ca2e72b",
+    "task": "T14.5",
+    "workflow": "Separate Audient input/Mac output, long-take drift",
+    "automation": "H",
+    "residual": "LP"
+  },
+  {
+    "id": "M57",
+    "commit": "ca2e72b",
+    "task": "T14.6",
+    "workflow": "WAV/AIFF/FLAC/MP3 import, editing and undo",
+    "automation": "HG",
+    "residual": "-"
+  },
+  {
+    "id": "M58",
+    "commit": "c78a51c",
+    "task": "T14.7",
+    "workflow": "Missing media, relink inside Audio folder and rate conversion",
+    "automation": "HG",
+    "residual": "-"
+  },
+  {
+    "id": "M59",
+    "commit": "064c50f",
+    "task": "T14.8",
+    "workflow": "Forced quit during recording; Recover and waveforms",
+    "automation": "HG",
+    "residual": "-"
+  },
+  {
+    "id": "M60",
+    "commit": "5400ad2",
+    "task": "T14",
+    "workflow": "Fit Width and scrolling to end of a four-minute audio part",
+    "automation": "G",
+    "residual": "V"
+  },
+  {
+    "id": "M61",
+    "commit": "19a3279",
+    "task": "T27.1",
+    "workflow": "New takes, comp/cut drag, 10/0 ms cuts and cut crossfade shape",
+    "automation": "HG",
+    "residual": "L"
+  },
+  {
+    "id": "M62",
+    "commit": "19a3279",
+    "task": "T27.2",
+    "workflow": "Grouped two-track takes follow comp; Unlink Takes",
+    "automation": "HG",
+    "residual": "LP"
+  },
+  {
+    "id": "M63",
+    "commit": "19a3279",
+    "task": "T27.3",
+    "workflow": "Slip, take gain, Solo Take, save/reopen",
+    "automation": "HG",
+    "residual": "L"
+  },
+  {
+    "id": "M64",
+    "commit": "19a3279",
+    "task": "T27.4",
+    "workflow": "Fade handles/shapes, overlaps, Remove Fades and Crossfade Selected",
+    "automation": "HG",
+    "residual": "L"
+  },
+  {
+    "id": "M65",
+    "commit": "19a3279",
+    "task": "T27.5",
+    "workflow": "Anti-click setting and undoable comp crossfade",
+    "automation": "HG",
+    "residual": "L"
+  },
+  {
+    "id": "M66",
+    "commit": "19a3279",
+    "task": "T27.6",
+    "workflow": "Flatten sounds unchanged; Take to New Track; Delete Take",
+    "automation": "HG",
+    "residual": "L"
+  },
+  {
+    "id": "M67",
+    "commit": "19a3279",
+    "task": "T27.7",
+    "workflow": "Loop New take and Replace over a part",
+    "automation": "HG",
+    "residual": "LP"
+  },
+  {
+    "id": "M68",
+    "commit": "e3d69b9",
+    "task": "T27",
+    "workflow": "Gain slider, lane validation/autosave, comp drag and live fade preview",
+    "automation": "HG",
+    "residual": "V"
+  },
+  {
+    "id": "M69",
+    "commit": "0dee745",
+    "task": "T27",
+    "workflow": "Minimum lane height contains Solo control",
+    "automation": "G",
+    "residual": "V"
+  },
+  {
+    "id": "M70",
+    "commit": "67b66f2",
+    "task": "T50",
+    "workflow": "Tooltip, sweep-bar motion, rename field and record-mode menus (unverified)",
+    "automation": "G",
+    "residual": "V"
+  },
+  {
+    "id": "M71",
+    "commit": "ff770ca",
+    "task": "P03",
+    "workflow": "Launch, open/save/reopen, transport and track selection",
+    "automation": "HG",
+    "residual": "-"
+  },
+  {
+    "id": "M72",
+    "commit": "4e7871c",
+    "task": "P03",
+    "workflow": "Open original TestSynth editor from Track menu",
+    "automation": "G",
+    "residual": "V"
+  }
+]

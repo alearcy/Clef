@@ -1,50 +1,286 @@
 # T20 — Automated App Regression Harness
 
-**Status:** Planning draft — not approved for implementation.
-**Priority:** P2.
-**Date:** 2026-11-17
-**Task:** [T20](../../TASKS.md)
-**Roadmap:** [Post-T03 backlog](../planning/post-T03-backlog.md)
-**Depends on:** T04 onward; grows with each feature.
+**Status:** Specification approved on 2026-11-29; implementation Todo (T20).
+**Priority:** P1, immediately after P03; P04 is the specification gate.
+**Updated:** 2026-11-29.
+**Depends on:** P03 (completed); existing session, engine, worker and P01 CI foundations.
+**Evidence:** [P04 inventory and baseline](../evidence/P04-advance-t20.md).
 
-## Goal
+## Goal and Boundaries
 
-Make application-level behavior reproducible to test: deterministic fixtures and
-integration tests for multitrack mixing, recording timing, undo, routing, and project
-migration, plus a GUI smoke path where practical. Reduce manual fixture setup and keep
-automated, GUI, listening, and hardware evidence separate.
+Make previously manual application workflows reproducible through the real session and
+engine paths, with deterministic audio reference comparisons and external agent control
+of an isolated running app. Preserve all product behavior. T20 implements the harness;
+P04 only inventories coverage, interviews the user and obtains approval of this specification.
 
-## Proposed Scope
+Reuse the existing Rust + egui app, command registry/dispatch, session actions/snapshots,
+engine processing, isolated plugin workers, fixture plugins and macOS arm64 CI.
+No new DSP, hosting foundation, public remote service or export/bounce product feature is
+selected here. Commercial compatibility, physical timing, listening and aesthetic acceptance
+remain separate evidence. The existing T02 single-instrument renderer is useful prior art,
+not a whole-session renderer. T13 remains the product export task.
 
-- Deterministic fixtures for multitrack, recording, editing, routing, and migration.
-- Integration tests that exercise the real worker and project paths without requiring
-  commercial plugins.
-- A reproducible build/bundle script for fixture plugins.
-- A GUI smoke path or documented alternative where WindowServer automation is impractical.
-- Test-data and report conventions compatible with T02/T03 evidence.
-- Clear separation between automated, GUI, listening, and physical-hardware evidence.
+## Approved Interview Decisions — 2026-11-29
 
-## Out of Scope
+The user accepted all three proposals in the Italian interview ("accetto proposte"):
 
-Replacing listening or hardware acceptance; claiming CI where no runner exists; broad
-plugin compatibility testing; fuzzing every parser unless separately agreed.
+1. Include render, undo/redo, routing, migration, recording, comping and recovery in T20.
+2. External control is limited to explicitly launched, isolated test instances using
+   temporary projects and support roots. Normal user sessions are out of scope.
+3. Deterministic and native fixture tests are mandatory on each PR. Run full GUI checks
+   where supported and provide an equivalent local command. The added suite has a ten-minute
+   warm-cache execution budget, measured separately from compilation. Listening, physical
+   hardware and aesthetic judgments remain separate evidence.
 
-## Open Questions
+These decisions approve this specification and its inventory classification. P04 only
+prepares T20; implementation remains the next separately selected task.
 
-- Which user workflows must be automated first.
-- Headless versus WindowServer-dependent tests and how they are marked.
-- Which fixture plugins are needed and how they are versioned.
-- CI availability and whether the repository will have a stable runner.
-- Ownership and runtime budget for the suite.
-- How reports record failures without overwriting prior evidence.
+## Existing Behavior and Coverage Baseline
 
-## Verification Intent
+Baseline revision: `4e7871c`. `cargo test --locked -- --list` discovers **415 tests**;
+this is discovery, not a new execution pass. P03's source inventory records **36 ignored**
+cases. The current CI explicitly selects **23** native/gallery regressions and runs the
+default suite separately. The 13 remaining ignored cases require local resources; do not
+silently treat an ignored case as passing. See the [raw test list](../evidence/reports/P04/test-list.txt)
+and [named coverage groups](../evidence/reports/P04/coverage-baseline.json).
 
-The harness catches known regressions with deterministic results; fixtures build
-reproducibly; test categories remain distinguishable; a failing test produces actionable
-evidence rather than a manual reproducer.
+| Workflow | Existing reusable coverage | Missing application-level proof |
+| --- | --- | --- |
+| Offline audio | Two T02 native tests: exact aligned PCM24/no overwrite, fresh-worker state/nonzero audio; three engine graph tests; six engine mixer tests | Whole-session multitrack reference WAV comparison through session preparation and actual engine processing |
+| Undo and reopen | 18 session history tests, including atomic gestures, edits, comp, settings and restored tracks | Scripted combined workflow with persisted state and rendered output before/after undo, redo and reopen |
+| Routing | Two selected session routing/history tests; mixer solo/send tests; native insert tests | Real-worker bus-chain PDC, pre/post and bypass with exact session audio reference; previous T15 gap remains explicit |
+| Migration | Ten model migration/defaulting tests plus session single-file/package conversion | Legacy fixtures opened through session, edited, saved, reopened and rendered without modifying source |
+| Recording/comp/recovery | Model, session, UI and disk/input tests; hardware/CoreMIDI ignored regressions | One reproducible synthetic-input application scenario and forced-termination/recovery sequence with audio/state oracles |
+| GUI | egui frame/interaction tests, gallery ID regression, native editor lifecycle | External app command endpoint, correlated completion/state and repeatable launched-app scenarios |
 
-## Approval Gate
+Counts in a row describe selected existing tests, not exclusive coverage percentages.
+The baseline has **zero identified complete whole-session golden-render workflows** and
+**zero external app-command endpoints** in the inspected source. This does not mean the
+component behavior is untested. T20 must report reused and added tests separately.
 
-This document is a planning draft. An interview and an approved specification are required
-before implementation.
+## Ownership and Invariants
+
+- `crates/ui/src/commands.rs` owns command identifiers. Menus, shortcuts and external
+  invocation must converge on `App::dispatch` in `app/commands.rs`, including availability
+  checks and confirmation flows. Dispatch currently returns early for disabled commands;
+  the external adapter must expose a rejection, never report an unexecuted command as done.
+- `crates/session/src/backend.rs` owns the background coordinator and UI notifications;
+  `Backend::spawn_in` already isolates preferences, recents and quarantine. Reuse it.
+- `Session::apply`, coordinator modules and `Snapshot` own application mutations and
+  observations. Tests may prepare fixtures but must exercise real actions for behavior under
+  test; they must not replace session logic with a parallel model interpreter.
+- Engine multitrack/mixer/graph, disk readers, brokers and isolated workers own audio.
+  A deterministic driver must advance the same processing paths with an explicit sample
+  clock and bounded readiness handoffs, without a physical device. It must not reimplement
+  mixing, routing, latency or transport semantics in the test harness.
+- Device callbacks retain the no-allocation/no-final-release/no-lock/no-I/O contract.
+  Control, reports, screenshots and preparation stay off the callback. A stopped wall-clock
+  driver must not deadlock a worker; every scenario has bounded waits and teardown.
+- Headless means no physical audio/MIDI device or human interaction. Mark WindowServer
+  dependencies explicitly even when a scenario creates no visible window; do not call such
+  a scenario portable or display-independent.
+
+## Deterministic Integration Acceptance
+
+1. A documented command builds pinned fixture variants and runs selected or all scenarios
+   in fresh temporary roots. Seeds, sample rate, block partitions, fixture identities and
+   expected outputs are versioned. No commercial plugins, user documents, real recents,
+   preferences, quarantine, recovery store or default device are used.
+2. Render at least two distinct instrument tracks plus an audio track through track inserts,
+   a bus/send and Master processing. Use existing deterministic fixtures and synthetic media.
+   Exercise 44.1/48 kHz and fixed and uneven block partitions. Compare full decoded PCM,
+   channels, rate, frame count, onset and tail against checked-in reference WAVs. For integer
+   deterministic fixtures require exact samples. Any floating-point tolerance must have a
+   numeric justified bound recorded before accepting a reference; broad or learned tolerances
+   may not hide alignment, gain, polarity or routing errors.
+3. Make edits through session actions: clip/part edit, committed mixer gesture, routing edit
+   and track removal. Assert history boundaries and project state, undo to the baseline,
+   redo to the edited result, save/reopen, and compare both state and rendered audio at each
+   expected stage. Transient previews and view-only changes must not become content edits.
+4. Verify main output, pre/post send, send bypass with continuing bus tail, mute/solo return
+   rules, gain without inserts and unequal-latency paths through real workers. Include a bus
+   effect chain with PDC, worker failure and late-worker behavior; distinguish deterministic
+   injected lateness from performance measurements.
+5. Version legacy fixture files for supported migration branches (including v1/v2 and later
+   defaults), with audio/media and opaque plugin-state cases where supported. Open through
+   session, verify expected defaults and identity, edit/save to a new package, reopen/render,
+   and verify source bytes remain unchanged. Invalid/future input and a failed save preserve
+   the current session and existing disk content. Include the previously unproven legacy
+   bus-shaped input rejection/default behavior according to its actual schema contract.
+6. Recording, comping and recovery: feed deterministic synthetic audio/MIDI through the actual capture
+   path; assert punch/count-in/loop boundaries, record modes, grouped takes, comp/fade/Flatten
+   equality and one-step undo. Force-terminate a disposable child during recording, recover
+   finalized/interrupted media, verify waveforms and source preservation. Keep physical
+   interface, monitoring, MIDI keyboard and long-clock-drift checks separate.
+7. Deliberately introduce reversible bad expectations in test-only fixtures for audio
+   alignment, undo state, routing and migration; each must fail with an actionable mismatch.
+   Preserve evidence, then remove the bad expectations. Do not leave intentional failures
+   in the task revision or overwrite goldens to make a regression disappear.
+
+## External App Control Acceptance
+
+1. An explicit test launch mode starts a disposable instance with its own support/project
+   roots. Control is local and opt-in, with a private endpoint and a per-instance capability;
+   no network listener, arbitrary code execution or implicit attachment to a user's app.
+   Select the smallest fitting local transport at implementation; protocol semantics below
+   are fixed independently of that transport. Normal-session control is out of scope.
+2. Discover commands and availability using stable existing command IDs. Invoke commands
+   through the exact menu dispatch path, with request IDs and outcomes distinguishing
+   accepted, completed, rejected, cancelled, failed and timed out. An acknowledgment that a
+   command was queued is not completion. Observe async plugin loading, save and transport
+   readiness through explicit state predicates, not fixed sleeps.
+3. Expose read-only structured observations: project path/dirty state, selected IDs, transport
+   position/phase, history cursor, routing, worker readiness/failures, modal/file-picker state,
+   command availability and last result. Exclude opaque state blobs and secrets. Correlate
+   observations with a monotonically increasing revision and originating request when known.
+4. Agent scripts can launch, open a disposable fixture, select tracks, Play/Stop, edit,
+   Undo/Redo, Save/reopen and open/close the original fixture editor. Dialog responses and
+   file selection use existing UI handlers; no automation-only direct filesystem-save bypass.
+   Cover disabled commands, cancellation, save failure, unknown command and child exit.
+5. Capture screenshots and observable state around each step. Command-based success proves
+   command wiring/state only; pointer/keyboard scenarios separately prove widgets, focus,
+   selection, drag previews, menu availability and dialog behavior. Reuse egui tests for
+   deterministic interactions and drive the launched app for the external-control smoke.
+6. Native editors remain original plugin windows through the existing egui hosting path.
+   Record lifecycle/process health separately from actual visible content. Black flashes,
+   transient flicker, appearance and commercial editor behavior retain human acceptance
+   unless an appropriate automated capture oracle is demonstrated.
+7. A blocked or unavailable GUI environment produces an explicit unsupported result and
+   actionable local reproduction command, never a green result for an unexecuted scenario.
+   An unavailable full GUI environment does not block CI under the approved policy;
+   deterministic/native failures remain blocking and local full-GUI evidence is required
+   before closing T20.
+
+## Fixtures, Reports and CI
+
+Reuse TestSynth and existing VST3/CLAP latency, effect, mono and multibus fixture builders.
+Record source revision, feature variant and artifact hash; do not load an unrelated stale
+bundle. Provide a single documented build/run entry point with scenario selection.
+
+Each run writes a unique directory under `docs/evidence/reports/T20/` locally, and a CI
+artifact directory on the runner. Include revision, platform/toolchain, scenario and fixture
+versions, seed/clock/block sizes, request/action trace, expected/actual state, WAV diff,
+stdout/stderr, screenshots when applicable, and exit/timeout/cleanup results. Report a first
+sample mismatch and useful neighboring frames, not just an audio hash. Never overwrite
+previous runs or automatically regenerate approved references. Reference updates require
+an explained reviewed diff.
+
+Preserve the existing two-job macOS CI architecture and exact ignored-test selection checks.
+Add no new default test that silently requires a device. Classify each scenario as
+deterministic, native fixture, GUI, listening or hardware. The approved warm-cache budget is
+at most ten minutes for the added suite, measured separately from compilation; record cold
+build time too. Exceeding it is a reported acceptance failure pending an agreed adjustment,
+not permission to silently drop cases. The implementation task owns maintaining fixtures
+and reporting failures; no separate service or recurring maintenance system is required.
+
+At T20 closeout run the repository Cargo gates and the agreed scenario commands, refresh
+Graphify, build `target/Clef.app`, and report green CI on the task revision. Run the approved
+manual remainder where applicable or keep acceptance open. Publish before/after coverage
+against the inventory below without counting a component test as full workflow automation.
+
+## Historical Manual Check Inventory
+
+Method: inspect all reachable `main` history through baseline `4e7871c` for committed task
+specifications and their manual-check/acceptance records. Use current archived evidence to
+interpret relocated records. Count a named historical workflow once; merge repeated feedback
+and retests, and retain explicitly numbered T14/T27 checks as one row each. Split T05's
+explicit six-check summary into its six workflows. A row may contain several gestures;
+this is **72 normalized workflow checks**, not 72 independent gestures or 72 new tests.
+Planning-only future tasks are excluded. Previously unverified T50 checks are marked.
+P03 is retained as its own refactor acceptance, even where it exercises older behavior.
+
+Agreed automation paths: **H** = deterministic session/engine path (native worker dependency
+may still apply); **G** = egui or launched-app interaction/control. Residual: **L** = listening,
+**P** = physical hardware/input feel, **V** = visual/aesthetic/commercial-editor judgment,
+**—** = no intrinsic manual remainder identified. Fixture substitution does not establish
+commercial-plugin or physical-device equivalence.
+
+Before interview: **72** historical checks; candidate paths included **56 H** and **56 G**
+(overlap allowed), with **16 fully automatable** and **56 retaining a manual remainder**.
+Residual categories overlap: **37 L**, **17 P**, **18 V**. Before the interview, none of
+these paths was approved. After the interview on 2026-11-29, all **72** checks have an
+**agreed automated path or subcheck**: **16** can be fully automated and **56** retain
+the classified manual remainder. H/G and L/P/V totals are unchanged. T20 must deliver
+and measure this coverage; approval is not a claim that these workflows are automated.
+
+| ID | Task | Historical check | Commit | Agreed automation | Manual remainder |
+| --- | --- | --- | --- | --- | --- |
+| M01 | T02 | Pianoverse physical MIDI gestures, sustain, bend and modulation | [`72fc740`](https://github.com/alearcy/Clef/commit/72fc740) | H | LP |
+| M02 | T02 | ZebraHZ VST3 physical MIDI gestures and continuity | [`72fc740`](https://github.com/alearcy/Clef/commit/72fc740) | H | LP |
+| M03 | T02 | ZebraHZ CLAP physical MIDI gestures and continuity | [`72fc740`](https://github.com/alearcy/Clef/commit/72fc740) | H | LP |
+| M04 | T02 | Live versus exported sound and ten-second tails | [`72fc740`](https://github.com/alearcy/Clef/commit/72fc740) | H | L |
+| M05 | T03 | Commercial instrument save/reopen restores the selected sound | [`72fc740`](https://github.com/alearcy/Clef/commit/72fc740) | HG | LP |
+| M06 | T04 | Eight instruments play; only the selected track receives new notes | [`b1d8e42`](https://github.com/alearcy/Clef/commit/b1d8e42) | HG | LP |
+| M07 | T04 | Held notes and sustain release on selection changes, with tails | [`b1d8e42`](https://github.com/alearcy/Clef/commit/b1d8e42) | H | LP |
+| M08 | T04 | Healthy tracks continue when another worker fails | [`b1d8e42`](https://github.com/alearcy/Clef/commit/b1d8e42) | H | L |
+| M09 | T04 | Save/reopen restores multitrack instrument sound | [`b1d8e42`](https://github.com/alearcy/Clef/commit/b1d8e42) | HG | L |
+| M10 | T04 | Editor startup and a single Dock icon | [`b1d8e42`](https://github.com/alearcy/Clef/commit/b1d8e42) | G | V |
+| M11 | T05 | Timeline layout and navigation | [`b1d8e42`](https://github.com/alearcy/Clef/commit/b1d8e42) | G | V |
+| M12 | T05 | Both Stop modes | [`b1d8e42`](https://github.com/alearcy/Clef/commit/b1d8e42) | HG | — |
+| M13 | T05 | Loop locators and loop playback | [`b1d8e42`](https://github.com/alearcy/Clef/commit/b1d8e42) | HG | — |
+| M14 | T05 | Tempo and meter changes | [`b1d8e42`](https://github.com/alearcy/Clef/commit/b1d8e42) | HG | — |
+| M15 | T05 | Audible count-in and live MIDI while stopped | [`b1d8e42`](https://github.com/alearcy/Clef/commit/b1d8e42) | HG | LP |
+| M16 | T05 | Timeline settings survive save/reopen | [`b1d8e42`](https://github.com/alearcy/Clef/commit/b1d8e42) | HG | — |
+| M17 | T06 | MIDI recording in Merge, Replace and New take | [`b1d8e42`](https://github.com/alearcy/Clef/commit/b1d8e42) | HG | P |
+| M18 | T06 | Live notes and previous-pass overlay in all three modes | [`b1d8e42`](https://github.com/alearcy/Clef/commit/b1d8e42) | G | V |
+| M19 | T08 | Undo/redo and edit-history workflow | [`b1d8e42`](https://github.com/alearcy/Clef/commit/b1d8e42) | HG | — |
+| M20 | T09 | Arrangement split correction and editing workflow | [`b1d8e42`](https://github.com/alearcy/Clef/commit/b1d8e42) | HG | — |
+| M21 | T25 | Loop-range release has no visual artifact | [`b1d8e42`](https://github.com/alearcy/Clef/commit/b1d8e42) | G | V |
+| M22 | T25 | Unrelated buttons, including Stop, retain brightness | [`b1d8e42`](https://github.com/alearcy/Clef/commit/b1d8e42) | G | V |
+| M23 | T25 | Pocket Strings editor opens/reopens without a black flash | [`b1d8e42`](https://github.com/alearcy/Clef/commit/b1d8e42) | G | V |
+| M24 | T12 | VST3 and CLAP insert processing and bypass | [`cf909d1`](https://github.com/alearcy/Clef/commit/cf909d1) | HG | L |
+| M25 | T12 | Pro-Q 4 native editor analyzer feedback | [`cf909d1`](https://github.com/alearcy/Clef/commit/cf909d1) | G | V |
+| M26 | T12 | Unequal insert latency aligns through delayed Master | [`cf909d1`](https://github.com/alearcy/Clef/commit/cf909d1) | H | L |
+| M27 | T12 | Insert sound and settings survive reopen | [`cf909d1`](https://github.com/alearcy/Clef/commit/cf909d1) | HG | L |
+| M28 | T26 | MIDI take lanes, comp and Edit Take workflow | [`cf909d1`](https://github.com/alearcy/Clef/commit/cf909d1) | HG | — |
+| M29 | T35 | All-offline template; bring tracks online one at a time | [`cf909d1`](https://github.com/alearcy/Clef/commit/cf909d1) | HG | L |
+| M30 | T35 | Instrument bypass mutes while worker remains online | [`cf909d1`](https://github.com/alearcy/Clef/commit/cf909d1) | HG | L |
+| M31 | T35 | Offline flags and preserved states survive reopen | [`cf909d1`](https://github.com/alearcy/Clef/commit/cf909d1) | HG | — |
+| M32 | T35 | Stop has no click (later Stop contract preserves tails) | [`cf909d1`](https://github.com/alearcy/Clef/commit/cf909d1) | H | L |
+| M33 | T37 | Fader drag survives Play and is one undo step | [`ca03e4d`](https://github.com/alearcy/Clef/commit/ca03e4d) | HG | — |
+| M34 | T37 | View-only scroll/zoom persists without a quit prompt | [`ca03e4d`](https://github.com/alearcy/Clef/commit/ca03e4d) | HG | — |
+| M35 | T37 | Latency restart preserves insert tails | [`ca03e4d`](https://github.com/alearcy/Clef/commit/ca03e4d) | H | L |
+| M36 | T37 | Heavy insert shows Late and recovers after load falls | [`ca03e4d`](https://github.com/alearcy/Clef/commit/ca03e4d) | HG | L |
+| M37 | T38 | First and second Play after opening are clean | [`9c7f431`](https://github.com/alearcy/Clef/commit/9c7f431) | H | L |
+| M38 | T39 | Settings scope, captions and removal of Enable control | [`e4e9719`](https://github.com/alearcy/Clef/commit/e4e9719) | G | V |
+| M39 | T39 | Audio starts on open; global Audient settings persist; fallback works | [`e4e9719`](https://github.com/alearcy/Clef/commit/e4e9719) | HG | LP |
+| M40 | T15 | Mixer, Output menu and solo states | [`22dbe68`](https://github.com/alearcy/Clef/commit/22dbe68) | HG | — |
+| M41 | T15 | Send bypass stops input while bus tail decays | [`22dbe68`](https://github.com/alearcy/Clef/commit/22dbe68) | HG | L |
+| M42 | T15 | Pre/post sends, solo returns and bus PDC | [`22dbe68`](https://github.com/alearcy/Clef/commit/22dbe68) | H | L |
+| M43 | T15 | Stop preserves instrument, track, bus and Master tails | [`22dbe68`](https://github.com/alearcy/Clef/commit/22dbe68) | H | L |
+| M44 | T36 | Edit a stopped VST3 editor, save and reopen | [`22dbe68`](https://github.com/alearcy/Clef/commit/22dbe68) | HG | V |
+| M45 | T36 | Send drag during another action | [`22dbe68`](https://github.com/alearcy/Clef/commit/22dbe68) | HG | — |
+| M46 | T36 | Bus routing above 128-frame device buffer | [`22dbe68`](https://github.com/alearcy/Clef/commit/22dbe68) | H | LP |
+| M47 | T36 | Bus Gain without inserts | [`22dbe68`](https://github.com/alearcy/Clef/commit/22dbe68) | H | L |
+| M48 | T18 | Gallery, menu bar, palette, hues, shadows and snapshots | [`7d3e92e`](https://github.com/alearcy/Clef/commit/7d3e92e) | G | V |
+| M49 | T18 | Debug primitive gallery page works | [`7d3e92e`](https://github.com/alearcy/Clef/commit/7d3e92e) | G | V |
+| M50 | T40 | Wheel/trackpad navigation and pointer-anchored zoom on both surfaces | [`7d3e92e`](https://github.com/alearcy/Clef/commit/7d3e92e) | G | PV |
+| M51 | T41 | New Tracks while scanning and searchable plugin lists | [`72c1f2e`](https://github.com/alearcy/Clef/commit/72c1f2e) | G | V |
+| M52 | T14.1 | Monitoring without/with inserts and displayed latency | [`ca2e72b`](https://github.com/alearcy/Clef/commit/ca2e72b) | HG | LP |
+| M53 | T14.2 | Audient loopback click recording alignment | [`ca2e72b`](https://github.com/alearcy/Clef/commit/ca2e72b) | H | LP |
+| M54 | T14.3 | Punch range and two-bar count-in | [`ca2e72b`](https://github.com/alearcy/Clef/commit/ca2e72b) | HG | LP |
+| M55 | T14.4 | Three loop passes and muted-underneath feedback | [`ca2e72b`](https://github.com/alearcy/Clef/commit/ca2e72b) | HG | L |
+| M56 | T14.5 | Separate Audient input/Mac output, long-take drift | [`ca2e72b`](https://github.com/alearcy/Clef/commit/ca2e72b) | H | LP |
+| M57 | T14.6 | WAV/AIFF/FLAC/MP3 import, editing and undo | [`ca2e72b`](https://github.com/alearcy/Clef/commit/ca2e72b) | HG | — |
+| M58 | T14.7 | Missing media, relink inside Audio folder and rate conversion | [`c78a51c`](https://github.com/alearcy/Clef/commit/c78a51c) | HG | — |
+| M59 | T14.8 | Forced quit during recording; Recover and waveforms | [`064c50f`](https://github.com/alearcy/Clef/commit/064c50f) | HG | — |
+| M60 | T14 | Fit Width and scrolling to end of a four-minute audio part | [`5400ad2`](https://github.com/alearcy/Clef/commit/5400ad2) | G | V |
+| M61 | T27.1 | New takes, comp/cut drag, 10/0 ms cuts and cut crossfade shape | [`19a3279`](https://github.com/alearcy/Clef/commit/19a3279) | HG | L |
+| M62 | T27.2 | Grouped two-track takes follow comp; Unlink Takes | [`19a3279`](https://github.com/alearcy/Clef/commit/19a3279) | HG | LP |
+| M63 | T27.3 | Slip, take gain, Solo Take, save/reopen | [`19a3279`](https://github.com/alearcy/Clef/commit/19a3279) | HG | L |
+| M64 | T27.4 | Fade handles/shapes, overlaps, Remove Fades and Crossfade Selected | [`19a3279`](https://github.com/alearcy/Clef/commit/19a3279) | HG | L |
+| M65 | T27.5 | Anti-click setting and undoable comp crossfade | [`19a3279`](https://github.com/alearcy/Clef/commit/19a3279) | HG | L |
+| M66 | T27.6 | Flatten sounds unchanged; Take to New Track; Delete Take | [`19a3279`](https://github.com/alearcy/Clef/commit/19a3279) | HG | L |
+| M67 | T27.7 | Loop New take and Replace over a part | [`19a3279`](https://github.com/alearcy/Clef/commit/19a3279) | HG | LP |
+| M68 | T27 | Gain slider, lane validation/autosave, comp drag and live fade preview | [`e3d69b9`](https://github.com/alearcy/Clef/commit/e3d69b9) | HG | V |
+| M69 | T27 | Minimum lane height contains Solo control | [`0dee745`](https://github.com/alearcy/Clef/commit/0dee745) | G | V |
+| M70 | T50 | Tooltip, sweep-bar motion, rename field and record-mode menus (unverified) | [`67b66f2`](https://github.com/alearcy/Clef/commit/67b66f2) | G | V |
+| M71 | P03 | Launch, open/save/reopen, transport and track selection | [`ff770ca`](https://github.com/alearcy/Clef/commit/ff770ca) | HG | — |
+| M72 | P03 | Open original TestSynth editor from Track menu | [`4e7871c`](https://github.com/alearcy/Clef/commit/4e7871c) | G | V |
+
+## Approval and Completion Gate
+
+The interview and specification approval passed on 2026-11-29. T20 remains Todo;
+P04 implements no harness code. P04 completes once the approved specification, inventory,
+agreed counts and verification have green CI on the task revision. No new app build is
+needed for this documentation-only task; T20 must deliver and identify its runnable build.

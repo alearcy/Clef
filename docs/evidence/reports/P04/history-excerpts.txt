@@ -1,0 +1,957 @@
+COMMIT 72fc740 First commit
+docs/specs/T02-engine-validation.md
++
++## User Correction and Paused Checkpoint — 2026-11-17
++
++The user corrected the physical connection: SL88 is connected to **MIDIFACE port 1**,
++not port 2. Fresh enumeration confirms `MIDIFACE 2x2 Midi In 1` at current MIDI
++index **2**; In 2 remains index3. Indices are transient: enumerate before reuse.
+docs/specs/T02-engine-validation.md
++- Approved VST3 amendment: user-suggested [rust-vst3-host](https://github.com/HelgeSverre/rust-vst3-host) at commit `6c64cdffc6740cce0b4c5b6916724697b0ef9ff8` plus the [verified local state-restore patch](../../patches/vst3-host/README.md), replacing the standalone SDK bridge for T02. Fresh-worker AA Y7 realtime restoration now passes the no-editor smoke check. Preparation/runtime deadline separation remains an implementation requirement. Preserve the approved callback, isolation, recovery, and export requirements when assessing reuse. See the [candidate evaluation](../../reports/T02%20rust-vst3-host%20evaluation.md).
++- Pianoverse test content is Grand Piano Y7 / AA Y7, selected explicitly by the user. Confirm a ZebraHZ preset, the EVO output pair, and MIDIFACE input port during setup. These labels need not be invented to approve the test design, but must be recorded before running hardware acceptance.
++- If the approved component pins cannot support the proposed isolated native-editor path on this host, document the concrete blocker and revisit the provisional foundation rather than silently replacing it.
++
++## Boundaries
++
+docs/specs/T02-engine-validation.md
++
++The user confirmed Pianoverse and ZebraHZ, both scheduled and physical MIDI, Audient EVO, MIDIFACE with Studiologic SL88, an initial 128-frame buffer at 48 kHz, stereo WAV 24-bit export with tails, and separate-process plugin isolation. The user approved the architecture and acceptance proposal while requesting consideration of rust-vst3-host. Initial source/build/runtime evidence is recorded in the linked candidate evaluation; The fresh-worker Pianoverse silence was traced to stale initialization/editor parameter values being reapplied after state restoration. A local shared-layer patch and a regression test fix that cause: AA Y7 and ZebraHZ now produce sound after fresh-worker restoration without opening an editor. The fixture regression failed before and passed after the patch; 238 existing unit tests and Clippy passed. This resolves the investigated correctness gate, not full hosting acceptance. Slow preparation and active-playback deadlines must still be separated. Local read-only plugin bundle metadata and host platform checks were performed through `rtk proxy python3`; they do not establish runtime compatibility. The user approved the patched VST3 backend. A pinned, patched source copy and the Rust workspace are being introduced; application and worker implementation is in progress. Codebase graph generation now applies to the introduced source.
++
++General and patched-backend approval are recorded above. Verify implementation against the approved acceptance criteria. Record revisions, commands, configuration, observed results, failures and limits. Keep automated tests, GUI checks, listening and physical-hardware measurements separate.
++
++T02 is complete only when the agreed criteria have evidence and its findings are linked from T01. A pass applies to the tested configuration; it does not establish compatibility with untested plugins, formats, workloads or hardware.
+docs/specs/T02-engine-validation.md
++physical latency measurement. [Report](../../reports/T02-pianoverse-in1-qos-midi-5min.json).
++The user explicitly confirmed every requested gesture (chords, repeated notes,
++sustain, pitch bend and modulation), with no audible dropout or stuck notes.
++This satisfies the Pianoverse physical five-minute portion for that configuration;
++the ten-minute scheduled run, editor cycle matrix, export/listening and remaining
++instruments still require evidence.
+docs/specs/T02-engine-validation.md
++events, with zero missed/stale blocks, output errors, overflows or late events.
++The user confirmed all requested controls and no audible dropout or stuck notes.
++[Report](../../reports/T02-zebrahz-vst3-in1-qos-midi-5min.json).
++
++ZebraHZ CLAP: plugin-originated resize requests were incorrectly echoed into
++`set_size`, which ZebraHZ rejected. Such requests already reflect a resized plugin
+docs/specs/T02-engine-validation.md
++confirmed20.00. Its five-minute physical test on In1 passed:14,488,320measured frames and1224MIDI
++events, zero misses/errors/overflows/late events. The user confirmed every requested
++gesture and no audible problems. [Report](../../reports/T02-zebrahz-clap-in1-qos-midi-5min.json).
++Latency reconfiguration now has actual per-format fixture and live-device evidence
++in [Completion](#completion--2026-11-17).
++
+docs/specs/T02-engine-validation.md
++All three physical five-minute tests have separate software reports and explicit
++user confirmation. Actual VST3 and CLAP latency/restart fixtures, bounded failure
++recovery, saved-state restoration with unsaved-edit loss, export cancellation and
++write-finalization failure checks have passed. Default TestSynth was explicitly
++rebuilt/bundled before the two native integration tests passed. Root checks now
++include22unit tests; final native tests remain explicitly selected, not default.
+docs/specs/T02-engine-validation.md
++Earlier scheduled attempts are retained as failed evidence. One Zebra run included
++opening another DAW; the user reported clicks and then confirmed a quiet environment
++for repetition. Subsequent bundled-worker runs still showed late processing after
++editor hide; the CLI physical runs had passed. App Nap is a leading explanation,
++not a result inferred solely from timing. NSProcessInfo latencyCritical/user-initiated
++activity is now scoped to realtime activation and released at stop/deactivation;
+docs/specs/T02-engine-validation.md
++
++Final exports, tail/live comparison, scheduled listening confirmations and complete
++acceptance consolidation remain open. Do not mark T02 Done before those criteria
++have evidence. T01 receives the results; final foundation adoption is a separate
++user decision.
++
+docs/specs/T02-engine-validation.md
++  Three final 48 kHz stereo PCM24 exports had 2,323,200 frames each, nonzero unclipped
++  output and the agreed ten-second tail. The user accepted the live/export comparison.
++  Parent-only and terminal-group cancellation left no final or partial file.
++  [Recovery](../../reports/T02-live-recovery-final.json) ·
++  [Export](../../reports/T02-offline-final.json) ·
++  [Cancellation](../../reports/T02-export-cancellation-terminal-fixed.json).
+docs/specs/T02-handoff.md
++report/log `reports/T02-zebrahz-vst3-in1-qos-midi-5min.{json,log}`. Completed:14,490,368 measured frames,1834 MIDI events,zero misses/errors/
++overflows/late events. The user confirmed all requested controls and no problems. Poll the actual handle before any restart;
++do not run heavy builds during a hardware measurement. On completion ask user for
++listening/gesture confirmation, then prepare CLAP initialize state and its5min run.
++
++Actual format latency fixtures are being implemented. TestSynth now has optional
+docs/specs/T02-handoff.md
++do not run heavy builds during a hardware measurement. On completion ask user for
++listening/gesture confirmation, then prepare CLAP initialize state and its5min run.
++
++Actual format latency fixtures are being implemented. TestSynth now has optional
++`clef-latency-fixture` build feature: factory exposes its single-object class only,
++with real0/257 impulse delay, strict lifecycle checks, and an output parameter
+docs/specs/T02-handoff.md
++
++## User Correction and Paused Checkpoint — 2026-11-17
++
++The user corrected the physical connection: SL88 is connected to **MIDIFACE port 1**,
++not port 2. Fresh enumeration confirms `MIDIFACE 2x2 Midi In 1` at current MIDI
++index **2**; In 2 remains index3. Indices are transient: enumerate before reuse.
+docs/specs/T02-handoff.md
++
++User goal: finish all T02 acceptance, and evaluate reverting to the SDK bridge if
++errors persist. The user **approved** the concrete SDK bridge proposal in
++`reports/T02 VST3 backend reassessment.md`; do not request foundation approval again.
++
++The new `native/vst3_bridge.cpp` and `src/vst3.rs` replace the production VST3
+docs/specs/T02-handoff.md
++
++The user confirmed hardware setup in this continuation: **Audient EVO16 outputs 1–2**, **MIDIFACE 2x2 Midi In 2** connected to the SL88, **ZebraHZ initialize** preset. Pianoverse remains **Grand Piano Y7 / AA Y7**. Required rate is 48 kHz, requested buffer 128 frames; output is stereo PCM24 WAV with ten seconds of tail. Do not reinterpret enumeration as actual hardware playback evidence.
++
++Italian conversation; English project artifacts. Prefix every shell command with `rtk` (`rtk proxy` as needed); read `/Users/arcy/.codex/RTK.md`. Read AGENTS.md, TASKS.md and [T02 specification](T02-engine-validation.md). UI authority is `docs/UI/`; legacy C++ references do not select this project's implementation stack. No agents were spawned. This continuation ended with focused verification and evidence recording; no product fixes were made after the newly observed editor failures were identified.
++
++## Approved Dependencies and Earlier Investigation
+docs/specs/T03-single-instrument-project.md
++
++The user confirmed the following in the T03 interview:
++
++- One instrument track, with live playing only. No MIDI recording, clips or piano roll.
++- One project file rather than a project directory.
++- Save the track name, plugin state, MIDI input and audio output selection.
+docs/specs/T03-single-instrument-project.md
++8. Record automated, GUI, user listening and physical MIDI evidence separately.
++   The user confirms the complete save/reopen/play workflow and no audible dropout
++   or stuck notes in the exercised configuration. This does not establish broad
++   plugin compatibility or multitrack performance.
++
++## Boundaries and Approval Gates
+docs/specs/T03-single-instrument-project.md
++project persistence, selectable device/rate/buffer setup, safe transitions and
++saved-state recovery are implemented. The user explicitly confirmed
++ZebraHZ VST3, ZebraHZ CLAP and Pianoverse MIDI/listening checks, including correct
++AA Y7 restoration in the final GUI at 44.1 kHz / 256-frame actual callbacks.
++Automated evidence includes 38 unit tests and six explicitly selected native tests.
++The last GUI Save left the project clean with audio stopped.
+docs/specs/T04-multitrack-session.md
++
++**Status:** Implemented and verified automatically/natively. The user confirmed playback on all eight instrument tracks with a physical MIDI keyboard. Specific listening checks remain open. UI remains provisional by explicit agreement; T18 stays separate.
++**Priority:** P0.
++**Date:** 2026-11-17
++**Task:** [T04](../../TASKS.md)
++**Roadmap:** [Post-T03 backlog](../planning/post-T03-backlog.md)
+docs/specs/T04-multitrack-session.md
++
++The user confirmed the following product choices. These decisions refine the draft;
++they do not constitute approval of the complete specification or UI proposal.
++
++- Route live MIDI only to the selected track.
++- Use eight instrument tracks for the initial validation milestone; determine capacity
+docs/specs/T04-multitrack-session.md
++   editors for Pianoverse VST3 and ZebraHZ VST3/CLAP, state save/reopen, quarantine notice,
++   and keyboard selection. User listening/physical MIDI confirmation is required for
++   selected-track routing, note release/tails, and healthy-track continuation.
++8. **Regression gates:** run the repository's locked check/build/test, fmt check and
++   warning-free clippy commands; explicitly rebuild native fixtures before ignored
++   native tests (see `patches/vst3-host/README.md`). Preserve applicable T02/T03 contracts;
+docs/specs/T04-multitrack-session.md
++- The physical keyboard trial confirmed playback on all eight tracks, selected-track-only
++  routing, and held-note and sustain release with tails. User confirmation remains open
++  for restored sound and uninterrupted audio, including healthy-track continuation
++  during another worker's failure.
++
++## Approval Gate
+docs/specs/T04-multitrack-session.md
++
++The user confirmed playing each of the eight MIDI tracks with a virtual instrument in
++the review project using a physical MIDI keyboard. The user also confirmed that only
++the selected track received new notes and that held notes and sustain released while
++preserving release tails. The remaining listening checks are listed in
++[Remaining Approval and Measurement Boundaries](#remaining-approval-and-measurement-boundaries).
+docs/specs/T04-multitrack-session.md
++The user confirmed playing each of the eight MIDI tracks with a virtual instrument in
++the review project using a physical MIDI keyboard. The user also confirmed that only
++the selected track received new notes and that held notes and sustain released while
++preserving release tails. The remaining listening checks are listed in
++[Remaining Approval and Measurement Boundaries](#remaining-approval-and-measurement-boundaries).
++
+
+COMMIT 68b8dbc Add ARA 2, comping, and FX rack tasks
+docs/specs/T29-ara2-hosting.md
++  plugin.
++- Manual GUI check shows the plugin editor and an audible pitch edit; transport position
++  follows.
++
++### Implementation
++
+
+COMMIT b1d8e42 Implement multitrack arrangement, MIDI editing, and recovery
+docs/specs/T04-multitrack-session.md
+-**Status:** Implemented and verified automatically/natively. The user confirmed playback on all eight instrument tracks with a physical MIDI keyboard. Specific listening checks remain open. UI remains provisional by explicit agreement; T18 stays separate.
++**Status:** Done (2026-11-18). The user accepted the multitrack workflow, audio continuity, and restored instrument sound. The provisional UI was accepted for T04. T18 owns the UI foundation and gallery.
+ **Priority:** P0.
+ **Date:** 2026-11-17
+ **Task:** [T04](../../TASKS.md)
+@@ -83,6 +83,10 @@ implementation behavior, not additional decisions already confirmed by the user.
+docs/specs/T04-multitrack-session.md
+-## Remaining Approval and Measurement Boundaries
++## User Acceptance and Measurement Boundaries
+ 
+ - The original T04 specification and written UI proposal were approved on 2026-11-17;
+   their approval is not pending again.
+@@ -271,9 +275,10 @@ performance feasibility is measured rather than promised for arbitrary plugins.
+docs/specs/T04-multitrack-session.md
++  accepted the audio continuity check, including healthy-track continuation during
++  another worker's failure. The user also confirmed by listening that the instrument
++  sound was restored after saving and reopening the project.
+ 
+ ## Approval Gate
+ 
+docs/specs/T04-multitrack-session.md
++preserving release tails. The listening results are recorded in
++[User Acceptance and Measurement Boundaries](#user-acceptance-and-measurement-boundaries).
+ 
+ Verification completed: 53 default automated tests passed, 9 native tests passed when
+ explicitly selected, locked check/build, fmt check and warning-free clippy passed.
+@@ -316,6 +321,34 @@ after reopening. The fixture quarantine entry was cleared through the UI after t
+docs/specs/T04-multitrack-session.md
+-remain bounded to the recorded runs and presets. Gallery goldens and full UI contract
++eight tracks, and the user confirmed restored instrument sound after save/reopen.
++Performance observations remain bounded to the recorded runs and presets. Gallery goldens and full UI contract
+ conformance belong to T18.
++
++### Empty editor window at worker startup (2026-11-18)
+docs/specs/T04-multitrack-session.md
++
++The user confirmed that the updated build showed a single Dock icon and
++accepted the editor and Dock checks as complete.
+diff --git a/docs/specs/T05-transport-timeline.md b/docs/specs/T05-transport-timeline.md
+index d799586..2c2e094 100644
+--- a/docs/specs/T05-transport-timeline.md
+docs/specs/T05-transport-timeline.md
++- Locked build, format, Clippy and tests passed. There were 59 passing tests and nine ignored native cases. Focused regressions cover tempo and meter offsets at 44.1 and 48 kHz, both Stop modes, latency projection across a loop, count-in cancellation, click output to the selected stereo pair, allocation-free callbacks, and project round-trip with defaults for older v2 files.
++- The user accepted all six checks in the macOS app on 2026-11-18. The checks covered timeline layout and navigation, both Stop modes, loop locators and playback, tempo and meter changes, audible count-in and live MIDI with transport stopped, and project save and reopen.
+diff --git a/docs/specs/T06-midi-recording.md b/docs/specs/T06-midi-recording.md
+index ff5bedc..6566c75 100644
+--- a/docs/specs/T06-midi-recording.md
++++ b/docs/specs/T06-midi-recording.md
+docs/specs/T06-midi-recording.md
++  at 760 and 1024 points for stopped, count-in, and recording states. The initial
++  automated validation used virtual MIDI. The user subsequently confirmed that the
++  delivered recording behavior worked in their setup.
++
++## Arrangement Note Preview — 2026-11-19
++
+docs/specs/T06-midi-recording.md
++
++The user confirmed that the delivered T06 behavior works and requested two refinements to
++recording feedback. The user approved this proposal on 2026-11-19.
++
++```text
++Instrument row
+docs/specs/T06-midi-recording.md
++
++The user accepted live note feedback and the New take overlay, and requested the same overlay
++in Merge and Replace. The three modes share the preview path. The native CoreMIDI/TestSynth
++regression passed and observed the previous pass after wrap in all three modes.
++
++## Completion — 2026-11-19
+docs/specs/T06-midi-recording.md
++
++The user accepted the delivered workflow and requested closure after receiving the
++updated build with the previous-pass overlay in Merge, Replace, and New take. T06 was
++removed from the open task index.
+diff --git a/docs/specs/T07-autosave-recovery.md b/docs/specs/T07-autosave-recovery.md
+index d314924..c5250bb 100644
+docs/specs/T08-undo-redo.md
+-approved written UI proposal are required before any implementation.
++The user tried the rebuilt macOS app, confirmed the delivered T08 workflow
++worked, and requested closure. T08 is closed and has been removed from the
++open task index.
+diff --git a/docs/specs/T09-arrangement-editing.md b/docs/specs/T09-arrangement-editing.md
+index 84453c7..d750719 100644
+docs/specs/T09-arrangement-editing.md
++
++The user accepted the correction and requested closure on 2026-11-19.
++
++## Loop Tail Correction — 2026-11-19
++
++T10 found that a repeated clip could be lengthened past its repetition, leaving played
+docs/specs/T10-piano-roll.md
++were exercised in egui tests and through the gallery states, not by hand in the running
++app, and no acoustic or listening check was performed; both remain user acceptance.
++
++On 2026-11-19 the user asked for the T09 split defects and the accessibility gaps to be
++fixed. Both T09 corrections landed with regressions, the controller points and the keybed
++gained their keyboard paths with egui regressions, and the workspace gates and the native
+docs/specs/T25-ui-flicker.md
++
++- The user confirmed the loop range works without artifacts. Pressing a button still briefly changes the appearance of other buttons.
++- The previous delay covered session actions shorter than 100 ms. Longer actions still dimmed otherwise available buttons, and the audio transport acknowledgment could dim its controls immediately. The workspace now evaluates button appearance against project state and command eligibility. Transient session and audio transport waits gate dispatch while preserving unrelated button appearance. The delayed working indicator still signals longer session actions.
++- An egui frame regression compares the actual paint of unrelated workspace and transport buttons before and during each wait, and checks that the corresponding commands are still gated.
++- The user confirmed that only Stop still changed brightness. Stop now follows the playback phase and an unacknowledged Play request. Pending settings and locate commands keep it dimmed while playback is stopped. The engine regression covers settings acknowledgment, cancellation before Play is acknowledged, and confirmed playback. The frame regression includes Stop.
++
+docs/specs/T25-ui-flicker.md
++- An egui frame regression compares the actual paint of unrelated workspace and transport buttons before and during each wait, and checks that the corresponding commands are still gated.
++- The user confirmed that only Stop still changed brightness. Stop now follows the playback phase and an unacknowledged Play request. Pending settings and locate commands keep it dimmed while playback is stopped. The engine regression covers settings acknowledgment, cancellation before Play is acknowledged, and confirmed playback. The frame regression includes Stop.
++
++## Final acceptance
++
++- The final build passed 63 automated tests with nine native cases ignored. Formatting, build, and Clippy passed.
+docs/specs/T25-ui-flicker.md
++- The final build passed 63 automated tests with nine native cases ignored. Formatting, build, and Clippy passed.
++- The user explicitly confirmed all three visual checks on 2026-11-18: the loop range stays stable on release, unrelated buttons keep their brightness including Stop, and Pocket Strings VST3 opens and reopens without a black flash. The earlier desktop smoke checks established editor lifecycle and settled UI state.
++- The [UI contract](../UI/contract.md#interaction-frame-regressions) carries forward the checks for future changes.
+diff --git a/docs/specs/T26-midi-comping.md b/docs/specs/T26-midi-comping.md
+index b438e22..30ca30d 100644
+--- a/docs/specs/T26-midi-comping.md
+docs/specs/T31-velocity-lane-extent-drag.md
++- Not exercised by hand in the running app: the drag feel and the first-drag behavior
++  remain a user acceptance check.
++
++## Implementation — 2026-11-19
++
++- `paint_values` draws a one-pixel extent line from the note start to `event.end` for
+
+COMMIT d96b6a3 feat(transport): add borderless glyph controls
+docs/specs/T34-transport-glyphs.md
++The user approved the six glyphs, the yellow and the Record lamp timing on 2026-11-19.
++The user confirmed closure on 2026-11-19 after reviewing the transport screenshot.
++
++## Verification
++
++- Frame tests verified that Record stays red across pointer press and release and while
+
+COMMIT 64104c0 feat(mixer): add channel strips and docked master
+docs/specs/T11-mixer.md
++  regenerated from the isolated mixer change on top of T34.
++- The two-instrument listening pass with a saved and reopened project remains open.
+
+COMMIT cf909d1 feat: add insert effects, MIDI comping, and instrument slot
+docs/specs/T11-mixer.md
+-- The two-instrument listening pass with a saved and reopened project remains open.
++- At closure, the two-instrument listening pass with a saved and reopened project remained
++  unverified.
+diff --git a/docs/specs/T12-effect-hosting.md b/docs/specs/T12-effect-hosting.md
+index 4fcc9aa..acc6482 100644
+--- a/docs/specs/T12-effect-hosting.md
+docs/specs/T12-effect-hosting.md
++`validation-output/T12-listening-v2.clef` is a local, git-ignored project for the
++device/listening pass. It uses fresh copies of the two fixture bundles under
++`validation-output/fixtures/listen/`, so a stale quarantine entry for the earlier fixture path
++cannot block it. It contains three online TestSynth tracks playing the same sustained chord:
+ 
+-The insert rack and effect editor surfaces require a written UI proposal derived from
+docs/specs/T12-effect-hosting.md
+-## Approval Gate
++The task is complete. The user listening pass with `validation-output/T12-listening-v2.clef`
++confirmed audible VST3 and CLAP processing, bypass, the Pro-Q 4 VST3 analyzer, latency
++alignment with two different insert latencies through a delayed Master chain, and restored
++sound and settings after reopening the project. The remaining Stop crackle was traced to the
++stopped output gate reopening after the transport fade and unmuting the decaying instrument
+docs/specs/T26-midi-comping.md
+-from the Composer DAW; the Clef implementation interview and approval are still required.
++**Status:** Done — 2026-11-19. Approved and implemented on 2026-11-19; the user accepted the
++delivered GUI behavior and requested closure on the same day.
+ **Priority:** P2.
+-**Date:** 2026-11-18
++**Date:** 2026-11-18 (interview 2026-11-19).
+docs/specs/T26-midi-comping.md
++and the piano-roll Edit Take mode. The locked suite reports 153 passed and 12 explicitly selected
++native cases skipped; check, build, format, and Clippy pass. GUI evidence is the user's accepted
++session; listening and physical-keyboard timing were not separately recorded because T26 added no
++new audio path.
+ 
+ ## Approval gate
+docs/specs/T35-instrument-slot.md
++  instrument and chose a fixed slot with a power control.
++- 2026-11-20 — The user chose normal plugin bypass for power (output muted, worker online) and a
++  separate context-menu/command Offline state that releases the worker, for templates where
++  instrument tracks are brought online gradually.
++- 2026-11-20 — The user chose a four-row capacity: Plugin, up to two effects, and Add effect.
++
+docs/specs/T35-instrument-slot.md
++
++The task is complete. The user device/GUI pass confirmed the all-offline template, bringing
++tracks online one at a time, audible VI bypass with the worker still online, save and reopen
++with the offline flags and preserved states, and a click-free Stop. The Stop crackle was
++traced to the stopped output gate reopening after the transport fade and unmuting the decaying
++instrument tail; the gate now stays closed until Play or live audition, and the retest after
+
+COMMIT 239e488 docs: close T12 and T35
+docs/specs/T12-effect-hosting.md
++- **Status** — Done — 2026-11-20. Specification and written UI proposal approved on 2026-11-19;
++  implementation, automated verification, and the user listening pass complete. Closed at the
++  user's request on 2026-11-20.
+ - **Priority** — P1.
+ - **Task** — [T12](../../TASKS.md)
+ - **Roadmap** — [Post-T03 backlog](../planning/post-T03-backlog.md)
+docs/specs/T12-effect-hosting.md
+   worker audio thread to the controller instead of dropping them.
++- 2026-11-20 — The user confirmed the listening pass and asked to close the task.
+ 
+ ## Implementation and Verification (2026-11-19, updated 2026-11-20)
+ 
+diff --git a/docs/specs/T35-instrument-slot.md b/docs/specs/T35-instrument-slot.md
+docs/specs/T35-instrument-slot.md
++- **Status** — Done — 2026-11-20. Requirements agreed on 2026-11-20; implementation, automated
++  verification, and the user device/template and listening pass complete. Closed at the user's
++  request on 2026-11-20.
+ - **Priority** — P1.
+ - **Task** — [T35](../../TASKS.md)
+ - **Roadmap** — Post-T03 backlog.
+docs/specs/T35-instrument-slot.md
+ - 2026-11-20 — The user chose a four-row capacity: Plugin, up to two effects, and Add effect.
++- 2026-11-20 — The user confirmed the device/template and listening pass and asked to close the
++  task.
+ 
+ ## Implementation and Verification (2026-11-20)
+ 
+
+COMMIT ca03e4d feat: add routing, apply audit fixes, and close T36 limits
+docs/specs/T15-routing.md
+-**Date:** 2026-11-17
++**Status:** In progress — specification and written UI proposal approved on 2026-11-20; model, engine, session and mixer implementation landed with automated evidence. Native bus-chain PDC and the manual GUI/listening passes remain.
++**Priority:** P1.
++**Date:** 2026-11-20.
+ **Task:** [T15](../../TASKS.md)
+ **Roadmap:** [Post-T03 backlog](../planning/post-T03-backlog.md)
+docs/specs/T15-routing.md
++  effect-fixture regression yet. The T12 ignored native effect tests remain the model.
++- The manual GUI pass and the listening pass (pre/post, solo, bus PDC) have not been
++  recorded.
++- The track context menu still lacks dedicated **Output…**, **Sends…** and **Route to New
++  Bus** entries; the mixer exposes the same actions. The command registry has **Add Bus**.
++- Bus strips show the number of sources, not their names.
+docs/specs/T15-routing.md
++  and horizontal bounds, not the full interaction matrix.
++- Manual GUI pass of the mixer, Output menu and solo states; listening pass for pre/post,
++  solo returns and PDC.
++
++## Open Questions
+ 
+docs/specs/T37-audit-limits.md
++- **Status** — Done — 2026-11-20. Specification approved by the user on 2026-11-20;
++  implementation, automated evidence, and the user's manual GUI and listening checks complete.
++- **Priority** — P1.
++- **Task** — [T37](../../TASKS.md)
++- **Dependencies** — T36 (late-reply protocol P1, off-thread insert reconfigure P2, send drag S2,
++  view-only changes S8).
+docs/specs/T37-audit-limits.md
++
++### Manual Checks (passed, reported by the user on 2026-11-20)
++
++- GUI: drag a fader, press Play during the drag, release: the value stays and is undoable.
++- GUI: scroll/zoom a saved project, quit: no prompt; reopen shows the view.
++- Listening: an instrument that changes latency keeps its insert tails during the restart.
+
+COMMIT 9c7f431 feat(engine): preload instruments and start Play on an aligned graph
+docs/specs/T38-first-play-readiness.md
++- **Status** — Done — 2026-11-20. Specification approved by the user on 2026-11-20;
++  implementation, automated and native evidence, and the user's listening check complete.
++- **Priority** — P1 (user-reported listening defect).
++- **Task** — [T38](../../TASKS.md)
++- **Dependencies** — T04 (lazy loading, deferred Play), T12 (insert latency restart),
++  T15 (routing broker and master delay). Followed by [T39](T39-always-on-audio.md), which starts
+
+COMMIT e4e9719 feat(audio): start audio automatically with global preferences
+docs/specs/T39-always-on-audio.md
++  2026-11-20; open questions answered the same day. Implementation, automated and native evidence,
++  and the user's GUI and hardware checks complete.
+ - **Priority** — P1 (user request).
+ - **Task** — [T39](../../TASKS.md)
+ - **Dependencies** — T03 (device selection, explicit enable/disable contract, superseded here),
+@@ -20,7 +21,8 @@ after a restart the user can play at once.
+
+COMMIT 22dbe68 feat(engine): let tails ring through Stop and close T15 and T36
+docs/specs/T15-routing.md
++
++Approved by the user on 2026-11-21, implemented and confirmed by listening the same day.
++
++Raised in the listening pass: Stop cut the reverb tail of a bus. Decisions taken with the user
++on 2026-11-21:
++
+docs/specs/T15-routing.md
++
++Raised in the listening pass: Stop cut the reverb tail of a bus. Decisions taken with the user
++on 2026-11-21:
++
++- **Stop lets tails ring.** Instrument release tails and every effect tail (track inserts, bus
++  inserts, master inserts) keep sounding after Stop until they decay. Stop releases held clip
+docs/specs/T15-routing.md
+-## Known Gaps Before Closure
++## Listening Pass Findings (2026-11-20)
++
++- **Send bypass ignored.** In the mixer event dispatch, the `SendEnabled { enabled }` field
++  shadowed the strip's `enabled` guard, so a bypass click (`enabled: false`) fell through and
++  was dropped; only re-enabling worked. Fix: the strip guard now wraps the whole dispatch
+docs/specs/T15-routing.md
++  `send_bypass_and_enable_both_reach_the_session`.
++  Retest after that fix: the user still reports that bypass does not work. Added evidence:
++  `t15_send_bypass_glyph_click_reaches_the_session` (a pointer click on the rendered glyph
++  dispatches one edit) and a `SetEnabled` false/true round trip in
++  `buses_outputs_sends_and_bus_removal_refusal_round_trip_without_workers`; the engine maps a
++  disabled send to gain 0 and skips it. Open: what the user hears on bypass (a reverb tail
+docs/specs/T15-routing.md
++  `buses_outputs_sends_and_bus_removal_refusal_round_trip_without_workers`; the engine maps a
++  disabled send to gain 0 and skips it. Open: what the user hears on bypass (a reverb tail
++  continuing on the bus is expected; the send input stops), and whether the retest used a
++  build after the fix. Rebuilt `target/debug/clef` on 2026-11-21 for the retest.
++- **Send to a bus with a reverb insert.** Resolved by the user: the send works. The reported
++  problem is the Stop behaviour: Stop fades the whole master output over 5 ms and keeps the
+docs/specs/T15-routing.md
++
++The user confirmed on 2026-11-21, with `validation-output/T12-listening-v2.clef`:
++
++- Listening: effect and instrument tails ring out after Stop; the send bypass works on the
++  rebuilt binary.
++- The remaining manual GUI pass (mixer, Output menu, solo states) and listening pass
+docs/specs/T15-routing.md
++  rebuilt binary.
++- The remaining manual GUI pass (mixer, Output menu, solo states) and listening pass
++  (pre/post, solo returns, bus PDC) were confirmed by the user at closure.
++
++Automated evidence at completion: `cargo test --locked` 227 passed, 26 ignored; clippy and
++`cargo fmt --all --check` clean.
+docs/specs/T36-audit-fixes.md
++
++The user confirmed on 2026-11-21 the remaining GUI evidence, P4 (edit an open VST3 editor
++while stopped, save, reopen) and S2 (send drag during another action), and the listening
++evidence, E1/E2 (bus routing with a device buffer above 128 frames) and E3 (bus Gain without
++inserts). Workspace at closure: `cargo test --locked` 227 passed, 26 ignored; clippy and
++`cargo fmt --all --check` clean.
+
+COMMIT 7d3e92e feat(ui): close T18 design system and T40 editing surface cleanup
+docs/specs/T18-ui-foundation.md
++- Surface snapshots T07–T34 regenerated at 1024 and 760 after adoption.
++- Visual acceptance: the user accepted the T18 gallery and regenerated snapshots as the base for
++  T40 on 2026-11-21, and checked the running app together with T40 the same day.
++
++## Phase 2 — Menus, controls, command registry and palette (draft 2026-11-21)
++
+docs/specs/T18-ui-foundation.md
++- The provisional command-button row is gone; affected surface snapshots regenerated.
++- `rtk cargo test --locked`, clippy and fmt clean; the user accepts the gallery, the menu bar and
++  the regenerated snapshots as the intended look.
++
++### Order
++
+docs/specs/T18-ui-foundation.md
++- Surface snapshots T07–T40 regenerated at 1024 and 760 (menu bar, menus, value sliders).
++- Visual acceptance: the user accepted the T18 Phase 2 gallery, the regenerated snapshots and the
++  running app on 2026-11-21. No listening or hardware evidence applies.
++
++## Phase 3 — Accessibility, Retina, mixer controls and remaining components (approved 2026-11-21)
++
+docs/specs/T18-ui-foundation.md
++- Resize frame test passes; snapshots at 760 and 1024 regenerated.
++- `rtk cargo test --locked`, clippy and fmt clean; the user accepts the gallery, the new hues and
++  the regenerated snapshots as the intended look.
++
++### Order
++
+docs/specs/T18-ui-foundation.md
++
++Done: implemented on 2026-11-21; the user accepted the gallery, the regenerated snapshots and the
++raised-shadow change the same day.
++
++**What changed**
++
+docs/specs/T18-ui-foundation.md
++- Surface snapshots T07–T40 regenerated at 1024 and 760; T09, T10 and T34 also at 1024@2x.
++- Visual acceptance: the user accepted the Phase 3 gallery, the snapshots and shadow "C" on
++  2026-11-21, and checked the debug primitive gallery in the running app.
++- Not done: manual VoiceOver session (out of scope by decision).
++
++## Debug primitive gallery (2026-11-21)
+docs/specs/T18-ui-foundation.md
++- Evidence: `primitives::specimens::tests::one_page_view_draws_every_inline_case_and_opens_overlays_on_request`;
++  workspace tests, clippy and fmt clean. The user checked the page in the running app and
++  confirmed it works on 2026-11-21 (the unbundled debug binary cannot be driven by the
++  desktop-control tools).
+ 
+ ## Verification Intent
+docs/specs/T40-editing-surfaces-cleanup.md
++- **Status** — Done — 2026-11-21. Specification and UI proposal approved by the user on
++  2026-11-21; implementation, automated evidence and the user's GUI check complete.
++- **Priority** — P1 (user request: cleaner UI before further feature work).
++- **Task** — [T40](../../TASKS.md)
++- **Dependencies** — [T18](T18-ui-foundation.md) Phase 1 first (user decision, 2026-11-21): the
++  theme, parity test, and first primitives land before this surface work. Builds on T09 (arrangement),
+docs/specs/T40-editing-surfaces-cleanup.md
++
++Implemented and verified. The user checked the running app on 2026-11-21 (wheel, trackpad and
++zoom gestures, both surfaces) and reported everything working.
++
++**Model and session**
++
+docs/specs/T40-editing-surfaces-cleanup.md
++- ⌘-wheel and ⌘⇧-wheel zoom at the pointer, −/+ and fit buttons work in both surfaces (frame
++  tests for anchoring and clamping; manual GUI check with mouse and trackpad).
++- Track height, roll zoom and row height survive save and reopen without dirtying the document;
++  version 5 projects load with assigned colours (model tests).
++- Existing T09/T10 editing tests still pass; `rtk cargo test --locked`, clippy and fmt clean.
++- The user reviews the regenerated snapshots and the running app.
+
+COMMIT bed495a feat(ui): reorganise the session window (T41 rounds 1–3)
+docs/specs/T41-session-window-layout.md
++- **Status** — In Progress — 2026-11-22: round 3 (GUI review) approved by the user with the
++  proposed defaults and implemented; awaiting the user's GUI check. 2026-11-22: round 2 (GUI review) approved by the user with the proposed defaults. 2026-11-21: Specification and proposed answers to the open questions
++  approved by the user on 2026-11-21.
++- **Priority** — P1 (user request: cleaner main window before further feature work).
++- **Task** — [T41](../../TASKS.md)
++- **Dependencies** — Builds on [T18](T18-ui-foundation.md) primitives and
+docs/specs/T41-session-window-layout.md
++
++The user checked the first implementation in the running app and left 15 comments on the
++screenshot (Claude Design canvas "T41 GUI review"). Interview answers the same day are marked
++**(user)**; items marked **(proposed)** are defaults written for approval.
++
++### Layout fixes
+docs/specs/T41-session-window-layout.md
++- 2026-11-21 — Monitor deferred to T14 (user decision). Implementation complete; awaiting the
++  user's GUI check.
++
++- 2026-11-22 — GUI review (15 comments), round 2 interview and approval; round 2 implemented;
++  awaiting the user's GUI check.
++- 2026-11-22 — GUI review round 3 (15 comments on four screenshots): interview, round 3 drafted
+docs/specs/T41-session-window-layout.md
++- 2026-11-22 — GUI review (15 comments), round 2 interview and approval; round 2 implemented;
++  awaiting the user's GUI check.
++- 2026-11-22 — GUI review round 3 (15 comments on four screenshots): interview, round 3 drafted
++  (S1–S12) and approved by the user with the proposed defaults; implemented; awaiting the user's
++  GUI check.
++
+docs/specs/T41-session-window-layout.md
++
++GUI: pending the user's check of round 2 in the running app.
++
++Round 3 automated (2026-11-22): `cargo fmt --all --check`, `cargo clippy --all-targets --locked
++-- -D warnings` clean; `cargo test --locked` 286 passed, 26 ignored. New tests:
++`the_lower_panel_docks_one_view_and_full_height_hides_the_arrangement`,
+docs/specs/T41-session-window-layout.md
++
++GUI: pending the user's check of round 3 in the running app.
+diff --git a/docs/specs/T42-multi-project-tabs.md b/docs/specs/T42-multi-project-tabs.md
+new file mode 100644
+index 0000000..e7499bc
+--- /dev/null
+
+COMMIT 0c46c5e feat(ui): T41 round 4 review fixes and T43 specification
+docs/specs/T41-session-window-layout.md
++
++GUI: pending the user's check of round 4 in the running app.
+diff --git a/docs/specs/T43-multi-bus-instruments.md b/docs/specs/T43-multi-bus-instruments.md
+new file mode 100644
+index 0000000..6d2fba8
+--- /dev/null
+docs/specs/T43-multi-bus-instruments.md
++4. An ignored native test loads Kontakt 7, Opus, SINE Player and Falcon from the user's
++   installation, skipping any that are not installed. The user confirms by listening that each
++   one plays from New Tracks and from Choose Instrument.
++5. A failing load from New Tracks with three tracks shows one modal notice.
++6. `cargo fmt`, `clippy -D warnings`, `cargo test` pass; the TestSynth native regressions still
++   pass.
+
+COMMIT 72c1f2e feat(plugins): host multi-bus instruments and add searchable plugin pickers
+docs/specs/T41-session-window-layout.md
++keyboard. New golden `t18-search-list-{1024,760}.png`; t12, t15 and t18 goldens re-rendered.
++GUI: the user checked New Tracks while scanning and the search lists in the running app and
++confirmed they work (2026-11-22).
+diff --git a/docs/specs/T43-multi-bus-instruments.md b/docs/specs/T43-multi-bus-instruments.md
+index 6d2fba8..cf7e4f2 100644
+--- a/docs/specs/T43-multi-bus-instruments.md
+docs/specs/T43-multi-bus-instruments.md
++- 2026-11-22 — Implemented after committing T41 round 4 (`0c46c5e`); automated verification
++  passed; awaiting the user's listening check.
++
++## Implementation notes
++
++- VST3 (`native/vst3_bridge.cpp`): `instrument_buses` picks the main output (first bus of type
+
+COMMIT 7bc4518 feat(ui): T44 track multi-selection, removal, dialog keys, flat fields
+docs/specs/T44-track-selection-and-removal.md
++
++R1. **Confirmation only for clips (user).** Remove Track asks for confirmation only when at
++    least one track being removed holds clips. A track with an instrument but no clips is removed
++    at once. Removal stays one undo step that restores tracks, clips and instrument state.
++    Confirmation text: "Remove this track and its clips?" or "Remove N tracks and their clips?".
++
+docs/specs/T44-track-selection-and-removal.md
++
++R8. **Dialog keys (user, 2026-11-22, after the first GUI check).** In every dialog with a primary
++    button, Return runs that button and Escape cancels or closes the dialog: the confirmation
++    dialog (including Remove Track), New Tracks, Project Format, the file picker and the startup
++    recovery dialog. Dialogs that already did so (notice box, Choose Instrument, effect picker,
++    command palette) are unchanged. Both keys wait while a menu or popup in the dialog is open,
+docs/specs/T44-track-selection-and-removal.md
++
++- 2026-11-22 (user): confirmation only when clips exist; Cmd + Shift gestures with the last
++  clicked track primary; Backspace/Delete follow the last focus; maximised, not full screen;
++  all text inputs flat.
++
++## Open questions
+docs/specs/T44-track-selection-and-removal.md
++
++GUI (user, 2026-11-22): R1–R7 confirmed working in the app, then R8 (dialog keys).
++The unrelated clippy lint in `primitives/specimens.rs` (`push_str("o")`) was fixed to keep the
++gate green.
+
+COMMIT 1b44412 feat(audio): T14 phase 6 audio recording, punch and count-in bars
+docs/specs/T14-audio-recording.md
++    from the Audient EVO16 into "Mic 01.wav" as one part at bar 1 with the "Record Audio" undo
++    step. Alignment against a played click (R21) is part of the user's end-of-task checks.
+ 
+ ## Verification intent
+ 
+
+COMMIT 83078c9 feat(audio): T14 phase 7 audio part editing, relink, conversion and New Tracks Audio
+docs/specs/T14-audio-recording.md
++- **Status** — Implemented 2026-11-22 (phases 1–7); awaiting the user's listening and hardware
++  checks (see [User checks](#user-checks-at-the-end-of-the-task)). Specification and written UI
++  proposal approved by the user on 2026-11-22 (interview and Q1–Q6 the same day).
+ - **Priority** — P1.
+ - **Updated** — 2026-11-22
+ - **Task** — [T14](../../TASKS.md)
+docs/specs/T14-audio-recording.md
++
++## User checks at the end of the task
++
++Agreed 2026-11-22: the user runs these by hand once the task is implemented.
++
++1. **Monitoring by ear**: an audio track without inserts on Monitor On (low-latency path), then
+
+COMMIT 5377ebc fix(audio): T14 restart audio after saving and save automatically before recording
+docs/specs/T14-audio-recording.md
+ 
++- User check feedback (2026-11-23), fixed:
++  - Bug: Record stayed disabled after the save it had asked for. Saving takes its snapshot by
++    stopping audio and did not restart it, so Record saw "Audio is off". Save now restarts
++    audio when it was running (a failed restart is reported in the save message; a failed
++    save leaves the restart to the automatic start). Applies to every save.
+
+COMMIT b0772b4 feat(audio): silence recorded tracks under a running take; add Rename Project
+docs/specs/T14-audio-recording.md
+ 
++- User check feedback (2026-11-23, second round):
++  - R20a (decision, user): while an audio take runs, each recorded track plays nothing where
++    the take writes — from the record position on (from the loop start in loop recording), or
++    across the punch range with Punch on. Count-in and the stretch before punch-in still play
++    the old parts; other tracks play normally. Applies whatever the record mode. The track's
+
+COMMIT 8f90932 feat(ui): put Open and Remove on the selected recent project row
+docs/specs/T48-recent-row-actions.md
++  - Running `record_with_armed_audio_asks_only_for_an_untitled_project` no longer changes the
++    modification time of the user's `recent-projects.json` (checked by hand before and after).
++  - 2026-11-23: `cargo test --locked` 345 passed, 35 ignored (17 suites); `clef-ui` 127
++    passed after the last edit; `cargo clippy --all-targets --locked -- -D warnings` clean;
++    `cargo fmt --all --check` clean.
++- GUI: the T07 gallery was re-rendered at 1024 and 760; the `t07-startup-*` and
+
+COMMIT 09335a1 fix(ui): draw waveforms of a recovered project from its original package
+docs/specs/T14-audio-recording.md
+ 
++- Bug (user check 8, 2026-11-23): after a forced quit and Recover, the recovered project's
++  audio parts drew no waveforms. The session resolved media from the saved path or, for a
++  recovered copy, the package it came from (R5), but the arrangement derived the package from
++  the saved path only, which a recovered copy does not have. Both now use one
++  `Snapshot::media_package`. Evidence: `recovered_package_project_keeps_resolving_its_media`
+docs/specs/T14-audio-recording.md
++  (session); `cargo test --locked` 346 passed, 0 failed, 35 ignored; clippy and fmt clean.
++  User re-check of check 8 pending.
++
+ ## User checks at the end of the task
+ 
+ Agreed 2026-11-22: the user runs these by hand once the task is implemented.
+
+COMMIT 5400ad2 docs(T14): record the user's zoom check
+docs/specs/T14-audio-recording.md
+-  35 ignored. Open: an unexpected quit after scrolling to the end left no crash report and did not
++  35 ignored. GUI: the user confirmed the zoom in the app (2026-11-23). Open: an unexpected quit after scrolling to the end left no crash report and did not
+   reproduce headless (scrolling a 4-minute part to its end at every zoom draws in ~3 ms per
+   frame), so a run from a terminal is needed to capture it.
+ 
+
+COMMIT ca2e72b docs(T14): close the task after the user's checks
+docs/specs/T14-audio-recording.md
+-  proposal approved by the user on 2026-11-22 (interview and Q1–Q6 the same day).
++- **Status** — Done 2026-11-23. Implemented 2026-11-22 (phases 1–7); the user's checks 1–8
++  passed on 2026-11-23 after the fixes recorded in [Progress](#progress). Specification and
++  written UI proposal approved by the user on 2026-11-22 (interview and Q1–Q6 the same day).
+ - **Priority** — P1.
+-- **Updated** — 2026-11-22
+docs/specs/T14-audio-recording.md
++  shows the recovered copy's waveforms; scrolling a 4-minute imported part to its end no
++  longer quits Clef. All user checks passed; T14 is done.
+ 
+ - Bug (user, 2026-11-23): with a 4-minute imported file, Fit Width ignored the audio part and
+   the horizontal scroll stopped before the part's end; both measured the arrangement by its
+
+COMMIT 25e6f98 fix(ui): let Relink reach the package's Audio folder
+docs/specs/T14-audio-recording.md
+ 
++- Bug (user check 7, 2026-11-23, after completion): Relink could not reach a renamed file
++  inside the project, because the picker showed `*.clef` packages as single project items and
++  hid them when looking for audio. The Import and Relink pickers now open packages as folders,
++  and Relink starts in the package's `Audio/` folder with the missing file's name filled in.
++  Evidence: `import_picker_lists_audio_files_and_an_unsaved_project_asks_to_save_first` now
+
+COMMIT c78a51c docs(T14): record the user's relink check
+docs/specs/T14-audio-recording.md
++  passed, 0 failed, 35 ignored; clippy and fmt clean. Rate conversion (check 7) passed. GUI:
++  the user confirmed the relink in the app (2026-11-23).
+ 
+ - Completion (user, 2026-11-23): after a forced quit with unsaved changes, Recover at launch
+   shows the recovered copy's waveforms; scrolling a 4-minute imported part to its end no
+
+COMMIT 19a3279 docs(T27): UI library, snapshots, verification and the user's checklist
+docs/specs/T27-audio-comping.md
++
++### For the user to check (GUI, listening, hardware)
++
++1. Record two New take passes on one audio track over an existing part; open `T n`; comp by Select
++   drag; drag a cut; listen across cuts at 10 ms and 0 ms; drag a cut's X edge on the track row and
++   Option-drag it to Equal gain.
+docs/specs/T27-audio-comping.md
+-proposal.
++Both gates were passed on 2026-11-23. The task closes after the user's checks above.
+
+COMMIT e3d69b9 fix(T27): audio take lanes validate, comp drag, live fade preview, take gain slider
+docs/specs/T27-audio-comping.md
+ 
++### User check round 1 — 2026-11-23
++
++The user reported four problems; all fixed:
++
++1. **Take lane header unlike the mockup** (no gain slider): the take gain is now the value
+
+COMMIT 0dee745 fix(T27): audio take lanes are at least 48 points so the S row fits
+docs/specs/T27-audio-comping.md
+ 
++Round 2: the user confirmed comp, fades and Flatten work, and asked for a taller minimum lane
++height because the S lamp spilled out of short lanes. Audio take lanes are now at least 48 points
++(`Track::take_lane_height`; MIDI lanes keep 24).
++
+ Also fixed: an audio take lane consumed Escape on every frame. Regression tests:
+
+COMMIT 14e4f9c docs(T27): close the task after the user's checks
+docs/specs/T27-audio-comping.md
+-hardware checks. Specification approved 2026-11-23 ("Approvo, fai la UI"); UI proposal approved
++**Status:** Done 2026-11-23. Implemented in phases 1–6, fixed after two user check rounds, and
++confirmed by the user ("tutto testato e funzionante"). Specification approved 2026-11-23 ("Approvo, fai la UI"); UI proposal approved
+ 2026-11-23 ("Approvo, implementa").
+ **Priority:** P2.
+ **Date:** 2026-11-18 (planning draft); interview 2026-11-23.
+docs/specs/T27-audio-comping.md
+-Both gates were passed on 2026-11-23. The task closes after the user's checks above.
++Both gates were passed on 2026-11-23. On 2026-11-23 the user ran every check above in the app
++(GUI, listening and hardware) and reported "tutto testato e funzionante"; T27 is complete.
+
+COMMIT 48caafb fix(T49): keep widget IDs stable across panel, lane, track and strip changes
+docs/specs/T50-ui-primitive-coherence.md
++  size does not fit is reported instead of solved with a one-off size.
++- D6. One block of work and one commit at the end, after the user's check.
++- D7. Tooltips are included: one helper replaces the direct `on_hover_text` calls in views.
++- D8. The literal test is extended (below).
++
++## Mapping to existing primitives
+
+COMMIT 67b66f2 feat(T50): surfaces compose primitives only
+docs/specs/T50-ui-primitive-coherence.md
++- Not verified: by hand in the running app (hover tooltips, the sweep bar in motion, the rename
++  field, the record-mode menus); left to the user's check; the user approved the commit on 2026-11-24.
++
+ ## Audit findings (2026-11-23)
+ 
+ Line numbers are from the audit and predate the T49 reformatting of `mixer.rs` and
+
+COMMIT c04bdc0 ci(P01): verify Clef on macOS arm64
+docs/specs/P01-macos-ci.md
++- Preserve app behavior and the default Cargo test selection. Keep a specific `#[ignore = "reason"]` on each ignored case, and record which cases run in the separate job and why each remaining case needs local verification.
++- Update root `AGENTS.md` to require green CI on the task revision and completion of the manual checks in its specification. Add closeout reporting for commands and results, CI status, context words read or saved (or tokens when measured), and remaining manual checks. Match existing Conventional Commits with the task ID, for example `ci(P01): add macOS checks`. Create a sibling `CLAUDE.md` containing only `@AGENTS.md` in every repository-owned directory with an `AGENTS.md`, including the root.
++
++## Acceptance
++
++- Link a green PR with both jobs passing and a separate red test PR with an intentional, reversible failure in an existing check. Keep the failing change off `main`. Record the failing step and verify the workflow also runs on a push to `main`.
+docs/specs/P04-advance-t20.md
++
++Inventory the checks recorded in Git commits about the user's manual checks. Put the inventory in T20 and classify each check by what can be automated and what needs listening, hardware or aesthetic judgment. P04 delivers the approved T20 spec. Harness implementation belongs to T20.
++
++## Acceptance and Before/After Metrics
++
++Before the interview, count the manual checks found in Git history and baseline existing automated coverage for the named workflows. After approval, report how many checks have an agreed automated path and how many remain manual, with totals and reasons. T20 measures actual automated coverage after implementation against that baseline. P04 is accepted when the approved T20 spec contains those counts, the inventory with commit references, and acceptance criteria for both the headless flows and external GUI control.
+docs/specs/P04-advance-t20.md
++
++Before the interview, count the manual checks found in Git history and baseline existing automated coverage for the named workflows. After approval, report how many checks have an agreed automated path and how many remain manual, with totals and reasons. T20 measures actual automated coverage after implementation against that baseline. P04 is accepted when the approved T20 spec contains those counts, the inventory with commit references, and acceptance criteria for both the headless flows and external GUI control.
+
+COMMIT baaacda docs(P02): archive task evidence and preserve verification records
+docs/specs/P02-evidence-archive.md
++
++The user confirmed the specification and its application to all existing task specifications.
++Keep current status, requirements, decisions and acceptance criteria in each specification.
++Archive historical progress, implementation and verification sections without rewriting their
++prose; relative links and report path references may change to preserve their destinations.
++Carry current decisions out of mixed historical sections before archiving them. Preserve
+docs/specs/P02-evidence-archive.md
++anchors against the baseline, distinguishing pre-existing missing targets from regressions.
++The manual P02 check is a review of mixed-section decisions and the migration diff; GUI,
++listening and hardware checks do not apply. Green CI on the task revision is required for
++closure under the repository rules.
++
++## Evidence and Closure Gate
+docs/specs/T14-audio-recording.md
++- Fit Width and horizontal scrolling include audio content; the zoom floor is 1 point per
++  quarter. The user confirmed all T14 end-of-task checks on 2026-11-23.
++- Whole-file import memory and per-column tempo mapping remain T19 concerns; Finder package
++  display belongs to T23. Drop feedback does not show full-length per-file ghosts; rename
++  uses a small window rather than inline editing.
++
+docs/specs/T15-routing.md
++
++The user's 2026-11-21 closure accepts GUI and listening checks while retaining the gaps below:
++no native effect-fixture bus-chain PDC regression, no project-bound send-budget rejection or
++direct v1/v2 bus-shaped fixture test, and incomplete keyboard/accessibility interaction coverage.
++The approved Stop and Tails section owns the final Stop behavior.
++
+docs/specs/T27-audio-comping.md
++
++Both gates were passed on 2026-11-23. On 2026-11-23 the user ran every check above in the app
++(GUI, listening and hardware) and reported "tutto testato e funzionante"; T27 is complete.
++
++## Current Decisions and Verification Boundaries
+ 
+
+COMMIT 5968328 refactor(P03): extract session actions and record baseline
+docs/specs/P03-source-module-split.md
++CI on that revision. Refresh and consult Graphify after changes. At the end, build the runnable
++app and report its location. Manual acceptance should cover app launch, project open/save,
++transport, track selection, plugin editor opening and the existing UI gallery/state checks;
++agree the precise manual scope before implementation. This reorganization introduces no new
++DSP or plugin-hosting foundation.
++
+docs/specs/P03-source-module-split.md
++
++The user approved the module map, scope, constraints and proposed manual acceptance on
++2026-11-29. Progress and raw measurements are recorded in
++`docs/evidence/P03-source-module-split.md` and `docs/evidence/reports/`.
+
+COMMIT 2714e4f refactor(P03): extract engine tests
+docs/specs/P03-source-module-split.md
+-app and report its location. Manual acceptance should cover app launch, project open/save,
++app and report its location. The approved manual acceptance covers app launch, project open/save,
+ transport, track selection, plugin editor opening and the existing UI gallery/state checks;
+-agree the precise manual scope before implementation. This reorganization introduces no new
++Record observed manual results separately from automated GUI and native tests. This reorganization introduces no new
+ DSP or plugin-hosting foundation.
+
+COMMIT ff770ca docs(P03): record source split verification and pending manual gate
+docs/specs/P03-source-module-split.md
++Manual launch, project open/save/reopen, track selection and transport checks passed on the
++final app. Original TestSynth editor visibility awaits user confirmation because the remote
++app surface exposes only the main window. Until that check passes, keep P03 In Progress.
++Runnable app: target/Clef.app.
+
+COMMIT 4e7871c docs(P03): close source module split after manual acceptance
+docs/specs/P03-source-module-split.md
+-app surface exposes only the main window. Until that check passes, keep P03 In Progress.
++final app. The user confirmed on 2026-11-29 that the original TestSynth editor opens. All approved
++manual checks passed. CI for the closing documentation revision is linked from the evidence
++archive and must be green before final handoff.
+ Runnable app: target/Clef.app.
+docs/specs/P03-source-module-split.md
++final app. The user confirmed on 2026-11-29 that the original TestSynth editor opens. All approved
++manual checks passed. CI for the closing documentation revision is linked from the evidence
++archive and must be green before final handoff.
+ Runnable app: target/Clef.app.

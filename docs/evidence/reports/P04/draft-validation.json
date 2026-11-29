@@ -1,0 +1,7 @@
+{
+  "inventory_rows": 72,
+  "commit_references_resolve": true,
+  "local_links_resolve": true,
+  "approval": "approved 2026-11-29",
+  "scope": "all seven workflow areas; isolated test instances only; deterministic/native PR gates; full GUI where supported; ten-minute warm-cache budget"
+}
