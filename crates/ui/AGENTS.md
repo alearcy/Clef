@@ -11,3 +11,5 @@
 - `app/commands.rs`: commands ownership extracted from the crate root (P03).
 
 - `app/project.rs`: project ownership extracted from the crate root (P03).
+
+- `app/tracks.rs`: tracks ownership extracted from the crate root (P03).

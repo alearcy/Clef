@@ -129,3 +129,8 @@ Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 
 Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 [Command results](reports/P03/21-ui-project-checks.json). CI status is tracked separately by revision.
+
+## 22-ui-tracks
+
+Formatting, Clippy (`-D warnings`) and default workspace tests passed.
+[Command results](reports/P03/22-ui-tracks-checks.json). CI status is tracked separately by revision.
