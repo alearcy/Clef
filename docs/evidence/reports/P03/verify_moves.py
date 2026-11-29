@@ -43,7 +43,7 @@ def compare():
     after=Counter(inventory(files));removed=list((before-after).elements());added=list((after-before).elements())
     result={'before':sum(before.values()),'after':sum(after.values()),'removed':removed,'added':added}
     (out/'definitions-comparison.json').write_text(json.dumps(result,indent=2)+'\n')
-    print(json.dumps(result,indent=2) if removed or added else 'All '+str(sum(before.values()))+' definition token fingerprints preserved (comments, whitespace and internal visibility excluded).')
+    print(json.dumps(result,indent=2) if removed or added else 'All '+str(sum(before.values()))+' definition token fingerprints preserved (comments, whitespace, optional trailing call/parameter commas and internal visibility excluded).')
     return not (removed or added)
 if __name__=='__main__':
     if '--baseline' in sys.argv:baseline()

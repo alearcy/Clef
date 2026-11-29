@@ -71,3 +71,12 @@ Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 
 Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 [Command results](reports/P03/11-session-cache-checks.json). CI status is tracked separately by revision.
+
+## Test namespace plan
+
+Session tests retain their existing function names and attributes while gaining one responsibility namespace. [Explicit old/new test paths](reports/P03/test-path-map.json) account for the 64 moved tests; the CI exact-name selections change in the same commit as each selected test. UI root/surface and engine test modules retain their existing qualified test paths.
+
+## 12-session-core
+
+Formatting, Clippy (`-D warnings`) and default workspace tests passed.
+[Command results](reports/P03/12-session-core-checks.json). CI status is tracked separately by revision.

@@ -1,5 +1,50 @@
 {
   "session": {
+    "Session": {
+      "kind": "struct_item",
+      "shape": [
+        [
+          "pub",
+          "view",
+          ":",
+          "Snapshot"
+        ]
+      ],
+      "methods": {
+        "new": [
+          "pub",
+          "fn",
+          "new",
+          "(",
+          "executable",
+          ":",
+          "PathBuf",
+          ")",
+          "->",
+          "Self"
+        ],
+        "apply": [
+          "pub",
+          "fn",
+          "apply",
+          "(",
+          "&",
+          "mut",
+          "self",
+          ",",
+          "action",
+          ":",
+          "Action",
+          ")",
+          "->",
+          "Result",
+          "<",
+          "(",
+          ")",
+          ">"
+        ]
+      }
+    },
     "Backend": {
       "kind": "struct_item",
       "shape": [
@@ -2016,51 +2061,6 @@
         ]
       ],
       "methods": {}
-    },
-    "Session": {
-      "kind": "struct_item",
-      "shape": [
-        [
-          "pub",
-          "view",
-          ":",
-          "Snapshot"
-        ]
-      ],
-      "methods": {
-        "new": [
-          "pub",
-          "fn",
-          "new",
-          "(",
-          "executable",
-          ":",
-          "PathBuf",
-          ")",
-          "->",
-          "Self"
-        ],
-        "apply": [
-          "pub",
-          "fn",
-          "apply",
-          "(",
-          "&",
-          "mut",
-          "self",
-          ",",
-          "action",
-          ":",
-          "Action",
-          ")",
-          "->",
-          "Result",
-          "<",
-          "(",
-          ")",
-          ">"
-        ]
-      }
     }
   },
   "ui": {
