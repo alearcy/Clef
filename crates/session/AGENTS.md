@@ -10,3 +10,4 @@
 - `snapshot.rs`: immutable UI views, project queries and blob-free projection.
 - `backend.rs`: background session loop, command acknowledgements and orderly shutdown.
 - `coordinator/project.rs`: project coordination.
+- `coordinator/history.rs`: history coordination.

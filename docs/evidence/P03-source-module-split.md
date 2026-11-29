@@ -30,3 +30,8 @@ All 1,593 session/UI definition token fingerprints remain unchanged after the ba
 
 Formatting, Clippy (`-D warnings`) and default workspace tests passed.
 [Command results](reports/P03/04-session-project-checks.json). CI status is tracked separately by revision.
+
+## 05-session-history
+
+Formatting, Clippy (`-D warnings`) and default workspace tests passed.
+[Command results](reports/P03/05-session-history-checks.json). CI status is tracked separately by revision.
