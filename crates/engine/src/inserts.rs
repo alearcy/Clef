@@ -661,14 +661,18 @@ mod tests {
             );
             let mut frames = impulse();
             let block_started = Instant::now();
-            let restart = processor.process(
+            let retire_generation = processor.process(
                 position,
                 &mut frames,
                 block_started + Duration::from_millis(5),
             );
             assert!(block_started.elapsed() < Duration::from_millis(50));
             position += BLOCK as u64;
-            if restart {
+            assert!(
+                !retire_generation,
+                "fixture restart keeps its original latency"
+            );
+            if frames[0] == [0.25, -0.125] {
                 break;
             }
             assert_eq!(frames[0], [0.5, -0.25], "dry while reconfiguring");
@@ -676,13 +680,6 @@ mod tests {
             std::thread::sleep(Duration::from_millis(2));
         }
         assert!(dry_blocks >= 1);
-        let mut frames = impulse();
-        assert!(!processor.process(
-            position,
-            &mut frames,
-            Instant::now() + Duration::from_secs(2)
-        ));
-        assert_eq!(frames[0], [0.25, -0.125]);
         assert!(effect.error().is_none());
     }
 
