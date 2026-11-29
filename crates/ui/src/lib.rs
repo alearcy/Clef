@@ -2181,10 +2181,8 @@ impl App {
         }
         ui.horizontal_wrapped(|ui| {
             // Plugin editors open from their slot in the channel strip.
-            for command in [Command::Instrument] {
-                if self.button(ui, command) {
-                    selected = Some(command);
-                }
+            if self.button(ui, Command::Instrument) {
+                selected = Some(Command::Instrument);
             }
         });
         ui.horizontal_wrapped(|ui| {

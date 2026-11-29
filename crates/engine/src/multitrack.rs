@@ -2362,9 +2362,8 @@ mod tests {
     fn independent_paths_sum_align_and_failed_path_cannot_replay_queued_audio() {
         let clock = Arc::new(Clock::new());
         let mut readers = Vec::new();
-        for slot in 0..3 {
+        for stats in clock.tracks[..3].iter().cloned() {
             let (mut tx, rx) = RingBuffer::new(4);
-            let stats = clock.tracks[slot].clone();
             stats.active.store(true, Ordering::Relaxed);
             stats.token.store(1, Ordering::Relaxed);
             let mut frames = [[0.0; 2]; BLOCK];

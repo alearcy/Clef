@@ -1,0 +1,138 @@
+name: macOS CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CARGO_INCREMENTAL: '0'
+  CARGO_TERM_COLOR: never
+
+jobs:
+  macos:
+    name: macOS arm64 / ${{ matrix.suite }}
+    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [checks, fixtures]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Check architecture and resolve the Rust toolchain
+        id: inputs
+        run: |
+          test "$(uname -m)" = arm64
+          rustc -vV
+          rust_version=$(rustc -vV | shasum -a 256 | cut -d ' ' -f 1)
+          sdk_commit=$(git -C vendor/vst3sdk rev-parse HEAD)
+          test "$sdk_commit" = "$(git rev-parse HEAD:vendor/vst3sdk)"
+          echo "rust=$rust_version" >> "$GITHUB_OUTPUT"
+          echo "sdk=$sdk_commit" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Cargo downloads and build output
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target/
+          key: macos-15-${{ runner.arch }}-${{ matrix.suite }}-${{ steps.inputs.outputs.rust }}-${{ steps.inputs.outputs.sdk }}-${{ hashFiles('Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml') }}-${{ github.sha }}
+          restore-keys: |
+            macos-15-${{ runner.arch }}-${{ matrix.suite }}-${{ steps.inputs.outputs.rust }}-${{ steps.inputs.outputs.sdk }}-${{ hashFiles('Cargo.lock', '**/Cargo.toml', 'rust-toolchain.toml') }}-
+
+      - name: Check formatting
+        if: matrix.suite == 'checks'
+        run: cargo fmt --all --check
+
+      - name: Run Clippy
+        if: matrix.suite == 'checks'
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+      - name: Run default tests
+        if: matrix.suite == 'checks'
+        run: cargo test --locked
+
+      - name: Build and bundle TestSynth
+        if: matrix.suite == 'fixtures'
+        run: |
+          cargo build -p vst3-host-testplug --locked
+          CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target" PROFILE=debug \
+            bash vendor/rust-vst3-host/scripts/bundle-test-plugin.sh
+
+      - name: Build Clef and the native test fixtures
+        if: matrix.suite == 'fixtures'
+        run: |
+          cargo build --locked -p clef
+          cargo build --locked -p vst3-host-testplug --features clef-latency-fixture --target-dir target/latency-vst3
+          cargo build --locked -p clef-clap-latency-fixture
+          python3 scripts/t02_bundle_latency_fixtures.py
+          cargo build --locked -p vst3-host-testplug --features clef-insert-fixture --target-dir target/t12-vst3-fixture
+          cargo build --locked -p clef-clap-latency-fixture --features effect-fixture --target-dir target/t12-clap-fixture
+          python3 scripts/t12_bundle_insert_fixtures.py
+          cargo build --locked -p vst3-host-testplug --features clef-multi-bus-fixture --target-dir target/t43-clef-multi-bus-fixture
+          cargo build --locked -p vst3-host-testplug --features clef-mono-main-fixture --target-dir target/t43-clef-mono-main-fixture
+          cargo build --locked -p clef-clap-latency-fixture --features multi-bus-fixture --target-dir target/t43-clap-multi-bus-fixture
+          cargo build --locked -p clef-clap-latency-fixture --features mono-main-fixture --target-dir target/t43-clap-mono-main-fixture
+          python3 scripts/t43_bundle_multi_bus_fixtures.py
+
+      - name: Run selected ignored tests
+        if: matrix.suite == 'fixtures'
+        run: |
+          run_ignored() {
+            local package=$1 target=$2
+            shift 2
+            local selection=(--lib)
+            if [[ $target != lib ]]; then
+              selection=(--test "$target")
+            fi
+            local log="$RUNNER_TEMP/$package-$target.log"
+            cargo test --locked -p "$package" "${selection[@]}" \
+              -- --ignored --exact --test-threads=1 "$@" | tee "$log" || return
+            grep -Ex "running $# tests?" "$log"
+          }
+
+          result=0
+          run_ignored clef t03_native \
+            scanner_returns_stable_instrument_identity_and_rejects_a_broken_bundle \
+            each_instrument_in_one_bundle_loads_by_id_and_restores_at_selected_sample_rate || result=1
+          run_ignored clef t02_native \
+            isolated_eframe_fixture_renders_exact_aligned_pcm24_without_overwriting \
+            sdk_fixture_preserves_state_across_a_fresh_worker_and_renders_nonzero_audio || result=1
+          run_ignored clef editor_lifecycle \
+            an_unavailable_editor_reply_does_not_terminate_the_worker \
+            test_synth_editor_opens_and_its_worker_keeps_processing || result=1
+          run_ignored clef insert_effects \
+            stereo_effect_workers_scan_process_restart_and_restore || result=1
+          run_ignored clef-engine lib \
+            inserts::tests::a_late_block_outputs_dry_and_keeps_the_effect_running \
+            inserts::tests::a_restart_request_is_served_off_the_processing_thread \
+            inserts::tests::bypass_and_an_effect_crash_keep_the_dry_path_aligned_and_later_effects_running \
+            inserts::tests::bypass_crossfades_instead_of_stepping_between_wet_and_dry \
+            inserts::tests::capture_saves_state_while_the_effect_stays_attached \
+            inserts::tests::serial_effects_run_in_order_and_bypass_skips_only_its_own_stage \
+            restart::tests::an_instrument_restart_runs_on_a_helper_while_the_broker_keeps_going || result=1
+          run_ignored clef-session lib \
+            inserts::tests::nine_inserts_and_master_survive_ordered_edits_undo_and_reopen \
+            instruments::tests::offline_releases_the_instrument_worker_and_keeps_its_state \
+            tests::native_new_tracks_loads_the_chosen_instrument_on_each_track \
+            tests::native_nth_capture_failure_preserves_disk_and_previous_successful_capture \
+            tests::native_t08_replacement_restores_an_isolated_workers_captured_state \
+            tests::native_t10_delivers_mapped_and_raw_cc_to_isolated_instruments \
+            tests::native_t43_failed_loads_are_reported_per_track \
+            tests::native_t43_multi_bus_fixtures_play_their_main_output || result=1
+          run_ignored clef-ui lib \
+            gallery::tests::state_changes_keep_widget_ids_in_every_gallery_case || result=1
+          exit "$result"
