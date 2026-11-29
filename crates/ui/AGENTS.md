@@ -26,3 +26,4 @@
 
 - `tests.rs`: tests ownership extracted from the crate root (P03).
 - `arrangement/tests.rs`: extracted tests ownership for arrangement (P03).
+- `arrangement/takes.rs`: extracted takes ownership for arrangement (P03).
