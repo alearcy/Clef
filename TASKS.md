@@ -21,7 +21,6 @@ reference and remains a planning draft.
 
 | Task | Status | Specification | Next step / dependency |
 | --- | --- | --- | --- |
-| P01 — macOS CI | In Progress | [P01 specification](docs/specs/P01-macos-ci.md) | GitHub Actions acceptance pending. |
 | P02 — Move Evidence Out of Working Context | Todo | [P02 specification](docs/specs/P02-evidence-archive.md) | After P01. |
 | P03 — Split Large Source Files | Todo | [P03 specification](docs/specs/P03-source-module-split.md) | After P02. Approve module map before moves. |
 | P04 — Bring T20 Forward | Todo | [P04 specification](docs/specs/P04-advance-t20.md) | After P03. Interview and approve T20. |
