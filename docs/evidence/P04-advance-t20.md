@@ -63,3 +63,27 @@ full scope, isolated test instances only and the proposed CI/GUI policy with a t
 added warm-cache execution budget. T20's pending choices are resolved without expanding
 scope. All 72 automation paths/subchecks and the 56 manual remainders are agreed targets;
 none is claimed implemented by P04. T20 remains Todo. CI for this task revision is pending.
+
+## Completion — 2026-11-29
+
+- User interview and specification acceptance passed in chat. All P04 document review
+  criteria are met. No app GUI/listening/hardware pass applies to this specification task.
+- Approval commit `05c52811bbeab9f8b0c524fb18debdce6ffaa0f6` has green CI:
+  [run 46310008108](https://github.com/alearcy/Clef/actions/runs/46310008108), both
+  `macOS arm64 / checks` and `macOS arm64 / fixtures` successful.
+  [Raw workflow and step outcomes](reports/P04/approval-ci.json).
+- CI passed `cargo fmt --all --check`, `cargo clippy --all-targets --locked -- -D warnings`,
+  `cargo test --locked`, the Clef/fixture builds and all 23 explicitly selected native/gallery
+  regressions. Local `rtk git diff --check`, inventory arithmetic, 72 unique IDs, 19 commit
+  references and relative links passed. Test discovery counted 415 cases; this number must
+  not be confused with default executed tests.
+- Graphify refreshed after the documentation update: 15,121 nodes / 30,211 edges; the same
+  SDK parsing and documentation-semantic extraction limits remain. No source changed.
+- P04 removed from TASKS.md; T20 is approved and remains Todo. PR is stacked on P03:
+  [PR #5](https://github.com/alearcy/Clef/pull/5). The closing documentation revision's own
+  two CI jobs must also pass before final handoff; their records are attached to its commit
+  in the PR checks. No merge is performed by P04.
+- Context measurement remains 4,517 words across the ten fully read baseline repository
+  files listed above. It excludes subsequent edits, skill files, history, partial reads and
+  tool metadata; no token savings are claimed. Existing runnable app: `target/Clef.app`;
+  no rebuild is needed for this documentation-only task.

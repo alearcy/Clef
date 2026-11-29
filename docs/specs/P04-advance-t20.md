@@ -1,6 +1,6 @@
 # P04 — Bring T20 Forward
 
-**Status:** In Progress — T20 specification approved on 2026-11-29; CI pending. **Depends on:** P03 (completed).
+**Status:** Completed on 2026-11-29. **T20 specification approved:** 2026-11-29. **Depends on:** P03 (completed).
 
 ## Goal and Constraints
 
@@ -30,5 +30,6 @@ agreed targets for T20, not implemented coverage or measured savings. Existing c
 baselined at 415 discovered tests, with selected workflow groups recorded in T20.
 
 Progress, collection method, raw inventory, test-discovery baseline and verification are in
-the [P04 evidence archive](../evidence/P04-advance-t20.md). Completion awaits green CI on
-the task revision. Harness implementation remains T20, which stays Todo.
+the [P04 evidence archive](../evidence/P04-advance-t20.md). Both macOS CI jobs passed on
+the approved specification revision; the closing revision is verified through PR #5 before
+final handoff. Harness implementation remains T20, which stays Todo.
