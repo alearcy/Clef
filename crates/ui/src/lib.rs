@@ -14,52 +14,6 @@ use std::{
     sync::mpsc,
     time::{Duration, Instant},
 };
-mod primitives {
-    pub mod accordion;
-    pub mod checkbox;
-    pub mod chip;
-    pub mod empty_state;
-    pub mod fader;
-    pub mod glyph_toggle;
-    pub mod history;
-    pub mod icons;
-    pub(crate) mod inserts;
-    pub mod knob;
-    pub mod level_meter;
-    pub mod list_row;
-    pub mod menu;
-    pub mod menu_bar;
-    pub mod menu_button;
-    pub mod mixer;
-    pub mod mute_solo;
-    pub mod notice_box;
-    pub mod panel_controls;
-    pub mod piano_roll;
-    pub mod power_button;
-    pub mod project;
-    pub mod range_overlay;
-    pub mod readout;
-    pub mod scroll_zoom_bars;
-    pub mod search_field;
-    pub mod search_list;
-    pub mod segment_display;
-    pub mod segmented;
-    pub mod slot_button;
-    pub mod specimens;
-    pub mod sweep_bar;
-    pub mod tabs;
-    pub mod tap_button;
-    pub mod text;
-    pub mod text_button;
-    pub mod text_field;
-    pub mod timeline;
-    pub mod tool_button;
-    pub mod tooltip;
-    pub mod track_state;
-    pub mod transport;
-    pub mod value_slider;
-    pub mod window_frame;
-}
 mod arrangement;
 mod audio_import;
 mod audio_parts;
@@ -67,6 +21,7 @@ mod audio_takes;
 mod commands;
 mod menus;
 mod palette;
+mod primitives;
 use commands::{Command, Context, Keymap};
 #[doc(hidden)]
 pub mod gallery;

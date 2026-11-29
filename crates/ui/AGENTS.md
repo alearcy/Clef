@@ -5,3 +5,5 @@
   arrangement, and piano-roll rendering.
 - Use session commands and views for application behavior. Preserve keyboard and
   accessibility paths and keep Clef-owned controls in egui.
+
+- `primitives/mod.rs`: primitives ownership extracted from the crate root (P03).
