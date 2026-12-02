@@ -48,6 +48,14 @@ Use `docs/UI/` as the design authority for Clef. Do not use the Impeccable skill
 
 These references contain legacy C++/JUCE/Tracktion paths and symbols. That code is not in this repository and is reference-only: translate the design into Rust + egui, never treat its paths, symbols, or classes as APIs, and never add JUCE, Tracktion, or native AppKit UI code. Resolve conflicts with the user.
 
+## Source File Size and Reorganization
+
+Before adding code to a source file above approximately 2,500 physical lines, split it along
+existing responsibility boundaries in a reorganization-only task. Preserve behavior and public
+interfaces, keep intermediate revisions buildable, and obtain approval of the module map before
+moving code. Keep library crate roots as module indexes and re-exports. Test modules may be moved to
+separate files while preserving their coverage and explicitly accounting for test-path changes.
+
 ## Mandatory Graphify Workflow
 
 Use Graphify for every development task once source code exists. At task start, generate the graph if missing; otherwise update it before analysis and development. Consult it to trace affected modules and callers, then verify relevant source directly. Refresh it after task changes.

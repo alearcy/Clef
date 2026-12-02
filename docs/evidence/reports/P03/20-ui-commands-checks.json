@@ -1,0 +1,40 @@
+[
+  {
+    "command": [
+      "rtk",
+      "cargo",
+      "fmt",
+      "--all",
+      "--check"
+    ],
+    "exit_code": 0,
+    "seconds": 0.77,
+    "log": "docs/evidence/reports/P03/20-ui-commands-fmt.log"
+  },
+  {
+    "command": [
+      "rtk",
+      "cargo",
+      "clippy",
+      "--all-targets",
+      "--locked",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit_code": 0,
+    "seconds": 14.62,
+    "log": "docs/evidence/reports/P03/20-ui-commands-clippy.log"
+  },
+  {
+    "command": [
+      "rtk",
+      "cargo",
+      "test",
+      "--locked"
+    ],
+    "exit_code": 0,
+    "seconds": 61.83,
+    "log": "docs/evidence/reports/P03/20-ui-commands-tests.log"
+  }
+]

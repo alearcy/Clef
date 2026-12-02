@@ -2,7 +2,7 @@
 name: UI implementation contract
 kind: contract
 version: 1.0.0
-updated: 2026-11-17
+updated: 2026-11-29
 ---
 
 # UI implementation contract
@@ -26,7 +26,7 @@ can read exactly: a **token**, a **signature**, and a **golden image**.
 | --- | --- | --- | --- |
 | Tokens | `crates/ui/src/theme.rs`, [foundations](foundations.md) | colours, metrics, text styles, font loading | layout, behaviour |
 | Primitives | `crates/ui/src/primitives/*.rs`, one doc each | one visual and behavioural unit, every state, its painter | composition, application state |
-| Surfaces | `crates/ui/src/lib.rs` (or `crates/ui/src/surfaces/`), one view doc each | composition, constraints, state-to-primitive mapping | painting, colour literals, ad-hoc sizes |
+| Surfaces | `crates/ui/src/app/` and the existing surface modules, one view doc each | composition, constraints, state-to-primitive mapping | painting, colour literals, ad-hoc sizes |
 | Evidence | `crates/ui/src/gallery.rs`, `docs/UI/snapshots/egui/` | one render per primitive per state | claims not backed by an image |
 
 Dependencies point downward only. A primitive never knows about a surface; a surface never paints.

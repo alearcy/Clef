@@ -1,0 +1,16 @@
+{
+  "fixture": "/private/tmp/clef-p03-manual-66674.clef",
+  "app": "/Users/arcy/dev/clef/target/Clef.app",
+  "passed": [
+    "App launch and startup chooser",
+    "Open two-track package",
+    "Track selection and inspector update",
+    "Play/Stop with advancing counters",
+    "Rename track 2 to P03 Saved Track",
+    "Save through File menu and reread name using model API",
+    "Reopen package and observe saved track name"
+  ],
+  "editor": "User explicitly confirmed on 2026-11-29 that selecting P03 Track 1 and Track > Open Editor opens the original TestSynth editor.",
+  "physical_listening": "Not claimed",
+  "acceptance": "All approved manual checks passed"
+}

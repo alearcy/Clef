@@ -2,7 +2,7 @@
 name: Foundations
 kind: foundations
 platform: Rust + egui (eframe)
-tokens: crates/ui/src/theme.rs (T18; interim crates/ui/src/lib.rs)
+tokens: crates/ui/src/theme.rs (T18)
 reference: legacy Composer C++ kit (not in this repository)
 ---
 
@@ -311,7 +311,7 @@ keep their own cursors; Control over a part's edge band shows Clef's stretch cur
 
 ## Commands
 
-Every user action is a command in the shared registry (`crates/ui/src/commands.rs`; today in `crates/ui/src/lib.rs`):
+Every user action is a command in the shared registry (`crates/ui/src/commands.rs`; dispatch in `crates/ui/src/app/commands.rs`):
 listed in Actions / keyboard shortcuts and in Commands search, with a user-assignable keystroke,
 context-aware enablement, and the live binding shown in menus and tooltips (omitted when unbound).
 A button, glyph, chip or menu row invokes a command; it never carries private behaviour.

@@ -1,0 +1,37 @@
+{
+  "nodes": 15116,
+  "edges": 30207,
+  "new_owners": [
+    {
+      "label": "Session",
+      "source_file": "crates/session/src/coordinator/mod.rs",
+      "source_location": "L79"
+    },
+    {
+      "label": "FilePicker",
+      "source_file": "crates/ui/src/app/files.rs",
+      "source_location": "L13"
+    },
+    {
+      "label": "App",
+      "source_file": "crates/ui/src/app/mod.rs",
+      "source_location": "L11"
+    },
+    {
+      "label": "Backend",
+      "source_file": "crates/session/src/backend.rs",
+      "source_location": "L3"
+    },
+    {
+      "label": "Snapshot",
+      "source_file": "crates/session/src/snapshot.rs",
+      "source_location": "L40"
+    },
+    {
+      "label": "App",
+      "source_file": "crates/ui/src/app/files.rs",
+      "source_location": "L76"
+    }
+  ],
+  "known_limit": "29 existing native/SDK C++ syntax warnings; direct source and Cargo proof remain authoritative."
+}

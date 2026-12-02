@@ -2,7 +2,7 @@
 name: Clef UI index
 kind: index
 version: 2.0.0
-updated: 2026-11-22
+updated: 2026-11-29
 ---
 
 # Clef UI index
@@ -45,7 +45,7 @@ only the files the change actually touches. Do not read the whole tree.
 `status` in the tables below is **design ownership**, not availability: `shared` should become a
 primitive in `crates/ui/src`, `app` is built for one surface, `mixed` is a primitive with surface glue.
 The `impl` field in each file says what exists: `planned` (no Clef code; a legacy C++ reference may),
-`app` (inline in `crates/ui/src/lib.rs`, provisional) or `gallery` (in `crates/ui/src/primitives/`, with a golden and
+`app` (in `crates/ui/src/app/` and the surface modules, provisional) or `gallery` (in `crates/ui/src/primitives/`, with a golden and
 tests).
 
 The startup chooser and recovery dialog have egui gallery cases. Their supporting files
@@ -176,3 +176,23 @@ here and to the table in [README](README.md) in the same change. Each file's fro
 `impl`, `used-in`, `components`, `snapshot`) is the source for its row: keep the frontmatter
 correct and this index can follow it. Migrate a component to the new template when its primitive
 lands, per the [contract](contract.md#migration-from-the-legacy-library).
+
+## Rust source map — P03
+
+- `crates/ui/src/lib.rs`: module index and existing entry-point/type aliases.
+- `launch.rs`: application startup and the existing platform quit gate.
+- `app/mod.rs`: app state, backend polling and eframe lifecycle.
+- `app/commands.rs`: command availability, dispatch, shortcut handling and command windows
+  (declared as `command_dispatch` to preserve the existing command-registry namespace).
+- `app/project.rs`, `app/files.rs`, `app/tracks.rs`, `app/dialogs.rs`: project flow, picker,
+  track operations and existing dialogs.
+- `app/workspace.rs`: the main surface, columns, docked/detached panels and status row.
+- `primitives/mod.rs`: primitive module index; the primitive implementations stay in place.
+- `arrangement/takes.rs`: existing take/comp lane composition and interaction.
+- `gallery/fixtures.rs`: gallery data; `gallery/tests.rs` and the surface `tests.rs` files:
+  existing regression cases.
+- `transport/audio_parts.rs`: existing audio-part drawing composition.
+
+P03 changes source ownership only. Layout, tokens, case identifiers, keyboard handling and
+accessibility remain unchanged. See the [P03 specification](../specs/P03-source-module-split.md)
+and the crate's `AGENTS.md` for the complete module map.

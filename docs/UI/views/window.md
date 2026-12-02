@@ -157,3 +157,10 @@ and open, and their first save turns them into a package.
 and Input (Next free, which gives each new track the next unused input channel or pair, or
 No input); tracks are named "Audio n" unless named. Cmd-double-click below the tracks adds one
 mono audio track on the next free input.
+
+## P03 implementation locations
+
+`crates/ui/src/launch.rs` owns startup and the existing quit gate. `app/mod.rs` owns the
+eframe lifecycle; `app/workspace.rs` composes the workspace and its docked/detached panels.
+Existing dialogs are grouped in `app/dialogs.rs`, `app/project.rs`, `app/tracks.rs` and
+`app/files.rs`. The window layout and behavior remain unchanged.

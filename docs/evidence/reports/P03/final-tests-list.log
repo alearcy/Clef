@@ -1,0 +1,465 @@
+   Compiling clef-plugin-host v0.1.0 (/Users/arcy/dev/clef/crates/plugin-host)
+   Compiling clef-engine v0.1.0 (/Users/arcy/dev/clef/crates/engine)
+   Compiling clef-session v0.1.0 (/Users/arcy/dev/clef/crates/session)
+   Compiling clef-ui v0.1.0 (/Users/arcy/dev/clef/crates/ui)
+   Compiling clef v0.1.0 (/Users/arcy/dev/clef)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 16.04s
+     Running unittests src/main.rs (target/debug/deps/clef-12aa4625d0aa945d)
+0 tests, 0 benchmarks
+     Running tests/editor_lifecycle.rs (target/debug/deps/editor_lifecycle-479e031f93e53814)
+an_unavailable_editor_reply_does_not_terminate_the_worker: test
+test_synth_editor_opens_and_its_worker_keeps_processing: test
+
+2 tests, 0 benchmarks
+     Running tests/insert_effects.rs (target/debug/deps/insert_effects-1417dda9e77a9492)
+stereo_effect_workers_scan_process_restart_and_restore: test
+
+1 test, 0 benchmarks
+     Running tests/t02_native.rs (target/debug/deps/t02_native-88a49e6e0d4198be)
+isolated_eframe_fixture_renders_exact_aligned_pcm24_without_overwriting: test
+sdk_fixture_preserves_state_across_a_fresh_worker_and_renders_nonzero_audio: test
+
+2 tests, 0 benchmarks
+     Running tests/t03_native.rs (target/debug/deps/t03_native-d73b0334abfc6fc2)
+each_instrument_in_one_bundle_loads_by_id_and_restores_at_selected_sample_rate: test
+scanner_returns_stable_instrument_identity_and_rejects_a_broken_bundle: test
+
+2 tests, 0 benchmarks
+     Running unittests src/lib.rs (target/debug/deps/clef_audio_io-55d633279b37fb5b)
+tests::native_t14_lists_input_devices: test
+
+1 test, 0 benchmarks
+     Running unittests src/lib.rs (target/debug/deps/clef_engine-5a96f2088a57c96d)
+disk::tests::a_crossfade_sums_both_parts_with_their_ramps_in_one_span: test
+disk::tests::a_running_recording_silences_the_parts_it_writes_over: test
+disk::tests::an_unavailable_part_still_covers_what_is_under_it: test
+disk::tests::later_parts_cover_earlier_ones_and_muted_parts_play_nothing: test
+disk::tests::the_reader_streams_file_frames_at_the_projected_song_position: test
+graph::tests::compensation_is_independent_of_driver_block_partition: test
+graph::tests::cycles_and_channel_mismatches_do_not_replace_a_valid_plan: test
+graph::tests::pdc_aligns_unequal_paths_at_the_same_sample: test
+input::tests::a_callback_reads_its_frames_and_zero_fills_a_late_input: test
+input::tests::a_ring_far_past_its_target_drops_the_oldest_audio: test
+input::tests::history_reads_written_frames_and_refuses_unwritten_or_lapped_ones: test
+input::tests::native_t14_captures_from_the_input_device: test
+inserts::tests::a_late_block_outputs_dry_and_keeps_the_effect_running: test
+inserts::tests::a_restart_request_is_served_off_the_processing_thread: test
+inserts::tests::bypass_and_an_effect_crash_keep_the_dry_path_aligned_and_later_effects_running: test
+inserts::tests::bypass_crossfades_instead_of_stepping_between_wet_and_dry: test
+inserts::tests::capture_saves_state_while_the_effect_stays_attached: test
+inserts::tests::often_late_blocks_mark_the_effect_late_until_a_clean_window: test
+inserts::tests::serial_effects_run_in_order_and_bypass_skips_only_its_own_stage: test
+live::tests::callback_discards_stale_audio_and_never_replays_a_late_block: test
+live::tests::failed_worker_outputs_silence_even_with_current_or_queued_audio: test
+live::tests::latency_transition_discards_old_generation_and_counts_silence: test
+live::tests::physical_midi_preserves_channels_and_rejects_system_or_malformed_messages: test
+media::tests::aiff_flac_and_mp3_fixtures_decode_like_the_wav: test
+media::tests::import_converts_the_rate_and_writes_the_project_bit_depth: test
+media::tests::peaks_round_trip_and_a_stale_signature_is_rejected: test
+media::tests::refusals_name_their_reason_and_publish_nothing: test
+mixer::tests::bus_solo_propagates_upstream_and_send_returns_stay_audible: test
+mixer::tests::mute_has_priority_with_or_without_any_active_solo: test
+mixer::tests::old_reader_cannot_publish_into_a_reused_meter_slot: test
+mixer::tests::ramp_finishes_at_exact_target_and_retargets_from_current_value: test
+mixer::tests::send_matrix_keeps_pan_and_fader_without_the_solo_gate: test
+mixer::tests::trim_width_balance_and_fader_compose_in_stereo: test
+multitrack::callback_proof::a_failed_path_contributes_silence_while_healthy_paths_keep_their_samples: test
+multitrack::callback_proof::bus_gain_applies_without_bus_inserts: test
+multitrack::callback_proof::bus_output_and_send_sum_in_the_callback_without_allocation: test
+multitrack::callback_proof::bus_sum_restarts_every_block_when_a_callback_spans_several_blocks: test
+multitrack::callback_proof::click_wraps_on_sample_and_only_feeds_the_selected_pair_without_allocating: test
+multitrack::callback_proof::every_block_of_a_long_callback_gets_its_own_routing_packet: test
+multitrack::callback_proof::independent_latency_paths_align_across_driver_partitions_without_callback_allocation: test
+multitrack::callback_proof::master_handoff_keeps_the_dry_signal_aligned_and_drops_late_wet_blocks: test
+multitrack::callback_proof::mixed_aligned_tracks_publish_post_fader_peaks_without_allocating: test
+multitrack::callback_proof::only_a_discontinuity_while_playing_discards_rendered_audio: test
+multitrack::callback_proof::recording_clock_and_stop_keep_rendered_tail_packets_without_allocating: test
+multitrack::callback_proof::republishing_an_arrangement_keeps_the_plans_of_unchanged_tracks: test
+multitrack::callback_proof::routing_handoff_fits_on_a_small_audio_thread_stack: test
+multitrack::callback_proof::routing_packet_moves_bus_buffers_through_the_handoff: test
+multitrack::callback_proof::scheduler_overflow_emits_the_prepared_panic_without_allocating: test
+multitrack::tests::alignment_waits_for_every_active_track_to_deliver_the_current_epoch: test
+multitrack::tests::buffered_source_blocks_are_not_skipped_at_driver_callback_boundaries: test
+multitrack::tests::callback_discards_old_generations_and_clips_only_the_final_sum: test
+multitrack::tests::held_note_releases_cannot_migrate_to_a_new_selection_or_channel: test
+multitrack::tests::independent_paths_sum_align_and_failed_path_cannot_replay_queued_audio: test
+multitrack::tests::midi_time_uses_the_device_anchor_instead_of_stream_startup_wall_time: test
+recording::tests::a_curved_legacy_lane_keeps_its_value_across_repeat_seams: test
+recording::tests::all_ccs_capture_and_play_with_order_and_channel_intact: test
+recording::tests::authored_curve_interpolates_and_chases_without_changing_legacy_lanes: test
+recording::tests::captures_the_audible_tempo_map_and_schedules_the_same_offsets: test
+recording::tests::clip_end_resets_controller_state_and_loop_wrap_releases_previous_voices: test
+recording::tests::foreground_clip_cuts_covered_notes_and_chases_exposed_notes_and_controls: test
+recording::tests::held_keys_and_controller_state_survive_a_recording_wrap: test
+recording::tests::live_preview_matches_a_full_rebuild_for_every_poll: test
+recording::tests::panic_replaces_the_block_with_the_panic_set_and_forgets_held_voices: test
+recording::tests::preview_shows_held_notes_and_keeps_the_last_pass_with_notes_visible: test
+recording::tests::seek_chases_sustained_notes_and_stop_resets_clip_without_releasing_live: test
+restart::tests::an_instrument_restart_runs_on_a_helper_while_the_broker_keeps_going: test
+sequence::tests::events_cross_block_boundaries_without_duplicates_or_offset_loss: test
+sequence::tests::range_end_releases_sustain_without_killing_effect_tails: test
+take::tests::an_interrupted_recording_is_found_and_recovered_with_a_repaired_header: test
+take::tests::loop_recording_keeps_one_file_with_one_segment_per_pass: test
+take::tests::the_take_places_input_at_the_heard_position_and_honours_punch: test
+transport::tests::audible_playhead_projects_through_a_loop_and_resets_on_seek: test
+transport::tests::count_in_clicks_use_the_current_meter_and_seek_cancels_the_count: test
+transport::tests::only_an_unacknowledged_play_request_marks_play_pending: test
+transport::tests::stop_keep_resumes_the_exact_frame_and_return_uses_the_last_play_start: test
+transport::tests::stop_keeps_the_output_open_and_a_second_stop_is_a_panic: test
+transport::tests::tempo_meter_offsets_and_spans_use_exact_sample_boundaries: test
+wav::tests::clipped_render_never_publishes_a_file: test
+wav::tests::finalization_write_failure_never_publishes_a_file: test
+wav::tests::pcm24_render_has_correct_shape_and_never_overwrites: test
+
+80 tests, 0 benchmarks
+     Running unittests src/lib.rs (target/debug/deps/clef_model-f101db12c60f75e3)
+audio::fade::tests::curves_start_at_zero_end_at_one_and_crossfades_keep_their_sum: test
+audio::fade::tests::ramps_hold_their_end_values_outside_and_zero_is_a_step: test
+audio::takes::tests::comp_splits_assigns_and_merges: test
+audio::takes::tests::cuts_move_inside_their_neighbours_and_delete_hands_sections_down: test
+audio::tests::invalid_media_and_parts_are_refused: test
+audio::tests::missing_lists_media_absent_from_the_package: test
+audio::tests::split_duplicate_move_mute_and_delete: test
+audio::tests::trims_keep_the_file_in_place_and_refuse_to_pass_its_ends: test
+audio::tests::valid_parts_pass_and_identities_are_claimed: test
+audio::tests_t27::a_comp_cut_crossfades_with_equal_power_at_the_default_length_and_its_own: test
+audio::tests_t27::an_edit_that_makes_an_overlap_crossfades_it_and_remove_fades_returns_to_covering: test
+audio::tests_t27::an_overlap_saved_before_t27_keeps_covering_until_an_edit_changes_it: test
+audio::tests_t27::crossfade_selected_parts_extends_touching_parts_and_refuses_gaps: test
+audio::tests_t27::crossfades_shorten_to_fit_neighbouring_cuts_and_the_part_edges: test
+audio::tests_t27::deleting_takes_down_to_one_leaves_an_ordinary_part_and_shifts_gains: test
+audio::tests_t27::fades_take_their_shape_fit_the_part_and_split_between_the_pieces: test
+audio::tests_t27::flatten_plays_exactly_what_the_comp_played_and_deletes_no_file: test
+audio::tests_t27::take_groups_comp_together_and_unlink: test
+audio::tests_t27::takes_round_trip_through_json: test
+audio::tests_t27::use_whole_take_slip_take_gain_and_solo_play_as_set: test
+midi::comp::tests::comp_edit_updates_the_repeat_source: test
+midi::comp::tests::comp_selection_across_clips_is_one_edit: test
+midi::comp::tests::comp_selection_follows_the_attack_rule_across_takes: test
+midi::comp::tests::deleting_a_take_passes_sections_to_the_previous_or_next_take: test
+midi::comp::tests::flatten_keeps_the_comp_sequence_and_removes_the_other_takes: test
+midi::comp::tests::moving_a_cut_stops_at_the_neighbouring_cuts: test
+midi::comp::tests::take_to_new_track_copy_keeps_events_and_allocates_an_identity: test
+midi::editing::tests::a_group_move_is_atomic_and_preserves_stack_and_hidden_clips: test
+midi::editing::tests::a_looped_clip_lengthened_from_its_lower_edge_adds_whole_cycles: test
+midi::editing::tests::a_split_carries_switch_and_zero_valued_controllers: test
+midi::editing::tests::a_trim_hides_events_and_lengthening_reveals_them: test
+midi::editing::tests::cutting_on_a_loop_boundary_does_not_split_a_note_from_the_previous_cycle: test
+midi::editing::tests::extending_a_cycle_from_a_mid_cycle_phase_keeps_a_crossing_note: test
+midi::editing::tests::looping_after_a_resize_uses_the_visible_length_and_adds_whole_cycles: test
+midi::editing::tests::recording_modes_touch_only_the_exposed_clip: test
+midi::editing::tests::repetitions_and_split_keep_phase_and_take_content: test
+midi::editing::tests::snap_anchors_at_a_meter_change_and_off_keeps_the_pointer_tick: test
+midi::editing::tests::splitting_a_legacy_repeat_tail_keeps_the_tail_editable: test
+midi::piano_roll::tests::editing_an_inactive_take_keeps_the_comp_unchanged: test
+midi::piano_roll::tests::edits_repeat_sources_and_preserves_the_split_siblings: test
+midi::piano_roll::tests::take_view_lists_every_event_and_marks_the_comp: test
+midi::piano_roll::tests::velocity_edit_keeps_a_trimmed_note_tail_and_rejects_invalid_batches: test
+midi::tests::invalid_capture_keeps_the_previous_arrangement: test
+midi::tests::merge_uses_the_active_take_and_interruption_keeps_the_existing_arrangement: test
+midi::tests::new_take_joins_touched_clips_and_keeps_prior_sections_and_take_ids: test
+midi::tests::replace_uses_the_last_nonempty_pass_and_preserves_inactive_takes: test
+project::tests::a_failed_swap_restores_the_single_file_and_leaves_no_leftovers: test
+project::tests::audio_is_an_explicit_override_and_legacy_audio_blocks_are_ignored: test
+project::tests::audio_tracks_and_parts_round_trip_and_audio_tracks_hold_no_instrument: test
+project::tests::bus_output_and_sends_round_trip_and_reject_invalid_routing: test
+project::tests::content_end_covers_audio_parts_past_the_last_clip: test
+project::tests::distinct_states_order_and_identity_survive_multitrack_roundtrip: test
+project::tests::empty_and_maximum_track_sessions_round_trip_and_invalid_tables_are_rejected: test
+project::tests::failed_save_preserves_the_previous_project_and_cleans_temporary_file: test
+project::tests::insert_order_and_opaque_states_round_trip_after_track_states: test
+project::tests::instrument_flags_round_trip_and_older_projects_default_online: test
+project::tests::legacy_migration_preserves_all_state_and_never_modifies_the_source: test
+project::tests::midi_modes_takes_and_sections_round_trip_and_migrate_v2: test
+project::tests::mixer_round_trips_and_older_metadata_opens_at_unity: test
+project::tests::new_tracks_cycle_the_nine_hues: test
+project::tests::oversized_truncated_and_future_projects_are_rejected: test
+project::tests::package_saves_new_replaces_state_and_converts_a_single_file: test
+project::tests::partial_writer_failure_does_not_succeed: test
+project::tests::project_round_trip_keeps_binary_state_and_routing: test
+project::tests::record_modes_and_take_lanes_round_trip_and_validate: test
+project::tests::refused_save_keeps_the_single_file: test
+project::tests::retired_default_hues_load_as_their_replacement_and_custom_colours_stay: test
+project::tests::save_as_copies_the_referenced_media_from_the_open_package: test
+project::tests::shared_instrument_state_keeps_the_container_byte_identical: test
+project::tests::state_table_and_duplicate_json_fields_are_rejected: test
+project::tests::the_project_format_round_trips_and_version_6_projects_get_the_default: test
+project::tests::timeline_options_round_trip_and_older_v2_projects_get_defaults: test
+project::tests::v2_without_take_fields_migrates_to_global_and_hidden_lanes: test
+project::tests::v3_metadata_migrates_to_v4_defaults: test
+project::tests::version_5_projects_get_colours_in_order_and_default_views: test
+timeline::tests::count_in_reads_legacy_on_off_and_bars: test
+timeline::tests::nanos_follow_the_tempo_map: test
+
+77 tests, 0 benchmarks
+     Running unittests src/lib.rs (target/debug/deps/clef_plugin_host-056cade33731fddc)
+catalog::tests::discovery_deduplicates_symlinks_and_does_not_descend_into_bundles: test
+catalog::tests::timed_out_and_cancelled_scanners_are_killed_and_reaped: test
+clap_host::tests::panic_explicitly_releases_held_notes_on_their_original_channels: test
+clap_host::tests::repeated_note_ons_are_counted_and_bounded_before_cleanup: test
+clap_host::tests::t43_instruments_play_their_main_output_in_mono_or_stereo_only: test
+native::tests::rejects_invalid_sizes_before_forwarding_to_windowing_backend: test
+protocol::tests::wire_rejects_invalid_shapes_and_offsets: test
+quarantine::tests::corruption_and_write_failure_do_not_clear_records: test
+quarantine::tests::quarantine_survives_reopen_and_keeps_other_entries_and_formats_independent: test
+rpc::tests::audio_waits_do_not_round_up_to_whole_milliseconds: test
+rpc::tests::blocked_writes_cannot_extend_the_whole_exchange_deadline: test
+rpc::tests::control_timeout_terminates_the_worker_so_a_stale_reply_is_never_read: test
+rpc::tests::editor_close_notification_matches_the_latest_open: test
+rpc::tests::late_effect_block_is_dry_and_its_reply_resumes_mid_frame_then_is_discarded: test
+rpc::tests::malformed_packet_is_rejected_before_allocation: test
+rpc::tests::only_load_editor_open_and_restore_keep_long_control_limits: test
+rpc::tests::out_of_sequence_audio_reply_fails_the_connection: test
+rpc::tests::outstanding_blocks_are_bounded_and_only_a_sustained_stall_fails: test
+rpc::tests::queued_failure_reply_survives_the_peer_closing: test
+rpc::tests::trickling_data_cannot_extend_the_whole_exchange_deadline: test
+threading::tests::audio_thread_priority_can_be_set_and_released: test
+threading::tests::realtime_activity_can_be_scoped_and_released: test
+
+22 tests, 0 benchmarks
+     Running unittests src/lib.rs (target/debug/deps/clef_session-6c7362ea2ccb580d)
+audio::tests::fallback_adapts_unsupported_values_and_reports_no_output: test
+audio::tests::missing_midi_input_starts_without_midi: test
+audio::tests::missing_override_tries_the_global_device_before_the_system_default: test
+audio::tests::override_then_global_then_first_launch_defaults: test
+audio::tests::preferences_round_trip_and_invalid_files_are_reported_but_kept: test
+audio_take::tests::a_recording_mutes_only_the_covered_piece_of_an_older_part: test
+audio_take::tests::new_take_joins_the_part_under_it_groups_tracks_and_fills_absent_members: test
+audio_take::tests::placing_starts_on_the_next_tick_and_skips_the_frames_before_it: test
+audio_take::tests::replace_removes_the_covered_piece_and_loop_new_take_keeps_complete_passes: test
+audio_take::tests::the_recording_region_stops_at_punch_out: test
+edit_history::tests::a_one_note_clip_edit_stores_only_the_changed_clip_and_round_trips: test
+edit_history::tests::history_evicts_oldest_entries_by_count_and_bytes: test
+editing::tests::anti_click_round_trips_and_a_bad_file_is_reported: test
+inserts::tests::insertion_anchors_survive_reordering_and_reject_stale_slots: test
+inserts::tests::nine_inserts_and_master_survive_ordered_edits_undo_and_reopen: test
+instruments::tests::bypass_and_offline_flags_are_undoable_and_offline_blocks_loading: test
+instruments::tests::offline_releases_the_instrument_worker_and_keeps_its_state: test
+mixer::tests::meter_decays_holds_and_latches_until_reset: test
+recovery::tests::checkpoint_process_child: test
+recovery::tests::interrupted_rotation_retains_three_usable_copies: test
+recovery::tests::process_termination_during_publication_recovers_named_and_untitled_takes: test
+recovery::tests::recent_projects_persist_order_cap_and_repair_states: test
+recovery::tests::recovery_rotates_after_success_and_falls_back_after_damage: test
+shortcuts::tests::saved_shortcuts_round_trip_and_bad_files_fall_back: test
+tests::audio::audio_tracks_arm_independently_and_removal_disarms: test
+tests::audio::automatic_audio_start_waits_for_instrument_loads: test
+tests::audio::count_in_bars_and_punch_change_the_timeline_and_reject_invalid_values: test
+tests::audio::native_audio_starts_by_itself_and_settings_scope_global_or_project: test
+tests::audio::native_t14_audio_track_plays_its_part_from_disk: test
+tests::audio::native_t14_records_an_armed_audio_track_from_the_input: test
+tests::audio::recovered_package_project_keeps_resolving_its_media: test
+tests::audio::relink_accepts_a_matching_file_and_conversion_moves_media_to_the_device_rate: test
+tests::audio::save_as_copies_media_and_open_reports_missing_files: test
+tests::history::a_piano_roll_gesture_is_one_persisted_undo_step: test
+tests::history::add_send_to_new_bus_is_one_undo_step: test
+tests::history::arrangement_edit_history_is_atomic_and_view_settings_round_trip: test
+tests::history::audio_part_edits_are_one_undo_step_and_new_tracks_take_the_next_free_inputs: test
+tests::history::audio_track_settings_change_as_one_undo_step_each: test
+tests::history::audio_tracks_are_sources_without_instruments_and_removal_undoes_their_parts: test
+tests::history::comp_actions_are_one_step_and_take_to_new_track_is_undoable: test
+tests::history::comp_edits_apply_while_the_transport_plays: test
+tests::history::history_preserves_unrelated_settings_and_checks_transport: test
+tests::history::history_restores_removed_midi_and_unavailable_instrument: test
+tests::history::history_seek_is_atomic_when_an_instrument_has_unjournaled_changes: test
+tests::history::history_seeks_across_track_edits_and_preserves_saved_revision: test
+tests::history::import_converts_onto_a_new_audio_track_reports_refusals_and_undoes_in_one_step: test
+tests::history::mixer_preview_is_transient_and_commit_has_one_undo_entry: test
+tests::history::record_modes_use_track_overrides_and_are_undoable: test
+tests::history::removing_several_tracks_is_one_undo_step_that_restores_order_and_clips: test
+tests::history::t27_audio_edits_are_undo_steps_and_a_comp_edit_or_undo_ends_the_solo: test
+tests::history::take_lane_view_state_is_saved_but_not_undoable: test
+tests::plugins::autosave_uses_retained_state_and_keeps_failed_transitions_recoverable: test
+tests::plugins::cancelled_or_obsolete_load_completion_cannot_quarantine_or_replace_current_tracks: test
+tests::plugins::commercial_changed_state_survives_multitrack_save_and_lazy_reopen: test
+tests::plugins::engine_start_preloads_every_playable_instrument_and_play_waits_for_loads: test
+tests::plugins::native_eight_commercial_instruments_process_independently: test
+tests::plugins::native_multitrack_fixture_routing_and_failure_isolation: test
+tests::plugins::native_multitrack_latency_notifications_rebuild_compensation_without_worker_failure: test
+tests::plugins::native_new_tracks_loads_the_chosen_instrument_on_each_track: test
+tests::plugins::native_nth_capture_failure_preserves_disk_and_previous_successful_capture: test
+tests::plugins::native_t08_replacement_restores_an_isolated_workers_captured_state: test
+tests::plugins::native_t12_first_play_starts_on_an_aligned_graph: test
+tests::plugins::native_t14_drift_correction_holds_a_separate_input_against_the_real_output: test
+tests::plugins::native_t43_failed_loads_are_reported_per_track: test
+tests::plugins::native_t43_installed_multi_bus_instruments_load: test
+tests::plugins::native_t43_multi_bus_fixtures_play_their_main_output: test
+tests::plugins::plugin_paths_are_cached_and_rechecked_on_the_rescan_cadence: test
+tests::plugins::quarantine_covers_matching_instances_but_preserves_other_identities: test
+tests::plugins::retained_state_consent_does_not_cover_a_later_failure: test
+tests::plugins::save_keeps_unloaded_missing_and_quarantined_state_and_requires_loss_consent: test
+tests::projects::a_bus_is_removed_with_its_sources_but_not_without_them: test
+tests::projects::a_view_only_change_is_saved_silently_when_leaving_a_clean_saved_project: test
+tests::projects::arrangement_scroll_and_zoom_never_start_an_autosave: test
+tests::projects::buses_outputs_sends_and_bus_removal_refusal_round_trip_without_workers: test
+tests::projects::external_changes_and_competing_save_locks_preserve_disk_and_dirty_state: test
+tests::projects::idle_polls_inside_one_second_publish_no_new_view: test
+tests::projects::invalid_names_and_identity_operations_are_atomic_and_ui_omits_blobs: test
+tests::projects::new_tracks_adds_numbered_tracks_of_one_kind_and_refuses_past_the_limit: test
+tests::projects::new_tracks_take_cycling_colours_and_the_roll_view_is_view_state: test
+tests::projects::rename_project_moves_the_package_and_refuses_clashes: test
+tests::projects::save_writes_a_package_and_converts_an_opened_single_file: test
+tests::projects::send_level_previews_are_transient_and_the_commit_is_one_edit: test
+tests::projects::stable_ids_survive_reorder_removal_and_reopen_without_workers: test
+tests::projects::unchanged_idle_snapshots_do_not_repaint_but_commands_still_complete: test
+tests::projects::unsupported_configuration_and_missing_devices_are_rejected: test
+tests::projects::volatile_diagnostics_refresh_at_most_once_per_second: test
+tests::recording::native_t06_records_routes_reopens_and_plays_an_instrument_clip: test
+tests::recording::native_t10_delivers_mapped_and_raw_cc_to_isolated_instruments: test
+
+88 tests, 0 benchmarks
+     Running unittests src/lib.rs (target/debug/deps/clef_ui-4a29682ed521a600)
+arrangement::tests::a_fit_toggles_back_and_a_manual_zoom_ends_it: test
+arrangement::tests::a_reorder_drag_opens_a_gap_at_the_drop_slot_and_drops_before_that_track: test
+arrangement::tests::double_clicking_a_lane_clip_opens_that_take: test
+arrangement::tests::double_clicking_a_selected_clip_opens_the_entire_selection: test
+arrangement::tests::dragging_on_an_audio_take_lane_comps_the_range: test
+arrangement::tests::pointer_move_uses_a_shared_time_and_track_delta: test
+arrangement::tests::pointer_uses_distinct_edge_targets_and_option_bypasses_snap: test
+arrangement::tests::take_lane_cut_drag_moves_the_cut: test
+arrangement::tests::take_lane_drag_makes_one_comp_range_action: test
+arrangement::tests::take_lane_draws_note_marks_for_the_take: test
+arrangement::tests::take_lane_menu_opens_with_the_shared_popup: test
+arrangement::tests::track_search_filters_by_name_ignoring_case: test
+audio_parts::tests::a_fade_drag_previews_its_edit_until_release: test
+audio_takes::tests::lane_strips_split_where_the_comp_plays_the_take: test
+commands::tests::a_partial_or_bad_saved_form_keeps_the_defaults_and_reports: test
+commands::tests::contexts_overlap_only_with_global_and_themselves: test
+commands::tests::ids_and_commands_are_unique_and_defaults_do_not_clash: test
+commands::tests::matching_is_exact_except_option_on_roll_steps_and_delete_for_backspace: test
+commands::tests::shortcuts_round_trip_through_the_saved_form: test
+gallery::tests::arrangement_and_roll_each_paint_one_continuous_playhead: test
+gallery::tests::chooser_keyboard_selects_and_opens_the_selected_recent_project: test
+gallery::tests::dragging_on_an_audio_take_lane_in_the_app_sends_a_comp: test
+gallery::tests::every_gallery_control_has_an_accessible_name: test
+gallery::tests::full_height_and_track_selection_keep_widget_ids: test
+gallery::tests::later_preserves_recovery_and_recovered_and_read_only_projects_offer_save_as: test
+gallery::tests::mixer_master_stays_docked_and_track_meters_line_up_at_both_widths: test
+gallery::tests::new_tracks_keeps_the_chosen_instrument: test
+gallery::tests::pointer_hover_and_click_open_the_effect_picker_at_the_visible_gap: test
+gallery::tests::resizing_to_the_minimum_width_and_back_keeps_controls_in_the_window: test
+gallery::tests::selected_recent_row_carries_open_and_remove_and_the_chooser_keeps_open_other: test
+gallery::tests::startup_accessible_controls_fit_both_review_widths: test
+gallery::tests::state_changes_keep_widget_ids: test
+gallery::tests::state_changes_keep_widget_ids_in_every_gallery_case: test
+gallery::tests::t15_add_send_menu_can_create_a_bus_or_pick_an_existing_one: test
+gallery::tests::t15_buses_dock_right_and_strips_keep_one_width_and_height: test
+gallery::tests::t15_mixer_exposes_bus_sends_output_and_panel_controls_at_both_widths: test
+gallery::tests::t15_mixer_strip_click_selects_the_channel_and_reveals_it: test
+gallery::tests::t15_send_bypass_glyph_click_reaches_the_session: test
+gallery::tests::t43_load_failures_share_one_notice: test
+gallery::tests::t46_buses_dock_above_the_master_row_and_stay_while_tracks_scroll: test
+gallery::tests::the_editor_toggle_opens_the_selected_roll_from_the_mixer_and_closes_it_again: test
+gallery::tests::the_lower_panel_docks_one_view_and_full_height_hides_the_arrangement: test
+gallery::tests::the_status_row_puts_errors_before_recording_and_messages: test
+mixer::tests::a_fader_drag_survives_another_action_and_its_release_commits_when_idle: test
+mixer::tests::a_strip_name_box_takes_the_track_colour: test
+mixer::tests::insert_add_command_opens_the_picker_at_the_end_for_the_selected_channel: test
+mixer::tests::insert_after_command_opens_the_picker_at_the_following_slot: test
+mixer::tests::instrument_commands_need_an_online_instrument: test
+mixer::tests::send_bypass_and_enable_both_reach_the_session: test
+mixer::tests::send_drags_preview_without_busy_state_and_the_release_always_commits: test
+palette::tests::filters_skips_unavailable_rows_runs_with_return_and_closes_with_escape: test
+piano_roll::tests::a_trimmed_note_resizes_from_its_visible_end: test
+piano_roll::tests::co_located_lanes_get_distinct_names_and_labels: test
+piano_roll::tests::pointer_selection_targets_the_owning_clip_for_keyboard_edit_and_audition: test
+piano_roll::tests::quantize_strength_moves_note_starts_a_matching_fraction_toward_the_grid: test
+piano_roll::tests::repeated_clip_projections_get_distinct_point_focus_ids: test
+piano_roll::tests::switching_the_edited_clip_reveals_its_start: test
+piano_roll::tests::take_view_lists_inactive_events_and_returns_to_the_comp: test
+piano_roll::tests::the_keybed_auditions_the_focused_pitch_from_the_keyboard: test
+piano_roll::tests::the_value_lane_inserts_a_point_at_the_playhead_from_the_keyboard: test
+piano_roll::tests::transpose_and_moves_stay_inside_midi_and_source_bounds: test
+piano_roll::tests::velocity_drag_keeps_the_grabbed_value_until_the_pointer_moves: test
+piano_roll::tests::velocity_drag_previews_relative_to_the_grab_and_edits_once_on_release: test
+primitives::history::tests::history_slider_previews_then_commits_on_release_and_supports_cancel: test
+primitives::menu_bar::tests::keyboard_opens_moves_between_menus_picks_and_escapes: test
+primitives::mixer::tests::arrows_step_and_shift_arrows_take_the_large_step: test
+primitives::mixer::tests::compact_send_knob_keeps_a_value_only_popup_visible_while_dragging: test
+primitives::mixer::tests::double_click_types_a_value_and_option_click_resets: test
+primitives::mixer::tests::fader_and_meter_share_the_same_db_ticks: test
+primitives::mixer::tests::mixer_slider_commits_the_release_position_as_one_gesture: test
+primitives::mixer::tests::shift_drag_moves_a_quarter_as_far_without_a_jump: test
+primitives::mixer::tests::typed_values_parse_back_in_each_unit: test
+primitives::piano_roll::tests::keybed_hits_black_keys_where_drawn_and_white_keys_by_their_wide_body: test
+primitives::piano_roll::tests::rows_map_pitches_and_back_through_the_scroll: test
+primitives::piano_roll::tests::velocity_extent_runs_from_the_note_start_to_its_projected_end: test
+primitives::readout::tests::the_chip_stays_inside_its_bounds: test
+primitives::scroll_zoom_bars::tests::plus_button_zooms_in: test
+primitives::scroll_zoom_bars::tests::thumb_fills_the_track_when_everything_is_visible: test
+primitives::search_list::tests::arrows_skip_disabled_matches_and_return_picks_the_highlight: test
+primitives::segmented::tests::click_and_arrows_select_and_each_segment_is_a_named_radio: test
+primitives::specimens::tests::checkbox_flips_on_click_and_reports_its_state: test
+primitives::specimens::tests::one_page_view_draws_every_inline_case_and_opens_overlays_on_request: test
+primitives::specimens::tests::search_field_escape_and_clear_empty_the_text: test
+primitives::specimens::tests::segment_display_reads_its_value: test
+primitives::specimens::tests::tabs_move_with_the_arrows_and_name_each_tab: test
+primitives::sweep_bar::tests::the_highlight_crosses_once_per_sweep_and_eases_at_both_ends: test
+primitives::text_button::tests::disabled_button_keeps_its_accessible_name: test
+primitives::text_button::tests::toggle_reports_its_state: test
+primitives::text_button::tests::width_hugs_the_label_with_padding: test
+primitives::text_field::tests::focused_field_draws_the_accent_edge_and_carries_its_name: test
+primitives::text_field::tests::text_field_body_is_flat: test
+primitives::timeline::tests::committed_clip_draws_active_notes_and_clips_their_tails: test
+primitives::timeline::tests::current_note_grows_over_the_previous_pass_on_the_same_pitch: test
+primitives::timeline::tests::paints_new_locators_on_release_and_while_waiting_for_session: test
+primitives::timeline::tests::the_second_ruler_marks_round_values_of_its_unit: test
+primitives::timeline::tests::zoom_keeps_the_anchored_tick_and_scroll_moves_by_points: test
+primitives::tooltip::tests::an_unbound_command_shows_its_title_alone: test
+primitives::transport::tests::record_glyph_stays_red_from_press_through_release_and_recording: test
+primitives::transport::tests::second_counters_read_time_samples_and_smpte: test
+primitives::value_slider::tests::arrows_step_option_click_resets_and_typing_commits_or_cancels: test
+tests::backspace_while_renaming_edits_the_name_and_keeps_the_track: test
+tests::buttons_share_a_borderless_hover_background: test
+tests::closing_a_clean_project_with_only_view_changes_saves_without_a_prompt: test
+tests::dirty_project_transition_waits_for_confirmation_and_cancel_keeps_it: test
+tests::discard_close_exits_and_commands_respect_session_state: test
+tests::file_picker_lists_a_folder_once_until_navigation: test
+tests::import_picker_lists_audio_files_and_an_unsaved_project_asks_to_save_first: test
+tests::palette_shortcut_opens_it_and_a_clashing_assignment_asks_first: test
+tests::record_with_armed_audio_asks_only_for_an_untitled_project: test
+tests::redo_shortcut_never_falls_through_to_undo: test
+tests::rejected_record_acknowledgement_clears_the_transport_lamp: test
+tests::relink_opens_in_the_package_audio_folder: test
+tests::save_before_close_waits_for_success_and_failed_save_cancels_close: test
+tests::staged_name_requires_unsaved_confirmation: test
+tests::switching_arrangement_clip_does_not_flash_a_widget_rect_warning: test
+tests::t44_backspace_on_a_focused_header_removes_the_track: test
+tests::t44_cmd_and_shift_clicks_build_the_track_selection: test
+tests::t44_escape_closes_the_new_tracks_dialog: test
+tests::t44_removal_asks_only_when_a_removed_track_holds_clips: test
+tests::t44_return_confirms_and_escape_cancels_a_confirmation: test
+tests::t45_double_click_adds_nothing_at_the_track_limit: test
+tests::t45_double_click_modifiers_choose_the_new_track_kind: test
+tests::take_commands_need_a_lane_and_have_no_default_shortcut: test
+tests::unmodified_shortcuts_wait_while_text_is_typed: test
+theme::tests::colour_literals_live_only_in_the_theme: test
+theme::tests::colour_roles_match_the_foundations_table: test
+theme::tests::contrast_table_matches_the_foundations_table: test
+theme::tests::every_drawn_pair_meets_wcag_aa: test
+theme::tests::foreground_on_picks_the_readable_label: test
+theme::tests::metrics_match_the_foundations_tables: test
+theme::tests::raw_widgets_and_literals_stay_out_of_surfaces: test
+theme::tests::text_styles_match_the_foundations_table: test
+theme::tests::track_hues_stay_distinct: test
+transport::tests::fit_width_shows_a_four_minute_song_whole: test
+transport::tests::record_controls_and_clips_fit_both_workspace_widths: test
+transport::tests::take_lanes_and_chip_render_at_both_widths: test
+transport::tests::the_format_readout_reads_kilohertz_and_bits_as_digits: test
+transport::tests::the_rate_readout_shows_kilohertz_and_hides_while_audio_is_off: test
+transport::tests::the_track_column_keeps_its_range_and_leaves_room_for_the_lanes: test
+transport::tests::unrelated_buttons_keep_their_paint_while_commands_are_waiting: test
+
+140 tests, 0 benchmarks
+   Doc-tests clef_audio_io
+0 tests, 0 benchmarks
+   Doc-tests clef_engine
+0 tests, 0 benchmarks
+   Doc-tests clef_model
+0 tests, 0 benchmarks
+   Doc-tests clef_plugin_host
+0 tests, 0 benchmarks
+   Doc-tests clef_session
+0 tests, 0 benchmarks
+   Doc-tests clef_ui
+0 tests, 0 benchmarks

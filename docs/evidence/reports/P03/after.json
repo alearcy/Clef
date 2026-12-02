@@ -1,0 +1,361 @@
+{
+  "scope": "Physical lines in first-party src/ and crates/ Rust files; whitespace-separated words in the two crate roots only. No session-wide tokenizer or tool-token savings claim.",
+  "before_revision": "f2546964383d34af67dfcdfcfc2fdfaec52c97c7",
+  "before_files_above_2500": 7,
+  "after_files_above_2500": 0,
+  "root_words": {
+    "session": {
+      "before": 21348,
+      "after": 185
+    },
+    "ui": {
+      "before": 12400,
+      "after": 114
+    }
+  },
+  "files": {
+    "crates/engine/src/multitrack.rs": {
+      "before": 3228,
+      "after": 2332
+    },
+    "crates/engine/src/multitrack/callback_proof.rs": {
+      "before": 0,
+      "after": 697
+    },
+    "crates/engine/src/multitrack/tests.rs": {
+      "before": 0,
+      "after": 197
+    },
+    "crates/session/src/actions.rs": {
+      "before": 0,
+      "after": 228
+    },
+    "crates/session/src/backend.rs": {
+      "before": 0,
+      "after": 90
+    },
+    "crates/session/src/coordinator/audio_tracks.rs": {
+      "before": 0,
+      "after": 265
+    },
+    "crates/session/src/coordinator/cache.rs": {
+      "before": 0,
+      "after": 62
+    },
+    "crates/session/src/coordinator/history.rs": {
+      "before": 0,
+      "after": 183
+    },
+    "crates/session/src/coordinator/mod.rs": {
+      "before": 0,
+      "after": 920
+    },
+    "crates/session/src/coordinator/plugins.rs": {
+      "before": 0,
+      "after": 471
+    },
+    "crates/session/src/coordinator/project.rs": {
+      "before": 0,
+      "after": 265
+    },
+    "crates/session/src/coordinator/recording.rs": {
+      "before": 0,
+      "after": 342
+    },
+    "crates/session/src/coordinator/tracks.rs": {
+      "before": 0,
+      "after": 574
+    },
+    "crates/session/src/coordinator/transport.rs": {
+      "before": 0,
+      "after": 521
+    },
+    "crates/session/src/lib.rs": {
+      "before": 7975,
+      "after": 72
+    },
+    "crates/session/src/snapshot.rs": {
+      "before": 0,
+      "after": 269
+    },
+    "crates/session/src/tests/audio.rs": {
+      "before": 0,
+      "after": 424
+    },
+    "crates/session/src/tests/history.rs": {
+      "before": 0,
+      "after": 882
+    },
+    "crates/session/src/tests/mod.rs": {
+      "before": 0,
+      "after": 195
+    },
+    "crates/session/src/tests/plugins.rs": {
+      "before": 0,
+      "after": 1128
+    },
+    "crates/session/src/tests/project.rs": {
+      "before": 0,
+      "after": 624
+    },
+    "crates/session/src/tests/recording.rs": {
+      "before": 0,
+      "after": 446
+    },
+    "crates/ui/src/app/commands.rs": {
+      "before": 0,
+      "after": 766
+    },
+    "crates/ui/src/app/dialogs.rs": {
+      "before": 0,
+      "after": 521
+    },
+    "crates/ui/src/app/files.rs": {
+      "before": 0,
+      "after": 193
+    },
+    "crates/ui/src/app/mod.rs": {
+      "before": 0,
+      "after": 474
+    },
+    "crates/ui/src/app/project.rs": {
+      "before": 0,
+      "after": 287
+    },
+    "crates/ui/src/app/tracks.rs": {
+      "before": 0,
+      "after": 357
+    },
+    "crates/ui/src/app/workspace.rs": {
+      "before": 0,
+      "after": 538
+    },
+    "crates/ui/src/arrangement.rs": {
+      "before": 3322,
+      "after": 937
+    },
+    "crates/ui/src/arrangement/takes.rs": {
+      "before": 0,
+      "after": 1496
+    },
+    "crates/ui/src/arrangement/tests.rs": {
+      "before": 0,
+      "after": 897
+    },
+    "crates/ui/src/gallery.rs": {
+      "before": 3070,
+      "after": 468
+    },
+    "crates/ui/src/gallery/fixtures.rs": {
+      "before": 0,
+      "after": 868
+    },
+    "crates/ui/src/gallery/tests.rs": {
+      "before": 0,
+      "after": 1716
+    },
+    "crates/ui/src/launch.rs": {
+      "before": 0,
+      "after": 38
+    },
+    "crates/ui/src/lib.rs": {
+      "before": 4178,
+      "after": 57
+    },
+    "crates/ui/src/piano_roll.rs": {
+      "before": 2818,
+      "after": 2032
+    },
+    "crates/ui/src/piano_roll/tests.rs": {
+      "before": 0,
+      "after": 783
+    },
+    "crates/ui/src/primitives/mod.rs": {
+      "before": 0,
+      "after": 44
+    },
+    "crates/ui/src/tests.rs": {
+      "before": 0,
+      "after": 914
+    },
+    "crates/ui/src/transport.rs": {
+      "before": 2662,
+      "after": 2110
+    },
+    "crates/ui/src/transport/audio_parts.rs": {
+      "before": 0,
+      "after": 204
+    },
+    "crates/ui/src/transport/tests.rs": {
+      "before": 0,
+      "after": 350
+    }
+  },
+  "all_after_lines": {
+    "crates/audio-io/src/lib.rs": 335,
+    "crates/engine/src/disk.rs": 763,
+    "crates/engine/src/graph.rs": 246,
+    "crates/engine/src/input.rs": 462,
+    "crates/engine/src/inserts.rs": 697,
+    "crates/engine/src/lib.rs": 18,
+    "crates/engine/src/live.rs": 621,
+    "crates/engine/src/media.rs": 583,
+    "crates/engine/src/mixer.rs": 623,
+    "crates/engine/src/multitrack/callback_proof.rs": 697,
+    "crates/engine/src/multitrack/tests.rs": 197,
+    "crates/engine/src/multitrack.rs": 2332,
+    "crates/engine/src/recording.rs": 1775,
+    "crates/engine/src/render.rs": 69,
+    "crates/engine/src/restart.rs": 161,
+    "crates/engine/src/sequence.rs": 94,
+    "crates/engine/src/take.rs": 746,
+    "crates/engine/src/transport.rs": 929,
+    "crates/engine/src/wav.rs": 113,
+    "crates/model/src/audio/edits.rs": 771,
+    "crates/model/src/audio/fade.rs": 223,
+    "crates/model/src/audio/mod.rs": 991,
+    "crates/model/src/audio/play.rs": 415,
+    "crates/model/src/audio/takes.rs": 319,
+    "crates/model/src/audio/tests_t27.rs": 667,
+    "crates/model/src/lib.rs": 24,
+    "crates/model/src/midi/comp.rs": 737,
+    "crates/model/src/midi/editing.rs": 1312,
+    "crates/model/src/midi/piano_roll.rs": 612,
+    "crates/model/src/midi.rs": 945,
+    "crates/model/src/mixer.rs": 148,
+    "crates/model/src/project.rs": 2328,
+    "crates/model/src/timeline.rs": 249,
+    "crates/plugin-host/build.rs": 47,
+    "crates/plugin-host/src/catalog.rs": 404,
+    "crates/plugin-host/src/clap_host.rs": 712,
+    "crates/plugin-host/src/files.rs": 65,
+    "crates/plugin-host/src/lib.rs": 12,
+    "crates/plugin-host/src/native.rs": 146,
+    "crates/plugin-host/src/protocol.rs": 164,
+    "crates/plugin-host/src/quarantine.rs": 170,
+    "crates/plugin-host/src/rpc.rs": 1319,
+    "crates/plugin-host/src/threading.rs": 58,
+    "crates/plugin-host/src/vst3.rs": 241,
+    "crates/plugin-host/src/worker.rs": 695,
+    "crates/session/src/actions.rs": 228,
+    "crates/session/src/audio.rs": 417,
+    "crates/session/src/audio_take.rs": 1280,
+    "crates/session/src/backend.rs": 90,
+    "crates/session/src/coordinator/audio_tracks.rs": 265,
+    "crates/session/src/coordinator/cache.rs": 62,
+    "crates/session/src/coordinator/history.rs": 183,
+    "crates/session/src/coordinator/mod.rs": 920,
+    "crates/session/src/coordinator/plugins.rs": 471,
+    "crates/session/src/coordinator/project.rs": 265,
+    "crates/session/src/coordinator/recording.rs": 342,
+    "crates/session/src/coordinator/tracks.rs": 574,
+    "crates/session/src/coordinator/transport.rs": 521,
+    "crates/session/src/edit_history.rs": 875,
+    "crates/session/src/editing.rs": 94,
+    "crates/session/src/import.rs": 566,
+    "crates/session/src/inserts.rs": 743,
+    "crates/session/src/instruments.rs": 299,
+    "crates/session/src/lib.rs": 72,
+    "crates/session/src/mixer.rs": 275,
+    "crates/session/src/recovery.rs": 697,
+    "crates/session/src/shortcuts.rs": 104,
+    "crates/session/src/snapshot.rs": 269,
+    "crates/session/src/tests/audio.rs": 424,
+    "crates/session/src/tests/history.rs": 882,
+    "crates/session/src/tests/mod.rs": 195,
+    "crates/session/src/tests/plugins.rs": 1128,
+    "crates/session/src/tests/project.rs": 624,
+    "crates/session/src/tests/recording.rs": 446,
+    "crates/ui/examples/t07_gallery.rs": 10,
+    "crates/ui/examples/t08_gallery.rs": 10,
+    "crates/ui/examples/t09_gallery.rs": 10,
+    "crates/ui/examples/t10_gallery.rs": 10,
+    "crates/ui/examples/t11_gallery.rs": 10,
+    "crates/ui/examples/t12_gallery.rs": 10,
+    "crates/ui/examples/t14_gallery.rs": 10,
+    "crates/ui/examples/t15_gallery.rs": 10,
+    "crates/ui/examples/t18_gallery.rs": 10,
+    "crates/ui/examples/t27_gallery.rs": 10,
+    "crates/ui/examples/t34_gallery.rs": 10,
+    "crates/ui/examples/t40_gallery.rs": 10,
+    "crates/ui/examples/t41_gallery.rs": 10,
+    "crates/ui/src/app/commands.rs": 766,
+    "crates/ui/src/app/dialogs.rs": 521,
+    "crates/ui/src/app/files.rs": 193,
+    "crates/ui/src/app/mod.rs": 474,
+    "crates/ui/src/app/project.rs": 287,
+    "crates/ui/src/app/tracks.rs": 357,
+    "crates/ui/src/app/workspace.rs": 538,
+    "crates/ui/src/arrangement/takes.rs": 1496,
+    "crates/ui/src/arrangement/tests.rs": 897,
+    "crates/ui/src/arrangement.rs": 937,
+    "crates/ui/src/audio_import.rs": 610,
+    "crates/ui/src/audio_parts.rs": 940,
+    "crates/ui/src/audio_takes.rs": 498,
+    "crates/ui/src/commands.rs": 767,
+    "crates/ui/src/gallery/fixtures.rs": 868,
+    "crates/ui/src/gallery/tests.rs": 1716,
+    "crates/ui/src/gallery.rs": 468,
+    "crates/ui/src/launch.rs": 38,
+    "crates/ui/src/lib.rs": 57,
+    "crates/ui/src/menus.rs": 193,
+    "crates/ui/src/mixer.rs": 2114,
+    "crates/ui/src/paint.rs": 200,
+    "crates/ui/src/palette.rs": 223,
+    "crates/ui/src/piano_roll/tests.rs": 783,
+    "crates/ui/src/piano_roll.rs": 2032,
+    "crates/ui/src/primitives/accordion.rs": 98,
+    "crates/ui/src/primitives/checkbox.rs": 86,
+    "crates/ui/src/primitives/chip.rs": 38,
+    "crates/ui/src/primitives/empty_state.rs": 43,
+    "crates/ui/src/primitives/fader.rs": 98,
+    "crates/ui/src/primitives/glyph_toggle.rs": 33,
+    "crates/ui/src/primitives/history.rs": 217,
+    "crates/ui/src/primitives/icons.rs": 343,
+    "crates/ui/src/primitives/inserts.rs": 118,
+    "crates/ui/src/primitives/knob.rs": 55,
+    "crates/ui/src/primitives/level_meter.rs": 160,
+    "crates/ui/src/primitives/list_row.rs": 190,
+    "crates/ui/src/primitives/menu.rs": 258,
+    "crates/ui/src/primitives/menu_bar.rs": 245,
+    "crates/ui/src/primitives/menu_button.rs": 146,
+    "crates/ui/src/primitives/mixer.rs": 793,
+    "crates/ui/src/primitives/mod.rs": 44,
+    "crates/ui/src/primitives/mute_solo.rs": 43,
+    "crates/ui/src/primitives/notice_box.rs": 167,
+    "crates/ui/src/primitives/panel_controls.rs": 80,
+    "crates/ui/src/primitives/piano_roll.rs": 775,
+    "crates/ui/src/primitives/power_button.rs": 58,
+    "crates/ui/src/primitives/project.rs": 88,
+    "crates/ui/src/primitives/range_overlay.rs": 28,
+    "crates/ui/src/primitives/readout.rs": 48,
+    "crates/ui/src/primitives/scroll_zoom_bars.rs": 383,
+    "crates/ui/src/primitives/search_field.rs": 135,
+    "crates/ui/src/primitives/search_list.rs": 242,
+    "crates/ui/src/primitives/segment_display.rs": 202,
+    "crates/ui/src/primitives/segmented.rs": 249,
+    "crates/ui/src/primitives/slot_button.rs": 114,
+    "crates/ui/src/primitives/specimens.rs": 1263,
+    "crates/ui/src/primitives/sweep_bar.rs": 61,
+    "crates/ui/src/primitives/tabs.rs": 124,
+    "crates/ui/src/primitives/tap_button.rs": 57,
+    "crates/ui/src/primitives/text.rs": 128,
+    "crates/ui/src/primitives/text_button.rs": 187,
+    "crates/ui/src/primitives/text_field.rs": 196,
+    "crates/ui/src/primitives/timeline.rs": 2193,
+    "crates/ui/src/primitives/tool_button.rs": 92,
+    "crates/ui/src/primitives/tooltip.rs": 33,
+    "crates/ui/src/primitives/track_state.rs": 171,
+    "crates/ui/src/primitives/transport.rs": 264,
+    "crates/ui/src/primitives/value_slider.rs": 396,
+    "crates/ui/src/primitives/window_frame.rs": 153,
+    "crates/ui/src/startup.rs": 494,
+    "crates/ui/src/tests.rs": 914,
+    "crates/ui/src/theme.rs": 777,
+    "crates/ui/src/transport/audio_parts.rs": 204,
+    "crates/ui/src/transport/tests.rs": 350,
+    "crates/ui/src/transport.rs": 2110,
+    "crates/ui/src/waveforms.rs": 97,
+    "src/main.rs": 253
+  }
+}
