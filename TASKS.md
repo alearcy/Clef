@@ -21,7 +21,7 @@ reference and remains a planning draft.
 
 | Task | Status | Specification | Next step / dependency |
 | --- | --- | --- | --- |
-| T20 — Automated App Regression Harness | In Progress | [T20 specification](docs/specs/T20-regression-harness.md) | M1 done (PR #6); M2 CI green (PR #7), merge pending; next M3 (migration fixtures). |
+| T20 — Automated App Regression Harness | In Progress | [T20 specification](docs/specs/T20-regression-harness.md) | M1 (PR #6) and M2 (PR #7) done; M3 implemented, PR and CI pending. |
 | T51 — Project Stays Clean After Save | Todo | [T51 specification](docs/specs/T51-clean-after-save.md) | Found by T20 M2; interview required. |
 | T28 — FX Rack and Virtual Cable Graph | Todo | [T28 specification](docs/specs/T28-fx-rack.md) | P2. After T12 and T15; audio and MIDI nodes connected by virtual cables. |
 | T16 — Plugin Management and Hosting Robustness | Todo | [T16 specification](docs/specs/T16-plugin-management.md) | P2. After T12; compatibility target required. |

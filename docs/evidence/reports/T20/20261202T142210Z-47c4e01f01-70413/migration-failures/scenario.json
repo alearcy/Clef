@@ -1,0 +1,118 @@
+{
+  "name": "migration-failures",
+  "summary": "Invalid, future and bus-shaped v1 input and failed saves leave the open session and the disk unchanged",
+  "classification": "Deterministic",
+  "passed": true,
+  "variants": [
+    {
+      "variant": {
+        "rate": 44100,
+        "buffer": 512,
+        "partition": "Fixed",
+        "case": "",
+        "seed": 0,
+        "frames": 0
+      },
+      "passed": true,
+      "reference": null,
+      "comparison": null,
+      "error": null,
+      "actual_wav": null,
+      "state": {
+        "base": "v6",
+        "dirty": true,
+        "failed_saves": {
+          "existing-without-replace": "save over an existing project without replace: entity already exists",
+          "missing-parent": "save into a missing folder: No such file or directory (os error 2)",
+          "read-only-folder": "save into a read-only folder: Permission denied (os error 13)"
+        },
+        "history": [
+          "Fader"
+        ],
+        "refused_opens": {
+          "future-version": "open invalid input future-version: unsupported Clef project version",
+          "malformed-metadata": "open invalid input malformed-metadata: EOF while parsing a value at line 1 column 1369",
+          "orphan-plugin-state": "open invalid input orphan-plugin-state: orphan plugin state",
+          "oversized-header": "open invalid input oversized-header: project exceeds size limits",
+          "trailing-data": "open invalid input trailing-data: unexpected trailing project data",
+          "truncated-state": "open invalid input truncated-state: failed to fill whole buffer",
+          "v1-bus-shaped": "open invalid input v1-bus-shaped: unknown field `kind`, expected `name` or `plugin` at line 1 column 189",
+          "v1-other-version": "open invalid input v1-other-version: invalid v1 project version",
+          "wrong-magic": "open invalid input wrong-magic: not a supported Clef project"
+        }
+      },
+      "trace": [
+        {
+          "label": "open the base fixture",
+          "outcome": "completed",
+          "millis": 34
+        },
+        {
+          "label": "commit Fader -30 on Master",
+          "outcome": "completed",
+          "millis": 34
+        },
+        {
+          "label": "open invalid input v1-bus-shaped",
+          "outcome": "failed: unknown field `kind`, expected `name` or `plugin` at line 1 column 189",
+          "millis": 88
+        },
+        {
+          "label": "open invalid input wrong-magic",
+          "outcome": "failed: not a supported Clef project",
+          "millis": 88
+        },
+        {
+          "label": "open invalid input future-version",
+          "outcome": "failed: unsupported Clef project version",
+          "millis": 89
+        },
+        {
+          "label": "open invalid input v1-other-version",
+          "outcome": "failed: invalid v1 project version",
+          "millis": 89
+        },
+        {
+          "label": "open invalid input malformed-metadata",
+          "outcome": "failed: EOF while parsing a value at line 1 column 1369",
+          "millis": 89
+        },
+        {
+          "label": "open invalid input truncated-state",
+          "outcome": "failed: failed to fill whole buffer",
+          "millis": 89
+        },
+        {
+          "label": "open invalid input trailing-data",
+          "outcome": "failed: unexpected trailing project data",
+          "millis": 89
+        },
+        {
+          "label": "open invalid input orphan-plugin-state",
+          "outcome": "failed: orphan plugin state",
+          "millis": 90
+        },
+        {
+          "label": "open invalid input oversized-header",
+          "outcome": "failed: project exceeds size limits",
+          "millis": 90
+        },
+        {
+          "label": "save into a read-only folder",
+          "outcome": "failed: Permission denied (os error 13)",
+          "millis": 92
+        },
+        {
+          "label": "save over an existing project without replace",
+          "outcome": "failed: entity already exists",
+          "millis": 92
+        },
+        {
+          "label": "save into a missing folder",
+          "outcome": "failed: No such file or directory (os error 2)",
+          "millis": 92
+        }
+      ]
+    }
+  ]
+}

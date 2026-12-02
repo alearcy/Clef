@@ -38,6 +38,10 @@ is clean, so closing or quitting does not ask to save it.
    for example a first load or a reload after a rate change?
 3. Do other engine restarts mark the project dirty the same way: a settings change, a device
    change or opening a project?
+   T20 M3 observation (2026-12-02): in a test instance, opening a project that has plugins
+   leaves it dirty before any edit; a plugin-free project stays clean. Open sets
+   `audio_pending` and the audio start attaches the instrument brokers. The `migration`
+   scenario records `dirty_after_open` without asserting it. The cause is to be confirmed.
 4. Which acceptance evidence is required: a session test, a T20 assertion (`history-reopen`
    records `dirty_after_save` and could assert it), and a manual check in the app?
 

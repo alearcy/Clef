@@ -114,7 +114,7 @@ fn run(instance: &mut Instance, context: &Context, variant: &Variant) -> Result<
     let audio = instance.render(&variant.partition.sizes(variant.buffer), variant.frames)?;
     stop(instance)?;
     Ok(Rendered {
-        audio,
+        audio: Some(audio),
         state: summary(instance),
     })
 }

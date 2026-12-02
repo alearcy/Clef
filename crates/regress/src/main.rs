@@ -6,6 +6,7 @@
 //! `scripts/t20_regress.sh`; see `crates/regress/README.md`.
 mod fixtures;
 mod instance;
+mod legacy;
 mod report;
 mod scenarios;
 mod synth;
@@ -21,8 +22,8 @@ use std::{
 };
 use wav::Result;
 
-const USAGE: &str =
-    "usage: clef-regress list\n       clef-regress run [--scenario NAME]... [--report-dir DIR]";
+const USAGE: &str = "usage: clef-regress list\n       clef-regress run [--scenario NAME]... \
+                     [--report-dir DIR]\n       clef-regress legacy-inputs DIR";
 
 #[derive(Serialize)]
 struct RunReport<'a> {
@@ -66,6 +67,13 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
+        Some("legacy-inputs") if args.len() == 2 => match legacy_inputs(Path::new(&args[1])) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("clef-regress: {error}");
+                ExitCode::from(2)
+            }
+        },
         _ => {
             eprintln!("{USAGE}");
             ExitCode::from(2)
@@ -98,6 +106,43 @@ fn repository_root() -> PathBuf {
     )
 }
 
+/// The `clef` executable built next to this binary.
+fn clef_executable() -> Result<PathBuf> {
+    let executable = std::env::current_exe()?
+        .parent()
+        .ok_or("no executable directory")?
+        .join("clef");
+    if !executable.is_file() {
+        return Err(format!(
+            "{} is missing; build it with `cargo build --locked -p clef`",
+            executable.display()
+        )
+        .into());
+    }
+    Ok(executable)
+}
+
+/// A new private (0700) scratch directory under the system temporary directory.
+fn scratch_directory() -> Result<PathBuf> {
+    let scratch = std::env::temp_dir().join(format!("clef-t20-{}", instance::unique()));
+    std::fs::create_dir(&scratch)?;
+    std::fs::set_permissions(&scratch, std::fs::Permissions::from_mode(0o700))?;
+    Ok(scratch)
+}
+
+/// M3: write the plugin states and media the legacy fixture generator embeds.
+fn legacy_inputs(output: &Path) -> Result<()> {
+    let root = repository_root().canonicalize()?;
+    let executable = clef_executable()?;
+    let scratch = scratch_directory()?;
+    let result = fixtures::Fixtures::scan(&root, &executable, &scratch)
+        .and_then(|fixtures| legacy::write_inputs(fixtures, executable, &scratch, output));
+    if std::env::var_os("CLEF_T20_KEEP").is_none() {
+        let _ = std::fs::remove_dir_all(&scratch);
+    }
+    result
+}
+
 fn run(names: Vec<String>, reports: Option<PathBuf>) -> Result<bool> {
     let selected: Vec<_> = if names.is_empty() {
         SCENARIOS.iter().collect()
@@ -113,23 +158,11 @@ fn run(names: Vec<String>, reports: Option<PathBuf>) -> Result<bool> {
             .collect::<std::result::Result<_, _>>()?
     };
     let root = repository_root().canonicalize()?;
-    let executable = std::env::current_exe()?
-        .parent()
-        .ok_or("no executable directory")?
-        .join("clef");
-    if !executable.is_file() {
-        return Err(format!(
-            "{} is missing; build it with `cargo build --locked -p clef`",
-            executable.display()
-        )
-        .into());
-    }
+    let executable = clef_executable()?;
     let environment = report::Environment::capture(&root);
     let parent = reports.unwrap_or_else(|| root.join("docs/evidence/reports/T20"));
     let run_directory = report::create_run_directory(&parent, &environment)?;
-    let scratch = std::env::temp_dir().join(format!("clef-t20-{}", instance::unique()));
-    std::fs::create_dir(&scratch)?;
-    std::fs::set_permissions(&scratch, std::fs::Permissions::from_mode(0o700))?;
+    let scratch = scratch_directory()?;
     println!("T20 run: {}", run_directory.display());
     let result = (|| -> Result<bool> {
         let fixtures = fixtures::Fixtures::scan(&root, &executable, &scratch)?;
@@ -138,6 +171,7 @@ fn run(names: Vec<String>, reports: Option<PathBuf>) -> Result<bool> {
             executable: executable.clone(),
             scratch: scratch.clone(),
             references: root.join("fixtures/t20/references"),
+            legacy: root.join(legacy::DIRECTORY),
             run_directory: run_directory.clone(),
         };
         let started = Instant::now();

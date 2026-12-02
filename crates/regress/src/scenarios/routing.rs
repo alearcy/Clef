@@ -171,7 +171,7 @@ fn run(instance: &mut Instance, context: &Context, variant: &Variant) -> Result<
     )?;
     stop(instance)?;
     Ok(Rendered {
-        audio,
+        audio: Some(audio),
         state: summary(instance),
     })
 }

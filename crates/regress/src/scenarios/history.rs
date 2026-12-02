@@ -311,7 +311,7 @@ fn run(instance: &mut Instance, context: &Context, variant: &Variant) -> Result<
     expect_same(context, NAME, variant, "reopen", &edited, &reopened)?;
 
     Ok(Rendered {
-        audio: edited,
+        audio: Some(edited),
         state: serde_json::json!({
             "baseline_cursor": base,
             "history": instance.session.view.edit_history.labels,

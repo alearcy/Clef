@@ -277,7 +277,7 @@ fn run(instance: &mut Instance, context: &Context, variant: &Variant) -> Result<
             return Err("nothing healthy plays after the instrument fault".into());
         }
         return Ok(Rendered {
-            audio,
+            audio: Some(audio),
             state: serde_json::json!({
                 "faulty_track_status": faulty_status,
                 "bus_effect_error": effect_error,
@@ -317,7 +317,7 @@ fn run(instance: &mut Instance, context: &Context, variant: &Variant) -> Result<
         .into());
     }
     Ok(Rendered {
-        audio,
+        audio: Some(audio),
         state: serde_json::json!({
             "late_block_frames": (first, last),
             "effect_error": late_error,
