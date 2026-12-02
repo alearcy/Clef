@@ -1,6 +1,6 @@
 # T20 — Automated App Regression Harness
 
-**Status:** In Progress since 2026-12-02 (M1 and M2 completed; M3 implemented, CI pending); specification approved on 2026-11-29.
+**Status:** In Progress since 2026-12-02 (M1, M2 and M3 completed; next M4); specification approved on 2026-11-29.
 **Priority:** P1, immediately after P03; P04 is the specification gate.
 **Updated:** 2026-12-02.
 **Depends on:** P03 (completed); existing session, engine, worker and P01 CI foundations.
@@ -329,7 +329,8 @@ Taken during M3 implementation. Verification is recorded in the
   the T51 one. `migration` records `dirty_after_open` and does not assert it. Recorded in
   [T51](T51-clean-after-save.md), open question 3.
 
-M3 status: implemented on 2026-12-02; every scenario passes locally. PR CI pending.
+M3 status: completed on 2026-12-02. PR #8 merged as `fa7531b`; CI green on `fa7531b`
+(both jobs; the `fixtures` job matched every reference on macOS 15).
 
 ## Existing Behavior and Coverage Baseline
 

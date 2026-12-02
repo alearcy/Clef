@@ -231,7 +231,16 @@ lock), while the machine was under load. Both pass alone, in the `clef-session` 
 in the third full run. M3 changes no session code; these are existing timing-sensitive tests.
 
 Classification: `migration` is native fixture (worker processes, no device), and
-`migration-failures` is deterministic (no plugin, no render). Not yet verified: PR CI on
-the macOS 15 runner.
+`migration-failures` is deterministic (no plugin, no render).
 
 Graphify: `graphify update .` after the changes: 9,674 nodes and 21,479 edges.
+
+### M3 CI and merge — 2026-12-02
+
+- PR #8 was merged by the user as `fa7531b` while its CI run (46902415079) was still queued;
+  GitHub cancelled both jobs of that run after 15 minutes without assigning a runner.
+- The `main` run [46904786082](https://github.com/alearcy/Clef/actions/runs/46904786082) on
+  `fa7531b`: the `fixtures` job passed the 23 native tests and ran every scenario on the
+  macOS 15 runner, 31 of 31 variants matching the references in 125.8 s. Its `checks` job was
+  cancelled the same way, without running a step; the rerun passed (fmt, Clippy, default
+  suite: 396 passed, 0 failed, 36 ignored).
