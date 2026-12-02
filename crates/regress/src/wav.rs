@@ -57,7 +57,7 @@ pub fn read(path: &Path) -> Result<Audio> {
         .collect::<std::result::Result<Vec<_>, _>>()?;
     Ok(Audio {
         rate: spec.sample_rate,
-        frames: samples.chunks_exact(2).map(|s| [s[0], s[1]]).collect(),
+        frames: samples.as_chunks::<2>().0.to_vec(),
     })
 }
 
