@@ -137,8 +137,23 @@ pub struct Clock {
     audition_activity: AtomicBool,
     /// Transport panic count; track workers release every voice when it changes.
     panics: AtomicU64,
+    /// T20: driven by a manual driver instead of a device; worker deadlines use
+    /// `driver::MANUAL_BUDGET` so only injected lateness can make a block late.
+    manual: bool,
+    /// T20: routing packets the routing worker has finished with (processed or discarded).
+    routing_done: AtomicU64,
 }
 impl Clock {
+    /// The time a worker may spend on one block: `normal` on a device, the bounded manual
+    /// budget under a manual driver.
+    fn budget(&self, normal: Duration) -> Duration {
+        if self.manual {
+            driver::MANUAL_BUDGET
+        } else {
+            normal
+        }
+    }
+
     pub fn take_master_meter(&self) -> Frame {
         self.master_meter.take(0)
     }
@@ -230,6 +245,8 @@ impl Clock {
             bus_count: AtomicU64::new(0),
             master_delay: AtomicU32::new(0),
             audition_activity: AtomicBool::new(false),
+            manual: false,
+            routing_done: AtomicU64::new(0),
         }
     }
     fn event_position(&self, now_ns: u64, rate: u32) -> Option<(u64, u64)> {
@@ -353,6 +370,8 @@ struct RoutingInput {
     dry: Vec<DrySample>,
     /// False when the last `process` call substituted the delayed dry signal.
     hit: bool,
+    /// T20: packets handed to the routing worker.
+    sent: u64,
 }
 
 impl RoutingInput {
@@ -386,7 +405,10 @@ impl RoutingInput {
             buses,
         };
         match self.input.push(packet) {
-            Ok(()) => self.spare = self.free.pop().ok(),
+            Ok(()) => {
+                self.sent += 1;
+                self.spare = self.free.pop().ok();
+            }
             Err(rtrb::PushError::Full(packet)) => self.spare = Some(packet.buses),
         }
     }
@@ -559,6 +581,7 @@ impl RoutingBroker {
                         std::thread::sleep(if delay == 0 { idle * 8 } else { idle });
                         continue;
                     };
+                    let _done = driver::Done(&clock.routing_done);
                     let RoutingPacket {
                         at,
                         epoch: packet_epoch,
@@ -577,7 +600,7 @@ impl RoutingBroker {
                         continue;
                     }
                     let position = at;
-                    let deadline = Instant::now() + budget;
+                    let deadline = Instant::now() + clock.budget(budget);
                     let mut restart = false;
                     let mut sum = direct.map(|frame| direct_delay.apply(frame));
                     for (index, worker) in buses.iter_mut().enumerate() {
@@ -650,6 +673,7 @@ impl RoutingBroker {
                 spare: Some(bus_buffer()),
                 dry,
                 hit: false,
+                sent: 0,
             },
         ))
     }
@@ -1128,7 +1152,10 @@ pub struct Engine {
     mixer: Producer<PreparedMix>,
     desired_mix: PreparedMix,
     mix_pending: bool,
-    stream: Stream,
+    /// The device stream; `None` under a manual driver (T20).
+    stream: Option<Stream>,
+    /// T20: the driver that fills the mix when no device runs.
+    manual: Option<Arc<Mutex<driver::ManualDriver>>>,
     midi: Option<MidiInputConnection<()>>,
     outputs: Vec<Option<Producer<Packet>>>,
     inputs: Vec<Option<Consumer<Input>>>,
@@ -1180,29 +1207,41 @@ impl PublishedArrangement {
         Ok(plans)
     }
 }
-impl Engine {
-    pub fn start(
-        config: Configuration,
+/// T20: what a device callback and a manual driver share: the clock, the track queues, the
+/// transport, the routing worker and the mix that fills the output.
+struct Core {
+    clock: Arc<Clock>,
+    mixer: Producer<PreparedMix>,
+    outputs: Vec<Option<Producer<Packet>>>,
+    inputs: Vec<Option<Consumer<Input>>>,
+    capture: Consumer<Captured>,
+    transport: Control,
+    routing: RoutingBroker,
+    lead: u64,
+}
+/// The parts a device callback, MIDI input or manual driver takes from a new `Core`.
+struct Sources {
+    mix: Mix,
+    senders: Vec<Producer<Input>>,
+    capture_tx: Producer<Captured>,
+}
+impl Core {
+    #[allow(clippy::too_many_arguments)]
+    fn new(
+        channels: usize,
+        pair: [usize; 2],
+        rate: u32,
+        buffer: u32,
         silence: Arc<AtomicBool>,
         timing: Prepared,
         tick: u64,
-    ) -> Result<Self> {
-        let Configuration {
-            device,
-            input,
-            pair,
-            midi_id,
-            midi_index: _,
-            rate,
-            buffer,
-        } = config;
-        let channel_count = audio_io::output_channels(&device, pair, rate, buffer)?
-            .ok_or("unsupported device configuration")?;
-        let channels = usize::from(channel_count);
+        manual: bool,
+    ) -> Result<(Self, Sources)> {
         let bound = (buffer as usize).div_ceil(BLOCK).max(1) * 4;
         let lead = (bound * BLOCK) as u64;
         let mut state = Clock::new();
         state.silence = silence;
+        state.manual = manual;
         let clock = Arc::new(state);
         let mut readers = Vec::new();
         let mut outputs = Vec::new();
@@ -1225,7 +1264,116 @@ impl Engine {
             senders.push(tx);
             inputs.push(Some(rx));
         }
-        let (mut capture_tx, capture) = RingBuffer::new(MAX_CAPTURE_MESSAGES);
+        let (capture_tx, capture) = RingBuffer::new(MAX_CAPTURE_MESSAGES);
+        let (transport, renderer) = Renderer::new(timing, tick);
+        let (mixer, incoming) = RingBuffer::new(2);
+        let (routing, routing_input) = RoutingBroker::start(clock.clone(), bound, lead, rate)?;
+        let mix = Mix {
+            mixer: DeviceMix {
+                incoming: Some(incoming),
+                ramp_samples: rate / 200,
+                ..Default::default()
+            },
+            readers,
+            clock: clock.clone(),
+            position: 0,
+            channels,
+            pair,
+            bound,
+            lead,
+            transport: Some(renderer),
+            routing: Some(routing_input),
+            live: None,
+            bus_frame: [[0.0; 2]; MAX_TRACKS],
+            bus_ramps: std::array::from_fn(|_| (0, Ramp::default())),
+            bus_peaks: [[0.0; 2]; MAX_TRACKS],
+        };
+        Ok((
+            Self {
+                clock,
+                mixer,
+                outputs,
+                inputs,
+                capture,
+                transport,
+                routing,
+                lead,
+            },
+            Sources {
+                mix,
+                senders,
+                capture_tx,
+            },
+        ))
+    }
+
+    fn into_engine(
+        self,
+        rate: u32,
+        buffer: u32,
+        output: EngineOutput,
+        midi: Option<MidiInputConnection<()>>,
+        input: Option<crate::input::Capture>,
+        input_error: Option<String>,
+    ) -> Engine {
+        let (stream, manual) = match output {
+            EngineOutput::Device(stream) => (Some(stream), None),
+            EngineOutput::Manual(driver) => (None, Some(driver)),
+        };
+        Engine {
+            mixer: self.mixer,
+            desired_mix: PreparedMix::default(),
+            mix_pending: false,
+            stream,
+            manual,
+            midi,
+            outputs: self.outputs,
+            inputs: self.inputs,
+            clock: self.clock,
+            rate,
+            buffer,
+            lead: self.lead,
+            transport: self.transport,
+            capture: self.capture,
+            routing: self.routing,
+            published: Mutex::default(),
+            input,
+            input_error,
+        }
+    }
+}
+enum EngineOutput {
+    Device(Stream),
+    Manual(Arc<Mutex<driver::ManualDriver>>),
+}
+impl Engine {
+    pub fn start(
+        config: Configuration,
+        silence: Arc<AtomicBool>,
+        timing: Prepared,
+        tick: u64,
+    ) -> Result<Self> {
+        let Configuration {
+            device,
+            input,
+            pair,
+            midi_id,
+            midi_index: _,
+            rate,
+            buffer,
+        } = config;
+        let channel_count = audio_io::output_channels(&device, pair, rate, buffer)?
+            .ok_or("unsupported device configuration")?;
+        let channels = usize::from(channel_count);
+        let (
+            core,
+            Sources {
+                mut mix,
+                mut senders,
+                mut capture_tx,
+            },
+        ) = Core::new(channels, pair, rate, buffer, silence, timing, tick, false)?;
+        let clock = core.clock.clone();
         let state = clock.clone();
         let mut owners = [u64::MAX; 16 * 128];
         // T39: MIDI input is optional; the session reports a missing port.
@@ -1322,29 +1470,7 @@ impl Engine {
         if let Some(capture) = &input_capture {
             let _ = clock.input_history.set(capture.history.clone());
         }
-        let (transport, renderer) = Renderer::new(timing, tick);
-        let (mixer, incoming) = RingBuffer::new(2);
-        let (routing, routing_input) = RoutingBroker::start(clock.clone(), bound, lead, rate)?;
-        let mut mix = Mix {
-            mixer: DeviceMix {
-                incoming: Some(incoming),
-                ramp_samples: rate / 200,
-                ..Default::default()
-            },
-            readers,
-            clock: clock.clone(),
-            position: 0,
-            channels,
-            pair,
-            bound,
-            lead,
-            transport: Some(renderer),
-            routing: Some(routing_input),
-            live,
-            bus_frame: [[0.0; 2]; MAX_TRACKS],
-            bus_ramps: std::array::from_fn(|_| (0, Ramp::default())),
-            bus_peaks: [[0.0; 2]; MAX_TRACKS],
-        };
+        mix.live = live;
         let errors = clock.clone();
         let stream = audio_io::timed_output_stream(
             &device,
@@ -1357,26 +1483,48 @@ impl Engine {
             },
         )?;
         stream.play()?;
-        Ok(Self {
-            mixer,
-            desired_mix: PreparedMix::default(),
-            mix_pending: false,
-            stream,
-            midi,
-            outputs,
-            inputs,
-            clock,
+        Ok(core.into_engine(
             rate,
             buffer,
-            lead,
-            transport,
-            capture,
-            routing,
-            published: Mutex::default(),
-            input: input_capture,
+            EngineOutput::Device(stream),
+            midi,
+            input_capture,
             input_error,
-        })
+        ))
     }
+
+    /// T20: start the engine without a device. The returned engine's `manual_driver` fills
+    /// the same mix a device callback would, at an explicit sample position, on the caller's
+    /// thread. There is no audio or MIDI input. Used only by explicitly launched test
+    /// instances; the device path is unchanged.
+    pub fn start_manual(
+        rate: u32,
+        buffer: u32,
+        silence: Arc<AtomicBool>,
+        timing: Prepared,
+        tick: u64,
+    ) -> Result<Self> {
+        if rate == 0 || buffer == 0 {
+            return Err("manual driver needs a sample rate and a buffer size".into());
+        }
+        let (core, Sources { mix, .. }) =
+            Core::new(2, [0, 1], rate, buffer, silence, timing, tick, true)?;
+        let driver = driver::ManualDriver::new(mix, buffer as usize);
+        Ok(core.into_engine(
+            rate,
+            buffer,
+            EngineOutput::Manual(Arc::new(Mutex::new(driver))),
+            None,
+            None,
+            None,
+        ))
+    }
+
+    /// T20: the manual driver, when this engine runs without a device.
+    pub fn manual_driver(&self) -> Option<Arc<Mutex<driver::ManualDriver>>> {
+        self.manual.clone()
+    }
+
     pub fn set_mix(
         &mut self,
         project: &clef_model::project::Project,
@@ -1882,7 +2030,7 @@ impl Engine {
                     if inserts.process(
                         crate::sequence::START + elapsed,
                         &mut frames,
-                        started + budget,
+                        started + clock.budget(budget),
                     ) {
                         report
                             .latency
@@ -1959,7 +2107,7 @@ impl Engine {
     /// the track's inserts and trim, aligned like an instrument with no latency of its own.
     pub fn attach_audio(&mut self, id: u64) -> Result<Broker> {
         let clock = self.clock.clone();
-        let stream = crate::disk::Stream::start(id, clock.audio.clone(), {
+        let stream = crate::disk::Stream::start(id, clock.audio.clone(), clock.manual, {
             let clock = clock.clone();
             move || clock.timeline.get()
         })?;
@@ -2074,7 +2222,7 @@ impl Engine {
                     if inserts.process(
                         crate::sequence::START + elapsed,
                         &mut frames,
-                        started + budget,
+                        started + clock.budget(budget),
                     ) {
                         report.latency.store(inserts.latency(), Ordering::Release);
                         clock.refresh_latency();
@@ -2319,11 +2467,16 @@ impl Drop for Broker {
 }
 impl Drop for Engine {
     fn drop(&mut self) {
-        let _ = self.stream.pause();
+        if let Some(stream) = &self.stream {
+            let _ = stream.pause();
+        }
         self.routing.stop();
         self.midi.take();
     }
 }
+
+mod driver;
+pub use driver::{MANUAL_BUDGET, ManualDriver};
 
 #[cfg(test)]
 mod tests;

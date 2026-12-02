@@ -274,6 +274,7 @@ fn every_block_of_a_long_callback_gets_its_own_routing_packet() {
     mix.mixer.ramp_samples = 1;
     mix.clock.master_delay.store(1, Ordering::Release);
     mix.routing = Some(RoutingInput {
+        sent: 0,
         lead: 0,
         bound: 8,
         input,
@@ -338,6 +339,7 @@ fn routing_packet_moves_bus_buffers_through_the_handoff() {
     let (mut free_send, free) = RingBuffer::<BusFrames>::new(2);
     free_send.push(vec![[[0.0; 2]; BLOCK]; 2]).ok().unwrap();
     let mut routing = RoutingInput {
+        sent: 0,
         lead: 0,
         bound: 2,
         input,
@@ -379,6 +381,7 @@ fn routing_handoff_fits_on_a_small_audio_thread_stack() {
                 .ok()
                 .unwrap();
             let mut routing = RoutingInput {
+                sent: 0,
                 lead: 0,
                 bound: 2,
                 input,
@@ -415,6 +418,7 @@ fn master_handoff_keeps_the_dry_signal_aligned_and_drops_late_wet_blocks() {
     let lead = 2 * BLOCK as u64;
     clock.master_delay.store(lead as u32 + 1, Ordering::Release);
     let mut master = RoutingInput {
+        sent: 0,
         lead,
         bound: 8,
         input,

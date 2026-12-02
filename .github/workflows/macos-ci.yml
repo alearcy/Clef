@@ -136,3 +136,17 @@ jobs:
           run_ignored clef-ui lib \
             gallery::tests::state_changes_keep_widget_ids_in_every_gallery_case || result=1
           exit "$result"
+
+      - name: Run the T20 regression scenarios
+        if: matrix.suite == 'fixtures'
+        run: |
+          cargo build --locked -p clef-regress
+          target/debug/clef-regress run --report-dir "$RUNNER_TEMP/t20"
+
+      - name: Upload the T20 reports
+        if: always() && matrix.suite == 'fixtures'
+        uses: actions/upload-artifact@v4
+        with:
+          name: t20-reports
+          path: ${{ runner.temp }}/t20
+          if-no-files-found: ignore

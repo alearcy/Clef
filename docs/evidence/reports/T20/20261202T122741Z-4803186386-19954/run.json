@@ -1,0 +1,54 @@
+{
+  "environment": {
+    "revision": "480318638674b241cd7a2c3f4b6d748658c3b8e4",
+    "modified": true,
+    "platform": "macos aarch64 (26.2)",
+    "toolchain": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "started_utc": "2026-12-02T12:27:41Z"
+  },
+  "executable": "/Volumes/Lavoro/Clef/target/debug/clef",
+  "fixtures": {
+    "TestSynth": {
+      "bundle": "/Volumes/Lavoro/Clef/vendor/rust-vst3-host/test_plugins/TestSynth.vst3",
+      "id": "5445535453594E5450524F4300000001",
+      "name": "VST3 Host Test Synth",
+      "format": "VST3",
+      "sha256": "9e220323960b8135a4fe8c34eaa4d881dbea71e44b0603846dd5e41813abef2b"
+    },
+    "ImpulseClap": {
+      "bundle": "/Volumes/Lavoro/Clef/validation-output/fixtures/ClefLatencyCLAP.clap",
+      "id": "dev.clef.latency-fixture",
+      "name": "Clef CLAP Latency Fixture",
+      "format": "CLAP",
+      "sha256": "73543da0799ed807218ab47b2086b13bed314ca21e7474cf75a53611fbab515c"
+    },
+    "InsertClap": {
+      "bundle": "/Volumes/Lavoro/Clef/validation-output/fixtures/ClefInsertCLAP.clap",
+      "id": "dev.clef.insert-fixture",
+      "name": "Clef CLAP Insert Fixture",
+      "format": "CLAP",
+      "sha256": "5f41019c1a973a8a3277d18e851f8e3189598a19368b9ae6f715746503f4143b"
+    },
+    "InsertVst3": {
+      "bundle": "/Volumes/Lavoro/Clef/validation-output/fixtures/ClefInsertVST3.vst3",
+      "id": "434C4546494E53455254465800000001",
+      "name": "Clef VST3 Insert Fixture",
+      "format": "VST3",
+      "sha256": "668dd18d7f5a28efc10c249cc54ebd226415fe3fc1160cd415e7eaa8e630ee80"
+    }
+  },
+  "selected": [
+    "multitrack-render"
+  ],
+  "scenarios": [
+    {
+      "name": "multitrack-render",
+      "passed": true,
+      "variants": 4,
+      "failed_variants": [],
+      "error": null
+    }
+  ],
+  "seconds": 13.3657735,
+  "passed": true
+}

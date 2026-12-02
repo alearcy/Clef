@@ -136,14 +136,31 @@ impl Session {
         if self.engine.is_some() {
             return Ok(());
         }
-        let devices = Devices::enumerate()?;
-        let resolved = audio::resolve(
-            &devices,
-            self.view.project.audio.as_ref(),
-            self.preferences.audio.as_ref(),
-            &self.preferences.device_name,
-        )?;
-        let settings = resolved.settings;
+        // T20: a test instance runs a manual driver at its fixed rate and buffer, without
+        // devices, preferences or the project's audio override.
+        let (settings, notices) = match self.manual_audio {
+            Some((rate, buffer)) => (
+                AudioSettings {
+                    device: MANUAL_DEVICE.into(),
+                    pair: [0, 1],
+                    midi: String::new(),
+                    rate,
+                    buffer,
+                    input: String::new(),
+                },
+                Vec::new(),
+            ),
+            None => {
+                let devices = Devices::enumerate()?;
+                let resolved = audio::resolve(
+                    &devices,
+                    self.view.project.audio.as_ref(),
+                    self.preferences.audio.as_ref(),
+                    &self.preferences.device_name,
+                )?;
+                (resolved.settings, resolved.notices)
+            }
+        };
         if settings.rate != self.worker_rate
             && (!self.runtimes.is_empty() || !self.insert_workers.is_empty())
         {
@@ -158,6 +175,29 @@ impl Session {
         }
         self.worker_rate = settings.rate;
         let selected = self.live_target();
+        let engine = if self.manual_audio.is_some() {
+            let timing = Prepared::new(&self.view.project.timeline, settings.rate)?;
+            self.silence.store(false, Ordering::Release);
+            Engine::start_manual(
+                settings.rate,
+                settings.buffer,
+                self.silence.clone(),
+                timing,
+                self.view.transport.tick,
+            )?
+        } else {
+            self.start_device_engine(&settings)?
+        };
+        if let Some(error) = &engine.input_error {
+            self.view.message = format!("Audio input unavailable: {error}");
+        }
+        self.engine = Some(engine);
+        self.view.audio = Some(settings);
+        self.after_engine_start(selected, notices)
+    }
+
+    /// Start the engine on the configured output device and input (T14, T39).
+    fn start_device_engine(&mut self, settings: &AudioSettings) -> Result<Engine> {
         let device = clef_audio_io::output_by_id(&settings.device)?;
         let timing = Prepared::new(&self.view.project.timeline, settings.rate)?;
         self.silence.store(false, Ordering::Release);
@@ -179,7 +219,7 @@ impl Session {
                 }
             }
         };
-        let engine = Engine::start(
+        Engine::start(
             Configuration {
                 device,
                 input,
@@ -192,12 +232,11 @@ impl Session {
             self.silence.clone(),
             timing,
             self.view.transport.tick,
-        )?;
-        if let Some(error) = &engine.input_error {
-            self.view.message = format!("Audio input unavailable: {error}");
-        }
-        self.engine = Some(engine);
-        self.view.audio = Some(settings);
+        )
+    }
+
+    /// Publish the running engine's state and attach the project's tracks to it.
+    fn after_engine_start(&mut self, selected: Option<u64>, notices: Vec<String>) -> Result<()> {
         self.volatile = Volatile::default();
         self.view.actual.clear();
         self.view.rate = self.engine.as_ref().map_or(0, |engine| engine.rate());
@@ -234,7 +273,7 @@ impl Session {
             }
         }
         failures.extend(self.preload_instruments());
-        let mut message = resolved.notices;
+        let mut message = notices;
         if !failures.is_empty() {
             message.push(format!("Some paths unavailable: {}", failures.join("; ")));
         }
