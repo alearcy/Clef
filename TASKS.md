@@ -21,8 +21,7 @@ reference and remains a planning draft.
 
 | Task | Status | Specification | Next step / dependency |
 | --- | --- | --- | --- |
-| P04 — Bring T20 Forward | Todo | [P04 specification](docs/specs/P04-advance-t20.md) | After P03. Interview and approve T20. |
-| T20 — Automated App Regression Harness | Todo | [T20 specification](docs/specs/T20-regression-harness.md) | Immediately after P03, prepared through P04. |
+| T20 — Automated App Regression Harness | Todo | [T20 specification](docs/specs/T20-regression-harness.md) | Ready; P04 completed, specification approved on 2026-11-29. |
 | T28 — FX Rack and Virtual Cable Graph | Todo | [T28 specification](docs/specs/T28-fx-rack.md) | P2. After T12 and T15; audio and MIDI nodes connected by virtual cables. |
 | T16 — Plugin Management and Hosting Robustness | Todo | [T16 specification](docs/specs/T16-plugin-management.md) | P2. After T12; compatibility target required. |
 | T17 — Device Resilience and Preferences | Todo | [T17 specification](docs/specs/T17-device-resilience.md) | P2. After T04; extends T03 device handling. |

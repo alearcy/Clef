@@ -1,0 +1,60 @@
+{
+  "revision": "4e7871cb4165a63c232ced3ff4f9edec1f68e0af",
+  "discovered_tests": 415,
+  "groups": {
+    "session_history": [
+      "tests::history::a_piano_roll_gesture_is_one_persisted_undo_step",
+      "tests::history::add_send_to_new_bus_is_one_undo_step",
+      "tests::history::arrangement_edit_history_is_atomic_and_view_settings_round_trip",
+      "tests::history::audio_part_edits_are_one_undo_step_and_new_tracks_take_the_next_free_inputs",
+      "tests::history::audio_track_settings_change_as_one_undo_step_each",
+      "tests::history::audio_tracks_are_sources_without_instruments_and_removal_undoes_their_parts",
+      "tests::history::comp_actions_are_one_step_and_take_to_new_track_is_undoable",
+      "tests::history::comp_edits_apply_while_the_transport_plays",
+      "tests::history::history_preserves_unrelated_settings_and_checks_transport",
+      "tests::history::history_restores_removed_midi_and_unavailable_instrument",
+      "tests::history::history_seek_is_atomic_when_an_instrument_has_unjournaled_changes",
+      "tests::history::history_seeks_across_track_edits_and_preserves_saved_revision",
+      "tests::history::import_converts_onto_a_new_audio_track_reports_refusals_and_undoes_in_one_step",
+      "tests::history::mixer_preview_is_transient_and_commit_has_one_undo_entry",
+      "tests::history::record_modes_use_track_overrides_and_are_undoable",
+      "tests::history::removing_several_tracks_is_one_undo_step_that_restores_order_and_clips",
+      "tests::history::t27_audio_edits_are_undo_steps_and_a_comp_edit_or_undo_ends_the_solo",
+      "tests::history::take_lane_view_state_is_saved_but_not_undoable"
+    ],
+    "session_routing": [
+      "tests::history::add_send_to_new_bus_is_one_undo_step",
+      "tests::projects::buses_outputs_sends_and_bus_removal_refusal_round_trip_without_workers"
+    ],
+    "model_migration": [
+      "project::tests::audio_is_an_explicit_override_and_legacy_audio_blocks_are_ignored",
+      "project::tests::instrument_flags_round_trip_and_older_projects_default_online",
+      "project::tests::legacy_migration_preserves_all_state_and_never_modifies_the_source",
+      "project::tests::midi_modes_takes_and_sections_round_trip_and_migrate_v2",
+      "project::tests::mixer_round_trips_and_older_metadata_opens_at_unity",
+      "project::tests::the_project_format_round_trips_and_version_6_projects_get_the_default",
+      "project::tests::timeline_options_round_trip_and_older_v2_projects_get_defaults",
+      "project::tests::v2_without_take_fields_migrates_to_global_and_hidden_lanes",
+      "project::tests::v3_metadata_migrates_to_v4_defaults",
+      "project::tests::version_5_projects_get_colours_in_order_and_default_views"
+    ],
+    "engine_graph": [
+      "graph::tests::compensation_is_independent_of_driver_block_partition",
+      "graph::tests::cycles_and_channel_mismatches_do_not_replace_a_valid_plan",
+      "graph::tests::pdc_aligns_unequal_paths_at_the_same_sample"
+    ],
+    "engine_mixer": [
+      "mixer::tests::old_reader_cannot_publish_into_a_reused_meter_slot",
+      "mixer::tests::trim_width_balance_and_fader_compose_in_stereo",
+      "mixer::tests::mute_has_priority_with_or_without_any_active_solo",
+      "mixer::tests::bus_solo_propagates_upstream_and_send_returns_stay_audible",
+      "mixer::tests::send_matrix_keeps_pan_and_fader_without_the_solo_gate",
+      "mixer::tests::ramp_finishes_at_exact_target_and_retargets_from_current_value"
+    ],
+    "root_offline_render": [
+      "isolated_eframe_fixture_renders_exact_aligned_pcm24_without_overwriting",
+      "sdk_fixture_preserves_state_across_a_fresh_worker_and_renders_nonzero_audio"
+    ]
+  },
+  "note": "Groups are a scoped locator inventory, not additive percentages or execution results. No whole-session golden-render runner or external app command endpoint found in inspected source."
+}
