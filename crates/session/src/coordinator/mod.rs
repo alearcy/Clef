@@ -12,6 +12,8 @@ mod transport;
 pub(crate) const AUTOSAVE_INTERVAL: Duration = Duration::from_secs(60);
 /// Device and plugin-path rescans share this cadence.
 pub(crate) const RESCAN_INTERVAL: Duration = Duration::from_secs(2);
+/// T20: the device name a test instance's manual driver reports in its audio settings.
+pub(crate) const MANUAL_DEVICE: &str = "Clef manual driver";
 /// Per-block engine counters are republished at most this often, so an idle session does not
 /// wake the UI on every poll.
 pub(crate) const VOLATILE_INTERVAL: Duration = Duration::from_secs(1);
@@ -115,6 +117,8 @@ pub struct Session {
     /// Start audio automatically when a project opens (the app; tests start it explicitly).
     pub(crate) auto_audio: bool,
     pub(crate) audio_pending: bool,
+    /// T20: the rate and buffer of a test instance's manual driver; `None` uses devices.
+    pub(crate) manual_audio: Option<(u32, u32)>,
     /// T43: the last `LoadFailure::sequence` handed out.
     pub(crate) load_failure_sequence: u64,
     /// The sample rate loaded workers run at.
@@ -224,9 +228,67 @@ impl Session {
             editing,
             shortcuts_path,
             auto_audio: false,
+            manual_audio: None,
             load_failure_sequence: 0,
             audio_pending: false,
             worker_rate: clef_plugin_host::protocol::RATE,
+        }
+    }
+
+    /// T20: an explicitly launched test instance. Quarantine, history and preferences live in
+    /// `support`, never in the user's Application Support directory, and audio runs through
+    /// a manual driver at `rate` and `buffer` instead of a device. Audio starts by itself once
+    /// a project is open, as in the app; drive it with [`Session::manual_driver`].
+    pub fn test_instance(support: &Path, executable: PathBuf, rate: u32, buffer: u32) -> Self {
+        let mut session = Self::with_registry(support.join("quarantine.json"), executable);
+        session.manual_audio = Some((rate, buffer));
+        session.auto_audio = true;
+        session.load_history();
+        session
+    }
+
+    /// T20: the manual driver of a running test-instance engine. A Save or a settings change
+    /// restarts the engine, which replaces the driver.
+    pub fn manual_driver(
+        &self,
+    ) -> Option<Arc<std::sync::Mutex<clef_engine::multitrack::ManualDriver>>> {
+        self.engine.as_ref().and_then(Engine::manual_driver)
+    }
+
+    /// T20: one iteration of the background loop's polling, without autosave: completes
+    /// loads, deferred Play, recording and the automatic audio start.
+    pub fn service(&mut self) {
+        self.poll();
+    }
+
+    /// T20: background work a test instance is still waiting for, if anything: the automatic
+    /// audio start, an instrument load or an audio import. It finishes on its own threads;
+    /// scenarios wait on this predicate, with a bounded timeout, instead of sleeping.
+    pub fn pending_work(&self) -> Option<&'static str> {
+        if self.audio_pending && self.view.project_open && self.engine.is_none() {
+            Some("audio start")
+        } else if self.runtimes.values().any(|runtime| runtime.loading) {
+            Some("instrument load")
+        } else if self.import.is_some() {
+            Some("audio import")
+        } else {
+            None
+        }
+    }
+
+    /// T20: what the session is waiting for the running engine's callbacks to deliver, if
+    /// anything: an unacknowledged transport command, latency alignment or a deferred Play.
+    /// Under a manual driver these resolve only as the driver advances.
+    pub fn engine_waiting(&self) -> Option<&'static str> {
+        let engine = self.engine.as_ref()?;
+        if self.deferred_play.is_some() {
+            Some("deferred Play")
+        } else if engine.transport.view().pending {
+            Some("transport command")
+        } else if !engine.aligned() {
+            Some("latency alignment")
+        } else {
+            None
         }
     }
 
@@ -568,6 +630,9 @@ impl Session {
                 self.request_load(id, Some(plugin))?;
             }
             Action::Settings { audio, project } => {
+                if self.manual_audio.is_some() {
+                    return Err("A test instance keeps its manual audio configuration.".into());
+                }
                 if self.runtimes.values().any(|r| r.loading) {
                     return Err("wait for instrument loading before reconfiguring".into());
                 }
@@ -852,7 +917,10 @@ impl Session {
                 )
                 .map(|plugin| plugin.path.as_path()),
         );
-        if self.engine.is_some() && self.last_devices.elapsed() > RESCAN_INTERVAL {
+        if self.engine.is_some()
+            && self.manual_audio.is_none()
+            && self.last_devices.elapsed() > RESCAN_INTERVAL
+        {
             self.last_devices = Instant::now();
             let active = self.view.audio.clone().unwrap_or_default();
             let devices = Devices::enumerate();

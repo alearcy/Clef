@@ -2,3 +2,5 @@
 docs/evidence/
 *.log
 *.json
+# The Steinberg SDK submodule is third-party source, outside the working graph.
+vendor/vst3sdk/

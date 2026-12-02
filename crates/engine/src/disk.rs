@@ -287,6 +287,9 @@ pub(crate) struct Stream {
     pub late: Arc<AtomicU64>,
     /// The transport generation the broker last got a block for.
     served: Option<u64>,
+    /// T20: under a manual driver every audible block is waited for (bounded), so disk
+    /// timing never changes the rendered audio.
+    manual: bool,
 }
 
 impl Stream {
@@ -294,6 +297,7 @@ impl Stream {
     pub(crate) fn start(
         id: u64,
         plans: Arc<Plans>,
+        manual: bool,
         timeline: impl Fn() -> Option<Projection> + Send + 'static,
     ) -> Result<Self> {
         let (producer, blocks) = RingBuffer::new(AHEAD);
@@ -322,6 +326,7 @@ impl Stream {
             audible,
             late: Arc::default(),
             served: None,
+            manual,
         })
     }
 
@@ -339,14 +344,25 @@ impl Stream {
         // The first block after Play or a locate is rendered on demand: the broker (a worker,
         // never the device callback) waits a bounded 3 ms for it instead of playing silence.
         let fresh = self.served != Some(projection.generation);
-        let deadline = std::time::Instant::now() + Duration::from_millis(3);
-        for _ in 0..AHEAD * 64 {
+        let deadline = std::time::Instant::now()
+            + if self.manual {
+                crate::multitrack::MANUAL_BUDGET
+            } else {
+                Duration::from_millis(3)
+            };
+        // Under a manual driver the deadline, not the iteration count, bounds the wait.
+        let attempts = if self.manual { usize::MAX } else { AHEAD * 64 };
+        for _ in 0..attempts {
             let Ok(head) = self.blocks.peek() else {
-                if fresh
+                if (fresh || self.manual)
                     && self.audible.load(Ordering::Acquire)
                     && std::time::Instant::now() < deadline
                 {
-                    std::thread::yield_now();
+                    if self.manual {
+                        std::thread::sleep(Duration::from_micros(50));
+                    } else {
+                        std::thread::yield_now();
+                    }
                     continue;
                 }
                 break;
@@ -744,7 +760,7 @@ mod tests {
             limit: u64::MAX,
         };
         timeline.set(projection);
-        let mut stream = Stream::start(7, plans, move || timeline.get()).unwrap();
+        let mut stream = Stream::start(7, plans, false, move || timeline.get()).unwrap();
         let mut frames = [[0.0; 2]; BLOCK];
         let at = 1000 + BLOCK as u64;
         let deadline = std::time::Instant::now() + Duration::from_secs(5);

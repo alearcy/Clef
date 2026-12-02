@@ -1,10 +1,11 @@
 # T20 — Automated App Regression Harness
 
-**Status:** Specification approved on 2026-11-29; implementation Todo (T20).
+**Status:** In Progress since 2026-12-02 (milestone M1); specification approved on 2026-11-29.
 **Priority:** P1, immediately after P03; P04 is the specification gate.
-**Updated:** 2026-11-29.
+**Updated:** 2026-12-02.
 **Depends on:** P03 (completed); existing session, engine, worker and P01 CI foundations.
-**Evidence:** [P04 inventory and baseline](../evidence/P04-advance-t20.md).
+**Evidence:** [T20 implementation evidence](../evidence/T20-regression-harness.md);
+[P04 inventory and baseline](../evidence/P04-advance-t20.md).
 
 ## Goal and Boundaries
 
@@ -34,6 +35,65 @@ The user accepted all three proposals in the Italian interview ("accetto propost
 
 These decisions approve this specification and its inventory classification. P04 only
 prepares T20; implementation remains the next separately selected task.
+
+## Implementation Decisions — 2026-12-02
+
+Agreed with the user in Italian before implementation:
+
+1. **Deterministic engine driver (engine foundation).** `Engine` gains an alternative clock
+   source used only by explicitly launched test instances: a manual driver that advances the
+   existing `Mix::fill` path at an explicit sample position and waits, with bounded timeouts
+   and outside the callback, for broker readiness. Mixing, routing, latency and transport
+   code are shared with the device path, which remains unchanged. New driver code lives in
+   its own module because `multitrack.rs` is close to the source-size limit.
+2. **External control transport.** A Unix domain socket in a private (0700) temporary
+   directory owned by the test instance, authenticated by a per-instance random token, with
+   a small CLI client so scripts and agents can send commands from separate shell calls.
+   No TCP listener and no attachment to normal sessions.
+3. **Delivery.** One pull request per milestone, each with green CI. T20 stays In Progress
+   until the last milestone and the required local full-GUI evidence pass.
+
+| Milestone | Scope |
+| --- | --- |
+| M1 | Manual driver, synthetic MIDI/audio sources, WAV comparison and report writer, single run entry point, first whole-session multitrack reference render |
+| M2 | Undo/redo/save/reopen with audio oracles; routing (pre/post, send bypass tail, mute/solo, bus gain, PDC, worker failure, injected lateness) |
+| M3 | Versioned legacy migration fixtures and failure preservation |
+| M4 | Synthetic recording, comping and forced-termination recovery |
+| M5 | Test launch mode, socket protocol, command discovery/outcomes, observations, screenshots, agent CLI and launched-app scenarios |
+| M6 | CI integration, budget measurement, deliberate bad-expectation evidence, before/after coverage and closeout |
+
+### M1 Decisions — 2026-12-02
+
+Taken during M1 implementation. Verification is recorded in the
+[evidence](../evidence/T20-regression-harness.md).
+
+- **Harness location.** The workspace crate `crates/regress` (binary `clef-regress`) is
+  never part of the app. `scripts/t20_regress.sh` is the single build/run entry point. It
+  builds Clef, the harness and the pinned fixtures, then runs `clef-regress run` with the
+  optional `--scenario` and `--report-dir` arguments. Exit 0 passes, 1 means a scenario
+  failed and 2 means the run could not start.
+- **Test instance.** `Session::test_instance(support, executable, rate, buffer)` keeps
+  quarantine, preferences and history in `support` and starts audio on the manual driver,
+  never on a device. It rejects audio Settings changes. Scenarios wait on two predicates.
+  `Session::pending_work` covers background work: audio start, instrument loads and imports.
+  The harness waits for it without advancing the driver. `Session::engine_waiting` covers
+  unacknowledged transport commands, latency alignment and a deferred Play. The harness
+  resolves it with idle full-buffer callbacks, as a running device would. A deferred Play
+  fails a scenario, because its start would depend on load timing.
+- **References.** References are stereo 32-bit float WAV files in `fixtures/t20/references/`,
+  compared bit for bit with no tolerance. Variants that differ only in callback partition
+  share one reference, so partition dependence fails the run. A missing or different
+  reference writes the actual audio to the run report. The harness never writes references.
+- **Fixture rate.** The T02/T12 CLAP fixture now activates at 44.1 kHz as well as 48 kHz,
+  because workers run at the device rate. The main-thread and 128-frame checks are unchanged.
+  Scenarios keep renders, including the engine lead, below the fixtures' 48 000-frame
+  latency switch. Latency changes belong to M2.
+- **CI.** The `fixtures` job runs all scenarios after the selected ignored tests and
+  uploads the reports as the `t20-reports` artifact, also on failure. Budget measurement
+  and the rest of the CI work remain in M6.
+
+M1 status: implemented on 2026-12-02. All `multitrack-render` variants pass locally;
+PR CI is pending.
 
 ## Existing Behavior and Coverage Baseline
 

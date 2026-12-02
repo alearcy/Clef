@@ -107,7 +107,8 @@ impl<'a> PluginAudioProcessor<'a, Shared<'a>, Main<'a>> for Audio<'a> {
         config: PluginAudioConfiguration,
     ) -> Result<Self, PluginError> {
         if thread::current().id() != shared.main
-            || config.sample_rate != 48000.0
+            // T20 exercises 44.1 and 48 kHz sessions; workers run at the device rate.
+            || ![44_100.0, 48_000.0].contains(&config.sample_rate)
             || config.max_frames_count > 128
         {
             return Err(PluginError::Message("invalid fixture activation"));
