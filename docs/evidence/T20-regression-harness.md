@@ -164,3 +164,10 @@ Unix sockets, no audio or MIDI device). The lateness is injected, not a performa
 measurement. Not yet verified: PR CI on the macOS 15 runner.
 
 Graphify: `graphify update .` after the changes: 9,540 nodes and 21,107 edges.
+
+### M2 CI — 2026-12-02
+
+- PR #7, CI run [46893536940](https://github.com/alearcy/Clef/actions/runs/46893536940) on
+  `120a062`: both jobs green (`checks` 3 min, `fixtures` 9 min). The `fixtures` job built the
+  T20 fixture variants, passed the 23 native tests and ran all four scenarios on the macOS 15
+  runner: 14 of 14 variants matched the references bit for bit in 68.3 s.

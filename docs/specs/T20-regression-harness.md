@@ -1,6 +1,6 @@
 # T20 — Automated App Regression Harness
 
-**Status:** In Progress since 2026-12-02 (M1 completed; M2 implemented, PR CI pending); specification approved on 2026-11-29.
+**Status:** In Progress since 2026-12-02 (M1 completed; M2 CI green, merge pending); specification approved on 2026-11-29.
 **Priority:** P1, immediately after P03; P04 is the specification gate.
 **Updated:** 2026-12-02.
 **Depends on:** P03 (completed); existing session, engine, worker and P01 CI foundations.
@@ -204,7 +204,8 @@ Taken during M2 implementation. Verification is recorded in the
   saved project is immediately dirty again. `history-reopen` records `dirty_after_save` and
   does not assert it. The user opened [T51](T51-clean-after-save.md) to fix it.
 
-M2 status: implemented on 2026-12-02; all M2 scenarios pass locally. PR CI is pending.
+M2 status: implemented on 2026-12-02. PR #7 CI green on `120a062`: both jobs, and the
+`fixtures` job matched every reference on macOS 15. Merge pending.
 
 ## Existing Behavior and Coverage Baseline
 
