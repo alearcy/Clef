@@ -1,6 +1,6 @@
 # T20 — Automated App Regression Harness
 
-**Status:** In Progress since 2026-12-02 (milestone M1); specification approved on 2026-11-29.
+**Status:** In Progress since 2026-12-02 (M1 completed; M2 CI green, merge pending); specification approved on 2026-11-29.
 **Priority:** P1, immediately after P03; P04 is the specification gate.
 **Updated:** 2026-12-02.
 **Depends on:** P03 (completed); existing session, engine, worker and P01 CI foundations.
@@ -92,8 +92,120 @@ Taken during M1 implementation. Verification is recorded in the
   uploads the reports as the `t20-reports` artifact, also on failure. Budget measurement
   and the rest of the CI work remain in M6.
 
-M1 status: implemented on 2026-12-02. All `multitrack-render` variants pass locally;
-PR CI is pending.
+M1 status: completed on 2026-12-02. PR #6 merged as `5ba7625` with green CI on `c62ce8c`
+(both jobs; the `fixtures` job ran the scenarios on macOS 15 and matched the references).
+
+### M2 Requirements — History, Reopen and Routing (approved 2026-12-02)
+
+This section covers Deterministic Integration Acceptance items 3 and 4. The user approved
+it on 2026-12-02 ("approvo") and asked to hold implementation until told to start. The user chose the
+following in the Italian interview on 2026-12-02. Each choice was the recommended option.
+Items 2 and 3 are as amended by the M2 decisions below.
+
+1. **Deterministic PDC.** A test-only build variant of the repository CLAP fixture reports a
+   fixed latency of 257 samples from activation and never requests a restart. PDC scenarios
+   use it for exact references. The dynamic 0→257 switch stays covered by the existing
+   native tests and is not a T20 reference.
+2. **Injected lateness.** A test-only variant of the insert fixture sleeps past the worker
+   budget on one chosen block and processes normally otherwise. An effect receives no MIDI,
+   so the block is the one where its processed-frame count first reaches a value fixed at
+   build time. The manual driver's worker budget becomes configurable per test instance.
+   The lateness scenario uses a budget of 400 ms and the late block sleeps 600 ms
+   (amended on 2026-12-02; see the M2 decisions).
+3. **Worker failure.** A test-only instrument variant terminates its worker process when it
+   receives a reserved trigger note. An effect variant terminates at a build-time
+   processed-frame count. The failure happens at an exact timeline position, so the rest of
+   the mix keeps an exact reference.
+4. **History oracles.** Only the edited state has a reference on disk. The other stages are
+   compared relationally: undo must reproduce the baseline render bit for bit, and redo and
+   reopen must reproduce the edited render bit for bit.
+
+Scenario requirements:
+
+- **Mid-render actions.** The harness can apply a session action between two callbacks at
+  an exact driver frame. Routing changes during playback (send bypass, mute/solo) then
+  happen at deterministic positions.
+- **`history-reopen`.** Build a project through actions and render the baseline. Make
+  four content edits as separate undo steps: a MIDI clip edit, a committed mixer gesture, a
+  routing edit and a track removal. A mixer preview that is cancelled and a view-only
+  change must not add history steps or content changes; assert this. After each step,
+  assert the history cursor, labels and the relevant project state. Render the edited state
+  against its reference. Undo to the baseline (state and audio equal to the baseline), then
+  redo to the edited state (equal to the edited render). Save the edited package, open it in
+  a fresh instance with its own support root, and assert state and audio equal to the edited
+  render. Variants: 48 kHz, fixed and uneven partitions; M1 already covers 44.1 kHz.
+- **`routing`.** Real workers and reference renders at 44.1 and 48 kHz, fixed and uneven
+  partitions, covering:
+  - a pre-fader and a post-fader send from one source to two buses, with a source fader
+    change that affects only the post-fader path;
+  - a send disabled during playback while the bus's fixed-latency effect keeps
+    sounding the delayed signal (the tail continues after the send stops);
+  - mute and solo at mid-render positions, including a soloed source whose bus stays
+    audible under the current return rules;
+  - bus gain without inserts;
+  - unequal latency: one path through the fixed-latency effect and one without, aligned
+    by PDC on the Master sum;
+  - a bus effect chain with the fixed-latency effect followed by the gain effect.
+- **`worker-faults`.** An instrument track whose worker aborts on the trigger note and a bus
+  effect that aborts at its frame count. Healthy tracks keep playing. Failed paths follow the
+  engine's current failure behavior. The session must report each failure; assert the
+  reported track and status. A separate variant uses the lateness fixture with the short
+  budget. The late block follows the engine's current late-block behavior, and later blocks
+  return to normal. Classification: native fixture; this is injected lateness, not a
+  performance measurement.
+- New references get the same review and README entry as M1. Every new fixture variant is
+  built by `scripts/t20_regress.sh` and the CI `fixtures` job, and its identity hash is
+  recorded in the run report.
+
+M2 acceptance: every listed scenario passes locally and in CI. Each injected fault is shown
+to change the audio relative to a fault-free render, so a scenario cannot pass by not
+injecting anything. The default `cargo test` suite still needs no device or fixture.
+
+### M2 Decisions — 2026-12-02
+
+Taken during M2 implementation. Verification is recorded in the
+[evidence](../evidence/T20-regression-harness.md).
+
+- **Lateness timing (user decision, 2026-12-02).** The approved "sleep at least four times
+  a budget of at least 250 ms" conflicted with the engine. An audio connection fails when a
+  request has no reply for 1 s, so a sleep of 1 s or more is a failure, not lateness. The
+  connection also keeps up to two requests in flight. With a sleep of two budgets or more,
+  the blocks queued behind the late one miss their deadlines too, in a number that depends on
+  scheduling. The user chose (recommended option, in Italian): budget 400 ms, sleep 600 ms.
+  The chosen block misses its deadline by 200 ms; the next block, queued behind it, meets its
+  own with 200 ms to spare. The engine's late-block behavior outputs that one block dry.
+- **Fault and lateness positions.** The fault effect and the late effect count processed
+  frames from the start of the first block with a nonzero input sample (16 384 frames),
+  not from activation. Before Play, the routing worker may discard a different number of
+  idle packets while it picks up a new chain, which moved the fault by one callback in one
+  of five runs under load.
+- **Termination, not abort.** The fault fixtures end their worker with `_exit`. `abort`
+  raises a macOS crash report, which keeps the dying process and its socket open for a
+  scheduling-dependent time, so the engine saw the failure at varying positions.
+- **Steady fixtures.** History and routing renders exceed the 48 000 processed frames after
+  which the T02/T12 fixtures request a latency restart. The T20 build adds steady instrument
+  and effect variants that never restart, besides the fixed-latency, late and fault
+  variants. `scripts/t20_build_fixtures.py` builds all six; the script and the CI
+  `fixtures` job run it, and their hashes are in every `run.json`.
+- **Mid-render actions.** `Instance::render_with` applies cue actions between two
+  callbacks at exact render frames, building each action when applied so it names the
+  current model epoch. Before each callback the driver settles and then the session is
+  serviced, so workers have finished the blocks they can render and the session observes
+  worker failures at a fixed position.
+- **Render lengths.** Renders that share an instance are multiples of 512 frames. TestSynth
+  ends voices on its 128-frame block grid; a 40 000-frame render shifted the grid by 64
+  frames for the next render, and the reopened render's synth tail then differed by one
+  block. This is plugin behavior, not an engine fault.
+- **Variants.** `history-reopen` runs at 48 kHz (M1 covers 44.1 kHz), `routing` at 44.1 and
+  48 kHz, `worker-faults` at 48 kHz with `failure` and `lateness` cases. Every scenario runs
+  fixed and uneven partitions against one shared reference.
+- **Product finding, not changed by T20.** After a Save with the engine running, the engine
+  restart reattaches instrument brokers and `Session::attach` marks an other change, so the
+  saved project is immediately dirty again. `history-reopen` records `dirty_after_save` and
+  does not assert it. The user opened [T51](T51-clean-after-save.md) to fix it.
+
+M2 status: implemented on 2026-12-02. PR #7 CI green on `120a062`: both jobs, and the
+`fixtures` job matched every reference on macOS 15. Merge pending.
 
 ## Existing Behavior and Coverage Baseline
 

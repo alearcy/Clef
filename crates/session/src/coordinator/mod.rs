@@ -119,6 +119,8 @@ pub struct Session {
     pub(crate) audio_pending: bool,
     /// T20: the rate and buffer of a test instance's manual driver; `None` uses devices.
     pub(crate) manual_audio: Option<(u32, u32)>,
+    /// T20: the worker budget of a test instance's manual driver, when not the default.
+    pub(crate) manual_budget: Option<std::time::Duration>,
     /// T43: the last `LoadFailure::sequence` handed out.
     pub(crate) load_failure_sequence: u64,
     /// The sample rate loaded workers run at.
@@ -229,6 +231,7 @@ impl Session {
             shortcuts_path,
             auto_audio: false,
             manual_audio: None,
+            manual_budget: None,
             load_failure_sequence: 0,
             audio_pending: false,
             worker_rate: clef_plugin_host::protocol::RATE,
@@ -253,6 +256,18 @@ impl Session {
         &self,
     ) -> Option<Arc<std::sync::Mutex<clef_engine::multitrack::ManualDriver>>> {
         self.engine.as_ref().and_then(Engine::manual_driver)
+    }
+
+    /// T20: the time a worker may spend on one block under this test instance's manual
+    /// driver, now and after every engine restart. Injected-lateness scenarios shorten it.
+    pub fn set_manual_budget(&mut self, budget: std::time::Duration) {
+        self.manual_budget = Some(budget);
+        if let Some(driver) = self.manual_driver() {
+            driver
+                .lock()
+                .unwrap_or_else(|error| error.into_inner())
+                .set_worker_budget(budget);
+        }
     }
 
     /// T20: one iteration of the background loop's polling, without autosave: completes

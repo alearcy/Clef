@@ -12,6 +12,10 @@
 - References in `fixtures/t20/references/` are compared exactly. Never regenerate or
   overwrite them from the harness; a reference change is a reviewed, explained diff.
 - A missing fixture or reference fails the run; nothing is skipped silently.
+- Before applying a mid-render action, settle the driver (`Instance::render_with` does), so
+  workers have finished the blocks they can render and the change lands at a fixed frame.
+- Keep render lengths a multiple of the engine buffer when several renders share an
+  instance: plugins may act on their 128-frame block grid, and a shifted grid changes audio.
 
 ## Module map
 
@@ -21,6 +25,7 @@
 | `instance.rs` | Disposable test instance, bounded waits, idle callbacks and rendering |
 | `fixtures.rs` | Fixture bundles, scanning through `clef`, identity hashes |
 | `scenarios.rs` | Scenario registry, variants, reference comparison and scenario reports |
+| `scenarios/steps.rs` | Session-action steps and project summaries shared by the scenarios |
 | `scenarios/*.rs` | One file per scenario |
 | `wav.rs` | Float WAV I/O and exact comparison with mismatch context |
 | `synth.rs` | Seeded synthetic media and MIDI notes |

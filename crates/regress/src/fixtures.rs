@@ -1,7 +1,8 @@
 //! Pinned fixture plugins, scanned through Clef's own scanner.
 //!
 //! Bundles are built from this repository by `scripts/t20_regress.sh` (TestSynth and the
-//! T02/T12 latency and insert fixture variants). A missing bundle is an error, never a skip.
+//! T02/T12 latency and insert fixture variants, and the T20 M2 variants of the CLAP fixture).
+//! A missing bundle is an error, never a skip.
 use crate::wav::Result;
 use clef_model::Plugin;
 use clef_plugin_host::catalog::Catalog;
@@ -23,14 +24,32 @@ pub enum Fixture {
     InsertClap,
     /// T12 VST3 stereo effect.
     InsertVst3,
+    /// T20 M2: the impulse instrument without the 48 000-frame latency restart.
+    SteadyClap,
+    /// T20 M2: the halving effect without the latency restart.
+    SteadyInsertClap,
+    /// T20 M2: the halving effect with a fixed 257-sample latency from activation.
+    FixedLatencyInsertClap,
+    /// T20 M2: the halving effect with one block that sleeps 600 ms (`LATE_AT`).
+    LateInsertClap,
+    /// T20 M2: the impulse instrument that terminates its worker on note 0.
+    FaultClap,
+    /// T20 M2: the halving effect that terminates its worker at `FAULT_AT` processed frames.
+    FaultInsertClap,
 }
 
 impl Fixture {
-    pub const ALL: [Self; 4] = [
+    pub const ALL: [Self; 10] = [
         Self::TestSynth,
         Self::ImpulseClap,
         Self::InsertClap,
         Self::InsertVst3,
+        Self::SteadyClap,
+        Self::SteadyInsertClap,
+        Self::FixedLatencyInsertClap,
+        Self::LateInsertClap,
+        Self::FaultClap,
+        Self::FaultInsertClap,
     ];
 
     fn bundle(self) -> &'static str {
@@ -39,6 +58,14 @@ impl Fixture {
             Self::ImpulseClap => "validation-output/fixtures/ClefLatencyCLAP.clap",
             Self::InsertClap => "validation-output/fixtures/ClefInsertCLAP.clap",
             Self::InsertVst3 => "validation-output/fixtures/ClefInsertVST3.vst3",
+            Self::SteadyClap => "validation-output/fixtures/ClefSteadyCLAP.clap",
+            Self::SteadyInsertClap => "validation-output/fixtures/ClefSteadyInsertCLAP.clap",
+            Self::FixedLatencyInsertClap => {
+                "validation-output/fixtures/ClefFixedLatencyInsertCLAP.clap"
+            }
+            Self::LateInsertClap => "validation-output/fixtures/ClefLateInsertCLAP.clap",
+            Self::FaultClap => "validation-output/fixtures/ClefFaultCLAP.clap",
+            Self::FaultInsertClap => "validation-output/fixtures/ClefFaultInsertCLAP.clap",
         }
     }
 
@@ -49,11 +76,25 @@ impl Fixture {
             Self::ImpulseClap => "dev.clef.latency-fixture",
             Self::InsertClap => "dev.clef.insert-fixture",
             Self::InsertVst3 => "434C4546494E53455254465800000001",
+            Self::SteadyClap => "dev.clef.steady-instrument-fixture",
+            Self::SteadyInsertClap => "dev.clef.steady-insert-fixture",
+            Self::FixedLatencyInsertClap => "dev.clef.fixed-latency-insert-fixture",
+            Self::LateInsertClap => "dev.clef.late-insert-fixture",
+            Self::FaultClap => "dev.clef.fault-instrument-fixture",
+            Self::FaultInsertClap => "dev.clef.fault-insert-fixture",
         }
     }
 
     fn effect(self) -> bool {
-        matches!(self, Self::InsertClap | Self::InsertVst3)
+        matches!(
+            self,
+            Self::InsertClap
+                | Self::InsertVst3
+                | Self::SteadyInsertClap
+                | Self::FixedLatencyInsertClap
+                | Self::LateInsertClap
+                | Self::FaultInsertClap
+        )
     }
 }
 

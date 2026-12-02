@@ -18,6 +18,28 @@ const POLL: Duration = Duration::from_millis(2);
 /// The most idle callbacks `idle_until_ready` runs before it gives up.
 const MAX_IDLE_CALLBACKS: usize = 1_000;
 
+/// A session action applied between two callbacks of a render, at render frame `at`. The
+/// action is built when it is applied, so it names the model's epoch at that moment.
+pub struct Cue {
+    pub at: usize,
+    pub label: String,
+    action: Box<dyn FnOnce(&Instance) -> Action>,
+}
+
+impl Cue {
+    pub fn new(
+        at: usize,
+        label: impl Into<String>,
+        action: impl FnOnce(&Instance) -> Action + 'static,
+    ) -> Self {
+        Self {
+            at,
+            label: label.into(),
+            action: Box::new(action),
+        }
+    }
+}
+
 /// One step of a scenario's action trace.
 #[derive(Clone, Debug, Serialize)]
 pub struct Step {
@@ -54,6 +76,16 @@ impl Instance {
             trace: Vec::new(),
             started: Instant::now(),
         })
+    }
+
+    /// The time a plugin worker may spend on one block under this instance's driver.
+    pub fn set_worker_budget(&mut self, budget: Duration) {
+        self.session.set_manual_budget(budget);
+        self.trace.push(Step {
+            label: format!("worker budget {} ms", budget.as_millis()),
+            outcome: "completed".into(),
+            millis: self.started.elapsed().as_millis(),
+        });
     }
 
     /// A path inside the instance's private root.
@@ -135,21 +167,57 @@ impl Instance {
     /// cycle through `partition`. The session is serviced before every callback, as the
     /// app's background loop would between device callbacks.
     pub fn render(&mut self, partition: &[usize], frames: usize) -> Result<Audio> {
+        self.render_with(partition, frames, Vec::new())
+    }
+
+    /// `render`, applying each cue's action between two callbacks at the cue's render frame.
+    /// A callback that would span a cue is split there; the rest of it is the next callback.
+    /// Before each callback the driver settles first, so workers have finished every block
+    /// they can render and the session observes their state at a deterministic position.
+    pub fn render_with(
+        &mut self,
+        partition: &[usize],
+        frames: usize,
+        cues: Vec<Cue>,
+    ) -> Result<Audio> {
         if partition.is_empty() || partition.contains(&0) {
             return Err("a block partition needs nonzero callback sizes".into());
+        }
+        if cues.windows(2).any(|pair| pair[0].at > pair[1].at)
+            || cues.last().is_some_and(|cue| cue.at >= frames)
+        {
+            return Err("cues must be ordered and inside the render".into());
         }
         let driver = self
             .session
             .manual_driver()
             .ok_or("the instance's engine is not running")?;
+        let mut cues = cues.into_iter().peekable();
+        let mut sizes = partition.iter().copied().cycle();
+        let mut remainder = None;
         let mut output: Vec<Frame> = vec![[0.0; 2]; frames];
         let mut at = 0;
-        for &size in partition.iter().cycle() {
-            if at == frames {
-                break;
-            }
+        while at < frames {
+            driver
+                .lock()
+                .map_err(|_| "manual driver poisoned")?
+                .settle()?;
             self.session.service();
-            let end = (at + size).min(frames);
+            while let Some(cue) = cues.next_if(|cue| cue.at == at) {
+                let action = (cue.action)(self);
+                self.apply(&format!("at frame {at}: {}", cue.label), action)?;
+            }
+            let size = remainder
+                .take()
+                .or_else(|| sizes.next())
+                .ok_or("empty partition")?;
+            let mut end = (at + size).min(frames);
+            if let Some(cue) = cues.peek()
+                && cue.at < end
+            {
+                remainder = Some(end - cue.at);
+                end = cue.at;
+            }
             driver
                 .lock()
                 .map_err(|_| "manual driver poisoned")?

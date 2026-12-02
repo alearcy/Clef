@@ -5,8 +5,8 @@
 //! timeout and outside any realtime callback, until every active track has rendered as far
 //! ahead as its queue allows and the routing worker has finished every packet it was sent.
 //! That is the state a device callback finds when every worker keeps up, so the rendered audio
-//! does not depend on thread scheduling. Worker deadlines use [`MANUAL_BUDGET`], so only
-//! injected lateness can make a block late.
+//! does not depend on thread scheduling. Worker deadlines use [`MANUAL_BUDGET`] unless the
+//! instance sets another budget, so only injected lateness can make a block late.
 use super::Mix;
 use crate::protocol::{Frame, Result};
 use std::{
@@ -56,6 +56,13 @@ impl ManualDriver {
     /// The largest callback the driver fills: the engine's buffer size.
     pub fn max_frames(&self) -> usize {
         self.max_frames
+    }
+
+    /// The time a worker may spend on one block from now on ([`MANUAL_BUDGET`] by default).
+    /// A test instance shortens it to make injected lateness observable.
+    pub fn set_worker_budget(&self, budget: Duration) {
+        let nanos = u64::try_from(budget.as_nanos()).unwrap_or(u64::MAX);
+        self.mix.clock.manual_budget.store(nanos, Ordering::Relaxed);
     }
 
     /// How long `settle` waits before it fails.
@@ -185,6 +192,18 @@ mod tests {
         let view = engine.transport.view();
         assert!(!view.pending);
         assert_eq!(view.phase, Phase::Playing);
+    }
+
+    #[test]
+    fn the_worker_budget_is_configurable_per_manual_engine() {
+        let engine = manual(48_000, 512);
+        let driver = engine.manual_driver().unwrap();
+        let driver = driver.lock().unwrap();
+        let clock = &driver.mix.clock;
+        let device = std::time::Duration::from_millis(3);
+        assert_eq!(clock.budget(device), super::MANUAL_BUDGET);
+        driver.set_worker_budget(std::time::Duration::from_millis(400));
+        assert_eq!(clock.budget(device), std::time::Duration::from_millis(400));
     }
 
     #[test]

@@ -87,6 +87,7 @@ jobs:
           cargo build --locked -p clef-clap-latency-fixture --features multi-bus-fixture --target-dir target/t43-clap-multi-bus-fixture
           cargo build --locked -p clef-clap-latency-fixture --features mono-main-fixture --target-dir target/t43-clap-mono-main-fixture
           python3 scripts/t43_bundle_multi_bus_fixtures.py
+          python3 scripts/t20_build_fixtures.py
 
       - name: Run selected ignored tests
         if: matrix.suite == 'fixtures'

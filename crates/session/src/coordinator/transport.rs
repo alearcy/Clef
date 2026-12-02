@@ -188,6 +188,12 @@ impl Session {
         } else {
             self.start_device_engine(&settings)?
         };
+        if let (Some(budget), Some(driver)) = (self.manual_budget, engine.manual_driver()) {
+            driver
+                .lock()
+                .unwrap_or_else(|error| error.into_inner())
+                .set_worker_budget(budget);
+        }
         if let Some(error) = &engine.input_error {
             self.view.message = format!("Audio input unavailable: {error}");
         }

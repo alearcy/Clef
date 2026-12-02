@@ -1,0 +1,1012 @@
+{
+  "name": "multitrack-render",
+  "summary": "Impulse CLAP + TestSynth VST3 + imported stereo media through track/bus/Master inserts, an output assignment and a post-fader send",
+  "classification": "NativeFixture",
+  "passed": true,
+  "variants": [
+    {
+      "variant": {
+        "rate": 44100,
+        "buffer": 512,
+        "partition": "Fixed",
+        "case": "",
+        "seed": 1948254209,
+        "frames": 36000
+      },
+      "passed": true,
+      "reference": "/Volumes/Lavoro/Clef/fixtures/t20/references/multitrack-render/44100hz-512.wav",
+      "comparison": {
+        "expected_rate": 44100,
+        "actual_rate": 44100,
+        "expected_frames": 36000,
+        "actual_frames": 36000,
+        "expected_extent": {
+          "onset": 4384,
+          "tail": 35999
+        },
+        "actual_extent": {
+          "onset": 4384,
+          "tail": 35999
+        },
+        "differing_samples": 0,
+        "peak_difference": 0.0,
+        "first_mismatch": null
+      },
+      "error": null,
+      "actual_wav": null,
+      "state": {
+        "content": {
+          "audio_parts": "{3: [AudioPart { id: 10, media: 9, start: 960, offset: 0, frames: 11025, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }]}",
+          "master_inserts": [
+            "Clef CLAP Insert Fixture"
+          ],
+          "tracks": [
+            {
+              "id": 1,
+              "inserts": [
+                "Clef CLAP Insert Fixture"
+              ],
+              "kind": "Instrument",
+              "midi": [
+                "Clip { start: 0, end: 3840, takes: [Take { id: 1, events: [Event { tick: 0, order: 2, message: Note { channel: 0, key: 60, velocity: 100, end: 120, release: 0, release_order: 1 } }, Event { tick: 240, order: 4, message: Note { channel: 0, key: 62, velocity: 80, end: 360, release: 0, release_order: 3 } }, Event { tick: 600, order: 6, message: Note { channel: 0, key: 64, velocity: 127, end: 700, release: 0, release_order: 5 } }, Event { tick: 1000, order: 8, message: Note { channel: 0, key: 65, velocity: 64, end: 1100, release: 0, release_order: 7 } }] }], sections: [Section { start: 0, end: 3840, take: 1 }], layer: 1, cycle: None }"
+              ],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "ImpulseClap",
+              "output": null,
+              "plugin": "Clef CLAP Latency Fixture",
+              "sends": [
+                [
+                  4,
+                  -60,
+                  false,
+                  true
+                ]
+              ]
+            },
+            {
+              "id": 2,
+              "inserts": [],
+              "kind": "Instrument",
+              "midi": [
+                "Clip { start: 0, end: 3840, takes: [Take { id: 2, events: [Event { tick: 120, order: 2, message: Note { channel: 0, key: 57, velocity: 90, end: 900, release: 0, release_order: 1 } }, Event { tick: 120, order: 4, message: Note { channel: 0, key: 64, velocity: 70, end: 900, release: 0, release_order: 3 } }, Event { tick: 480, order: 6, message: Note { channel: 0, key: 69, velocity: 100, end: 1300, release: 0, release_order: 5 } }] }], sections: [Section { start: 0, end: 3840, take: 2 }], layer: 2, cycle: None }"
+              ],
+              "mix": "Channel { level: Level { fader: 0, pan: -40 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "TestSynth",
+              "output": 4,
+              "plugin": "VST3 Host Test Synth",
+              "sends": []
+            },
+            {
+              "id": 3,
+              "inserts": [],
+              "kind": "Audio(AudioTrack { format: Stereo, input: None, monitor: Auto })",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: -35, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Media",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            },
+            {
+              "id": 4,
+              "inserts": [
+                "Clef VST3 Insert Fixture"
+              ],
+              "kind": "Bus",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: -20, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Bus 1",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            }
+          ]
+        },
+        "cursor": 19,
+        "dirty": true,
+        "history": [
+          "Add Track",
+          "Assign Instrument",
+          "Add Track",
+          "Assign Instrument",
+          "Add Track",
+          "Route to New Bus",
+          "Edit Sends",
+          "Edit Sends",
+          "Add Insert Effect",
+          "Add Insert Effect",
+          "Add Insert Effect",
+          "Fader",
+          "Pan",
+          "Fader",
+          "Import Audio",
+          "Create Clip",
+          "draw impulse notes",
+          "Create Clip",
+          "draw synth chord"
+        ],
+        "message": "draw synth chord"
+      },
+      "trace": [
+        {
+          "label": "new project",
+          "outcome": "completed",
+          "millis": 8
+        },
+        {
+          "label": "add instrument track ImpulseClap (ImpulseClap)",
+          "outcome": "completed",
+          "millis": 306
+        },
+        {
+          "label": "add instrument track TestSynth (TestSynth)",
+          "outcome": "completed",
+          "millis": 530
+        },
+        {
+          "label": "add stereo audio track Media",
+          "outcome": "completed",
+          "millis": 530
+        },
+        {
+          "label": "add bus (assign Some(2))",
+          "outcome": "completed",
+          "millis": 530
+        },
+        {
+          "label": "send 1 to 4",
+          "outcome": "completed",
+          "millis": 530
+        },
+        {
+          "label": "commit send level -60",
+          "outcome": "completed",
+          "millis": 531
+        },
+        {
+          "label": "add insert InsertClap on Track(1)",
+          "outcome": "completed",
+          "millis": 770
+        },
+        {
+          "label": "add insert InsertVst3 on Bus(4)",
+          "outcome": "completed",
+          "millis": 994
+        },
+        {
+          "label": "add insert InsertClap on Master",
+          "outcome": "completed",
+          "millis": 1213
+        },
+        {
+          "label": "commit Fader -35 on Track(3)",
+          "outcome": "completed",
+          "millis": 1214
+        },
+        {
+          "label": "commit Pan -40 on Track(2)",
+          "outcome": "completed",
+          "millis": 1214
+        },
+        {
+          "label": "commit Fader -20 on Bus(4)",
+          "outcome": "completed",
+          "millis": 1214
+        },
+        {
+          "label": "save package",
+          "outcome": "completed",
+          "millis": 2767
+        },
+        {
+          "label": "import synthetic media at tick 960",
+          "outcome": "completed",
+          "millis": 2789
+        },
+        {
+          "label": "create clip",
+          "outcome": "completed",
+          "millis": 2789
+        },
+        {
+          "label": "draw impulse notes",
+          "outcome": "completed",
+          "millis": 2789
+        },
+        {
+          "label": "create clip",
+          "outcome": "completed",
+          "millis": 2790
+        },
+        {
+          "label": "draw synth chord",
+          "outcome": "completed",
+          "millis": 2790
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 2790
+        },
+        {
+          "label": "9 idle callbacks",
+          "outcome": "completed",
+          "millis": 2824
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 2824
+        },
+        {
+          "label": "render 36000 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 3161
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 3161
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 3164
+        }
+      ]
+    },
+    {
+      "variant": {
+        "rate": 44100,
+        "buffer": 512,
+        "partition": "Uneven",
+        "case": "",
+        "seed": 1948254209,
+        "frames": 36000
+      },
+      "passed": true,
+      "reference": "/Volumes/Lavoro/Clef/fixtures/t20/references/multitrack-render/44100hz-512.wav",
+      "comparison": {
+        "expected_rate": 44100,
+        "actual_rate": 44100,
+        "expected_frames": 36000,
+        "actual_frames": 36000,
+        "expected_extent": {
+          "onset": 4384,
+          "tail": 35999
+        },
+        "actual_extent": {
+          "onset": 4384,
+          "tail": 35999
+        },
+        "differing_samples": 0,
+        "peak_difference": 0.0,
+        "first_mismatch": null
+      },
+      "error": null,
+      "actual_wav": null,
+      "state": {
+        "content": {
+          "audio_parts": "{3: [AudioPart { id: 10, media: 9, start: 960, offset: 0, frames: 11025, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }]}",
+          "master_inserts": [
+            "Clef CLAP Insert Fixture"
+          ],
+          "tracks": [
+            {
+              "id": 1,
+              "inserts": [
+                "Clef CLAP Insert Fixture"
+              ],
+              "kind": "Instrument",
+              "midi": [
+                "Clip { start: 0, end: 3840, takes: [Take { id: 1, events: [Event { tick: 0, order: 2, message: Note { channel: 0, key: 60, velocity: 100, end: 120, release: 0, release_order: 1 } }, Event { tick: 240, order: 4, message: Note { channel: 0, key: 62, velocity: 80, end: 360, release: 0, release_order: 3 } }, Event { tick: 600, order: 6, message: Note { channel: 0, key: 64, velocity: 127, end: 700, release: 0, release_order: 5 } }, Event { tick: 1000, order: 8, message: Note { channel: 0, key: 65, velocity: 64, end: 1100, release: 0, release_order: 7 } }] }], sections: [Section { start: 0, end: 3840, take: 1 }], layer: 1, cycle: None }"
+              ],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "ImpulseClap",
+              "output": null,
+              "plugin": "Clef CLAP Latency Fixture",
+              "sends": [
+                [
+                  4,
+                  -60,
+                  false,
+                  true
+                ]
+              ]
+            },
+            {
+              "id": 2,
+              "inserts": [],
+              "kind": "Instrument",
+              "midi": [
+                "Clip { start: 0, end: 3840, takes: [Take { id: 2, events: [Event { tick: 120, order: 2, message: Note { channel: 0, key: 57, velocity: 90, end: 900, release: 0, release_order: 1 } }, Event { tick: 120, order: 4, message: Note { channel: 0, key: 64, velocity: 70, end: 900, release: 0, release_order: 3 } }, Event { tick: 480, order: 6, message: Note { channel: 0, key: 69, velocity: 100, end: 1300, release: 0, release_order: 5 } }] }], sections: [Section { start: 0, end: 3840, take: 2 }], layer: 2, cycle: None }"
+              ],
+              "mix": "Channel { level: Level { fader: 0, pan: -40 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "TestSynth",
+              "output": 4,
+              "plugin": "VST3 Host Test Synth",
+              "sends": []
+            },
+            {
+              "id": 3,
+              "inserts": [],
+              "kind": "Audio(AudioTrack { format: Stereo, input: None, monitor: Auto })",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: -35, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Media",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            },
+            {
+              "id": 4,
+              "inserts": [
+                "Clef VST3 Insert Fixture"
+              ],
+              "kind": "Bus",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: -20, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Bus 1",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            }
+          ]
+        },
+        "cursor": 19,
+        "dirty": true,
+        "history": [
+          "Add Track",
+          "Assign Instrument",
+          "Add Track",
+          "Assign Instrument",
+          "Add Track",
+          "Route to New Bus",
+          "Edit Sends",
+          "Edit Sends",
+          "Add Insert Effect",
+          "Add Insert Effect",
+          "Add Insert Effect",
+          "Fader",
+          "Pan",
+          "Fader",
+          "Import Audio",
+          "Create Clip",
+          "draw impulse notes",
+          "Create Clip",
+          "draw synth chord"
+        ],
+        "message": "draw synth chord"
+      },
+      "trace": [
+        {
+          "label": "new project",
+          "outcome": "completed",
+          "millis": 4
+        },
+        {
+          "label": "add instrument track ImpulseClap (ImpulseClap)",
+          "outcome": "completed",
+          "millis": 207
+        },
+        {
+          "label": "add instrument track TestSynth (TestSynth)",
+          "outcome": "completed",
+          "millis": 422
+        },
+        {
+          "label": "add stereo audio track Media",
+          "outcome": "completed",
+          "millis": 422
+        },
+        {
+          "label": "add bus (assign Some(2))",
+          "outcome": "completed",
+          "millis": 423
+        },
+        {
+          "label": "send 1 to 4",
+          "outcome": "completed",
+          "millis": 423
+        },
+        {
+          "label": "commit send level -60",
+          "outcome": "completed",
+          "millis": 423
+        },
+        {
+          "label": "add insert InsertClap on Track(1)",
+          "outcome": "completed",
+          "millis": 630
+        },
+        {
+          "label": "add insert InsertVst3 on Bus(4)",
+          "outcome": "completed",
+          "millis": 824
+        },
+        {
+          "label": "add insert InsertClap on Master",
+          "outcome": "completed",
+          "millis": 1051
+        },
+        {
+          "label": "commit Fader -35 on Track(3)",
+          "outcome": "completed",
+          "millis": 1051
+        },
+        {
+          "label": "commit Pan -40 on Track(2)",
+          "outcome": "completed",
+          "millis": 1051
+        },
+        {
+          "label": "commit Fader -20 on Bus(4)",
+          "outcome": "completed",
+          "millis": 1051
+        },
+        {
+          "label": "save package",
+          "outcome": "completed",
+          "millis": 2459
+        },
+        {
+          "label": "import synthetic media at tick 960",
+          "outcome": "completed",
+          "millis": 2481
+        },
+        {
+          "label": "create clip",
+          "outcome": "completed",
+          "millis": 2481
+        },
+        {
+          "label": "draw impulse notes",
+          "outcome": "completed",
+          "millis": 2481
+        },
+        {
+          "label": "create clip",
+          "outcome": "completed",
+          "millis": 2481
+        },
+        {
+          "label": "draw synth chord",
+          "outcome": "completed",
+          "millis": 2481
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 2481
+        },
+        {
+          "label": "10 idle callbacks",
+          "outcome": "completed",
+          "millis": 2519
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 2519
+        },
+        {
+          "label": "render 36000 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 2940
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 2940
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 2943
+        }
+      ]
+    },
+    {
+      "variant": {
+        "rate": 48000,
+        "buffer": 512,
+        "partition": "Fixed",
+        "case": "",
+        "seed": 1948254209,
+        "frames": 36000
+      },
+      "passed": true,
+      "reference": "/Volumes/Lavoro/Clef/fixtures/t20/references/multitrack-render/48000hz-512.wav",
+      "comparison": {
+        "expected_rate": 48000,
+        "actual_rate": 48000,
+        "expected_frames": 36000,
+        "actual_frames": 36000,
+        "expected_extent": {
+          "onset": 4384,
+          "tail": 35999
+        },
+        "actual_extent": {
+          "onset": 4384,
+          "tail": 35999
+        },
+        "differing_samples": 0,
+        "peak_difference": 0.0,
+        "first_mismatch": null
+      },
+      "error": null,
+      "actual_wav": null,
+      "state": {
+        "content": {
+          "audio_parts": "{3: [AudioPart { id: 10, media: 9, start: 960, offset: 0, frames: 12000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }]}",
+          "master_inserts": [
+            "Clef CLAP Insert Fixture"
+          ],
+          "tracks": [
+            {
+              "id": 1,
+              "inserts": [
+                "Clef CLAP Insert Fixture"
+              ],
+              "kind": "Instrument",
+              "midi": [
+                "Clip { start: 0, end: 3840, takes: [Take { id: 1, events: [Event { tick: 0, order: 2, message: Note { channel: 0, key: 60, velocity: 100, end: 120, release: 0, release_order: 1 } }, Event { tick: 240, order: 4, message: Note { channel: 0, key: 62, velocity: 80, end: 360, release: 0, release_order: 3 } }, Event { tick: 600, order: 6, message: Note { channel: 0, key: 64, velocity: 127, end: 700, release: 0, release_order: 5 } }, Event { tick: 1000, order: 8, message: Note { channel: 0, key: 65, velocity: 64, end: 1100, release: 0, release_order: 7 } }] }], sections: [Section { start: 0, end: 3840, take: 1 }], layer: 1, cycle: None }"
+              ],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "ImpulseClap",
+              "output": null,
+              "plugin": "Clef CLAP Latency Fixture",
+              "sends": [
+                [
+                  4,
+                  -60,
+                  false,
+                  true
+                ]
+              ]
+            },
+            {
+              "id": 2,
+              "inserts": [],
+              "kind": "Instrument",
+              "midi": [
+                "Clip { start: 0, end: 3840, takes: [Take { id: 2, events: [Event { tick: 120, order: 2, message: Note { channel: 0, key: 57, velocity: 90, end: 900, release: 0, release_order: 1 } }, Event { tick: 120, order: 4, message: Note { channel: 0, key: 64, velocity: 70, end: 900, release: 0, release_order: 3 } }, Event { tick: 480, order: 6, message: Note { channel: 0, key: 69, velocity: 100, end: 1300, release: 0, release_order: 5 } }] }], sections: [Section { start: 0, end: 3840, take: 2 }], layer: 2, cycle: None }"
+              ],
+              "mix": "Channel { level: Level { fader: 0, pan: -40 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "TestSynth",
+              "output": 4,
+              "plugin": "VST3 Host Test Synth",
+              "sends": []
+            },
+            {
+              "id": 3,
+              "inserts": [],
+              "kind": "Audio(AudioTrack { format: Stereo, input: None, monitor: Auto })",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: -35, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Media",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            },
+            {
+              "id": 4,
+              "inserts": [
+                "Clef VST3 Insert Fixture"
+              ],
+              "kind": "Bus",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: -20, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Bus 1",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            }
+          ]
+        },
+        "cursor": 19,
+        "dirty": true,
+        "history": [
+          "Add Track",
+          "Assign Instrument",
+          "Add Track",
+          "Assign Instrument",
+          "Add Track",
+          "Route to New Bus",
+          "Edit Sends",
+          "Edit Sends",
+          "Add Insert Effect",
+          "Add Insert Effect",
+          "Add Insert Effect",
+          "Fader",
+          "Pan",
+          "Fader",
+          "Import Audio",
+          "Create Clip",
+          "draw impulse notes",
+          "Create Clip",
+          "draw synth chord"
+        ],
+        "message": "draw synth chord"
+      },
+      "trace": [
+        {
+          "label": "new project",
+          "outcome": "completed",
+          "millis": 4
+        },
+        {
+          "label": "add instrument track ImpulseClap (ImpulseClap)",
+          "outcome": "completed",
+          "millis": 232
+        },
+        {
+          "label": "add instrument track TestSynth (TestSynth)",
+          "outcome": "completed",
+          "millis": 451
+        },
+        {
+          "label": "add stereo audio track Media",
+          "outcome": "completed",
+          "millis": 451
+        },
+        {
+          "label": "add bus (assign Some(2))",
+          "outcome": "completed",
+          "millis": 451
+        },
+        {
+          "label": "send 1 to 4",
+          "outcome": "completed",
+          "millis": 451
+        },
+        {
+          "label": "commit send level -60",
+          "outcome": "completed",
+          "millis": 451
+        },
+        {
+          "label": "add insert InsertClap on Track(1)",
+          "outcome": "completed",
+          "millis": 653
+        },
+        {
+          "label": "add insert InsertVst3 on Bus(4)",
+          "outcome": "completed",
+          "millis": 897
+        },
+        {
+          "label": "add insert InsertClap on Master",
+          "outcome": "completed",
+          "millis": 1098
+        },
+        {
+          "label": "commit Fader -35 on Track(3)",
+          "outcome": "completed",
+          "millis": 1098
+        },
+        {
+          "label": "commit Pan -40 on Track(2)",
+          "outcome": "completed",
+          "millis": 1098
+        },
+        {
+          "label": "commit Fader -20 on Bus(4)",
+          "outcome": "completed",
+          "millis": 1098
+        },
+        {
+          "label": "save package",
+          "outcome": "completed",
+          "millis": 2024
+        },
+        {
+          "label": "import synthetic media at tick 960",
+          "outcome": "completed",
+          "millis": 2054
+        },
+        {
+          "label": "create clip",
+          "outcome": "completed",
+          "millis": 2054
+        },
+        {
+          "label": "draw impulse notes",
+          "outcome": "completed",
+          "millis": 2054
+        },
+        {
+          "label": "create clip",
+          "outcome": "completed",
+          "millis": 2055
+        },
+        {
+          "label": "draw synth chord",
+          "outcome": "completed",
+          "millis": 2055
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 2055
+        },
+        {
+          "label": "9 idle callbacks",
+          "outcome": "completed",
+          "millis": 2094
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 2094
+        },
+        {
+          "label": "render 36000 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 2438
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 2438
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 2441
+        }
+      ]
+    },
+    {
+      "variant": {
+        "rate": 48000,
+        "buffer": 512,
+        "partition": "Uneven",
+        "case": "",
+        "seed": 1948254209,
+        "frames": 36000
+      },
+      "passed": true,
+      "reference": "/Volumes/Lavoro/Clef/fixtures/t20/references/multitrack-render/48000hz-512.wav",
+      "comparison": {
+        "expected_rate": 48000,
+        "actual_rate": 48000,
+        "expected_frames": 36000,
+        "actual_frames": 36000,
+        "expected_extent": {
+          "onset": 4384,
+          "tail": 35999
+        },
+        "actual_extent": {
+          "onset": 4384,
+          "tail": 35999
+        },
+        "differing_samples": 0,
+        "peak_difference": 0.0,
+        "first_mismatch": null
+      },
+      "error": null,
+      "actual_wav": null,
+      "state": {
+        "content": {
+          "audio_parts": "{3: [AudioPart { id: 10, media: 9, start: 960, offset: 0, frames: 12000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }]}",
+          "master_inserts": [
+            "Clef CLAP Insert Fixture"
+          ],
+          "tracks": [
+            {
+              "id": 1,
+              "inserts": [
+                "Clef CLAP Insert Fixture"
+              ],
+              "kind": "Instrument",
+              "midi": [
+                "Clip { start: 0, end: 3840, takes: [Take { id: 1, events: [Event { tick: 0, order: 2, message: Note { channel: 0, key: 60, velocity: 100, end: 120, release: 0, release_order: 1 } }, Event { tick: 240, order: 4, message: Note { channel: 0, key: 62, velocity: 80, end: 360, release: 0, release_order: 3 } }, Event { tick: 600, order: 6, message: Note { channel: 0, key: 64, velocity: 127, end: 700, release: 0, release_order: 5 } }, Event { tick: 1000, order: 8, message: Note { channel: 0, key: 65, velocity: 64, end: 1100, release: 0, release_order: 7 } }] }], sections: [Section { start: 0, end: 3840, take: 1 }], layer: 1, cycle: None }"
+              ],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "ImpulseClap",
+              "output": null,
+              "plugin": "Clef CLAP Latency Fixture",
+              "sends": [
+                [
+                  4,
+                  -60,
+                  false,
+                  true
+                ]
+              ]
+            },
+            {
+              "id": 2,
+              "inserts": [],
+              "kind": "Instrument",
+              "midi": [
+                "Clip { start: 0, end: 3840, takes: [Take { id: 2, events: [Event { tick: 120, order: 2, message: Note { channel: 0, key: 57, velocity: 90, end: 900, release: 0, release_order: 1 } }, Event { tick: 120, order: 4, message: Note { channel: 0, key: 64, velocity: 70, end: 900, release: 0, release_order: 3 } }, Event { tick: 480, order: 6, message: Note { channel: 0, key: 69, velocity: 100, end: 1300, release: 0, release_order: 5 } }] }], sections: [Section { start: 0, end: 3840, take: 2 }], layer: 2, cycle: None }"
+              ],
+              "mix": "Channel { level: Level { fader: 0, pan: -40 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "TestSynth",
+              "output": 4,
+              "plugin": "VST3 Host Test Synth",
+              "sends": []
+            },
+            {
+              "id": 3,
+              "inserts": [],
+              "kind": "Audio(AudioTrack { format: Stereo, input: None, monitor: Auto })",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: -35, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Media",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            },
+            {
+              "id": 4,
+              "inserts": [
+                "Clef VST3 Insert Fixture"
+              ],
+              "kind": "Bus",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: -20, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Bus 1",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            }
+          ]
+        },
+        "cursor": 19,
+        "dirty": true,
+        "history": [
+          "Add Track",
+          "Assign Instrument",
+          "Add Track",
+          "Assign Instrument",
+          "Add Track",
+          "Route to New Bus",
+          "Edit Sends",
+          "Edit Sends",
+          "Add Insert Effect",
+          "Add Insert Effect",
+          "Add Insert Effect",
+          "Fader",
+          "Pan",
+          "Fader",
+          "Import Audio",
+          "Create Clip",
+          "draw impulse notes",
+          "Create Clip",
+          "draw synth chord"
+        ],
+        "message": "draw synth chord"
+      },
+      "trace": [
+        {
+          "label": "new project",
+          "outcome": "completed",
+          "millis": 4
+        },
+        {
+          "label": "add instrument track ImpulseClap (ImpulseClap)",
+          "outcome": "completed",
+          "millis": 202
+        },
+        {
+          "label": "add instrument track TestSynth (TestSynth)",
+          "outcome": "completed",
+          "millis": 419
+        },
+        {
+          "label": "add stereo audio track Media",
+          "outcome": "completed",
+          "millis": 419
+        },
+        {
+          "label": "add bus (assign Some(2))",
+          "outcome": "completed",
+          "millis": 419
+        },
+        {
+          "label": "send 1 to 4",
+          "outcome": "completed",
+          "millis": 420
+        },
+        {
+          "label": "commit send level -60",
+          "outcome": "completed",
+          "millis": 420
+        },
+        {
+          "label": "add insert InsertClap on Track(1)",
+          "outcome": "completed",
+          "millis": 618
+        },
+        {
+          "label": "add insert InsertVst3 on Bus(4)",
+          "outcome": "completed",
+          "millis": 809
+        },
+        {
+          "label": "add insert InsertClap on Master",
+          "outcome": "completed",
+          "millis": 1012
+        },
+        {
+          "label": "commit Fader -35 on Track(3)",
+          "outcome": "completed",
+          "millis": 1012
+        },
+        {
+          "label": "commit Pan -40 on Track(2)",
+          "outcome": "completed",
+          "millis": 1012
+        },
+        {
+          "label": "commit Fader -20 on Bus(4)",
+          "outcome": "completed",
+          "millis": 1012
+        },
+        {
+          "label": "save package",
+          "outcome": "completed",
+          "millis": 2338
+        },
+        {
+          "label": "import synthetic media at tick 960",
+          "outcome": "completed",
+          "millis": 2365
+        },
+        {
+          "label": "create clip",
+          "outcome": "completed",
+          "millis": 2365
+        },
+        {
+          "label": "draw impulse notes",
+          "outcome": "completed",
+          "millis": 2365
+        },
+        {
+          "label": "create clip",
+          "outcome": "completed",
+          "millis": 2366
+        },
+        {
+          "label": "draw synth chord",
+          "outcome": "completed",
+          "millis": 2366
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 2366
+        },
+        {
+          "label": "9 idle callbacks",
+          "outcome": "completed",
+          "millis": 2402
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 2402
+        },
+        {
+          "label": "render 36000 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 2816
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 2816
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 2819
+        }
+      ]
+    }
+  ]
+}
