@@ -202,7 +202,7 @@ Taken during M2 implementation. Verification is recorded in the
 - **Product finding, not changed by T20.** After a Save with the engine running, the engine
   restart reattaches instrument brokers and `Session::attach` marks an other change, so the
   saved project is immediately dirty again. `history-reopen` records `dirty_after_save` and
-  does not assert it. Whether this is a defect is for the user to decide in a separate task.
+  does not assert it. The user opened [T51](T51-clean-after-save.md) to fix it.
 
 M2 status: implemented on 2026-12-02; all M2 scenarios pass locally. PR CI is pending.
 
