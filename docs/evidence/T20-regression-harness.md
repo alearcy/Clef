@@ -67,6 +67,8 @@ after the `Core` split (app launch and playback on a real output), PR CI on anot
 machine, and the macOS version of the CI runner, where `libm`-based TestSynth output could
 differ.
 
-Graphify: `graphify update .` rebuilt 47,582 nodes and 91,569 edges. The increase from
-9,258 nodes comes from the `vendor/vst3sdk` submodule, initialized for the build in this
-checkout: 33,827 nodes are under `vendor/`.
+Graphify: `graphify update .` first rebuilt 47,582 nodes and 91,569 edges. The increase
+from 9,258 nodes came from the `vendor/vst3sdk` submodule, initialized for the build in this
+checkout: 33,827 nodes were under `vendor/`. With the user's approval, `vendor/vst3sdk/` was
+added to `.graphifyignore`. The refreshed graph has 9,435 nodes, 20,718 edges and 406
+communities.
