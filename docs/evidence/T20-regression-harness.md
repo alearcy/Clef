@@ -171,3 +171,67 @@ Graphify: `graphify update .` after the changes: 9,540 nodes and 21,107 edges.
   `120a062`: both jobs green (`checks` 3 min, `fixtures` 9 min). The `fixtures` job built the
   T20 fixture variants, passed the 23 native tests and ran all four scenarios on the macOS 15
   runner: 14 of 14 variants matched the references bit for bit in 68.3 s.
+- Merged by the user as `47c4e01`. The docs-only commit `963dfa1` (CI record) was merged
+  while its CI run (46896293901) was still queued.
+
+## M3 — Legacy migration and failure preservation — 2026-12-02
+
+Interview in Italian on 2026-12-02. The user chose every recommended option: fixtures from
+the historical revisions, placeholder plugin paths with staging, record (not change) the
+schema contract, reference plus relational audio oracle, real filesystem save failures, and
+an in-place conversion case. The user approved the M3 requirements ("approvo").
+
+Work:
+
+- `scripts/t20_legacy_fixtures.py` and `scripts/t20_legacy/writer.rs` wrote v2–v6, v8 and v9
+  with the writers of `64104c0`, `cf909d1`, `ca03e4d`, `e4e9719`, `7d3e92e`, `bed495a` and
+  `92ebd99`; v1, v1-empty, v1-bus-shaped, v7 and v2-bus-shaped were built by hand from the
+  historical schema. Every historical revision compiled with the current stable toolchain
+  and its own lock file. The first v9 attempt was rejected by `92ebd99` itself
+  ("invalid media identity": media IDs share the project identity space), which confirmed
+  that the historical validation runs.
+- Harness: `legacy.rs` (manifest, hash checks, container re-encoding for staging, generator
+  inputs), the `migration` and `migration-failures` scenarios, a `Deterministic`
+  classification, and optional audio for state-only variants.
+
+Observations:
+
+- Refused opens, with the session state, history, dirty flag, path and the input bytes
+  unchanged: `v1-bus-shaped` (unknown field `kind`), wrong magic (not a supported Clef
+  project), version 10 (unsupported version), v1 declaring version 2 (invalid v1 version),
+  malformed metadata (JSON parse error), truncated state (failed to fill whole buffer),
+  trailing data, orphan plugin state, oversized header (exceeds size limits).
+- Failed saves: read-only folder (permission denied), existing destination without replace
+  (already exists), missing parent folder (no such file or directory). The session and the
+  destination were unchanged, with no staging or package leftovers.
+- `v2-bus-shaped` is accepted with its bus and send, as the decoder reads versions 2–8 with
+  the current schema.
+- Projects with plugins (v1, v2, v2-bus-shaped, v3, v4, v9) were dirty right after Open;
+  plugin-free ones (v1-empty, v5–v8) were clean. Recorded in T51.
+- The reopened package equalled the saved project (`Project` equality, including opaque
+  state) in every case, and the opened sources and verbatim copies were unchanged.
+
+Determinism before accepting the references: five runs of `migration` (one, then three
+concurrent, then one more) produced bit-identical candidates; fixed and uneven partitions
+were identical. See `fixtures/t20/references/README.md` for the expected values.
+
+Verification (local, macOS 26.2 arm64, rustc 1.97.0):
+
+| Check | Result |
+| --- | --- |
+| `cargo fmt --all --check` | passed |
+| `cargo clippy --all-targets --locked -- -D warnings` | passed |
+| `cargo test --locked` | 396 passed, 36 ignored (new: 2 harness tests) |
+| `clef-regress run` (all scenarios) | 31 of 31 variants passed in 81.8 s (scenarios only); [report](reports/T20/20261202T142210Z-47c4e01f01-70413/run.json) |
+
+Two earlier full `cargo test` runs on the same tree failed in `clef-session`:
+`engine_start_preloads_every_playable_instrument_and_play_waits_for_loads` (its 10 s load
+deadline) and `recent_projects_persist_order_cap_and_repair_states` (`WouldBlock` on a file
+lock), while the machine was under load. Both pass alone, in the `clef-session` suite, and
+in the third full run. M3 changes no session code; these are existing timing-sensitive tests.
+
+Classification: `migration` is native fixture (worker processes, no device), and
+`migration-failures` is deterministic (no plugin, no render). Not yet verified: PR CI on
+the macOS 15 runner.
+
+Graphify: `graphify update .` after the changes: 9,674 nodes and 21,479 edges.

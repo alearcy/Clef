@@ -1,0 +1,438 @@
+{
+  "placeholder": "/clef-t20-fixture/",
+  "fixtures": [
+    {
+      "name": "v1",
+      "path": "v1.clef",
+      "version": 1,
+      "source": "hand-built (version 1 schema)",
+      "accepted": true,
+      "files": {
+        "v1.clef": "a0438eb3371111c6124b37cba1fcddd95781e26d8fc4f986eb2588c854a52e70"
+      },
+      "tracks": [
+        {
+          "id": 1,
+          "name": "Legacy Piano",
+          "plugin": "5445535453594E5450524F4300000001",
+          "state": {
+            "length": 188,
+            "sha256": "752baf229685c62cc0927fcf62d0168d6af7ac45b1344f7843626501cabc6de2"
+          },
+          "inserts": []
+        }
+      ],
+      "master_inserts": [],
+      "next_id": 2
+    },
+    {
+      "name": "v1-empty",
+      "path": "v1-empty.clef",
+      "version": 1,
+      "source": "hand-built (version 1 schema)",
+      "accepted": true,
+      "files": {
+        "v1-empty.clef": "a80c2f38aadfdddce7a2492451e55305130420e67058ad1b21a1dc58be39904c"
+      },
+      "tracks": [],
+      "master_inserts": [],
+      "next_id": 1
+    },
+    {
+      "name": "v1-bus-shaped",
+      "path": "v1-bus-shaped.clef",
+      "version": 1,
+      "source": "hand-built from v1",
+      "accepted": false,
+      "files": {
+        "v1-bus-shaped.clef": "b5a953defba70577f568bcda5ba7c33f9dd5b1e5ef1619fbce0a7ef47b555bb2"
+      },
+      "tracks": [],
+      "master_inserts": [],
+      "next_id": 0
+    },
+    {
+      "name": "v2",
+      "path": "v2.clef",
+      "version": 2,
+      "source": "64104c0",
+      "accepted": true,
+      "files": {
+        "v2.clef": "98158c807e983a308fbf33e65a3151db19b4f993b463c57d1c5626c1b2b2d2fe"
+      },
+      "tracks": [
+        {
+          "id": 1,
+          "name": "Keys",
+          "plugin": "dev.clef.steady-instrument-fixture",
+          "state": {
+            "length": 4,
+            "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+          },
+          "inserts": []
+        },
+        {
+          "id": 2,
+          "name": "Synth",
+          "plugin": "5445535453594E5450524F4300000001",
+          "state": {
+            "length": 188,
+            "sha256": "752baf229685c62cc0927fcf62d0168d6af7ac45b1344f7843626501cabc6de2"
+          },
+          "inserts": []
+        }
+      ],
+      "master_inserts": [],
+      "next_id": 3
+    },
+    {
+      "name": "v3",
+      "path": "v3.clef",
+      "version": 3,
+      "source": "cf909d1",
+      "accepted": true,
+      "files": {
+        "v3.clef": "697bf92d89509e87ddee282bf2eb34d8aebeaa60171ca0dc4ec8f356d6faa18e"
+      },
+      "tracks": [
+        {
+          "id": 1,
+          "name": "Keys",
+          "plugin": "dev.clef.steady-instrument-fixture",
+          "state": {
+            "length": 4,
+            "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+          },
+          "inserts": [
+            {
+              "id": 3,
+              "plugin": "dev.clef.steady-insert-fixture",
+              "state": {
+                "length": 4,
+                "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+              }
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "name": "Sketch",
+          "plugin": null,
+          "state": {
+            "length": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "inserts": []
+        }
+      ],
+      "master_inserts": [
+        {
+          "id": 4,
+          "plugin": "dev.clef.fixed-latency-insert-fixture",
+          "state": {
+            "length": 4,
+            "sha256": "a0454a24dd4bc418448ca19320519ea3fe544fa1a910868b62ca210614f119f8"
+          }
+        }
+      ],
+      "next_id": 5
+    },
+    {
+      "name": "v4",
+      "path": "v4.clef",
+      "version": 4,
+      "source": "ca03e4d",
+      "accepted": true,
+      "files": {
+        "v4.clef": "3b5545ecf19d2eec9ac11f9f221500552066c757fffc296f8bc8c60a16587784"
+      },
+      "tracks": [
+        {
+          "id": 1,
+          "name": "Keys",
+          "plugin": "dev.clef.steady-instrument-fixture",
+          "state": {
+            "length": 4,
+            "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+          },
+          "inserts": []
+        },
+        {
+          "id": 2,
+          "name": "Synth",
+          "plugin": "5445535453594E5450524F4300000001",
+          "state": {
+            "length": 188,
+            "sha256": "752baf229685c62cc0927fcf62d0168d6af7ac45b1344f7843626501cabc6de2"
+          },
+          "inserts": []
+        },
+        {
+          "id": 3,
+          "name": "Bus A",
+          "plugin": null,
+          "state": {
+            "length": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "inserts": [
+            {
+              "id": 6,
+              "plugin": "dev.clef.steady-insert-fixture",
+              "state": {
+                "length": 4,
+                "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+              }
+            }
+          ]
+        },
+        {
+          "id": 4,
+          "name": "Bus B",
+          "plugin": null,
+          "state": {
+            "length": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "inserts": [
+            {
+              "id": 7,
+              "plugin": "dev.clef.fixed-latency-insert-fixture",
+              "state": {
+                "length": 4,
+                "sha256": "a0454a24dd4bc418448ca19320519ea3fe544fa1a910868b62ca210614f119f8"
+              }
+            }
+          ]
+        }
+      ],
+      "master_inserts": [],
+      "next_id": 9
+    },
+    {
+      "name": "v5",
+      "path": "v5.clef",
+      "version": 5,
+      "source": "e4e9719",
+      "accepted": true,
+      "files": {
+        "v5.clef": "5014b7b7198cfb690eb4bf9d06332cb25355a6a8d0918016b70d897db9c4ddd2"
+      },
+      "tracks": [
+        {
+          "id": 1,
+          "name": "Sketch",
+          "plugin": null,
+          "state": {
+            "length": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "inserts": []
+        },
+        {
+          "id": 2,
+          "name": "Group",
+          "plugin": null,
+          "state": {
+            "length": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "inserts": []
+        }
+      ],
+      "master_inserts": [],
+      "next_id": 3
+    },
+    {
+      "name": "v6",
+      "path": "v6.clef",
+      "version": 6,
+      "source": "7d3e92e",
+      "accepted": true,
+      "files": {
+        "v6.clef": "e76b7b2585765f0d7bb7efcc62e3b1e05e8681a8f1ffa6e0dc5d4e4ce569f359"
+      },
+      "tracks": [
+        {
+          "id": 1,
+          "name": "Sketch",
+          "plugin": null,
+          "state": {
+            "length": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "inserts": []
+        },
+        {
+          "id": 2,
+          "name": "Group",
+          "plugin": null,
+          "state": {
+            "length": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "inserts": []
+        }
+      ],
+      "master_inserts": [],
+      "next_id": 3
+    },
+    {
+      "name": "v7",
+      "path": "v7.clef",
+      "version": 7,
+      "source": "hand-built from v8 (bed495a): version 7, no second ruler",
+      "accepted": true,
+      "files": {
+        "v7.clef": "25b5ee73a873cde58e3f25245048efbf337ed9b2fd8f59c6b1abcc918f5bdbcf"
+      },
+      "tracks": [
+        {
+          "id": 1,
+          "name": "Sketch",
+          "plugin": null,
+          "state": {
+            "length": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "inserts": []
+        },
+        {
+          "id": 2,
+          "name": "Group",
+          "plugin": null,
+          "state": {
+            "length": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "inserts": []
+        }
+      ],
+      "master_inserts": [],
+      "next_id": 3
+    },
+    {
+      "name": "v8",
+      "path": "v8.clef",
+      "version": 8,
+      "source": "bed495a",
+      "accepted": true,
+      "files": {
+        "v8.clef": "77f71119664be77a04010af7350934a9e3d65bde738f40c5e6f99c04a1f675cf"
+      },
+      "tracks": [
+        {
+          "id": 1,
+          "name": "Sketch",
+          "plugin": null,
+          "state": {
+            "length": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "inserts": []
+        },
+        {
+          "id": 2,
+          "name": "Group",
+          "plugin": null,
+          "state": {
+            "length": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "inserts": []
+        }
+      ],
+      "master_inserts": [],
+      "next_id": 3
+    },
+    {
+      "name": "v9",
+      "path": "v9.clef",
+      "version": 9,
+      "source": "92ebd99",
+      "accepted": true,
+      "files": {
+        "v9.clef/Audio/Synthetic.wav": "be46c4d9a238b141519374758e9af576f27afa455f02109e49c6d407599312a6",
+        "v9.clef/Project": "e6e3e30d72acf695f8bc8c307e092a0f9560de3caca885c332e47f7128327ec8"
+      },
+      "tracks": [
+        {
+          "id": 1,
+          "name": "Keys",
+          "plugin": "dev.clef.steady-instrument-fixture",
+          "state": {
+            "length": 4,
+            "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+          },
+          "inserts": []
+        },
+        {
+          "id": 2,
+          "name": "Media",
+          "plugin": null,
+          "state": {
+            "length": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "inserts": []
+        },
+        {
+          "id": 3,
+          "name": "Bus",
+          "plugin": null,
+          "state": {
+            "length": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "inserts": []
+        }
+      ],
+      "master_inserts": [],
+      "next_id": 6
+    },
+    {
+      "name": "v2-bus-shaped",
+      "path": "v2-bus-shaped.clef",
+      "version": 2,
+      "source": "hand-built from v2 (64104c0)",
+      "accepted": true,
+      "files": {
+        "v2-bus-shaped.clef": "569f3344dbb3f0457aab919bf15fa69437f7cc1f026ac262b9091d96f6231305"
+      },
+      "tracks": [
+        {
+          "id": 1,
+          "name": "Keys",
+          "plugin": "dev.clef.steady-instrument-fixture",
+          "state": {
+            "length": 4,
+            "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+          },
+          "inserts": []
+        },
+        {
+          "id": 2,
+          "name": "Synth",
+          "plugin": "5445535453594E5450524F4300000001",
+          "state": {
+            "length": 188,
+            "sha256": "752baf229685c62cc0927fcf62d0168d6af7ac45b1344f7843626501cabc6de2"
+          },
+          "inserts": []
+        },
+        {
+          "id": 3,
+          "name": "Legacy Bus",
+          "plugin": null,
+          "state": {
+            "length": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "inserts": []
+        }
+      ],
+      "master_inserts": [],
+      "next_id": 5
+    }
+  ]
+}

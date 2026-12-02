@@ -178,6 +178,16 @@ impl Fixtures {
     pub fn plugin(&self, fixture: Fixture) -> Plugin {
         self.plugins[&fixture].clone()
     }
+
+    /// The scanned plugin path of the fixture whose bundle is named `name` (for example
+    /// `TestSynth.vst3`). M3 legacy fixtures refer to their plugins by bundle name.
+    pub fn path_of_bundle(&self, name: &str) -> Option<&Path> {
+        Fixture::ALL
+            .into_iter()
+            .find(|fixture| Path::new(fixture.bundle()).file_name() == Some(name.as_ref()))
+            .and_then(|fixture| self.plugins.get(&fixture))
+            .map(|plugin| plugin.path.as_path())
+    }
 }
 
 /// SHA-256 of the single file in a bundle's `Contents/MacOS`.

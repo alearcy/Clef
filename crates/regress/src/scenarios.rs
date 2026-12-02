@@ -10,9 +10,11 @@ use std::path::{Path, PathBuf};
 
 mod faults;
 mod history;
+mod migration;
+mod migration_failures;
 mod multitrack;
 mod routing;
-mod steps;
+pub mod steps;
 
 /// How a scenario's evidence is classified (T20 specification, Fixtures, Reports and CI).
 #[derive(Clone, Copy, Debug, Serialize)]
@@ -20,6 +22,9 @@ pub enum Classification {
     /// Loads fixture plugins into isolated workers (needs local Unix sockets and, on macOS,
     /// a WindowServer session for the worker processes).
     NativeFixture,
+    /// Loads no plugin and renders no audio: only session actions and files in the
+    /// instance's private root. The session still starts no device.
+    Deterministic,
 }
 
 pub struct Scenario {
@@ -36,6 +41,8 @@ pub const SCENARIOS: &[Scenario] = &[
     history::SCENARIO,
     routing::SCENARIO,
     faults::SCENARIO,
+    migration::SCENARIO,
+    migration_failures::SCENARIO,
 ];
 
 /// Callback sizes a variant's manual driver cycles through.
@@ -97,7 +104,9 @@ impl Variant {
 }
 
 pub struct Rendered {
-    pub audio: Audio,
+    /// The audio compared with the variant's reference; `None` when the variant checks
+    /// state only and has no reference.
+    pub audio: Option<Audio>,
     pub state: serde_json::Value,
 }
 
@@ -108,6 +117,8 @@ pub struct Context {
     /// Private scratch space for instances and synthetic media.
     pub scratch: PathBuf,
     pub references: PathBuf,
+    /// M3: the versioned legacy project fixtures and their manifest.
+    pub legacy: PathBuf,
     pub run_directory: PathBuf,
 }
 
@@ -165,7 +176,7 @@ pub fn expect_silent_tail(audio: &Audio, frames: usize, stage: &str) -> Result<(
 pub struct VariantReport {
     pub variant: Variant,
     pub passed: bool,
-    pub reference: PathBuf,
+    pub reference: Option<PathBuf>,
     pub comparison: Option<Comparison>,
     pub error: Option<String>,
     pub actual_wav: Option<PathBuf>,
@@ -223,7 +234,7 @@ fn run_variant(
     let mut report = VariantReport {
         variant: variant.clone(),
         passed: false,
-        reference: reference.clone(),
+        reference: None,
         comparison: None,
         error: None,
         actual_wav: None,
@@ -249,9 +260,14 @@ fn run_variant(
         }
     };
     report.state = Some(rendered.state);
+    let Some(audio) = rendered.audio else {
+        report.passed = true;
+        return report;
+    };
+    report.reference = Some(reference.clone());
     let save_actual = |report: &mut VariantReport| {
         let path = directory.join(format!("{}.actual.wav", variant.name()));
-        match wav::write(&path, &rendered.audio) {
+        match wav::write(&path, &audio) {
             Ok(()) => report.actual_wav = Some(path),
             Err(error) => report.error = Some(format!("cannot write actual audio: {error}")),
         }
@@ -269,7 +285,7 @@ fn run_variant(
         return report;
     }
     let comparison = match wav::read(&reference) {
-        Ok(expected) => wav::compare(&expected, &rendered.audio),
+        Ok(expected) => wav::compare(&expected, &audio),
         Err(error) => {
             report.error = Some(format!("cannot read the reference: {error}"));
             return report;

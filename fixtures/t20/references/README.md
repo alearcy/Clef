@@ -117,3 +117,39 @@ as Quarantined and an error on the bus effect.
 worker budget. The block 16 384 frames after the first nonzero input sleeps 600 ms. Only
 frames 18 560–18 687 (one 128-frame block) differ from the twin: the late block is the dry
 input, and the next block is on time. The effect reports no error.
+
+## M3 references
+
+Recorded on 2026-12-02 from the M3 working tree based on `47c4e01`, macOS 26.2 arm64,
+rustc 1.97.0. Before acceptance, the candidates of five runs (one, then three concurrent,
+then one more) were bit-identical, and fixed and uneven partitions were identical for every
+reference. 44.1 kHz, buffer 512, 61 440 frames.
+
+| File | SHA-256 |
+| --- | --- |
+| `migration/v2-44100hz-512.wav` | `6f7ea443151722070606e74309563edb8e3f46b97f5b20ed73d280f561d9d364` |
+| `migration/v4-44100hz-512.wav` | `9b787d50d85d31085b529f295a9f010c91d778f45127a4c759aff4b09ba58949` |
+| `migration/v9-44100hz-512.wav` | `8dd8640848971441152ebf3a1af31cd36f085235273e5bf6d19e4c354c8faf52` |
+
+### migration
+
+Each file is the render of a legacy fixture (`fixtures/t20/legacy/`, see its README) after
+the scenario's one content edit, a committed Master fader of −3 dB (0.707 9). The package
+saved from it and reopened in a fresh instance must render the same samples in the same run.
+Keys is the steady CLAP impulse instrument (0.25 per note) at ticks 0, 240 and 480. Synth is
+TestSynth, A3+E4 from tick 120 to 600.
+
+- **v2**: Keys at −6 dB, pan +20, and Synth, both direct to Master. The onset is frame 2336:
+  the 2304-frame engine lead plus 32 frames of PDC for TestSynth. The first impulse is
+  0.088 703 on the right (0.25 × 0.501 × 0.708) and 0.070 963 on the left (pan). The last
+  nonzero frame is 28 159, the end of the TestSynth release.
+- **v4**: Keys to Bus A (×0.5 insert) and a −12 dB post send to Bus B (fixed-latency ×0.5
+  insert, fader −2 dB); Synth at −3 dB with a −6 dB pre send to Bus B. The onset is frame
+  4641: lead, 2048 frames of routing lead, the 257-sample bus latency and TestSynth's 32.
+  The first impulse is 0.106 150: Bus A 0.088 5 plus Bus B 0.017 6, aligned by PDC.
+- **v9**: Keys direct, and the media part (seed `0x74200003`, 1/4 s from tick 480) on a
+  stereo audio track at −3.5 dB. The onset is frame 2304 and the first impulse 0.176 986
+  (0.25 × 0.708). The last nonzero frame, 24 352, is the end of the part.
+
+The `in-place` case has no reference: the converted package must render what the staged
+single file rendered before the save. Every render ends with 4 096 silent frames.

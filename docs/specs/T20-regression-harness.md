@@ -1,6 +1,6 @@
 # T20 — Automated App Regression Harness
 
-**Status:** In Progress since 2026-12-02 (M1 completed; M2 CI green, merge pending); specification approved on 2026-11-29.
+**Status:** In Progress since 2026-12-02 (M1 and M2 completed; M3 implemented, CI pending); specification approved on 2026-11-29.
 **Priority:** P1, immediately after P03; P04 is the specification gate.
 **Updated:** 2026-12-02.
 **Depends on:** P03 (completed); existing session, engine, worker and P01 CI foundations.
@@ -204,8 +204,132 @@ Taken during M2 implementation. Verification is recorded in the
   saved project is immediately dirty again. `history-reopen` records `dirty_after_save` and
   does not assert it. The user opened [T51](T51-clean-after-save.md) to fix it.
 
-M2 status: implemented on 2026-12-02. PR #7 CI green on `120a062`: both jobs, and the
-`fixtures` job matched every reference on macOS 15. Merge pending.
+M2 status: completed on 2026-12-02. PR #7 merged as `47c4e01` with green CI on `120a062`
+(both jobs; the `fixtures` job matched every reference on macOS 15).
+
+### M3 Requirements — Legacy Migration and Failure Preservation (approved 2026-12-02)
+
+This section covers Deterministic Integration Acceptance item 5. The user chose the following
+in the Italian interview on 2026-12-02; each choice was the recommended option. The user
+approved this section on 2026-12-02 ("approvo").
+
+Baseline facts from the source and history (revision `47c4e01`):
+
+- The current format is version 9. Version 1 (`CLEFPRJ1`, one instrument track) predates the
+  repository and has no writer in its history. Versions 2–9 use `CLEFPRJ2`; versions 2–8 are
+  single files, version 9 (T14) adds packages, audio tracks and media.
+- The last revision writing each version: v2 `64104c0`, v3 `cf909d1`, v4 `ca03e4d` (routing,
+  bus tracks), v5 `e4e9719`, v6 `7d3e92e`, v8 `bed495a`, v9 `92ebd99`. No commit wrote v7
+  (`bed495a` moved from 6 to 8).
+- Versions 2–8 are decoded with the current schema plus defaults: a field introduced later,
+  such as a bus or audio track in a version 2 file, is accepted when the result validates.
+  Version 1 rejects unknown fields. This is the open "legacy bus-shaped input" contract.
+- Plugin references are absolute paths and the session has no plugin relink.
+- The failure injection for the single-file conversion swap exists only in the model crate's
+  unit tests.
+
+Decisions:
+
+1. **Fixture provenance.** A one-shot generator writes each fixture with the historical writer:
+   it checks out each revision listed above in a temporary git worktree and saves a project
+   through that revision's model API. v1 and v7 are built by hand from the historical schema
+   (the v1 decoder and the `bed495a` schema with version 7). The fixtures are checked in under
+   `fixtures/t20/legacy/` with a manifest: version, source revision or "hand-built", generator,
+   contents and SHA-256. The generator is not part of CI; the harness checks every fixture
+   against its manifest hash before use and fails on a mismatch.
+2. **Plugin path portability.** Plugin paths in fixtures are a fixed absolute placeholder. The
+   harness stages a copy in the run's temporary root and re-encodes its container with the
+   current fixture bundle paths; the "source unchanged" checks apply to that staged copy. A
+   fixture is itself a valid file of its version, so the unstaged bytes are also opened
+   verbatim (plugins missing). Plugin-free fixtures are opened byte for byte as checked in.
+3. **Schema contract.** M3 records and asserts the current behavior and does not change the
+   decoder: v1 rejects bus-shaped input; v2–v8 accept later fields when the project
+   validates. Tightening it would be a separate task.
+4. **Audio oracle.** Rendering fixtures have one checked-in reference each for the edited
+   state. The render after save and reopen must equal the render before saving bit for bit.
+5. **Failed save.** Real filesystem conditions only, with no product change: a read-only
+   destination folder, an existing destination without replace and a missing parent folder.
+   The swap rollback stays covered by the existing model unit test.
+6. **In-place conversion.** Besides Save As to a new package, a staged copy of a single-file
+   fixture is saved to its own path, which converts it to a package. The checked-in fixture is
+   never written.
+
+Fixture set (contents are limited to what each version could store):
+
+| Fixture | Source | Contents |
+| --- | --- | --- |
+| `v1` | hand-built | One instrument track with a plugin and non-empty opaque state; plus an empty-track file |
+| `v2` | `64104c0` | Two instrument tracks, MIDI clips, mixer levels and per-version audio block |
+| `v3` | `cf909d1` | Track and master inserts with opaque state, take lanes and record modes |
+| `v4` | `ca03e4d` | Bus track, pre and post sends, track output to the bus, inserts on the bus |
+| `v5`–`v8` | `e4e9719`, `7d3e92e`, hand-built v7, `bed495a` | Audio override (v5), colours and views (v6), project format (v7), second ruler (v8) |
+| `v9` | `92ebd99` | Package with an audio track, a synthetic WAV in the media folder and audio parts |
+| `v2-bus-shaped` | hand-built from `v2` | A bus track and send in a version 2 file (expected: accepted) |
+| `v1-bus-shaped` | hand-built from `v1` | A `kind` field in a version 1 track (expected: rejected) |
+
+Opaque plugin state comes from the pinned fixture builds, so the plugins accept it on load.
+
+Scenario requirements:
+
+- **`migration`.** For each fixture: open the staged copy through `Action::Open`; assert the
+  version, the expected defaults introduced after the fixture's version, track identities and
+  order, plugin identities and opaque state bytes (per track and insert). Make one content edit
+  through session actions, Save As to a new package, reopen in a fresh instance with its own
+  support root, and assert state equality and that the staged source bytes are unchanged.
+  The `v2`, `v4` and `v9` fixtures render after the edit against their reference, then again
+  after reopen with a bit-identical result. Variants: 44.1 kHz, fixed and uneven partitions.
+- **In-place conversion.** A staged single-file fixture (`v4`) is saved to its own path; the
+  result is a package, reopens with equal state and renders as before.
+- **`migration-failures`.** With an open, edited and dirty project, opening each invalid input
+  fails with an error and leaves the session unchanged: state, history cursor and labels,
+  dirty flag, path, and the invalid file's bytes. Inputs: wrong magic, future version 10, v1
+  with a version other than 1, `v1-bus-shaped`, malformed metadata JSON, truncated state,
+  trailing data, orphan plugin state and a header over the size limits. Each failed save case
+  returns an error, keeps the session state, path and dirty flag, and leaves the destination
+  unchanged: existing bytes equal, no staging or package leftovers.
+- Classification: scenarios that load fixture plugins are native fixture; checks without
+  plugins or audio are deterministic. Every fixture hash and staged path mapping is in the run
+  report.
+
+M3 acceptance: every listed scenario passes locally and in CI; the default `cargo test` suite
+still needs no device or fixture; new references get the same review and README entry as M1.
+
+### M3 Decisions — 2026-12-02
+
+Taken during M3 implementation. Verification is recorded in the
+[evidence](../evidence/T20-regression-harness.md).
+
+- **Generator.** `scripts/t20_legacy_fixtures.py` runs `scripts/t20_legacy/writer.rs` as an
+  example of each historical model crate. The writer deserializes the fixture description
+  into that revision's own `Project` type, which rejects unknown fields, assigns the opaque
+  states and saves with that revision's writer. It replaces the `@INSERTS` and `@SAVE` lines
+  per revision (no inserts before version 3, a package for version 9). The historical
+  revisions build with the current stable toolchain and their own `Cargo.lock`.
+- **Generator inputs.** `clef-regress legacy-inputs DIR` saves the opaque states of the four
+  fixture plugins used (steady instrument and effect, fixed-latency effect, TestSynth)
+  through the session, with their scanned records and the version 9 media. The CLAP states
+  are 4 bytes; TestSynth's is 188 bytes.
+- **Version 9 identities.** Media and audio part IDs share the project identity space
+  (`92ebd99` rejects a media ID already used by a track), so the package uses media 4 and
+  part 5.
+- **No empty folders.** Git keeps no empty folder, so the version 9 package holds no
+  `Peaks/` folder; the session opens it without one.
+- **Corrupt inputs are built at run time.** Except the checked-in `v1-bus-shaped`, the
+  invalid inputs are deterministic changes of the checked-in fixtures, written in the
+  instance root: wrong magic, version 10, a v1 file declaring version 2, a malformed
+  metadata byte, a truncated state, a trailing byte, a state without a plugin and a metadata
+  length over the limit.
+- **Edit and history.** Every case makes one content edit, a committed Master fader of
+  −3 dB, and asserts it is the only history entry (`Fader`) with the project dirty.
+- **Byte protection.** `.gitattributes` marks the legacy projects as binary
+  (`*.clef` files and package contents: `-text -diff`), so no checkout converts the hashed bytes.
+- **Product finding, not changed by T20.** A project with plugins is dirty right after Open
+  in a test instance, before any edit; a plugin-free project is clean. Open sets
+  `audio_pending`, and the audio start attaches instrument brokers. The mechanism is likely
+  the T51 one. `migration` records `dirty_after_open` and does not assert it. Recorded in
+  [T51](T51-clean-after-save.md), open question 3.
+
+M3 status: implemented on 2026-12-02; every scenario passes locally. PR CI pending.
 
 ## Existing Behavior and Coverage Baseline
 

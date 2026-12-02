@@ -1,0 +1,1086 @@
+{
+  "name": "worker-faults",
+  "summary": "An instrument worker and a bus effect worker terminate at exact positions while healthy tracks play; one injected late insert block under a 400 ms budget",
+  "classification": "NativeFixture",
+  "passed": true,
+  "variants": [
+    {
+      "variant": {
+        "rate": 48000,
+        "buffer": 512,
+        "partition": "Fixed",
+        "case": "failure",
+        "seed": 1948254212,
+        "frames": 40000
+      },
+      "passed": true,
+      "reference": "/Volumes/Lavoro/Clef/fixtures/t20/references/worker-faults/failure-48000hz-512.wav",
+      "comparison": {
+        "expected_rate": 48000,
+        "actual_rate": 48000,
+        "expected_frames": 40000,
+        "actual_frames": 40000,
+        "expected_extent": {
+          "onset": 4352,
+          "tail": 39999
+        },
+        "actual_extent": {
+          "onset": 4352,
+          "tail": 39999
+        },
+        "differing_samples": 0,
+        "peak_difference": 0.0,
+        "first_mismatch": null
+      },
+      "error": null,
+      "actual_wav": null,
+      "state": {
+        "bus_effect_error": "worker audio connection closed",
+        "effect_fault_changes_frames": [
+          20608,
+          39999
+        ],
+        "faulty_track_status": "Quarantined",
+        "healthy_frames_after_instrument_fault": 28144,
+        "instrument_fault_changes_frames": [
+          11852,
+          20852
+        ],
+        "message": "Clef CLAP Fault Insert Fixture quarantined: worker audio connection closed. Other plugin identities continue. Unsnapshotted edits may be lost."
+      },
+      "trace": [
+        {
+          "label": "new project",
+          "outcome": "completed",
+          "millis": 4
+        },
+        {
+          "label": "add instrument track Healthy (SteadyClap)",
+          "outcome": "completed",
+          "millis": 202
+        },
+        {
+          "label": "add instrument track Faulty (FaultClap)",
+          "outcome": "completed",
+          "millis": 428
+        },
+        {
+          "label": "add stereo audio track Media",
+          "outcome": "completed",
+          "millis": 428
+        },
+        {
+          "label": "add bus (assign None)",
+          "outcome": "completed",
+          "millis": 428
+        },
+        {
+          "label": "add insert FaultInsertClap on Bus(4)",
+          "outcome": "completed",
+          "millis": 635
+        },
+        {
+          "label": "send 3 to 4",
+          "outcome": "completed",
+          "millis": 635
+        },
+        {
+          "label": "commit send level 0",
+          "outcome": "completed",
+          "millis": 635
+        },
+        {
+          "label": "save package Faults.clef",
+          "outcome": "completed",
+          "millis": 1421
+        },
+        {
+          "label": "import synthetic media at tick 0",
+          "outcome": "completed",
+          "millis": 1493
+        },
+        {
+          "label": "create clip",
+          "outcome": "completed",
+          "millis": 1493
+        },
+        {
+          "label": "draw healthy impulses",
+          "outcome": "completed",
+          "millis": 1493
+        },
+        {
+          "label": "create clip",
+          "outcome": "completed",
+          "millis": 1493
+        },
+        {
+          "label": "draw faulty impulses and the trigger note",
+          "outcome": "completed",
+          "millis": 1494
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 1494
+        },
+        {
+          "label": "9 idle callbacks",
+          "outcome": "completed",
+          "millis": 1519
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 1520
+        },
+        {
+          "label": "render 40000 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1738
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 1738
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1740
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: new project",
+          "outcome": "completed",
+          "millis": 5
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: add instrument track Healthy (SteadyClap)",
+          "outcome": "completed",
+          "millis": 274
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: add instrument track Faulty (SteadyClap)",
+          "outcome": "completed",
+          "millis": 511
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: add stereo audio track Media",
+          "outcome": "completed",
+          "millis": 511
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: add bus (assign None)",
+          "outcome": "completed",
+          "millis": 512
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: add insert FaultInsertClap on Bus(4)",
+          "outcome": "completed",
+          "millis": 724
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: send 3 to 4",
+          "outcome": "completed",
+          "millis": 724
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: commit send level 0",
+          "outcome": "completed",
+          "millis": 724
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: save package Faults.clef",
+          "outcome": "completed",
+          "millis": 1611
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: import synthetic media at tick 0",
+          "outcome": "completed",
+          "millis": 1656
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: create clip",
+          "outcome": "completed",
+          "millis": 1656
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: draw healthy impulses",
+          "outcome": "completed",
+          "millis": 1656
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: create clip",
+          "outcome": "completed",
+          "millis": 1656
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: draw faulty impulses and the trigger note",
+          "outcome": "completed",
+          "millis": 1656
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: locate to start",
+          "outcome": "completed",
+          "millis": 1656
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: 9 idle callbacks",
+          "outcome": "completed",
+          "millis": 1680
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: play",
+          "outcome": "completed",
+          "millis": 1680
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: render 40000 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1913
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: stop",
+          "outcome": "completed",
+          "millis": 1913
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: 1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1915
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: new project",
+          "outcome": "completed",
+          "millis": 4
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: add instrument track Healthy (SteadyClap)",
+          "outcome": "completed",
+          "millis": 243
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: add instrument track Faulty (FaultClap)",
+          "outcome": "completed",
+          "millis": 451
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: add stereo audio track Media",
+          "outcome": "completed",
+          "millis": 451
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: add bus (assign None)",
+          "outcome": "completed",
+          "millis": 451
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: add insert SteadyInsertClap on Bus(4)",
+          "outcome": "completed",
+          "millis": 665
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: send 3 to 4",
+          "outcome": "completed",
+          "millis": 666
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: commit send level 0",
+          "outcome": "completed",
+          "millis": 666
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: save package Faults.clef",
+          "outcome": "completed",
+          "millis": 1528
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: import synthetic media at tick 0",
+          "outcome": "completed",
+          "millis": 1569
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: create clip",
+          "outcome": "completed",
+          "millis": 1569
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: draw healthy impulses",
+          "outcome": "completed",
+          "millis": 1569
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: create clip",
+          "outcome": "completed",
+          "millis": 1569
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: draw faulty impulses and the trigger note",
+          "outcome": "completed",
+          "millis": 1569
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: locate to start",
+          "outcome": "completed",
+          "millis": 1569
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: 9 idle callbacks",
+          "outcome": "completed",
+          "millis": 1591
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: play",
+          "outcome": "completed",
+          "millis": 1592
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: render 40000 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1849
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: stop",
+          "outcome": "completed",
+          "millis": 1849
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: 1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1851
+        }
+      ]
+    },
+    {
+      "variant": {
+        "rate": 48000,
+        "buffer": 512,
+        "partition": "Uneven",
+        "case": "failure",
+        "seed": 1948254212,
+        "frames": 40000
+      },
+      "passed": true,
+      "reference": "/Volumes/Lavoro/Clef/fixtures/t20/references/worker-faults/failure-48000hz-512.wav",
+      "comparison": {
+        "expected_rate": 48000,
+        "actual_rate": 48000,
+        "expected_frames": 40000,
+        "actual_frames": 40000,
+        "expected_extent": {
+          "onset": 4352,
+          "tail": 39999
+        },
+        "actual_extent": {
+          "onset": 4352,
+          "tail": 39999
+        },
+        "differing_samples": 0,
+        "peak_difference": 0.0,
+        "first_mismatch": null
+      },
+      "error": null,
+      "actual_wav": null,
+      "state": {
+        "bus_effect_error": "worker audio connection closed",
+        "effect_fault_changes_frames": [
+          20608,
+          39999
+        ],
+        "faulty_track_status": "Quarantined",
+        "healthy_frames_after_instrument_fault": 28144,
+        "instrument_fault_changes_frames": [
+          11852,
+          20852
+        ],
+        "message": "Clef CLAP Fault Insert Fixture quarantined: worker audio connection closed. Other plugin identities continue. Unsnapshotted edits may be lost."
+      },
+      "trace": [
+        {
+          "label": "new project",
+          "outcome": "completed",
+          "millis": 7
+        },
+        {
+          "label": "add instrument track Healthy (SteadyClap)",
+          "outcome": "completed",
+          "millis": 243
+        },
+        {
+          "label": "add instrument track Faulty (FaultClap)",
+          "outcome": "completed",
+          "millis": 469
+        },
+        {
+          "label": "add stereo audio track Media",
+          "outcome": "completed",
+          "millis": 469
+        },
+        {
+          "label": "add bus (assign None)",
+          "outcome": "completed",
+          "millis": 469
+        },
+        {
+          "label": "add insert FaultInsertClap on Bus(4)",
+          "outcome": "completed",
+          "millis": 769
+        },
+        {
+          "label": "send 3 to 4",
+          "outcome": "completed",
+          "millis": 770
+        },
+        {
+          "label": "commit send level 0",
+          "outcome": "completed",
+          "millis": 770
+        },
+        {
+          "label": "save package Faults.clef",
+          "outcome": "completed",
+          "millis": 1471
+        },
+        {
+          "label": "import synthetic media at tick 0",
+          "outcome": "completed",
+          "millis": 1545
+        },
+        {
+          "label": "create clip",
+          "outcome": "completed",
+          "millis": 1545
+        },
+        {
+          "label": "draw healthy impulses",
+          "outcome": "completed",
+          "millis": 1546
+        },
+        {
+          "label": "create clip",
+          "outcome": "completed",
+          "millis": 1546
+        },
+        {
+          "label": "draw faulty impulses and the trigger note",
+          "outcome": "completed",
+          "millis": 1546
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 1546
+        },
+        {
+          "label": "9 idle callbacks",
+          "outcome": "completed",
+          "millis": 1568
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 1568
+        },
+        {
+          "label": "render 40000 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1872
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 1872
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1874
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: new project",
+          "outcome": "completed",
+          "millis": 4
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: add instrument track Healthy (SteadyClap)",
+          "outcome": "completed",
+          "millis": 246
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: add instrument track Faulty (SteadyClap)",
+          "outcome": "completed",
+          "millis": 463
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: add stereo audio track Media",
+          "outcome": "completed",
+          "millis": 464
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: add bus (assign None)",
+          "outcome": "completed",
+          "millis": 464
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: add insert FaultInsertClap on Bus(4)",
+          "outcome": "completed",
+          "millis": 700
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: send 3 to 4",
+          "outcome": "completed",
+          "millis": 700
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: commit send level 0",
+          "outcome": "completed",
+          "millis": 700
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: save package Faults.clef",
+          "outcome": "completed",
+          "millis": 1563
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: import synthetic media at tick 0",
+          "outcome": "completed",
+          "millis": 1720
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: create clip",
+          "outcome": "completed",
+          "millis": 1722
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: draw healthy impulses",
+          "outcome": "completed",
+          "millis": 1723
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: create clip",
+          "outcome": "completed",
+          "millis": 1724
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: draw faulty impulses and the trigger note",
+          "outcome": "completed",
+          "millis": 1724
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: locate to start",
+          "outcome": "completed",
+          "millis": 1725
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: 9 idle callbacks",
+          "outcome": "completed",
+          "millis": 1755
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: play",
+          "outcome": "completed",
+          "millis": 1755
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: render 40000 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 2059
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: stop",
+          "outcome": "completed",
+          "millis": 2059
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: FaultInsertClap }: 1 idle callbacks",
+          "outcome": "completed",
+          "millis": 2061
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: new project",
+          "outcome": "completed",
+          "millis": 6
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: add instrument track Healthy (SteadyClap)",
+          "outcome": "completed",
+          "millis": 220
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: add instrument track Faulty (FaultClap)",
+          "outcome": "completed",
+          "millis": 427
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: add stereo audio track Media",
+          "outcome": "completed",
+          "millis": 428
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: add bus (assign None)",
+          "outcome": "completed",
+          "millis": 428
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: add insert SteadyInsertClap on Bus(4)",
+          "outcome": "completed",
+          "millis": 625
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: send 3 to 4",
+          "outcome": "completed",
+          "millis": 626
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: commit send level 0",
+          "outcome": "completed",
+          "millis": 626
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: save package Faults.clef",
+          "outcome": "completed",
+          "millis": 1528
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: import synthetic media at tick 0",
+          "outcome": "completed",
+          "millis": 1658
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: create clip",
+          "outcome": "completed",
+          "millis": 1659
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: draw healthy impulses",
+          "outcome": "completed",
+          "millis": 1659
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: create clip",
+          "outcome": "completed",
+          "millis": 1659
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: draw faulty impulses and the trigger note",
+          "outcome": "completed",
+          "millis": 1659
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: locate to start",
+          "outcome": "completed",
+          "millis": 1659
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: 9 idle callbacks",
+          "outcome": "completed",
+          "millis": 1683
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: play",
+          "outcome": "completed",
+          "millis": 1683
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: render 40000 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 2018
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: stop",
+          "outcome": "completed",
+          "millis": 2018
+        },
+        {
+          "label": "twin Cast { instrument: FaultClap, effect: SteadyInsertClap }: 1 idle callbacks",
+          "outcome": "completed",
+          "millis": 2020
+        }
+      ]
+    },
+    {
+      "variant": {
+        "rate": 48000,
+        "buffer": 512,
+        "partition": "Fixed",
+        "case": "lateness",
+        "seed": 1948254212,
+        "frames": 40000
+      },
+      "passed": true,
+      "reference": "/Volumes/Lavoro/Clef/fixtures/t20/references/worker-faults/lateness-48000hz-512.wav",
+      "comparison": {
+        "expected_rate": 48000,
+        "actual_rate": 48000,
+        "expected_frames": 40000,
+        "actual_frames": 40000,
+        "expected_extent": {
+          "onset": 2304,
+          "tail": 38302
+        },
+        "actual_extent": {
+          "onset": 2304,
+          "tail": 38302
+        },
+        "differing_samples": 0,
+        "peak_difference": 0.0,
+        "first_mismatch": null
+      },
+      "error": null,
+      "actual_wav": null,
+      "state": {
+        "effect_error": "",
+        "late_block_frames": [
+          18560,
+          18687
+        ],
+        "media_status": "Empty",
+        "message": "draw healthy impulses"
+      },
+      "trace": [
+        {
+          "label": "worker budget 400 ms",
+          "outcome": "completed",
+          "millis": 0
+        },
+        {
+          "label": "new project",
+          "outcome": "completed",
+          "millis": 5
+        },
+        {
+          "label": "add instrument track Healthy (SteadyClap)",
+          "outcome": "completed",
+          "millis": 232
+        },
+        {
+          "label": "add stereo audio track Media",
+          "outcome": "completed",
+          "millis": 232
+        },
+        {
+          "label": "add insert LateInsertClap on Track(2)",
+          "outcome": "completed",
+          "millis": 475
+        },
+        {
+          "label": "save package Faults.clef",
+          "outcome": "completed",
+          "millis": 887
+        },
+        {
+          "label": "import synthetic media at tick 0",
+          "outcome": "completed",
+          "millis": 1025
+        },
+        {
+          "label": "create clip",
+          "outcome": "completed",
+          "millis": 1025
+        },
+        {
+          "label": "draw healthy impulses",
+          "outcome": "completed",
+          "millis": 1025
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 1025
+        },
+        {
+          "label": "5 idle callbacks",
+          "outcome": "completed",
+          "millis": 1030
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 1030
+        },
+        {
+          "label": "render 40000 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1873
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 1874
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1876
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: SteadyInsertClap }: worker budget 400 ms",
+          "outcome": "completed",
+          "millis": 0
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: SteadyInsertClap }: new project",
+          "outcome": "completed",
+          "millis": 4
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: SteadyInsertClap }: add instrument track Healthy (SteadyClap)",
+          "outcome": "completed",
+          "millis": 220
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: SteadyInsertClap }: add stereo audio track Media",
+          "outcome": "completed",
+          "millis": 220
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: SteadyInsertClap }: add insert SteadyInsertClap on Track(2)",
+          "outcome": "completed",
+          "millis": 427
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: SteadyInsertClap }: save package Faults.clef",
+          "outcome": "completed",
+          "millis": 973
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: SteadyInsertClap }: import synthetic media at tick 0",
+          "outcome": "completed",
+          "millis": 1014
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: SteadyInsertClap }: create clip",
+          "outcome": "completed",
+          "millis": 1014
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: SteadyInsertClap }: draw healthy impulses",
+          "outcome": "completed",
+          "millis": 1014
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: SteadyInsertClap }: locate to start",
+          "outcome": "completed",
+          "millis": 1014
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: SteadyInsertClap }: 5 idle callbacks",
+          "outcome": "completed",
+          "millis": 1021
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: SteadyInsertClap }: play",
+          "outcome": "completed",
+          "millis": 1022
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: SteadyInsertClap }: render 40000 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1267
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: SteadyInsertClap }: stop",
+          "outcome": "completed",
+          "millis": 1267
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: SteadyInsertClap }: 1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1269
+        }
+      ]
+    },
+    {
+      "variant": {
+        "rate": 48000,
+        "buffer": 512,
+        "partition": "Uneven",
+        "case": "lateness",
+        "seed": 1948254212,
+        "frames": 40000
+      },
+      "passed": true,
+      "reference": "/Volumes/Lavoro/Clef/fixtures/t20/references/worker-faults/lateness-48000hz-512.wav",
+      "comparison": {
+        "expected_rate": 48000,
+        "actual_rate": 48000,
+        "expected_frames": 40000,
+        "actual_frames": 40000,
+        "expected_extent": {
+          "onset": 2304,
+          "tail": 38302
+        },
+        "actual_extent": {
+          "onset": 2304,
+          "tail": 38302
+        },
+        "differing_samples": 0,
+        "peak_difference": 0.0,
+        "first_mismatch": null
+      },
+      "error": null,
+      "actual_wav": null,
+      "state": {
+        "effect_error": "",
+        "late_block_frames": [
+          18560,
+          18687
+        ],
+        "media_status": "Empty",
+        "message": "draw healthy impulses"
+      },
+      "trace": [
+        {
+          "label": "worker budget 400 ms",
+          "outcome": "completed",
+          "millis": 0
+        },
+        {
+          "label": "new project",
+          "outcome": "completed",
+          "millis": 6
+        },
+        {
+          "label": "add instrument track Healthy (SteadyClap)",
+          "outcome": "completed",
+          "millis": 247
+        },
+        {
+          "label": "add stereo audio track Media",
+          "outcome": "completed",
+          "millis": 247
+        },
+        {
+          "label": "add insert LateInsertClap on Track(2)",
+          "outcome": "completed",
+          "millis": 454
+        },
+        {
+          "label": "save package Faults.clef",
+          "outcome": "completed",
+          "millis": 1005
+        },
+        {
+          "label": "import synthetic media at tick 0",
+          "outcome": "completed",
+          "millis": 1052
+        },
+        {
+          "label": "create clip",
+          "outcome": "completed",
+          "millis": 1052
+        },
+        {
+          "label": "draw healthy impulses",
+          "outcome": "completed",
+          "millis": 1052
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 1052
+        },
+        {
+          "label": "5 idle callbacks",
+          "outcome": "completed",
+          "millis": 1058
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 1058
+        },
+        {
+          "label": "render 40000 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1988
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 1989
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1991
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: SteadyInsertClap }: worker budget 400 ms",
+          "outcome": "completed",
+          "millis": 0
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: SteadyInsertClap }: new project",
+          "outcome": "completed",
+          "millis": 4
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: SteadyInsertClap }: add instrument track Healthy (SteadyClap)",
+          "outcome": "completed",
+          "millis": 216
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: SteadyInsertClap }: add stereo audio track Media",
+          "outcome": "completed",
+          "millis": 216
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: SteadyInsertClap }: add insert SteadyInsertClap on Track(2)",
+          "outcome": "completed",
+          "millis": 410
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: SteadyInsertClap }: save package Faults.clef",
+          "outcome": "completed",
+          "millis": 971
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: SteadyInsertClap }: import synthetic media at tick 0",
+          "outcome": "completed",
+          "millis": 1007
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: SteadyInsertClap }: create clip",
+          "outcome": "completed",
+          "millis": 1007
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: SteadyInsertClap }: draw healthy impulses",
+          "outcome": "completed",
+          "millis": 1007
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: SteadyInsertClap }: locate to start",
+          "outcome": "completed",
+          "millis": 1007
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: SteadyInsertClap }: 5 idle callbacks",
+          "outcome": "completed",
+          "millis": 1011
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: SteadyInsertClap }: play",
+          "outcome": "completed",
+          "millis": 1011
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: SteadyInsertClap }: render 40000 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1333
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: SteadyInsertClap }: stop",
+          "outcome": "completed",
+          "millis": 1333
+        },
+        {
+          "label": "twin Cast { instrument: SteadyClap, effect: SteadyInsertClap }: 1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1335
+        }
+      ]
+    }
+  ]
+}
