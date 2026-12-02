@@ -12,6 +12,13 @@ Record all tasks, their status, and links to specifications in `TASKS.md`. Keep 
 
 Give every task its own English Markdown specification in `docs/specs/`, linked from `TASKS.md`, including planning drafts. Keep requirements, scope, acceptance criteria, open questions, decisions, progress details, and verification evidence in that specification or linked supporting documents, not inline in `TASKS.md`.
 
+Store task progress, history and verification records in `docs/evidence/<task-spec-name>.md`,
+with raw reports in `docs/evidence/reports/`. Keep specifications focused on requirements,
+current decisions, acceptance criteria, status and completion date, with a link to their
+archived evidence. Carry decisions made during verification into the specification. Open
+archived evidence only when the task history or verification record is needed. Evidence,
+logs and JSON are excluded from Graphify through `.graphifyignore`.
+
 Keep `TASKS.md` a concise index of open work only: task ID and title, `Todo` or `In Progress` status, specification link, and at most a short dependency or next-step note. Do not keep a Done list or completed tasks in the index; when a task is completed, remove its row. The task specification in `docs/specs/` is the completion record, so keep the completion date, history, and verification evidence there.
 
 Before each development task, interview the user in Italian about goals, workflows, constraints, edge cases, and acceptance criteria. Do not replace unresolved product decisions with assumptions.

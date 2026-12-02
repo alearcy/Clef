@@ -191,7 +191,7 @@ including long names, Missing, quarantine while a healthy path remains active,
 retained-state cancellation/confirmation, app-restart quarantine notice and explicit
 reactivation. There is no committed renderer snapshot yet; screenshots in the task
 conversation are observations of this Rust surface, not legacy kit snapshots.
-The [T04 verification](../../specs/T04-multitrack-session.md#implementation-verification-and-scope-confirmation--2026-11-18) records final
+The [T04 verification](../../evidence/T04-multitrack-session.md#implementation-verification-and-scope-confirmation--2026-11-18) records final
 checks, native measurements and outstanding listening/physical-MIDI evidence.
 
 ## Layout Tree (Provisional Composition)

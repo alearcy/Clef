@@ -123,13 +123,9 @@ Until then this document is a proposal, not a description of implemented behavio
 The [UI contract](../UI/contract.md) now requires the T18 primitive/gallery batch
 before final visual acceptance. The functional inline egui surface and observations
 above do not constitute that acceptance. No primitive or surface is claimed to have
-a committed egui golden yet. See the [T04 verification](T04-multitrack-session.md#implementation-verification-and-scope-confirmation--2026-11-18).
+a committed egui golden yet. See the [T04 verification](../evidence/T04-multitrack-session.md#implementation-verification-and-scope-confirmation--2026-11-18).
 
-## Functional Verification and Visual Boundary — 2026-11-18
+## Evidence Archive
 
-The user explicitly retained a functional, provisional T04 UI and kept T18 separate.
-Actual egui/AccessKit checks verified the functional states, normal/minimum widths,
-and keyboard selection with scroll-to-selected behavior. The physical-keyboard/listening
-trial has been requested and is still pending. This does not accept the missing shared primitive
-contracts, SF Pro/theme migration, gallery cases or committed visual goldens.
-See the [T04 verification](T04-multitrack-session.md#implementation-verification-and-scope-confirmation--2026-11-18) for the evidence and limits.
+See [T04 history and verification](../evidence/T04-multitrack-session-ui.md) for progress,
+commands, results, failures and verification limits.

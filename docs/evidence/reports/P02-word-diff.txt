@@ -1,0 +1,398 @@
+P02 moved-passage word diff. Only link destinations and root report paths may change.
+
+docs/specs/P01-macos-ci.md:22-30 -> docs/evidence/P01-macos-ci.md:6-14
+Identical whitespace-separated words.
+
+docs/specs/P01-macos-ci.md:31-39 -> docs/evidence/P01-macos-ci.md:15-23
+Identical whitespace-separated words.
+
+docs/specs/P01-macos-ci.md:40-114 -> docs/evidence/P01-macos-ci.md:24-98
+Identical whitespace-separated words.
+
+docs/specs/T01-engine-foundation.md:80-87 -> docs/evidence/T01-engine-foundation.md:6-13
+Identical whitespace-separated words.
+
+docs/specs/T01-engine-foundation.md:88-91 -> docs/evidence/T01-engine-foundation.md:14-17
+[-report](../../reports/T02%20rust-vst3-host%20evaluation.md)-]{+report](reports/T02%20rust-vst3-host%20evaluation.md)+}
+
+docs/specs/T01-engine-foundation.md:92-103 -> docs/evidence/T01-engine-foundation.md:18-29
+Identical whitespace-separated words.
+
+docs/specs/T01-engine-foundation.md:104-115 -> docs/evidence/T01-engine-foundation.md:30-40
+Identical whitespace-separated words.
+
+docs/specs/T02-engine-validation.md:3-27 -> docs/evidence/T02-engine-validation.md:6-30
+[-`reports/T02-pianoverse-sdk-midi-5min-2026-11-17.json`-]{+`docs/evidence/reports/T02-pianoverse-sdk-midi-5min-2026-11-17.json`+}
+[-[T01](T01-engine-foundation.md)-]{+[T01](../specs/T01-engine-foundation.md)+}
+
+docs/specs/T02-engine-validation.md:100-109 -> docs/evidence/T02-engine-validation.md:31-40
+Identical whitespace-separated words.
+
+docs/specs/T02-engine-validation.md:110-144 -> docs/evidence/T02-engine-validation.md:41-75
+[-measurements](../../reports/T02-offline-probe.json)-]{+measurements](reports/T02-offline-probe.json)+}
+[-[Pianoverse](../../reports/T02-pianoverse-vst3-editor-probe.json):-]{+[Pianoverse](reports/T02-pianoverse-vst3-editor-probe.json):+}
+[-VST3](../../reports/T02-zebrahz-vst3-editor-probe.json):-]{+VST3](reports/T02-zebrahz-vst3-editor-probe.json):+}
+[-CLAP](../../reports/T02-zebrahz-clap-editor-probe.json):-]{+CLAP](reports/T02-zebrahz-clap-editor-probe.json):+}
+[-handoff](T02-handoff.md).-]{+handoff](../specs/T02-handoff.md).+}
+
+docs/specs/T02-engine-validation.md:145-182 -> docs/evidence/T02-engine-validation.md:76-113
+[-report](../../reports/T02-zebrahz-vst3-editor-probe-2026-11-17.json)-]{+report](reports/T02-zebrahz-vst3-editor-probe-2026-11-17.json)+}
+[-failed](../../reports/T02-zebrahz-vst3-editor-default-2026-11-17.json)-]{+failed](reports/T02-zebrahz-vst3-editor-default-2026-11-17.json)+}
+
+docs/specs/T02-engine-validation.md:183-219 -> docs/evidence/T02-engine-validation.md:114-150
+[-reassessment](../../reports/T02%20VST3%20backend%20reassessment.md),-]{+reassessment](reports/T02%20VST3%20backend%20reassessment.md),+}
+[-sequence](../../reports/T02-zebrahz-sdk-sequence-2026-11-17.json)-]{+sequence](reports/T02-zebrahz-sdk-sequence-2026-11-17.json)+}
+[-log](../../reports/T02-zebrahz-sdk-live-editors-2026-11-17.log)-]{+log](reports/T02-zebrahz-sdk-live-editors-2026-11-17.log)+}
+[-log](../../reports/T02-clap-live-smoke-2026-11-17.log).-]{+log](reports/T02-clap-live-smoke-2026-11-17.log).+}
+
+docs/specs/T02-engine-validation.md:220-257 -> docs/evidence/T02-engine-validation.md:151-188
+[-[Report](../../reports/T02-pianoverse-in1-qos-midi-5min.json).-]{+[Report](reports/T02-pianoverse-in1-qos-midi-5min.json).+}
+[-[Report](../../reports/T02-zebrahz-vst3-in1-qos-midi-5min.json).-]{+[Report](reports/T02-zebrahz-vst3-in1-qos-midi-5min.json).+}
+[-[Report](../../reports/T02-clap-resize-fixed-sequence.json).-]{+[Report](reports/T02-clap-resize-fixed-sequence.json).+}
+[-[Report](../../reports/T02-zebrahz-clap-in1-qos-midi-5min.json).-]{+[Report](reports/T02-zebrahz-clap-in1-qos-midi-5min.json).+}
+
+docs/specs/T02-engine-validation.md:258-294 -> docs/evidence/T02-engine-validation.md:189-225
+[-observations](../../reports/T02-editor-resize-observations.md).-]{+observations](reports/T02-editor-resize-observations.md).+}
+
+docs/specs/T02-engine-validation.md:295-349 -> docs/evidence/T02-engine-validation.md:226-280
+[-physical](../../reports/T02-pianoverse-in1-qos-midi-5min.json)-]{+physical](reports/T02-pianoverse-in1-qos-midi-5min.json)+}
+[-[scheduled](../../reports/T02-pianoverse-scheduled-10min-activity.json),-]{+[scheduled](reports/T02-pianoverse-scheduled-10min-activity.json),+}
+[-physical](../../reports/T02-zebrahz-vst3-in1-qos-midi-5min.json)-]{+physical](reports/T02-zebrahz-vst3-in1-qos-midi-5min.json)+}
+[-[scheduled](../../reports/T02-zebrahz-vst3-scheduled-10min-activity.json),-]{+[scheduled](reports/T02-zebrahz-vst3-scheduled-10min-activity.json),+}
+[-physical](../../reports/T02-zebrahz-clap-in1-qos-midi-5min.json)-]{+physical](reports/T02-zebrahz-clap-in1-qos-midi-5min.json)+}
+[-[scheduled](../../reports/T02-zebrahz-clap-scheduled-10min-activity.json).-]{+[scheduled](reports/T02-zebrahz-clap-scheduled-10min-activity.json).+}
+[-observations](../../reports/T02-editor-resize-observations.md).-]{+observations](reports/T02-editor-resize-observations.md).+}
+[-fixture](../../reports/T02-vst3-format-latency.json)-]{+fixture](reports/T02-vst3-format-latency.json)+}
+[-[live](../../reports/T02-vst3-reconfiguration-activity.json),-]{+[live](reports/T02-vst3-reconfiguration-activity.json),+}
+[-fixture](../../reports/T02-clap-format-latency.json)-]{+fixture](reports/T02-clap-format-latency.json)+}
+[-[live](../../reports/T02-clap-reconfiguration-activity.json).-]{+[live](reports/T02-clap-reconfiguration-activity.json).+}
+[-[Recovery](../../reports/T02-live-recovery-final.json)-]{+[Recovery](reports/T02-live-recovery-final.json)+}
+[-[Export](../../reports/T02-offline-final.json)-]{+[Export](reports/T02-offline-final.json)+}
+[-[Cancellation](../../reports/T02-export-cancellation-terminal-fixed.json).-]{+[Cancellation](reports/T02-export-cancellation-terminal-fixed.json).+}
+
+docs/specs/T02-handoff.md:3-25 -> docs/evidence/T02-handoff.md:6-28
+Identical whitespace-separated words.
+
+docs/specs/T02-handoff.md:26-68 -> docs/evidence/T02-handoff.md:29-71
+[-`reports/T02-pianoverse-in1-qos-midi-5min.json`,3040-]{+`docs/evidence/reports/T02-pianoverse-in1-qos-midi-5min.json`,3040+}
+[-`reports/T02-zebrahz-vst3-in1-qos-midi-5min.{json,log}`.-]{+`docs/evidence/reports/T02-zebrahz-vst3-in1-qos-midi-5min.{json,log}`.+}
+
+docs/specs/T02-handoff.md:69-87 -> docs/evidence/T02-handoff.md:72-90
+[-`reports/T02-pianoverse-sdk-midi-5min-2026-11-17.json`-]{+`docs/evidence/reports/T02-pianoverse-sdk-midi-5min-2026-11-17.json`+}
+
+docs/specs/T02-handoff.md:88-152 -> docs/evidence/T02-handoff.md:91-155
+[-`reports/T02-]{+`docs/evidence/reports/T02+}
+[-`reports/T02-pianoverse-sdk-midi-5min-2026-11-17.{log,json}`.-]{+`docs/evidence/reports/T02-pianoverse-sdk-midi-5min-2026-11-17.{log,json}`.+}
+
+docs/specs/T02-handoff.md:153-172 -> docs/evidence/T02-handoff.md:156-175
+[-`reports/T02-zebrahz-vst3-editor-default-2026-11-17.json`.-]{+`docs/evidence/reports/T02-zebrahz-vst3-editor-default-2026-11-17.json`.+}
+
+docs/specs/T02-handoff.md:173-180 -> docs/evidence/T02-handoff.md:176-183
+[-specification](T02-engine-validation.md).-]{+specification](../specs/T02-engine-validation.md).+}
+
+docs/specs/T02-handoff.md:181-195 -> docs/evidence/T02-handoff.md:184-198
+[-[evaluation](../../reports/T02%20rust-vst3-host%20evaluation.md),-]{+[evaluation](reports/T02%20rust-vst3-host%20evaluation.md),+}
+
+docs/specs/T02-handoff.md:196-213 -> docs/evidence/T02-handoff.md:199-216
+Identical whitespace-separated words.
+
+docs/specs/T02-handoff.md:214-234 -> docs/evidence/T02-handoff.md:217-237
+[-measurements](../../reports/T02-offline-probe.json):-]{+measurements](reports/T02-offline-probe.json):+}
+
+docs/specs/T02-handoff.md:235-240 -> docs/evidence/T02-handoff.md:238-243
+[-diagnostic](../../reports/T02-zebrahz-vst3-editor-probe.json)-]{+diagnostic](reports/T02-zebrahz-vst3-editor-probe.json)+}
+[-diagnostic](../../reports/T02-pianoverse-vst3-editor-probe.json):-]{+diagnostic](reports/T02-pianoverse-vst3-editor-probe.json):+}
+[-diagnostic](../../reports/T02-zebrahz-clap-editor-probe.json):-]{+diagnostic](reports/T02-zebrahz-clap-editor-probe.json):+}
+
+docs/specs/T02-handoff.md:241-256 -> docs/evidence/T02-handoff.md:244-259
+Identical whitespace-separated words.
+
+docs/specs/T02-handoff.md:257-274 -> docs/evidence/T02-handoff.md:260-277
+[-`reports/T02-clap-resize-fixed-sequence.json`,14400-]{+`docs/evidence/reports/T02-clap-resize-fixed-sequence.json`,14400+}
+
+docs/specs/T03-single-instrument-project.md:151-183 -> docs/evidence/T03-single-instrument-project.md:6-38
+Identical whitespace-separated words.
+
+docs/specs/T03-single-instrument-project.md:184-213 -> docs/evidence/T03-single-instrument-project.md:39-68
+[-report](../../reports/T03-device-disconnect.json)-]{+report](reports/T03-device-disconnect.json)+}
+[-artifacts](../../reports/T03-project-container-observations.json).-]{+artifacts](reports/T03-project-container-observations.json).+}
+[-log](../../reports/T03-commercial-state-roundtrip.log).-]{+log](reports/T03-commercial-state-roundtrip.log).+}
+
+docs/specs/T04-multitrack-session-ui.md:128-135 -> docs/evidence/T04-multitrack-session-ui.md:6-13
+Identical whitespace-separated words.
+
+docs/specs/T04-multitrack-session.md:223-243 -> docs/evidence/T04-multitrack-session.md:6-26
+Identical whitespace-separated words.
+
+docs/specs/T04-multitrack-session.md:244-267 -> docs/evidence/T04-multitrack-session.md:27-50
+Identical whitespace-separated words.
+
+docs/specs/T04-multitrack-session.md:268-284 -> docs/evidence/T04-multitrack-session.md:51-67
+[-1](T18-ui-foundation.md)-]{+1](../specs/T18-ui-foundation.md)+}
+
+docs/specs/T04-multitrack-session.md:291-356 -> docs/evidence/T04-multitrack-session.md:68-133
+[-workers](../../reports/T04-native-fixture-2026-11-18.json)-]{+workers](reports/T04-native-fixture-2026-11-18.json)+}
+[-trip](../../reports/T04-commercial-roundtrip-2026-11-18.json)-]{+trip](reports/T04-commercial-roundtrip-2026-11-18.json)+}
+[-instruments](../../reports/T04-eight-commercial-2026-11-18.json)-]{+instruments](reports/T04-eight-commercial-2026-11-18.json)+}
+[-notifications](../../reports/T04-latency-notifications-2026-11-18.json)-]{+notifications](reports/T04-latency-notifications-2026-11-18.json)+}
+
+docs/specs/T05-transport-timeline.md:36-39 -> docs/evidence/T05-transport-timeline.md:6-9
+Identical whitespace-separated words.
+
+docs/specs/T06-midi-recording.md:155-169 -> docs/evidence/T06-midi-recording.md:6-20
+Identical whitespace-separated words.
+
+docs/specs/T06-midi-recording.md:170-189 -> docs/evidence/T06-midi-recording.md:21-40
+Identical whitespace-separated words.
+
+docs/specs/T06-midi-recording.md:221-237 -> docs/evidence/T06-midi-recording.md:41-57
+Identical whitespace-separated words.
+
+docs/specs/T06-midi-recording.md:238-242 -> docs/evidence/T06-midi-recording.md:58-62
+Identical whitespace-separated words.
+
+docs/specs/T07-autosave-recovery.md:117-135 -> docs/evidence/T07-autosave-recovery.md:6-24
+Identical whitespace-separated words.
+
+docs/specs/T07-autosave-recovery.md:136-157 -> docs/evidence/T07-autosave-recovery.md:25-46
+Identical whitespace-separated words.
+
+docs/specs/T08-undo-redo.md:130-158 -> docs/evidence/T08-undo-redo.md:6-34
+Identical whitespace-separated words.
+
+docs/specs/T08-undo-redo.md:159-163 -> docs/evidence/T08-undo-redo.md:35-39
+Identical whitespace-separated words.
+
+docs/specs/T09-arrangement-editing.md:168-177 -> docs/evidence/T09-arrangement-editing.md:6-15
+Identical whitespace-separated words.
+
+docs/specs/T09-arrangement-editing.md:178-207 -> docs/evidence/T09-arrangement-editing.md:16-45
+Identical whitespace-separated words.
+
+docs/specs/T09-arrangement-editing.md:208-212 -> docs/evidence/T09-arrangement-editing.md:46-50
+Identical whitespace-separated words.
+
+docs/specs/T09-arrangement-editing.md:213-228 -> docs/evidence/T09-arrangement-editing.md:51-66
+Identical whitespace-separated words.
+
+docs/specs/T09-arrangement-editing.md:229-240 -> docs/evidence/T09-arrangement-editing.md:67-78
+Identical whitespace-separated words.
+
+docs/specs/T09-arrangement-editing.md:241-259 -> docs/evidence/T09-arrangement-editing.md:79-97
+Identical whitespace-separated words.
+
+docs/specs/T10-piano-roll.md:154-184 -> docs/evidence/T10-piano-roll.md:6-36
+Identical whitespace-separated words.
+
+docs/specs/T10-piano-roll.md:185-208 -> docs/evidence/T10-piano-roll.md:37-60
+Identical whitespace-separated words.
+
+docs/specs/T10-piano-roll.md:221-235 -> docs/evidence/T10-piano-roll.md:61-75
+Identical whitespace-separated words.
+
+docs/specs/T10-piano-roll.md:236-242 -> docs/evidence/T10-piano-roll.md:76-82
+Identical whitespace-separated words.
+
+docs/specs/T10-piano-roll.md:243-248 -> docs/evidence/T10-piano-roll.md:83-88
+Identical whitespace-separated words.
+
+docs/specs/T10-piano-roll.md:249-267 -> docs/evidence/T10-piano-roll.md:89-107
+Identical whitespace-separated words.
+
+docs/specs/T10-piano-roll.md:268-282 -> docs/evidence/T10-piano-roll.md:108-122
+[-[T30](T30-piano-roll-repeat-focus.md)-]{+[T30](../specs/T30-piano-roll-repeat-focus.md)+}
+[-[T31](T31-velocity-lane-extent-drag.md).-]{+[T31](../specs/T31-velocity-lane-extent-drag.md).+}
+[-[T32](T32-piano-roll-lane-id-stability.md).-]{+[T32](../specs/T32-piano-roll-lane-id-stability.md).+}
+[-[T33](T33-piano-roll-selection-reveals-clip.md).-]{+[T33](../specs/T33-piano-roll-selection-reveals-clip.md).+}
+
+docs/specs/T11-mixer.md:126-153 -> docs/evidence/T11-mixer.md:6-33
+Identical whitespace-separated words.
+
+docs/specs/T12-effect-hosting.md:124-287 -> docs/evidence/T12-effect-hosting.md:6-169
+[-Tails](T15-routing.md#stop-and-tails-added-2026-11-21):-]{+Tails](../specs/T15-routing.md#stop-and-tails-added-2026-11-21):+}
+
+docs/specs/T14-audio-recording.md:363-738 -> docs/evidence/T14-audio-recording.md:6-380
+[-[T47](T47-rename-project.md).-]{+[T47](../specs/T47-rename-project.md).+}
+
+docs/specs/T15-routing.md:409-432 -> docs/evidence/T15-routing.md:6-29
+Identical whitespace-separated words.
+
+docs/specs/T15-routing.md:433-453 -> docs/evidence/T15-routing.md:30-50
+Identical whitespace-separated words.
+
+docs/specs/T15-routing.md:454-468 -> docs/evidence/T15-routing.md:51-65
+Identical whitespace-separated words.
+
+docs/specs/T15-routing.md:469-488 -> docs/evidence/T15-routing.md:66-85
+[-Tails](#stop-and-tails-added-2026-11-21-draft-awaiting-approval).-]{+Tails](../specs/T15-routing.md#stop-and-tails-added-2026-11-21).+}
+
+docs/specs/T15-routing.md:489-510 -> docs/evidence/T15-routing.md:86-107
+Identical whitespace-separated words.
+
+docs/specs/T15-routing.md:522-566 -> docs/evidence/T15-routing.md:108-151
+Identical whitespace-separated words.
+
+docs/specs/T18-ui-foundation.md:52-74 -> docs/evidence/T18-ui-foundation.md:6-28
+Identical whitespace-separated words.
+
+docs/specs/T18-ui-foundation.md:138-187 -> docs/evidence/T18-ui-foundation.md:29-78
+Identical whitespace-separated words.
+
+docs/specs/T18-ui-foundation.md:329-398 -> docs/evidence/T18-ui-foundation.md:79-148
+Identical whitespace-separated words.
+
+docs/specs/T18-ui-foundation.md:520-601 -> docs/evidence/T18-ui-foundation.md:149-229
+Identical whitespace-separated words.
+
+docs/specs/T24-rust-workspace-boundaries.md:66-90 -> docs/evidence/T24-rust-workspace-boundaries.md:6-30
+Identical whitespace-separated words.
+
+docs/specs/T25-ui-flicker.md:18-23 -> docs/evidence/T25-ui-flicker.md:6-11
+Identical whitespace-separated words.
+
+docs/specs/T25-ui-flicker.md:31-38 -> docs/evidence/T25-ui-flicker.md:12-19
+Identical whitespace-separated words.
+
+docs/specs/T25-ui-flicker.md:39-45 -> docs/evidence/T25-ui-flicker.md:20-26
+Identical whitespace-separated words.
+
+docs/specs/T25-ui-flicker.md:46-50 -> docs/evidence/T25-ui-flicker.md:27-31
+Identical whitespace-separated words.
+
+docs/specs/T26-midi-comping.md:365-388 -> docs/evidence/T26-midi-comping.md:6-29
+Identical whitespace-separated words.
+
+docs/specs/T26-midi-comping.md:389-411 -> docs/evidence/T26-midi-comping.md:30-52
+Identical whitespace-separated words.
+
+docs/specs/T26-midi-comping.md:412-424 -> docs/evidence/T26-midi-comping.md:53-64
+Identical whitespace-separated words.
+
+docs/specs/T27-audio-comping.md:470-538 -> docs/evidence/T27-audio-comping.md:6-74
+Identical whitespace-separated words.
+
+docs/specs/T27-audio-comping.md:539-598 -> docs/evidence/T27-audio-comping.md:75-133
+Identical whitespace-separated words.
+
+docs/specs/T30-piano-roll-repeat-focus.md:46-59 -> docs/evidence/T30-piano-roll-repeat-focus.md:6-19
+Identical whitespace-separated words.
+
+docs/specs/T30-piano-roll-repeat-focus.md:66-71 -> docs/evidence/T30-piano-roll-repeat-focus.md:20-25
+Identical whitespace-separated words.
+
+docs/specs/T31-velocity-lane-extent-drag.md:64-82 -> docs/evidence/T31-velocity-lane-extent-drag.md:6-24
+Identical whitespace-separated words.
+
+docs/specs/T31-velocity-lane-extent-drag.md:83-92 -> docs/evidence/T31-velocity-lane-extent-drag.md:25-34
+Identical whitespace-separated words.
+
+docs/specs/T31-velocity-lane-extent-drag.md:98-102 -> docs/evidence/T31-velocity-lane-extent-drag.md:35-39
+Identical whitespace-separated words.
+
+docs/specs/T32-piano-roll-lane-id-stability.md:43-55 -> docs/evidence/T32-piano-roll-lane-id-stability.md:6-18
+Identical whitespace-separated words.
+
+docs/specs/T32-piano-roll-lane-id-stability.md:56-61 -> docs/evidence/T32-piano-roll-lane-id-stability.md:19-23
+Identical whitespace-separated words.
+
+docs/specs/T33-piano-roll-selection-reveals-clip.md:50-59 -> docs/evidence/T33-piano-roll-selection-reveals-clip.md:6-15
+Identical whitespace-separated words.
+
+docs/specs/T33-piano-roll-selection-reveals-clip.md:60-64 -> docs/evidence/T33-piano-roll-selection-reveals-clip.md:16-19
+Identical whitespace-separated words.
+
+docs/specs/T34-transport-glyphs.md:54-78 -> docs/evidence/T34-transport-glyphs.md:6-30
+Identical whitespace-separated words.
+
+docs/specs/T35-instrument-slot.md:87-199 -> docs/evidence/T35-instrument-slot.md:6-118
+Identical whitespace-separated words.
+
+docs/specs/T36-audit-fixes.md:172-285 -> docs/evidence/T36-audit-fixes.md:6-119
+[-[T37](T37-audit-limits.md).-]{+[T37](../specs/T37-audit-limits.md).+}
+[-[T37](T37-audit-limits.md).-]{+[T37](../specs/T37-audit-limits.md).+}
+[-[T37](T37-audit-limits.md)-]{+[T37](../specs/T37-audit-limits.md)+}
+[-[T37](T37-audit-limits.md)-]{+[T37](../specs/T37-audit-limits.md)+}
+
+docs/specs/T36-audit-fixes.md:286-293 -> docs/evidence/T36-audit-fixes.md:120-126
+Identical whitespace-separated words.
+
+docs/specs/T37-audit-limits.md:123-154 -> docs/evidence/T37-audit-limits.md:6-37
+Identical whitespace-separated words.
+
+docs/specs/T38-first-play-readiness.md:92-105 -> docs/evidence/T38-first-play-readiness.md:6-19
+Identical whitespace-separated words.
+
+docs/specs/T38-first-play-readiness.md:106-121 -> docs/evidence/T38-first-play-readiness.md:20-34
+Identical whitespace-separated words.
+
+docs/specs/T39-always-on-audio.md:105-129 -> docs/evidence/T39-always-on-audio.md:6-30
+Identical whitespace-separated words.
+
+docs/specs/T39-always-on-audio.md:130-149 -> docs/evidence/T39-always-on-audio.md:31-49
+Identical whitespace-separated words.
+
+docs/specs/T40-editing-surfaces-cleanup.md:163-224 -> docs/evidence/T40-editing-surfaces-cleanup.md:6-66
+Identical whitespace-separated words.
+
+docs/specs/T41-session-window-layout.md:323-338 -> docs/evidence/T41-session-window-layout.md:6-21
+Identical whitespace-separated words.
+
+docs/specs/T41-session-window-layout.md:339-359 -> docs/evidence/T41-session-window-layout.md:22-42
+Identical whitespace-separated words.
+
+docs/specs/T41-session-window-layout.md:360-383 -> docs/evidence/T41-session-window-layout.md:43-66
+Identical whitespace-separated words.
+
+docs/specs/T41-session-window-layout.md:384-398 -> docs/evidence/T41-session-window-layout.md:67-81
+Identical whitespace-separated words.
+
+docs/specs/T41-session-window-layout.md:399-413 -> docs/evidence/T41-session-window-layout.md:82-96
+Identical whitespace-separated words.
+
+docs/specs/T41-session-window-layout.md:414-477 -> docs/evidence/T41-session-window-layout.md:97-160
+Identical whitespace-separated words.
+
+docs/specs/T43-multi-bus-instruments.md:71-77 -> docs/evidence/T43-multi-bus-instruments.md:6-12
+Identical whitespace-separated words.
+
+docs/specs/T43-multi-bus-instruments.md:78-101 -> docs/evidence/T43-multi-bus-instruments.md:13-36
+Identical whitespace-separated words.
+
+docs/specs/T43-multi-bus-instruments.md:102-127 -> docs/evidence/T43-multi-bus-instruments.md:37-62
+Identical whitespace-separated words.
+
+docs/specs/T44-track-selection-and-removal.md:97-111 -> docs/evidence/T44-track-selection-and-removal.md:6-20
+Identical whitespace-separated words.
+
+docs/specs/T44-track-selection-and-removal.md:112-131 -> docs/evidence/T44-track-selection-and-removal.md:21-40
+Identical whitespace-separated words.
+
+docs/specs/T45-track-creation-gestures.md:63-75 -> docs/evidence/T45-track-creation-gestures.md:6-18
+Identical whitespace-separated words.
+
+docs/specs/T45-track-creation-gestures.md:76-88 -> docs/evidence/T45-track-creation-gestures.md:19-31
+Identical whitespace-separated words.
+
+docs/specs/T46-arrangement-bus-rows.md:81-95 -> docs/evidence/T46-arrangement-bus-rows.md:6-20
+Identical whitespace-separated words.
+
+docs/specs/T46-arrangement-bus-rows.md:96-109 -> docs/evidence/T46-arrangement-bus-rows.md:21-34
+Identical whitespace-separated words.
+
+docs/specs/T47-rename-project.md:26-32 -> docs/evidence/T47-rename-project.md:6-12
+Identical whitespace-separated words.
+
+docs/specs/T48-recent-row-actions.md:54-71 -> docs/evidence/T48-recent-row-actions.md:6-23
+Identical whitespace-separated words.
+
+docs/specs/T49-widget-id-stability.md:36-51 -> docs/evidence/T49-widget-id-stability.md:6-20
+Identical whitespace-separated words.
+
+docs/specs/T50-ui-primitive-coherence.md:102-144 -> docs/evidence/T50-ui-primitive-coherence.md:6-48
+Identical whitespace-separated words.
+
+docs/specs/T50-ui-primitive-coherence.md:145-157 -> docs/evidence/T50-ui-primitive-coherence.md:49-61
+Identical whitespace-separated words.
+
+docs/specs/T50-ui-primitive-coherence.md:158-209 -> docs/evidence/T50-ui-primitive-coherence.md:62-112
+Identical whitespace-separated words.

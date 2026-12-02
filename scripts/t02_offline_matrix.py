@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 import wave
 
-report = Path("reports/T02-offline-final.json")
+report = Path("docs/evidence/reports/T02-offline-final.json")
 assert not report.exists()
 binary = Path("target/debug/clef").resolve()
 cases = [

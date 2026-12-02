@@ -123,31 +123,12 @@ and added visible dB ticks and a compact meter at the right edge of every sequen
 The user also requested a permanently visible Master row docked below the arranger tracks,
 following the pinned bottom block in the arrangement reference.
 
-## Implementation and Verification
+## Current Decisions and Verification Boundaries
 
-- The session persists the instrument and Master settings and records each completed drag as one
-  edit. Its transient previews apply to the device path and cancel on Escape. The project reader
-  supplies neutral values when the mixer fields are absent.
-- The engine publishes prepared coefficients through a bounded handoff, applies instrument
-  controls after latency alignment, and ramps coefficient changes over approximately 5 ms.
-  Master applies to the stereo sum and metronome. The two views use the same session meter reading.
-- Automated tests cover exact project round trips, old metadata, preview and undo/redo, Width and
-  balance math, mute and solo, metronome through Master, callback allocation and final clamping,
-  peak hold and clip latch, pointer release, and fader/meter alignment. Accessibility bounds tests
-  cover the docked Master and the right-aligned 9-point meters at both review widths.
-- The egui gallery generated seven states at each width. Review the
-  [playing mixer](../UI/snapshots/egui/t11-playing-1024.png),
-  [long bank at 760 points](../UI/snapshots/egui/t11-long-bank-760.png), and
-  [sequencer headers](../UI/snapshots/egui/t11-header-760.png),
-  [pinned Master with a long track bank](../UI/snapshots/egui/t11-header-long-760.png), and
-  [pinned Master with the Piano Roll dock](../UI/snapshots/egui/t11-header-dock-1024.png).
-  The other states cover an empty mixer bank and stopped audio. The `t11_gallery` example
-  regenerates the images. The egui test scrolls the track bank at both review widths and compares
-  Master bounds before and after. It also checks an empty arranger and the open Piano Roll dock
-  at 480 points of window height.
-- On 2026-11-19, the locked test suite passed 164 tests with 12 ignored. Build, formatter, Clippy,
-  and diff checks passed. Graphify was refreshed after the code changes.
-- The isolated mixer commit passed 142 locked tests with 12 ignored. The gallery images were
-  regenerated from the isolated mixer change on top of T34.
-- At closure, the two-instrument listening pass with a saved and reopened project remained
-  unverified.
+The task was closed at the user's request on 2026-11-19. The two-instrument listening
+pass after saving and reopening remained unverified; retain that evidence boundary.
+
+## Evidence Archive
+
+See [T11 history and verification](../evidence/T11-mixer.md) for progress,
+commands, results, failures and verification limits.

@@ -1,0 +1,6 @@
+{
+  "negative_control": "append one space to a migrated JSON report",
+  "exit_code": 1,
+  "detected": true,
+  "restored": true
+}

@@ -1,0 +1,62 @@
+[
+  {
+    "command": [
+      "rtk",
+      "cargo",
+      "fmt",
+      "--all",
+      "--check"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 0.85,
+    "log": "docs/evidence/reports/P02-check-1.log"
+  },
+  {
+    "command": [
+      "rtk",
+      "cargo",
+      "check",
+      "--locked"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 3.77,
+    "log": "docs/evidence/reports/P02-check-2.log"
+  },
+  {
+    "command": [
+      "rtk",
+      "cargo",
+      "clippy",
+      "--all-targets",
+      "--locked",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 10.09,
+    "log": "docs/evidence/reports/P02-check-3.log"
+  },
+  {
+    "command": [
+      "rtk",
+      "cargo",
+      "test",
+      "--locked"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 48.94,
+    "log": "docs/evidence/reports/P02-check-4.log"
+  },
+  {
+    "command": [
+      "rtk",
+      "cargo",
+      "build",
+      "--locked"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 4.92,
+    "log": "docs/evidence/reports/P02-check-5.log"
+  }
+]

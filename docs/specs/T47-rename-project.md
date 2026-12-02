@@ -23,10 +23,7 @@ Rename the open project from the File menu without Save As leaving a copy behind
   autosave recovery journal follow the new path; audio tracks read their media from it.
 - Disabled while recording (the session also refuses it).
 
-## Evidence
+## Evidence Archive
 
-- Automated: `rename_project_moves_the_package_and_refuses_clashes` (session) — untitled
-  refusal, invalid names and a clash refused, package moved, recents relinked, save in place
-  after the rename. Full `cargo test --locked` result recorded in the T14 feedback entry of
-  the same day.
-- GUI: not checked by eye in the running app.
+See [T47 history and verification](../evidence/T47-rename-project.md) for progress,
+commands, results, failures and verification limits.

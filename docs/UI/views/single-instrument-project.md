@@ -83,5 +83,5 @@ to the same egui unsaved-change decision as closing the main window.
 
 Actual GUI screenshots and accessibility trees were inspected during T03. Separate
 user listening/physical-MIDI confirmations and automated/native evidence are recorded
-in the [T03 verification](../../specs/T03-single-instrument-project.md#completion--2026-11-17). No committed snapshot
+in the [T03 verification](../../evidence/T03-single-instrument-project.md#completion--2026-11-17). No committed snapshot
 is available yet; do not treat the legacy images as screenshots of this surface.

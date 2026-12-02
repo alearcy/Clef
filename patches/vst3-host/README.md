@@ -32,7 +32,7 @@ The local checks used cached dependencies with `--offline` after the initial dep
 
 Observed results: 238 existing unit tests passed; the new fixture regression passed when explicitly selected (ignored in the default suite); Clippy passed. Application to the pinned original and reverse applicability to the tested source were checked. Applying the artifact to a fresh copy reproduced the tested source byte for byte.
 
-Selected-preset runtime evidence and limits are in the [T02 evaluation](../../reports/T02%20rust-vst3-host%20evaluation.md). GUI, listening, hardware, and full T02 acceptance are separate gates.
+Selected-preset runtime evidence and limits are in the [T02 evaluation](../../docs/evidence/reports/T02%20rust-vst3-host%20evaluation.md). GUI, listening, hardware, and full T02 acceptance are separate gates.
 
 ## Editor-Close Patch — 2026-11-17
 
@@ -54,7 +54,7 @@ two native regressions ignored. Clef checks/build/tests/fmt/Clippy passed (10 te
 one native integration ignored).
 
 ZebraHZ VST3 completed ten actual editor create/destroy cycles and exited normally;
-see [runtime report](../../reports/T02-zebrahz-vst3-editor-default-2026-11-17.json).
+see [runtime report](../../docs/evidence/reports/T02-zebrahz-vst3-editor-default-2026-11-17.json).
 The overall probe **failed** its nonzero-audio assertion, with a maximum processing RPC
 of 518.25 ms. The old temporary preset snapshot was unavailable, so this used the
 plugin's initial state, with no preset/listening acceptance. This provides editor
@@ -87,7 +87,7 @@ on macOS and checks copied binaries byte for byte. It changes no installed plugi
 The new CLAP fixture is Clef-owned Rust using the host's existing pinned Clack
 revision; it implements real latency/restart notifications and the same impulse
 behavior. Run `scripts/t02_latency_probe.py` once per bundled format after building
-Clef. Reports and limits are linked from the [T02 verification](../../docs/specs/T02-engine-validation.md#completion--2026-11-17).
+Clef. Reports and limits are linked from the [T02 verification](../../docs/evidence/T02-engine-validation.md#completion--2026-11-17).
 
 ## Clef Multi-Bus Fixture Variants — 2026-11-22
 
