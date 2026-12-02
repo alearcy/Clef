@@ -13,7 +13,8 @@
 - `src/multitrack/callback_proof.rs`: existing callback invariant proofs and test allocator.
 - `src/multitrack/driver.rs` (T20): the manual driver. It fills the same `Mix` without a
   device, for explicitly launched test instances, after a bounded wait outside any callback
-  until the track queues are full and the routing worker has caught up.
+  until the track queues are full and the routing worker has caught up. Its worker budget
+  (`set_worker_budget`, 2 s by default) applies only under the manual driver.
 
 Both test modules keep their original names and qualified test paths. P03 did not split or
 change production engine, callback, scheduling or routing code.

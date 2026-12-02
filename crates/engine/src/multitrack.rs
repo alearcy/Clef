@@ -138,8 +138,10 @@ pub struct Clock {
     /// Transport panic count; track workers release every voice when it changes.
     panics: AtomicU64,
     /// T20: driven by a manual driver instead of a device; worker deadlines use
-    /// `driver::MANUAL_BUDGET` so only injected lateness can make a block late.
+    /// `manual_budget` (by default `driver::MANUAL_BUDGET`, in nanoseconds) so only injected
+    /// lateness can make a block late.
     manual: bool,
+    manual_budget: AtomicU64,
     /// T20: routing packets the routing worker has finished with (processed or discarded).
     routing_done: AtomicU64,
 }
@@ -148,7 +150,7 @@ impl Clock {
     /// budget under a manual driver.
     fn budget(&self, normal: Duration) -> Duration {
         if self.manual {
-            driver::MANUAL_BUDGET
+            Duration::from_nanos(self.manual_budget.load(Ordering::Relaxed))
         } else {
             normal
         }
@@ -246,6 +248,7 @@ impl Clock {
             master_delay: AtomicU32::new(0),
             audition_activity: AtomicBool::new(false),
             manual: false,
+            manual_budget: AtomicU64::new(driver::MANUAL_BUDGET.as_nanos() as u64),
             routing_done: AtomicU64::new(0),
         }
     }

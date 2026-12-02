@@ -15,8 +15,10 @@ scripts/t20_regress.sh --report-dir "$RUNNER_TEMP/t20" # CI: report outside the 
 target/debug/clef-regress list                         # scenarios and their classification
 ```
 
-The script builds `clef`, `clef-regress`, TestSynth and the T02/T12 fixture plugins, then
-runs `clef-regress run` with the given arguments. The exit status is 0 when every variant
+The script builds `clef`, `clef-regress`, TestSynth, the T02/T12 fixture plugins and the
+T20 variants of the CLAP fixture (`scripts/t20_build_fixtures.py`: steady instrument and
+effect, fixed 257-sample latency, one late block, worker termination), then runs
+`clef-regress run` with the given arguments. The exit status is 0 when every variant
 passed, 1 when a variant failed and 2 when the run could not start (missing fixture,
 missing `clef` binary, unusable report directory).
 
@@ -37,6 +39,22 @@ under `docs/evidence/reports/T20/`; an existing directory is never reused. It co
   the number of differing samples, the peak difference, and the first mismatch with its
   neighbouring frames.
 - `<scenario>/<variant>.actual.wav`, written only when a reference is missing or differs.
+- `<scenario>/<variant>-<stage>.{expected,actual}.wav`, written only when a relational
+  oracle fails (for example undo against the baseline render), and
+  `worker-faults/<variant>-twin-<label>.wav` when a check against a fault-free twin fails.
+
+## Scenarios
+
+| Scenario | Proves |
+| --- | --- |
+| `multitrack-render` | Whole-session render: two instruments, media, track/bus/Master inserts, an output assignment and a send |
+| `history-reopen` | Four undoable content edits; undo equals the baseline audio, redo and reopen equal the edited reference; previews and view changes add no history |
+| `routing` | Pre/post sends, bus gain without inserts, a PDC-aligned fixed-latency bus chain, and fader, mute, solo and send-disable changes at exact frames |
+| `worker-faults` | Instrument and bus effect worker termination and one injected late block, each compared with a fault-free twin |
+
+Mid-render changes use `Instance::render_with` cues: the action is built and applied between
+two callbacks at an exact render frame, after the driver has settled, and a callback that
+would span the cue is split there.
 
 ## Classification
 

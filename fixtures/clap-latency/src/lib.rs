@@ -1,4 +1,7 @@
 //! Deterministic instrument or stereo effect with a real 0 -> 257 sample latency restart.
+//!
+//! T20 M2 adds test-only variants that never restart: a fixed 257-sample latency, one late
+//! block at a fixed processed-frame count, and a worker termination at a fixed position.
 use clack_extensions::{audio_ports::*, latency::*, note_ports::*, render::*, state::*};
 use clack_plugin::{
     events::spaces::CoreEventSpace,
@@ -19,6 +22,36 @@ const MONO_MAIN: bool = cfg!(feature = "mono-main-fixture");
 const OUTPUTS: u32 = if MULTI { 4 } else { 1 };
 /// What the auxiliary outputs carry: a host that plays them is heard at this level.
 const AUX_LEVEL: f32 = 0.9;
+/// T20: never request a latency restart.
+const STEADY: bool = cfg!(feature = "steady-fixture");
+/// T20: report a fixed latency of `FIXED_LATENCY` from activation.
+const FIXED: bool = cfg!(feature = "fixed-latency-fixture");
+const FIXED_LATENCY: u32 = if FIXED { 257 } else { 0 };
+const LATE: bool = cfg!(feature = "late-block-fixture");
+const FAULT: bool = cfg!(feature = "fault-fixture");
+/// T20: the processed-frame count, from the start of the first block with a nonzero input
+/// sample, whose block is late, and how long that block sleeps. Counting from the signal,
+/// not from activation, keeps the position independent of the blocks a host processed while
+/// idle. The sleep lies between one and two of the harness's 400 ms worker budgets: the block
+/// misses its deadline and the next block, queued behind it, still meets its own.
+const LATE_AT: u64 = 16_384;
+const LATE_SLEEP: std::time::Duration = std::time::Duration::from_millis(600);
+/// T20: the note that makes the fault instrument terminate its worker, and the
+/// processed-frame count, counted like `LATE_AT`, at which the fault effect does.
+const FAULT_KEY: u8 = 0;
+const FAULT_AT: u64 = 16_384;
+
+unsafe extern "C" {
+    fn _exit(status: i32) -> !;
+}
+
+/// T20: end the worker process at once. Unlike `abort`, `_exit` raises no crash report, which
+/// would keep the process and its socket alive for a scheduling-dependent time; the host
+/// sees the closed connection on the block that triggered the fault.
+fn terminate() -> ! {
+    // SAFETY: `_exit` takes any status and does not return.
+    unsafe { _exit(70) }
+}
 
 pub struct Fixture;
 pub struct Shared<'a> {
@@ -39,6 +72,8 @@ pub struct Audio<'a> {
     delay: [[f32; 2]; 257],
     cursor: usize,
     elapsed: u64,
+    /// T20: `elapsed` at the start of the first block with a nonzero input sample.
+    signal: Option<u64>,
     expression: [u8; 16],
     latency: usize,
 }
@@ -59,8 +94,44 @@ impl DefaultPluginFactory for Fixture {
     fn get_descriptor() -> PluginDescriptor {
         use clack_plugin::plugin::features::*;
         if EFFECT {
-            return PluginDescriptor::new("dev.clef.insert-fixture", "Clef CLAP Insert Fixture")
-                .with_features([AUDIO_EFFECT, STEREO]);
+            let (id, name) = if FIXED {
+                (
+                    "dev.clef.fixed-latency-insert-fixture",
+                    "Clef CLAP Fixed Latency Insert Fixture",
+                )
+            } else if LATE {
+                (
+                    "dev.clef.late-insert-fixture",
+                    "Clef CLAP Late Insert Fixture",
+                )
+            } else if FAULT {
+                (
+                    "dev.clef.fault-insert-fixture",
+                    "Clef CLAP Fault Insert Fixture",
+                )
+            } else if STEADY {
+                (
+                    "dev.clef.steady-insert-fixture",
+                    "Clef CLAP Steady Insert Fixture",
+                )
+            } else {
+                ("dev.clef.insert-fixture", "Clef CLAP Insert Fixture")
+            };
+            return PluginDescriptor::new(id, name).with_features([AUDIO_EFFECT, STEREO]);
+        }
+        if FAULT {
+            return PluginDescriptor::new(
+                "dev.clef.fault-instrument-fixture",
+                "Clef CLAP Fault Instrument Fixture",
+            )
+            .with_features([INSTRUMENT, STEREO]);
+        }
+        if STEADY {
+            return PluginDescriptor::new(
+                "dev.clef.steady-instrument-fixture",
+                "Clef CLAP Steady Instrument Fixture",
+            )
+            .with_features([INSTRUMENT, STEREO]);
         }
         if MONO_MAIN {
             return PluginDescriptor::new(
@@ -83,8 +154,8 @@ impl DefaultPluginFactory for Fixture {
         Ok(Shared {
             host,
             main: thread::current().id(),
-            requested: AtomicU32::new(0),
-            applied: AtomicU32::new(0),
+            requested: AtomicU32::new(FIXED_LATENCY),
+            applied: AtomicU32::new(FIXED_LATENCY),
             notified: AtomicBool::new(false),
             offline: AtomicBool::new(false),
             active: AtomicBool::new(false),
@@ -126,6 +197,7 @@ impl<'a> PluginAudioProcessor<'a, Shared<'a>, Main<'a>> for Audio<'a> {
             delay: [[0.0; 2]; 257],
             cursor: 0,
             elapsed: 0,
+            signal: None,
             expression: [127; 16],
             latency: latency as usize,
         })
@@ -225,6 +297,10 @@ impl<'a> PluginAudioProcessor<'a, Shared<'a>, Main<'a>> for Audio<'a> {
                 if data[0] & 0xf0 == 0xb0 && data[1] == 11 {
                     self.expression[channel] = data[2];
                 }
+                if FAULT && !EFFECT && data[0] & 0xf0 == 0x90 && data[2] > 0 && data[1] == FAULT_KEY
+                {
+                    terminate();
+                }
                 if data[0] & 0xf0 == 0x90 && data[2] > 0 {
                     let offset = event.header().time() as usize;
                     if offset >= count {
@@ -253,8 +329,23 @@ impl<'a> PluginAudioProcessor<'a, Shared<'a>, Main<'a>> for Audio<'a> {
                 *sample = frame[channel as usize];
             }
         }
+        let before = self.elapsed;
         self.elapsed += count as u64;
-        if self.elapsed >= 48_000
+        if self.signal.is_none() && input[..count].iter().flatten().any(|&x| x != 0.0) {
+            self.signal = Some(before);
+        }
+        let reached = |at: u64| {
+            self.signal
+                .is_some_and(|start| before - start < at && self.elapsed - start >= at)
+        };
+        if LATE && EFFECT && reached(LATE_AT) {
+            thread::sleep(LATE_SLEEP);
+        }
+        if FAULT && EFFECT && reached(FAULT_AT) {
+            terminate();
+        }
+        if !STEADY
+            && self.elapsed >= 48_000
             && !self.shared.offline.load(Ordering::Acquire)
             && !self.shared.notified.swap(true, Ordering::AcqRel)
         {
@@ -361,7 +452,7 @@ impl PluginStateImpl for Main<'_> {
         let mut bytes = [0; 4];
         input.read_exact(&mut bytes)?;
         let value = u32::from_le_bytes(bytes);
-        if ![0, 257].contains(&value) {
+        if ![0, 257].contains(&value) || STEADY && value != FIXED_LATENCY {
             return Err(PluginError::Message("invalid latency state"));
         }
         self.shared.requested.store(value, Ordering::Release);

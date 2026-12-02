@@ -19,5 +19,7 @@ python3 scripts/t02_bundle_latency_fixtures.py
 cargo build --locked -p vst3-host-testplug --features clef-insert-fixture --target-dir target/t12-vst3-fixture
 cargo build --locked -p clef-clap-latency-fixture --features effect-fixture --target-dir target/t12-clap-fixture
 python3 scripts/t12_bundle_insert_fixtures.py
+# T20 M2 variants: steady, fixed-latency, late-block and fault fixtures.
+python3 scripts/t20_build_fixtures.py
 
 exec target/debug/clef-regress run "$@"

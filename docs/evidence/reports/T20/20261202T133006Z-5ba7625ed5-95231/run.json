@@ -1,0 +1,120 @@
+{
+  "environment": {
+    "revision": "5ba7625ed5be841ed4a04cb19a329d715d40a3d3",
+    "modified": true,
+    "platform": "macos aarch64 (26.2)",
+    "toolchain": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "started_utc": "2026-12-02T13:30:06Z"
+  },
+  "executable": "/Volumes/Lavoro/Clef/target/debug/clef",
+  "fixtures": {
+    "TestSynth": {
+      "bundle": "/Volumes/Lavoro/Clef/vendor/rust-vst3-host/test_plugins/TestSynth.vst3",
+      "id": "5445535453594E5450524F4300000001",
+      "name": "VST3 Host Test Synth",
+      "format": "VST3",
+      "sha256": "9e220323960b8135a4fe8c34eaa4d881dbea71e44b0603846dd5e41813abef2b"
+    },
+    "ImpulseClap": {
+      "bundle": "/Volumes/Lavoro/Clef/validation-output/fixtures/ClefLatencyCLAP.clap",
+      "id": "dev.clef.latency-fixture",
+      "name": "Clef CLAP Latency Fixture",
+      "format": "CLAP",
+      "sha256": "4ba11999c98b55ae95bd91a9a330955f6b6b0ffff8ac7d0df626159dc10cfc23"
+    },
+    "InsertClap": {
+      "bundle": "/Volumes/Lavoro/Clef/validation-output/fixtures/ClefInsertCLAP.clap",
+      "id": "dev.clef.insert-fixture",
+      "name": "Clef CLAP Insert Fixture",
+      "format": "CLAP",
+      "sha256": "4c529e330909dccd0d2c1580ad1788933dddb89aaf7dab0cde8a39fe51a39401"
+    },
+    "InsertVst3": {
+      "bundle": "/Volumes/Lavoro/Clef/validation-output/fixtures/ClefInsertVST3.vst3",
+      "id": "434C4546494E53455254465800000001",
+      "name": "Clef VST3 Insert Fixture",
+      "format": "VST3",
+      "sha256": "668dd18d7f5a28efc10c249cc54ebd226415fe3fc1160cd415e7eaa8e630ee80"
+    },
+    "SteadyClap": {
+      "bundle": "/Volumes/Lavoro/Clef/validation-output/fixtures/ClefSteadyCLAP.clap",
+      "id": "dev.clef.steady-instrument-fixture",
+      "name": "Clef CLAP Steady Instrument Fixture",
+      "format": "CLAP",
+      "sha256": "a3f17e474b087d0fe48f5ccf908fb80e510fc1dd03a7e66916295a0bb55da2d3"
+    },
+    "SteadyInsertClap": {
+      "bundle": "/Volumes/Lavoro/Clef/validation-output/fixtures/ClefSteadyInsertCLAP.clap",
+      "id": "dev.clef.steady-insert-fixture",
+      "name": "Clef CLAP Steady Insert Fixture",
+      "format": "CLAP",
+      "sha256": "0951222139ad48016f8885a778b46c19d0130586d39cc4a41ea9cc8244716d06"
+    },
+    "FixedLatencyInsertClap": {
+      "bundle": "/Volumes/Lavoro/Clef/validation-output/fixtures/ClefFixedLatencyInsertCLAP.clap",
+      "id": "dev.clef.fixed-latency-insert-fixture",
+      "name": "Clef CLAP Fixed Latency Insert Fixture",
+      "format": "CLAP",
+      "sha256": "1ed1d0c695df5abc0816f05181a06e97e55c4f143529d8f670205a8eca4f4f87"
+    },
+    "LateInsertClap": {
+      "bundle": "/Volumes/Lavoro/Clef/validation-output/fixtures/ClefLateInsertCLAP.clap",
+      "id": "dev.clef.late-insert-fixture",
+      "name": "Clef CLAP Late Insert Fixture",
+      "format": "CLAP",
+      "sha256": "5f7dd18f60b28290534c511a338bcf6ca563a881cf23ffd2825814faea3ab1f0"
+    },
+    "FaultClap": {
+      "bundle": "/Volumes/Lavoro/Clef/validation-output/fixtures/ClefFaultCLAP.clap",
+      "id": "dev.clef.fault-instrument-fixture",
+      "name": "Clef CLAP Fault Instrument Fixture",
+      "format": "CLAP",
+      "sha256": "e053b484f7f5393c1885511b927b038cfb26c5f76b1c66c99f9b78bfae4c7f36"
+    },
+    "FaultInsertClap": {
+      "bundle": "/Volumes/Lavoro/Clef/validation-output/fixtures/ClefFaultInsertCLAP.clap",
+      "id": "dev.clef.fault-insert-fixture",
+      "name": "Clef CLAP Fault Insert Fixture",
+      "format": "CLAP",
+      "sha256": "61e5418cbe4d8b5e2bbf28a228c50377288516666bf37adad87a46dc29f1b40f"
+    }
+  },
+  "selected": [
+    "multitrack-render",
+    "history-reopen",
+    "routing",
+    "worker-faults"
+  ],
+  "scenarios": [
+    {
+      "name": "multitrack-render",
+      "passed": true,
+      "variants": 4,
+      "failed_variants": [],
+      "error": null
+    },
+    {
+      "name": "history-reopen",
+      "passed": true,
+      "variants": 2,
+      "failed_variants": [],
+      "error": null
+    },
+    {
+      "name": "routing",
+      "passed": true,
+      "variants": 4,
+      "failed_variants": [],
+      "error": null
+    },
+    {
+      "name": "worker-faults",
+      "passed": true,
+      "variants": 4,
+      "failed_variants": [],
+      "error": null
+    }
+  ],
+  "seconds": 49.571665583,
+  "passed": true
+}
