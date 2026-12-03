@@ -18,6 +18,12 @@
 - `src/multitrack/midi_input.rs` (T20 M4): `MidiRouter`, the live MIDI routing to the
   selected track (controller state, note ownership, capture ring, broker queue). The CoreMIDI
   callback supplies a wall-clock position; only the timestamp source may differ per caller.
+  The manual driver delivers scheduled MIDI through the same router at explicit frames.
+- `src/input/synthetic.rs` (T20 M4): a synthetic same-device input for test instances. The
+  manual driver writes the input heard up to each callback's first frame into the `History`
+  and live ring before the fill; the take writer and monitoring read it as from a device.
+- `src/take.rs`: the take writer reads the rendered position before the stop and writes only
+  input heard before it, so input heard after Stop never enters a take (T20 M4 fix).
 
 Both test modules keep their original names and qualified test paths. P03 did not split or
 change production engine, callback, scheduling or routing code.

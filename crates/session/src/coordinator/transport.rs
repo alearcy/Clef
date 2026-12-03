@@ -184,6 +184,7 @@ impl Session {
                 self.silence.clone(),
                 timing,
                 self.view.transport.tick,
+                self.manual_input.as_ref(),
             )?
         } else {
             self.start_device_engine(&settings)?

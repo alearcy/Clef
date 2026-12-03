@@ -14,6 +14,9 @@ use std::sync::{
     atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering},
 };
 
+mod synthetic;
+pub use synthetic::{Signal, SyntheticAudio, SyntheticWriter, start as synthetic_start};
+
 /// The most frames one output callback reads from the input.
 pub const MAX_CALLBACK: usize = 8192;
 
@@ -111,9 +114,10 @@ impl History {
     }
 }
 
-/// The running input: its stream and, for a separate device, the drift corrector.
+/// The running input: its stream and, for a separate device, the drift corrector. A T20
+/// synthetic input has no stream: the manual driver writes its history.
 pub struct Capture {
-    _stream: Stream,
+    _stream: Option<Stream>,
     /// The recent input, for brokers and (phase 6) the recording writer.
     pub history: Arc<History>,
     drift: Option<(Arc<AtomicBool>, std::thread::JoinHandle<()>)>,
@@ -239,7 +243,7 @@ pub fn start(
     stream.play()?;
     Ok((
         Capture {
-            _stream: stream,
+            _stream: Some(stream),
             history,
             drift,
             channels,

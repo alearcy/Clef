@@ -1137,6 +1137,9 @@ impl crate::take::Clock for TakeClock {
     fn end(&self) -> u64 {
         self.0.record_end.load(Ordering::Acquire)
     }
+    fn played(&self) -> u64 {
+        self.0.played.load(Ordering::Acquire)
+    }
 }
 pub struct Engine {
     mixer: Producer<PreparedMix>,
@@ -1423,27 +1426,47 @@ impl Engine {
 
     /// T20: start the engine without a device. The returned engine's `manual_driver` fills
     /// the same mix a device callback would, at an explicit sample position, on the caller's
-    /// thread. There is no audio or MIDI input. Used only by explicitly launched test
-    /// instances; the device path is unchanged.
+    /// thread. MIDI input comes only from the driver's scheduled messages, through the same
+    /// router as CoreMIDI. M4: `input` gives the engine a synthetic audio input that the
+    /// driver writes before each fill. Used only by explicitly launched test instances; the
+    /// device path is unchanged.
     pub fn start_manual(
         rate: u32,
         buffer: u32,
         silence: Arc<AtomicBool>,
         timing: Prepared,
         tick: u64,
+        input: Option<&crate::input::SyntheticAudio>,
     ) -> Result<Self> {
         if rate == 0 || buffer == 0 {
             return Err("manual driver needs a sample rate and a buffer size".into());
         }
-        let (core, Sources { mix, .. }) =
-            Core::new(2, [0, 1], rate, buffer, silence, timing, tick, true)?;
-        let driver = driver::ManualDriver::new(mix, buffer as usize);
+        let (
+            core,
+            Sources {
+                mut mix,
+                senders,
+                capture_tx,
+            },
+        ) = Core::new(2, [0, 1], rate, buffer, silence, timing, tick, true)?;
+        let router = midi_input::MidiRouter::new(core.clock.clone(), senders, capture_tx);
+        let (capture, writer) = match input {
+            Some(audio) => {
+                let (capture, live, writer) =
+                    crate::input::synthetic_start(audio, rate, buffer, mix.position)?;
+                let _ = core.clock.input_history.set(capture.history.clone());
+                mix.live = Some(live);
+                (Some(capture), Some(writer))
+            }
+            None => (None, None),
+        };
+        let driver = driver::ManualDriver::new(mix, buffer as usize, router, writer);
         Ok(core.into_engine(
             rate,
             buffer,
             EngineOutput::Manual(Arc::new(Mutex::new(driver))),
             None,
-            None,
+            capture,
             None,
         ))
     }
