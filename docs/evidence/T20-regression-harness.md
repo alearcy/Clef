@@ -244,3 +244,17 @@ Graphify: `graphify update .` after the changes: 9,674 nodes and 21,479 edges.
   macOS 15 runner, 31 of 31 variants matching the references in 125.8 s. Its `checks` job was
   cancelled the same way, without running a step; the rerun passed (fmt, Clippy, default
   suite: 396 passed, 0 failed, 36 ignored).
+
+## M4 — Recording, comping and recovery — 2026-12-02
+
+Interview in Italian on 2026-12-02. The user chose every recommended option: a synthetic
+audio and MIDI source on the manual driver (MIDI through the CoreMIDI routing, moved into a
+shared module), the move of that routing out of `multitrack.rs` as the first commit of the M4
+pull request with the module map in the specification, forced-termination recovery covering
+both T07 checkpoints and R8 interrupted media, and the full scenario set. The M4 requirements
+were written as a draft awaiting approval.
+
+Graphify: `graphify update .` before analysis.
+
+The user approved the M4 requirements on 2026-12-03 ("approvo, lavora su m4"). Graphify
+updated before implementation: 9,676 nodes and 21,481 edges.
