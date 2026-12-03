@@ -4,12 +4,12 @@ use crate::mixer::{Matrix, MeterPeak, PreparedMix, Ramp, accumulate};
 use crate::restart::InstrumentAudio;
 use crate::transport::SampleMap;
 use crate::{
-    live::{Configuration, channel_message},
+    live::Configuration,
     project::MAX_TRACKS,
     protocol::{BLOCK, Frame, MAX_EVENTS, Midi, Result},
     recording::{
         CONTROLS, Captured, ControllerBaseline, MAX_CAPTURE_MESSAGES, Plan, Projection, Published,
-        Scheduler, capture_message, control_index,
+        Scheduler,
     },
     rpc::{AudioConnection, Instrument},
     transport::{Control, Prepared, Renderer},
@@ -1108,19 +1108,6 @@ pub(crate) fn idle_wait(rate: u32) -> Duration {
 fn catch_up(cursor: u64, played: u64, lead: u64) -> u64 {
     cursor.max(played.saturating_sub(lead).div_ceil(BLOCK as u64) * BLOCK as u64)
 }
-fn belongs_to_selection(owners: &mut [u64; 16 * 128], bytes: [u8; 3], revision: u64) -> bool {
-    let kind = bytes[0] & 0xf0;
-    let key = usize::from(bytes[0] & 15) * 128 + usize::from(bytes[1]);
-    if kind == 0x80 || kind == 0x90 && bytes[2] == 0 {
-        if owners[key] != revision {
-            return false;
-        }
-        owners[key] = u64::MAX;
-    } else if kind == 0x90 {
-        owners[key] = revision;
-    }
-    true
-}
 struct Claimed {
     slot: usize,
     output: Producer<Packet>,
@@ -1372,13 +1359,12 @@ impl Engine {
             core,
             Sources {
                 mut mix,
-                mut senders,
-                mut capture_tx,
+                senders,
+                capture_tx,
             },
         ) = Core::new(channels, pair, rate, buffer, silence, timing, tick, false)?;
         let clock = core.clock.clone();
-        let state = clock.clone();
-        let mut owners = [u64::MAX; 16 * 128];
+        let mut router = midi_input::MidiRouter::new(clock.clone(), senders, capture_tx);
         // T39: MIDI input is optional; the session reports a missing port.
         let midi_id = midi_id.filter(|id| !id.is_empty());
         let midi = midi_id
@@ -1391,72 +1377,11 @@ impl Engine {
                     None,
                     false,
                     move |bytes| {
-                        if state.silence.load(Ordering::Acquire) {
-                            return;
-                        }
-                        let Some(bytes) = channel_message(bytes) else {
-                            return;
-                        };
-                        let revision = state.revision.load(Ordering::Acquire);
-                        let selected = state.selected.load(Ordering::Acquire);
-                        if let Some(index) = control_index(bytes) {
-                            state.controls[index].store(
-                                u32::from_le_bytes([bytes[0], bytes[1], bytes[2], 0]),
-                                Ordering::Release,
-                            );
-                        }
-                        if !belongs_to_selection(&mut owners, bytes, revision) {
-                            return;
-                        }
-                        if selected == 0 {
-                            return;
-                        }
-                        if let Some((slot, stats)) =
-                            state.tracks.iter().enumerate().find(|(_, s)| {
-                                s.id.load(Ordering::Acquire) == selected
-                                    && s.active.load(Ordering::Acquire)
-                            })
-                        {
-                            let token = stats.token.load(Ordering::Acquire);
-                            if revision != state.revision.load(Ordering::Acquire) {
-                                return;
-                            }
+                        router.route(bytes, |state| {
                             let now =
                                 state.origin.elapsed().as_nanos().min(u128::from(u64::MAX)) as u64;
-                            let Some((at, output_latency)) = state.event_position(now, rate) else {
-                                return;
-                            };
-                            let capture_epoch = state.capture_epoch.load(Ordering::SeqCst);
-                            if capture_epoch % 2 == 1
-                                && state.capture_target.load(Ordering::Acquire) == selected
-                                && capture_message(bytes)
-                            {
-                                state.capture_writing.store(true, Ordering::SeqCst);
-                                if state.capture_epoch.load(Ordering::SeqCst) == capture_epoch
-                                    && !state.capture_overflow.load(Ordering::Acquire)
-                                {
-                                    let heard = at.saturating_sub(output_latency);
-                                    if capture_tx.push(Captured { at: heard, bytes }).is_err() {
-                                        state.capture_overflow.store(true, Ordering::Release);
-                                    }
-                                }
-                                state.capture_writing.store(false, Ordering::SeqCst);
-                            }
-                            if senders[slot]
-                                .push(Input {
-                                    at,
-                                    revision,
-                                    token,
-                                    bytes,
-                                })
-                                .is_err()
-                            {
-                                stats.midi_dropped.fetch_add(1, Ordering::Relaxed);
-                                stats.release.store(true, Ordering::Release);
-                            } else {
-                                stats.midi_received.fetch_add(1, Ordering::Relaxed);
-                            }
-                        }
+                            state.event_position(now, rate)
+                        });
                     },
                 )
             })
@@ -2480,6 +2405,10 @@ impl Drop for Engine {
 
 mod driver;
 pub use driver::{MANUAL_BUDGET, ManualDriver};
+
+mod midi_input;
+#[cfg(test)]
+use midi_input::belongs_to_selection;
 
 #[cfg(test)]
 mod tests;
