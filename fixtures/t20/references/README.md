@@ -153,3 +153,50 @@ TestSynth, A3+E4 from tick 120 to 600.
 
 The `in-place` case has no reference: the converted package must render what the staged
 single file rendered before the save. Every render ends with 4 096 silent frames.
+
+## M4 references
+
+Recorded on 2026-12-04 from the M4 working tree based on `5b8842a` (with the take-stop and
+summing-order fixes), macOS 26.2 arm64, rustc 1.97.0. Before acceptance, three sequential
+and two concurrent runs of the M4 scenarios were bit-identical, and fixed and uneven
+partitions were identical for every reference. 48 kHz, buffer 512, 240 BPM in 4/4 (a bar is
+48 000 frames). Every render starts at bar 1 with the click off and ends with 4 096 silent
+frames.
+
+| File | Frames | SHA-256 |
+| --- | --- | --- |
+| `audio-recording/48000hz-512.wav` | 624 000 | `b75e2324bec8fa57a093df841d41befe52eb7d92a1734c1ea01cede52b2cc08f` |
+| `midi-recording/48000hz-512.wav` | 624 000 | `89bc4855c35d7262cf74169e1e1a80c07e6b92808e952209ff732740161e736a` |
+| `comping/48000hz-512.wav` | 192 000 | `78c5ecd70fdffd1544f60cad9770cea77e77fc0d0216a6cb12e82aef92040230` |
+
+The recorded media is the synthetic input (`synth::input_value`, a seeded 22-bit value per
+frame and channel, within ±0.25). The scenario checks the files themselves bit for bit
+against that signal before it renders. A reference therefore covers what playback, comping
+and mixing make of those files, not the capture.
+
+### audio-recording
+
+Seed `0x74200004`. Mono (input 0, steady CLAP insert) and a grouped pair of mono tracks
+(inputs 1 and 2), unmuted after recording. The takes: a plain take on Mono from bar 2 to
+bar 3.5, with Replace from bar 2.5 to bar 3; the pair from bar 5 to bar 6 and a beat (after
+a two-bar count-in), punched from bar 8 beat 2 to bar 9 beat 2, and a New take over its bar
+5 parts; three loop passes over bar 11 on Mono in New take mode, stopped one beat into the
+fourth pass. The three complete passes are takes, the last one active; the partial pass gets
+no take (T27 R4). The onset is frame 50 304, bar 2 plus the 2 304-frame
+engine lead; the last nonzero frame is 530 303, the end of the loop range plus the lead.
+
+### midi-recording
+
+Seed `0x74200005`. Keys (TestSynth) plays key 48 for one beat at every bar from 1 to 11 and
+the recorded takes: Merge at bar 2, Replace at bar 4, New take at bar 6, a punch-range take
+after a two-bar count-in at bar 8 (MIDI ignores the punch range, T26), and four loop passes
+at bar 10 in New take mode, the last one partial and active (T06). The onset is frame 2 305;
+the last nonzero frame is 507 391, the end of the TestSynth release after bar 11.
+
+### comping
+
+Seed `0x74200006`. The final state of the comping scenario: a grouped pair of mono tracks
+(inputs 1 and 2) and Keys (TestSynth), recorded together over three loop passes of bar 2 in
+New take mode, then comped, unlinked, split into a new track, flattened and crossfaded. The
+same render must come from a fresh instance that reopens the saved package. The onset is
+frame 50 336; the last nonzero frame is 106 367.

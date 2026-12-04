@@ -1,0 +1,4126 @@
+{
+  "name": "midi-recording",
+  "summary": "Synthetic live MIDI recorded in Merge, Replace and New take, with a count-in, a punch range and loop passes, checked by tick at the heard position, then rendered",
+  "classification": "NativeFixture",
+  "passed": true,
+  "variants": [
+    {
+      "variant": {
+        "rate": 48000,
+        "buffer": 512,
+        "partition": "Fixed",
+        "case": "",
+        "seed": 1948254213,
+        "frames": 624000
+      },
+      "passed": true,
+      "reference": "/Volumes/Lavoro/Clef/fixtures/t20/references/midi-recording/48000hz-512.wav",
+      "comparison": {
+        "expected_rate": 48000,
+        "actual_rate": 48000,
+        "expected_frames": 624000,
+        "actual_frames": 624000,
+        "expected_extent": {
+          "onset": 2305,
+          "tail": 507391
+        },
+        "actual_extent": {
+          "onset": 2305,
+          "tail": 507391
+        },
+        "differing_samples": 0,
+        "peak_difference": 0.0,
+        "first_mismatch": null
+      },
+      "error": null,
+      "actual_wav": null,
+      "state": {
+        "count_in_punch": {
+          "clips": [
+            {
+              "active": [
+                "0 note 48 v90 to 960",
+                "3840 note 48 v90 to 4800",
+                "7680 note 48 v90 to 8640",
+                "15360 note 48 v90 to 16320",
+                "23040 note 48 v90 to 24000",
+                "26880 note 48 v90 to 27840",
+                "30720 note 48 v90 to 31680",
+                "34560 note 48 v90 to 35520",
+                "38400 note 48 v90 to 39360",
+                "4080 note 60 v100 to 4560",
+                "4320 control [176, 1, 64]",
+                "11520 control [176, 1, 64]",
+                "12000 note 62 v100 to 12960",
+                "26880 control [176, 1, 64]",
+                "27120 note 66 v100 to 27360",
+                "28320 note 67 v100 to 28560",
+                "30080 note 68 v100 to 30320",
+                "19200 control [176, 1, 64]",
+                "20160 note 64 v100 to 21120"
+              ],
+              "end": 42240,
+              "sections": [
+                [
+                  0,
+                  19200,
+                  1
+                ],
+                [
+                  19200,
+                  23040,
+                  2
+                ],
+                [
+                  23040,
+                  42240,
+                  1
+                ]
+              ],
+              "start": 0,
+              "takes": [
+                [
+                  "0 note 48 v90 to 960",
+                  "3840 note 48 v90 to 4800",
+                  "7680 note 48 v90 to 8640",
+                  "15360 note 48 v90 to 16320",
+                  "19200 note 48 v90 to 20160",
+                  "23040 note 48 v90 to 24000",
+                  "26880 note 48 v90 to 27840",
+                  "30720 note 48 v90 to 31680",
+                  "34560 note 48 v90 to 35520",
+                  "38400 note 48 v90 to 39360",
+                  "4080 note 60 v100 to 4560",
+                  "4320 control [176, 1, 64]",
+                  "11520 control [176, 1, 64]",
+                  "12000 note 62 v100 to 12960",
+                  "26880 control [176, 1, 64]",
+                  "27120 note 66 v100 to 27360",
+                  "28320 note 67 v100 to 28560",
+                  "30080 note 68 v100 to 30320"
+                ],
+                [
+                  "19200 control [176, 1, 64]",
+                  "20160 note 64 v100 to 21120"
+                ]
+              ]
+            }
+          ],
+          "cursor": 13,
+          "history": [
+            "Edit Tempo and Meter",
+            "Add Track",
+            "Assign Instrument",
+            "Create Clip",
+            "existing notes",
+            "Mute",
+            "Record MIDI",
+            "Change MIDI Record Mode",
+            "Record MIDI",
+            "Change MIDI Record Mode",
+            "Record MIDI",
+            "Change MIDI Record Mode",
+            "Record MIDI"
+          ],
+          "history_before": 12,
+          "message": "MIDI recording saved in the arrangement.",
+          "run": {
+            "clicks": [
+              173856,
+              185856,
+              197856,
+              209856,
+              221856,
+              233856,
+              245856,
+              257856,
+              269856,
+              281856,
+              293856,
+              305856
+            ],
+            "heard": {
+              "looped": null,
+              "q0": 269856,
+              "s0": 336000
+            },
+            "start": 171520,
+            "stop": 317856
+          }
+        },
+        "loop": {
+          "clips": [
+            {
+              "active": [
+                "0 note 48 v90 to 960",
+                "3840 note 48 v90 to 4800",
+                "7680 note 48 v90 to 8640",
+                "15360 note 48 v90 to 16320",
+                "23040 note 48 v90 to 24000",
+                "26880 note 48 v90 to 27840",
+                "30720 note 48 v90 to 31680",
+                "38400 note 48 v90 to 39360",
+                "4080 note 60 v100 to 4560",
+                "4320 control [176, 1, 64]",
+                "11520 control [176, 1, 64]",
+                "12000 note 62 v100 to 12960",
+                "26880 control [176, 1, 64]",
+                "27120 note 66 v100 to 27360",
+                "28320 note 67 v100 to 28560",
+                "30080 note 68 v100 to 30320",
+                "19200 control [176, 1, 64]",
+                "20160 note 64 v100 to 21120",
+                "34560 control [176, 1, 64]",
+                "35520 note 73 v100 to 36480"
+              ],
+              "end": 42240,
+              "sections": [
+                [
+                  0,
+                  19200,
+                  1
+                ],
+                [
+                  19200,
+                  23040,
+                  2
+                ],
+                [
+                  23040,
+                  34560,
+                  1
+                ],
+                [
+                  34560,
+                  38400,
+                  6
+                ],
+                [
+                  38400,
+                  42240,
+                  1
+                ]
+              ],
+              "start": 0,
+              "takes": [
+                [
+                  "0 note 48 v90 to 960",
+                  "3840 note 48 v90 to 4800",
+                  "7680 note 48 v90 to 8640",
+                  "15360 note 48 v90 to 16320",
+                  "19200 note 48 v90 to 20160",
+                  "23040 note 48 v90 to 24000",
+                  "26880 note 48 v90 to 27840",
+                  "30720 note 48 v90 to 31680",
+                  "34560 note 48 v90 to 35520",
+                  "38400 note 48 v90 to 39360",
+                  "4080 note 60 v100 to 4560",
+                  "4320 control [176, 1, 64]",
+                  "11520 control [176, 1, 64]",
+                  "12000 note 62 v100 to 12960",
+                  "26880 control [176, 1, 64]",
+                  "27120 note 66 v100 to 27360",
+                  "28320 note 67 v100 to 28560",
+                  "30080 note 68 v100 to 30320"
+                ],
+                [
+                  "19200 control [176, 1, 64]",
+                  "20160 note 64 v100 to 21120"
+                ],
+                [
+                  "34560 control [176, 1, 64]",
+                  "35520 note 70 v100 to 36480"
+                ],
+                [
+                  "34560 control [176, 1, 64]",
+                  "35520 note 71 v100 to 36480"
+                ],
+                [
+                  "34560 control [176, 1, 64]",
+                  "35520 note 72 v100 to 36480"
+                ],
+                [
+                  "34560 control [176, 1, 64]",
+                  "35520 note 73 v100 to 36480"
+                ]
+              ]
+            }
+          ],
+          "cursor": 16,
+          "history": [
+            "Edit Tempo and Meter",
+            "Add Track",
+            "Assign Instrument",
+            "Create Clip",
+            "existing notes",
+            "Mute",
+            "Record MIDI",
+            "Change MIDI Record Mode",
+            "Record MIDI",
+            "Change MIDI Record Mode",
+            "Record MIDI",
+            "Change MIDI Record Mode",
+            "Record MIDI",
+            "Change MIDI Record Mode",
+            "Edit Loop Range",
+            "Record MIDI"
+          ],
+          "history_before": 15,
+          "message": "MIDI recording saved in the arrangement.",
+          "run": {
+            "clicks": [
+              326944,
+              338944,
+              350944,
+              362944,
+              374944,
+              386944,
+              398944,
+              410944,
+              422944,
+              434944,
+              446944,
+              458944,
+              470944,
+              482944,
+              494944
+            ],
+            "heard": {
+              "looped": [
+                432000,
+                480000
+              ],
+              "q0": 326944,
+              "s0": 432000
+            },
+            "start": 324608,
+            "stop": 506944
+          }
+        },
+        "merge": {
+          "clips": [
+            {
+              "active": [
+                "0 note 48 v90 to 960",
+                "3840 note 48 v90 to 4800",
+                "7680 note 48 v90 to 8640",
+                "11520 note 48 v90 to 12480",
+                "15360 note 48 v90 to 16320",
+                "19200 note 48 v90 to 20160",
+                "23040 note 48 v90 to 24000",
+                "26880 note 48 v90 to 27840",
+                "30720 note 48 v90 to 31680",
+                "34560 note 48 v90 to 35520",
+                "38400 note 48 v90 to 39360",
+                "4080 note 60 v100 to 4560",
+                "4320 control [176, 1, 64]"
+              ],
+              "end": 42240,
+              "sections": [
+                [
+                  0,
+                  42240,
+                  1
+                ]
+              ],
+              "start": 0,
+              "takes": [
+                [
+                  "0 note 48 v90 to 960",
+                  "3840 note 48 v90 to 4800",
+                  "7680 note 48 v90 to 8640",
+                  "11520 note 48 v90 to 12480",
+                  "15360 note 48 v90 to 16320",
+                  "19200 note 48 v90 to 20160",
+                  "23040 note 48 v90 to 24000",
+                  "26880 note 48 v90 to 27840",
+                  "30720 note 48 v90 to 31680",
+                  "34560 note 48 v90 to 35520",
+                  "38400 note 48 v90 to 39360",
+                  "4080 note 60 v100 to 4560",
+                  "4320 control [176, 1, 64]"
+                ]
+              ]
+            }
+          ],
+          "cursor": 7,
+          "history": [
+            "Edit Tempo and Meter",
+            "Add Track",
+            "Assign Instrument",
+            "Create Clip",
+            "existing notes",
+            "Mute",
+            "Record MIDI"
+          ],
+          "history_before": 6,
+          "message": "MIDI recording saved in the arrangement.",
+          "run": {
+            "clicks": [
+              6432,
+              18432,
+              30432,
+              42432
+            ],
+            "heard": {
+              "looped": null,
+              "q0": 6432,
+              "s0": 48000
+            },
+            "start": 4096,
+            "stop": 54432
+          }
+        },
+        "new_take": {
+          "clips": [
+            {
+              "active": [
+                "0 note 48 v90 to 960",
+                "3840 note 48 v90 to 4800",
+                "7680 note 48 v90 to 8640",
+                "15360 note 48 v90 to 16320",
+                "23040 note 48 v90 to 24000",
+                "26880 note 48 v90 to 27840",
+                "30720 note 48 v90 to 31680",
+                "34560 note 48 v90 to 35520",
+                "38400 note 48 v90 to 39360",
+                "4080 note 60 v100 to 4560",
+                "4320 control [176, 1, 64]",
+                "11520 control [176, 1, 64]",
+                "12000 note 62 v100 to 12960",
+                "19200 control [176, 1, 64]",
+                "20160 note 64 v100 to 21120"
+              ],
+              "end": 42240,
+              "sections": [
+                [
+                  0,
+                  19200,
+                  1
+                ],
+                [
+                  19200,
+                  23040,
+                  2
+                ],
+                [
+                  23040,
+                  42240,
+                  1
+                ]
+              ],
+              "start": 0,
+              "takes": [
+                [
+                  "0 note 48 v90 to 960",
+                  "3840 note 48 v90 to 4800",
+                  "7680 note 48 v90 to 8640",
+                  "15360 note 48 v90 to 16320",
+                  "19200 note 48 v90 to 20160",
+                  "23040 note 48 v90 to 24000",
+                  "26880 note 48 v90 to 27840",
+                  "30720 note 48 v90 to 31680",
+                  "34560 note 48 v90 to 35520",
+                  "38400 note 48 v90 to 39360",
+                  "4080 note 60 v100 to 4560",
+                  "4320 control [176, 1, 64]",
+                  "11520 control [176, 1, 64]",
+                  "12000 note 62 v100 to 12960"
+                ],
+                [
+                  "19200 control [176, 1, 64]",
+                  "20160 note 64 v100 to 21120"
+                ]
+              ]
+            }
+          ],
+          "cursor": 11,
+          "history": [
+            "Edit Tempo and Meter",
+            "Add Track",
+            "Assign Instrument",
+            "Create Clip",
+            "existing notes",
+            "Mute",
+            "Record MIDI",
+            "Change MIDI Record Mode",
+            "Record MIDI",
+            "Change MIDI Record Mode",
+            "Record MIDI"
+          ],
+          "history_before": 10,
+          "message": "MIDI recording saved in the arrangement.",
+          "run": {
+            "clicks": [
+              117024,
+              129024,
+              141024,
+              153024
+            ],
+            "heard": {
+              "looped": null,
+              "q0": 117024,
+              "s0": 240000
+            },
+            "start": 114688,
+            "stop": 165024
+          }
+        },
+        "replace": {
+          "clips": [
+            {
+              "active": [
+                "0 note 48 v90 to 960",
+                "3840 note 48 v90 to 4800",
+                "7680 note 48 v90 to 8640",
+                "15360 note 48 v90 to 16320",
+                "19200 note 48 v90 to 20160",
+                "23040 note 48 v90 to 24000",
+                "26880 note 48 v90 to 27840",
+                "30720 note 48 v90 to 31680",
+                "34560 note 48 v90 to 35520",
+                "38400 note 48 v90 to 39360",
+                "4080 note 60 v100 to 4560",
+                "4320 control [176, 1, 64]",
+                "11520 control [176, 1, 64]",
+                "12000 note 62 v100 to 12960"
+              ],
+              "end": 42240,
+              "sections": [
+                [
+                  0,
+                  42240,
+                  1
+                ]
+              ],
+              "start": 0,
+              "takes": [
+                [
+                  "0 note 48 v90 to 960",
+                  "3840 note 48 v90 to 4800",
+                  "7680 note 48 v90 to 8640",
+                  "15360 note 48 v90 to 16320",
+                  "19200 note 48 v90 to 20160",
+                  "23040 note 48 v90 to 24000",
+                  "26880 note 48 v90 to 27840",
+                  "30720 note 48 v90 to 31680",
+                  "34560 note 48 v90 to 35520",
+                  "38400 note 48 v90 to 39360",
+                  "4080 note 60 v100 to 4560",
+                  "4320 control [176, 1, 64]",
+                  "11520 control [176, 1, 64]",
+                  "12000 note 62 v100 to 12960"
+                ]
+              ]
+            }
+          ],
+          "cursor": 9,
+          "history": [
+            "Edit Tempo and Meter",
+            "Add Track",
+            "Assign Instrument",
+            "Create Clip",
+            "existing notes",
+            "Mute",
+            "Record MIDI",
+            "Change MIDI Record Mode",
+            "Record MIDI"
+          ],
+          "history_before": 8,
+          "message": "MIDI recording saved in the arrangement.",
+          "run": {
+            "clicks": [
+              61728,
+              73728,
+              85728,
+              97728
+            ],
+            "heard": {
+              "looped": null,
+              "q0": 61728,
+              "s0": 144000
+            },
+            "start": 59392,
+            "stop": 109728
+          }
+        }
+      },
+      "trace": [
+        {
+          "label": "new project",
+          "outcome": "completed",
+          "millis": 4
+        },
+        {
+          "label": "tempo 240 BPM",
+          "outcome": "completed",
+          "millis": 4
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 4
+        },
+        {
+          "label": "click on",
+          "outcome": "completed",
+          "millis": 4
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 5
+        },
+        {
+          "label": "add instrument track Keys (TestSynth)",
+          "outcome": "completed",
+          "millis": 244
+        },
+        {
+          "label": "create clip",
+          "outcome": "completed",
+          "millis": 244
+        },
+        {
+          "label": "existing notes",
+          "outcome": "completed",
+          "millis": 245
+        },
+        {
+          "label": "mute track 1",
+          "outcome": "completed",
+          "millis": 245
+        },
+        {
+          "label": "arm Keys",
+          "outcome": "completed",
+          "millis": 245
+        },
+        {
+          "label": "5 idle callbacks",
+          "outcome": "completed",
+          "millis": 252
+        },
+        {
+          "label": "locate",
+          "outcome": "completed",
+          "millis": 252
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 254
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 254
+        },
+        {
+          "label": "record",
+          "outcome": "completed",
+          "millis": 254
+        },
+        {
+          "label": "schedule 2 MIDI messages",
+          "outcome": "completed",
+          "millis": 254
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 256
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 258
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 261
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 263
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 266
+        },
+        {
+          "label": "schedule 5 MIDI messages",
+          "outcome": "completed",
+          "millis": 266
+        },
+        {
+          "label": "at frame 47776: stop",
+          "outcome": "completed",
+          "millis": 481
+        },
+        {
+          "label": "render 52224 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 502
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 502
+        },
+        {
+          "label": "recording finished",
+          "outcome": "completed",
+          "millis": 502
+        },
+        {
+          "label": "record mode Replace",
+          "outcome": "completed",
+          "millis": 502
+        },
+        {
+          "label": "locate",
+          "outcome": "completed",
+          "millis": 502
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 504
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 504
+        },
+        {
+          "label": "record",
+          "outcome": "completed",
+          "millis": 504
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 504
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 507
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 510
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 512
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 515
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 517
+        },
+        {
+          "label": "schedule 2 MIDI messages",
+          "outcome": "completed",
+          "millis": 517
+        },
+        {
+          "label": "at frame 47776: stop",
+          "outcome": "completed",
+          "millis": 733
+        },
+        {
+          "label": "render 52224 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 749
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 749
+        },
+        {
+          "label": "recording finished",
+          "outcome": "completed",
+          "millis": 749
+        },
+        {
+          "label": "record mode New take",
+          "outcome": "completed",
+          "millis": 750
+        },
+        {
+          "label": "locate",
+          "outcome": "completed",
+          "millis": 750
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 751
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 751
+        },
+        {
+          "label": "record",
+          "outcome": "completed",
+          "millis": 751
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 751
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 753
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 755
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 757
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 759
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 761
+        },
+        {
+          "label": "schedule 2 MIDI messages",
+          "outcome": "completed",
+          "millis": 761
+        },
+        {
+          "label": "at frame 47776: stop",
+          "outcome": "completed",
+          "millis": 968
+        },
+        {
+          "label": "render 52224 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 984
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 984
+        },
+        {
+          "label": "recording finished",
+          "outcome": "completed",
+          "millis": 984
+        },
+        {
+          "label": "record mode Merge",
+          "outcome": "completed",
+          "millis": 985
+        },
+        {
+          "label": "count-in 2 bars",
+          "outcome": "completed",
+          "millis": 985
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 986
+        },
+        {
+          "label": "punch on",
+          "outcome": "completed",
+          "millis": 986
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 988
+        },
+        {
+          "label": "punch range",
+          "outcome": "completed",
+          "millis": 988
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 990
+        },
+        {
+          "label": "locate",
+          "outcome": "completed",
+          "millis": 990
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 992
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 992
+        },
+        {
+          "label": "record",
+          "outcome": "completed",
+          "millis": 992
+        },
+        {
+          "label": "schedule 2 MIDI messages",
+          "outcome": "completed",
+          "millis": 992
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 994
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 996
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 998
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1000
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1002
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1004
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1006
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1008
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1010
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1012
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1014
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1016
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1018
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1020
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1021
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1023
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1025
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1027
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1029
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1031
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1033
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1035
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1037
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1039
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1041
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1043
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1045
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1047
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1049
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1051
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1053
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1054
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1056
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1058
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1060
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1062
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1064
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1066
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1068
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1070
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1072
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1074
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1076
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1078
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1080
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1082
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1084
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1086
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1087
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1089
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1091
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1093
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1095
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1097
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1099
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1101
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1103
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1105
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1107
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1109
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1112
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1114
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1117
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1119
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1122
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1124
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1127
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1129
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1132
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1134
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1136
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1139
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1141
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1144
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1146
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1149
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1151
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1154
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1156
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1159
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1161
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1164
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1166
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1168
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1171
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1173
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1176
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1178
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1180
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1182
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1184
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1186
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1188
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1189
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1191
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1193
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1195
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1197
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1199
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1201
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1203
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1205
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1207
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1209
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1211
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1213
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1215
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1216
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1218
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1220
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1222
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1224
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1226
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1228
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1230
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1232
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1234
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1236
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1238
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1240
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1242
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1244
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1246
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1247
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1249
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1251
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1253
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1255
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1257
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1259
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1261
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1263
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1265
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1267
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1269
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1271
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1273
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1275
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1277
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1279
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1281
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1283
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1285
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1287
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1288
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1290
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1292
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1294
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1296
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1298
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1300
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1302
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1304
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1306
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1308
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1310
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1312
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1314
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1316
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1318
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1320
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1322
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1324
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1326
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1328
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1330
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1331
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1333
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1335
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1337
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1339
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1341
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1343
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1345
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1347
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1349
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1351
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1353
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1355
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1357
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1359
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1361
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1363
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1365
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1367
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1369
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1371
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1373
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1374
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1377
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1379
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1382
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1384
+        },
+        {
+          "label": "schedule 6 MIDI messages",
+          "outcome": "completed",
+          "millis": 1385
+        },
+        {
+          "label": "at frame 47520: stop",
+          "outcome": "completed",
+          "millis": 1612
+        },
+        {
+          "label": "render 51712 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1630
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 1630
+        },
+        {
+          "label": "recording finished",
+          "outcome": "completed",
+          "millis": 1630
+        },
+        {
+          "label": "punch off",
+          "outcome": "completed",
+          "millis": 1632
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1633
+        },
+        {
+          "label": "count-in off",
+          "outcome": "completed",
+          "millis": 1633
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1636
+        },
+        {
+          "label": "record mode New take",
+          "outcome": "completed",
+          "millis": 1636
+        },
+        {
+          "label": "loop range",
+          "outcome": "completed",
+          "millis": 1636
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1638
+        },
+        {
+          "label": "loop on",
+          "outcome": "completed",
+          "millis": 1638
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1641
+        },
+        {
+          "label": "locate",
+          "outcome": "completed",
+          "millis": 1641
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1643
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 1643
+        },
+        {
+          "label": "record",
+          "outcome": "completed",
+          "millis": 1643
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 1643
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1646
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1648
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1651
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1653
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1656
+        },
+        {
+          "label": "schedule 8 MIDI messages",
+          "outcome": "completed",
+          "millis": 1656
+        },
+        {
+          "label": "at frame 179776: stop",
+          "outcome": "completed",
+          "millis": 2440
+        },
+        {
+          "label": "render 184320 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 2457
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 2457
+        },
+        {
+          "label": "recording finished",
+          "outcome": "completed",
+          "millis": 2457
+        },
+        {
+          "label": "loop off",
+          "outcome": "completed",
+          "millis": 2459
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 2460
+        },
+        {
+          "label": "unmute track 1",
+          "outcome": "completed",
+          "millis": 2460
+        },
+        {
+          "label": "click off",
+          "outcome": "completed",
+          "millis": 2460
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 2461
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 2461
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 2463
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 2463
+        },
+        {
+          "label": "render 624000 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 5127
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 5127
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 5129
+        }
+      ]
+    },
+    {
+      "variant": {
+        "rate": 48000,
+        "buffer": 512,
+        "partition": "Uneven",
+        "case": "",
+        "seed": 1948254213,
+        "frames": 624000
+      },
+      "passed": true,
+      "reference": "/Volumes/Lavoro/Clef/fixtures/t20/references/midi-recording/48000hz-512.wav",
+      "comparison": {
+        "expected_rate": 48000,
+        "actual_rate": 48000,
+        "expected_frames": 624000,
+        "actual_frames": 624000,
+        "expected_extent": {
+          "onset": 2305,
+          "tail": 507391
+        },
+        "actual_extent": {
+          "onset": 2305,
+          "tail": 507391
+        },
+        "differing_samples": 0,
+        "peak_difference": 0.0,
+        "first_mismatch": null
+      },
+      "error": null,
+      "actual_wav": null,
+      "state": {
+        "count_in_punch": {
+          "clips": [
+            {
+              "active": [
+                "0 note 48 v90 to 960",
+                "3840 note 48 v90 to 4800",
+                "7680 note 48 v90 to 8640",
+                "15360 note 48 v90 to 16320",
+                "23040 note 48 v90 to 24000",
+                "26880 note 48 v90 to 27840",
+                "30720 note 48 v90 to 31680",
+                "34560 note 48 v90 to 35520",
+                "38400 note 48 v90 to 39360",
+                "4080 note 60 v100 to 4560",
+                "4320 control [176, 1, 64]",
+                "11520 control [176, 1, 64]",
+                "12000 note 62 v100 to 12960",
+                "26880 control [176, 1, 64]",
+                "27120 note 66 v100 to 27360",
+                "28320 note 67 v100 to 28560",
+                "30080 note 68 v100 to 30320",
+                "19200 control [176, 1, 64]",
+                "20160 note 64 v100 to 21120"
+              ],
+              "end": 42240,
+              "sections": [
+                [
+                  0,
+                  19200,
+                  1
+                ],
+                [
+                  19200,
+                  23040,
+                  2
+                ],
+                [
+                  23040,
+                  42240,
+                  1
+                ]
+              ],
+              "start": 0,
+              "takes": [
+                [
+                  "0 note 48 v90 to 960",
+                  "3840 note 48 v90 to 4800",
+                  "7680 note 48 v90 to 8640",
+                  "15360 note 48 v90 to 16320",
+                  "19200 note 48 v90 to 20160",
+                  "23040 note 48 v90 to 24000",
+                  "26880 note 48 v90 to 27840",
+                  "30720 note 48 v90 to 31680",
+                  "34560 note 48 v90 to 35520",
+                  "38400 note 48 v90 to 39360",
+                  "4080 note 60 v100 to 4560",
+                  "4320 control [176, 1, 64]",
+                  "11520 control [176, 1, 64]",
+                  "12000 note 62 v100 to 12960",
+                  "26880 control [176, 1, 64]",
+                  "27120 note 66 v100 to 27360",
+                  "28320 note 67 v100 to 28560",
+                  "30080 note 68 v100 to 30320"
+                ],
+                [
+                  "19200 control [176, 1, 64]",
+                  "20160 note 64 v100 to 21120"
+                ]
+              ]
+            }
+          ],
+          "cursor": 13,
+          "history": [
+            "Edit Tempo and Meter",
+            "Add Track",
+            "Assign Instrument",
+            "Create Clip",
+            "existing notes",
+            "Mute",
+            "Record MIDI",
+            "Change MIDI Record Mode",
+            "Record MIDI",
+            "Change MIDI Record Mode",
+            "Record MIDI",
+            "Change MIDI Record Mode",
+            "Record MIDI"
+          ],
+          "history_before": 12,
+          "message": "MIDI recording saved in the arrangement.",
+          "run": {
+            "clicks": [
+              173856,
+              185856,
+              197856,
+              209856,
+              221856,
+              233856,
+              245856,
+              257856,
+              269856,
+              281856,
+              293856,
+              305856
+            ],
+            "heard": {
+              "looped": null,
+              "q0": 269856,
+              "s0": 336000
+            },
+            "start": 171520,
+            "stop": 317856
+          }
+        },
+        "loop": {
+          "clips": [
+            {
+              "active": [
+                "0 note 48 v90 to 960",
+                "3840 note 48 v90 to 4800",
+                "7680 note 48 v90 to 8640",
+                "15360 note 48 v90 to 16320",
+                "23040 note 48 v90 to 24000",
+                "26880 note 48 v90 to 27840",
+                "30720 note 48 v90 to 31680",
+                "38400 note 48 v90 to 39360",
+                "4080 note 60 v100 to 4560",
+                "4320 control [176, 1, 64]",
+                "11520 control [176, 1, 64]",
+                "12000 note 62 v100 to 12960",
+                "26880 control [176, 1, 64]",
+                "27120 note 66 v100 to 27360",
+                "28320 note 67 v100 to 28560",
+                "30080 note 68 v100 to 30320",
+                "19200 control [176, 1, 64]",
+                "20160 note 64 v100 to 21120",
+                "34560 control [176, 1, 64]",
+                "35520 note 73 v100 to 36480"
+              ],
+              "end": 42240,
+              "sections": [
+                [
+                  0,
+                  19200,
+                  1
+                ],
+                [
+                  19200,
+                  23040,
+                  2
+                ],
+                [
+                  23040,
+                  34560,
+                  1
+                ],
+                [
+                  34560,
+                  38400,
+                  6
+                ],
+                [
+                  38400,
+                  42240,
+                  1
+                ]
+              ],
+              "start": 0,
+              "takes": [
+                [
+                  "0 note 48 v90 to 960",
+                  "3840 note 48 v90 to 4800",
+                  "7680 note 48 v90 to 8640",
+                  "15360 note 48 v90 to 16320",
+                  "19200 note 48 v90 to 20160",
+                  "23040 note 48 v90 to 24000",
+                  "26880 note 48 v90 to 27840",
+                  "30720 note 48 v90 to 31680",
+                  "34560 note 48 v90 to 35520",
+                  "38400 note 48 v90 to 39360",
+                  "4080 note 60 v100 to 4560",
+                  "4320 control [176, 1, 64]",
+                  "11520 control [176, 1, 64]",
+                  "12000 note 62 v100 to 12960",
+                  "26880 control [176, 1, 64]",
+                  "27120 note 66 v100 to 27360",
+                  "28320 note 67 v100 to 28560",
+                  "30080 note 68 v100 to 30320"
+                ],
+                [
+                  "19200 control [176, 1, 64]",
+                  "20160 note 64 v100 to 21120"
+                ],
+                [
+                  "34560 control [176, 1, 64]",
+                  "35520 note 70 v100 to 36480"
+                ],
+                [
+                  "34560 control [176, 1, 64]",
+                  "35520 note 71 v100 to 36480"
+                ],
+                [
+                  "34560 control [176, 1, 64]",
+                  "35520 note 72 v100 to 36480"
+                ],
+                [
+                  "34560 control [176, 1, 64]",
+                  "35520 note 73 v100 to 36480"
+                ]
+              ]
+            }
+          ],
+          "cursor": 16,
+          "history": [
+            "Edit Tempo and Meter",
+            "Add Track",
+            "Assign Instrument",
+            "Create Clip",
+            "existing notes",
+            "Mute",
+            "Record MIDI",
+            "Change MIDI Record Mode",
+            "Record MIDI",
+            "Change MIDI Record Mode",
+            "Record MIDI",
+            "Change MIDI Record Mode",
+            "Record MIDI",
+            "Change MIDI Record Mode",
+            "Edit Loop Range",
+            "Record MIDI"
+          ],
+          "history_before": 15,
+          "message": "MIDI recording saved in the arrangement.",
+          "run": {
+            "clicks": [
+              326944,
+              338944,
+              350944,
+              362944,
+              374944,
+              386944,
+              398944,
+              410944,
+              422944,
+              434944,
+              446944,
+              458944,
+              470944,
+              482944,
+              494944
+            ],
+            "heard": {
+              "looped": [
+                432000,
+                480000
+              ],
+              "q0": 326944,
+              "s0": 432000
+            },
+            "start": 324608,
+            "stop": 506944
+          }
+        },
+        "merge": {
+          "clips": [
+            {
+              "active": [
+                "0 note 48 v90 to 960",
+                "3840 note 48 v90 to 4800",
+                "7680 note 48 v90 to 8640",
+                "11520 note 48 v90 to 12480",
+                "15360 note 48 v90 to 16320",
+                "19200 note 48 v90 to 20160",
+                "23040 note 48 v90 to 24000",
+                "26880 note 48 v90 to 27840",
+                "30720 note 48 v90 to 31680",
+                "34560 note 48 v90 to 35520",
+                "38400 note 48 v90 to 39360",
+                "4080 note 60 v100 to 4560",
+                "4320 control [176, 1, 64]"
+              ],
+              "end": 42240,
+              "sections": [
+                [
+                  0,
+                  42240,
+                  1
+                ]
+              ],
+              "start": 0,
+              "takes": [
+                [
+                  "0 note 48 v90 to 960",
+                  "3840 note 48 v90 to 4800",
+                  "7680 note 48 v90 to 8640",
+                  "11520 note 48 v90 to 12480",
+                  "15360 note 48 v90 to 16320",
+                  "19200 note 48 v90 to 20160",
+                  "23040 note 48 v90 to 24000",
+                  "26880 note 48 v90 to 27840",
+                  "30720 note 48 v90 to 31680",
+                  "34560 note 48 v90 to 35520",
+                  "38400 note 48 v90 to 39360",
+                  "4080 note 60 v100 to 4560",
+                  "4320 control [176, 1, 64]"
+                ]
+              ]
+            }
+          ],
+          "cursor": 7,
+          "history": [
+            "Edit Tempo and Meter",
+            "Add Track",
+            "Assign Instrument",
+            "Create Clip",
+            "existing notes",
+            "Mute",
+            "Record MIDI"
+          ],
+          "history_before": 6,
+          "message": "MIDI recording saved in the arrangement.",
+          "run": {
+            "clicks": [
+              6432,
+              18432,
+              30432,
+              42432
+            ],
+            "heard": {
+              "looped": null,
+              "q0": 6432,
+              "s0": 48000
+            },
+            "start": 4096,
+            "stop": 54432
+          }
+        },
+        "new_take": {
+          "clips": [
+            {
+              "active": [
+                "0 note 48 v90 to 960",
+                "3840 note 48 v90 to 4800",
+                "7680 note 48 v90 to 8640",
+                "15360 note 48 v90 to 16320",
+                "23040 note 48 v90 to 24000",
+                "26880 note 48 v90 to 27840",
+                "30720 note 48 v90 to 31680",
+                "34560 note 48 v90 to 35520",
+                "38400 note 48 v90 to 39360",
+                "4080 note 60 v100 to 4560",
+                "4320 control [176, 1, 64]",
+                "11520 control [176, 1, 64]",
+                "12000 note 62 v100 to 12960",
+                "19200 control [176, 1, 64]",
+                "20160 note 64 v100 to 21120"
+              ],
+              "end": 42240,
+              "sections": [
+                [
+                  0,
+                  19200,
+                  1
+                ],
+                [
+                  19200,
+                  23040,
+                  2
+                ],
+                [
+                  23040,
+                  42240,
+                  1
+                ]
+              ],
+              "start": 0,
+              "takes": [
+                [
+                  "0 note 48 v90 to 960",
+                  "3840 note 48 v90 to 4800",
+                  "7680 note 48 v90 to 8640",
+                  "15360 note 48 v90 to 16320",
+                  "19200 note 48 v90 to 20160",
+                  "23040 note 48 v90 to 24000",
+                  "26880 note 48 v90 to 27840",
+                  "30720 note 48 v90 to 31680",
+                  "34560 note 48 v90 to 35520",
+                  "38400 note 48 v90 to 39360",
+                  "4080 note 60 v100 to 4560",
+                  "4320 control [176, 1, 64]",
+                  "11520 control [176, 1, 64]",
+                  "12000 note 62 v100 to 12960"
+                ],
+                [
+                  "19200 control [176, 1, 64]",
+                  "20160 note 64 v100 to 21120"
+                ]
+              ]
+            }
+          ],
+          "cursor": 11,
+          "history": [
+            "Edit Tempo and Meter",
+            "Add Track",
+            "Assign Instrument",
+            "Create Clip",
+            "existing notes",
+            "Mute",
+            "Record MIDI",
+            "Change MIDI Record Mode",
+            "Record MIDI",
+            "Change MIDI Record Mode",
+            "Record MIDI"
+          ],
+          "history_before": 10,
+          "message": "MIDI recording saved in the arrangement.",
+          "run": {
+            "clicks": [
+              117024,
+              129024,
+              141024,
+              153024
+            ],
+            "heard": {
+              "looped": null,
+              "q0": 117024,
+              "s0": 240000
+            },
+            "start": 114688,
+            "stop": 165024
+          }
+        },
+        "replace": {
+          "clips": [
+            {
+              "active": [
+                "0 note 48 v90 to 960",
+                "3840 note 48 v90 to 4800",
+                "7680 note 48 v90 to 8640",
+                "15360 note 48 v90 to 16320",
+                "19200 note 48 v90 to 20160",
+                "23040 note 48 v90 to 24000",
+                "26880 note 48 v90 to 27840",
+                "30720 note 48 v90 to 31680",
+                "34560 note 48 v90 to 35520",
+                "38400 note 48 v90 to 39360",
+                "4080 note 60 v100 to 4560",
+                "4320 control [176, 1, 64]",
+                "11520 control [176, 1, 64]",
+                "12000 note 62 v100 to 12960"
+              ],
+              "end": 42240,
+              "sections": [
+                [
+                  0,
+                  42240,
+                  1
+                ]
+              ],
+              "start": 0,
+              "takes": [
+                [
+                  "0 note 48 v90 to 960",
+                  "3840 note 48 v90 to 4800",
+                  "7680 note 48 v90 to 8640",
+                  "15360 note 48 v90 to 16320",
+                  "19200 note 48 v90 to 20160",
+                  "23040 note 48 v90 to 24000",
+                  "26880 note 48 v90 to 27840",
+                  "30720 note 48 v90 to 31680",
+                  "34560 note 48 v90 to 35520",
+                  "38400 note 48 v90 to 39360",
+                  "4080 note 60 v100 to 4560",
+                  "4320 control [176, 1, 64]",
+                  "11520 control [176, 1, 64]",
+                  "12000 note 62 v100 to 12960"
+                ]
+              ]
+            }
+          ],
+          "cursor": 9,
+          "history": [
+            "Edit Tempo and Meter",
+            "Add Track",
+            "Assign Instrument",
+            "Create Clip",
+            "existing notes",
+            "Mute",
+            "Record MIDI",
+            "Change MIDI Record Mode",
+            "Record MIDI"
+          ],
+          "history_before": 8,
+          "message": "MIDI recording saved in the arrangement.",
+          "run": {
+            "clicks": [
+              61728,
+              73728,
+              85728,
+              97728
+            ],
+            "heard": {
+              "looped": null,
+              "q0": 61728,
+              "s0": 144000
+            },
+            "start": 59392,
+            "stop": 109728
+          }
+        }
+      },
+      "trace": [
+        {
+          "label": "new project",
+          "outcome": "completed",
+          "millis": 4
+        },
+        {
+          "label": "tempo 240 BPM",
+          "outcome": "completed",
+          "millis": 4
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 4
+        },
+        {
+          "label": "click on",
+          "outcome": "completed",
+          "millis": 4
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 5
+        },
+        {
+          "label": "add instrument track Keys (TestSynth)",
+          "outcome": "completed",
+          "millis": 241
+        },
+        {
+          "label": "create clip",
+          "outcome": "completed",
+          "millis": 242
+        },
+        {
+          "label": "existing notes",
+          "outcome": "completed",
+          "millis": 242
+        },
+        {
+          "label": "mute track 1",
+          "outcome": "completed",
+          "millis": 242
+        },
+        {
+          "label": "arm Keys",
+          "outcome": "completed",
+          "millis": 242
+        },
+        {
+          "label": "5 idle callbacks",
+          "outcome": "completed",
+          "millis": 249
+        },
+        {
+          "label": "locate",
+          "outcome": "completed",
+          "millis": 249
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 252
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 252
+        },
+        {
+          "label": "record",
+          "outcome": "completed",
+          "millis": 252
+        },
+        {
+          "label": "schedule 2 MIDI messages",
+          "outcome": "completed",
+          "millis": 252
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 255
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 259
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 262
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 266
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 270
+        },
+        {
+          "label": "schedule 5 MIDI messages",
+          "outcome": "completed",
+          "millis": 270
+        },
+        {
+          "label": "at frame 47776: stop",
+          "outcome": "completed",
+          "millis": 585
+        },
+        {
+          "label": "render 52224 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 612
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 612
+        },
+        {
+          "label": "recording finished",
+          "outcome": "completed",
+          "millis": 612
+        },
+        {
+          "label": "record mode Replace",
+          "outcome": "completed",
+          "millis": 612
+        },
+        {
+          "label": "locate",
+          "outcome": "completed",
+          "millis": 612
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 613
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 613
+        },
+        {
+          "label": "record",
+          "outcome": "completed",
+          "millis": 613
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 613
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 617
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 621
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 625
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 628
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 632
+        },
+        {
+          "label": "schedule 2 MIDI messages",
+          "outcome": "completed",
+          "millis": 632
+        },
+        {
+          "label": "at frame 47776: stop",
+          "outcome": "completed",
+          "millis": 946
+        },
+        {
+          "label": "render 52224 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 968
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 968
+        },
+        {
+          "label": "recording finished",
+          "outcome": "completed",
+          "millis": 968
+        },
+        {
+          "label": "record mode New take",
+          "outcome": "completed",
+          "millis": 969
+        },
+        {
+          "label": "locate",
+          "outcome": "completed",
+          "millis": 969
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 970
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 970
+        },
+        {
+          "label": "record",
+          "outcome": "completed",
+          "millis": 970
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 970
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 972
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 976
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 979
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 982
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 986
+        },
+        {
+          "label": "schedule 2 MIDI messages",
+          "outcome": "completed",
+          "millis": 986
+        },
+        {
+          "label": "at frame 47776: stop",
+          "outcome": "completed",
+          "millis": 1292
+        },
+        {
+          "label": "render 52224 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1314
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 1314
+        },
+        {
+          "label": "recording finished",
+          "outcome": "completed",
+          "millis": 1314
+        },
+        {
+          "label": "record mode Merge",
+          "outcome": "completed",
+          "millis": 1315
+        },
+        {
+          "label": "count-in 2 bars",
+          "outcome": "completed",
+          "millis": 1315
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1316
+        },
+        {
+          "label": "punch on",
+          "outcome": "completed",
+          "millis": 1316
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1317
+        },
+        {
+          "label": "punch range",
+          "outcome": "completed",
+          "millis": 1317
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1319
+        },
+        {
+          "label": "locate",
+          "outcome": "completed",
+          "millis": 1319
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1321
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 1321
+        },
+        {
+          "label": "record",
+          "outcome": "completed",
+          "millis": 1321
+        },
+        {
+          "label": "schedule 2 MIDI messages",
+          "outcome": "completed",
+          "millis": 1321
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1324
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1328
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1331
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1334
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1338
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1341
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1344
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1347
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1351
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1354
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1357
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1360
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1364
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1367
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1370
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1374
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1377
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1380
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1383
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1387
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1390
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1393
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1396
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1400
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1403
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1406
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1410
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1413
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1416
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1419
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1423
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1426
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1429
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1433
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1436
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1439
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1443
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1446
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1449
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1452
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1456
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1459
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1462
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1466
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1469
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1472
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1475
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1479
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1482
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1485
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1489
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1492
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1495
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1499
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1502
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1505
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1508
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1512
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1515
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1518
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1522
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1526
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1530
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1534
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1537
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1541
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1545
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1549
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1552
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1556
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1560
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1564
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1568
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1572
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1575
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1579
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1583
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1587
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1591
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1594
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1598
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1602
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1606
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1610
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1613
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1617
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1621
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1624
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1628
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1631
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1634
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1638
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1641
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1644
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1647
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1651
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1654
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1657
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1661
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1664
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1667
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1670
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1674
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1677
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1680
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1683
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1687
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1690
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1693
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1697
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1700
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1703
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1706
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1710
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1713
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1716
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1719
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1723
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1726
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1729
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1733
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1736
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1739
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1742
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1745
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1749
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1752
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1755
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1759
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1762
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1765
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1769
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1772
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1775
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1778
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1782
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1785
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1788
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1791
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1795
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1798
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1801
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1805
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1808
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1811
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1814
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1818
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1821
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1824
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1828
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1831
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1834
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1837
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1841
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1844
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1847
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1851
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1854
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1857
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1861
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1864
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1867
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1870
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1874
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1877
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1880
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1884
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1887
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1890
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1893
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1897
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1900
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1903
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1906
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1910
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1913
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1916
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1920
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1923
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1926
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1930
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1933
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1936
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1939
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1943
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1946
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1949
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1952
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1956
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1960
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1963
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1967
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1971
+        },
+        {
+          "label": "schedule 6 MIDI messages",
+          "outcome": "completed",
+          "millis": 1972
+        },
+        {
+          "label": "at frame 47520: stop",
+          "outcome": "completed",
+          "millis": 2296
+        },
+        {
+          "label": "render 51712 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 2324
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 2324
+        },
+        {
+          "label": "recording finished",
+          "outcome": "completed",
+          "millis": 2324
+        },
+        {
+          "label": "punch off",
+          "outcome": "completed",
+          "millis": 2325
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 2326
+        },
+        {
+          "label": "count-in off",
+          "outcome": "completed",
+          "millis": 2326
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 2328
+        },
+        {
+          "label": "record mode New take",
+          "outcome": "completed",
+          "millis": 2329
+        },
+        {
+          "label": "loop range",
+          "outcome": "completed",
+          "millis": 2329
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 2331
+        },
+        {
+          "label": "loop on",
+          "outcome": "completed",
+          "millis": 2331
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 2333
+        },
+        {
+          "label": "locate",
+          "outcome": "completed",
+          "millis": 2334
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 2336
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 2336
+        },
+        {
+          "label": "record",
+          "outcome": "completed",
+          "millis": 2336
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 2336
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 2340
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 2344
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 2348
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 2352
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 2356
+        },
+        {
+          "label": "schedule 8 MIDI messages",
+          "outcome": "completed",
+          "millis": 2356
+        },
+        {
+          "label": "at frame 179776: stop",
+          "outcome": "completed",
+          "millis": 3546
+        },
+        {
+          "label": "render 184320 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 3575
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 3575
+        },
+        {
+          "label": "recording finished",
+          "outcome": "completed",
+          "millis": 3575
+        },
+        {
+          "label": "loop off",
+          "outcome": "completed",
+          "millis": 3577
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 3578
+        },
+        {
+          "label": "unmute track 1",
+          "outcome": "completed",
+          "millis": 3578
+        },
+        {
+          "label": "click off",
+          "outcome": "completed",
+          "millis": 3578
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 3579
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 3579
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 3581
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 3581
+        },
+        {
+          "label": "render 624000 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 7508
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 7508
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 7510
+        }
+      ]
+    }
+  ]
+}

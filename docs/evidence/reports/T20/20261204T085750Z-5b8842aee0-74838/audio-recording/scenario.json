@@ -1,0 +1,4582 @@
+{
+  "name": "audio-recording",
+  "summary": "Synthetic-input audio takes (plain, count-in, punch, Replace, grouped New take, loop passes) checked bit for bit at the heard position, then rendered",
+  "classification": "NativeFixture",
+  "passed": true,
+  "variants": [
+    {
+      "variant": {
+        "rate": 48000,
+        "buffer": 512,
+        "partition": "Fixed",
+        "case": "",
+        "seed": 1948254212,
+        "frames": 624000
+      },
+      "passed": true,
+      "reference": "/Volumes/Lavoro/Clef/fixtures/t20/references/audio-recording/48000hz-512.wav",
+      "comparison": {
+        "expected_rate": 48000,
+        "actual_rate": 48000,
+        "expected_frames": 624000,
+        "actual_frames": 624000,
+        "expected_extent": {
+          "onset": 50304,
+          "tail": 530303
+        },
+        "actual_extent": {
+          "onset": 50304,
+          "tail": 530303
+        },
+        "differing_samples": 0,
+        "peak_difference": 0.0,
+        "first_mismatch": null
+      },
+      "error": null,
+      "actual_wav": null,
+      "state": {
+        "count_in": {
+          "files": [
+            {
+              "channel": 1,
+              "file": "Pair 1 01.wav",
+              "first_heard": 178176,
+              "frames": 60000,
+              "media": 7,
+              "placements": [
+                {
+                  "frames": 60000,
+                  "muted": false,
+                  "offset": 0,
+                  "part": 8,
+                  "song": 192000,
+                  "take": null
+                }
+              ],
+              "track": 2
+            },
+            {
+              "channel": 2,
+              "file": "Pair 2 01.wav",
+              "first_heard": 178176,
+              "frames": 60000,
+              "media": 9,
+              "placements": [
+                {
+                  "frames": 60000,
+                  "muted": false,
+                  "offset": 0,
+                  "part": 10,
+                  "song": 192000,
+                  "take": null
+                }
+              ],
+              "track": 3
+            }
+          ],
+          "run": {
+            "clicks": [
+              82176,
+              94176,
+              106176,
+              118176,
+              130176,
+              142176,
+              154176,
+              166176,
+              178176,
+              190176,
+              202176,
+              214176,
+              226176
+            ],
+            "heard": {
+              "looped": null,
+              "q0": 178176,
+              "s0": 192000
+            },
+            "start": 79872,
+            "stop": 238176
+          }
+        },
+        "loop": {
+          "files": [
+            {
+              "channel": 0,
+              "file": "Mono 03.wav",
+              "first_heard": 449792,
+              "frames": 156000,
+              "media": 23,
+              "placements": [
+                {
+                  "frames": 48000,
+                  "muted": false,
+                  "offset": 0,
+                  "part": 24,
+                  "song": 480000,
+                  "take": 0
+                },
+                {
+                  "frames": 48000,
+                  "muted": false,
+                  "offset": 48000,
+                  "part": 24,
+                  "song": 480000,
+                  "take": 1
+                },
+                {
+                  "frames": 48000,
+                  "muted": false,
+                  "offset": 96000,
+                  "part": 24,
+                  "song": 480000,
+                  "take": 2
+                }
+              ],
+              "track": 1
+            }
+          ],
+          "run": {
+            "clicks": [
+              449792,
+              461792,
+              473792,
+              485792,
+              497792,
+              509792,
+              521792,
+              533792,
+              545792,
+              557792,
+              569792,
+              581792,
+              593792
+            ],
+            "heard": {
+              "looped": [
+                480000,
+                528000
+              ],
+              "q0": 449792,
+              "s0": 480000
+            },
+            "start": 447488,
+            "stop": 605792
+          },
+          "state": {
+            "content": {
+              "audio_parts": "{1: [AudioPart { id: 6, media: 5, start: 3840, offset: 0, frames: 24000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 16, media: 5, start: 7680, offset: 48000, frames: 24000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 17, media: 15, start: 5760, offset: 0, frames: 24000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 24, media: 23, start: 38400, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: Some(Takes { takes: [Take { regions: [Region { media: 23, offset: 0, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 23, offset: 48000, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 23, offset: 96000, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }], sections: [Section { start: 0, end: 48000, take: 2, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 48000, end: 18446744073709551615, take: 0, cut: Cut { frames: None, shape: EqualPower } }], group: None }) }], 2: [AudioPart { id: 12, media: 11, start: 27840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 19, media: 18, start: 15360, offset: 0, frames: 60000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: Some(Takes { takes: [Take { regions: [Region { media: 7, offset: 0, at: 0, frames: 60000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 18, offset: 0, at: 0, frames: 60000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }], sections: [Section { start: 0, end: 60000, take: 1, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 60000, end: 18446744073709551615, take: 0, cut: Cut { frames: None, shape: EqualPower } }], group: Some(22) }) }], 3: [AudioPart { id: 14, media: 13, start: 27840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 21, media: 20, start: 15360, offset: 0, frames: 60000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: Some(Takes { takes: [Take { regions: [Region { media: 9, offset: 0, at: 0, frames: 60000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 20, offset: 0, at: 0, frames: 60000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }], sections: [Section { start: 0, end: 60000, take: 1, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 60000, end: 18446744073709551615, take: 0, cut: Cut { frames: None, shape: EqualPower } }], group: Some(22) }) }]}",
+              "master_inserts": [],
+              "tracks": [
+                {
+                  "id": 1,
+                  "inserts": [
+                    "Clef CLAP Steady Insert Fixture"
+                  ],
+                  "kind": "Audio(AudioTrack { format: Mono, input: Some(0), monitor: Off })",
+                  "midi": [],
+                  "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: true, solo: false }",
+                  "name": "Mono",
+                  "output": null,
+                  "plugin": null,
+                  "sends": []
+                },
+                {
+                  "id": 2,
+                  "inserts": [],
+                  "kind": "Audio(AudioTrack { format: Mono, input: Some(1), monitor: Off })",
+                  "midi": [],
+                  "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: true, solo: false }",
+                  "name": "Pair 1",
+                  "output": null,
+                  "plugin": null,
+                  "sends": []
+                },
+                {
+                  "id": 3,
+                  "inserts": [],
+                  "kind": "Audio(AudioTrack { format: Mono, input: Some(2), monitor: Off })",
+                  "midi": [],
+                  "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: true, solo: false }",
+                  "name": "Pair 2",
+                  "output": null,
+                  "plugin": null,
+                  "sends": []
+                }
+              ]
+            },
+            "cursor": 20,
+            "dirty": true,
+            "history": [
+              "Edit Tempo and Meter",
+              "Add Track",
+              "Add Track",
+              "Add Track",
+              "Change Audio Input",
+              "Mute",
+              "Change Audio Input",
+              "Mute",
+              "Change Audio Input",
+              "Mute",
+              "Add Insert Effect",
+              "Record Audio",
+              "Record Audio",
+              "Record Audio",
+              "Change Audio Record Mode",
+              "Record Audio",
+              "Change Audio Record Mode",
+              "Record Audio",
+              "Edit Loop Range",
+              "Record Audio"
+            ],
+            "message": "Audio record mode: New take"
+          }
+        },
+        "new_take": {
+          "files": [
+            {
+              "channel": 1,
+              "file": "Pair 1 03.wav",
+              "first_heard": 381696,
+              "frames": 60000,
+              "media": 18,
+              "placements": [
+                {
+                  "frames": 60000,
+                  "muted": false,
+                  "offset": 0,
+                  "part": 19,
+                  "song": 192000,
+                  "take": 1
+                }
+              ],
+              "track": 2
+            },
+            {
+              "channel": 2,
+              "file": "Pair 2 03.wav",
+              "first_heard": 381696,
+              "frames": 60000,
+              "media": 20,
+              "placements": [
+                {
+                  "frames": 60000,
+                  "muted": false,
+                  "offset": 0,
+                  "part": 21,
+                  "song": 192000,
+                  "take": 1
+                }
+              ],
+              "track": 3
+            }
+          ],
+          "run": {
+            "clicks": [
+              381696,
+              393696,
+              405696,
+              417696,
+              429696
+            ],
+            "heard": {
+              "looped": null,
+              "q0": 381696,
+              "s0": 192000
+            },
+            "start": 379392,
+            "stop": 441696
+          },
+          "state": {
+            "content": {
+              "audio_parts": "{1: [AudioPart { id: 6, media: 5, start: 3840, offset: 0, frames: 24000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 16, media: 5, start: 7680, offset: 48000, frames: 24000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 17, media: 15, start: 5760, offset: 0, frames: 24000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }], 2: [AudioPart { id: 12, media: 11, start: 27840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 19, media: 18, start: 15360, offset: 0, frames: 60000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: Some(Takes { takes: [Take { regions: [Region { media: 7, offset: 0, at: 0, frames: 60000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 18, offset: 0, at: 0, frames: 60000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }], sections: [Section { start: 0, end: 60000, take: 1, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 60000, end: 18446744073709551615, take: 0, cut: Cut { frames: None, shape: EqualPower } }], group: Some(22) }) }], 3: [AudioPart { id: 14, media: 13, start: 27840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 21, media: 20, start: 15360, offset: 0, frames: 60000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: Some(Takes { takes: [Take { regions: [Region { media: 9, offset: 0, at: 0, frames: 60000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 20, offset: 0, at: 0, frames: 60000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }], sections: [Section { start: 0, end: 60000, take: 1, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 60000, end: 18446744073709551615, take: 0, cut: Cut { frames: None, shape: EqualPower } }], group: Some(22) }) }]}",
+              "master_inserts": [],
+              "tracks": [
+                {
+                  "id": 1,
+                  "inserts": [
+                    "Clef CLAP Steady Insert Fixture"
+                  ],
+                  "kind": "Audio(AudioTrack { format: Mono, input: Some(0), monitor: Off })",
+                  "midi": [],
+                  "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: true, solo: false }",
+                  "name": "Mono",
+                  "output": null,
+                  "plugin": null,
+                  "sends": []
+                },
+                {
+                  "id": 2,
+                  "inserts": [],
+                  "kind": "Audio(AudioTrack { format: Mono, input: Some(1), monitor: Off })",
+                  "midi": [],
+                  "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: true, solo: false }",
+                  "name": "Pair 1",
+                  "output": null,
+                  "plugin": null,
+                  "sends": []
+                },
+                {
+                  "id": 3,
+                  "inserts": [],
+                  "kind": "Audio(AudioTrack { format: Mono, input: Some(2), monitor: Off })",
+                  "midi": [],
+                  "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: true, solo: false }",
+                  "name": "Pair 2",
+                  "output": null,
+                  "plugin": null,
+                  "sends": []
+                }
+              ]
+            },
+            "cursor": 18,
+            "dirty": true,
+            "history": [
+              "Edit Tempo and Meter",
+              "Add Track",
+              "Add Track",
+              "Add Track",
+              "Change Audio Input",
+              "Mute",
+              "Change Audio Input",
+              "Mute",
+              "Change Audio Input",
+              "Mute",
+              "Add Insert Effect",
+              "Record Audio",
+              "Record Audio",
+              "Record Audio",
+              "Change Audio Record Mode",
+              "Record Audio",
+              "Change Audio Record Mode",
+              "Record Audio"
+            ],
+            "message": "Audio record mode: New take"
+          }
+        },
+        "plain": {
+          "files": [
+            {
+              "channel": 0,
+              "file": "Mono 01.wav",
+              "first_heard": 2560,
+              "frames": 72000,
+              "media": 5,
+              "placements": [
+                {
+                  "frames": 72000,
+                  "muted": false,
+                  "offset": 0,
+                  "part": 6,
+                  "song": 48000,
+                  "take": null
+                }
+              ],
+              "track": 1
+            }
+          ],
+          "run": {
+            "clicks": [
+              2560,
+              14560,
+              26560,
+              38560,
+              50560,
+              62560
+            ],
+            "heard": {
+              "looped": null,
+              "q0": 2560,
+              "s0": 48000
+            },
+            "start": 2560,
+            "stop": 74560
+          }
+        },
+        "punch": {
+          "files": [
+            {
+              "channel": 1,
+              "file": "Pair 1 02.wav",
+              "first_heard": 259040,
+              "frames": 48000,
+              "media": 11,
+              "placements": [
+                {
+                  "frames": 48000,
+                  "muted": false,
+                  "offset": 0,
+                  "part": 12,
+                  "song": 348000,
+                  "take": null
+                }
+              ],
+              "track": 2
+            },
+            {
+              "channel": 2,
+              "file": "Pair 2 02.wav",
+              "first_heard": 259040,
+              "frames": 48000,
+              "media": 13,
+              "placements": [
+                {
+                  "frames": 48000,
+                  "muted": false,
+                  "offset": 0,
+                  "part": 14,
+                  "song": 348000,
+                  "take": null
+                }
+              ],
+              "track": 3
+            }
+          ],
+          "run": {
+            "clicks": [
+              247040,
+              259040,
+              271040,
+              283040,
+              295040,
+              307040,
+              319040,
+              331040
+            ],
+            "heard": {
+              "looped": null,
+              "q0": 247040,
+              "s0": 336000
+            },
+            "start": 244736,
+            "stop": 343040
+          }
+        },
+        "replace": {
+          "files": [
+            {
+              "channel": 0,
+              "file": "Mono 02.wav",
+              "first_heard": 350464,
+              "frames": 24000,
+              "media": 15,
+              "placements": [
+                {
+                  "frames": 24000,
+                  "muted": false,
+                  "offset": 0,
+                  "part": 17,
+                  "song": 72000,
+                  "take": null
+                }
+              ],
+              "track": 1
+            }
+          ],
+          "run": {
+            "clicks": [
+              350464,
+              362464
+            ],
+            "heard": {
+              "looped": null,
+              "q0": 350464,
+              "s0": 72000
+            },
+            "start": 348160,
+            "stop": 374464
+          },
+          "state": {
+            "content": {
+              "audio_parts": "{1: [AudioPart { id: 6, media: 5, start: 3840, offset: 0, frames: 24000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 16, media: 5, start: 7680, offset: 48000, frames: 24000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 17, media: 15, start: 5760, offset: 0, frames: 24000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }], 2: [AudioPart { id: 8, media: 7, start: 15360, offset: 0, frames: 60000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 12, media: 11, start: 27840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }], 3: [AudioPart { id: 10, media: 9, start: 15360, offset: 0, frames: 60000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 14, media: 13, start: 27840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }]}",
+              "master_inserts": [],
+              "tracks": [
+                {
+                  "id": 1,
+                  "inserts": [
+                    "Clef CLAP Steady Insert Fixture"
+                  ],
+                  "kind": "Audio(AudioTrack { format: Mono, input: Some(0), monitor: Off })",
+                  "midi": [],
+                  "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: true, solo: false }",
+                  "name": "Mono",
+                  "output": null,
+                  "plugin": null,
+                  "sends": []
+                },
+                {
+                  "id": 2,
+                  "inserts": [],
+                  "kind": "Audio(AudioTrack { format: Mono, input: Some(1), monitor: Off })",
+                  "midi": [],
+                  "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: true, solo: false }",
+                  "name": "Pair 1",
+                  "output": null,
+                  "plugin": null,
+                  "sends": []
+                },
+                {
+                  "id": 3,
+                  "inserts": [],
+                  "kind": "Audio(AudioTrack { format: Mono, input: Some(2), monitor: Off })",
+                  "midi": [],
+                  "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: true, solo: false }",
+                  "name": "Pair 2",
+                  "output": null,
+                  "plugin": null,
+                  "sends": []
+                }
+              ]
+            },
+            "cursor": 16,
+            "dirty": true,
+            "history": [
+              "Edit Tempo and Meter",
+              "Add Track",
+              "Add Track",
+              "Add Track",
+              "Change Audio Input",
+              "Mute",
+              "Change Audio Input",
+              "Mute",
+              "Change Audio Input",
+              "Mute",
+              "Add Insert Effect",
+              "Record Audio",
+              "Record Audio",
+              "Record Audio",
+              "Change Audio Record Mode",
+              "Record Audio"
+            ],
+            "message": "Audio record mode: Replace"
+          }
+        },
+        "result": {
+          "content": {
+            "audio_parts": "{1: [AudioPart { id: 6, media: 5, start: 3840, offset: 0, frames: 24000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 16, media: 5, start: 7680, offset: 48000, frames: 24000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 17, media: 15, start: 5760, offset: 0, frames: 24000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 24, media: 23, start: 38400, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: Some(Takes { takes: [Take { regions: [Region { media: 23, offset: 0, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 23, offset: 48000, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 23, offset: 96000, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }], sections: [Section { start: 0, end: 48000, take: 2, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 48000, end: 18446744073709551615, take: 0, cut: Cut { frames: None, shape: EqualPower } }], group: None }) }], 2: [AudioPart { id: 12, media: 11, start: 27840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 19, media: 18, start: 15360, offset: 0, frames: 60000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: Some(Takes { takes: [Take { regions: [Region { media: 7, offset: 0, at: 0, frames: 60000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 18, offset: 0, at: 0, frames: 60000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }], sections: [Section { start: 0, end: 60000, take: 1, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 60000, end: 18446744073709551615, take: 0, cut: Cut { frames: None, shape: EqualPower } }], group: Some(22) }) }], 3: [AudioPart { id: 14, media: 13, start: 27840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 21, media: 20, start: 15360, offset: 0, frames: 60000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: Some(Takes { takes: [Take { regions: [Region { media: 9, offset: 0, at: 0, frames: 60000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 20, offset: 0, at: 0, frames: 60000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }], sections: [Section { start: 0, end: 60000, take: 1, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 60000, end: 18446744073709551615, take: 0, cut: Cut { frames: None, shape: EqualPower } }], group: Some(22) }) }]}",
+            "master_inserts": [],
+            "tracks": [
+              {
+                "id": 1,
+                "inserts": [
+                  "Clef CLAP Steady Insert Fixture"
+                ],
+                "kind": "Audio(AudioTrack { format: Mono, input: Some(0), monitor: Off })",
+                "midi": [],
+                "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+                "name": "Mono",
+                "output": null,
+                "plugin": null,
+                "sends": []
+              },
+              {
+                "id": 2,
+                "inserts": [],
+                "kind": "Audio(AudioTrack { format: Mono, input: Some(1), monitor: Off })",
+                "midi": [],
+                "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+                "name": "Pair 1",
+                "output": null,
+                "plugin": null,
+                "sends": []
+              },
+              {
+                "id": 3,
+                "inserts": [],
+                "kind": "Audio(AudioTrack { format: Mono, input: Some(2), monitor: Off })",
+                "midi": [],
+                "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+                "name": "Pair 2",
+                "output": null,
+                "plugin": null,
+                "sends": []
+              }
+            ]
+          },
+          "cursor": 23,
+          "dirty": true,
+          "history": [
+            "Edit Tempo and Meter",
+            "Add Track",
+            "Add Track",
+            "Add Track",
+            "Change Audio Input",
+            "Mute",
+            "Change Audio Input",
+            "Mute",
+            "Change Audio Input",
+            "Mute",
+            "Add Insert Effect",
+            "Record Audio",
+            "Record Audio",
+            "Record Audio",
+            "Change Audio Record Mode",
+            "Record Audio",
+            "Change Audio Record Mode",
+            "Record Audio",
+            "Edit Loop Range",
+            "Record Audio",
+            "Mute",
+            "Mute",
+            "Mute"
+          ],
+          "message": "Audio record mode: New take"
+        }
+      },
+      "trace": [
+        {
+          "label": "synthetic input, seed 0x74200004",
+          "outcome": "completed",
+          "millis": 0
+        },
+        {
+          "label": "new project",
+          "outcome": "completed",
+          "millis": 14
+        },
+        {
+          "label": "tempo 240 BPM",
+          "outcome": "completed",
+          "millis": 14
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 15
+        },
+        {
+          "label": "click on",
+          "outcome": "completed",
+          "millis": 15
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 16
+        },
+        {
+          "label": "add 1 mono audio tracks Mono",
+          "outcome": "completed",
+          "millis": 16
+        },
+        {
+          "label": "add 2 mono audio tracks Pair",
+          "outcome": "completed",
+          "millis": 16
+        },
+        {
+          "label": "track 1: input 0, monitor off",
+          "outcome": "completed",
+          "millis": 16
+        },
+        {
+          "label": "mute track 1",
+          "outcome": "completed",
+          "millis": 16
+        },
+        {
+          "label": "track 2: input 1, monitor off",
+          "outcome": "completed",
+          "millis": 16
+        },
+        {
+          "label": "mute track 2",
+          "outcome": "completed",
+          "millis": 16
+        },
+        {
+          "label": "track 3: input 2, monitor off",
+          "outcome": "completed",
+          "millis": 17
+        },
+        {
+          "label": "mute track 3",
+          "outcome": "completed",
+          "millis": 17
+        },
+        {
+          "label": "add insert SteadyInsertClap on Track(1)",
+          "outcome": "completed",
+          "millis": 233
+        },
+        {
+          "label": "save package Audio Recording.clef",
+          "outcome": "completed",
+          "millis": 300
+        },
+        {
+          "label": "arm audio track 1",
+          "outcome": "completed",
+          "millis": 300
+        },
+        {
+          "label": "locate",
+          "outcome": "completed",
+          "millis": 300
+        },
+        {
+          "label": "5 idle callbacks",
+          "outcome": "completed",
+          "millis": 310
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 310
+        },
+        {
+          "label": "record",
+          "outcome": "completed",
+          "millis": 310
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 310
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 312
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 312
+        },
+        {
+          "label": "at frame 71488: stop",
+          "outcome": "completed",
+          "millis": 669
+        },
+        {
+          "label": "render 75776 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 690
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 690
+        },
+        {
+          "label": "recording finished",
+          "outcome": "completed",
+          "millis": 690
+        },
+        {
+          "label": "disarm audio track 1",
+          "outcome": "completed",
+          "millis": 702
+        },
+        {
+          "label": "arm audio track 2",
+          "outcome": "completed",
+          "millis": 702
+        },
+        {
+          "label": "arm audio track 3",
+          "outcome": "completed",
+          "millis": 702
+        },
+        {
+          "label": "count-in 2 bars",
+          "outcome": "completed",
+          "millis": 702
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 704
+        },
+        {
+          "label": "locate",
+          "outcome": "completed",
+          "millis": 704
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 706
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 706
+        },
+        {
+          "label": "record",
+          "outcome": "completed",
+          "millis": 707
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 707
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 709
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 711
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 714
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 716
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 719
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 721
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 724
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 726
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 729
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 731
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 733
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 736
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 738
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 741
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 743
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 746
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 748
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 751
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 753
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 756
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 758
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 761
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 763
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 765
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 768
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 770
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 773
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 775
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 778
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 780
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 783
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 785
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 788
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 790
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 792
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 795
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 797
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 800
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 802
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 805
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 807
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 810
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 812
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 814
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 817
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 819
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 822
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 824
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 827
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 829
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 832
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 834
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 836
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 839
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 841
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 844
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 846
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 849
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 851
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 854
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 856
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 858
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 861
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 863
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 866
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 868
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 871
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 873
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 876
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 878
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 881
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 883
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 885
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 888
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 890
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 893
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 895
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 898
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 900
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 902
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 905
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 907
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 910
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 912
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 914
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 917
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 919
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 922
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 924
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 927
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 929
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 932
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 934
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 936
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 939
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 941
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 944
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 946
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 949
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 951
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 953
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 956
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 958
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 961
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 963
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 966
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 968
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 970
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 973
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 975
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 978
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 980
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 983
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 985
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 987
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 990
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 992
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 995
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 997
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1000
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1002
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1004
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1007
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1009
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1012
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1014
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1017
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1019
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1021
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1024
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1026
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1029
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1031
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1034
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1036
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1038
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1041
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1043
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1046
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1048
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1051
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1053
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1055
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1058
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1060
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1063
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1065
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1068
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1070
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1073
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1075
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1077
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1080
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1082
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1085
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1087
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1090
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1092
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1094
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1097
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1099
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1102
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1104
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1107
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1109
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1111
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1114
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1116
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1119
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1122
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1126
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1130
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1134
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1136
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1139
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1142
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1145
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1147
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1150
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1152
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1155
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1158
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1160
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1163
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1165
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1167
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1170
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1172
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1174
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1177
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1179
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1182
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1184
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 1185
+        },
+        {
+          "label": "at frame 59488: stop",
+          "outcome": "completed",
+          "millis": 1470
+        },
+        {
+          "label": "render 64000 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1491
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 1491
+        },
+        {
+          "label": "recording finished",
+          "outcome": "completed",
+          "millis": 1491
+        },
+        {
+          "label": "count-in off",
+          "outcome": "completed",
+          "millis": 1512
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1514
+        },
+        {
+          "label": "punch on",
+          "outcome": "completed",
+          "millis": 1514
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1516
+        },
+        {
+          "label": "punch range",
+          "outcome": "completed",
+          "millis": 1516
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1518
+        },
+        {
+          "label": "locate",
+          "outcome": "completed",
+          "millis": 1519
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1521
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 1521
+        },
+        {
+          "label": "record",
+          "outcome": "completed",
+          "millis": 1521
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 1521
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1523
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1526
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1528
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1531
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1533
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 1533
+        },
+        {
+          "label": "at frame 95744: stop",
+          "outcome": "completed",
+          "millis": 1992
+        },
+        {
+          "label": "render 99840 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 2011
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 2011
+        },
+        {
+          "label": "recording finished",
+          "outcome": "completed",
+          "millis": 2011
+        },
+        {
+          "label": "punch off",
+          "outcome": "completed",
+          "millis": 2028
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 2030
+        },
+        {
+          "label": "disarm audio track 2",
+          "outcome": "completed",
+          "millis": 2030
+        },
+        {
+          "label": "disarm audio track 3",
+          "outcome": "completed",
+          "millis": 2030
+        },
+        {
+          "label": "arm audio track 1",
+          "outcome": "completed",
+          "millis": 2030
+        },
+        {
+          "label": "audio record mode Replace",
+          "outcome": "completed",
+          "millis": 2030
+        },
+        {
+          "label": "locate",
+          "outcome": "completed",
+          "millis": 2030
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 2032
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 2032
+        },
+        {
+          "label": "record",
+          "outcome": "completed",
+          "millis": 2032
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 2032
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 2034
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 2037
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 2039
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 2041
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 2044
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 2044
+        },
+        {
+          "label": "at frame 23744: stop",
+          "outcome": "completed",
+          "millis": 2159
+        },
+        {
+          "label": "render 28160 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 2179
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 2179
+        },
+        {
+          "label": "recording finished",
+          "outcome": "completed",
+          "millis": 2179
+        },
+        {
+          "label": "disarm audio track 1",
+          "outcome": "completed",
+          "millis": 2184
+        },
+        {
+          "label": "arm audio track 2",
+          "outcome": "completed",
+          "millis": 2184
+        },
+        {
+          "label": "arm audio track 3",
+          "outcome": "completed",
+          "millis": 2184
+        },
+        {
+          "label": "audio record mode New take",
+          "outcome": "completed",
+          "millis": 2184
+        },
+        {
+          "label": "locate",
+          "outcome": "completed",
+          "millis": 2184
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 2186
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 2186
+        },
+        {
+          "label": "record",
+          "outcome": "completed",
+          "millis": 2186
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 2186
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 2188
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 2191
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 2193
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 2195
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 2198
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 2198
+        },
+        {
+          "label": "at frame 59744: stop",
+          "outcome": "completed",
+          "millis": 2483
+        },
+        {
+          "label": "render 64000 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 2503
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 2503
+        },
+        {
+          "label": "recording finished",
+          "outcome": "completed",
+          "millis": 2503
+        },
+        {
+          "label": "disarm audio track 2",
+          "outcome": "completed",
+          "millis": 2524
+        },
+        {
+          "label": "disarm audio track 3",
+          "outcome": "completed",
+          "millis": 2524
+        },
+        {
+          "label": "arm audio track 1",
+          "outcome": "completed",
+          "millis": 2524
+        },
+        {
+          "label": "loop range",
+          "outcome": "completed",
+          "millis": 2524
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 2525
+        },
+        {
+          "label": "loop on",
+          "outcome": "completed",
+          "millis": 2526
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 2528
+        },
+        {
+          "label": "locate",
+          "outcome": "completed",
+          "millis": 2528
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 2531
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 2531
+        },
+        {
+          "label": "record",
+          "outcome": "completed",
+          "millis": 2531
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 2531
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 2533
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 2535
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 2538
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 2540
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 2543
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 2543
+        },
+        {
+          "label": "at frame 155744: stop",
+          "outcome": "completed",
+          "millis": 3290
+        },
+        {
+          "label": "render 160256 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 3311
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 3311
+        },
+        {
+          "label": "recording finished",
+          "outcome": "completed",
+          "millis": 3311
+        },
+        {
+          "label": "loop off",
+          "outcome": "completed",
+          "millis": 3337
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 3339
+        },
+        {
+          "label": "disarm audio track 1",
+          "outcome": "completed",
+          "millis": 3339
+        },
+        {
+          "label": "unmute track 1",
+          "outcome": "completed",
+          "millis": 3339
+        },
+        {
+          "label": "unmute track 2",
+          "outcome": "completed",
+          "millis": 3339
+        },
+        {
+          "label": "unmute track 3",
+          "outcome": "completed",
+          "millis": 3339
+        },
+        {
+          "label": "click off",
+          "outcome": "completed",
+          "millis": 3339
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 3341
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 3341
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 3343
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 3343
+        },
+        {
+          "label": "render 624000 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 6477
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 6478
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 6480
+        }
+      ]
+    },
+    {
+      "variant": {
+        "rate": 48000,
+        "buffer": 512,
+        "partition": "Uneven",
+        "case": "",
+        "seed": 1948254212,
+        "frames": 624000
+      },
+      "passed": true,
+      "reference": "/Volumes/Lavoro/Clef/fixtures/t20/references/audio-recording/48000hz-512.wav",
+      "comparison": {
+        "expected_rate": 48000,
+        "actual_rate": 48000,
+        "expected_frames": 624000,
+        "actual_frames": 624000,
+        "expected_extent": {
+          "onset": 50304,
+          "tail": 530303
+        },
+        "actual_extent": {
+          "onset": 50304,
+          "tail": 530303
+        },
+        "differing_samples": 0,
+        "peak_difference": 0.0,
+        "first_mismatch": null
+      },
+      "error": null,
+      "actual_wav": null,
+      "state": {
+        "count_in": {
+          "files": [
+            {
+              "channel": 1,
+              "file": "Pair 1 01.wav",
+              "first_heard": 178176,
+              "frames": 60000,
+              "media": 7,
+              "placements": [
+                {
+                  "frames": 60000,
+                  "muted": false,
+                  "offset": 0,
+                  "part": 8,
+                  "song": 192000,
+                  "take": null
+                }
+              ],
+              "track": 2
+            },
+            {
+              "channel": 2,
+              "file": "Pair 2 01.wav",
+              "first_heard": 178176,
+              "frames": 60000,
+              "media": 9,
+              "placements": [
+                {
+                  "frames": 60000,
+                  "muted": false,
+                  "offset": 0,
+                  "part": 10,
+                  "song": 192000,
+                  "take": null
+                }
+              ],
+              "track": 3
+            }
+          ],
+          "run": {
+            "clicks": [
+              82176,
+              94176,
+              106176,
+              118176,
+              130176,
+              142176,
+              154176,
+              166176,
+              178176,
+              190176,
+              202176,
+              214176,
+              226176
+            ],
+            "heard": {
+              "looped": null,
+              "q0": 178176,
+              "s0": 192000
+            },
+            "start": 79872,
+            "stop": 238176
+          }
+        },
+        "loop": {
+          "files": [
+            {
+              "channel": 0,
+              "file": "Mono 03.wav",
+              "first_heard": 449792,
+              "frames": 156000,
+              "media": 23,
+              "placements": [
+                {
+                  "frames": 48000,
+                  "muted": false,
+                  "offset": 0,
+                  "part": 24,
+                  "song": 480000,
+                  "take": 0
+                },
+                {
+                  "frames": 48000,
+                  "muted": false,
+                  "offset": 48000,
+                  "part": 24,
+                  "song": 480000,
+                  "take": 1
+                },
+                {
+                  "frames": 48000,
+                  "muted": false,
+                  "offset": 96000,
+                  "part": 24,
+                  "song": 480000,
+                  "take": 2
+                }
+              ],
+              "track": 1
+            }
+          ],
+          "run": {
+            "clicks": [
+              449792,
+              461792,
+              473792,
+              485792,
+              497792,
+              509792,
+              521792,
+              533792,
+              545792,
+              557792,
+              569792,
+              581792,
+              593792
+            ],
+            "heard": {
+              "looped": [
+                480000,
+                528000
+              ],
+              "q0": 449792,
+              "s0": 480000
+            },
+            "start": 447488,
+            "stop": 605792
+          },
+          "state": {
+            "content": {
+              "audio_parts": "{1: [AudioPart { id: 6, media: 5, start: 3840, offset: 0, frames: 24000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 16, media: 5, start: 7680, offset: 48000, frames: 24000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 17, media: 15, start: 5760, offset: 0, frames: 24000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 24, media: 23, start: 38400, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: Some(Takes { takes: [Take { regions: [Region { media: 23, offset: 0, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 23, offset: 48000, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 23, offset: 96000, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }], sections: [Section { start: 0, end: 48000, take: 2, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 48000, end: 18446744073709551615, take: 0, cut: Cut { frames: None, shape: EqualPower } }], group: None }) }], 2: [AudioPart { id: 12, media: 11, start: 27840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 19, media: 18, start: 15360, offset: 0, frames: 60000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: Some(Takes { takes: [Take { regions: [Region { media: 7, offset: 0, at: 0, frames: 60000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 18, offset: 0, at: 0, frames: 60000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }], sections: [Section { start: 0, end: 60000, take: 1, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 60000, end: 18446744073709551615, take: 0, cut: Cut { frames: None, shape: EqualPower } }], group: Some(22) }) }], 3: [AudioPart { id: 14, media: 13, start: 27840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 21, media: 20, start: 15360, offset: 0, frames: 60000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: Some(Takes { takes: [Take { regions: [Region { media: 9, offset: 0, at: 0, frames: 60000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 20, offset: 0, at: 0, frames: 60000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }], sections: [Section { start: 0, end: 60000, take: 1, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 60000, end: 18446744073709551615, take: 0, cut: Cut { frames: None, shape: EqualPower } }], group: Some(22) }) }]}",
+              "master_inserts": [],
+              "tracks": [
+                {
+                  "id": 1,
+                  "inserts": [
+                    "Clef CLAP Steady Insert Fixture"
+                  ],
+                  "kind": "Audio(AudioTrack { format: Mono, input: Some(0), monitor: Off })",
+                  "midi": [],
+                  "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: true, solo: false }",
+                  "name": "Mono",
+                  "output": null,
+                  "plugin": null,
+                  "sends": []
+                },
+                {
+                  "id": 2,
+                  "inserts": [],
+                  "kind": "Audio(AudioTrack { format: Mono, input: Some(1), monitor: Off })",
+                  "midi": [],
+                  "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: true, solo: false }",
+                  "name": "Pair 1",
+                  "output": null,
+                  "plugin": null,
+                  "sends": []
+                },
+                {
+                  "id": 3,
+                  "inserts": [],
+                  "kind": "Audio(AudioTrack { format: Mono, input: Some(2), monitor: Off })",
+                  "midi": [],
+                  "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: true, solo: false }",
+                  "name": "Pair 2",
+                  "output": null,
+                  "plugin": null,
+                  "sends": []
+                }
+              ]
+            },
+            "cursor": 20,
+            "dirty": true,
+            "history": [
+              "Edit Tempo and Meter",
+              "Add Track",
+              "Add Track",
+              "Add Track",
+              "Change Audio Input",
+              "Mute",
+              "Change Audio Input",
+              "Mute",
+              "Change Audio Input",
+              "Mute",
+              "Add Insert Effect",
+              "Record Audio",
+              "Record Audio",
+              "Record Audio",
+              "Change Audio Record Mode",
+              "Record Audio",
+              "Change Audio Record Mode",
+              "Record Audio",
+              "Edit Loop Range",
+              "Record Audio"
+            ],
+            "message": "Audio record mode: New take"
+          }
+        },
+        "new_take": {
+          "files": [
+            {
+              "channel": 1,
+              "file": "Pair 1 03.wav",
+              "first_heard": 381696,
+              "frames": 60000,
+              "media": 18,
+              "placements": [
+                {
+                  "frames": 60000,
+                  "muted": false,
+                  "offset": 0,
+                  "part": 19,
+                  "song": 192000,
+                  "take": 1
+                }
+              ],
+              "track": 2
+            },
+            {
+              "channel": 2,
+              "file": "Pair 2 03.wav",
+              "first_heard": 381696,
+              "frames": 60000,
+              "media": 20,
+              "placements": [
+                {
+                  "frames": 60000,
+                  "muted": false,
+                  "offset": 0,
+                  "part": 21,
+                  "song": 192000,
+                  "take": 1
+                }
+              ],
+              "track": 3
+            }
+          ],
+          "run": {
+            "clicks": [
+              381696,
+              393696,
+              405696,
+              417696,
+              429696
+            ],
+            "heard": {
+              "looped": null,
+              "q0": 381696,
+              "s0": 192000
+            },
+            "start": 379392,
+            "stop": 441696
+          },
+          "state": {
+            "content": {
+              "audio_parts": "{1: [AudioPart { id: 6, media: 5, start: 3840, offset: 0, frames: 24000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 16, media: 5, start: 7680, offset: 48000, frames: 24000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 17, media: 15, start: 5760, offset: 0, frames: 24000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }], 2: [AudioPart { id: 12, media: 11, start: 27840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 19, media: 18, start: 15360, offset: 0, frames: 60000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: Some(Takes { takes: [Take { regions: [Region { media: 7, offset: 0, at: 0, frames: 60000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 18, offset: 0, at: 0, frames: 60000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }], sections: [Section { start: 0, end: 60000, take: 1, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 60000, end: 18446744073709551615, take: 0, cut: Cut { frames: None, shape: EqualPower } }], group: Some(22) }) }], 3: [AudioPart { id: 14, media: 13, start: 27840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 21, media: 20, start: 15360, offset: 0, frames: 60000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: Some(Takes { takes: [Take { regions: [Region { media: 9, offset: 0, at: 0, frames: 60000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 20, offset: 0, at: 0, frames: 60000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }], sections: [Section { start: 0, end: 60000, take: 1, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 60000, end: 18446744073709551615, take: 0, cut: Cut { frames: None, shape: EqualPower } }], group: Some(22) }) }]}",
+              "master_inserts": [],
+              "tracks": [
+                {
+                  "id": 1,
+                  "inserts": [
+                    "Clef CLAP Steady Insert Fixture"
+                  ],
+                  "kind": "Audio(AudioTrack { format: Mono, input: Some(0), monitor: Off })",
+                  "midi": [],
+                  "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: true, solo: false }",
+                  "name": "Mono",
+                  "output": null,
+                  "plugin": null,
+                  "sends": []
+                },
+                {
+                  "id": 2,
+                  "inserts": [],
+                  "kind": "Audio(AudioTrack { format: Mono, input: Some(1), monitor: Off })",
+                  "midi": [],
+                  "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: true, solo: false }",
+                  "name": "Pair 1",
+                  "output": null,
+                  "plugin": null,
+                  "sends": []
+                },
+                {
+                  "id": 3,
+                  "inserts": [],
+                  "kind": "Audio(AudioTrack { format: Mono, input: Some(2), monitor: Off })",
+                  "midi": [],
+                  "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: true, solo: false }",
+                  "name": "Pair 2",
+                  "output": null,
+                  "plugin": null,
+                  "sends": []
+                }
+              ]
+            },
+            "cursor": 18,
+            "dirty": true,
+            "history": [
+              "Edit Tempo and Meter",
+              "Add Track",
+              "Add Track",
+              "Add Track",
+              "Change Audio Input",
+              "Mute",
+              "Change Audio Input",
+              "Mute",
+              "Change Audio Input",
+              "Mute",
+              "Add Insert Effect",
+              "Record Audio",
+              "Record Audio",
+              "Record Audio",
+              "Change Audio Record Mode",
+              "Record Audio",
+              "Change Audio Record Mode",
+              "Record Audio"
+            ],
+            "message": "Audio record mode: New take"
+          }
+        },
+        "plain": {
+          "files": [
+            {
+              "channel": 0,
+              "file": "Mono 01.wav",
+              "first_heard": 2560,
+              "frames": 72000,
+              "media": 5,
+              "placements": [
+                {
+                  "frames": 72000,
+                  "muted": false,
+                  "offset": 0,
+                  "part": 6,
+                  "song": 48000,
+                  "take": null
+                }
+              ],
+              "track": 1
+            }
+          ],
+          "run": {
+            "clicks": [
+              2560,
+              14560,
+              26560,
+              38560,
+              50560,
+              62560
+            ],
+            "heard": {
+              "looped": null,
+              "q0": 2560,
+              "s0": 48000
+            },
+            "start": 2560,
+            "stop": 74560
+          }
+        },
+        "punch": {
+          "files": [
+            {
+              "channel": 1,
+              "file": "Pair 1 02.wav",
+              "first_heard": 259040,
+              "frames": 48000,
+              "media": 11,
+              "placements": [
+                {
+                  "frames": 48000,
+                  "muted": false,
+                  "offset": 0,
+                  "part": 12,
+                  "song": 348000,
+                  "take": null
+                }
+              ],
+              "track": 2
+            },
+            {
+              "channel": 2,
+              "file": "Pair 2 02.wav",
+              "first_heard": 259040,
+              "frames": 48000,
+              "media": 13,
+              "placements": [
+                {
+                  "frames": 48000,
+                  "muted": false,
+                  "offset": 0,
+                  "part": 14,
+                  "song": 348000,
+                  "take": null
+                }
+              ],
+              "track": 3
+            }
+          ],
+          "run": {
+            "clicks": [
+              247040,
+              259040,
+              271040,
+              283040,
+              295040,
+              307040,
+              319040,
+              331040
+            ],
+            "heard": {
+              "looped": null,
+              "q0": 247040,
+              "s0": 336000
+            },
+            "start": 244736,
+            "stop": 343040
+          }
+        },
+        "replace": {
+          "files": [
+            {
+              "channel": 0,
+              "file": "Mono 02.wav",
+              "first_heard": 350464,
+              "frames": 24000,
+              "media": 15,
+              "placements": [
+                {
+                  "frames": 24000,
+                  "muted": false,
+                  "offset": 0,
+                  "part": 17,
+                  "song": 72000,
+                  "take": null
+                }
+              ],
+              "track": 1
+            }
+          ],
+          "run": {
+            "clicks": [
+              350464,
+              362464
+            ],
+            "heard": {
+              "looped": null,
+              "q0": 350464,
+              "s0": 72000
+            },
+            "start": 348160,
+            "stop": 374464
+          },
+          "state": {
+            "content": {
+              "audio_parts": "{1: [AudioPart { id: 6, media: 5, start: 3840, offset: 0, frames: 24000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 16, media: 5, start: 7680, offset: 48000, frames: 24000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 17, media: 15, start: 5760, offset: 0, frames: 24000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }], 2: [AudioPart { id: 8, media: 7, start: 15360, offset: 0, frames: 60000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 12, media: 11, start: 27840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }], 3: [AudioPart { id: 10, media: 9, start: 15360, offset: 0, frames: 60000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 14, media: 13, start: 27840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }]}",
+              "master_inserts": [],
+              "tracks": [
+                {
+                  "id": 1,
+                  "inserts": [
+                    "Clef CLAP Steady Insert Fixture"
+                  ],
+                  "kind": "Audio(AudioTrack { format: Mono, input: Some(0), monitor: Off })",
+                  "midi": [],
+                  "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: true, solo: false }",
+                  "name": "Mono",
+                  "output": null,
+                  "plugin": null,
+                  "sends": []
+                },
+                {
+                  "id": 2,
+                  "inserts": [],
+                  "kind": "Audio(AudioTrack { format: Mono, input: Some(1), monitor: Off })",
+                  "midi": [],
+                  "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: true, solo: false }",
+                  "name": "Pair 1",
+                  "output": null,
+                  "plugin": null,
+                  "sends": []
+                },
+                {
+                  "id": 3,
+                  "inserts": [],
+                  "kind": "Audio(AudioTrack { format: Mono, input: Some(2), monitor: Off })",
+                  "midi": [],
+                  "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: true, solo: false }",
+                  "name": "Pair 2",
+                  "output": null,
+                  "plugin": null,
+                  "sends": []
+                }
+              ]
+            },
+            "cursor": 16,
+            "dirty": true,
+            "history": [
+              "Edit Tempo and Meter",
+              "Add Track",
+              "Add Track",
+              "Add Track",
+              "Change Audio Input",
+              "Mute",
+              "Change Audio Input",
+              "Mute",
+              "Change Audio Input",
+              "Mute",
+              "Add Insert Effect",
+              "Record Audio",
+              "Record Audio",
+              "Record Audio",
+              "Change Audio Record Mode",
+              "Record Audio"
+            ],
+            "message": "Audio record mode: Replace"
+          }
+        },
+        "result": {
+          "content": {
+            "audio_parts": "{1: [AudioPart { id: 6, media: 5, start: 3840, offset: 0, frames: 24000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 16, media: 5, start: 7680, offset: 48000, frames: 24000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 17, media: 15, start: 5760, offset: 0, frames: 24000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 24, media: 23, start: 38400, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: Some(Takes { takes: [Take { regions: [Region { media: 23, offset: 0, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 23, offset: 48000, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 23, offset: 96000, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }], sections: [Section { start: 0, end: 48000, take: 2, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 48000, end: 18446744073709551615, take: 0, cut: Cut { frames: None, shape: EqualPower } }], group: None }) }], 2: [AudioPart { id: 12, media: 11, start: 27840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 19, media: 18, start: 15360, offset: 0, frames: 60000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: Some(Takes { takes: [Take { regions: [Region { media: 7, offset: 0, at: 0, frames: 60000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 18, offset: 0, at: 0, frames: 60000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }], sections: [Section { start: 0, end: 60000, take: 1, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 60000, end: 18446744073709551615, take: 0, cut: Cut { frames: None, shape: EqualPower } }], group: Some(22) }) }], 3: [AudioPart { id: 14, media: 13, start: 27840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 21, media: 20, start: 15360, offset: 0, frames: 60000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: Some(Takes { takes: [Take { regions: [Region { media: 9, offset: 0, at: 0, frames: 60000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 20, offset: 0, at: 0, frames: 60000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }], sections: [Section { start: 0, end: 60000, take: 1, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 60000, end: 18446744073709551615, take: 0, cut: Cut { frames: None, shape: EqualPower } }], group: Some(22) }) }]}",
+            "master_inserts": [],
+            "tracks": [
+              {
+                "id": 1,
+                "inserts": [
+                  "Clef CLAP Steady Insert Fixture"
+                ],
+                "kind": "Audio(AudioTrack { format: Mono, input: Some(0), monitor: Off })",
+                "midi": [],
+                "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+                "name": "Mono",
+                "output": null,
+                "plugin": null,
+                "sends": []
+              },
+              {
+                "id": 2,
+                "inserts": [],
+                "kind": "Audio(AudioTrack { format: Mono, input: Some(1), monitor: Off })",
+                "midi": [],
+                "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+                "name": "Pair 1",
+                "output": null,
+                "plugin": null,
+                "sends": []
+              },
+              {
+                "id": 3,
+                "inserts": [],
+                "kind": "Audio(AudioTrack { format: Mono, input: Some(2), monitor: Off })",
+                "midi": [],
+                "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+                "name": "Pair 2",
+                "output": null,
+                "plugin": null,
+                "sends": []
+              }
+            ]
+          },
+          "cursor": 23,
+          "dirty": true,
+          "history": [
+            "Edit Tempo and Meter",
+            "Add Track",
+            "Add Track",
+            "Add Track",
+            "Change Audio Input",
+            "Mute",
+            "Change Audio Input",
+            "Mute",
+            "Change Audio Input",
+            "Mute",
+            "Add Insert Effect",
+            "Record Audio",
+            "Record Audio",
+            "Record Audio",
+            "Change Audio Record Mode",
+            "Record Audio",
+            "Change Audio Record Mode",
+            "Record Audio",
+            "Edit Loop Range",
+            "Record Audio",
+            "Mute",
+            "Mute",
+            "Mute"
+          ],
+          "message": "Audio record mode: New take"
+        }
+      },
+      "trace": [
+        {
+          "label": "synthetic input, seed 0x74200004",
+          "outcome": "completed",
+          "millis": 0
+        },
+        {
+          "label": "new project",
+          "outcome": "completed",
+          "millis": 14
+        },
+        {
+          "label": "tempo 240 BPM",
+          "outcome": "completed",
+          "millis": 14
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 15
+        },
+        {
+          "label": "click on",
+          "outcome": "completed",
+          "millis": 15
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 16
+        },
+        {
+          "label": "add 1 mono audio tracks Mono",
+          "outcome": "completed",
+          "millis": 16
+        },
+        {
+          "label": "add 2 mono audio tracks Pair",
+          "outcome": "completed",
+          "millis": 17
+        },
+        {
+          "label": "track 1: input 0, monitor off",
+          "outcome": "completed",
+          "millis": 17
+        },
+        {
+          "label": "mute track 1",
+          "outcome": "completed",
+          "millis": 17
+        },
+        {
+          "label": "track 2: input 1, monitor off",
+          "outcome": "completed",
+          "millis": 17
+        },
+        {
+          "label": "mute track 2",
+          "outcome": "completed",
+          "millis": 17
+        },
+        {
+          "label": "track 3: input 2, monitor off",
+          "outcome": "completed",
+          "millis": 17
+        },
+        {
+          "label": "mute track 3",
+          "outcome": "completed",
+          "millis": 17
+        },
+        {
+          "label": "add insert SteadyInsertClap on Track(1)",
+          "outcome": "completed",
+          "millis": 293
+        },
+        {
+          "label": "save package Audio Recording.clef",
+          "outcome": "completed",
+          "millis": 476
+        },
+        {
+          "label": "arm audio track 1",
+          "outcome": "completed",
+          "millis": 476
+        },
+        {
+          "label": "locate",
+          "outcome": "completed",
+          "millis": 476
+        },
+        {
+          "label": "5 idle callbacks",
+          "outcome": "completed",
+          "millis": 486
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 486
+        },
+        {
+          "label": "record",
+          "outcome": "completed",
+          "millis": 486
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 486
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 489
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 489
+        },
+        {
+          "label": "at frame 71488: stop",
+          "outcome": "completed",
+          "millis": 975
+        },
+        {
+          "label": "render 75776 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1004
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 1005
+        },
+        {
+          "label": "recording finished",
+          "outcome": "completed",
+          "millis": 1005
+        },
+        {
+          "label": "disarm audio track 1",
+          "outcome": "completed",
+          "millis": 1017
+        },
+        {
+          "label": "arm audio track 2",
+          "outcome": "completed",
+          "millis": 1017
+        },
+        {
+          "label": "arm audio track 3",
+          "outcome": "completed",
+          "millis": 1017
+        },
+        {
+          "label": "count-in 2 bars",
+          "outcome": "completed",
+          "millis": 1017
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1019
+        },
+        {
+          "label": "locate",
+          "outcome": "completed",
+          "millis": 1019
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1021
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 1021
+        },
+        {
+          "label": "record",
+          "outcome": "completed",
+          "millis": 1021
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 1021
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1025
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1029
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1033
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1037
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1040
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1044
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1048
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1052
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1056
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1059
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1063
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1067
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1071
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1074
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1078
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1082
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1086
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1090
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1093
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1097
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1101
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1105
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1108
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1112
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1116
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1120
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1124
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1127
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1131
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1135
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1139
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1142
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1146
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1150
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1154
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1158
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1161
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1165
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1169
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1173
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1176
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1180
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1184
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1188
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1192
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1195
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1199
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1203
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1207
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1210
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1214
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1218
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1222
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1225
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1229
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1233
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1237
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1240
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1244
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1248
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1252
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1255
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1259
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1263
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1267
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1270
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1274
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1278
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1282
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1285
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1289
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1293
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1297
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1301
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1304
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1308
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1312
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1316
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1319
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1323
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1327
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1331
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1334
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1338
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1342
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1346
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1349
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1353
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1357
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1361
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1365
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1368
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1372
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1376
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1379
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1383
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1387
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1391
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1395
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1398
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1402
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1406
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1410
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1413
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1417
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1421
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1425
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1428
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1432
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1436
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1440
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1443
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1447
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1451
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1455
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1458
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1462
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1466
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1470
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1473
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1477
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1481
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1485
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1509
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1521
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1525
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1529
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1532
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1536
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1540
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1544
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1548
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1552
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1556
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1559
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1563
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1567
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1571
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1574
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1578
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1582
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1585
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1589
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1593
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1597
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1601
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1604
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1608
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1612
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1616
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1619
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1623
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1627
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1631
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1635
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1638
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1642
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1646
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1650
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1653
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1657
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1661
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1665
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1669
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1672
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1676
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1680
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1684
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1687
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1691
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1695
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1699
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1703
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1707
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1711
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1714
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1718
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1722
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1726
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1730
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1733
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1737
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1740
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1744
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1748
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1752
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1755
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1759
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1763
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1767
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1770
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1774
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1778
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 1779
+        },
+        {
+          "label": "at frame 59488: stop",
+          "outcome": "completed",
+          "millis": 2184
+        },
+        {
+          "label": "render 64000 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 2213
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 2213
+        },
+        {
+          "label": "recording finished",
+          "outcome": "completed",
+          "millis": 2213
+        },
+        {
+          "label": "count-in off",
+          "outcome": "completed",
+          "millis": 2235
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 2236
+        },
+        {
+          "label": "punch on",
+          "outcome": "completed",
+          "millis": 2236
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 2239
+        },
+        {
+          "label": "punch range",
+          "outcome": "completed",
+          "millis": 2239
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 2241
+        },
+        {
+          "label": "locate",
+          "outcome": "completed",
+          "millis": 2241
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 2244
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 2244
+        },
+        {
+          "label": "record",
+          "outcome": "completed",
+          "millis": 2244
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 2244
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 2247
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 2251
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 2255
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 2259
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 2263
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 2263
+        },
+        {
+          "label": "at frame 95744: stop",
+          "outcome": "completed",
+          "millis": 2911
+        },
+        {
+          "label": "render 99840 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 2940
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 2940
+        },
+        {
+          "label": "recording finished",
+          "outcome": "completed",
+          "millis": 2940
+        },
+        {
+          "label": "punch off",
+          "outcome": "completed",
+          "millis": 2957
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 2958
+        },
+        {
+          "label": "disarm audio track 2",
+          "outcome": "completed",
+          "millis": 2958
+        },
+        {
+          "label": "disarm audio track 3",
+          "outcome": "completed",
+          "millis": 2958
+        },
+        {
+          "label": "arm audio track 1",
+          "outcome": "completed",
+          "millis": 2959
+        },
+        {
+          "label": "audio record mode Replace",
+          "outcome": "completed",
+          "millis": 2959
+        },
+        {
+          "label": "locate",
+          "outcome": "completed",
+          "millis": 2959
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 2961
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 2961
+        },
+        {
+          "label": "record",
+          "outcome": "completed",
+          "millis": 2961
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 2961
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 2965
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 2969
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 2972
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 2976
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 2980
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 2980
+        },
+        {
+          "label": "at frame 23744: stop",
+          "outcome": "completed",
+          "millis": 3144
+        },
+        {
+          "label": "render 28160 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 3173
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 3173
+        },
+        {
+          "label": "recording finished",
+          "outcome": "completed",
+          "millis": 3173
+        },
+        {
+          "label": "disarm audio track 1",
+          "outcome": "completed",
+          "millis": 3178
+        },
+        {
+          "label": "arm audio track 2",
+          "outcome": "completed",
+          "millis": 3178
+        },
+        {
+          "label": "arm audio track 3",
+          "outcome": "completed",
+          "millis": 3178
+        },
+        {
+          "label": "audio record mode New take",
+          "outcome": "completed",
+          "millis": 3178
+        },
+        {
+          "label": "locate",
+          "outcome": "completed",
+          "millis": 3178
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 3179
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 3179
+        },
+        {
+          "label": "record",
+          "outcome": "completed",
+          "millis": 3180
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 3180
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 3183
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 3187
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 3191
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 3195
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 3198
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 3198
+        },
+        {
+          "label": "at frame 59744: stop",
+          "outcome": "completed",
+          "millis": 3607
+        },
+        {
+          "label": "render 64000 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 3636
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 3636
+        },
+        {
+          "label": "recording finished",
+          "outcome": "completed",
+          "millis": 3636
+        },
+        {
+          "label": "disarm audio track 2",
+          "outcome": "completed",
+          "millis": 3657
+        },
+        {
+          "label": "disarm audio track 3",
+          "outcome": "completed",
+          "millis": 3657
+        },
+        {
+          "label": "arm audio track 1",
+          "outcome": "completed",
+          "millis": 3657
+        },
+        {
+          "label": "loop range",
+          "outcome": "completed",
+          "millis": 3657
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 3658
+        },
+        {
+          "label": "loop on",
+          "outcome": "completed",
+          "millis": 3658
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 3660
+        },
+        {
+          "label": "locate",
+          "outcome": "completed",
+          "millis": 3661
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 3662
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 3662
+        },
+        {
+          "label": "record",
+          "outcome": "completed",
+          "millis": 3663
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 3663
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 3666
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 3670
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 3674
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 3678
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 3681
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 3681
+        },
+        {
+          "label": "at frame 155744: stop",
+          "outcome": "completed",
+          "millis": 4736
+        },
+        {
+          "label": "render 160256 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 4764
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 4765
+        },
+        {
+          "label": "recording finished",
+          "outcome": "completed",
+          "millis": 4765
+        },
+        {
+          "label": "loop off",
+          "outcome": "completed",
+          "millis": 4791
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 4793
+        },
+        {
+          "label": "disarm audio track 1",
+          "outcome": "completed",
+          "millis": 4793
+        },
+        {
+          "label": "unmute track 1",
+          "outcome": "completed",
+          "millis": 4793
+        },
+        {
+          "label": "unmute track 2",
+          "outcome": "completed",
+          "millis": 4793
+        },
+        {
+          "label": "unmute track 3",
+          "outcome": "completed",
+          "millis": 4793
+        },
+        {
+          "label": "click off",
+          "outcome": "completed",
+          "millis": 4793
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 4795
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 4795
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 4797
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 4797
+        },
+        {
+          "label": "render 624000 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 9232
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 9232
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 9234
+        }
+      ]
+    }
+  ]
+}

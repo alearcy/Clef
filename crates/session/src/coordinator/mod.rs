@@ -121,6 +121,8 @@ pub struct Session {
     pub(crate) manual_audio: Option<(u32, u32)>,
     /// T20: the worker budget of a test instance's manual driver, when not the default.
     pub(crate) manual_budget: Option<std::time::Duration>,
+    /// T20 M4: the synthetic audio input of a test instance's manual driver, if any.
+    pub(crate) manual_input: Option<clef_engine::input::SyntheticAudio>,
     /// T43: the last `LoadFailure::sequence` handed out.
     pub(crate) load_failure_sequence: u64,
     /// The sample rate loaded workers run at.
@@ -232,6 +234,7 @@ impl Session {
             auto_audio: false,
             manual_audio: None,
             manual_budget: None,
+            manual_input: None,
             load_failure_sequence: 0,
             audio_pending: false,
             worker_rate: clef_plugin_host::protocol::RATE,
@@ -268,6 +271,46 @@ impl Session {
                 .unwrap_or_else(|error| error.into_inner())
                 .set_worker_budget(budget);
         }
+    }
+
+    /// T20 M4: give this test instance's manual driver a synthetic audio input from its next
+    /// engine start on (including every restart). Set it before audio starts.
+    pub fn set_synthetic_input(&mut self, input: clef_engine::input::SyntheticAudio) -> Result<()> {
+        if self.manual_audio.is_none() {
+            return Err("only a test instance has a synthetic input".into());
+        }
+        if self.engine.is_some() {
+            return Err("set the synthetic input before audio starts".into());
+        }
+        self.manual_input = Some(input);
+        Ok(())
+    }
+
+    /// T20 M4: write a recovery checkpoint of the open project now and wait for it, as the
+    /// background loop's autosave would. A test instance's `service` never autosaves.
+    pub fn checkpoint_now(&mut self) -> Result<()> {
+        if self.manual_audio.is_none() {
+            return Err("only a test instance checkpoints on request".into());
+        }
+        if !self.view.project_open {
+            return Err("no project is open".into());
+        }
+        self.finish_checkpoint();
+        self.start_checkpoint()?;
+        self.finish_checkpoint();
+        if self.view.history_message.starts_with("Autosave ") {
+            return Err(self.view.history_message.clone().into());
+        }
+        Ok(())
+    }
+
+    /// T20 M4: input frames the running audio take's writer has not read yet, if a take
+    /// runs and its record window is known. A manual driver renders faster than real time;
+    /// the harness waits while this grows, so the input never laps the writer.
+    pub fn audio_take_lag(&self) -> Option<u64> {
+        let cursor = self.audio_recording.as_ref()?.take_cursor()?;
+        let written = self.engine.as_ref()?.input_history()?.written();
+        Some(written.saturating_sub(cursor))
     }
 
     /// T20: one iteration of the background loop's polling, without autosave: completes

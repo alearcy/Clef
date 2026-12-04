@@ -46,6 +46,58 @@ pub fn media(seed: u64, frames: usize, fade: usize) -> Vec<[i32; 2]> {
         .collect()
 }
 
+/// M4: channels of the synthetic audio input.
+pub const INPUT_CHANNELS: usize = 4;
+/// Input samples are 22-bit values in [-2^21, 2^21), a quarter of 24-bit full scale, so the
+/// recorder's 24-bit integer conversion keeps them exact.
+const INPUT_BITS: u32 = 22;
+const INPUT_MASK: u64 = (1 << INPUT_BITS) - 1;
+/// An odd multiplier: frame → value is a bijection for the first 2^22 frames of a channel
+/// (87 s at 48 kHz), so neighbouring frames always differ and a value names its frame.
+const INPUT_STEP: u64 = 0x0029_A3C5;
+
+fn input_offset(seed: u64, channel: usize) -> u64 {
+    let mut random = Lcg::new(seed ^ (channel as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15));
+    u64::from(random.next_u32()) & INPUT_MASK
+}
+
+fn input_inverse() -> u64 {
+    // Newton's iteration for the inverse of an odd number modulo 2^64.
+    let mut inverse = INPUT_STEP;
+    for _ in 0..6 {
+        inverse = inverse.wrapping_mul(2u64.wrapping_sub(INPUT_STEP.wrapping_mul(inverse)));
+    }
+    inverse & INPUT_MASK
+}
+
+/// M4: the 24-bit integer sample of input `channel` captured while output frame `frame` was
+/// heard. Seeded per channel, so a channel swap or a misplaced frame changes the value.
+pub fn input_value(seed: u64, channel: usize, frame: u64) -> i32 {
+    let value = frame
+        .wrapping_mul(INPUT_STEP)
+        .wrapping_add(input_offset(seed, channel))
+        & INPUT_MASK;
+    value as i32 - (1 << (INPUT_BITS - 1))
+}
+
+/// M4: the output frame (modulo 2^22) whose input sample of `channel` is `value`.
+pub fn input_frame(seed: u64, channel: usize, value: i32) -> u64 {
+    let raw = (i64::from(value) + (1 << (INPUT_BITS - 1))) as u64 & INPUT_MASK;
+    raw.wrapping_sub(input_offset(seed, channel))
+        .wrapping_mul(input_inverse())
+        & INPUT_MASK
+}
+
+/// M4: the synthetic input a test instance's driver writes, as `f32` samples.
+pub fn input(seed: u64) -> clef_engine::input::SyntheticAudio {
+    clef_engine::input::SyntheticAudio {
+        channels: INPUT_CHANNELS,
+        signal: std::sync::Arc::new(move |frame, channel| {
+            input_value(seed, channel, frame) as f32 / 8_388_608.0
+        }),
+    }
+}
+
 /// One note on zero-based MIDI `channel` (0-15) of `key` and `velocity` from `tick` to `end`.
 pub fn note(tick: u64, end: u64, channel: u8, key: u8, velocity: u8) -> EventChange {
     EventChange::Insert(Event {
@@ -65,6 +117,23 @@ pub fn note(tick: u64, end: u64, channel: u8, key: u8, velocity: u8) -> EventCha
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn input_values_name_their_frame_and_channel() {
+        for channel in 0..INPUT_CHANNELS {
+            for frame in [0, 1, 2, 47_999, 1 << 21, INPUT_MASK] {
+                let value = input_value(9, channel, frame);
+                assert!((-(1 << 21)..(1 << 21)).contains(&value));
+                assert_eq!(input_frame(9, channel, value), frame);
+                // The recorder's 24-bit conversion keeps the value.
+                let float = value as f32 / 8_388_608.0;
+                assert_eq!((float * 8_388_607.0).round() as i32, value);
+            }
+            assert_ne!(input_value(9, channel, 5), input_value(9, channel, 6));
+        }
+        assert_ne!(input_value(9, 0, 5), input_value(9, 1, 5));
+        assert_ne!(input_value(9, 0, 5), input_value(10, 0, 5));
+    }
 
     #[test]
     fn media_is_reproducible_bounded_and_seed_dependent() {

@@ -7,9 +7,17 @@
 //! That is the state a device callback finds when every worker keeps up, so the rendered audio
 //! does not depend on thread scheduling. Worker deadlines use [`MANUAL_BUDGET`] unless the
 //! instance sets another budget, so only injected lateness can make a block late.
-use super::Mix;
-use crate::protocol::{Frame, Result};
+//!
+//! M4: after the graph has settled and before each fill, the driver delivers its synthetic
+//! input: the audio heard up to the callback's first frame, and the scheduled MIDI messages
+//! whose output frame falls inside the callback, through the router CoreMIDI uses.
+use super::{Mix, midi_input::MidiRouter};
+use crate::{
+    input::SyntheticWriter,
+    protocol::{Frame, Result},
+};
 use std::{
+    collections::VecDeque,
     sync::atomic::{AtomicU64, Ordering},
     time::{Duration, Instant},
 };
@@ -36,16 +44,54 @@ pub struct ManualDriver {
     max_frames: usize,
     output: Vec<f32>,
     timeout: Duration,
+    router: MidiRouter,
+    /// Scheduled MIDI messages by output frame, in delivery order.
+    midi: VecDeque<(u64, [u8; 3])>,
+    input: Option<SyntheticWriter>,
 }
 
 impl ManualDriver {
-    pub(super) fn new(mix: Mix, max_frames: usize) -> Self {
+    pub(super) fn new(
+        mix: Mix,
+        max_frames: usize,
+        router: MidiRouter,
+        input: Option<SyntheticWriter>,
+    ) -> Self {
         Self {
             output: vec![0.0; max_frames * mix.channels],
             mix,
             max_frames,
             timeout: SETTLE_TIMEOUT,
+            router,
+            midi: VecDeque::new(),
+            input,
         }
+    }
+
+    /// Schedule a live MIDI message at output frame `frame`, as if it arrived while that frame
+    /// was heard. It is delivered through the live router before the callback that fills
+    /// `frame`; messages at one frame keep their scheduling order. Fails for a past frame.
+    pub fn schedule_midi(&mut self, frame: u64, bytes: [u8; 3]) -> Result<()> {
+        if frame < self.mix.position {
+            return Err(format!(
+                "MIDI at frame {frame} is before the driver's position {}",
+                self.mix.position
+            )
+            .into());
+        }
+        let index = self.midi.partition_point(|(at, _)| *at <= frame);
+        self.midi.insert(index, (frame, bytes));
+        Ok(())
+    }
+
+    /// Scheduled MIDI messages not delivered yet.
+    pub fn pending_midi(&self) -> usize {
+        self.midi.len()
+    }
+
+    /// Whether the engine has a synthetic audio input.
+    pub fn has_input(&self) -> bool {
+        self.input.is_some()
     }
 
     /// The next frame the driver fills, on the engine's output clock.
@@ -102,6 +148,17 @@ impl ManualDriver {
             .into());
         }
         self.settle()?;
+        let position = self.mix.position;
+        if let Some(input) = &mut self.input {
+            input.capture(position);
+        }
+        let end = position + frames.len() as u64;
+        while let Some(&(frame, bytes)) = self.midi.front()
+            && frame < end
+        {
+            self.midi.pop_front();
+            self.router.route(&bytes, |_| Some((frame, 0)));
+        }
         let channels = self.mix.channels;
         let output = &mut self.output[..frames.len() * channels];
         self.mix.fill(output, 0);
@@ -155,7 +212,15 @@ mod tests {
 
     fn manual(rate: u32, buffer: u32) -> Engine {
         let timing = Prepared::new(&Default::default(), rate).unwrap();
-        Engine::start_manual(rate, buffer, Arc::new(AtomicBool::new(false)), timing, 0).unwrap()
+        Engine::start_manual(
+            rate,
+            buffer,
+            Arc::new(AtomicBool::new(false)),
+            timing,
+            0,
+            None,
+        )
+        .unwrap()
     }
 
     #[test]
@@ -207,12 +272,76 @@ mod tests {
     }
 
     #[test]
+    fn scheduled_midi_is_delivered_before_the_callback_that_fills_its_frame() {
+        let engine = manual(48_000, 256);
+        let driver = engine.manual_driver().unwrap();
+        let mut driver = driver.lock().unwrap();
+        driver.schedule_midi(300, [0x90, 60, 100]).unwrap();
+        driver.schedule_midi(100, [0x90, 62, 100]).unwrap();
+        driver.schedule_midi(300, [0x80, 60, 0]).unwrap();
+        assert_eq!(
+            driver.midi.iter().map(|(at, _)| *at).collect::<Vec<_>>(),
+            [100, 300, 300]
+        );
+        assert_eq!(driver.midi[2].1, [0x80, 60, 0], "same-frame order is kept");
+        driver.advance(100).unwrap();
+        assert_eq!(driver.pending_midi(), 3, "frame 100 is not in [0, 100)");
+        driver.advance(1).unwrap();
+        assert_eq!(driver.pending_midi(), 2);
+        driver.advance(256).unwrap();
+        assert_eq!(driver.pending_midi(), 0);
+        assert!(
+            driver.schedule_midi(300, [0x90, 60, 1]).is_err(),
+            "a past frame"
+        );
+    }
+
+    #[test]
+    fn a_synthetic_input_places_each_frame_where_it_was_heard() {
+        let timing = Prepared::new(&Default::default(), 48_000).unwrap();
+        let audio = crate::input::SyntheticAudio {
+            channels: 3,
+            signal: Arc::new(|frame, channel| (frame * 4 + channel as u64) as f32),
+        };
+        let engine = Engine::start_manual(
+            48_000,
+            256,
+            Arc::new(AtomicBool::new(false)),
+            timing,
+            0,
+            Some(&audio),
+        )
+        .unwrap();
+        assert_eq!(engine.input_channels(), Some(3));
+        assert_eq!(engine.input_offset(), None, "no callback has run");
+        let driver = engine.manual_driver().unwrap();
+        for size in [1, 37, 256, 100] {
+            driver.lock().unwrap().advance(size).unwrap();
+            // The history frame `h` was heard at output frame `h + offset`.
+            assert_eq!(engine.input_offset(), Some(0));
+        }
+        let history = engine.input_history().unwrap();
+        // Before the last callback (at 294) the input heard up to frame 294 was written.
+        assert_eq!(history.written(), 295);
+        let mut out = [[0.0; 2]; 1];
+        assert!(history.read(294, 2, false, &mut out));
+        assert_eq!(out[0][0], (294 * 4 + 2) as f32);
+    }
+
+    #[test]
     fn a_manual_engine_needs_a_rate_and_a_buffer() {
         for (rate, buffer) in [(0, 256), (48_000, 0)] {
             let timing = Prepared::new(&Default::default(), 48_000).unwrap();
             assert!(
-                Engine::start_manual(rate, buffer, Arc::new(AtomicBool::new(false)), timing, 0)
-                    .is_err()
+                Engine::start_manual(
+                    rate,
+                    buffer,
+                    Arc::new(AtomicBool::new(false)),
+                    timing,
+                    0,
+                    None
+                )
+                .is_err()
             );
         }
     }

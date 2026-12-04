@@ -67,6 +67,16 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
+        // M4: the child half of the `recovery` scenario; the scenario starts and kills it.
+        Some("recovery-child") if args.len() == 4 => {
+            match scenarios::recovery::child(Path::new(&args[1]), Path::new(&args[2]), &args[3]) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(error) => {
+                    eprintln!("clef-regress recovery-child: {error}");
+                    ExitCode::from(2)
+                }
+            }
+        }
         Some("legacy-inputs") if args.len() == 2 => match legacy_inputs(Path::new(&args[1])) {
             Ok(()) => ExitCode::SUCCESS,
             Err(error) => {

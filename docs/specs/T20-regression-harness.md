@@ -1,8 +1,8 @@
 # T20 — Automated App Regression Harness
 
-**Status:** In Progress since 2026-12-02 (M1 and M2 completed; M3 implemented, CI pending); specification approved on 2026-11-29.
+**Status:** In Progress since 2026-12-02 (M1, M2 and M3 completed; M4 implemented, awaiting PR and CI); specification approved on 2026-11-29.
 **Priority:** P1, immediately after P03; P04 is the specification gate.
-**Updated:** 2026-12-02.
+**Updated:** 2026-12-04.
 **Depends on:** P03 (completed); existing session, engine, worker and P01 CI foundations.
 **Evidence:** [T20 implementation evidence](../evidence/T20-regression-harness.md);
 [P04 inventory and baseline](../evidence/P04-advance-t20.md).
@@ -329,7 +329,170 @@ Taken during M3 implementation. Verification is recorded in the
   the T51 one. `migration` records `dirty_after_open` and does not assert it. Recorded in
   [T51](T51-clean-after-save.md), open question 3.
 
-M3 status: implemented on 2026-12-02; every scenario passes locally. PR CI pending.
+M3 status: completed on 2026-12-02. PR #8 merged as `fa7531b`; CI green on `fa7531b`
+(both jobs; the `fixtures` job matched every reference on macOS 15).
+
+### M4 Requirements — Recording, Comping and Recovery (approved 2026-12-03)
+
+This section covers Deterministic Integration Acceptance item 6. The user chose the following
+in the Italian interview on 2026-12-02; each choice was the recommended option. The user
+approved this section on 2026-12-03 ("approvo, lavora su m4").
+
+Baseline facts from the source (revision `c5470d5`):
+
+- The manual driver has no input. `Engine::start_manual` starts no audio input and no MIDI
+  port, so `Session::audio_record_unavailable` refuses audio recording ("No audio input is
+  running") and no MIDI reaches a track.
+- Live MIDI enters only through the CoreMIDI callback, an inline closure in `Engine::start`.
+  It stamps each message with the wall clock (`Clock::event_position`), applies the
+  selected-track and note-ownership rules, writes the capture ring while a MIDI take records
+  and queues the message for the selected track's broker.
+- Audio input enters only through a device stream (`input::start`). Its callback writes the
+  `input::History` that the take writer reads, and the ring that `Mix::fill` reads for
+  monitoring. `Engine::input_offset` places input frames on the song from the last callback's
+  anchor, the output latency and the input age.
+- `crates/engine/src/multitrack.rs` has 2,488 lines, just under the ~2,500-line limit.
+- R8 (T14) recovery: a take is written as a hidden temporary WAV beside a JSON sidecar in the
+  package's `Audio/` folder; `Action::RecoverInterrupted` repairs and adds it as one undo step.
+  T07 recovery keeps checkpoint generations in the support root (`Action::Recover`). A test
+  instance's `Session::service` does not autosave.
+- MIDI comping uses `CompEdit` (whole take, range, delete take, Flatten, move cut); audio
+  comping uses `PartEdit` (comp, move cut, cut length and shape, fades, crossfade, slip, take
+  gain, delete take, Flatten, Unlink). New recording bit depth defaults to 24-bit integer.
+
+Decisions:
+
+1. **Synthetic input (engine foundation).** Only test instances get it. A synthetic audio
+   source on the manual driver writes its samples into the `History` and the live ring on the
+   driver's thread before each fill, as a same-device input (no drift resampler, input age 0).
+   Synthetic MIDI is injected at explicit output frames through the same routing the CoreMIDI
+   callback uses: selection, note ownership, controller state, capture and the broker queue.
+   Only the timestamp source differs. The device path is unchanged.
+2. **Module split within M4.** The first commit of the M4 pull request only moves the MIDI
+   routing closure out of `Engine::start` into `multitrack/midi_input.rs`, with identical
+   behavior, so `multitrack.rs` shrinks. The synthetic input then lives in new modules:
+   approved module map (2026-12-02):
+
+   | Module | Content |
+   | --- | --- |
+   | `multitrack.rs` | `Engine::start` calls the moved router; `start_manual` takes the synthetic input |
+   | `multitrack/midi_input.rs` (new) | The MIDI router shared by CoreMIDI and the manual driver |
+   | `multitrack/driver.rs` | Delivers scheduled synthetic audio and MIDI before each callback |
+   | `input.rs` | `Capture` without a mandatory device stream |
+   | `input/synthetic.rs` (new) | The synthetic `History` writer |
+
+3. **Signals.** Synthetic audio is a seeded, per-channel sequence whose sample values are exact
+   in 24-bit integer and distinct from frame to frame, so a placement error of one frame is
+   detected. Synthetic MIDI is a scripted list of note and controller messages at output
+   frames. Seeds and scripts are versioned with the scenarios.
+4. **Oracles.** A recorded WAV is compared with the synthetic signal itself, bit for bit, at
+   the song position where it must be placed: no checked-in recording. Renders of recorded and
+   comped states have checked-in references (same review and README entry as M1). Captured
+   MIDI is compared by tick and bytes. Variants: 48 kHz, fixed and uneven partitions.
+5. **Record, do not change.** As in M2 and M3, the harness asserts the current product
+   behavior. If the placement of input frames, a record boundary or a recovery result differs
+   from the T14/T06/T27 specification, the scenario records it, the user decides, and a
+   separate task fixes it.
+6. **Forced termination.** A child `clef-regress` process runs its own test instance. It
+   records take 1 to completion, forces a T07 recovery checkpoint, then starts take 2. Once it
+   reports at least N frames of take 2 on disk, the parent sends `SIGKILL`. A fresh instance
+   on the same support root restores the T07 generation, then runs R8 Recover on take 2.
+
+Scenario requirements:
+
+- **`midi-recording`.** On an instrument track with TestSynth: Merge, Replace and New take
+  passes over existing clips; a two-bar count-in; a punch range; three loop passes. Assert the
+  captured notes and controllers by tick, the take lanes, the record boundaries (nothing
+  before the punch-in, count-in or record start, nothing after punch-out or Stop), and one
+  undo step per take. Render the result against its reference.
+- **`audio-recording`.** A mono audio track and a grouped pair of tracks recorded together
+  from distinct synthetic channels: a plain take, a two-bar count-in, a punch range, a loop
+  in New take mode (one take per pass) and Replace over an existing part. Assert each file's
+  samples, the parts' positions and lengths, the take grouping and one undo step per take.
+  Render the result against its reference.
+- **`comping`.** On recorded audio takes and MIDI take lanes: comp ranges, cut moves, 10 ms
+  and 0 ms cuts, a cut shape, fades and a crossfade, take gain, slip, Unlink Takes on the
+  grouped pair, Solo Take (view state, no history), Take to New Track and Delete Take. Each
+  content edit is exactly one undo step; undo and redo restore state and audio. Flatten must
+  render bit-identical to the comp before Flatten. Save, reopen in a fresh instance and assert
+  equal state and audio.
+- **`recovery`.** After the kill: the T07 recovery entry is listed and restores the project
+  with take 1 bit for bit; the interrupted take 2 is listed with its track; R8 Recover adds it
+  as one undo step at its sidecar position, as a bit-exact prefix of the synthetic signal of at
+  least N frames; its waveform peaks match the recovered audio. The package saved before the
+  child started is unchanged on disk until the next Save. The scenario also asserts that the
+  child exited by the signal and left no orphan worker process.
+- Classification: `midi-recording`, `audio-recording` and `comping` are native fixture
+  (TestSynth and steady CLAP workers, no device). `recovery` is native fixture and starts a
+  child process. Physical interface, monitoring feel, MIDI keyboard and long-clock-drift
+  checks stay manual (inventory rows M53–M56 and the P remainders).
+
+M4 acceptance: every listed scenario passes locally and in CI; each recording scenario shows
+that its synthetic input reached the file or the clip (a scenario cannot pass with silence or
+no events); the default `cargo test` suite still needs no device or fixture; the module move
+is a separate, behavior-preserving commit with green Cargo gates.
+
+### M4 Decisions — 2026-12-03 and 2026-12-04
+
+Taken during M4 implementation. Verification is recorded in the
+[evidence](../evidence/T20-regression-harness.md).
+
+- **Placement convention.** Before the fill that starts at output frame `P`, the driver
+  writes the input heard at every output frame up to and including `P`. The newest history
+  frame is then the one heard at the callback's first frame, so the engine's input offset is
+  0 and history frame `h` is output frame `q`. `synth::input_value(seed, channel, q)` is a
+  22-bit value that survives the 24-bit conversion; it is invertible, so a recorded sample
+  names its frame and channel.
+- **Click oracle.** A click starts exactly at the output frame where its beat plays. A take
+  renders from Record until the click of the recorded downbeat (the first after the count-in
+  clicks) at `q0`. The input heard at `q` belongs at song frame `s0 + (q − q0)`, wrapping
+  over the loop range. The engine's record window is not used. An onset needs 1 000 silent
+  frames before it, because a click crosses zero inside its 480 frames.
+- **Test-instance session calls.** `Session::set_synthetic_input` (before audio starts),
+  `Session::checkpoint_now` (forces a T07 generation) and `Session::audio_take_lag` exist
+  only for test instances. The manual driver renders faster than real time, so
+  `Instance::render_with` waits, without advancing the driver, while the take writer is
+  more than half a second of input behind. Without this wait the input history (4 s, reads
+  within 2 s) would overrun the writer.
+- **Exception to decision 5: take stop race (user, 2026-12-03, "Correggi in M4").** The take
+  writer read the Stop position before the input history. Input heard after Stop could
+  therefore enter a take, one frame more in some runs. `take.rs` now reads the rendered
+  position (`played`) before the stop and writes only input heard before both. Unit test
+  `input_heard_after_the_rendered_position_waits_for_the_stop`.
+- **Exception to decision 5: summing order (user, 2026-12-04, "Correggi in M4").** The mix
+  summed tracks in the order of the engine slots, and a slot depends on which track's
+  broker claimed it first. After recording, the comping project used slots 1, 2, 3, 9;
+  after Save or reopen it used 1, 2, 9, 3. The same session state then rendered 1 ULP apart
+  (peak 6e-8) wherever three or more tracks sounded. `Mix::fill` now sums the slots in track
+  ID order (`SumOrder`, in the new `multitrack/sum_order.rs`). The order is re-sorted on the callback only when a slot's track
+  changes, in place and without allocation. Unit test
+  `tracks_are_summed_in_track_order_whatever_slots_they_claimed`; the callback allocation
+  proofs pass; no M1–M3 reference changed.
+- **MIDI recording follows T26 and T06.** MIDI takes ignore the punch range (T26 "No punch"),
+  so `midi-recording` asserts the notes of the whole take, not a punched range. The last
+  take is active.
+- **Product finding, not changed by T20: combined MIDI and audio take.** T27 R6 says Stop
+  commits the whole pass, audio and MIDI, as one undo step named `Record`. When MIDI and audio
+  record together (comping), the history gets two steps, `Record MIDI` then `Record Audio`.
+  The two are committed separately, and a development run saw them in the other order.
+  `comping` records the labels in its report and does not assert them; it asserts one step
+  for each comp edit after them. Single-kind takes are one step each (`Record MIDI`,
+  `Record Audio`), and `midi-recording` and `audio-recording` assert those labels. The fix is
+  [T52](T52-one-record-pass-one-undo-step.md) (user, 2026-12-04), per decision 5.
+- **Loop passes follow T27 R4 and T06.** An audio loop in New take mode keeps one take per
+  complete pass; a last pass cut short by Stop stays in the file but gets no take (T27 R4,
+  which refines T14 R20a for New take). A MIDI pass cut short becomes a take (T06).
+- **Recovery child.** `clef-regress recovery-child ROOT PACKAGE PARTITION` is the child half
+  of `recovery`. It writes one `T20-RECOVERY <tag> <json>` line on stdout per stage (`take1`,
+  `checkpoint`, `take2`), then blocks on stdin until it is killed; it exits if stdin closes.
+  The parent saves the package, leaves it with `DiscardBeforeClose` (no journal of its own),
+  and opens the fresh instance with `Instance::attach` on the same root. An attached
+  instance does not remove that root. Take 2 is killed once `take::interrupted` reports at
+  least one second (48 000 frames) of it on disk. Orphans are the child's descendants
+  (`pgrep -P`) still alive 10 s after the kill.
+- **References.** `audio-recording`, `midi-recording` and `comping` have one reference each
+  (48 kHz, buffer 512, both partitions). `recovery` checks files, state and peaks only; its
+  recovered length depends on when the kill lands.
 
 ## Existing Behavior and Coverage Baseline
 

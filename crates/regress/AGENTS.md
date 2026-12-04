@@ -19,18 +19,22 @@
   workers have finished the blocks they can render and the change lands at a fixed frame.
 - Keep render lengths a multiple of the engine buffer when several renders share an
   instance: plugins may act on their 128-frame block grid, and a shifted grid changes audio.
+- Recording scenarios place input by what was heard (the click), not by the engine's record
+  window, and each must prove its input reached a file or clip. A child process is killed only
+  through `recovery`'s guard, which also reaps it when the scenario fails first.
 
 ## Module map
 
 | Module | Responsibility |
 | --- | --- |
-| `main.rs` | CLI (`list`, `run`, `legacy-inputs`), run directory and `run.json` |
-| `instance.rs` | Disposable test instance, bounded waits, idle callbacks and rendering |
+| `main.rs` | CLI (`list`, `run`, `legacy-inputs`, the `recovery-child` half of `recovery`), run directory and `run.json` |
+| `instance.rs` | Disposable test instance (or one attached to another's root), bounded waits, idle callbacks, synthetic input, scheduled MIDI and rendering |
 | `fixtures.rs` | Fixture bundles, scanning through `clef`, identity hashes |
 | `scenarios.rs` | Scenario registry, variants, reference comparison and scenario reports |
 | `scenarios/steps.rs` | Session-action steps and project summaries shared by the scenarios |
+| `scenarios/recording.rs` | M4 takes from the synthetic input: the click oracle (`Heard`), `begin`/`record`, and the bit-exact file and placement oracle |
 | `scenarios/*.rs` | One file per scenario |
 | `wav.rs` | Float WAV I/O and exact comparison with mismatch context |
-| `synth.rs` | Seeded synthetic media and MIDI notes |
+| `synth.rs` | Seeded synthetic media, MIDI notes and the invertible synthetic input signal |
 | `report.rs` | Environment capture, unique run directories, JSON, hashing |
 | `legacy.rs` | M3 legacy fixture manifest, hash checks, staging of plugin paths, generator inputs |

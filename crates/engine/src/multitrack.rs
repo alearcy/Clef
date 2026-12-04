@@ -4,12 +4,12 @@ use crate::mixer::{Matrix, MeterPeak, PreparedMix, Ramp, accumulate};
 use crate::restart::InstrumentAudio;
 use crate::transport::SampleMap;
 use crate::{
-    live::{Configuration, channel_message},
+    live::Configuration,
     project::MAX_TRACKS,
     protocol::{BLOCK, Frame, MAX_EVENTS, Midi, Result},
     recording::{
         CONTROLS, Captured, ControllerBaseline, MAX_CAPTURE_MESSAGES, Plan, Projection, Published,
-        Scheduler, capture_message, control_index,
+        Scheduler,
     },
     rpc::{AudioConnection, Instrument},
     transport::{Control, Prepared, Renderer},
@@ -723,7 +723,11 @@ struct Mix {
     bus_peaks: [[f32; 2]; MAX_TRACKS],
     /// Declicks bus gain/fader changes on the callback path, keyed by bus id.
     bus_ramps: [(u64, Ramp); MAX_TRACKS],
+    /// T20 M4: the slots in track-id order, so tracks are summed in an order that depends on
+    /// the session, not on which slot each track's broker happened to claim.
+    order: SumOrder,
 }
+
 impl Mix {
     fn fill(&mut self, output: &mut [f32], output_latency: u64) {
         output.fill(0.0);
@@ -761,9 +765,11 @@ impl Mix {
             .master
             .set(self.mixer.settings.master, ramp_samples);
         let mut master_peak = [0.0; 2];
-        for reader in &mut self.readers {
+        let mut reorder = false;
+        for (slot, reader) in self.readers.iter_mut().enumerate() {
             let token = reader.stats.token.load(Ordering::Acquire);
             let id = reader.stats.id.load(Ordering::Acquire);
+            reorder |= self.order.note(slot, id);
             let target = self.mixer.settings.matrix(id);
             if reader.mix.token == Some(token) {
                 reader.mix.ramp.set(target, ramp_samples);
@@ -772,6 +778,9 @@ impl Mix {
                 reader.mix.ramp.reset(target);
             }
             reader.mix.peak = [0.0; 2];
+        }
+        if reorder {
+            self.order.sort();
         }
         let mut playback_generation = self.clock.playback_generation.load(Ordering::Relaxed);
         if let Some(transport) = &mut self.transport {
@@ -866,7 +875,10 @@ impl Mix {
             }
             self.bus_frame[..bus_len].fill([0.0; 2]);
             let mut direct = [click; 2];
-            for reader in &mut self.readers {
+            for &slot in &self.order.slots {
+                let Some(reader) = self.readers.get_mut(slot) else {
+                    continue;
+                };
                 if !reader.stats.active.load(Ordering::Acquire)
                     || reader.stats.failed.load(Ordering::Acquire)
                 {
@@ -1108,19 +1120,6 @@ pub(crate) fn idle_wait(rate: u32) -> Duration {
 fn catch_up(cursor: u64, played: u64, lead: u64) -> u64 {
     cursor.max(played.saturating_sub(lead).div_ceil(BLOCK as u64) * BLOCK as u64)
 }
-fn belongs_to_selection(owners: &mut [u64; 16 * 128], bytes: [u8; 3], revision: u64) -> bool {
-    let kind = bytes[0] & 0xf0;
-    let key = usize::from(bytes[0] & 15) * 128 + usize::from(bytes[1]);
-    if kind == 0x80 || kind == 0x90 && bytes[2] == 0 {
-        if owners[key] != revision {
-            return false;
-        }
-        owners[key] = u64::MAX;
-    } else if kind == 0x90 {
-        owners[key] = revision;
-    }
-    true
-}
 struct Claimed {
     slot: usize,
     output: Producer<Packet>,
@@ -1149,6 +1148,9 @@ impl crate::take::Clock for TakeClock {
     }
     fn end(&self) -> u64 {
         self.0.record_end.load(Ordering::Acquire)
+    }
+    fn played(&self) -> u64 {
+        self.0.played.load(Ordering::Acquire)
     }
 }
 pub struct Engine {
@@ -1290,6 +1292,7 @@ impl Core {
             bus_frame: [[0.0; 2]; MAX_TRACKS],
             bus_ramps: std::array::from_fn(|_| (0, Ramp::default())),
             bus_peaks: [[0.0; 2]; MAX_TRACKS],
+            order: SumOrder::new(clock.tracks.len()),
         };
         Ok((
             Self {
@@ -1372,13 +1375,12 @@ impl Engine {
             core,
             Sources {
                 mut mix,
-                mut senders,
-                mut capture_tx,
+                senders,
+                capture_tx,
             },
         ) = Core::new(channels, pair, rate, buffer, silence, timing, tick, false)?;
         let clock = core.clock.clone();
-        let state = clock.clone();
-        let mut owners = [u64::MAX; 16 * 128];
+        let mut router = midi_input::MidiRouter::new(clock.clone(), senders, capture_tx);
         // T39: MIDI input is optional; the session reports a missing port.
         let midi_id = midi_id.filter(|id| !id.is_empty());
         let midi = midi_id
@@ -1391,72 +1393,11 @@ impl Engine {
                     None,
                     false,
                     move |bytes| {
-                        if state.silence.load(Ordering::Acquire) {
-                            return;
-                        }
-                        let Some(bytes) = channel_message(bytes) else {
-                            return;
-                        };
-                        let revision = state.revision.load(Ordering::Acquire);
-                        let selected = state.selected.load(Ordering::Acquire);
-                        if let Some(index) = control_index(bytes) {
-                            state.controls[index].store(
-                                u32::from_le_bytes([bytes[0], bytes[1], bytes[2], 0]),
-                                Ordering::Release,
-                            );
-                        }
-                        if !belongs_to_selection(&mut owners, bytes, revision) {
-                            return;
-                        }
-                        if selected == 0 {
-                            return;
-                        }
-                        if let Some((slot, stats)) =
-                            state.tracks.iter().enumerate().find(|(_, s)| {
-                                s.id.load(Ordering::Acquire) == selected
-                                    && s.active.load(Ordering::Acquire)
-                            })
-                        {
-                            let token = stats.token.load(Ordering::Acquire);
-                            if revision != state.revision.load(Ordering::Acquire) {
-                                return;
-                            }
+                        router.route(bytes, |state| {
                             let now =
                                 state.origin.elapsed().as_nanos().min(u128::from(u64::MAX)) as u64;
-                            let Some((at, output_latency)) = state.event_position(now, rate) else {
-                                return;
-                            };
-                            let capture_epoch = state.capture_epoch.load(Ordering::SeqCst);
-                            if capture_epoch % 2 == 1
-                                && state.capture_target.load(Ordering::Acquire) == selected
-                                && capture_message(bytes)
-                            {
-                                state.capture_writing.store(true, Ordering::SeqCst);
-                                if state.capture_epoch.load(Ordering::SeqCst) == capture_epoch
-                                    && !state.capture_overflow.load(Ordering::Acquire)
-                                {
-                                    let heard = at.saturating_sub(output_latency);
-                                    if capture_tx.push(Captured { at: heard, bytes }).is_err() {
-                                        state.capture_overflow.store(true, Ordering::Release);
-                                    }
-                                }
-                                state.capture_writing.store(false, Ordering::SeqCst);
-                            }
-                            if senders[slot]
-                                .push(Input {
-                                    at,
-                                    revision,
-                                    token,
-                                    bytes,
-                                })
-                                .is_err()
-                            {
-                                stats.midi_dropped.fetch_add(1, Ordering::Relaxed);
-                                stats.release.store(true, Ordering::Release);
-                            } else {
-                                stats.midi_received.fetch_add(1, Ordering::Relaxed);
-                            }
-                        }
+                            state.event_position(now, rate)
+                        });
                     },
                 )
             })
@@ -1498,27 +1439,47 @@ impl Engine {
 
     /// T20: start the engine without a device. The returned engine's `manual_driver` fills
     /// the same mix a device callback would, at an explicit sample position, on the caller's
-    /// thread. There is no audio or MIDI input. Used only by explicitly launched test
-    /// instances; the device path is unchanged.
+    /// thread. MIDI input comes only from the driver's scheduled messages, through the same
+    /// router as CoreMIDI. M4: `input` gives the engine a synthetic audio input that the
+    /// driver writes before each fill. Used only by explicitly launched test instances; the
+    /// device path is unchanged.
     pub fn start_manual(
         rate: u32,
         buffer: u32,
         silence: Arc<AtomicBool>,
         timing: Prepared,
         tick: u64,
+        input: Option<&crate::input::SyntheticAudio>,
     ) -> Result<Self> {
         if rate == 0 || buffer == 0 {
             return Err("manual driver needs a sample rate and a buffer size".into());
         }
-        let (core, Sources { mix, .. }) =
-            Core::new(2, [0, 1], rate, buffer, silence, timing, tick, true)?;
-        let driver = driver::ManualDriver::new(mix, buffer as usize);
+        let (
+            core,
+            Sources {
+                mut mix,
+                senders,
+                capture_tx,
+            },
+        ) = Core::new(2, [0, 1], rate, buffer, silence, timing, tick, true)?;
+        let router = midi_input::MidiRouter::new(core.clock.clone(), senders, capture_tx);
+        let (capture, writer) = match input {
+            Some(audio) => {
+                let (capture, live, writer) =
+                    crate::input::synthetic_start(audio, rate, buffer, mix.position)?;
+                let _ = core.clock.input_history.set(capture.history.clone());
+                mix.live = Some(live);
+                (Some(capture), Some(writer))
+            }
+            None => (None, None),
+        };
+        let driver = driver::ManualDriver::new(mix, buffer as usize, router, writer);
         Ok(core.into_engine(
             rate,
             buffer,
             EngineOutput::Manual(Arc::new(Mutex::new(driver))),
             None,
-            None,
+            capture,
             None,
         ))
     }
@@ -2480,6 +2441,12 @@ impl Drop for Engine {
 
 mod driver;
 pub use driver::{MANUAL_BUDGET, ManualDriver};
+
+mod midi_input;
+mod sum_order;
+#[cfg(test)]
+use midi_input::belongs_to_selection;
+use sum_order::SumOrder;
 
 #[cfg(test)]
 mod tests;
