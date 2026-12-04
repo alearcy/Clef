@@ -199,10 +199,26 @@ impl Session {
         Ok(())
     }
     pub(crate) fn finish_recording(&mut self, failure: Option<String>) -> Result<bool> {
-        let Some(mut capture) = self.recording.take() else {
+        let Some(capture) = self.recording.take() else {
             return Ok(false);
         };
-        self.view.recording = false;
+        // T52: a running audio take keeps the pass recording until it is committed.
+        self.view.recording = self.audio_recording.is_some();
+        let finished = self.finish_capture(capture, failure);
+        // The pass's one step, unless its audio take is still finishing; it is committed even
+        // when assembling the MIDI failed, so a held audio step is never left behind.
+        let retained = self.commit_record_pass();
+        self.view.message = finished?;
+        if retained == Some(false) {
+            self.view
+                .message
+                .push_str(" Edit exceeded 64 MiB; history cleared.");
+        }
+        Ok(true)
+    }
+    /// Assemble the capture into the arrangement and hold its step for the record pass (T52).
+    /// Returns the outcome message.
+    fn finish_capture(&mut self, mut capture: Capture, failure: Option<String>) -> Result<String> {
         self.view.recording_region = None;
         self.view.recording_notes = None;
         let engine = self
@@ -219,7 +235,6 @@ impl Session {
             .or(capture.interruption)
             .or_else(|| overflow.then(|| "MIDI capture queue or recording limit exceeded".into()));
         let mut recovered = false;
-        let mut retained_in_history = true;
         if let Some(window) = window {
             capture.input.sort_by_key(|event| event.at);
             let end = if overflow {
@@ -251,26 +266,18 @@ impl Session {
                     candidate.clips(capture.target),
                 );
                 self.view.project.midi = Arc::new(candidate);
-                if let Some(edit) = edit {
-                    retained_in_history = self.record_edit(Edit::Midi(edit));
-                }
+                self.record_pass.midi = edit;
                 self.checkpoint_take = true;
             }
         }
-        self.view.message = match (reason, recovered) {
+        Ok(match (reason, recovered) {
             (Some(reason), true) => {
                 format!("Recording interrupted: {reason}. Captured MIDI retained as new takes.")
             }
             (Some(reason), false) => format!("Recording interrupted: {reason}. No MIDI recovered."),
             (None, true) => "MIDI recording saved in the arrangement.".into(),
             (None, false) => "No MIDI recorded.".into(),
-        };
-        if !retained_in_history {
-            self.view
-                .message
-                .push_str(" Edit exceeded 64 MiB; history cleared.");
-        }
-        Ok(true)
+        })
     }
     pub(crate) fn poll_recording(&mut self) -> Result<()> {
         self.poll_audio_take()?;

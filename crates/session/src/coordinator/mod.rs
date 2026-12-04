@@ -100,6 +100,8 @@ pub struct Session {
     pub(crate) last_checkpoint: Instant,
     pub(crate) checkpoint_take: bool,
     pub(crate) edits: History,
+    /// T52: the steps of the record pass that has not finished yet.
+    pub(crate) record_pass: RecordPass,
     pub(crate) mixer: mixer::Mixer,
     pub(crate) send_preview: Option<SendPreview>,
     pub(crate) other_changes: bool,
@@ -222,6 +224,7 @@ impl Session {
             last_checkpoint: Instant::now(),
             checkpoint_take: false,
             edits: History::default(),
+            record_pass: RecordPass::default(),
             mixer: mixer::Mixer::default(),
             send_preview: None,
             other_changes: false,

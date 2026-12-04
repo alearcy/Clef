@@ -664,13 +664,26 @@ impl Session {
         self.view.audio_recording_peaks = None;
         let recording = self.audio_recording.take().expect("checked above");
         let outcome = recording.take.finish();
-        if self.recording.is_none() {
-            self.view.recording = false;
-        }
-        let committed = self.commit_take(outcome, &recording.map, recording.rate, &recording.modes);
+        let committed =
+            self.finish_audio_take(outcome, &recording.map, recording.rate, &recording.modes);
         // The recorded range plays again (the new parts, or what was there).
         let synced = self.sync_audio_tracks();
         committed.and(synced)
+    }
+
+    /// T52: place the finished take and hold its step for the record pass, then commit the
+    /// pass if its MIDI capture has finished too. The pass is committed even when placing the
+    /// take failed, so a held MIDI step is never left behind.
+    pub(super) fn finish_audio_take(
+        &mut self,
+        outcome: Outcome,
+        map: &SampleMap,
+        rate: u32,
+        modes: &HashMap<u64, Mode>,
+    ) -> Result<()> {
+        let committed = self.commit_take(outcome, map, rate, modes);
+        self.commit_record_pass();
+        committed
     }
 
     fn commit_take(
@@ -734,7 +747,7 @@ impl Session {
         project.validate()?;
         let after = project.audio_parts.clone();
         self.view.project = project;
-        self.record_edit(Edit::Audio {
+        self.record_pass.audio = Some(Edit::Audio {
             label: "Record Audio",
             before,
             after,
@@ -1157,7 +1170,9 @@ mod tests {
             .iter()
             .map(|(track, mode, _)| (*track, *mode))
             .collect();
-        session.commit_take(outcome, &map, 48_000, &modes).unwrap();
+        session
+            .finish_audio_take(outcome, &map, 48_000, &modes)
+            .unwrap();
     }
 
     fn sections(session: &Session, track: u64) -> Vec<(u64, u64, usize)> {

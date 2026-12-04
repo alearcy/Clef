@@ -9,6 +9,8 @@ mod projects;
 
 mod history;
 
+mod record_pass;
+
 /// The output device saved by the T03 GUI fixture (a version 4 project, whose audio block
 /// Clef no longer reads since T39).
 fn saved_output(root: &std::path::Path) -> AudioSettings {

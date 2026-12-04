@@ -478,7 +478,9 @@ Taken during M4 implementation. Verification is recorded in the
   `comping` records the labels in its report and does not assert them; it asserts one step
   for each comp edit after them. Single-kind takes are one step each (`Record MIDI`,
   `Record Audio`), and `midi-recording` and `audio-recording` assert those labels. The fix is
-  [T52](T52-one-record-pass-one-undo-step.md) (user, 2026-12-04), per decision 5.
+  [T52](T52-one-record-pass-one-undo-step.md) (user, 2026-12-04), per decision 5. Since T52,
+  `comping` asserts one `Record` step for the pass and checks that Undo and Redo restore its
+  content.
 - **Loop passes follow T27 R4 and T06.** An audio loop in New take mode keeps one take per
   complete pass; a last pass cut short by Stop stays in the file but gets no take (T27 R4,
   which refines T14 R20a for New take). A MIDI pass cut short becomes a take (T06).

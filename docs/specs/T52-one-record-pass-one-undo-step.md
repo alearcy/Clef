@@ -1,7 +1,9 @@
 # T52 — One Record Pass, One Undo Step
 
-- **Status** — Todo — specification approved by the user on 2026-12-04 ("approvo"), after the
-  interview the same day. Implementation not started.
+- **Status** — Done — completed 2026-12-04. Specification approved by the user on 2026-12-04
+  ("approvo"), after the interview the same day. CI green on the task revision `5d1175c`
+  ([PR #10](https://github.com/alearcy/Clef/pull/10)); no manual checks are required.
+- **Evidence** — [T52 history and verification](../evidence/T52-one-record-pass-one-undo-step.md).
 - **Priority** — To agree with the user.
 - **Task** — [T52](../../TASKS.md)
 - **Found by** — [T20](T20-regression-harness.md) M4, `comping` scenario (see the M4
@@ -64,6 +66,15 @@ Baseline from the source (revision `36bf8bc`):
   without asserting today. `midi-recording` and `audio-recording` still assert their single
   steps. Every T20 reference stays unchanged, since only the history changes.
 - Default `cargo test`, Clippy, fmt and the T20 scenarios pass in CI.
+
+## Implementation decisions (2026-12-04)
+
+- The pass is one `Edit::Record` holding the MIDI and audio steps. The step of the part that
+  finishes first is held, whichever part it is, and committed with the other one.
+  `view.recording` clears only at that commit.
+- A device stop while the take is still being written also keeps `view.recording` until the
+  take is committed. This applies to an audio-only pass too: R3 extends to it, and its step
+  is unchanged.
 
 ## Open questions
 
