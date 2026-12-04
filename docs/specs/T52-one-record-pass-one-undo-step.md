@@ -1,8 +1,8 @@
 # T52 — One Record Pass, One Undo Step
 
-- **Status** — In Progress — specification approved by the user on 2026-12-04 ("approvo"),
-  after the interview the same day. Implemented and verified locally on 2026-12-04; CI on the
-  task revision pending.
+- **Status** — Done — completed 2026-12-04. Specification approved by the user on 2026-12-04
+  ("approvo"), after the interview the same day. CI green on the task revision `5d1175c`
+  ([PR #10](https://github.com/alearcy/Clef/pull/10)); no manual checks are required.
 - **Evidence** — [T52 history and verification](../evidence/T52-one-record-pass-one-undo-step.md).
 - **Priority** — To agree with the user.
 - **Task** — [T52](../../TASKS.md)
