@@ -1,7 +1,7 @@
 # T52 — One Record Pass, One Undo Step
 
-- **Status** — Todo — draft written on 2026-12-04 from the user's interview answers. Awaiting
-  specification approval.
+- **Status** — Todo — specification approved by the user on 2026-12-04 ("approvo"), after the
+  interview the same day. Implementation not started.
 - **Priority** — To agree with the user.
 - **Task** — [T52](../../TASKS.md)
 - **Found by** — [T20](T20-regression-harness.md) M4, `comping` scenario (see the M4
