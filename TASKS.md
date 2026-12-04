@@ -23,6 +23,8 @@ reference and remains a planning draft.
 | --- | --- | --- | --- |
 | T20 — Automated App Regression Harness | In Progress | [T20 specification](docs/specs/T20-regression-harness.md) | M1–M3 done (PRs #6–#8); M4 implemented locally, PR and CI next. |
 | T51 — Project Stays Clean After Save | Todo | [T51 specification](docs/specs/T51-clean-after-save.md) | Found by T20 M2; interview required. |
+| T52 — One Record Pass, One Undo Step | Todo | [T52 specification](docs/specs/T52-one-record-pass-one-undo-step.md) | Found by T20 M4; interview done 2026-12-04, specification awaiting approval. |
+| T53 — Recording Several MIDI Tracks at Once | Todo | [T53 specification](docs/specs/T53-multi-track-midi-recording.md) | Extends T06; interview required. |
 | T28 — FX Rack and Virtual Cable Graph | Todo | [T28 specification](docs/specs/T28-fx-rack.md) | P2. After T12 and T15; audio and MIDI nodes connected by virtual cables. |
 | T16 — Plugin Management and Hosting Robustness | Todo | [T16 specification](docs/specs/T16-plugin-management.md) | P2. After T12; compatibility target required. |
 | T17 — Device Resilience and Preferences | Todo | [T17 specification](docs/specs/T17-device-resilience.md) | P2. After T04; extends T03 device handling. |

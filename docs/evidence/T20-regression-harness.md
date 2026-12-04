@@ -285,7 +285,8 @@ Findings and decisions (details in the specification's M4 Decisions):
   with it. Every M1–M3 reference still matches.
 - **Combined MIDI and audio take.** Two history steps, `Record MIDI` and `Record Audio`,
   where T27 R6 asks for one `Record` step. Recorded in the `comping` report, not changed.
-  The user decides on a fixing task.
+  On 2026-12-04 the user chose a separate task, T52, and opened T53 for recording several
+  MIDI tracks at once.
 - **Not deviations.** Under T27 R4, a cut-short audio pass in New take mode gets no take.
   Under T06, a cut-short MIDI pass becomes a take. Under T26, MIDI ignores the punch range.
 

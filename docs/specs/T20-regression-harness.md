@@ -477,8 +477,8 @@ Taken during M4 implementation. Verification is recorded in the
   The two are committed separately, and a development run saw them in the other order.
   `comping` records the labels in its report and does not assert them; it asserts one step
   for each comp edit after them. Single-kind takes are one step each (`Record MIDI`,
-  `Record Audio`), and `midi-recording` and `audio-recording` assert those labels. The user
-  decides on a fixing task (decision 5).
+  `Record Audio`), and `midi-recording` and `audio-recording` assert those labels. The fix is
+  [T52](T52-one-record-pass-one-undo-step.md) (user, 2026-12-04), per decision 5.
 - **Loop passes follow T27 R4 and T06.** An audio loop in New take mode keeps one take per
   complete pass; a last pass cut short by Stop stays in the file but gets no take (T27 R4,
   which refines T14 R20a for New take). A MIDI pass cut short becomes a take (T06).
