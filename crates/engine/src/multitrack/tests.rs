@@ -67,6 +67,7 @@ fn independent_paths_sum_align_and_failed_path_cannot_replay_queued_audio() {
         bus_frame: [[0.0; 2]; MAX_TRACKS],
         bus_ramps: std::array::from_fn(|_| (0, Ramp::default())),
         bus_peaks: [[0.0; 2]; MAX_TRACKS],
+        order: SumOrder::new(MAX_TRACKS),
         readers,
         clock: clock.clone(),
         position: 0,
@@ -88,6 +89,71 @@ fn independent_paths_sum_align_and_failed_path_cannot_replay_queued_audio() {
     let mut out = vec![1.0; BLOCK * 2];
     mix.fill(&mut out, 0);
     assert!(out.iter().all(|v| *v == 0.0));
+}
+/// A mix whose slots hold the given `(track id, sample)` pairs, each sample played at frame 0.
+fn mix_of_slots(tracks: &[(u64, f32)]) -> Mix {
+    let clock = Arc::new(Clock::new());
+    let mut readers = Vec::new();
+    for (stats, &(id, sample)) in clock.tracks.iter().cloned().zip(tracks) {
+        let (mut tx, rx) = RingBuffer::new(4);
+        stats.active.store(true, Ordering::Relaxed);
+        stats.token.store(1, Ordering::Relaxed);
+        stats.id.store(id, Ordering::Relaxed);
+        let mut frames = [[0.0; 2]; BLOCK];
+        frames[0] = [sample; 2];
+        tx.push(Packet {
+            at: 0,
+            epoch: 0,
+            token: 1,
+            transport: 0,
+            frames,
+        })
+        .ok()
+        .unwrap();
+        readers.push(Reader {
+            mix: ChannelMix::default(),
+            used: false,
+            epoch: 0,
+            token: 0,
+            transitioning: true,
+            queue: rx,
+            next: None,
+            stats,
+        });
+    }
+    Mix {
+        mixer: DeviceMix::default(),
+        routing: None,
+        live: None,
+        bus_frame: [[0.0; 2]; MAX_TRACKS],
+        bus_ramps: std::array::from_fn(|_| (0, Ramp::default())),
+        bus_peaks: [[0.0; 2]; MAX_TRACKS],
+        order: SumOrder::new(MAX_TRACKS),
+        readers,
+        clock,
+        position: 0,
+        channels: 2,
+        pair: [0, 1],
+        bound: 4,
+        lead: 0,
+        transport: None,
+    }
+}
+#[test]
+fn tracks_are_summed_in_track_order_whatever_slots_they_claimed() {
+    // 0.5 + 2^-25 rounds back to 0.5, while 2^-25 + 2^-25 + 0.5 does not: float sums depend on
+    // their order. The same tracks in other slots (another engine history) must sum alike.
+    let tiny = 2.0_f32.powi(-25);
+    let render = |tracks: &[(u64, f32)]| {
+        let mut mix = mix_of_slots(tracks);
+        let mut out = vec![0.0; BLOCK * 2];
+        mix.fill(&mut out, 0);
+        out[0]
+    };
+    let claimed_in_order = render(&[(1, 0.5), (2, tiny), (3, tiny)]);
+    let claimed_reversed = render(&[(3, tiny), (2, tiny), (1, 0.5)]);
+    assert_eq!(claimed_in_order.to_bits(), claimed_reversed.to_bits());
+    assert_eq!(claimed_in_order, 0.5, "summed by track id: 0.5 first");
 }
 #[test]
 fn callback_discards_old_generations_and_clips_only_the_final_sum() {
@@ -111,6 +177,7 @@ fn callback_discards_old_generations_and_clips_only_the_final_sum() {
         bus_frame: [[0.0; 2]; MAX_TRACKS],
         bus_ramps: std::array::from_fn(|_| (0, Ramp::default())),
         bus_peaks: [[0.0; 2]; MAX_TRACKS],
+        order: SumOrder::new(MAX_TRACKS),
         readers: vec![Reader {
             mix: ChannelMix::default(),
             used: false,
@@ -153,6 +220,7 @@ fn alignment_waits_for_every_active_track_to_deliver_the_current_epoch() {
         bus_frame: [[0.0; 2]; MAX_TRACKS],
         bus_ramps: std::array::from_fn(|_| (0, Ramp::default())),
         bus_peaks: [[0.0; 2]; MAX_TRACKS],
+        order: SumOrder::new(MAX_TRACKS),
         readers: vec![Reader {
             mix: ChannelMix::default(),
             used: false,

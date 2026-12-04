@@ -9,6 +9,10 @@
 
 - `src/multitrack.rs`: production clock, routing/mix callback, brokers and engine. Since T20,
   `Core` builds what the device callback and the manual driver share.
+  `Mix::fill` sums track slots in track-ID order, so a render does not depend on which slot
+  each broker claimed.
+- `src/multitrack/sum_order.rs` (T20 M4): `SumOrder`, that slot order, re-sorted on the
+  callback in place only when a slot's track changes.
 - `src/multitrack/tests.rs`: existing multitrack regression tests.
 - `src/multitrack/callback_proof.rs`: existing callback invariant proofs and test allocator.
 - `src/multitrack/driver.rs` (T20): the manual driver. It fills the same `Mix` without a

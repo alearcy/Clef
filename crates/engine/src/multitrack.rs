@@ -723,7 +723,11 @@ struct Mix {
     bus_peaks: [[f32; 2]; MAX_TRACKS],
     /// Declicks bus gain/fader changes on the callback path, keyed by bus id.
     bus_ramps: [(u64, Ramp); MAX_TRACKS],
+    /// T20 M4: the slots in track-id order, so tracks are summed in an order that depends on
+    /// the session, not on which slot each track's broker happened to claim.
+    order: SumOrder,
 }
+
 impl Mix {
     fn fill(&mut self, output: &mut [f32], output_latency: u64) {
         output.fill(0.0);
@@ -761,9 +765,11 @@ impl Mix {
             .master
             .set(self.mixer.settings.master, ramp_samples);
         let mut master_peak = [0.0; 2];
-        for reader in &mut self.readers {
+        let mut reorder = false;
+        for (slot, reader) in self.readers.iter_mut().enumerate() {
             let token = reader.stats.token.load(Ordering::Acquire);
             let id = reader.stats.id.load(Ordering::Acquire);
+            reorder |= self.order.note(slot, id);
             let target = self.mixer.settings.matrix(id);
             if reader.mix.token == Some(token) {
                 reader.mix.ramp.set(target, ramp_samples);
@@ -772,6 +778,9 @@ impl Mix {
                 reader.mix.ramp.reset(target);
             }
             reader.mix.peak = [0.0; 2];
+        }
+        if reorder {
+            self.order.sort();
         }
         let mut playback_generation = self.clock.playback_generation.load(Ordering::Relaxed);
         if let Some(transport) = &mut self.transport {
@@ -866,7 +875,10 @@ impl Mix {
             }
             self.bus_frame[..bus_len].fill([0.0; 2]);
             let mut direct = [click; 2];
-            for reader in &mut self.readers {
+            for &slot in &self.order.slots {
+                let Some(reader) = self.readers.get_mut(slot) else {
+                    continue;
+                };
                 if !reader.stats.active.load(Ordering::Acquire)
                     || reader.stats.failed.load(Ordering::Acquire)
                 {
@@ -1280,6 +1292,7 @@ impl Core {
             bus_frame: [[0.0; 2]; MAX_TRACKS],
             bus_ramps: std::array::from_fn(|_| (0, Ramp::default())),
             bus_peaks: [[0.0; 2]; MAX_TRACKS],
+            order: SumOrder::new(clock.tracks.len()),
         };
         Ok((
             Self {
@@ -2430,8 +2443,10 @@ mod driver;
 pub use driver::{MANUAL_BUDGET, ManualDriver};
 
 mod midi_input;
+mod sum_order;
 #[cfg(test)]
 use midi_input::belongs_to_selection;
+use sum_order::SumOrder;
 
 #[cfg(test)]
 mod tests;

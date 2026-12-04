@@ -79,6 +79,7 @@ fn prepared(latencies: &[u32]) -> Mix {
         bus_frame: [[0.0; 2]; MAX_TRACKS],
         bus_ramps: std::array::from_fn(|_| (0, Ramp::default())),
         bus_peaks: [[0.0; 2]; MAX_TRACKS],
+        order: SumOrder::new(MAX_TRACKS),
         readers,
         clock,
         position: 0,
