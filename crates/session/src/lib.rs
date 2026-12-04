@@ -57,7 +57,7 @@ pub mod regression;
 mod shortcuts;
 pub use edit_history::HistoryView;
 use edit_history::{
-    ClipChange, Edit, History, InstrumentState, SourceRoute, SourceSend, TrackSlot,
+    ClipChange, Edit, History, InstrumentState, RecordPass, SourceRoute, SourceSend, TrackSlot,
 };
 use recovery::{Journal, RecentChange, Store};
 mod audio_take;
