@@ -14,6 +14,17 @@ impl Session {
         }
         retained
     }
+    /// T52: once the MIDI capture and the audio take of the record pass have both finished,
+    /// end the recording and commit the pass's held steps as one. Until then the edit history
+    /// stays unavailable. `Some(retained)` when a step was committed.
+    pub(crate) fn commit_record_pass(&mut self) -> Option<bool> {
+        if self.recording.is_some() || self.audio_recording.is_some() {
+            return None;
+        }
+        self.view.recording = false;
+        let edit = self.record_pass.take()?;
+        Some(self.record_edit(edit))
+    }
     pub(crate) fn history_available(&self) -> bool {
         self.view.project_open
             && !self.view.recording

@@ -1,7 +1,8 @@
 //! M4: comping recorded audio takes and MIDI take lanes.
 //!
 //! A grouped pair of mono audio tracks and an instrument track (TestSynth) record three loop
-//! passes together in New take mode from the synthetic inputs. Comp edits (comp ranges, a cut
+//! passes together in New take mode from the synthetic inputs, one `Record` undo step (T52)
+//! that Undo and Redo remove and restore whole. Comp edits (comp ranges, a cut
 //! move, 10 ms and 0 ms cuts, a cut shape, fades, take gain, slip, MIDI comp range and cut
 //! move) are one undo step each; Solo Take is view state only. Undo and redo restore state
 //! and audio bit for bit. Unlink Takes, Take to New Track and Delete Take follow; Flatten must
@@ -161,6 +162,8 @@ fn run(instance: &mut Instance, context: &Context, variant: &Variant) -> Result<
     )?;
     transport(instance, "loop on", TransportAction::ToggleLoop)?;
     let left = frame_of(bar(2));
+    let steps = instance.session.view.edit_history.labels.len();
+    let unrecorded_state = content(&instance.session.view.project);
     let run = recording::record(
         instance,
         &variant.partition.sizes(variant.buffer),
@@ -187,6 +190,14 @@ fn run(instance: &mut Instance, context: &Context, variant: &Variant) -> Result<
             }
         },
     )?;
+    // T52: the pass of MIDI and audio is one `Record` step; one Undo removes all of it and
+    // one Redo restores it.
+    recording::expect_one_step(instance, steps, "Record")?;
+    let pass_state = content(&instance.session.view.project);
+    step_history(instance, -1)?;
+    expect_content(instance, "undo Record", &unrecorded_state)?;
+    step_history(instance, 1)?;
+    expect_content(instance, "redo Record", &pass_state)?;
     transport(instance, "loop off", TransportAction::ToggleLoop)?;
     for track in &pair {
         arm_audio(instance, *track, false)?;
@@ -196,8 +207,6 @@ fn run(instance: &mut Instance, context: &Context, variant: &Variant) -> Result<
         set_mute(instance, track, false)?;
     }
     transport(instance, "click off", TransportAction::ToggleClick)?;
-    // Recorded, not asserted: MIDI and audio recorded together commit two history steps whose
-    // order varies (spec M4 decisions; T27 R6 asks for one `Record` step).
     report.insert(
         "recording".into(),
         serde_json::json!({
