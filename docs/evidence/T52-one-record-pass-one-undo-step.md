@@ -63,5 +63,11 @@ Automated, at the working tree on `t52-record-pass-undo`:
   [run](reports/T52/local-t20-run.json) and
   [comping](reports/T52/local-comping-scenario.json).
 
-Pending: CI on the task revision. The specification asks for no GUI, listening or hardware
-checks.
+The specification asks for no GUI, listening or hardware checks.
+
+## CI — 2026-12-04
+
+Task revision `5d1175c` (`feat(T52): commit a mixed record pass as one Record step`),
+[PR #10](https://github.com/alearcy/Clef/pull/10) into `t20-m4-recording`:
+[run 47342020458](https://github.com/alearcy/Clef/actions/runs/47342020458) succeeded, with
+`macOS arm64 / checks` and `macOS arm64 / fixtures` passing. T52 is complete.
