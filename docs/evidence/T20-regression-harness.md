@@ -316,3 +316,31 @@ the M3 scenario to watch in CI.
 | `scripts/t20_regress.sh` (all scenarios) | 39 of 39 variants passed in 145.3 s; [report](reports/T20/20261204T085750Z-5b8842aee0-74838/run.json) |
 
 Graphify: `graphify update .` after the changes: 9,862 nodes and 22,147 edges.
+
+### M4 CI — 2026-12-04
+
+PR #9, run [47303694496](https://github.com/alearcy/Clef/actions/runs/47303694496) on
+`36bf8bc`:
+
+- Attempt 1: the `fixtures` job passed the 23 native tests and every scenario on the macOS
+  runner, 39 of 39 variants matching the references, in 217.2 s. The `checks` job failed in
+  the default suite. `clef-session`
+  `tests::audio::a_test_instance_runs_audio_on_its_manual_driver_without_devices` (M1)
+  found the engine still waiting for "latency alignment" after one 256-frame callback.
+- Attempt 2 (the failed job rerun): `checks` passed (fmt, Clippy, default suite 405 passed,
+  0 failed, 36 ignored).
+
+The failing test has no tracks, so routing always hits. Alignment can only stay pending if a
+latency epoch changes around the first callback after the audio start, a timing race. M4
+adds nothing on that path; there the router and the sum order do no work. Local
+reproduction:
+
+| Revision | Runs | Failures |
+| --- | --- | --- |
+| `36bf8bc` (M4), `cargo test -p clef-session` per run | 60 | 1 |
+| `fa7531b` (main), `cargo test -p clef-session` per run | 60 | 0 |
+| `36bf8bc` (M4), test binary alone | 300 | 0 |
+| `fa7531b` (main), test binary alone | 300 | 0 |
+
+The failure needs load (the parallel suite, CI). The data does not separate an M4 cause from
+the existing timing sensitivity. Recorded as an intermittent M1 test to watch.
