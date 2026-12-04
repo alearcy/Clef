@@ -11,6 +11,10 @@
   `Core` builds what the device callback and the manual driver share.
   `Mix::fill` sums track slots in track-ID order, so a render does not depend on which slot
   each broker claimed.
+- `src/multitrack/clock.rs` (T53 reorganization): `Clock`, the shared sample clock and engine
+  state the callback, brokers, MIDI input and session read, and `TrackStats`.
+- `src/multitrack/routing.rs` (T53 reorganization): the routing worker (`RoutingBroker`) that
+  runs bus and master insert chains off the callback, and the callback side (`RoutingInput`).
 - `src/multitrack/sum_order.rs` (T20 M4): `SumOrder`, that slot order, re-sorted on the
   callback in place only when a slot's track changes.
 - `src/multitrack/tests.rs`: existing multitrack regression tests.
