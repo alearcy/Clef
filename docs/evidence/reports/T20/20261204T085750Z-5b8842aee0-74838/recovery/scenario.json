@@ -1,0 +1,330 @@
+{
+  "name": "recovery",
+  "summary": "A child records take 1, checkpoints, is killed during take 2; T07 restores take 1 and R8 recovers take 2 bit for bit",
+  "classification": "NativeFixture",
+  "passed": true,
+  "variants": [
+    {
+      "variant": {
+        "rate": 48000,
+        "buffer": 512,
+        "partition": "Fixed",
+        "case": "",
+        "seed": 1948254215,
+        "frames": 0
+      },
+      "passed": true,
+      "reference": null,
+      "comparison": null,
+      "error": null,
+      "actual_wav": null,
+      "state": {
+        "files": {
+          "after_kill": {
+            "Audio/.recording-1-1796374815331608000.json": "8fe8d0535edd6c5a78fa6d0ca2fa0f17ddd2c1bcb2bfea28dd4eb3fec7781545",
+            "Audio/.recording-1-1796374815331608000.wav": "b432c6285897c6276556b7368ba53193951254a68e55894f3d5356982d96ac2f",
+            "Audio/Voice 01.wav": "010bba61060e3b46441621c0a4813662fb194f72a0fe7c580d12c4b1de364863",
+            "Project": "4dd3161a83e056088ceae8cda43f2a7d5d5506a48d6c46963b3c5a6c1e61b974"
+          },
+          "after_recover": {
+            "Audio/Voice 01.wav": "010bba61060e3b46441621c0a4813662fb194f72a0fe7c580d12c4b1de364863",
+            "Audio/Voice 02.wav": "b2d002ffc5843cf093c091e0474d79a51d03a618ad37f6ac045784af96c8a4c9",
+            "Peaks/Voice 02.wav.peaks": "b4ec64a120ad3d66390afd75f1cd55ba6958d0082450164aebabb101af0e5e04",
+            "Project": "4dd3161a83e056088ceae8cda43f2a7d5d5506a48d6c46963b3c5a6c1e61b974"
+          },
+          "saved": {
+            "Project": "4dd3161a83e056088ceae8cda43f2a7d5d5506a48d6c46963b3c5a6c1e61b974"
+          }
+        },
+        "recovered": {
+          "channel": 0,
+          "file": "Voice 02.wav",
+          "first_heard": 81664,
+          "frames": 49118,
+          "media": 5,
+          "placements": [
+            {
+              "frames": 49118,
+              "muted": false,
+              "offset": 0,
+              "part": 6,
+              "song": 192000,
+              "take": null
+            }
+          ],
+          "track": 1
+        },
+        "take1": {
+          "files": [
+            {
+              "channel": 0,
+              "file": "Voice 01.wav",
+              "first_heard": 2560,
+              "frames": 72000,
+              "media": 3,
+              "placements": [
+                {
+                  "frames": 72000,
+                  "muted": false,
+                  "offset": 0,
+                  "part": 4,
+                  "song": 48000,
+                  "take": null
+                }
+              ],
+              "track": 1
+            }
+          ],
+          "heard": {
+            "looped": null,
+            "q0": 2560,
+            "s0": 48000
+          }
+        },
+        "take2": {
+          "file": "Voice 02.wav",
+          "frames": 49118,
+          "heard": {
+            "looped": null,
+            "q0": 81664,
+            "s0": 192000
+          },
+          "start": 192000
+        },
+        "trace": [
+          {
+            "label": "recover the checkpoint",
+            "millis": 227,
+            "outcome": "completed"
+          },
+          {
+            "label": "recover the interrupted take",
+            "millis": 303,
+            "outcome": "completed"
+          }
+        ],
+        "workers": [
+          81500
+        ]
+      },
+      "trace": [
+        {
+          "label": "new project",
+          "outcome": "completed",
+          "millis": 6
+        },
+        {
+          "label": "tempo 240 BPM",
+          "outcome": "completed",
+          "millis": 6
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 7
+        },
+        {
+          "label": "click on",
+          "outcome": "completed",
+          "millis": 7
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 8
+        },
+        {
+          "label": "add 1 mono audio tracks Voice",
+          "outcome": "completed",
+          "millis": 8
+        },
+        {
+          "label": "track 1: input 0, monitor off",
+          "outcome": "completed",
+          "millis": 8
+        },
+        {
+          "label": "mute track 1",
+          "outcome": "completed",
+          "millis": 8
+        },
+        {
+          "label": "add insert SteadyInsertClap on Track(1)",
+          "outcome": "completed",
+          "millis": 231
+        },
+        {
+          "label": "save package Recovery.clef",
+          "outcome": "completed",
+          "millis": 288
+        },
+        {
+          "label": "close the project cleanly",
+          "outcome": "completed",
+          "millis": 288
+        }
+      ]
+    },
+    {
+      "variant": {
+        "rate": 48000,
+        "buffer": 512,
+        "partition": "Uneven",
+        "case": "",
+        "seed": 1948254215,
+        "frames": 0
+      },
+      "passed": true,
+      "reference": null,
+      "comparison": null,
+      "error": null,
+      "actual_wav": null,
+      "state": {
+        "files": {
+          "after_kill": {
+            "Audio/.recording-1-1796374817505808000.json": "8fe8d0535edd6c5a78fa6d0ca2fa0f17ddd2c1bcb2bfea28dd4eb3fec7781545",
+            "Audio/.recording-1-1796374817505808000.wav": "b432c6285897c6276556b7368ba53193951254a68e55894f3d5356982d96ac2f",
+            "Audio/Voice 01.wav": "010bba61060e3b46441621c0a4813662fb194f72a0fe7c580d12c4b1de364863",
+            "Project": "4dd3161a83e056088ceae8cda43f2a7d5d5506a48d6c46963b3c5a6c1e61b974"
+          },
+          "after_recover": {
+            "Audio/Voice 01.wav": "010bba61060e3b46441621c0a4813662fb194f72a0fe7c580d12c4b1de364863",
+            "Audio/Voice 02.wav": "b2d002ffc5843cf093c091e0474d79a51d03a618ad37f6ac045784af96c8a4c9",
+            "Peaks/Voice 02.wav.peaks": "d925a57467748ed482bb1f811a76978ccb1d219f9c392b45141055d8a13e9e37",
+            "Project": "4dd3161a83e056088ceae8cda43f2a7d5d5506a48d6c46963b3c5a6c1e61b974"
+          },
+          "saved": {
+            "Project": "4dd3161a83e056088ceae8cda43f2a7d5d5506a48d6c46963b3c5a6c1e61b974"
+          }
+        },
+        "recovered": {
+          "channel": 0,
+          "file": "Voice 02.wav",
+          "first_heard": 81664,
+          "frames": 49118,
+          "media": 5,
+          "placements": [
+            {
+              "frames": 49118,
+              "muted": false,
+              "offset": 0,
+              "part": 6,
+              "song": 192000,
+              "take": null
+            }
+          ],
+          "track": 1
+        },
+        "take1": {
+          "files": [
+            {
+              "channel": 0,
+              "file": "Voice 01.wav",
+              "first_heard": 2560,
+              "frames": 72000,
+              "media": 3,
+              "placements": [
+                {
+                  "frames": 72000,
+                  "muted": false,
+                  "offset": 0,
+                  "part": 4,
+                  "song": 48000,
+                  "take": null
+                }
+              ],
+              "track": 1
+            }
+          ],
+          "heard": {
+            "looped": null,
+            "q0": 2560,
+            "s0": 48000
+          }
+        },
+        "take2": {
+          "file": "Voice 02.wav",
+          "frames": 49118,
+          "heard": {
+            "looped": null,
+            "q0": 81664,
+            "s0": 192000
+          },
+          "start": 192000
+        },
+        "trace": [
+          {
+            "label": "recover the checkpoint",
+            "millis": 205,
+            "outcome": "completed"
+          },
+          {
+            "label": "recover the interrupted take",
+            "millis": 288,
+            "outcome": "completed"
+          }
+        ],
+        "workers": [
+          81925
+        ]
+      },
+      "trace": [
+        {
+          "label": "new project",
+          "outcome": "completed",
+          "millis": 5
+        },
+        {
+          "label": "tempo 240 BPM",
+          "outcome": "completed",
+          "millis": 5
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 6
+        },
+        {
+          "label": "click on",
+          "outcome": "completed",
+          "millis": 6
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 7
+        },
+        {
+          "label": "add 1 mono audio tracks Voice",
+          "outcome": "completed",
+          "millis": 7
+        },
+        {
+          "label": "track 1: input 0, monitor off",
+          "outcome": "completed",
+          "millis": 7
+        },
+        {
+          "label": "mute track 1",
+          "outcome": "completed",
+          "millis": 7
+        },
+        {
+          "label": "add insert SteadyInsertClap on Track(1)",
+          "outcome": "completed",
+          "millis": 204
+        },
+        {
+          "label": "save package Recovery.clef",
+          "outcome": "completed",
+          "millis": 257
+        },
+        {
+          "label": "close the project cleanly",
+          "outcome": "completed",
+          "millis": 257
+        }
+      ]
+    }
+  ]
+}

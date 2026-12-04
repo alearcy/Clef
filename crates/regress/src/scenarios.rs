@@ -8,11 +8,16 @@ use crate::{
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 
+mod audio_recording;
+mod comping;
 mod faults;
 mod history;
+mod midi_recording;
 mod migration;
 mod migration_failures;
 mod multitrack;
+pub mod recording;
+pub mod recovery;
 mod routing;
 pub mod steps;
 
@@ -43,6 +48,10 @@ pub const SCENARIOS: &[Scenario] = &[
     faults::SCENARIO,
     migration::SCENARIO,
     migration_failures::SCENARIO,
+    audio_recording::SCENARIO,
+    midi_recording::SCENARIO,
+    comping::SCENARIO,
+    recovery::SCENARIO,
 ];
 
 /// Callback sizes a variant's manual driver cycles through.

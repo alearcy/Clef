@@ -70,12 +70,133 @@ impl Instance {
         let session = Session::test_instance(&support, executable, rate, buffer);
         Ok(Self {
             session,
-            root: Root(root),
+            root: Root {
+                path: root,
+                owned: true,
+            },
             rate,
             buffer,
             trace: Vec::new(),
             started: Instant::now(),
         })
+    }
+
+    /// M4: launch an instance on an existing private directory whose `support` folder an
+    /// earlier instance or a child process uses too (recovery). The directory belongs to
+    /// whoever launched it and is not removed on drop.
+    pub fn attach(root: PathBuf, executable: PathBuf, rate: u32, buffer: u32) -> Result<Self> {
+        let support = root.join("support");
+        if !support.is_dir() {
+            return Err(format!("{} has no support folder", root.display()).into());
+        }
+        let session = Session::test_instance(&support, executable, rate, buffer);
+        Ok(Self {
+            session,
+            root: Root {
+                path: root,
+                owned: false,
+            },
+            rate,
+            buffer,
+            trace: Vec::new(),
+            started: Instant::now(),
+        })
+    }
+
+    /// M4: give the driver the seeded synthetic audio input, from the next audio start on.
+    pub fn use_synthetic_input(&mut self, seed: u64) -> Result<()> {
+        let result = self.session.set_synthetic_input(crate::synth::input(seed));
+        self.trace.push(Step {
+            label: format!("synthetic input, seed {seed:#x}"),
+            outcome: match &result {
+                Ok(()) => "completed".into(),
+                Err(error) => format!("failed: {error}"),
+            },
+            millis: self.started.elapsed().as_millis(),
+        });
+        result
+    }
+
+    /// M4: the manual driver's next output frame.
+    pub fn position(&self) -> Result<u64> {
+        let driver = self
+            .session
+            .manual_driver()
+            .ok_or("the instance's engine is not running")?;
+        let position = driver
+            .lock()
+            .map_err(|_| "manual driver poisoned")?
+            .position();
+        Ok(position)
+    }
+
+    /// M4: schedule live MIDI messages at absolute output frames of the driver.
+    pub fn schedule_midi(&mut self, events: &[(u64, [u8; 3])]) -> Result<()> {
+        let driver = self
+            .session
+            .manual_driver()
+            .ok_or("the instance's engine is not running")?;
+        let mut driver = driver.lock().map_err(|_| "manual driver poisoned")?;
+        for &(frame, bytes) in events {
+            driver.schedule_midi(frame, bytes)?;
+        }
+        drop(driver);
+        self.trace.push(Step {
+            label: format!("schedule {} MIDI messages", events.len()),
+            outcome: "completed".into(),
+            millis: self.started.elapsed().as_millis(),
+        });
+        Ok(())
+    }
+
+    /// M4: poll the session until no recording runs (the MIDI capture is assembled and the
+    /// audio take writer has finished and been committed), with a bounded timeout. The
+    /// transport must already have acknowledged the Stop.
+    pub fn wait_recording_done(&mut self) -> Result<()> {
+        let deadline = Instant::now() + SETTLE_TIMEOUT;
+        loop {
+            self.session.service();
+            if !self.session.view.recording && self.session.audio_take_lag().is_none() {
+                break;
+            }
+            if Instant::now() >= deadline {
+                return Err(format!(
+                    "the recording did not finish within {} s: {}",
+                    SETTLE_TIMEOUT.as_secs(),
+                    self.session.view.message
+                )
+                .into());
+            }
+            std::thread::sleep(POLL);
+        }
+        self.trace.push(Step {
+            label: "recording finished".into(),
+            outcome: "completed".into(),
+            millis: self.started.elapsed().as_millis(),
+        });
+        Ok(())
+    }
+
+    /// M4: wait, without advancing the driver, while the audio take writer is more than half a
+    /// second of input behind, until it is within an eighth of a second. The driver renders
+    /// faster than real time; a device would never get this far ahead of the writer.
+    fn wait_for_take_writer(&mut self) -> Result<()> {
+        let high = u64::from(self.rate) / 2;
+        if self.session.audio_take_lag().is_none_or(|lag| lag <= high) {
+            return Ok(());
+        }
+        let deadline = Instant::now() + SETTLE_TIMEOUT;
+        while let Some(lag) = self.session.audio_take_lag() {
+            if lag <= u64::from(self.rate) / 8 {
+                break;
+            }
+            if Instant::now() >= deadline {
+                return Err(format!("the audio take writer stays {lag} frames behind").into());
+            }
+            std::thread::sleep(Duration::from_micros(200));
+            self.session.service();
+        }
+        Ok(())
     }
 
     /// The time a plugin worker may spend on one block under this instance's driver.
@@ -90,7 +211,7 @@ impl Instance {
 
     /// A path inside the instance's private root.
     pub fn path(&self, name: &str) -> PathBuf {
-        self.root.0.join(name)
+        self.root.path.join(name)
     }
 
     /// Apply `action` through the session, as the app's command dispatch does, then wait for
@@ -203,6 +324,7 @@ impl Instance {
                 .map_err(|_| "manual driver poisoned")?
                 .settle()?;
             self.session.service();
+            self.wait_for_take_writer()?;
             while let Some(cue) = cues.next_if(|cue| cue.at == at) {
                 let action = (cue.action)(self);
                 self.apply(&format!("at frame {at}: {}", cue.label), action)?;
@@ -236,13 +358,17 @@ impl Instance {
     }
 }
 
-/// The instance's private directory, removed on drop unless `CLEF_T20_KEEP` is set.
-struct Root(PathBuf);
+/// The instance's private directory, removed on drop when the instance launched it, unless
+/// `CLEF_T20_KEEP` is set.
+struct Root {
+    path: PathBuf,
+    owned: bool,
+}
 
 impl Drop for Root {
     fn drop(&mut self) {
-        if std::env::var_os("CLEF_T20_KEEP").is_none() {
-            let _ = std::fs::remove_dir_all(&self.0);
+        if self.owned && std::env::var_os("CLEF_T20_KEEP").is_none() {
+            let _ = std::fs::remove_dir_all(&self.path);
         }
     }
 }

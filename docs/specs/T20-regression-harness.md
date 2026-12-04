@@ -1,8 +1,8 @@
 # T20 — Automated App Regression Harness
 
-**Status:** In Progress since 2026-12-02 (M1, M2 and M3 completed; M4 in progress); specification approved on 2026-11-29.
+**Status:** In Progress since 2026-12-02 (M1, M2 and M3 completed; M4 implemented, awaiting PR and CI); specification approved on 2026-11-29.
 **Priority:** P1, immediately after P03; P04 is the specification gate.
-**Updated:** 2026-12-03.
+**Updated:** 2026-12-04.
 **Depends on:** P03 (completed); existing session, engine, worker and P01 CI foundations.
 **Evidence:** [T20 implementation evidence](../evidence/T20-regression-harness.md);
 [P04 inventory and baseline](../evidence/P04-advance-t20.md).
@@ -431,6 +431,68 @@ M4 acceptance: every listed scenario passes locally and in CI; each recording sc
 that its synthetic input reached the file or the clip (a scenario cannot pass with silence or
 no events); the default `cargo test` suite still needs no device or fixture; the module move
 is a separate, behavior-preserving commit with green Cargo gates.
+
+### M4 Decisions — 2026-12-03 and 2026-12-04
+
+Taken during M4 implementation. Verification is recorded in the
+[evidence](../evidence/T20-regression-harness.md).
+
+- **Placement convention.** Before the fill that starts at output frame `P`, the driver
+  writes the input heard at every output frame up to and including `P`. The newest history
+  frame is then the one heard at the callback's first frame, so the engine's input offset is
+  0 and history frame `h` is output frame `q`. `synth::input_value(seed, channel, q)` is a
+  22-bit value that survives the 24-bit conversion; it is invertible, so a recorded sample
+  names its frame and channel.
+- **Click oracle.** A click starts exactly at the output frame where its beat plays. A take
+  renders from Record until the click of the recorded downbeat (the first after the count-in
+  clicks) at `q0`. The input heard at `q` belongs at song frame `s0 + (q − q0)`, wrapping
+  over the loop range. The engine's record window is not used. An onset needs 1 000 silent
+  frames before it, because a click crosses zero inside its 480 frames.
+- **Test-instance session calls.** `Session::set_synthetic_input` (before audio starts),
+  `Session::checkpoint_now` (forces a T07 generation) and `Session::audio_take_lag` exist
+  only for test instances. The manual driver renders faster than real time, so
+  `Instance::render_with` waits, without advancing the driver, while the take writer is
+  more than half a second of input behind. Without this wait the input history (4 s, reads
+  within 2 s) would overrun the writer.
+- **Exception to decision 5: take stop race (user, 2026-12-03, "Correggi in M4").** The take
+  writer read the Stop position before the input history. Input heard after Stop could
+  therefore enter a take, one frame more in some runs. `take.rs` now reads the rendered
+  position (`played`) before the stop and writes only input heard before both. Unit test
+  `input_heard_after_the_rendered_position_waits_for_the_stop`.
+- **Exception to decision 5: summing order (user, 2026-12-04, "Correggi in M4").** The mix
+  summed tracks in the order of the engine slots, and a slot depends on which track's
+  broker claimed it first. After recording, the comping project used slots 1, 2, 3, 9;
+  after Save or reopen it used 1, 2, 9, 3. The same session state then rendered 1 ULP apart
+  (peak 6e-8) wherever three or more tracks sounded. `Mix::fill` now sums the slots in track
+  ID order (`SumOrder`, in the new `multitrack/sum_order.rs`). The order is re-sorted on the callback only when a slot's track
+  changes, in place and without allocation. Unit test
+  `tracks_are_summed_in_track_order_whatever_slots_they_claimed`; the callback allocation
+  proofs pass; no M1–M3 reference changed.
+- **MIDI recording follows T26 and T06.** MIDI takes ignore the punch range (T26 "No punch"),
+  so `midi-recording` asserts the notes of the whole take, not a punched range. The last
+  take is active.
+- **Product finding, not changed by T20: combined MIDI and audio take.** T27 R6 says Stop
+  commits the whole pass, audio and MIDI, as one undo step named `Record`. When MIDI and audio
+  record together (comping), the history gets two steps, `Record MIDI` then `Record Audio`.
+  The two are committed separately, and a development run saw them in the other order.
+  `comping` records the labels in its report and does not assert them; it asserts one step
+  for each comp edit after them. Single-kind takes are one step each (`Record MIDI`,
+  `Record Audio`), and `midi-recording` and `audio-recording` assert those labels. The user
+  decides on a fixing task (decision 5).
+- **Loop passes follow T27 R4 and T06.** An audio loop in New take mode keeps one take per
+  complete pass; a last pass cut short by Stop stays in the file but gets no take (T27 R4,
+  which refines T14 R20a for New take). A MIDI pass cut short becomes a take (T06).
+- **Recovery child.** `clef-regress recovery-child ROOT PACKAGE PARTITION` is the child half
+  of `recovery`. It writes one `T20-RECOVERY <tag> <json>` line on stdout per stage (`take1`,
+  `checkpoint`, `take2`), then blocks on stdin until it is killed; it exits if stdin closes.
+  The parent saves the package, leaves it with `DiscardBeforeClose` (no journal of its own),
+  and opens the fresh instance with `Instance::attach` on the same root. An attached
+  instance does not remove that root. Take 2 is killed once `take::interrupted` reports at
+  least one second (48 000 frames) of it on disk. Orphans are the child's descendants
+  (`pgrep -P`) still alive 10 s after the kill.
+- **References.** `audio-recording`, `midi-recording` and `comping` have one reference each
+  (48 kHz, buffer 512, both partitions). `recovery` checks files, state and peaks only; its
+  recovered length depends on when the kill lands.
 
 ## Existing Behavior and Coverage Baseline
 

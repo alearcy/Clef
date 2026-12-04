@@ -258,3 +258,61 @@ Graphify: `graphify update .` before analysis.
 
 The user approved the M4 requirements on 2026-12-03 ("approvo, lavora su m4"). Graphify
 updated before implementation: 9,676 nodes and 21,481 edges.
+
+### M4 implementation — 2026-12-03 and 2026-12-04
+
+Commits on `t20-m4-recording`:
+
+- `7ff9dd2` — behavior-preserving move of the live MIDI routing into
+  `multitrack/midi_input.rs` (decision 2). `multitrack.rs` went from 2,488 to about 2,420
+  lines.
+- `5b8842a` — the synthetic audio input (`input/synthetic.rs`), scheduled MIDI on the
+  manual driver, the test-instance session calls and the take-stop fix (`take.rs`).
+- The summing-order fix (`multitrack/sum_order.rs`) and the four scenarios, references and
+  documents follow in the M4 commits after `5b8842a`.
+
+Findings and decisions (details in the specification's M4 Decisions):
+
+- **Take stop race.** `audio-recording` found runs where the take held one frame heard after
+  Stop: the writer read the stop before the input history. On 2026-12-03 the user chose
+  "Correggi in M4". With the fix, six runs of both partitions were bit-identical.
+- **Summing order.** `comping` found that the render after Save or reopen differed from the
+  long-lived engine's by 1 ULP (16 168 samples, peak 5.96e-8, from frame 51 307), only where
+  Keys sounded with the pair. Restarting Keys alone changed nothing; muting Keys removed the
+  difference. Logging slot claims showed slots 1, 2, 3, 9 before the save and 1, 2, 9, 3
+  after it, and the callback summed in slot order. On 2026-12-04 the user chose "Correggi in
+  M4". The new unit test fails without the fix (`0x3f000000` against `0x3f000001`) and passes
+  with it. Every M1–M3 reference still matches.
+- **Combined MIDI and audio take.** Two history steps, `Record MIDI` and `Record Audio`,
+  where T27 R6 asks for one `Record` step. Recorded in the `comping` report, not changed.
+  The user decides on a fixing task.
+- **Not deviations.** Under T27 R4, a cut-short audio pass in New take mode gets no take.
+  Under T06, a cut-short MIDI pass becomes a take. Under T26, MIDI ignores the punch range.
+
+Determinism before accepting the references: three sequential and two concurrent runs of
+`audio-recording`, `midi-recording`, `comping` and `recovery`. Each reference candidate had
+one SHA-256 across the 10 renders (5 runs × 2 partitions). `recovery` passed 10 of 10. See
+the reference README for hashes and content.
+
+`recovery`, both partitions:
+
+- Take 1: 72 000 frames, bit-exact at bar 2.
+- Take 2 killed after 49 118 frames on disk; R8 recovered 49 118 frames, bit-exact, at the
+  sidecar position (bar 5).
+- One plugin worker, gone after the kill.
+- The saved package's `Project` file is unchanged; the new files are in `Audio/` and `Peaks/`.
+
+An intermittent failure seen once: in a full run, `migration` v4-44100hz-512-uneven failed
+with "Play was deferred although every load had finished". It passed in four repeated
+`migration` runs and in the final full run. M4 changes nothing on that
+path (no recording, MIDI or synthetic input). It is recorded here as a timing sensitivity of
+the M3 scenario to watch in CI.
+
+| Command | Result |
+| --- | --- |
+| `cargo fmt --all --check` | passed |
+| `cargo clippy --all-targets --locked -- -D warnings` | passed |
+| `cargo test --locked` | 405 passed, 0 failed, 36 ignored |
+| `scripts/t20_regress.sh` (all scenarios) | 39 of 39 variants passed in 145.3 s; [report](reports/T20/20261204T085750Z-5b8842aee0-74838/run.json) |
+
+Graphify: `graphify update .` after the changes: 9,862 nodes and 22,147 edges.
