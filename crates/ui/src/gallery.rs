@@ -88,6 +88,8 @@ const AUDIO_CASES: &[&str] = &[
 ];
 /// T27: audio take lanes, Solo Take, fades and crossfades, and Settings › Editing.
 const TAKES_CASES: &[&str] = &["takes-lanes", "takes-solo", "takes-fades", "takes-settings"];
+/// T53: the enabled MIDI inputs, a track's route, and two MIDI tracks recording at once.
+const MIDI_CASES: &[&str] = &["midi-settings", "midi-inspector", "midi-recording"];
 const EDITING_CASES: &[&str] = &[
     "arrangement-five",
     "arrangement-height-24",
@@ -145,6 +147,12 @@ impl Gallery {
         if self.prefix == "t27" {
             egui::Popup::close_all(ctx);
             takes_fixture(&mut self.app, case);
+            self.frames = 0;
+            return;
+        }
+        if self.prefix == "t53" {
+            egui::Popup::close_all(ctx);
+            midi_fixture(&mut self.app, case);
             self.frames = 0;
             return;
         }
@@ -319,7 +327,18 @@ impl Gallery {
             });
         } else if matches!(
             self.prefix,
-            "t08" | "t09" | "t10" | "t11" | "t12" | "t14" | "t15" | "t27" | "t34" | "t40" | "t41"
+            "t08"
+                | "t09"
+                | "t10"
+                | "t11"
+                | "t12"
+                | "t14"
+                | "t15"
+                | "t27"
+                | "t34"
+                | "t40"
+                | "t41"
+                | "t53"
         ) {
             // main_surface lays out its own margins (T41).
             self.app.main_surface(ui, &ctx);
@@ -336,8 +355,11 @@ impl Gallery {
                 self.app.new_tracks_window(&ctx);
                 self.app.import_dialogs(&ctx);
             }
-            if self.prefix == "t27" {
+            if matches!(self.prefix, "t27" | "t53") {
                 self.app.settings(&ctx);
+            }
+            if self.prefix == "t53" {
+                self.app.midi_input_window(&ctx);
             }
         } else {
             self.app.startup_surface(ui, &ctx);
@@ -399,6 +421,10 @@ pub fn render_session(output: PathBuf, width: u32, scale: u32) -> Result<()> {
     render(output, width, scale, "t41", SESSION_CASES)
 }
 
+pub fn render_midi(output: PathBuf, width: u32, scale: u32) -> Result<()> {
+    render(output, width, scale, "t53", MIDI_CASES)
+}
+
 pub fn render_transport(output: PathBuf, width: u32, scale: u32) -> Result<()> {
     render(output, width, scale, "t34", TRANSPORT_CASES)
 }
@@ -421,7 +447,7 @@ fn render(
     std::fs::create_dir_all(&output)?;
     let height = if prefix == "t15" {
         900.0
-    } else if matches!(prefix, "t11" | "t12" | "t41" | "t14" | "t27") {
+    } else if matches!(prefix, "t11" | "t12" | "t41" | "t14" | "t27" | "t53") {
         768.0
     } else {
         640.0

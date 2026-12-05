@@ -15,6 +15,7 @@ const STAGES: &[(&str, &[&str])] = &[
     ("t41", SESSION_CASES),
     ("t14", AUDIO_CASES),
     ("t27", TAKES_CASES),
+    ("t53", MIDI_CASES),
 ];
 
 #[test]
@@ -704,6 +705,7 @@ fn widget_id_warnings(all: bool) -> Vec<String> {
         ("t41", session_fixture, SESSION_CASES),
         ("t14", audio_fixture, AUDIO_CASES),
         ("t27", takes_fixture, TAKES_CASES),
+        ("t53", midi_fixture, MIDI_CASES),
     ];
     let commands = [
         ShowMixer,
@@ -731,6 +733,7 @@ fn widget_id_warnings(all: bool) -> Vec<String> {
         RenameTake,
         EditTake,
         SoloTake,
+        MidiInput,
         EditingSettings,
         TempoMap,
         TransportSettings,
@@ -763,6 +766,7 @@ fn widget_id_warnings(all: bool) -> Vec<String> {
                 "t41-mixer",
                 "t14-audio-parts",
                 "t27-takes-lanes",
+                "t53-midi-recording",
             ];
             if !all && !QUICK.contains(&format!("{prefix}-{case}").as_str()) {
                 continue;

@@ -1,7 +1,9 @@
 # T53 — Recording Several MIDI Tracks at Once
 
 - **Status** — In Progress — interview held on 2026-12-04; specification, engine design and
-  reorganization map approved by the user on 2026-12-04 ("approvo").
+  reorganization map approved by the user on 2026-12-04 ("approvo"). Implemented and verified
+  locally on 2026-12-05; CI and the manual GUI and two-device checks remain.
+- **Evidence** — [T53 history and verification](../evidence/T53-multi-track-midi-recording.md).
 - **Priority** — To agree with the user.
 - **Task** — [T53](../../TASKS.md)
 - **Extends** — [T06](T06-midi-recording.md) ("Arm one instrument track at a time").
@@ -162,7 +164,10 @@ Test paths do not change. The engine `AGENTS.md` module map is updated in the sa
   The existing references are unchanged.
 - **Default gates.** Default `cargo test`, Clippy, fmt and the T20 scenarios pass in CI.
 - **Manual checks.**
-  - GUI evidence of the Settings list and the track route slot at 1024 and 760 points.
+  - GUI evidence of the Settings list and the track route at 1024 and 760 points. The gallery
+    stage `t53` renders them; the `In: MIDI <input>` header slot of large rows is still not
+    drawn in egui, so the route shows on the header detail line, in the inspector's MIDI INPUT
+    section and in the MIDI Input… window.
   - A physical check with two MIDI devices, or one device on two channels: two tracks
     recorded in one pass, each with its own notes.
 

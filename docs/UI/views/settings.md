@@ -62,3 +62,16 @@ and Apply keep restarting audio, an **EDITING** section applies at once:
   release is one `Comp crossfade` undo step.
 
 Snapshots: `snapshots/egui/t27-takes-settings-1024.png`, `…-760.png`.
+
+## Clef T53: MIDI inputs
+
+[T53](../../specs/T53-multi-track-midi-recording.md) R13 ([snapshot](../snapshots/egui/t53-midi-settings-1024.png)):
+the audio settings replace the single MIDI input menu button with a **MIDI inputs** list: an
+11-px caption, then one [checkbox](../components/checkbox.md) per connected device, labelled with
+its name. A device that is enabled but not connected keeps its row, labelled
+"MIDI input · Unavailable", so it can be disabled. With nothing connected and nothing enabled the
+list reads "No MIDI input is connected." in `disabled`. At most eight inputs are enabled; past
+that, unchecked rows are disabled and their tooltip reads "Clef opens at most 8 MIDI inputs."
+The caption "Tracks choose among the enabled inputs. Applying restarts audio." follows. The list
+belongs to the Applies to choice like the rest of the audio settings: All projects or a project
+override. Snapshots: `snapshots/egui/t53-midi-settings-1024.png`, `…-760.png`.
