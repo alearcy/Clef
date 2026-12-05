@@ -137,10 +137,8 @@ impl Devices {
         if !device.configurations.iter().any(|c| c.supports(settings)) {
             return Err("unsupported sample rate, stereo pair or buffer; choose supported values in Settings".into());
         }
-        // T39: MIDI input is optional; a missing one is reported when audio starts.
-        if !settings.midi.is_empty() && !self.midi.iter().any(|(id, _)| id == &settings.midi) {
-            return Err("MIDI input unavailable; choose it in Audio/MIDI Settings".into());
-        }
+        // T39/T53: MIDI inputs are optional; a missing one is reported when audio starts and
+        // the other enabled inputs open.
         Ok(())
     }
 }

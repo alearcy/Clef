@@ -609,7 +609,7 @@ fn unsupported_configuration_and_missing_devices_are_rejected() {
     };
     let mut settings = AudioSettings {
         device: "device".into(),
-        midi: "midi".into(),
+        midi: vec!["midi".into()],
         ..Default::default()
     };
     assert!(devices.validate(&settings).is_ok());
@@ -619,6 +619,7 @@ fn unsupported_configuration_and_missing_devices_are_rejected() {
     settings.buffer = 1024;
     assert!(devices.validate(&settings).is_err());
     settings.buffer = 128;
-    settings.midi = "missing".into();
-    assert!(devices.validate(&settings).is_err());
+    // T53: a missing enabled MIDI input is reported when audio starts; the others open.
+    settings.midi = vec!["missing".into()];
+    assert!(devices.validate(&settings).is_ok());
 }

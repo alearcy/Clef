@@ -127,6 +127,8 @@ pub enum Action {
     },
     /// T14: stop the running import; files already imported are kept.
     CancelImport,
+    /// T53: set an instrument track's MIDI input route (one undo step).
+    SetMidiInput(u64, clef_model::project::MidiRoute),
     /// T14: set an audio track's input, channel format and monitoring (one undo step).
     SetAudioTrack(u64, clef_model::project::AudioTrack),
     /// T14 R12: arm or disarm an audio track for recording; audio arms are independent.

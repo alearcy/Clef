@@ -197,6 +197,37 @@ impl Session {
         }
         Ok(())
     }
+    /// T53: change an instrument track's MIDI input route (R2, R11). Live MIDI follows it at
+    /// once; during a record pass the route of an armed track is fixed.
+    pub(crate) fn set_midi_input(
+        &mut self,
+        id: u64,
+        after: clef_model::project::MidiRoute,
+    ) -> Result<()> {
+        after.validate()?;
+        let index = self
+            .view
+            .project
+            .tracks
+            .iter()
+            .position(|track| track.id == id)
+            .ok_or("Track is unavailable.")?;
+        let track = &self.view.project.tracks[index];
+        if !track.is_instrument() {
+            return Err("Only instrument tracks have a MIDI input.".into());
+        }
+        if self.view.recording && self.view.armed.contains(&id) {
+            return Err("Stop recording before changing the armed track's MIDI input.".into());
+        }
+        let before = track.midi_input.clone();
+        if before == after {
+            return Ok(());
+        }
+        self.view.project.tracks[index].midi_input = after.clone();
+        self.record_edit(Edit::MidiInput { id, before, after });
+        self.update_live_target();
+        Ok(())
+    }
     /// T14: change an audio track's settings (R10, R14, R15).
     pub(crate) fn set_audio_track(
         &mut self,

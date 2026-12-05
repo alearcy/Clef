@@ -406,6 +406,7 @@ fn take_commands_need_a_lane_and_have_no_default_shortcut() {
     app.view.project_open = true;
     app.view.selected = Some(1);
     app.view.project.tracks.push(crate::project::Track {
+        midi_input: Default::default(),
         colour: None,
         id: 1,
         name: "Strings".into(),
@@ -486,6 +487,7 @@ fn staged_name_requires_unsaved_confirmation() {
     app.view.project.next_id = 2;
     app.view.selected = Some(1);
     app.view.project.tracks = vec![crate::project::Track {
+        midi_input: Default::default(),
         colour: None,
         id: 1,
         name: "Old".into(),
@@ -518,6 +520,7 @@ fn switching_arrangement_clip_does_not_flash_a_widget_rect_warning() {
     app.view.project_open = true;
     app.view.project.tracks = vec![
         crate::project::Track {
+            midi_input: Default::default(),
             colour: None,
             id: 1,
             name: "One".into(),
@@ -534,6 +537,7 @@ fn switching_arrangement_clip_does_not_flash_a_widget_rect_warning() {
             state: Default::default(),
         },
         crate::project::Track {
+            midi_input: Default::default(),
             colour: None,
             id: 2,
             name: "Two".into(),
@@ -647,6 +651,7 @@ fn three_track_app() -> App {
     let mut project = Project::default();
     for (id, name) in [(1, "Keys"), (2, "Bass"), (3, "Drums")] {
         project.tracks.push(Track {
+            midi_input: Default::default(),
             colour: None,
             id,
             name: name.into(),

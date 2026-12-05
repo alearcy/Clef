@@ -17,14 +17,20 @@ impl App {
         if self.view.recording {
             match command {
                 New | Open | Close | Save | SaveAs | RenameProject | ApplySettings => return false,
-                Instrument | Restart if self.view.selected == self.view.armed => {
+                Instrument | Restart
+                    if self
+                        .view
+                        .selected
+                        .is_some_and(|id| self.view.armed.contains(&id)) =>
+                {
                     return false;
                 }
                 RemoveTrack
                     if self
                         .view
                         .armed
-                        .is_some_and(|id| self.selected_tracks().contains(&id)) =>
+                        .iter()
+                        .any(|id| self.selected_tracks().contains(id)) =>
                 {
                     return false;
                 }
@@ -79,7 +85,12 @@ impl App {
                 }),
             Save | SaveAs | ApplySettings if self.view.tracks.iter().any(|t| t.loading) => false,
             // T44: single-track commands wait for a single selection.
-            Instrument | Rename if self.selected_tracks().len() > 1 => false,
+            Instrument | Rename | MidiInput if self.selected_tracks().len() > 1 => false,
+            // T53: an instrument track's MIDI input; an armed track keeps it while recording.
+            MidiInput => self.view.track().is_some_and(|track| {
+                track.is_instrument()
+                    && !(self.view.recording && self.view.armed.contains(&track.id))
+            }),
             Instrument => self
                 .view
                 .track()
@@ -269,6 +280,7 @@ impl App {
                 self.send(Action::AddTrack(rename));
             }
             AddBus => self.send(Action::AddBus { assign: None }),
+            MidiInput => self.midi_input_dialog = self.view.selected,
             Instrument => {
                 self.picker_open = true;
                 if self.catalog.plugins.is_empty() {

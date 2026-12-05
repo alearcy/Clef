@@ -459,6 +459,7 @@ impl Session {
             return Err("The take has no audio.".into());
         }
         let new_track = clef_model::project::Track {
+            midi_input: Default::default(),
             id,
             name,
             plugin: None,
@@ -976,6 +977,7 @@ impl Session {
                     ChannelFormat::Mono
                 };
                 let track = clef_model::project::Track {
+                    midi_input: Default::default(),
                     id,
                     name: found
                         .info

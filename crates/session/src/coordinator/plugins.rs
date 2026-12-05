@@ -167,10 +167,10 @@ impl Session {
         let rate = self.worker_rate;
         let prepare_live = self.engine.is_some();
         if replacement.is_some()
-            && self.live_target() == Some(id)
+            && self.live_targets().contains(&id)
             && let Some(engine) = &self.engine
         {
-            engine.clock.select(0);
+            engine.clock.set_listeners(&self.live_listeners(Some(id)));
         }
         let cancel = Arc::new(AtomicBool::new(false));
         let cancelled = cancel.clone();
@@ -359,7 +359,7 @@ impl Session {
                         continue;
                     }
                     if self.blocked(&job.plugin) {
-                        if self.live_target() == Some(job.id) {
+                        if self.live_targets().contains(&job.id) {
                             self.update_live_target();
                         }
                         continue;
@@ -428,7 +428,7 @@ impl Session {
                     if let Err(e) = self.attach(job.id) {
                         self.view.message = e.to_string();
                     }
-                    if self.live_target() == Some(job.id) {
+                    if self.live_targets().contains(&job.id) {
                         self.update_live_target();
                     }
                     if self.view.selected == Some(job.id)
@@ -461,7 +461,7 @@ impl Session {
                         self.view.message =
                             format!("Instrument unavailable; retained state preserved: {error}");
                     }
-                    if self.live_target() == Some(job.id) {
+                    if self.live_targets().contains(&job.id) {
                         self.update_live_target();
                     }
                 }

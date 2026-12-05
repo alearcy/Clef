@@ -66,17 +66,38 @@ pub(crate) struct LoadJob {
     pub(crate) receive: mpsc::Receiver<std::result::Result<Loaded, String>>,
     pub(crate) thread: Option<std::thread::JoinHandle<()>>,
 }
-pub(crate) struct Capture {
-    pub(crate) target: u64,
+/// T53: one track a MIDI capture records.
+pub(crate) struct CaptureTarget {
+    pub(crate) id: u64,
     pub(crate) mode: Mode,
     pub(crate) baseline: ControllerBaseline,
+    pub(crate) preview_key: Option<(u64, usize)>,
+    pub(crate) preview: Option<recording::LivePreview>,
+}
+/// The MIDI capture of a record pass: every armed instrument track (T53), with the messages
+/// of all of them in arrival order.
+pub(crate) struct Capture {
+    pub(crate) targets: Vec<CaptureTarget>,
     pub(crate) map: SampleMap,
     pub(crate) input: Vec<Captured>,
     pub(crate) window: Option<Projection>,
-    pub(crate) preview_key: Option<(u64, usize)>,
-    pub(crate) preview: Option<recording::LivePreview>,
     pub(crate) interruption: Option<String>,
     pub(crate) stopping: bool,
+}
+impl Capture {
+    /// The most messages the capture keeps: one track's limit per target, up to
+    /// `MAX_CAPTURE_TRACKS` tracks' worth.
+    pub(crate) fn limit(&self) -> usize {
+        recording::MAX_CAPTURE_MESSAGES * self.targets.len().clamp(1, recording::MAX_CAPTURE_TRACKS)
+    }
+    /// The messages of track `id`, in order.
+    pub(crate) fn track_input(&self, id: u64) -> Vec<Captured> {
+        self.input
+            .iter()
+            .filter(|event| event.track == id)
+            .copied()
+            .collect()
+    }
 }
 pub struct Session {
     pub(crate) executable: PathBuf,
@@ -125,6 +146,8 @@ pub struct Session {
     pub(crate) manual_budget: Option<std::time::Duration>,
     /// T20 M4: the synthetic audio input of a test instance's manual driver, if any.
     pub(crate) manual_input: Option<clef_engine::input::SyntheticAudio>,
+    /// T53: the enabled synthetic MIDI inputs of a test instance.
+    pub(crate) manual_midi_inputs: Vec<String>,
     /// T43: the last `LoadFailure::sequence` handed out.
     pub(crate) load_failure_sequence: u64,
     /// The sample rate loaded workers run at.
@@ -238,6 +261,7 @@ impl Session {
             manual_audio: None,
             manual_budget: None,
             manual_input: None,
+            manual_midi_inputs: Vec::new(),
             load_failure_sequence: 0,
             audio_pending: false,
             worker_rate: clef_plugin_host::protocol::RATE,
@@ -286,6 +310,24 @@ impl Session {
             return Err("set the synthetic input before audio starts".into());
         }
         self.manual_input = Some(input);
+        Ok(())
+    }
+
+    /// T53: enable synthetic MIDI inputs on this test instance from its next engine start on.
+    /// Input `n` of the manual driver's scheduled MIDI is `ids[n]`; tracks route to these IDs.
+    pub fn set_synthetic_midi_inputs(&mut self, ids: Vec<String>) -> Result<()> {
+        if self.manual_audio.is_none() {
+            return Err("only a test instance has synthetic MIDI inputs".into());
+        }
+        if self.engine.is_some() {
+            return Err("set the synthetic MIDI inputs before audio starts".into());
+        }
+        AudioSettings {
+            midi: ids.clone(),
+            ..AudioSettings::default()
+        }
+        .validate()?;
+        self.manual_midi_inputs = ids;
         Ok(())
     }
 
@@ -374,12 +416,10 @@ impl Session {
                 | Action::Settings { .. } => {
                     return Err("Stop recording before changing or saving the project.".into());
                 }
-                Action::Select(id, _) | Action::Restart(id) if Some(*id) == self.view.armed => {
+                Action::Select(id, _) | Action::Restart(id) if self.view.armed.contains(id) => {
                     return Err("Stop recording before changing the armed instrument.".into());
                 }
-                Action::RemoveTracks(ids)
-                    if self.view.armed.is_some_and(|id| ids.contains(&id)) =>
-                {
+                Action::RemoveTracks(ids) if ids.iter().any(|id| self.view.armed.contains(id)) => {
                     return Err("Stop recording before changing the armed instrument.".into());
                 }
                 _ => {}
@@ -770,6 +810,7 @@ impl Session {
             Action::Transport(action) => self.transport(action)?,
             Action::ImportAudio { files, track, at } => self.start_import(files, track, at)?,
             Action::CancelImport => self.cancel_import(),
+            Action::SetMidiInput(id, route) => self.set_midi_input(id, route)?,
             Action::SetAudioTrack(id, audio) => self.set_audio_track(id, audio)?,
             Action::RecoverInterrupted => self.recover_interrupted()?,
             Action::DiscardInterrupted => self.discard_interrupted()?,
@@ -985,19 +1026,32 @@ impl Session {
             self.last_devices = Instant::now();
             let active = self.view.audio.clone().unwrap_or_default();
             let devices = Devices::enumerate();
-            if let Ok(devices) = &devices
-                && !active.midi.is_empty()
-                && !devices.midi.iter().any(|(id, _)| id == &active.midi)
-                && let Some(audio) = &mut self.view.audio
-            {
-                // MIDI is optional (T39): report the loss once and keep audio running.
-                audio.midi.clear();
-                self.view.message =
-                    "MIDI input unavailable; choose one in Audio/MIDI Settings.".into();
+            // MIDI is optional (T39). T53: report each lost open input once and keep audio
+            // running; a pass that records stops, keeping what it captured (decision 6).
+            if let Ok(devices) = &devices {
+                let lost = self.lose_midi_inputs(devices);
+                if lost > 0 {
+                    self.view.message = if lost == 1 {
+                        "A MIDI input is unavailable; reconnect it and apply Audio/MIDI Settings."
+                            .into()
+                    } else {
+                        format!(
+                            "{lost} MIDI inputs are unavailable; reconnect them and apply Audio/MIDI Settings."
+                        )
+                    };
+                    if let Some(capture) = &mut self.recording
+                        && !capture.stopping
+                        && let Some(engine) = &mut self.engine
+                    {
+                        capture.interruption = Some("MIDI input unavailable".into());
+                        let _ = engine.transport.send(TransportCommand::Stop);
+                        capture.stopping = true;
+                    }
+                }
             }
             if let Err(e) = devices.and_then(|d| {
                 d.validate(&AudioSettings {
-                    midi: String::new(),
+                    midi: Vec::new(),
                     ..active
                 })
             }) {
