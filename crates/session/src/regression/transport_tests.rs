@@ -47,6 +47,7 @@ fn audio_fixture(
         colour: None,
         instrument_bypassed: false,
         instrument_offline: false,
+        midi_input: Default::default(),
         record_mode: Default::default(),
         kind: TrackKind::Audio(AudioTrack {
             format: ChannelFormat::Stereo,

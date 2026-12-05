@@ -318,6 +318,7 @@ fn the_value_lane_inserts_a_point_at_the_playhead_from_the_keyboard() {
 fn co_located_lanes_get_distinct_names_and_labels() {
     let mut view = Snapshot::default();
     view.project.tracks.push(Track {
+        midi_input: Default::default(),
         colour: None,
         id: 1,
         name: "Strings".into(),
@@ -334,6 +335,7 @@ fn co_located_lanes_get_distinct_names_and_labels() {
         state: Default::default(),
     });
     view.project.tracks.push(Track {
+        midi_input: Default::default(),
         colour: None,
         id: 2,
         name: "Piano".into(),
@@ -479,6 +481,7 @@ fn switching_the_edited_clip_reveals_its_start() {
     let mut view = Snapshot::default();
     view.project.tracks = vec![
         clef_model::project::Track {
+            midi_input: Default::default(),
             colour: None,
             id: 1,
             name: "One".into(),
@@ -495,6 +498,7 @@ fn switching_the_edited_clip_reveals_its_start() {
             state: Default::default(),
         },
         clef_model::project::Track {
+            midi_input: Default::default(),
             colour: None,
             id: 2,
             name: "Two".into(),

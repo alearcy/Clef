@@ -470,6 +470,7 @@ mod tests {
     fn recorded_project() -> Project {
         let mut project = Project {
             tracks: vec![Track {
+                midi_input: Default::default(),
                 colour: Some(clef_model::project::TRACK_COLOURS[0]),
                 id: 1,
                 name: "Lead".into(),

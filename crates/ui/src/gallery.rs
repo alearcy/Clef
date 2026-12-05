@@ -158,7 +158,7 @@ impl Gallery {
             arrangement_fixture(&mut self.app, "");
             let view = &mut self.app.view;
             view.active = true;
-            view.armed = Some(1);
+            view.armed = [1].into();
             view.record_unavailable = None;
             view.recording = matches!(case, "count-in" | "recording");
             view.transport.phase = match case {

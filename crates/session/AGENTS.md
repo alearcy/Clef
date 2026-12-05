@@ -20,7 +20,7 @@ implementation. Begin with the owning module below rather than reading every mod
 | `coordinator/tracks.rs` | Stable track ownership, creation/removal/selection, bus/output/send edits and worker attachment |
 | `coordinator/plugins.rs` | Load/editor jobs, completion handling and quarantine |
 | `coordinator/transport.rs` | Engine start, play preparation, transport commands and transport views |
-| `coordinator/recording.rs` | MIDI capture, live target and clip/comp edits; declared as `midi_recording` to retain the engine `recording` namespace |
+| `coordinator/recording.rs` | MIDI capture of every armed instrument track, live listeners and their routes (T53), and clip/comp edits; declared as `midi_recording` to retain the engine `recording` namespace |
 | `coordinator/audio_tracks.rs` | Track/input configuration, disk broker synchronization, monitor latency and missing media |
 | `coordinator/cache.rs` | Existing diagnostics and plugin-path caches |
 | `audio.rs`, `editing.rs`, `shortcuts.rs` | Existing audio, editing and shortcut preferences |
@@ -31,6 +31,7 @@ implementation. Begin with the owning module below rather than reading every mod
 | `tests/mod.rs` | Shared test fixtures |
 | `tests/{history,project,audio,plugins,recording}.rs` | Existing tests; `project.rs` is declared as `projects` to preserve the model namespace |
 | `tests/record_pass.rs` | T52: one record pass of MIDI and audio is one undo step |
+| `tests/multi_midi.rs` | T53: several armed MIDI tracks, their input routes and their one record step |
 
 Root-private state originally had effective crate visibility. Extracted internal fields and
 methods use crate visibility where sibling implementations and tests still need that access;

@@ -38,6 +38,7 @@ impl Session {
             )
         });
         let track = Track {
+            midi_input: Default::default(),
             colour: Some(clef_model::project::next_track_colour(
                 self.view.project.tracks.len(),
             )),
@@ -68,9 +69,7 @@ impl Session {
             }],
             added: true,
         });
-        if let Some(engine) = &self.engine {
-            engine.clock.select(id);
-        }
+        self.update_live_target();
         Ok(id)
     }
     /// T41 New Tracks: checks the whole request against the track limit first, so a refused
@@ -141,6 +140,7 @@ impl Session {
             .count()
             + 1;
         let bus = Track {
+            midi_input: Default::default(),
             colour: Some(clef_model::project::next_track_colour(
                 self.view.project.tracks.len(),
             )),
@@ -517,8 +517,8 @@ impl Session {
         }
         self.reconcile_inserts(&candidate, false)?;
         self.view.project = candidate;
-        if self.view.armed.is_some_and(|id| removed.contains(&id)) {
-            self.view.armed = None;
+        if self.view.armed.iter().any(|id| removed.contains(id)) {
+            self.view.armed.retain(|id| !removed.contains(id));
             self.update_live_target();
         }
         self.record_edit(Edit::Tracks {

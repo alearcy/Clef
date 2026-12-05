@@ -32,6 +32,7 @@ mod audio_parts;
 mod audio_takes;
 mod commands;
 mod menus;
+mod midi_route;
 mod palette;
 mod primitives;
 use commands::{Command, Context, Keymap};

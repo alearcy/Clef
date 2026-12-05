@@ -16,7 +16,7 @@ pub use clef_engine::recording::{NoteMark, NotePreview};
 pub use clef_engine::transport::{Phase as TransportPhase, View as TransportView};
 use clef_engine::{
     live::Configuration,
-    multitrack::{Broker, Engine},
+    multitrack::{Broker, Engine, InputFilter, Listener, LiveRoute},
     recording::{self, Captured, ControllerBaseline, Projection},
     transport::{Command as TransportCommand, Prepared, SampleMap},
 };

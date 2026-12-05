@@ -74,11 +74,15 @@ pub struct Snapshot {
     /// global preferences (T18). The UI owns their meaning.
     pub shortcuts: Arc<BTreeMap<String, Option<String>>>,
     pub transport: TransportView,
-    pub armed: Option<u64>,
+    /// T53: the enabled MIDI inputs of the running audio, by index, and whether each is open.
+    pub midi_inputs: Vec<(String, bool)>,
+    /// T53: armed instrument tracks; any number at once.
+    pub armed: std::collections::BTreeSet<u64>,
     pub recording: bool,
     pub record_unavailable: Option<&'static str>,
     pub recording_region: Option<[u64; 2]>,
-    pub recording_notes: Option<Arc<NotePreview>>,
+    /// T53: the growing notes of each recording instrument track.
+    pub recording_notes: BTreeMap<u64, Arc<NotePreview>>,
     pub clip_edit_selection: Option<Vec<ClipId>>,
     pub project_epoch: u64,
     pub track_meters: std::collections::BTreeMap<u64, Meter>,
@@ -195,6 +199,7 @@ impl Snapshot {
                     .tracks
                     .iter()
                     .map(|t| Track {
+                        midi_input: Default::default(),
                         colour: t.colour,
                         id: t.id,
                         name: t.name.clone(),
@@ -255,7 +260,8 @@ impl Snapshot {
             audio_preferences: self.audio_preferences.clone(),
             shortcuts: self.shortcuts.clone(),
             transport: self.transport,
-            armed: self.armed,
+            armed: self.armed.clone(),
+            midi_inputs: self.midi_inputs.clone(),
             recording: self.recording,
             record_unavailable: self.record_unavailable,
             recording_region: self.recording_region,

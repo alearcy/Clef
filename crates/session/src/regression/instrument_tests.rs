@@ -53,6 +53,7 @@ fn instrument_track(
         colour: None,
         instrument_bypassed: false,
         instrument_offline: offline,
+        midi_input: Default::default(),
         record_mode: Default::default(),
         kind: TrackKind::Instrument,
         output: None,

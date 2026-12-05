@@ -401,6 +401,7 @@ pub(super) fn arrangement_fixture(app: &mut App, case: &str) {
     let mut view = history_fixture("history-empty");
     view.selected = Some(1);
     view.project.tracks.push(clef_model::project::Track {
+        midi_input: Default::default(),
         colour: Some(clef_model::project::TRACK_COLOURS[2]),
         id: 2,
         name: "Piano".into(),
@@ -698,6 +699,7 @@ pub(super) fn routing_fixture(app: &mut App, case: &str) {
     app.view.project.tracks[0].output = Some(3);
     app.view.project.tracks[1].output = Some(4);
     let bus = |id, name: &str| Track {
+        midi_input: Default::default(),
         colour: Some(clef_model::project::TRACK_COLOURS[4]),
         id,
         name: name.into(),
@@ -773,6 +775,7 @@ pub(super) fn routing_fixture(app: &mut App, case: &str) {
 pub(super) fn history_fixture(case: &str) -> Snapshot {
     let mut project = clef_model::project::Project::default();
     project.tracks.push(clef_model::project::Track {
+        midi_input: Default::default(),
         colour: Some(clef_model::project::TRACK_COLOURS[0]),
         id: 1,
         name: "Strings".into(),

@@ -1,8 +1,95 @@
 use super::*;
 
 impl Session {
-    pub(crate) fn live_target(&self) -> Option<u64> {
-        self.view.armed.or(self.view.selected)
+    /// T53: the tracks live MIDI reaches: every armed instrument track, else the selected one.
+    pub(crate) fn live_targets(&self) -> Vec<u64> {
+        if self.view.armed.is_empty() {
+            self.view.selected.into_iter().collect()
+        } else {
+            self.view.armed.iter().copied().collect()
+        }
+    }
+    /// T53: the engine route of track `id`: its input's index among the open MIDI inputs and
+    /// its zero-based channel. A device that is not open matches nothing.
+    pub(crate) fn live_route(&self, id: u64) -> LiveRoute {
+        let route = self
+            .track(id)
+            .map(|track| track.midi_input.clone())
+            .unwrap_or_default();
+        let input = match &route.device {
+            None => InputFilter::All,
+            Some(device) => self
+                .midi_input_index(device)
+                .map_or(InputFilter::Unavailable, InputFilter::Input),
+        };
+        LiveRoute {
+            input,
+            channel: route.channel.map(|channel| channel.saturating_sub(1)),
+        }
+    }
+    /// T53: the index of an enabled, open MIDI input device.
+    pub(crate) fn midi_input_index(&self, device: &str) -> Option<u8> {
+        let engine = self.engine.as_ref()?;
+        let index = match engine.midi_inputs() {
+            Some(inputs) => inputs.iter().position(|(id, open)| id == device && *open),
+            // A manual driver's synthetic inputs are the enabled list, all open.
+            None => self
+                .view
+                .audio
+                .as_ref()?
+                .midi
+                .iter()
+                .position(|id| id == device),
+        }?;
+        u8::try_from(index).ok()
+    }
+    /// T53: the enabled MIDI inputs and whether each is open, for the view. A manual driver's
+    /// synthetic inputs are all open.
+    pub(crate) fn publish_midi_inputs(&mut self) {
+        self.view.midi_inputs = match self.engine.as_ref().map(|engine| engine.midi_inputs()) {
+            Some(Some(inputs)) => inputs.to_vec(),
+            Some(None) => self
+                .view
+                .audio
+                .as_ref()
+                .map(|audio| audio.midi.iter().map(|id| (id.clone(), true)).collect())
+                .unwrap_or_default(),
+            None => Vec::new(),
+        };
+    }
+    /// T53: mark the open MIDI inputs that `devices` no longer lists as lost and reroute live
+    /// MIDI. Returns how many were lost now.
+    pub(crate) fn lose_midi_inputs(&mut self, devices: &Devices) -> usize {
+        let Some(engine) = &mut self.engine else {
+            return 0;
+        };
+        let missing: Vec<String> = engine
+            .midi_inputs()
+            .unwrap_or_default()
+            .iter()
+            .filter(|(id, open)| *open && !devices.midi.iter().any(|(present, _)| present == id))
+            .map(|(id, _)| id.clone())
+            .collect();
+        let lost = missing
+            .iter()
+            .filter(|id| engine.lose_midi_input(id))
+            .count();
+        if lost > 0 {
+            self.publish_midi_inputs();
+            self.update_live_target();
+        }
+        lost
+    }
+    /// T53: the listeners to publish, leaving out `except`.
+    pub(crate) fn live_listeners(&self, except: Option<u64>) -> Vec<Listener> {
+        self.live_targets()
+            .into_iter()
+            .filter(|id| Some(*id) != except)
+            .map(|id| Listener {
+                id,
+                route: self.live_route(id),
+            })
+            .collect()
     }
     pub(crate) fn edit_clips(
         &mut self,
@@ -147,6 +234,7 @@ impl Session {
         let next = id.checked_add(1).ok_or("track ID exhausted")?;
         let clips = std::sync::Arc::make_mut(&mut candidate.midi).copy_take_clips(track, lane)?;
         let new_track = Track {
+            midi_input: Default::default(),
             colour: Some(clef_model::project::next_track_colour(
                 candidate.tracks.len(),
             )),
@@ -172,10 +260,10 @@ impl Session {
         candidate.validate()?;
         if let Some(engine) = &self.engine {
             engine.set_arrangement(&candidate.midi, &candidate.timeline)?;
-            engine.clock.select(id);
         }
         self.view.project = candidate;
         self.view.selected = Some(id);
+        self.update_live_target();
         self.record_edit(Edit::TakeToNewTrack {
             slot: Box::new(TrackSlot {
                 track: new_track,
@@ -189,7 +277,7 @@ impl Session {
     }
     pub(crate) fn update_live_target(&self) {
         if let Some(engine) = &self.engine {
-            engine.clock.select(self.live_target().unwrap_or(0));
+            engine.clock.set_listeners(&self.live_listeners(None));
         }
     }
     pub(crate) fn update_arrangement(&self) -> Result<()> {
@@ -216,25 +304,28 @@ impl Session {
         }
         Ok(true)
     }
-    /// Assemble the capture into the arrangement and hold its step for the record pass (T52).
-    /// Returns the outcome message.
+    /// Assemble the capture into the arrangement and hold its steps for the record pass (T52):
+    /// one per armed track that kept material (T53). Returns the outcome message.
     fn finish_capture(&mut self, mut capture: Capture, failure: Option<String>) -> Result<String> {
         self.view.recording_region = None;
-        self.view.recording_notes = None;
+        self.view.recording_notes.clear();
         let engine = self
             .engine
             .as_mut()
             .ok_or("audio unavailable while finalizing MIDI")?;
         engine.end_capture();
-        let overflow = engine.drain_capture(&mut capture.input);
-        engine.release_live(capture.target);
-        engine.mute_recording(capture.target, false);
+        let limit = capture.limit();
+        let overflow = engine.drain_capture(&mut capture.input, limit);
+        for target in &capture.targets {
+            engine.release_live(target.id);
+            engine.mute_recording(target.id, false);
+        }
         let end = engine.recording_end();
         let window = capture.window.or_else(|| engine.recording_window());
         let mut reason = failure
-            .or(capture.interruption)
+            .or(capture.interruption.take())
             .or_else(|| overflow.then(|| "MIDI capture queue or recording limit exceeded".into()));
-        let mut recovered = false;
+        let mut recovered = 0;
         if let Some(window) = window {
             capture.input.sort_by_key(|event| event.at);
             let end = if overflow {
@@ -245,60 +336,91 @@ impl Session {
             } else {
                 end
             };
-            let take =
-                recording::assemble(&capture.map, window, end, capture.baseline, &capture.input)?;
-            if take.truncated && reason.is_none() {
-                reason = Some("MIDI recording exceeded the take or event limit".into());
-            }
             let mut candidate = (*self.view.project.midi).clone();
-            recovered = candidate.record(
-                capture.target,
-                capture.mode,
-                take.range,
-                take.passes,
-                reason.is_some(),
-            )?;
-            if recovered {
+            let mut takes = Vec::new();
+            for target in &capture.targets {
+                let input = capture.track_input(target.id);
+                let take = recording::assemble(&capture.map, window, end, target.baseline, &input)?;
+                if take.truncated && reason.is_none() {
+                    reason = Some("MIDI recording exceeded the take or event limit".into());
+                }
+                takes.push(take);
+            }
+            for (target, take) in capture.targets.iter().zip(takes) {
+                if candidate.record(
+                    target.id,
+                    target.mode,
+                    take.range,
+                    take.passes,
+                    reason.is_some(),
+                )? {
+                    recovered += 1;
+                }
+            }
+            if recovered > 0 {
                 engine.set_arrangement(&candidate, &self.view.project.timeline)?;
-                let edit = ClipChange::new(
-                    capture.target,
-                    self.view.project.midi.clips(capture.target),
-                    candidate.clips(capture.target),
-                );
+                let previous = self.view.project.midi.clone();
                 self.view.project.midi = Arc::new(candidate);
-                self.record_pass.midi = edit;
+                self.record_pass.midi = capture
+                    .targets
+                    .iter()
+                    .filter_map(|target| {
+                        ClipChange::new(
+                            target.id,
+                            previous.clips(target.id),
+                            self.view.project.midi.clips(target.id),
+                        )
+                    })
+                    .collect();
                 self.checkpoint_take = true;
             }
         }
-        Ok(match (reason, recovered) {
+        let tracks = if capture.targets.len() > 1 && recovered > 0 {
+            format!(" on {recovered} tracks")
+        } else {
+            String::new()
+        };
+        Ok(match (reason, recovered > 0) {
             (Some(reason), true) => {
-                format!("Recording interrupted: {reason}. Captured MIDI retained as new takes.")
+                format!(
+                    "Recording interrupted: {reason}. Captured MIDI retained as new takes{tracks}."
+                )
             }
             (Some(reason), false) => format!("Recording interrupted: {reason}. No MIDI recovered."),
-            (None, true) => "MIDI recording saved in the arrangement.".into(),
+            (None, true) => format!("MIDI recording saved in the arrangement{tracks}."),
             (None, false) => "No MIDI recorded.".into(),
         })
     }
     pub(crate) fn poll_recording(&mut self) -> Result<()> {
         self.poll_audio_take()?;
-        let Some(target) = self.recording.as_ref().map(|capture| capture.target) else {
+        let Some(targets) = self.recording.as_ref().map(|capture| {
+            capture
+                .targets
+                .iter()
+                .map(|target| target.id)
+                .collect::<Vec<_>>()
+        }) else {
             return Ok(());
         };
-        let failed = !self.ready(target);
+        // T53: a failed instrument on any armed track stops the whole pass.
+        let failed = targets.iter().any(|id| !self.ready(*id));
         let capture = self.recording.as_mut().unwrap();
         let engine = self
             .engine
             .as_mut()
             .ok_or("audio unavailable while recording")?;
         let before = capture.input.len();
-        let overflow = engine.drain_capture(&mut capture.input);
+        let limit = capture.limit();
+        let overflow = engine.drain_capture(&mut capture.input, limit);
         if capture.input[before.saturating_sub(1)..]
             .windows(2)
             .any(|pair| pair[0].at > pair[1].at)
         {
             capture.input.sort_by_key(|event| event.at);
-            capture.preview_key = None;
-            capture.preview = None;
+            for target in &mut capture.targets {
+                target.preview_key = None;
+                target.preview = None;
+            }
         }
         let timeline = &self.view.project.timeline;
         if capture.window.is_none() {
@@ -315,25 +437,11 @@ impl Session {
             engine.transport.send(TransportCommand::Stop)?;
             capture.stopping = true;
         }
-        self.view.recording_region = capture.window.and_then(|window| {
-            if state.phase != TransportPhase::Playing {
-                return None;
-            }
-            let now = engine.recording_end();
-            let (pass, frame) = window.position(now)?;
-            let due = capture.input.partition_point(|event| event.at <= now);
-            if capture.preview_key != Some((pass, due)) {
-                capture.preview_key = Some((pass, due));
-                let preview = match &mut capture.preview {
-                    Some(preview) if preview.projection() == window => preview,
-                    slot => slot.insert(recording::LivePreview::new(window, capture.baseline)),
-                };
-                self.view.recording_notes = Some(Arc::new(preview.update(
-                    &capture.map,
-                    pass,
-                    &capture.input[..due],
-                )));
-            }
+        let playing = state.phase == TransportPhase::Playing;
+        let window = capture.window.filter(|_| playing);
+        let now = engine.recording_end();
+        self.view.recording_region = window.and_then(|window| {
+            let (_, frame) = window.position(now)?;
             let start = if timeline.looping {
                 timeline.loop_range[0]
             } else {
@@ -341,6 +449,30 @@ impl Session {
             };
             Some([start, capture.map.tick_at(frame).max(start)])
         });
+        if let Some(window) = window
+            && let Some((pass, _)) = window.position(now)
+        {
+            for target in &mut capture.targets {
+                let input: Vec<Captured> = capture
+                    .input
+                    .iter()
+                    .filter(|event| event.track == target.id && event.at <= now)
+                    .copied()
+                    .collect();
+                if target.preview_key == Some((pass, input.len())) {
+                    continue;
+                }
+                target.preview_key = Some((pass, input.len()));
+                let preview = match &mut target.preview {
+                    Some(preview) if preview.projection() == window => preview,
+                    slot => slot.insert(recording::LivePreview::new(window, target.baseline)),
+                };
+                self.view.recording_notes.insert(
+                    target.id,
+                    Arc::new(preview.update(&capture.map, pass, &input)),
+                );
+            }
+        }
         if state.phase == TransportPhase::Stopped && !engine.transport.view().pending {
             self.finish_recording(None)?;
         }

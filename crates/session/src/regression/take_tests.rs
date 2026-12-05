@@ -118,6 +118,7 @@ fn audio_takes_package(harness: &mut Harness, slip_b: i64, gain_b: i16) -> PathB
         colour: None,
         instrument_bypassed: false,
         instrument_offline: false,
+        midi_input: Default::default(),
         record_mode: Default::default(),
         kind: TrackKind::Audio(AudioTrack {
             format: ChannelFormat::Stereo,

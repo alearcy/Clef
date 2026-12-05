@@ -81,7 +81,7 @@ fn native_t06_records_routes_reopens_and_plays_an_instrument_clip() {
         .0
         .clone();
     let mut settings = saved_output(root);
-    settings.midi = midi;
+    settings.midi = vec![midi];
     devices.validate(&settings).unwrap();
     session.view.project.audio = Some(settings);
 
@@ -116,7 +116,7 @@ fn native_t06_records_routes_reopens_and_plays_an_instrument_clip() {
         .unwrap();
     wait(&mut session, |s| s.ready(2));
     assert_eq!(session.view.selected, Some(1));
-    assert_eq!(session.live_target(), Some(2));
+    assert_eq!(session.live_targets(), [2]);
     session
         .apply(Action::Transport(TransportAction::ToggleCountIn))
         .unwrap();
@@ -161,7 +161,7 @@ fn native_t06_records_routes_reopens_and_plays_an_instrument_clip() {
     source.send(&[0xb0, 1, 42]).unwrap();
     source.send(&[0x90, 60, 64]).unwrap();
     wait(&mut session, |s| {
-        s.view.recording_notes.as_ref().is_some_and(|notes| {
+        s.view.recording_notes.get(&2).is_some_and(|notes| {
             notes
                 .current
                 .iter()
@@ -171,7 +171,7 @@ fn native_t06_records_routes_reopens_and_plays_an_instrument_clip() {
     std::thread::sleep(Duration::from_millis(100));
     source.send(&[0x80, 60, 19]).unwrap();
     wait(&mut session, |s| {
-        s.view.recording_notes.as_ref().is_some_and(|notes| {
+        s.view.recording_notes.get(&2).is_some_and(|notes| {
             notes
                 .current
                 .iter()
@@ -179,13 +179,13 @@ fn native_t06_records_routes_reopens_and_plays_an_instrument_clip() {
         })
     });
     wait(&mut session, |s| {
-        s.view.recording_notes.as_ref().is_some_and(|notes| {
+        s.view.recording_notes.get(&2).is_some_and(|notes| {
             notes.current.is_empty() && notes.previous.iter().any(|note| note.key == 60)
         })
     });
     source.send(&[0x90, 65, 62]).unwrap();
     wait(&mut session, |s| {
-        s.view.recording_notes.as_ref().is_some_and(|notes| {
+        s.view.recording_notes.get(&2).is_some_and(|notes| {
             notes
                 .current
                 .iter()
@@ -196,7 +196,7 @@ fn native_t06_records_routes_reopens_and_plays_an_instrument_clip() {
     std::thread::sleep(Duration::from_millis(60));
     source.send(&[0x80, 65, 23]).unwrap();
     wait(&mut session, |s| {
-        s.view.recording_notes.as_ref().is_some_and(|notes| {
+        s.view.recording_notes.get(&2).is_some_and(|notes| {
             notes
                 .current
                 .iter()
@@ -209,7 +209,7 @@ fn native_t06_records_routes_reopens_and_plays_an_instrument_clip() {
         .apply(Action::Transport(TransportAction::Stop))
         .unwrap();
     wait(&mut session, |s| !s.view.recording);
-    assert!(session.view.recording_notes.is_none());
+    assert!(session.view.recording_notes.is_empty());
     assert!(session.checkpoint_take);
     assert!(session.view.editor && session.view.active);
     session.finish_checkpoint();
@@ -274,7 +274,7 @@ fn native_t06_records_routes_reopens_and_plays_an_instrument_clip() {
     session.apply(Action::Open(path)).unwrap();
     assert_eq!(session.view.project.midi, expected);
     assert!(!session.view.active);
-    assert_eq!(session.view.armed, None);
+    assert!(session.view.armed.is_empty());
     session.start_audio().unwrap();
     session
         .apply(Action::Transport(TransportAction::Play))
@@ -386,8 +386,8 @@ fn native_t06_records_routes_reopens_and_plays_an_instrument_clip() {
         wait(&mut session, |s| {
             s.view
                 .recording_notes
-                .as_ref()
-                .is_some_and(|notes| notes.previous.iter().any(|note| note.key == 70))
+                .values()
+                .any(|notes| notes.previous.iter().any(|note| note.key == 70))
         });
         session
             .apply(Action::Transport(TransportAction::Stop))

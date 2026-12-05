@@ -22,6 +22,7 @@ impl Harness {
     }
 
     /// Session access for in-crate tests that assert internal hand-offs (T52 record pass).
+    #[cfg(test)]
     pub(crate) fn session_mut(&mut self) -> &mut Session {
         &mut self.session
     }
@@ -278,6 +279,7 @@ mod tests {
                         colour: None,
                         instrument_bypassed: false,
                         instrument_offline: false,
+                        midi_input: Default::default(),
                         record_mode: Default::default(),
                         kind: TrackKind::Instrument,
                         output: None,

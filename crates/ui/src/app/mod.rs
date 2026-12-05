@@ -42,6 +42,8 @@ pub(crate) struct App {
     pub(crate) load_seen: u64,
     /// T41: the open Project Format dialog.
     pub(crate) project_format: Option<FormatDialog>,
+    /// T53: the track whose MIDI Input… dialog is open.
+    pub(crate) midi_input_dialog: Option<u64>,
     /// T41: the inspector's content height on the last frame; the left column sizes it.
     pub(crate) inspector_height: f32,
     pub(crate) mixer_ui: mixer::MixerUi,
@@ -170,6 +172,7 @@ impl App {
             load_notice: Vec::new(),
             load_seen: 0,
             project_format: None,
+            midi_input_dialog: None,
             inspector_height: 0.0,
             mixer_ui: mixer::MixerUi::default(),
             quit_gate: None,
@@ -471,6 +474,7 @@ impl App {
         self.detached_panel(&ctx);
         self.new_tracks_window(&ctx);
         self.project_format_window(&ctx);
+        self.midi_input_window(&ctx);
         self.command_palette(&ctx);
         if cfg!(debug_assertions) {
             self.primitive_gallery_window(&ctx);

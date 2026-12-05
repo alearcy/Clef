@@ -489,6 +489,7 @@ impl Session {
                         .file_stem()
                         .map_or("Audio".into(), |stem| stem.to_string_lossy().into_owned());
                     let track = clef_model::project::Track {
+                        midi_input: Default::default(),
                         id,
                         name,
                         plugin: None,

@@ -23,14 +23,16 @@ fn instrument_and_audio(session: &mut Session) -> (u64, u64) {
 /// A MIDI capture into `target` that is still running: the pass is not finished.
 fn running_capture(session: &Session, target: u64) -> Capture {
     Capture {
-        target,
-        mode: Mode::Merge,
-        baseline: std::array::from_fn(|_| [0; 3]),
+        targets: vec![CaptureTarget {
+            id: target,
+            mode: Mode::Merge,
+            baseline: std::array::from_fn(|_| [0; 3]),
+            preview_key: None,
+            preview: None,
+        }],
         map: SampleMap::new(&session.view.project.timeline, RATE).unwrap(),
         input: Vec::new(),
         window: None,
-        preview_key: None,
-        preview: None,
         interruption: None,
         stopping: true,
     }
@@ -55,7 +57,9 @@ fn finish_midi(session: &mut Session, track: u64, notes: bool) -> Option<bool> {
             track,
             session.view.project.midi.clips(track),
             candidate.clips(track),
-        );
+        )
+        .into_iter()
+        .collect();
         session.view.project.midi = Arc::new(candidate);
     }
     session.commit_record_pass()

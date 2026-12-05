@@ -122,9 +122,7 @@ impl Session {
             self.reconcile_inserts(&candidate, false)?;
             self.view.project = candidate;
             self.release_track_worker(id);
-            if self.view.armed == Some(id) {
-                self.view.armed = None;
-            }
+            self.view.armed.remove(&id);
             self.record_edit(Edit::InstrumentOffline {
                 id,
                 before,
@@ -151,7 +149,7 @@ impl Session {
             after: offline,
         });
         if self.engine.is_some()
-            && self.live_target() == Some(id)
+            && self.live_targets().contains(&id)
             && let Err(error) = self.request_load(id, None)
         {
             self.view.message = error.to_string();

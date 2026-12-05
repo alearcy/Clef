@@ -1897,6 +1897,7 @@ mod tests {
         let mut app = App::new(ctx, PathBuf::new());
         let mut project = Project::default();
         project.tracks.push(Track {
+            midi_input: Default::default(),
             colour: None,
             id: 1,
             name: "Strings".into(),

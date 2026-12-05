@@ -27,6 +27,7 @@
 | `transport.rs`, `transport/audio_parts.rs` | Transport/header composition and audio-part drawing |
 | `piano_roll.rs`, `mixer.rs` | Existing piano roll and mixer surfaces |
 | `audio_import.rs`, `audio_parts.rs`, `audio_takes.rs`, `waveforms.rs` | Existing audio editing and waveform support |
+| `midi_route.rs` | T53: an instrument track's MIDI input route labels and its Input and Channel controls |
 | `startup.rs`, `menus.rs`, `palette.rs` | Existing startup, menus and palette composition |
 | `theme.rs`, `paint.rs` | Design tokens and primitive painting helpers |
 | `gallery.rs`, `gallery/fixtures.rs` | Stable gallery registry/rendering and fixture data |

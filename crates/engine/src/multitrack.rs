@@ -4,18 +4,18 @@ use crate::mixer::{Matrix, MeterPeak, PreparedMix, Ramp, accumulate};
 use crate::restart::InstrumentAudio;
 use crate::transport::SampleMap;
 use crate::{
-    live::{Configuration, channel_message},
+    live::Configuration,
     project::MAX_TRACKS,
     protocol::{BLOCK, Frame, MAX_EVENTS, Midi, Result},
     recording::{
-        CONTROLS, Captured, ControllerBaseline, MAX_CAPTURE_MESSAGES, Plan, Projection, Published,
-        Scheduler, capture_message, control_index,
+        Captured, ControllerBaseline, MAX_CAPTURE_MESSAGES, MAX_CAPTURE_TRACKS, Plan, Projection,
+        Published, Scheduler,
     },
     rpc::{AudioConnection, Instrument},
     transport::{Control, Prepared, Renderer},
 };
 use clef_audio_io::{self as audio_io, MidiInputConnection, Stream, StreamTrait};
-use clef_model::{midi::Arrangement, mixer::Target, timeline::Timeline};
+use clef_model::{midi::Arrangement, mixer::Target, project::MAX_MIDI_INPUTS, timeline::Timeline};
 use rtrb::{Consumer, Producer, RingBuffer};
 use std::time::{Duration, Instant};
 use std::{
@@ -36,7 +36,6 @@ struct Packet {
 #[derive(Clone, Copy)]
 struct Input {
     at: u64,
-    revision: u64,
     token: u64,
     bytes: [u8; 3],
 }
@@ -177,7 +176,7 @@ impl Mix {
         if let Some(transport) = &mut self.transport {
             let scheduled = self.clock.has_plans.load(Ordering::Acquire)
                 || self.clock.has_audio.load(Ordering::Acquire)
-                || self.clock.capture_target.load(Ordering::Acquire) != 0;
+                || self.clock.capturing.any();
             let hold = if scheduled {
                 self.lead + u64::from(self.clock.latency.load(Ordering::Acquire)) + 2 * BLOCK as u64
             } else {
@@ -479,19 +478,6 @@ pub(crate) fn idle_wait(rate: u32) -> Duration {
 fn catch_up(cursor: u64, played: u64, lead: u64) -> u64 {
     cursor.max(played.saturating_sub(lead).div_ceil(BLOCK as u64) * BLOCK as u64)
 }
-fn belongs_to_selection(owners: &mut [u64; 16 * 128], bytes: [u8; 3], revision: u64) -> bool {
-    let kind = bytes[0] & 0xf0;
-    let key = usize::from(bytes[0] & 15) * 128 + usize::from(bytes[1]);
-    if kind == 0x80 || kind == 0x90 && bytes[2] == 0 {
-        if owners[key] != revision {
-            return false;
-        }
-        owners[key] = u64::MAX;
-    } else if kind == 0x90 {
-        owners[key] = revision;
-    }
-    true
-}
 struct Claimed {
     slot: usize,
     output: Producer<Packet>,
@@ -534,8 +520,12 @@ pub struct Engine {
     mix_pending: bool,
     stream: Option<Stream>,
     manual: Option<Box<Mix>>,
-    manual_midi: Option<MidiSink>,
-    midi: Option<MidiInputConnection<()>>,
+    manual_midi: Option<midi_input::MidiRouter>,
+    /// T53: one connection per open MIDI input.
+    midi: Vec<MidiInputConnection<()>>,
+    /// T53: the enabled MIDI inputs by index, and whether each one opened; `None` under a
+    /// manual driver, whose synthetic inputs are all open.
+    midi_inputs: Option<Vec<(String, bool)>>,
     outputs: Vec<Option<Producer<Packet>>>,
     inputs: Vec<Option<Consumer<Input>>>,
     pub clock: Arc<Clock>,
@@ -589,6 +579,7 @@ impl PublishedArrangement {
 impl Engine {
     pub fn start(
         config: Configuration,
+        midi_inputs: &[String],
         silence: Arc<AtomicBool>,
         timing: Prepared,
         tick: u64,
@@ -597,7 +588,7 @@ impl Engine {
             device,
             input,
             pair,
-            midi_id,
+            midi_id: _,
             midi_index: _,
             rate,
             buffer,
@@ -608,28 +599,38 @@ impl Engine {
         let (mut engine, senders, capture_tx) =
             Self::prepare(rate, buffer, timing, tick, silence, false)?;
         let clock = engine.clock.clone();
-        let mut midi_sink = MidiSink::new(clock.clone(), senders, capture_tx);
-        // T39: MIDI input is optional; the session reports a missing port.
-        let midi_id = midi_id.filter(|id| !id.is_empty());
-        let midi = midi_id
-            .as_deref()
-            .map(|midi_id| {
-                audio_io::midi_input(
-                    "Clef session",
-                    "Clef selected track",
-                    Some(midi_id),
-                    None,
-                    false,
-                    move |bytes| {
-                        midi_sink.receive(bytes, |state| {
+        // T53: every enabled MIDI input shares one router, so each track queue and the capture
+        // ring keep one producer. Only the MIDI input threads take this lock; the device
+        // callback never does. A missing input is skipped and reported by `midi_inputs`.
+        let router = Arc::new(Mutex::new(midi_input::MidiRouter::new(
+            clock.clone(),
+            senders,
+            capture_tx,
+        )));
+        let mut midi = Vec::new();
+        let mut opened = Vec::new();
+        for (index, id) in midi_inputs.iter().take(MAX_MIDI_INPUTS).enumerate() {
+            let router = router.clone();
+            let connection = audio_io::midi_input(
+                "Clef session",
+                "Clef track input",
+                Some(id),
+                None,
+                false,
+                move |bytes| {
+                    router
+                        .lock()
+                        .unwrap_or_else(|error| error.into_inner())
+                        .route(index as u8, bytes, |state| {
                             let now =
                                 state.origin.elapsed().as_nanos().min(u128::from(u64::MAX)) as u64;
                             state.event_position(now, rate)
                         });
-                    },
-                )
-            })
-            .transpose()?;
+                },
+            );
+            opened.push((id.clone(), connection.is_ok()));
+            midi.extend(connection.ok());
+        }
         // T14: capture the input; a failure leaves audio running without inputs.
         let (input_capture, live, input_error): (Option<crate::input::Capture>, _, _) = match input
         {
@@ -660,6 +661,7 @@ impl Engine {
         stream.play()?;
         engine.stream = Some(stream);
         engine.midi = midi;
+        engine.midi_inputs = Some(opened);
         engine.input = input_capture;
         engine.input_error = input_error;
         Ok(engine)
@@ -759,8 +761,35 @@ impl Engine {
         Ok(())
     }
 
-    pub fn begin_capture(&mut self, target: u64) -> Result<ControllerBaseline> {
-        for _ in 0..MAX_CAPTURE_MESSAGES {
+    /// T53: the enabled MIDI inputs by index and whether each one opened; `None` under a
+    /// manual driver, whose synthetic inputs are all open.
+    pub fn midi_inputs(&self) -> Option<&[(String, bool)]> {
+        self.midi_inputs.as_deref()
+    }
+
+    /// T53: mark an open MIDI input as lost (its device disappeared). Returns whether it was
+    /// open. Routes on it then match nothing until audio restarts.
+    pub fn lose_midi_input(&mut self, device: &str) -> bool {
+        let Some(inputs) = &mut self.midi_inputs else {
+            return false;
+        };
+        let mut lost = false;
+        for (id, open) in inputs.iter_mut() {
+            if id == device && *open {
+                *open = false;
+                lost = true;
+            }
+        }
+        lost
+    }
+
+    /// T53: start a MIDI capture on `targets`, each with the route it records; returns each
+    /// target's controller baseline, in order.
+    pub fn begin_capture(
+        &mut self,
+        targets: &[midi_input::Listener],
+    ) -> Result<Vec<ControllerBaseline>> {
+        for _ in 0..MAX_CAPTURE_MESSAGES * MAX_CAPTURE_TRACKS {
             if self.capture.pop().is_err() {
                 break;
             }
@@ -768,17 +797,18 @@ impl Engine {
         self.clock.record_window.set(Projection::default());
         self.clock.record_end.store(u64::MAX, Ordering::Release);
         self.clock.capture_overflow.store(false, Ordering::Release);
-        let baseline = self.clock.controls.each_ref().map(|value| {
-            let [status, key, data, _] = value.load(Ordering::Acquire).to_le_bytes();
-            [status, key, data]
-        });
-        self.clock.capture_target.store(target, Ordering::Release);
+        let baselines = targets
+            .iter()
+            .map(|target| self.clock.controls.baseline(target.route))
+            .collect();
+        let ids: Vec<u64> = targets.iter().map(|target| target.id).collect();
+        self.clock.capturing.set(&ids);
         self.clock.capture_epoch.fetch_add(1, Ordering::SeqCst);
         if let Err(error) = self.transport.send(crate::transport::Command::Record) {
             self.end_capture();
             return Err(error);
         }
-        Ok(baseline)
+        Ok(baselines)
     }
 
     pub fn recording_window(&self) -> Option<Projection> {
@@ -807,10 +837,12 @@ impl Engine {
             })
     }
 
-    pub fn drain_capture(&mut self, into: &mut Vec<Captured>) -> bool {
-        for _ in 0..MAX_CAPTURE_MESSAGES {
+    /// Move captured messages into `into`, which holds at most `limit` of them; past it the
+    /// capture overflows.
+    pub fn drain_capture(&mut self, into: &mut Vec<Captured>, limit: usize) -> bool {
+        for _ in 0..MAX_CAPTURE_MESSAGES * MAX_CAPTURE_TRACKS {
             let Ok(event) = self.capture.pop() else { break };
-            if into.len() == MAX_CAPTURE_MESSAGES {
+            if into.len() >= limit {
                 self.clock.capture_overflow.store(true, Ordering::Release);
                 break;
             }
@@ -821,7 +853,7 @@ impl Engine {
 
     pub fn end_capture(&self) {
         self.clock.capture_epoch.fetch_add(1, Ordering::SeqCst);
-        self.clock.capture_target.store(0, Ordering::Release);
+        self.clock.capturing.clear();
         // Only the CoreMIDI producer can hold this flag, across a single ring push.
         while self.clock.capture_writing.load(Ordering::SeqCst) {
             std::thread::yield_now();
@@ -966,7 +998,6 @@ impl Engine {
         let thread = std::thread::spawn(move || {
             let mut elapsed =
                 clock.played.load(Ordering::Acquire).div_ceil(BLOCK as u64) * BLOCK as u64;
-            let mut revision = clock.revision.load(Ordering::Acquire);
             let mut delay = crate::graph::Delay::new(0);
             let mut inserts = Processor::default();
             let mut trim = Ramp::default();
@@ -1008,10 +1039,8 @@ impl Engine {
                         clock.refresh_latency();
                     }
                     events.clear();
-                    let next_revision = clock.revision.load(Ordering::Acquire);
-                    let release_live = report.release.swap(false, Ordering::AcqRel);
-                    if next_revision != revision || release_live {
-                        revision = next_revision;
+                    // T53: the session or the router asks a track to release its live input.
+                    if report.release.swap(false, Ordering::AcqRel) {
                         scheduler.release_live();
                         audition = None;
                     }
@@ -1065,10 +1094,7 @@ impl Engine {
                         let Some(event) = pending else {
                             break;
                         };
-                        if event.token != token
-                            || event.revision != revision
-                            || clock.selected.load(Ordering::Acquire) != id
-                        {
+                        if event.token != token {
                             pending = None;
                             continue;
                         }
@@ -1623,7 +1649,7 @@ impl Drop for Engine {
             let _ = stream.pause();
         }
         self.routing.stop();
-        self.midi.take();
+        self.midi.clear();
     }
 }
 
@@ -1643,4 +1669,4 @@ mod callback_proof;
 mod manual;
 
 mod midi_input;
-use midi_input::MidiSink;
+pub use midi_input::{InputFilter, Listener, LiveRoute};

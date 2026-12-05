@@ -16,6 +16,7 @@ impl Session {
         self.silence.store(true, Ordering::Release);
         self.view.active = false;
         self.view.audio = None;
+        self.view.midi_inputs.clear();
         let mut error = None;
         let mut faults = Vec::new();
         self.detach_audio_tracks();
@@ -70,10 +71,10 @@ impl Session {
     pub(crate) fn record_unavailable(&self) -> Option<&'static str> {
         if self.engine.is_none() {
             Some("Audio is off. Choose an output in Audio/MIDI Settings to record.")
-        } else if self.view.armed.is_none() && self.view.audio_armed.is_empty() {
+        } else if self.view.armed.is_empty() && self.view.audio_armed.is_empty() {
             Some("Arm a track to record.")
-        } else if self.view.armed.is_some_and(|id| !self.ready(id)) {
-            Some("The armed instrument is unavailable or still loading.")
+        } else if self.view.armed.iter().any(|id| !self.ready(*id)) {
+            Some("An armed instrument is unavailable or still loading.")
         } else if self.media_package().is_some() && self.audio_record_unavailable().is_some() {
             Some("An armed audio track cannot record; see its input.")
         } else {
@@ -147,7 +148,7 @@ impl Session {
             self.preferences.audio.as_ref(),
             &self.preferences.device_name,
         )?;
-        let settings = resolved.settings;
+        let (settings, notices) = (resolved.settings, resolved.notices);
         if settings.rate != self.worker_rate
             && (!self.runtimes.is_empty() || !self.insert_workers.is_empty())
         {
@@ -161,7 +162,18 @@ impl Session {
             self.insert_workers.clear();
         }
         self.worker_rate = settings.rate;
-        let selected = self.live_target();
+        let live = self.live_targets();
+        let engine = self.start_device_engine(&settings)?;
+        if let Some(error) = &engine.input_error {
+            self.view.message = format!("Audio input unavailable: {error}");
+        }
+        self.engine = Some(engine);
+        self.view.audio = Some(settings);
+        self.after_engine_start(&live, notices)
+    }
+
+    /// Start the engine on the configured output device and input (T14, T39).
+    fn start_device_engine(&mut self, settings: &AudioSettings) -> Result<Engine> {
         let device = clef_audio_io::output_by_id(&settings.device)?;
         let timing = Prepared::new(&self.view.project.timeline, settings.rate)?;
         self.silence.store(false, Ordering::Release);
@@ -183,28 +195,29 @@ impl Session {
                 }
             }
         };
-        let engine = Engine::start(
+        Engine::start(
             Configuration {
                 device,
                 input,
                 pair: settings.pair,
                 midi_index: None,
-                midi_id: Some(settings.midi.clone()),
+                midi_id: None,
                 rate: settings.rate,
                 buffer: settings.buffer,
             },
+            &settings.midi,
             self.silence.clone(),
             timing,
             self.view.transport.tick,
-        )?;
-        if let Some(error) = &engine.input_error {
-            self.view.message = format!("Audio input unavailable: {error}");
-        }
-        self.engine = Some(engine);
-        self.view.audio = Some(settings);
+        )
+    }
+
+    /// Publish the running engine's state and attach the project's tracks to it.
+    fn after_engine_start(&mut self, live: &[u64], notices: Vec<String>) -> Result<()> {
         self.volatile = Volatile::default();
         self.view.actual.clear();
         self.view.rate = self.engine.as_ref().map_or(0, |engine| engine.rate());
+        self.publish_midi_inputs();
         self.sync_instrument_bypasses(&self.view.project);
         if let Err(error) = self.reconcile_inserts(&self.view.project.clone(), true) {
             let _ = self.stop();
@@ -221,12 +234,8 @@ impl Session {
                 failures.push(e.to_string());
             }
         }
-        if let Some(id) = selected {
-            self.engine
-                .as_ref()
-                .ok_or("engine unavailable")?
-                .clock
-                .select(id);
+        self.update_live_target();
+        for &id in live {
             if self.track(id)?.plugin.is_some()
                 && !self.track(id)?.instrument_offline
                 && !self
@@ -238,7 +247,7 @@ impl Session {
             }
         }
         failures.extend(self.preload_instruments());
-        let mut message = resolved.notices;
+        let mut message = notices;
         if !failures.is_empty() {
             message.push(format!("Some paths unavailable: {}", failures.join("; ")));
         }
@@ -303,7 +312,7 @@ impl Session {
             return Err(reason.into());
         }
         // T14: audio arms record without a MIDI capture; both start one transport take.
-        let Some(target) = self.view.armed else {
+        if self.view.armed.is_empty() {
             self.engine
                 .as_mut()
                 .ok_or("audio unavailable")?
@@ -316,18 +325,32 @@ impl Session {
                 return Err(error);
             }
             return Ok(());
-        };
-        let mode = self
-            .track(target)?
-            .record_mode
-            .effective(self.view.project.record_mode);
+        }
+        // T53: one capture records every armed instrument track, each in its effective mode.
+        let mut targets = Vec::new();
+        let mut listeners = Vec::new();
+        for &id in &self.view.armed {
+            let mode = self
+                .track(id)?
+                .record_mode
+                .effective(self.view.project.record_mode);
+            targets.push((id, mode));
+            listeners.push(Listener {
+                id,
+                route: self.live_route(id),
+            });
+        }
         let engine = self.engine.as_mut().ok_or("audio unavailable")?;
         let map = SampleMap::new(&self.view.project.timeline, engine.rate)?;
-        engine.mute_recording(target, mode != Mode::Merge);
-        let baseline = match engine.begin_capture(target) {
-            Ok(baseline) => baseline,
+        for &(id, mode) in &targets {
+            engine.mute_recording(id, mode != Mode::Merge);
+        }
+        let baselines = match engine.begin_capture(&listeners) {
+            Ok(baselines) => baselines,
             Err(error) => {
-                engine.mute_recording(target, false);
+                for &(id, _) in &targets {
+                    engine.mute_recording(id, false);
+                }
                 return Err(error);
             }
         };
@@ -335,15 +358,24 @@ impl Session {
         if let Err(error) = self.start_audio_take() {
             self.view.message = error.to_string();
         }
+        let targets: Vec<_> = targets
+            .into_iter()
+            .zip(baselines)
+            .map(|((id, mode), baseline)| CaptureTarget {
+                id,
+                mode,
+                baseline,
+                preview_key: None,
+                preview: None,
+            })
+            .collect();
+        let capacity =
+            recording::MAX_CAPTURE_MESSAGES * targets.len().clamp(1, recording::MAX_CAPTURE_TRACKS);
         self.recording = Some(Capture {
-            target,
-            mode,
-            baseline,
+            targets,
             map,
-            input: Vec::with_capacity(recording::MAX_CAPTURE_MESSAGES),
+            input: Vec::with_capacity(capacity),
             window: None,
-            preview_key: None,
-            preview: None,
             interruption: None,
             stopping: false,
         });
@@ -362,8 +394,9 @@ impl Session {
             Play => self.request_play(false)?,
             Record => self.request_play(true)?,
             Arm(id) => {
-                let armed = (self.view.armed != Some(id)).then_some(id);
-                if armed.is_some() {
+                // T53: instrument tracks arm independently, any number at once.
+                let arming = !self.view.armed.contains(&id);
+                if arming {
                     self.track(id)?
                         .plugin
                         .as_ref()
@@ -376,7 +409,11 @@ impl Session {
                         self.request_load(id, None)?;
                     }
                 }
-                self.view.armed = armed;
+                if arming {
+                    self.view.armed.insert(id);
+                } else {
+                    self.view.armed.remove(&id);
+                }
                 self.update_live_target();
             }
             SetRecordMode(mode) => {

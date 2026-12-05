@@ -51,8 +51,8 @@ pub struct Clock {
     pub silence: Arc<AtomicBool>,
     pub tracks: Vec<Arc<TrackStats>>,
     pub played: AtomicU64,
-    pub(super) selected: AtomicU64,
-    pub(super) revision: AtomicU64,
+    /// T53: the tracks live MIDI reaches, with their routes.
+    pub(super) listeners: midi_input::Listeners,
     pub(super) epoch: AtomicU64,
     /// T38: bumped when a track joins the graph; the callback echoes the value it saw at the
     /// start of a callback in which every active track and the routing delivered packets of
@@ -72,7 +72,8 @@ pub struct Clock {
     pub(super) timeline: Published,
     pub(super) record_window: Published,
     pub(super) record_end: AtomicU64,
-    pub(super) capture_target: AtomicU64,
+    /// T53: the tracks a MIDI capture records.
+    pub(super) capturing: midi_input::Capturing,
     pub(super) capture_epoch: AtomicU64,
     pub(super) capture_overflow: AtomicBool,
     pub(super) capture_writing: AtomicBool,
@@ -89,7 +90,7 @@ pub struct Clock {
     /// device's output latency (a sequence lock: odd while the callback writes).
     pub(super) input_anchor: [AtomicU64; 4],
     pub(super) has_audio: AtomicBool,
-    pub(super) controls: [AtomicU32; CONTROLS],
+    pub(super) controls: midi_input::Controls,
     pub(super) insert_chains: Mutex<HashMap<Target, Arc<Chain>>>,
     pub(super) routing_mix: Mutex<Arc<PreparedMix>>,
     pub(super) bus_ids: [AtomicU64; MAX_TRACKS],
@@ -165,8 +166,7 @@ impl Clock {
                 .map(|_| Arc::new(TrackStats::default()))
                 .collect(),
             played: AtomicU64::new(0),
-            selected: AtomicU64::new(0),
-            revision: AtomicU64::new(0),
+            listeners: Default::default(),
             epoch: AtomicU64::new(0),
             alignment_change: AtomicU64::new(0),
             aligned_change: AtomicU64::new(u64::MAX),
@@ -183,7 +183,7 @@ impl Clock {
             timeline: Published::default(),
             record_window: Published::default(),
             record_end: AtomicU64::new(u64::MAX),
-            capture_target: AtomicU64::new(0),
+            capturing: Default::default(),
             capture_epoch: AtomicU64::new(0),
             capture_overflow: AtomicBool::new(false),
             capture_writing: AtomicBool::new(false),
@@ -196,7 +196,7 @@ impl Clock {
             input_history: std::sync::OnceLock::new(),
             input_anchor: std::array::from_fn(|_| AtomicU64::new(0)),
             has_audio: AtomicBool::new(false),
-            controls: std::array::from_fn(|_| AtomicU32::new(0)),
+            controls: Default::default(),
             insert_chains: Mutex::default(),
             routing_mix: Mutex::new(Arc::new(PreparedMix::default())),
             panics: AtomicU64::new(0),
@@ -236,13 +236,38 @@ impl Clock {
             self.output_latency.load(Ordering::Relaxed),
         ))
     }
+    /// Live MIDI reaches track `id` (0 for none) from every input and channel.
     pub fn select(&self, id: u64) {
-        if self.selected.load(Ordering::Acquire) == id {
+        let listeners = [midi_input::Listener {
+            id,
+            route: midi_input::LiveRoute::ALL,
+        }];
+        self.set_listeners(if id == 0 { &[] } else { &listeners });
+    }
+    /// T53: publish the tracks live MIDI reaches. A track that stops listening releases its
+    /// live notes and controllers; the Note Off of a note it still sounds reaches it anyway.
+    pub fn set_listeners(&self, listeners: &[midi_input::Listener]) {
+        let previous = self.listeners.current();
+        if previous == listeners {
             return;
         }
-        self.selected.store(0, Ordering::Release);
-        self.revision.fetch_add(1, Ordering::AcqRel);
-        self.selected.store(id, Ordering::Release);
+        self.listeners.set(listeners);
+        for left in previous
+            .iter()
+            .filter(|old| listeners.iter().all(|new| new.id != old.id))
+        {
+            if let Some(stats) = self
+                .tracks
+                .iter()
+                .find(|stats| stats.id.load(Ordering::Acquire) == left.id)
+            {
+                stats.release.store(true, Ordering::Release);
+            }
+        }
+    }
+    /// T53: the published listeners.
+    pub fn listeners(&self) -> Vec<midi_input::Listener> {
+        self.listeners.current()
     }
     pub(super) fn aligned(&self) -> bool {
         let epoch = self.epoch.load(Ordering::Acquire);

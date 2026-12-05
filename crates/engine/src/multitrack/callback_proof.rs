@@ -93,6 +93,7 @@ fn prepared(latencies: &[u32]) -> Mix {
 fn bus_output_and_send_sum_in_the_callback_without_allocation() {
     use clef_model::project::{Project, Send, Track, TrackKind};
     let track = |id, output, sends| Track {
+        midi_input: Default::default(),
         colour: None,
         id,
         name: format!("Track {id}"),
@@ -109,6 +110,7 @@ fn bus_output_and_send_sum_in_the_callback_without_allocation() {
         state: Default::default(),
     };
     let bus = Track {
+        midi_input: Default::default(),
         colour: None,
         id: 3,
         name: "Reverb".into(),
@@ -200,6 +202,7 @@ fn independent_latency_paths_align_across_driver_partitions_without_callback_all
 fn bus_project(trim: i16) -> clef_model::project::Project {
     use clef_model::project::{Project, Track, TrackKind};
     let track = |id, kind, output| Track {
+        midi_input: Default::default(),
         colour: None,
         id,
         name: format!("Track {id}"),
@@ -467,6 +470,7 @@ fn mixed_aligned_tracks_publish_post_fader_peaks_without_allocating() {
             .id
             .store(id, Ordering::Release);
         project.tracks.push(Track {
+            midi_input: Default::default(),
             colour: None,
             id,
             name: format!("Instrument {id}"),
@@ -552,7 +556,7 @@ fn only_a_discontinuity_while_playing_discards_rendered_audio() {
     mix.lead = 512;
     mix.readers.clear();
     mix.transport = Some(renderer);
-    mix.clock.capture_target.store(1, Ordering::Release);
+    mix.clock.capturing.set(&[1]);
     let mut output = [0.0; 64 * 4];
     let validity = |mix: &Mix| mix.clock.playback_generation.load(Ordering::Acquire);
     mix.fill(&mut output, 17);
@@ -590,7 +594,7 @@ fn recording_clock_and_stop_keep_rendered_tail_packets_without_allocating() {
     mix.lead = 512;
     mix.readers.clear();
     mix.transport = Some(renderer);
-    mix.clock.capture_target.store(1, Ordering::Release);
+    mix.clock.capturing.set(&[1]);
     let mut output = [0.0; 64 * 4];
     control.send(Command::Record).unwrap();
     COUNT.with(|counter| counter.set(Some(0)));
@@ -694,4 +698,43 @@ fn scheduler_overflow_emits_the_prepared_panic_without_allocating() {
             .iter()
             .all(|event| event.bytes[0] & 0xf0 == 0xb0 && event.bytes[2] == 0)
     );
+}
+
+/// T53 R12: routing one message to several listening and capturing tracks, its release to
+/// their owners, and a controller, do not allocate or free.
+#[test]
+fn t53_routing_to_several_armed_tracks_does_not_allocate() {
+    let clock = Arc::new(Clock::new());
+    let mut senders = Vec::new();
+    let mut queues = Vec::new();
+    for (slot, stats) in clock.tracks.iter().enumerate() {
+        stats.id.store(slot as u64 + 1, Ordering::Relaxed);
+        stats.active.store(true, Ordering::Relaxed);
+        let (tx, rx) = RingBuffer::new(8);
+        senders.push(tx);
+        queues.push(rx);
+    }
+    let (capture_tx, mut capture) = RingBuffer::new(MAX_CAPTURE_MESSAGES);
+    let mut router = midi_input::MidiRouter::new(clock.clone(), senders, capture_tx);
+    let listeners: Vec<_> = (1..=MAX_TRACKS as u64)
+        .map(|id| Listener {
+            id,
+            route: LiveRoute::ALL,
+        })
+        .collect();
+    clock.set_listeners(&listeners);
+    let ids: Vec<u64> = (1..=MAX_TRACKS as u64).collect();
+    clock.capturing.set(&ids);
+    clock.capture_epoch.fetch_add(1, Ordering::SeqCst);
+    COUNT.with(|counter| counter.set(Some(0)));
+    router.route(3, &[0x90, 60, 100], |_| Some((64, 0)));
+    router.route(3, &[0xb0, 64, 127], |_| Some((65, 0)));
+    router.route(3, &[0x80, 60, 0], |_| Some((66, 0)));
+    assert_eq!(COUNT.with(|counter| counter.replace(None)), Some(0));
+    assert_eq!(queues[MAX_TRACKS - 1].slots(), 3);
+    let mut count = 0;
+    while capture.pop().is_ok() {
+        count += 1;
+    }
+    assert_eq!(count, 3 * MAX_TRACKS);
 }

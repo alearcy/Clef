@@ -204,6 +204,7 @@ fn vox() -> clef_model::project::Track {
         plugin: None,
         instrument_bypassed: false,
         instrument_offline: false,
+        midi_input: Default::default(),
         record_mode: Default::default(),
         take_lanes: Default::default(),
         mix: Default::default(),

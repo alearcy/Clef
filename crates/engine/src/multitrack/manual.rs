@@ -71,7 +71,8 @@ impl Engine {
                 stream: None,
                 manual: Some(Box::new(mix)),
                 manual_midi: None,
-                midi: None,
+                midi: Vec::new(),
+                midi_inputs: None,
                 outputs,
                 inputs,
                 clock,
@@ -103,7 +104,11 @@ impl Engine {
         }
         let (mut engine, senders, capture) =
             Self::prepare(rate, buffer, timing, tick, silence, true)?;
-        engine.manual_midi = Some(MidiSink::new(engine.clock.clone(), senders, capture));
+        engine.manual_midi = Some(super::midi_input::MidiRouter::new(
+            engine.clock.clone(),
+            senders,
+            capture,
+        ));
         let deadline = Instant::now() + Duration::from_secs(2);
         while !engine.routing.initialized.load(Ordering::Acquire) {
             if Instant::now() >= deadline {
@@ -144,7 +149,8 @@ impl Engine {
             .manual_midi
             .as_mut()
             .ok_or("synthetic MIDI requires a manual engine")?;
-        Ok(sink.receive(&bytes, |_| Some((at, 0))))
+        sink.route(0, &bytes, |_| Some((at, 0)));
+        Ok(true)
     }
 
     pub fn is_manual(&self) -> bool {
@@ -268,7 +274,7 @@ mod tests {
             assert_eq!(engine.clock.played.load(Ordering::Acquire), 511);
             assert_eq!(engine.rate(), rate);
             assert!(engine.stream.is_none());
-            assert!(engine.midi.is_none());
+            assert!(engine.midi.is_empty());
         }
     }
 

@@ -218,6 +218,12 @@ pub(super) enum Edit {
         before: TrackMode,
         after: TrackMode,
     },
+    /// T53: an instrument track's MIDI input route.
+    MidiInput {
+        id: u64,
+        before: clef_model::project::MidiRoute,
+        after: clef_model::project::MidiRoute,
+    },
     /// T14: an audio track's input, format or monitoring.
     AudioTrack {
         id: u64,
@@ -270,7 +276,8 @@ pub(super) enum Edit {
 /// have finished, then committed as one step.
 #[derive(Default)]
 pub(super) struct RecordPass {
-    pub midi: Option<ClipChange>,
+    /// T53: one change per instrument track that kept MIDI.
+    pub midi: Vec<ClipChange>,
     pub audio: Option<Edit>,
 }
 
@@ -278,9 +285,19 @@ impl RecordPass {
     /// The pass's one step, named by content: `Record MIDI`, `Record Audio` or, with both,
     /// `Record`. `None` when neither part kept anything.
     pub(super) fn take(&mut self) -> Option<Edit> {
-        match (self.midi.take(), self.audio.take()) {
-            (Some(midi), Some(audio)) => Some(Edit::Record(vec![Edit::Midi(midi), audio])),
-            (Some(midi), None) => Some(Edit::Midi(midi)),
+        let mut midi = std::mem::take(&mut self.midi);
+        let midi = match midi.len() {
+            0 => None,
+            1 => midi.pop().map(Edit::Midi),
+            // T53: several tracks of one pass are one `Record MIDI` step.
+            _ => Some(Edit::Clips {
+                label: "Record MIDI",
+                tracks: midi,
+            }),
+        };
+        match (midi, self.audio.take()) {
+            (Some(midi), Some(audio)) => Some(Edit::Record(vec![midi, audio])),
+            (Some(midi), None) => Some(midi),
             (None, audio) => audio,
         }
     }
@@ -425,6 +442,7 @@ impl Edit {
             Self::RecordMode { .. } => "Change MIDI Record Mode",
             Self::AudioRecordMode { .. } => "Change Audio Record Mode",
             Self::TrackMode { .. } => "Change Track MIDI Record Mode",
+            Self::MidiInput { .. } => "Change MIDI Input",
             Self::AudioTrack { before, after, .. } if before.input != after.input => {
                 "Change Audio Input"
             }
@@ -487,6 +505,11 @@ impl Edit {
                 | Self::InstrumentOffline { .. }
                 | Self::Output { .. }
                 | Self::Mix { .. } => 0,
+                Self::MidiInput { before, after, .. } => [before, after]
+                    .iter()
+                    .filter_map(|route| route.device.as_ref())
+                    .map(String::capacity)
+                    .sum(),
                 Self::MixBatch { changes, .. } => {
                     changes.capacity() * size_of::<(clef_model::mixer::Target, i16, i16)>()
                 }
@@ -725,6 +748,10 @@ impl Edit {
                 let index = track_index(project, *id)?;
                 project.tracks[index].record_mode = if forward { *after } else { *before };
             }
+            Self::MidiInput { id, before, after } => {
+                let index = track_index(project, *id)?;
+                project.tracks[index].midi_input = if forward { after } else { before }.clone();
+            }
             Self::AudioTrack { id, before, after } => {
                 let index = track_index(project, *id)?;
                 let audio = if forward { *after } else { *before };
@@ -876,6 +903,7 @@ mod tests {
 
         let mut project = Project::default();
         project.tracks.push(Track {
+            midi_input: Default::default(),
             colour: None,
             id: 1,
             name: "Piano".into(),

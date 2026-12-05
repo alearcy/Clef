@@ -9,6 +9,7 @@ mod projects;
 
 mod history;
 
+mod multi_midi;
 mod record_pass;
 
 /// The output device saved by the T03 GUI fixture (a version 4 project, whose audio block
