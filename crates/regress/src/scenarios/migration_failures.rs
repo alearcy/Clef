@@ -114,7 +114,10 @@ fn invalid_inputs(context: &Context, manifest: &Manifest) -> Result<Vec<(String,
     inputs.push(("wrong-magic".into(), wrong_magic));
     inputs.push((
         "future-version".into(),
-        with_metadata(&v8, |metadata| metadata["version"] = 10.into())?,
+        // One past the current format (T53 made version 10 current).
+        with_metadata(&v8, |metadata| {
+            metadata["version"] = (clef_model::project::PROJECT_VERSION + 1).into()
+        })?,
     ));
     inputs.push((
         "v1-other-version".into(),

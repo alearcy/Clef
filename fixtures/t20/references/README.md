@@ -200,3 +200,25 @@ Seed `0x74200006`. The final state of the comping scenario: a grouped pair of mo
 New take mode, then comped, unlinked, split into a new track, flattened and crossfaded. The
 same render must come from a fresh instance that reopens the saved package. The onset is
 frame 50 336; the last nonzero frame is 106 367.
+
+## T53 reference
+
+Recorded on 2026-12-05 from the T53 working tree based on `f986745`, macOS 26.2 arm64,
+rustc 1.97.0. Before acceptance, three sequential and three concurrent runs of `multi-midi`
+were bit-identical, and the fixed and uneven partitions were identical. 48 kHz, buffer 512,
+240 BPM in 4/4, click off, 4 096 silent frames at the end. No earlier reference changed with
+T53.
+
+| File | Frames | SHA-256 |
+| --- | --- | --- |
+| `multi-midi/48000hz-512.wav` | 192 000 | `72212e69c00ced34eac1365656c70f656def4eae06141c4662e8b822c0b2447b` |
+
+### multi-midi
+
+Seed `0x74200053`. Two synthetic MIDI inputs, `keys-in` and `pads-in`, recorded in one pass
+from bar 2 into three TestSynth tracks: Keys (`keys-in`, all channels), Drums (`pads-in`,
+channel 10, Replace) and Both (all inputs, channel 1). Keys plays keys 60 and 38 and Drums
+key 36. Both plays keys 60 and 64, and Keys and Both get CC 1 at 64. Layer is selected but
+not armed, and records nothing. The onset is frame 53 305, the first note at bar 2 plus
+3 000 frames plus the 2 305-frame onset of `midi-recording`. The last nonzero frame is
+93 439.
