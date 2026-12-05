@@ -1,0 +1,57 @@
+name: Merge
+
+# Label a pull request `merge` to merge it: the macOS CI runs on the merge result and, only if
+# every job passes, the pull request is merged (merge commit) at the commit that was checked.
+# On failure nothing is merged and the pull request gets a comment. The label is removed either
+# way, so adding it again starts a new attempt.
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    if: github.event.label.name == 'merge'
+    uses: ./.github/workflows/macos-ci.yml
+
+  merge:
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Merge the checked commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --merge --match-head-commit "$SHA"
+
+  report:
+    needs: [checks, merge]
+    if: always() && github.event.label.name == 'merge'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Remove the label and report a failure
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          CHECKS: ${{ needs.checks.result }}
+          MERGE: ${{ needs.merge.result }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" --remove-label merge || true
+          if [ "$MERGE" != success ]; then
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" \
+              --body "Not merged: checks ${CHECKS}, merge ${MERGE}. See $RUN"
+          fi
