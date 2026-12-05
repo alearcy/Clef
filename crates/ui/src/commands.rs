@@ -66,6 +66,7 @@ pub(crate) enum Command {
     AddTrack,
     AddBus,
     Instrument,
+    MidiInput,
     Editor,
     CloseEditor,
     Restart,
@@ -286,6 +287,7 @@ specs! {
     FitRollHeight, "view.fit-roll-height", "Fit Piano Roll to Height", None, Global;
     AddBus, "track.add-bus", "Add Bus", None, Global;
     Instrument, "track.instrument", "Choose Instrument", None, Global;
+    MidiInput, "track.midi-input", "MIDI Input…", None, Global;
     Editor, "track.editor", "Open Editor", None, Global;
     CloseEditor, "track.close-editor", "Close Editor", None, Global;
     Restart, "track.restart", "Restart Instrument", None, Global;

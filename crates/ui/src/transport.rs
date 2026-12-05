@@ -64,7 +64,7 @@ impl App {
                     && stopped
                     && !waiting
                     && !self.view.recording
-                    && (self.view.armed.is_some() || !self.view.audio_armed.is_empty())
+                    && (!self.view.armed.is_empty() || !self.view.audio_armed.is_empty())
                     && self.view.record_unavailable.is_none()
                     && (transport.tick < MAX_TICK || self.view.project.timeline.looping)
             }
@@ -72,7 +72,7 @@ impl App {
                 !self.view.recording
                     && !waiting
                     && self.view.track().is_some_and(|track| {
-                        track.plugin.is_some() || self.view.armed == Some(track.id)
+                        track.plugin.is_some() || self.view.armed.contains(&track.id)
                     })
             }
             RecordMerge | RecordReplace | RecordNewTake | ReturnToStart | ToggleLoop
@@ -1020,8 +1020,18 @@ impl App {
                             audio,
                             self.view.unavailable_inputs.contains(&track.id),
                         )
-                    } else {
+                    } else if track.midi_input.is_all() {
                         format!("{plugin} · {state}")
+                    } else {
+                        // T53 R14: a track on its own input or channel says so.
+                        format!(
+                            "{plugin} · {state} · {}",
+                            crate::midi_route::route_label(
+                                &track.midi_input,
+                                &self.view,
+                                &self.devices
+                            )
+                        )
                     };
                     let take_count = ArrangementUi::take_count(&self.view.project.midi, track.id)
                         .max(self.view.project.audio_parts.take_count(track.id));
@@ -1207,7 +1217,7 @@ impl App {
                                             }
                                             return;
                                         }
-                                        let armed = self.view.armed == Some(track.id);
+                                        let armed = self.view.armed.contains(&track.id);
                                         let arm_enabled = !self.view.recording
                                             && !transport.pending
                                             && self.confirm.is_none()
@@ -1390,14 +1400,17 @@ impl App {
                             );
                         }
                     }
-                    let armed = self.view.armed == Some(track.id);
+                    let armed = self.view.armed.contains(&track.id);
                     if armed && let Some(range) = self.view.recording_region {
                         viewport.recording(
                             ui,
                             rect,
                             range,
                             timeline.loop_range,
-                            self.view.recording_notes.as_deref(),
+                            self.view
+                                .recording_notes
+                                .get(&track.id)
+                                .map(|notes| &**notes),
                             colour,
                         );
                     }
@@ -1820,8 +1833,14 @@ impl App {
                     .tracks
                     .iter()
                     .any(|track| track.id == *id && track.is_audio());
-                for command in [Command::Rename, Command::Instrument, Command::RemoveTrack] {
-                    if (bus || audio) && command == Command::Instrument {
+                for command in [
+                    Command::Rename,
+                    Command::Instrument,
+                    Command::MidiInput,
+                    Command::RemoveTrack,
+                ] {
+                    if (bus || audio) && matches!(command, Command::Instrument | Command::MidiInput)
+                    {
                         continue;
                     }
                     if self.menu_command(ui, command, None) {

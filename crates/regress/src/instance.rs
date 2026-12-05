@@ -117,6 +117,23 @@ impl Instance {
         result
     }
 
+    /// T53: enable synthetic MIDI inputs by ID, from the next audio start on. Scheduled MIDI
+    /// from input `n` arrives on `ids[n]`.
+    pub fn use_synthetic_midi_inputs(&mut self, ids: &[&str]) -> Result<()> {
+        let result = self
+            .session
+            .set_synthetic_midi_inputs(ids.iter().map(|id| (*id).to_owned()).collect());
+        self.trace.push(Step {
+            label: format!("synthetic MIDI inputs {ids:?}"),
+            outcome: match &result {
+                Ok(()) => "completed".into(),
+                Err(error) => format!("failed: {error}"),
+            },
+            millis: self.started.elapsed().as_millis(),
+        });
+        result
+    }
+
     /// M4: the manual driver's next output frame.
     pub fn position(&self) -> Result<u64> {
         let driver = self
@@ -132,13 +149,23 @@ impl Instance {
 
     /// M4: schedule live MIDI messages at absolute output frames of the driver.
     pub fn schedule_midi(&mut self, events: &[(u64, [u8; 3])]) -> Result<()> {
+        let events: Vec<_> = events
+            .iter()
+            .map(|&(frame, bytes)| (0, frame, bytes))
+            .collect();
+        self.schedule_midi_from(&events)
+    }
+
+    /// T53: schedule live MIDI messages from synthetic inputs, `(input, frame, bytes)`; the
+    /// input is an index in the instance's synthetic MIDI input list.
+    pub fn schedule_midi_from(&mut self, events: &[(u8, u64, [u8; 3])]) -> Result<()> {
         let driver = self
             .session
             .manual_driver()
             .ok_or("the instance's engine is not running")?;
         let mut driver = driver.lock().map_err(|_| "manual driver poisoned")?;
-        for &(frame, bytes) in events {
-            driver.schedule_midi(frame, bytes)?;
+        for &(input, frame, bytes) in events {
+            driver.schedule_midi_from(input, frame, bytes)?;
         }
         drop(driver);
         self.trace.push(Step {

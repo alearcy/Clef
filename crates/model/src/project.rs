@@ -44,19 +44,77 @@ impl Drop for TemporaryDirectory {
 pub struct AudioSettings {
     pub device: String,
     pub pair: [usize; 2],
-    pub midi: String,
+    /// T53: the enabled MIDI input devices, at most [`MAX_MIDI_INPUTS`]. Older files store one
+    /// device as a string (empty for none); it reads as a list of that device.
+    #[serde(deserialize_with = "midi_inputs")]
+    pub midi: Vec<String>,
     pub rate: u32,
     pub buffer: u32,
     /// T14: the audio input device; empty records from the output device ("Same as output").
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub input: String,
 }
+/// T53: the most MIDI input devices Clef opens at once.
+pub const MAX_MIDI_INPUTS: usize = 8;
+
+/// T53: reads the enabled MIDI inputs from a list, or from the single device string that
+/// audio settings stored before T53 (empty for none).
+fn midi_inputs<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> std::result::Result<Vec<String>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Inputs {
+        One(String),
+        List(Vec<String>),
+    }
+    Ok(match Inputs::deserialize(deserializer)? {
+        Inputs::One(id) if id.is_empty() => Vec::new(),
+        Inputs::One(id) => vec![id],
+        Inputs::List(ids) => ids,
+    })
+}
+
+/// T53: where an instrument track takes its live and recorded MIDI from.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MidiRoute {
+    /// An enabled MIDI input device; `None` is All inputs.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub device: Option<String>,
+    /// A MIDI channel, 1–16; `None` is All channels.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub channel: Option<u8>,
+}
+
+impl MidiRoute {
+    /// All inputs and all channels, the default of every track.
+    pub fn is_all(&self) -> bool {
+        self.device.is_none() && self.channel.is_none()
+    }
+
+    pub fn validate(&self) -> Result<()> {
+        if self
+            .device
+            .as_ref()
+            .is_some_and(|id| id.is_empty() || id.len() > 4096 || id.contains('\0'))
+            || self
+                .channel
+                .is_some_and(|channel| !(1..=16).contains(&channel))
+        {
+            return Err("invalid MIDI input route".into());
+        }
+        Ok(())
+    }
+}
+
 /// The current project format. Version 5 (T39) stores audio settings only as an explicit
 /// project override; version 6 (T40) adds track colours, the arrangement track height and the
 /// piano-roll view; version 7 (T41) adds the project format (recording bit depth and the
 /// transport's second counter); version 8 (T41 round 3) adds the arrangement's second ruler;
-/// version 9 (T14) adds audio tracks, the media table and audio parts.
-pub const PROJECT_VERSION: u32 = 9;
+/// version 9 (T14) adds audio tracks, the media table and audio parts; version 10 (T53) adds
+/// each instrument track's MIDI input route and a list of enabled MIDI inputs.
+pub const PROJECT_VERSION: u32 = 10;
 
 /// T41: bit depth of the audio files the project records (used once T14 records audio).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -181,7 +239,9 @@ impl AudioSettings {
             || self.pair[0] == self.pair[1]
             || self.pair.iter().any(|n| *n >= 4096)
             || !valid_text(&self.device)
-            || !valid_text(&self.midi)
+            || self.midi.len() > MAX_MIDI_INPUTS
+            || self.midi.iter().any(|id| id.is_empty() || !valid_text(id))
+            || (1..self.midi.len()).any(|index| self.midi[..index].contains(&self.midi[index]))
             || !valid_text(&self.input)
         {
             return Err("invalid audio configuration".into());
@@ -194,7 +254,7 @@ impl Default for AudioSettings {
         Self {
             device: String::new(),
             pair: [0, 1],
-            midi: String::new(),
+            midi: Vec::new(),
             rate: RATE,
             buffer: BLOCK as u32,
             input: String::new(),
@@ -463,6 +523,9 @@ pub struct Track {
     pub instrument_offline: bool,
     #[serde(default)]
     pub record_mode: TrackMode,
+    /// T53: the MIDI input an instrument track plays and records.
+    #[serde(default, skip_serializing_if = "MidiRoute::is_all")]
+    pub midi_input: MidiRoute,
     #[serde(default)]
     pub take_lanes: TakeLanes,
     #[serde(default)]
@@ -883,6 +946,10 @@ impl Project {
             if !track.mix.valid() {
                 return Err("Invalid track mixer settings.".into());
             }
+            track.midi_input.validate()?;
+            if !track.is_instrument() && !track.midi_input.is_all() {
+                return Err("only instrument tracks have a MIDI input".into());
+            }
             if track.is_bus() {
                 if track.plugin.is_some()
                     || !track.state.is_empty()
@@ -984,6 +1051,7 @@ impl Project {
                     instrument_bypassed: t.instrument_bypassed,
                     instrument_offline: t.instrument_offline,
                     record_mode: t.record_mode,
+                    midi_input: t.midi_input.clone(),
                     mix: t.mix,
                     take_lanes: t.take_lanes.clone(),
                     kind: t.kind,
@@ -1074,6 +1142,7 @@ impl Project {
                     instrument_bypassed: false,
                     instrument_offline: false,
                     record_mode: TrackMode::Global,
+                    midi_input: MidiRoute::default(),
                     mix: Default::default(),
                     take_lanes: TakeLanes::default(),
                     kind: TrackKind::Instrument,
@@ -1639,6 +1708,7 @@ mod tests {
                 instrument_bypassed: false,
                 instrument_offline: false,
                 record_mode: TrackMode::Global,
+                midi_input: MidiRoute::default(),
                 mix: Default::default(),
                 inserts: Vec::new(),
                 take_lanes: TakeLanes::default(),
@@ -1713,6 +1783,74 @@ mod tests {
             loaded.tracks.iter().map(|t| t.colour).collect::<Vec<_>>(),
             vec![Some(TRACK_COLOURS[0]), Some([0x12, 0x34, 0x56])]
         );
+    }
+
+    #[test]
+    fn t53_midi_routes_round_trip_and_version_9_projects_open_on_all_inputs() {
+        let mut project = sample();
+        project.tracks[0].midi_input = MidiRoute {
+            device: Some("drums".into()),
+            channel: Some(10),
+        };
+        project.audio = Some(AudioSettings {
+            device: "device".into(),
+            midi: vec!["keys".into(), "drums".into()],
+            ..AudioSettings::default()
+        });
+        let mut bytes = Vec::new();
+        project.write(&mut bytes).unwrap();
+        assert_eq!(Project::decode(&mut bytes.as_slice()).unwrap(), project);
+
+        // A version 9 project has no route and stores its one MIDI input as a string.
+        let length = u32::from_le_bytes(bytes[8..12].try_into().unwrap()) as usize;
+        let mut metadata: serde_json::Value =
+            serde_json::from_slice(&bytes[16..16 + length]).unwrap();
+        let object = metadata.as_object_mut().unwrap();
+        object.insert("version".into(), 9.into());
+        object["tracks"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("midi_input");
+        object["audio_override"]["midi"] = "keys".into();
+        let v9 = container(
+            MAGIC,
+            &serde_json::to_vec(&metadata).unwrap(),
+            &bytes[16 + length..],
+        );
+        let v9 = Project::decode(&mut v9.as_slice()).unwrap();
+        assert_eq!(v9.version, PROJECT_VERSION);
+        assert!(v9.tracks[0].midi_input.is_all());
+        assert_eq!(v9.audio.unwrap().midi, vec!["keys".to_owned()]);
+        let none: AudioSettings = serde_json::from_value(serde_json::json!({
+            "device": "", "pair": [0, 1], "midi": "", "rate": 48000, "buffer": 256
+        }))
+        .unwrap();
+        assert!(none.midi.is_empty());
+    }
+
+    #[test]
+    fn t53_invalid_midi_routes_and_input_lists_are_rejected() {
+        let mut project = sample();
+        project.tracks[0].midi_input.channel = Some(17);
+        assert!(project.validate().is_err());
+        project.tracks[0].midi_input.channel = Some(0);
+        assert!(project.validate().is_err());
+        project.tracks[0].midi_input = MidiRoute {
+            device: Some(String::new()),
+            channel: None,
+        };
+        assert!(project.validate().is_err());
+        project.tracks[0].midi_input = MidiRoute::default();
+        project.validate().unwrap();
+        let mut settings = AudioSettings {
+            midi: vec!["a".into(), "a".into()],
+            ..AudioSettings::default()
+        };
+        assert!(settings.validate().is_err());
+        settings.midi = (0..=MAX_MIDI_INPUTS).map(|n| n.to_string()).collect();
+        assert!(settings.validate().is_err());
+        settings.midi.pop();
+        settings.validate().unwrap();
     }
 
     #[test]
@@ -2053,6 +2191,7 @@ mod tests {
                         instrument_bypassed: false,
                         instrument_offline: false,
                         record_mode: TrackMode::Global,
+                        midi_input: MidiRoute::default(),
                         mix: Default::default(),
                         inserts: Vec::new(),
                         take_lanes: TakeLanes::default(),
@@ -2153,6 +2292,7 @@ mod tests {
             instrument_bypassed: false,
             instrument_offline: false,
             record_mode: TrackMode::Global,
+            midi_input: MidiRoute::default(),
             mix: Default::default(),
             inserts: Vec::new(),
             take_lanes: TakeLanes::default(),
@@ -2295,7 +2435,7 @@ mod tests {
 
         let override_settings = AudioSettings {
             device: "device".into(),
-            midi: "midi".into(),
+            midi: vec!["midi".into()],
             ..AudioSettings::default()
         };
         project.audio = Some(override_settings.clone());

@@ -381,6 +381,78 @@ impl App {
             }
         }
     }
+    /// T53 R14: the MIDI Input… dialog of one instrument track.
+    pub(crate) fn midi_input_window(&mut self, ctx: &egui::Context) {
+        let Some(id) = self.midi_input_dialog else {
+            return;
+        };
+        let Some(track) = self
+            .view
+            .project
+            .tracks
+            .iter()
+            .find(|track| track.id == id && track.is_instrument())
+            .cloned()
+        else {
+            self.midi_input_dialog = None;
+            return;
+        };
+        let mut open = true;
+        let title = format!("MIDI Input · {}", track.name);
+        ToolWindow::new(&title)
+            .width(320.0)
+            .show(ctx, &mut open, |ui| {
+                ui.spacing_mut().item_spacing.y = 8.0;
+                self.midi_route_controls(ui, &track);
+            });
+        if !open {
+            self.midi_input_dialog = None;
+        }
+    }
+    /// T53 R13: the enabled MIDI inputs: a checkbox per present device, and per enabled device
+    /// that is absent, marked Unavailable so it can be disabled. At most `MAX_MIDI_INPUTS`.
+    pub(crate) fn midi_inputs_setting(&mut self, ui: &mut egui::Ui) {
+        use clef_model::project::MAX_MIDI_INPUTS;
+        text::caption(ui, "MIDI inputs");
+        let mut rows: Vec<(String, String)> = self.devices.midi.clone();
+        for id in &self.settings.midi {
+            if !rows.iter().any(|(present, _)| present == id) {
+                rows.push((id.clone(), "MIDI input · Unavailable".into()));
+            }
+        }
+        if rows.is_empty() {
+            text::unavailable(ui, "No MIDI input is connected.");
+        }
+        let full = self.settings.midi.len() >= MAX_MIDI_INPUTS;
+        for (id, name) in rows {
+            let was_enabled = self.settings.midi.contains(&id);
+            let mut enabled = was_enabled;
+            let response =
+                primitives::checkbox::checkbox(ui, &name, &mut enabled, was_enabled || !full);
+            primitives::tooltip::tooltip(
+                response,
+                if full && !was_enabled {
+                    format!("Clef opens at most {MAX_MIDI_INPUTS} MIDI inputs.")
+                } else {
+                    format!("Enable {name} for MIDI tracks")
+                },
+            );
+            match (
+                enabled,
+                self.settings.midi.iter().position(|item| item == &id),
+            ) {
+                (true, None) => self.settings.midi.push(id),
+                (false, Some(index)) => {
+                    self.settings.midi.remove(index);
+                }
+                _ => {}
+            }
+        }
+        text::caption(
+            ui,
+            "Tracks choose among the enabled inputs. Applying restarts audio.",
+        );
+    }
     pub(crate) fn settings(&mut self, ctx: &egui::Context) {
         if !self.settings_open {
             return;
@@ -458,11 +530,7 @@ impl App {
             });
             if let Some(Some(frames)) = chosen { self.settings.buffer = frames; }
             ui.add_space(12.0);
-            let midi = self.devices.midi.iter().find(|(id,_)| id == &self.settings.midi).map(|(_,n)| n.as_str()).unwrap_or("Choose a MIDI input");
-            let (_, chosen) = menu_button(ui, "midi-input", "MIDI input", Some("MIDI input"), midi, true, |ui| {
-                self.devices.midi.iter().find(|(id, name)| choice(ui, name, id == &self.settings.midi)).map(|(id, _)| id.clone())
-            });
-            if let Some(Some(id)) = chosen { self.settings.midi = id; }
+            self.midi_inputs_setting(ui);
             ui.add_space(12.0);
             match self.devices.validate(&self.settings) { Ok(()) => { if self.button(ui,Command::ApplySettings) { action = Some(Command::ApplySettings); } }, Err(e) => { text::caption(ui, &e.to_string()); } }
             if !self.view.actual.is_empty() { text::body(ui, &self.view.actual); }

@@ -15,6 +15,7 @@ mod history;
 mod midi_recording;
 mod migration;
 mod migration_failures;
+mod multi_midi;
 mod multitrack;
 pub mod recording;
 pub mod recovery;
@@ -50,6 +51,7 @@ pub const SCENARIOS: &[Scenario] = &[
     migration_failures::SCENARIO,
     audio_recording::SCENARIO,
     midi_recording::SCENARIO,
+    multi_midi::SCENARIO,
     comping::SCENARIO,
     recovery::SCENARIO,
 ];

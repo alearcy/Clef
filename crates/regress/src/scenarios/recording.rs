@@ -230,13 +230,40 @@ pub fn record(
     take: Start<'_>,
     plan: impl FnOnce(&Heard) -> Plan,
 ) -> Result<Run> {
+    record_inputs(instance, partition, take, |heard| {
+        let plan = plan(heard);
+        InputPlan {
+            midi: plan
+                .midi
+                .into_iter()
+                .map(|(frame, bytes)| (0, frame, bytes))
+                .collect(),
+            stop: plan.stop,
+        }
+    })
+}
+
+/// T53: what a take schedules from several synthetic MIDI inputs: `(input, frame, bytes)`
+/// at absolute output frames, and the output frame where Stop is applied.
+pub struct InputPlan {
+    pub midi: Vec<(u8, u64, [u8; 3])>,
+    pub stop: u64,
+}
+
+/// T53: [`record`] with MIDI from several synthetic inputs.
+pub fn record_inputs(
+    instance: &mut Instance,
+    partition: &[usize],
+    take: Start<'_>,
+    plan: impl FnOnce(&Heard) -> InputPlan,
+) -> Result<Run> {
     let Begun {
         start,
         heard,
         mut output,
     } = begin(instance, partition, take)?;
     let plan = plan(&heard);
-    instance.schedule_midi(&plan.midi)?;
+    instance.schedule_midi_from(&plan.midi)?;
     let position = instance.position()?;
     let stop_at = plan
         .stop
