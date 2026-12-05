@@ -1,11 +1,9 @@
 name: macOS CI
 
-# Runs when work lands on main (a merge), not on pull requests; start it by hand from the
-# Actions tab (workflow_dispatch) to check a branch before merging.
 on:
+  pull_request:
   push:
     branches: [main]
-  workflow_dispatch:
 
 permissions:
   contents: read
