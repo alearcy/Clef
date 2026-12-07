@@ -84,10 +84,29 @@ GUI evidence (gallery, not a manual check): `cargo run -p clef-ui --example t53_
 <dir> <1024|760>` renders `docs/UI/snapshots/egui/t53-midi-settings-*.png`,
 `t53-midi-inspector-*.png` and `t53-midi-recording-*.png` at 1024 and 760 points.
 
+## CI and merge — 2026-12-07
+
+Since #11 the macOS workflow runs on pushes to `main` and by hand, not on pull requests. #11
+merged into `t52-record-pass-undo` after that branch had already been merged, so T53 reached
+`main` through #13 (merge `1435ca0`).
+
+- [Run 47821525667](https://github.com/alearcy/Clef/actions/runs/47821525667) on `1435ca0`:
+  `macOS arm64 / fixtures` passed (native ignored tests and every T20 scenario, `multi-midi`
+  included); `macOS arm64 / checks` failed at Clippy, so its default tests were skipped. The CI
+  resolves the current stable Rust, 1.100.1; local verification used 1.97.0, whose Clippy
+  lacks the lint. `needless_range_loop` flagged the Note Off loop in
+  `multitrack/midi_input.rs`, which indexed `state.tracks` by slot.
+- Fix on `t53-clippy-fix`: the loop iterates `state.tracks.iter().enumerate()`; behavior and
+  the allocation-free callback path are unchanged. With Rust 1.100.1 locally:
+  `cargo clippy --all-targets --locked -- -D warnings` clean, `cargo fmt --all --check`
+  clean, `cargo test --locked` 417 passed, 36 ignored.
+
+## Manual checks — 2026-12-07
+
+Reported by the user as passed: the Settings MIDI inputs list and the track route in the
+running app at 1024 and 760 points, and a physical recording of two tracks in one pass, each
+with its own notes.
+
 ## Remaining
 
-- CI on the task revision (not yet pushed).
-- Manual GUI check of the Settings list and the track route at 1024 and 760 points in the
-  running app.
-- Physical check with two MIDI devices, or one device on two channels: two tracks recorded in
-  one pass, each with its own notes.
+- A green CI run on `main` with the Clippy fix.

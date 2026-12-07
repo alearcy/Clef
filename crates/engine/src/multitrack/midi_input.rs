@@ -345,8 +345,8 @@ impl MidiRouter {
         };
         if note_off {
             let owners = std::mem::take(&mut owners[usize::from(input)][key]);
-            for slot in 0..state.tracks.len() {
-                if owners & 1 << slot != 0 && state.tracks[slot].active.load(Ordering::Acquire) {
+            for (slot, stats) in state.tracks.iter().enumerate() {
+                if owners & 1 << slot != 0 && stats.active.load(Ordering::Acquire) {
                     deliver(slot);
                 }
             }
