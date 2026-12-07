@@ -11,7 +11,8 @@ impl Session {
             let _ = self.poll_audio_take();
         }
         self.deferred_play = None;
-        self.view.recording = false;
+        // T52: a take still finishing keeps the pass recording until it is committed.
+        self.view.recording = self.audio_recording.is_some();
         self.silence.store(true, Ordering::Release);
         self.view.active = false;
         self.view.audio = None;

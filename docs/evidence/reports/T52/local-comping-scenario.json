@@ -1,0 +1,2258 @@
+{
+  "name": "comping",
+  "summary": "Comp, cut, fade, gain, slip, Solo Take, Unlink, Take to New Track, Delete Take, Flatten and crossfade on recorded audio takes and MIDI take lanes, with undo, redo, Flatten and reopen compared by audio",
+  "classification": "NativeFixture",
+  "passed": true,
+  "variants": [
+    {
+      "variant": {
+        "rate": 48000,
+        "buffer": 512,
+        "partition": "Fixed",
+        "case": "",
+        "seed": 1948254214,
+        "frames": 192000
+      },
+      "passed": true,
+      "reference": "/Volumes/Lavoro/Clef/fixtures/t20/references/comping/48000hz-512.wav",
+      "comparison": {
+        "expected_rate": 48000,
+        "actual_rate": 48000,
+        "expected_frames": 192000,
+        "actual_frames": 192000,
+        "expected_extent": {
+          "onset": 50336,
+          "tail": 106367
+        },
+        "actual_extent": {
+          "onset": 50336,
+          "tail": 106367
+        },
+        "differing_samples": 0,
+        "peak_difference": 0.0,
+        "first_mismatch": null
+      },
+      "error": null,
+      "actual_wav": null,
+      "state": {
+        "before_flatten": {
+          "audio_parts": "{1: [AudioPart { id: 5, media: 4, start: 3840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 2400, curve: Convex }, fade_out: Fade { frames: 4800, curve: Convex }, joint_in: None, joint_out: None, takes: Some(Takes { takes: [Take { regions: [Region { media: 4, offset: 0, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 4, offset: 48000, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 120 }, Take { regions: [Region { media: 4, offset: 96000, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }], sections: [Section { start: 0, end: 6600, take: 2, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 6600, end: 18000, take: 0, cut: Cut { frames: Some(480), shape: EqualPower } }, Section { start: 18000, end: 24000, take: 2, cut: Cut { frames: Some(0), shape: EqualPower } }, Section { start: 24000, end: 36000, take: 1, cut: Cut { frames: None, shape: EqualGain } }, Section { start: 36000, end: 48000, take: 2, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 48000, end: 18446744073709551615, take: 0, cut: Cut { frames: None, shape: EqualPower } }], group: None }) }], 2: [AudioPart { id: 7, media: 6, start: 3840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: Some(Takes { takes: [Take { regions: [Region { media: 6, offset: 0, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 6, offset: 96000, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }], sections: [Section { start: 0, end: 6600, take: 1, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 6600, end: 18000, take: 0, cut: Cut { frames: Some(480), shape: EqualPower } }, Section { start: 18000, end: 24000, take: 1, cut: Cut { frames: Some(0), shape: EqualPower } }, Section { start: 24000, end: 36000, take: 0, cut: Cut { frames: None, shape: EqualGain } }, Section { start: 36000, end: 48000, take: 1, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 48000, end: 18446744073709551615, take: 0, cut: Cut { frames: None, shape: EqualPower } }], group: None }) }], 9: [AudioPart { id: 10, media: 6, start: 3840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }]}",
+          "master_inserts": [],
+          "tracks": [
+            {
+              "id": 1,
+              "inserts": [],
+              "kind": "Audio(AudioTrack { format: Mono, input: Some(1), monitor: Off })",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Pair 1",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            },
+            {
+              "id": 2,
+              "inserts": [],
+              "kind": "Audio(AudioTrack { format: Mono, input: Some(2), monitor: Off })",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Pair 2",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            },
+            {
+              "id": 9,
+              "inserts": [],
+              "kind": "Audio(AudioTrack { format: Mono, input: None, monitor: Auto })",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Take 1",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            },
+            {
+              "id": 3,
+              "inserts": [],
+              "kind": "Instrument",
+              "midi": [
+                "Clip { start: 3840, end: 7680, takes: [Take { id: 1, events: [Event { tick: 3920, order: 0, message: Note { channel: 0, key: 60, velocity: 100, end: 4400, release: 0, release_order: 1 } }, Event { tick: 4880, order: 2, message: Note { channel: 0, key: 61, velocity: 100, end: 5360, release: 0, release_order: 3 } }, Event { tick: 5840, order: 4, message: Note { channel: 0, key: 62, velocity: 100, end: 6320, release: 0, release_order: 5 } }, Event { tick: 6800, order: 6, message: Note { channel: 0, key: 63, velocity: 100, end: 7280, release: 0, release_order: 7 } }] }, Take { id: 2, events: [Event { tick: 3920, order: 8, message: Note { channel: 0, key: 64, velocity: 100, end: 4400, release: 0, release_order: 9 } }, Event { tick: 4880, order: 10, message: Note { channel: 0, key: 65, velocity: 100, end: 5360, release: 0, release_order: 11 } }, Event { tick: 5840, order: 12, message: Note { channel: 0, key: 66, velocity: 100, end: 6320, release: 0, release_order: 13 } }, Event { tick: 6800, order: 14, message: Note { channel: 0, key: 67, velocity: 100, end: 7280, release: 0, release_order: 15 } }] }], sections: [Section { start: 3840, end: 5280, take: 2 }, Section { start: 5280, end: 5760, take: 1 }, Section { start: 5760, end: 7680, take: 2 }], layer: 0, cycle: None }"
+              ],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Keys",
+              "output": null,
+              "plugin": "VST3 Host Test Synth",
+              "sends": []
+            },
+            {
+              "id": 11,
+              "inserts": [],
+              "kind": "Instrument",
+              "midi": [
+                "Clip { start: 3840, end: 7680, takes: [Take { id: 4, events: [Event { tick: 3920, order: 8, message: Note { channel: 0, key: 64, velocity: 100, end: 4400, release: 0, release_order: 9 } }, Event { tick: 4880, order: 10, message: Note { channel: 0, key: 65, velocity: 100, end: 5360, release: 0, release_order: 11 } }, Event { tick: 5840, order: 12, message: Note { channel: 0, key: 66, velocity: 100, end: 6320, release: 0, release_order: 13 } }, Event { tick: 6800, order: 14, message: Note { channel: 0, key: 67, velocity: 100, end: 7280, release: 0, release_order: 15 } }] }], sections: [Section { start: 3840, end: 7680, take: 4 }], layer: 0, cycle: None }"
+              ],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Take 2",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            }
+          ]
+        },
+        "comped": {
+          "audio_parts": "{1: [AudioPart { id: 5, media: 4, start: 3840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 2400, curve: Convex }, fade_out: Fade { frames: 4800, curve: Convex }, joint_in: None, joint_out: None, takes: Some(Takes { takes: [Take { regions: [Region { media: 4, offset: 0, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 4, offset: 48000, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 120 }, Take { regions: [Region { media: 4, offset: 96000, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }], sections: [Section { start: 0, end: 6600, take: 2, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 6600, end: 18000, take: 0, cut: Cut { frames: Some(480), shape: EqualPower } }, Section { start: 18000, end: 24000, take: 2, cut: Cut { frames: Some(0), shape: EqualPower } }, Section { start: 24000, end: 36000, take: 1, cut: Cut { frames: None, shape: EqualGain } }, Section { start: 36000, end: 48000, take: 2, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 48000, end: 18446744073709551615, take: 0, cut: Cut { frames: None, shape: EqualPower } }], group: Some(8) }) }], 2: [AudioPart { id: 7, media: 6, start: 3840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: Some(Takes { takes: [Take { regions: [Region { media: 6, offset: 0, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 6, offset: 48000, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 6, offset: 96000, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }], sections: [Section { start: 0, end: 6600, take: 2, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 6600, end: 18000, take: 0, cut: Cut { frames: Some(480), shape: EqualPower } }, Section { start: 18000, end: 24000, take: 2, cut: Cut { frames: Some(0), shape: EqualPower } }, Section { start: 24000, end: 36000, take: 1, cut: Cut { frames: None, shape: EqualGain } }, Section { start: 36000, end: 48000, take: 2, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 48000, end: 18446744073709551615, take: 0, cut: Cut { frames: None, shape: EqualPower } }], group: Some(8) }) }]}",
+          "master_inserts": [],
+          "tracks": [
+            {
+              "id": 1,
+              "inserts": [],
+              "kind": "Audio(AudioTrack { format: Mono, input: Some(1), monitor: Off })",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Pair 1",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            },
+            {
+              "id": 2,
+              "inserts": [],
+              "kind": "Audio(AudioTrack { format: Mono, input: Some(2), monitor: Off })",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Pair 2",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            },
+            {
+              "id": 3,
+              "inserts": [],
+              "kind": "Instrument",
+              "midi": [
+                "Clip { start: 3840, end: 7680, takes: [Take { id: 1, events: [Event { tick: 3920, order: 0, message: Note { channel: 0, key: 60, velocity: 100, end: 4400, release: 0, release_order: 1 } }, Event { tick: 4880, order: 2, message: Note { channel: 0, key: 61, velocity: 100, end: 5360, release: 0, release_order: 3 } }, Event { tick: 5840, order: 4, message: Note { channel: 0, key: 62, velocity: 100, end: 6320, release: 0, release_order: 5 } }, Event { tick: 6800, order: 6, message: Note { channel: 0, key: 63, velocity: 100, end: 7280, release: 0, release_order: 7 } }] }, Take { id: 2, events: [Event { tick: 3920, order: 8, message: Note { channel: 0, key: 64, velocity: 100, end: 4400, release: 0, release_order: 9 } }, Event { tick: 4880, order: 10, message: Note { channel: 0, key: 65, velocity: 100, end: 5360, release: 0, release_order: 11 } }, Event { tick: 5840, order: 12, message: Note { channel: 0, key: 66, velocity: 100, end: 6320, release: 0, release_order: 13 } }, Event { tick: 6800, order: 14, message: Note { channel: 0, key: 67, velocity: 100, end: 7280, release: 0, release_order: 15 } }] }, Take { id: 3, events: [Event { tick: 3920, order: 16, message: Note { channel: 0, key: 68, velocity: 100, end: 4400, release: 0, release_order: 17 } }, Event { tick: 4880, order: 18, message: Note { channel: 0, key: 69, velocity: 100, end: 5360, release: 0, release_order: 19 } }, Event { tick: 5840, order: 20, message: Note { channel: 0, key: 70, velocity: 100, end: 6320, release: 0, release_order: 21 } }, Event { tick: 6800, order: 22, message: Note { channel: 0, key: 71, velocity: 100, end: 7280, release: 0, release_order: 23 } }] }], sections: [Section { start: 3840, end: 5280, take: 3 }, Section { start: 5280, end: 5760, take: 1 }, Section { start: 5760, end: 7680, take: 3 }], layer: 0, cycle: None }"
+              ],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Keys",
+              "output": null,
+              "plugin": "VST3 Host Test Synth",
+              "sends": []
+            }
+          ]
+        },
+        "final": {
+          "audio_parts": "{1: [AudioPart { id: 12, media: 4, start: 3840, offset: 96000, frames: 6840, muted: false, name: \"\", nudge: 0, gain: -60, fade_in: Fade { frames: 2400, curve: Convex }, fade_out: Fade { frames: 480, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 13, media: 4, start: 4348, offset: 6360, frames: 12120, muted: false, name: \"\", nudge: 10, gain: 0, fade_in: Fade { frames: 480, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: Some(Joint { overlap: 480, on: true, shape: EqualPower }), joint_out: None, takes: None }, AudioPart { id: 14, media: 4, start: 5241, offset: 113520, frames: 6720, muted: false, name: \"\", nudge: 7, gain: -60, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 480, curve: Linear }, joint_in: Some(Joint { overlap: 960, on: true, shape: EqualPower }), joint_out: None, takes: None }, AudioPart { id: 15, media: 4, start: 5740, offset: 71640, frames: 12480, muted: false, name: \"\", nudge: 10, gain: 0, fade_in: Fade { frames: 480, curve: Linear }, fade_out: Fade { frames: 480, curve: Convex }, joint_in: Some(Joint { overlap: 480, on: true, shape: EqualGain }), joint_out: None, takes: None }, AudioPart { id: 16, media: 4, start: 6700, offset: 131760, frames: 12240, muted: false, name: \"\", nudge: 10, gain: -60, fade_in: Fade { frames: 480, curve: Convex }, fade_out: Fade { frames: 4800, curve: Convex }, joint_in: Some(Joint { overlap: 480, on: true, shape: EqualPower }), joint_out: None, takes: None }], 2: [AudioPart { id: 17, media: 6, start: 3840, offset: 96000, frames: 6840, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 480, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 18, media: 6, start: 4348, offset: 6360, frames: 11640, muted: false, name: \"\", nudge: 10, gain: 0, fade_in: Fade { frames: 480, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: Some(Joint { overlap: 480, on: true, shape: EqualPower }), joint_out: None, takes: None }, AudioPart { id: 19, media: 6, start: 5280, offset: 114000, frames: 6240, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 480, curve: Linear }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 20, media: 6, start: 5740, offset: 23760, frames: 12480, muted: false, name: \"\", nudge: 10, gain: 0, fade_in: Fade { frames: 480, curve: Linear }, fade_out: Fade { frames: 480, curve: Convex }, joint_in: Some(Joint { overlap: 480, on: true, shape: EqualGain }), joint_out: None, takes: None }, AudioPart { id: 21, media: 6, start: 6700, offset: 131760, frames: 12240, muted: false, name: \"\", nudge: 10, gain: 0, fade_in: Fade { frames: 480, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: Some(Joint { overlap: 480, on: true, shape: EqualPower }), joint_out: None, takes: None }], 9: [AudioPart { id: 10, media: 6, start: 3840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }]}",
+          "master_inserts": [],
+          "tracks": [
+            {
+              "id": 1,
+              "inserts": [],
+              "kind": "Audio(AudioTrack { format: Mono, input: Some(1), monitor: Off })",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Pair 1",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            },
+            {
+              "id": 2,
+              "inserts": [],
+              "kind": "Audio(AudioTrack { format: Mono, input: Some(2), monitor: Off })",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Pair 2",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            },
+            {
+              "id": 9,
+              "inserts": [],
+              "kind": "Audio(AudioTrack { format: Mono, input: None, monitor: Auto })",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Take 1",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            },
+            {
+              "id": 3,
+              "inserts": [],
+              "kind": "Instrument",
+              "midi": [
+                "Clip { start: 3840, end: 7680, takes: [Take { id: 5, events: [Event { tick: 3920, order: 8, message: Note { channel: 0, key: 64, velocity: 100, end: 4400, release: 0, release_order: 9 } }, Event { tick: 4880, order: 10, message: Note { channel: 0, key: 65, velocity: 100, end: 5360, release: 0, release_order: 11 } }, Event { tick: 5840, order: 12, message: Note { channel: 0, key: 66, velocity: 100, end: 6320, release: 0, release_order: 13 } }, Event { tick: 6800, order: 14, message: Note { channel: 0, key: 67, velocity: 100, end: 7280, release: 0, release_order: 15 } }] }], sections: [Section { start: 3840, end: 7680, take: 5 }], layer: 0, cycle: None }"
+              ],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Keys",
+              "output": null,
+              "plugin": "VST3 Host Test Synth",
+              "sends": []
+            },
+            {
+              "id": 11,
+              "inserts": [],
+              "kind": "Instrument",
+              "midi": [
+                "Clip { start: 3840, end: 7680, takes: [Take { id: 4, events: [Event { tick: 3920, order: 8, message: Note { channel: 0, key: 64, velocity: 100, end: 4400, release: 0, release_order: 9 } }, Event { tick: 4880, order: 10, message: Note { channel: 0, key: 65, velocity: 100, end: 5360, release: 0, release_order: 11 } }, Event { tick: 5840, order: 12, message: Note { channel: 0, key: 66, velocity: 100, end: 6320, release: 0, release_order: 13 } }, Event { tick: 6800, order: 14, message: Note { channel: 0, key: 67, velocity: 100, end: 7280, release: 0, release_order: 15 } }] }], sections: [Section { start: 3840, end: 7680, take: 4 }], layer: 0, cycle: None }"
+              ],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Take 2",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            }
+          ]
+        },
+        "flattened": {
+          "audio_parts": "{1: [AudioPart { id: 12, media: 4, start: 3840, offset: 96000, frames: 6840, muted: false, name: \"\", nudge: 0, gain: -60, fade_in: Fade { frames: 2400, curve: Convex }, fade_out: Fade { frames: 480, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 13, media: 4, start: 4348, offset: 6360, frames: 11640, muted: false, name: \"\", nudge: 10, gain: 0, fade_in: Fade { frames: 480, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: Some(Joint { overlap: 480, on: true, shape: EqualPower }), joint_out: None, takes: None }, AudioPart { id: 14, media: 4, start: 5280, offset: 114000, frames: 6240, muted: false, name: \"\", nudge: 0, gain: -60, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 480, curve: Linear }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 15, media: 4, start: 5740, offset: 71640, frames: 12480, muted: false, name: \"\", nudge: 10, gain: 0, fade_in: Fade { frames: 480, curve: Linear }, fade_out: Fade { frames: 480, curve: Convex }, joint_in: Some(Joint { overlap: 480, on: true, shape: EqualGain }), joint_out: None, takes: None }, AudioPart { id: 16, media: 4, start: 6700, offset: 131760, frames: 12240, muted: false, name: \"\", nudge: 10, gain: -60, fade_in: Fade { frames: 480, curve: Convex }, fade_out: Fade { frames: 4800, curve: Convex }, joint_in: Some(Joint { overlap: 480, on: true, shape: EqualPower }), joint_out: None, takes: None }], 2: [AudioPart { id: 17, media: 6, start: 3840, offset: 96000, frames: 6840, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 480, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 18, media: 6, start: 4348, offset: 6360, frames: 11640, muted: false, name: \"\", nudge: 10, gain: 0, fade_in: Fade { frames: 480, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: Some(Joint { overlap: 480, on: true, shape: EqualPower }), joint_out: None, takes: None }, AudioPart { id: 19, media: 6, start: 5280, offset: 114000, frames: 6240, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 480, curve: Linear }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 20, media: 6, start: 5740, offset: 23760, frames: 12480, muted: false, name: \"\", nudge: 10, gain: 0, fade_in: Fade { frames: 480, curve: Linear }, fade_out: Fade { frames: 480, curve: Convex }, joint_in: Some(Joint { overlap: 480, on: true, shape: EqualGain }), joint_out: None, takes: None }, AudioPart { id: 21, media: 6, start: 6700, offset: 131760, frames: 12240, muted: false, name: \"\", nudge: 10, gain: 0, fade_in: Fade { frames: 480, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: Some(Joint { overlap: 480, on: true, shape: EqualPower }), joint_out: None, takes: None }], 9: [AudioPart { id: 10, media: 6, start: 3840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }]}",
+          "master_inserts": [],
+          "tracks": [
+            {
+              "id": 1,
+              "inserts": [],
+              "kind": "Audio(AudioTrack { format: Mono, input: Some(1), monitor: Off })",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Pair 1",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            },
+            {
+              "id": 2,
+              "inserts": [],
+              "kind": "Audio(AudioTrack { format: Mono, input: Some(2), monitor: Off })",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Pair 2",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            },
+            {
+              "id": 9,
+              "inserts": [],
+              "kind": "Audio(AudioTrack { format: Mono, input: None, monitor: Auto })",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Take 1",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            },
+            {
+              "id": 3,
+              "inserts": [],
+              "kind": "Instrument",
+              "midi": [
+                "Clip { start: 3840, end: 7680, takes: [Take { id: 5, events: [Event { tick: 3920, order: 8, message: Note { channel: 0, key: 64, velocity: 100, end: 4400, release: 0, release_order: 9 } }, Event { tick: 4880, order: 10, message: Note { channel: 0, key: 65, velocity: 100, end: 5360, release: 0, release_order: 11 } }, Event { tick: 5840, order: 12, message: Note { channel: 0, key: 66, velocity: 100, end: 6320, release: 0, release_order: 13 } }, Event { tick: 6800, order: 14, message: Note { channel: 0, key: 67, velocity: 100, end: 7280, release: 0, release_order: 15 } }] }], sections: [Section { start: 3840, end: 7680, take: 5 }], layer: 0, cycle: None }"
+              ],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Keys",
+              "output": null,
+              "plugin": "VST3 Host Test Synth",
+              "sends": []
+            },
+            {
+              "id": 11,
+              "inserts": [],
+              "kind": "Instrument",
+              "midi": [
+                "Clip { start: 3840, end: 7680, takes: [Take { id: 4, events: [Event { tick: 3920, order: 8, message: Note { channel: 0, key: 64, velocity: 100, end: 4400, release: 0, release_order: 9 } }, Event { tick: 4880, order: 10, message: Note { channel: 0, key: 65, velocity: 100, end: 5360, release: 0, release_order: 11 } }, Event { tick: 5840, order: 12, message: Note { channel: 0, key: 66, velocity: 100, end: 6320, release: 0, release_order: 13 } }, Event { tick: 6800, order: 14, message: Note { channel: 0, key: 67, velocity: 100, end: 7280, release: 0, release_order: 15 } }] }], sections: [Section { start: 3840, end: 7680, take: 4 }], layer: 0, cycle: None }"
+              ],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Take 2",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            }
+          ]
+        },
+        "recorded": {
+          "audio_parts": "{1: [AudioPart { id: 5, media: 4, start: 3840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: Some(Takes { takes: [Take { regions: [Region { media: 4, offset: 0, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 4, offset: 48000, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 4, offset: 96000, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }], sections: [Section { start: 0, end: 48000, take: 2, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 48000, end: 18446744073709551615, take: 0, cut: Cut { frames: None, shape: EqualPower } }], group: Some(8) }) }], 2: [AudioPart { id: 7, media: 6, start: 3840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: Some(Takes { takes: [Take { regions: [Region { media: 6, offset: 0, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 6, offset: 48000, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 6, offset: 96000, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }], sections: [Section { start: 0, end: 48000, take: 2, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 48000, end: 18446744073709551615, take: 0, cut: Cut { frames: None, shape: EqualPower } }], group: Some(8) }) }]}",
+          "master_inserts": [],
+          "tracks": [
+            {
+              "id": 1,
+              "inserts": [],
+              "kind": "Audio(AudioTrack { format: Mono, input: Some(1), monitor: Off })",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Pair 1",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            },
+            {
+              "id": 2,
+              "inserts": [],
+              "kind": "Audio(AudioTrack { format: Mono, input: Some(2), monitor: Off })",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Pair 2",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            },
+            {
+              "id": 3,
+              "inserts": [],
+              "kind": "Instrument",
+              "midi": [
+                "Clip { start: 3840, end: 7680, takes: [Take { id: 1, events: [Event { tick: 3920, order: 0, message: Note { channel: 0, key: 60, velocity: 100, end: 4400, release: 0, release_order: 1 } }, Event { tick: 4880, order: 2, message: Note { channel: 0, key: 61, velocity: 100, end: 5360, release: 0, release_order: 3 } }, Event { tick: 5840, order: 4, message: Note { channel: 0, key: 62, velocity: 100, end: 6320, release: 0, release_order: 5 } }, Event { tick: 6800, order: 6, message: Note { channel: 0, key: 63, velocity: 100, end: 7280, release: 0, release_order: 7 } }] }, Take { id: 2, events: [Event { tick: 3920, order: 8, message: Note { channel: 0, key: 64, velocity: 100, end: 4400, release: 0, release_order: 9 } }, Event { tick: 4880, order: 10, message: Note { channel: 0, key: 65, velocity: 100, end: 5360, release: 0, release_order: 11 } }, Event { tick: 5840, order: 12, message: Note { channel: 0, key: 66, velocity: 100, end: 6320, release: 0, release_order: 13 } }, Event { tick: 6800, order: 14, message: Note { channel: 0, key: 67, velocity: 100, end: 7280, release: 0, release_order: 15 } }] }, Take { id: 3, events: [Event { tick: 3920, order: 16, message: Note { channel: 0, key: 68, velocity: 100, end: 4400, release: 0, release_order: 17 } }, Event { tick: 4880, order: 18, message: Note { channel: 0, key: 69, velocity: 100, end: 5360, release: 0, release_order: 19 } }, Event { tick: 5840, order: 20, message: Note { channel: 0, key: 70, velocity: 100, end: 6320, release: 0, release_order: 21 } }, Event { tick: 6800, order: 22, message: Note { channel: 0, key: 71, velocity: 100, end: 7280, release: 0, release_order: 23 } }] }], sections: [Section { start: 3840, end: 7680, take: 3 }], layer: 0, cycle: None }"
+              ],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Keys",
+              "output": null,
+              "plugin": "VST3 Host Test Synth",
+              "sends": []
+            }
+          ]
+        },
+        "recording": {
+          "history": [
+            "Edit Tempo and Meter",
+            "Add Track",
+            "Add Track",
+            "Change Audio Input",
+            "Change Audio Input",
+            "Add Track",
+            "Assign Instrument",
+            "Mute",
+            "Mute",
+            "Mute",
+            "Change MIDI Record Mode",
+            "Change Audio Record Mode",
+            "Edit Loop Range",
+            "Record",
+            "Mute",
+            "Mute",
+            "Mute"
+          ],
+          "run": {
+            "clicks": [
+              8480,
+              20480,
+              32480,
+              44480,
+              56480,
+              68480,
+              80480,
+              92480,
+              104480,
+              116480,
+              128480,
+              140480,
+              152480
+            ],
+            "heard": {
+              "looped": [
+                48000,
+                96000
+              ],
+              "q0": 8480,
+              "s0": 48000
+            },
+            "start": 6144,
+            "stop": 158480
+          }
+        }
+      },
+      "trace": [
+        {
+          "label": "synthetic input, seed 0x74200006",
+          "outcome": "completed",
+          "millis": 0
+        },
+        {
+          "label": "new project",
+          "outcome": "completed",
+          "millis": 16
+        },
+        {
+          "label": "tempo 240 BPM",
+          "outcome": "completed",
+          "millis": 16
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 16
+        },
+        {
+          "label": "click on",
+          "outcome": "completed",
+          "millis": 16
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 17
+        },
+        {
+          "label": "add 2 mono audio tracks Pair",
+          "outcome": "completed",
+          "millis": 18
+        },
+        {
+          "label": "track 1: input 1, monitor off",
+          "outcome": "completed",
+          "millis": 18
+        },
+        {
+          "label": "track 2: input 2, monitor off",
+          "outcome": "completed",
+          "millis": 18
+        },
+        {
+          "label": "add instrument track Keys (TestSynth)",
+          "outcome": "completed",
+          "millis": 234
+        },
+        {
+          "label": "mute track 1",
+          "outcome": "completed",
+          "millis": 234
+        },
+        {
+          "label": "mute track 2",
+          "outcome": "completed",
+          "millis": 235
+        },
+        {
+          "label": "mute track 3",
+          "outcome": "completed",
+          "millis": 235
+        },
+        {
+          "label": "save package Comping.clef",
+          "outcome": "completed",
+          "millis": 408
+        },
+        {
+          "label": "arm Keys",
+          "outcome": "completed",
+          "millis": 408
+        },
+        {
+          "label": "9 idle callbacks",
+          "outcome": "completed",
+          "millis": 429
+        },
+        {
+          "label": "arm audio track 1",
+          "outcome": "completed",
+          "millis": 429
+        },
+        {
+          "label": "arm audio track 2",
+          "outcome": "completed",
+          "millis": 429
+        },
+        {
+          "label": "record mode New take",
+          "outcome": "completed",
+          "millis": 429
+        },
+        {
+          "label": "audio record mode New take",
+          "outcome": "completed",
+          "millis": 429
+        },
+        {
+          "label": "loop range",
+          "outcome": "completed",
+          "millis": 430
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 432
+        },
+        {
+          "label": "loop on",
+          "outcome": "completed",
+          "millis": 432
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 435
+        },
+        {
+          "label": "locate",
+          "outcome": "completed",
+          "millis": 435
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 438
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 438
+        },
+        {
+          "label": "record",
+          "outcome": "completed",
+          "millis": 438
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 438
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 441
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 444
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 447
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 450
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 453
+        },
+        {
+          "label": "schedule 24 MIDI messages",
+          "outcome": "completed",
+          "millis": 453
+        },
+        {
+          "label": "at frame 149776: stop",
+          "outcome": "completed",
+          "millis": 1197
+        },
+        {
+          "label": "render 154112 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1215
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 1216
+        },
+        {
+          "label": "recording finished",
+          "outcome": "completed",
+          "millis": 1216
+        },
+        {
+          "label": "undo",
+          "outcome": "completed",
+          "millis": 1217
+        },
+        {
+          "label": "redo",
+          "outcome": "completed",
+          "millis": 1217
+        },
+        {
+          "label": "loop off",
+          "outcome": "completed",
+          "millis": 1217
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1219
+        },
+        {
+          "label": "disarm audio track 1",
+          "outcome": "completed",
+          "millis": 1219
+        },
+        {
+          "label": "disarm audio track 2",
+          "outcome": "completed",
+          "millis": 1219
+        },
+        {
+          "label": "disarm Keys",
+          "outcome": "completed",
+          "millis": 1219
+        },
+        {
+          "label": "unmute track 1",
+          "outcome": "completed",
+          "millis": 1219
+        },
+        {
+          "label": "unmute track 2",
+          "outcome": "completed",
+          "millis": 1219
+        },
+        {
+          "label": "unmute track 3",
+          "outcome": "completed",
+          "millis": 1219
+        },
+        {
+          "label": "click off",
+          "outcome": "completed",
+          "millis": 1220
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1221
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 1221
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1224
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 1224
+        },
+        {
+          "label": "render 192000 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 2120
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 2120
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 2122
+        },
+        {
+          "label": "Comp take",
+          "outcome": "completed",
+          "millis": 2122
+        },
+        {
+          "label": "Comp take",
+          "outcome": "completed",
+          "millis": 2122
+        },
+        {
+          "label": "Move comp cut",
+          "outcome": "completed",
+          "millis": 2122
+        },
+        {
+          "label": "Comp crossfade",
+          "outcome": "completed",
+          "millis": 2123
+        },
+        {
+          "label": "Comp crossfade",
+          "outcome": "completed",
+          "millis": 2123
+        },
+        {
+          "label": "Comp Crossfade Shape",
+          "outcome": "completed",
+          "millis": 2123
+        },
+        {
+          "label": "Fade In",
+          "outcome": "completed",
+          "millis": 2123
+        },
+        {
+          "label": "Fade Out",
+          "outcome": "completed",
+          "millis": 2123
+        },
+        {
+          "label": "Take gain",
+          "outcome": "completed",
+          "millis": 2123
+        },
+        {
+          "label": "Slip take",
+          "outcome": "completed",
+          "millis": 2124
+        },
+        {
+          "label": "Comp take",
+          "outcome": "completed",
+          "millis": 2124
+        },
+        {
+          "label": "Move comp cut",
+          "outcome": "completed",
+          "millis": 2124
+        },
+        {
+          "label": "solo take Some(1)",
+          "outcome": "completed",
+          "millis": 2124
+        },
+        {
+          "label": "solo take None",
+          "outcome": "completed",
+          "millis": 2124
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 2124
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 2126
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 2126
+        },
+        {
+          "label": "render 192000 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 3027
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 3027
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 3028
+        },
+        {
+          "label": "undo",
+          "outcome": "completed",
+          "millis": 3032
+        },
+        {
+          "label": "undo",
+          "outcome": "completed",
+          "millis": 3032
+        },
+        {
+          "label": "undo",
+          "outcome": "completed",
+          "millis": 3032
+        },
+        {
+          "label": "undo",
+          "outcome": "completed",
+          "millis": 3032
+        },
+        {
+          "label": "undo",
+          "outcome": "completed",
+          "millis": 3032
+        },
+        {
+          "label": "undo",
+          "outcome": "completed",
+          "millis": 3033
+        },
+        {
+          "label": "undo",
+          "outcome": "completed",
+          "millis": 3033
+        },
+        {
+          "label": "undo",
+          "outcome": "completed",
+          "millis": 3033
+        },
+        {
+          "label": "undo",
+          "outcome": "completed",
+          "millis": 3033
+        },
+        {
+          "label": "undo",
+          "outcome": "completed",
+          "millis": 3033
+        },
+        {
+          "label": "undo",
+          "outcome": "completed",
+          "millis": 3033
+        },
+        {
+          "label": "undo",
+          "outcome": "completed",
+          "millis": 3033
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 3033
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 3035
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 3035
+        },
+        {
+          "label": "render 192000 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 3912
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 3912
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 3915
+        },
+        {
+          "label": "redo",
+          "outcome": "completed",
+          "millis": 3925
+        },
+        {
+          "label": "redo",
+          "outcome": "completed",
+          "millis": 3925
+        },
+        {
+          "label": "redo",
+          "outcome": "completed",
+          "millis": 3926
+        },
+        {
+          "label": "redo",
+          "outcome": "completed",
+          "millis": 3926
+        },
+        {
+          "label": "redo",
+          "outcome": "completed",
+          "millis": 3926
+        },
+        {
+          "label": "redo",
+          "outcome": "completed",
+          "millis": 3926
+        },
+        {
+          "label": "redo",
+          "outcome": "completed",
+          "millis": 3926
+        },
+        {
+          "label": "redo",
+          "outcome": "completed",
+          "millis": 3926
+        },
+        {
+          "label": "redo",
+          "outcome": "completed",
+          "millis": 3926
+        },
+        {
+          "label": "redo",
+          "outcome": "completed",
+          "millis": 3926
+        },
+        {
+          "label": "redo",
+          "outcome": "completed",
+          "millis": 3927
+        },
+        {
+          "label": "redo",
+          "outcome": "completed",
+          "millis": 3927
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 3927
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 3929
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 3929
+        },
+        {
+          "label": "render 192000 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 4786
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 4786
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 4788
+        },
+        {
+          "label": "Unlink Takes",
+          "outcome": "completed",
+          "millis": 4798
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 4798
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 4800
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 4800
+        },
+        {
+          "label": "render 192000 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 5663
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 5663
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 5665
+        },
+        {
+          "label": "audio take 0 to new track",
+          "outcome": "completed",
+          "millis": 5675
+        },
+        {
+          "label": "Delete Take",
+          "outcome": "completed",
+          "millis": 5675
+        },
+        {
+          "label": "MIDI take lane 1 to new track",
+          "outcome": "completed",
+          "millis": 5675
+        },
+        {
+          "label": "Delete Take",
+          "outcome": "completed",
+          "millis": 5675
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 5675
+        },
+        {
+          "label": "5 idle callbacks",
+          "outcome": "completed",
+          "millis": 5687
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 5687
+        },
+        {
+          "label": "render 192000 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 6708
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 6708
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 6711
+        },
+        {
+          "label": "Flatten Comp",
+          "outcome": "completed",
+          "millis": 6711
+        },
+        {
+          "label": "Flatten Comp",
+          "outcome": "completed",
+          "millis": 6711
+        },
+        {
+          "label": "Flatten Comp",
+          "outcome": "completed",
+          "millis": 6711
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 6711
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 6713
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 6713
+        },
+        {
+          "label": "render 192000 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 7743
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 7743
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 7745
+        },
+        {
+          "label": "Crossfade Selected Parts",
+          "outcome": "completed",
+          "millis": 7755
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 7756
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 7757
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 7758
+        },
+        {
+          "label": "render 192000 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 8779
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 8779
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 8782
+        },
+        {
+          "label": "save package Comping Final.clef",
+          "outcome": "completed",
+          "millis": 9144
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 9144
+        },
+        {
+          "label": "9 idle callbacks",
+          "outcome": "completed",
+          "millis": 9171
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 9172
+        },
+        {
+          "label": "render 192000 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 10194
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 10194
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 10197
+        }
+      ]
+    },
+    {
+      "variant": {
+        "rate": 48000,
+        "buffer": 512,
+        "partition": "Uneven",
+        "case": "",
+        "seed": 1948254214,
+        "frames": 192000
+      },
+      "passed": true,
+      "reference": "/Volumes/Lavoro/Clef/fixtures/t20/references/comping/48000hz-512.wav",
+      "comparison": {
+        "expected_rate": 48000,
+        "actual_rate": 48000,
+        "expected_frames": 192000,
+        "actual_frames": 192000,
+        "expected_extent": {
+          "onset": 50336,
+          "tail": 106367
+        },
+        "actual_extent": {
+          "onset": 50336,
+          "tail": 106367
+        },
+        "differing_samples": 0,
+        "peak_difference": 0.0,
+        "first_mismatch": null
+      },
+      "error": null,
+      "actual_wav": null,
+      "state": {
+        "before_flatten": {
+          "audio_parts": "{1: [AudioPart { id: 5, media: 4, start: 3840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 2400, curve: Convex }, fade_out: Fade { frames: 4800, curve: Convex }, joint_in: None, joint_out: None, takes: Some(Takes { takes: [Take { regions: [Region { media: 4, offset: 0, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 4, offset: 48000, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 120 }, Take { regions: [Region { media: 4, offset: 96000, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }], sections: [Section { start: 0, end: 6600, take: 2, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 6600, end: 18000, take: 0, cut: Cut { frames: Some(480), shape: EqualPower } }, Section { start: 18000, end: 24000, take: 2, cut: Cut { frames: Some(0), shape: EqualPower } }, Section { start: 24000, end: 36000, take: 1, cut: Cut { frames: None, shape: EqualGain } }, Section { start: 36000, end: 48000, take: 2, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 48000, end: 18446744073709551615, take: 0, cut: Cut { frames: None, shape: EqualPower } }], group: None }) }], 2: [AudioPart { id: 7, media: 6, start: 3840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: Some(Takes { takes: [Take { regions: [Region { media: 6, offset: 0, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 6, offset: 96000, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }], sections: [Section { start: 0, end: 6600, take: 1, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 6600, end: 18000, take: 0, cut: Cut { frames: Some(480), shape: EqualPower } }, Section { start: 18000, end: 24000, take: 1, cut: Cut { frames: Some(0), shape: EqualPower } }, Section { start: 24000, end: 36000, take: 0, cut: Cut { frames: None, shape: EqualGain } }, Section { start: 36000, end: 48000, take: 1, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 48000, end: 18446744073709551615, take: 0, cut: Cut { frames: None, shape: EqualPower } }], group: None }) }], 9: [AudioPart { id: 10, media: 6, start: 3840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }]}",
+          "master_inserts": [],
+          "tracks": [
+            {
+              "id": 1,
+              "inserts": [],
+              "kind": "Audio(AudioTrack { format: Mono, input: Some(1), monitor: Off })",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Pair 1",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            },
+            {
+              "id": 2,
+              "inserts": [],
+              "kind": "Audio(AudioTrack { format: Mono, input: Some(2), monitor: Off })",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Pair 2",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            },
+            {
+              "id": 9,
+              "inserts": [],
+              "kind": "Audio(AudioTrack { format: Mono, input: None, monitor: Auto })",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Take 1",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            },
+            {
+              "id": 3,
+              "inserts": [],
+              "kind": "Instrument",
+              "midi": [
+                "Clip { start: 3840, end: 7680, takes: [Take { id: 1, events: [Event { tick: 3920, order: 0, message: Note { channel: 0, key: 60, velocity: 100, end: 4400, release: 0, release_order: 1 } }, Event { tick: 4880, order: 2, message: Note { channel: 0, key: 61, velocity: 100, end: 5360, release: 0, release_order: 3 } }, Event { tick: 5840, order: 4, message: Note { channel: 0, key: 62, velocity: 100, end: 6320, release: 0, release_order: 5 } }, Event { tick: 6800, order: 6, message: Note { channel: 0, key: 63, velocity: 100, end: 7280, release: 0, release_order: 7 } }] }, Take { id: 2, events: [Event { tick: 3920, order: 8, message: Note { channel: 0, key: 64, velocity: 100, end: 4400, release: 0, release_order: 9 } }, Event { tick: 4880, order: 10, message: Note { channel: 0, key: 65, velocity: 100, end: 5360, release: 0, release_order: 11 } }, Event { tick: 5840, order: 12, message: Note { channel: 0, key: 66, velocity: 100, end: 6320, release: 0, release_order: 13 } }, Event { tick: 6800, order: 14, message: Note { channel: 0, key: 67, velocity: 100, end: 7280, release: 0, release_order: 15 } }] }], sections: [Section { start: 3840, end: 5280, take: 2 }, Section { start: 5280, end: 5760, take: 1 }, Section { start: 5760, end: 7680, take: 2 }], layer: 0, cycle: None }"
+              ],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Keys",
+              "output": null,
+              "plugin": "VST3 Host Test Synth",
+              "sends": []
+            },
+            {
+              "id": 11,
+              "inserts": [],
+              "kind": "Instrument",
+              "midi": [
+                "Clip { start: 3840, end: 7680, takes: [Take { id: 4, events: [Event { tick: 3920, order: 8, message: Note { channel: 0, key: 64, velocity: 100, end: 4400, release: 0, release_order: 9 } }, Event { tick: 4880, order: 10, message: Note { channel: 0, key: 65, velocity: 100, end: 5360, release: 0, release_order: 11 } }, Event { tick: 5840, order: 12, message: Note { channel: 0, key: 66, velocity: 100, end: 6320, release: 0, release_order: 13 } }, Event { tick: 6800, order: 14, message: Note { channel: 0, key: 67, velocity: 100, end: 7280, release: 0, release_order: 15 } }] }], sections: [Section { start: 3840, end: 7680, take: 4 }], layer: 0, cycle: None }"
+              ],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Take 2",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            }
+          ]
+        },
+        "comped": {
+          "audio_parts": "{1: [AudioPart { id: 5, media: 4, start: 3840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 2400, curve: Convex }, fade_out: Fade { frames: 4800, curve: Convex }, joint_in: None, joint_out: None, takes: Some(Takes { takes: [Take { regions: [Region { media: 4, offset: 0, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 4, offset: 48000, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 120 }, Take { regions: [Region { media: 4, offset: 96000, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }], sections: [Section { start: 0, end: 6600, take: 2, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 6600, end: 18000, take: 0, cut: Cut { frames: Some(480), shape: EqualPower } }, Section { start: 18000, end: 24000, take: 2, cut: Cut { frames: Some(0), shape: EqualPower } }, Section { start: 24000, end: 36000, take: 1, cut: Cut { frames: None, shape: EqualGain } }, Section { start: 36000, end: 48000, take: 2, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 48000, end: 18446744073709551615, take: 0, cut: Cut { frames: None, shape: EqualPower } }], group: Some(8) }) }], 2: [AudioPart { id: 7, media: 6, start: 3840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: Some(Takes { takes: [Take { regions: [Region { media: 6, offset: 0, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 6, offset: 48000, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 6, offset: 96000, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }], sections: [Section { start: 0, end: 6600, take: 2, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 6600, end: 18000, take: 0, cut: Cut { frames: Some(480), shape: EqualPower } }, Section { start: 18000, end: 24000, take: 2, cut: Cut { frames: Some(0), shape: EqualPower } }, Section { start: 24000, end: 36000, take: 1, cut: Cut { frames: None, shape: EqualGain } }, Section { start: 36000, end: 48000, take: 2, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 48000, end: 18446744073709551615, take: 0, cut: Cut { frames: None, shape: EqualPower } }], group: Some(8) }) }]}",
+          "master_inserts": [],
+          "tracks": [
+            {
+              "id": 1,
+              "inserts": [],
+              "kind": "Audio(AudioTrack { format: Mono, input: Some(1), monitor: Off })",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Pair 1",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            },
+            {
+              "id": 2,
+              "inserts": [],
+              "kind": "Audio(AudioTrack { format: Mono, input: Some(2), monitor: Off })",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Pair 2",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            },
+            {
+              "id": 3,
+              "inserts": [],
+              "kind": "Instrument",
+              "midi": [
+                "Clip { start: 3840, end: 7680, takes: [Take { id: 1, events: [Event { tick: 3920, order: 0, message: Note { channel: 0, key: 60, velocity: 100, end: 4400, release: 0, release_order: 1 } }, Event { tick: 4880, order: 2, message: Note { channel: 0, key: 61, velocity: 100, end: 5360, release: 0, release_order: 3 } }, Event { tick: 5840, order: 4, message: Note { channel: 0, key: 62, velocity: 100, end: 6320, release: 0, release_order: 5 } }, Event { tick: 6800, order: 6, message: Note { channel: 0, key: 63, velocity: 100, end: 7280, release: 0, release_order: 7 } }] }, Take { id: 2, events: [Event { tick: 3920, order: 8, message: Note { channel: 0, key: 64, velocity: 100, end: 4400, release: 0, release_order: 9 } }, Event { tick: 4880, order: 10, message: Note { channel: 0, key: 65, velocity: 100, end: 5360, release: 0, release_order: 11 } }, Event { tick: 5840, order: 12, message: Note { channel: 0, key: 66, velocity: 100, end: 6320, release: 0, release_order: 13 } }, Event { tick: 6800, order: 14, message: Note { channel: 0, key: 67, velocity: 100, end: 7280, release: 0, release_order: 15 } }] }, Take { id: 3, events: [Event { tick: 3920, order: 16, message: Note { channel: 0, key: 68, velocity: 100, end: 4400, release: 0, release_order: 17 } }, Event { tick: 4880, order: 18, message: Note { channel: 0, key: 69, velocity: 100, end: 5360, release: 0, release_order: 19 } }, Event { tick: 5840, order: 20, message: Note { channel: 0, key: 70, velocity: 100, end: 6320, release: 0, release_order: 21 } }, Event { tick: 6800, order: 22, message: Note { channel: 0, key: 71, velocity: 100, end: 7280, release: 0, release_order: 23 } }] }], sections: [Section { start: 3840, end: 5280, take: 3 }, Section { start: 5280, end: 5760, take: 1 }, Section { start: 5760, end: 7680, take: 3 }], layer: 0, cycle: None }"
+              ],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Keys",
+              "output": null,
+              "plugin": "VST3 Host Test Synth",
+              "sends": []
+            }
+          ]
+        },
+        "final": {
+          "audio_parts": "{1: [AudioPart { id: 12, media: 4, start: 3840, offset: 96000, frames: 6840, muted: false, name: \"\", nudge: 0, gain: -60, fade_in: Fade { frames: 2400, curve: Convex }, fade_out: Fade { frames: 480, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 13, media: 4, start: 4348, offset: 6360, frames: 12120, muted: false, name: \"\", nudge: 10, gain: 0, fade_in: Fade { frames: 480, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: Some(Joint { overlap: 480, on: true, shape: EqualPower }), joint_out: None, takes: None }, AudioPart { id: 14, media: 4, start: 5241, offset: 113520, frames: 6720, muted: false, name: \"\", nudge: 7, gain: -60, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 480, curve: Linear }, joint_in: Some(Joint { overlap: 960, on: true, shape: EqualPower }), joint_out: None, takes: None }, AudioPart { id: 15, media: 4, start: 5740, offset: 71640, frames: 12480, muted: false, name: \"\", nudge: 10, gain: 0, fade_in: Fade { frames: 480, curve: Linear }, fade_out: Fade { frames: 480, curve: Convex }, joint_in: Some(Joint { overlap: 480, on: true, shape: EqualGain }), joint_out: None, takes: None }, AudioPart { id: 16, media: 4, start: 6700, offset: 131760, frames: 12240, muted: false, name: \"\", nudge: 10, gain: -60, fade_in: Fade { frames: 480, curve: Convex }, fade_out: Fade { frames: 4800, curve: Convex }, joint_in: Some(Joint { overlap: 480, on: true, shape: EqualPower }), joint_out: None, takes: None }], 2: [AudioPart { id: 17, media: 6, start: 3840, offset: 96000, frames: 6840, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 480, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 18, media: 6, start: 4348, offset: 6360, frames: 11640, muted: false, name: \"\", nudge: 10, gain: 0, fade_in: Fade { frames: 480, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: Some(Joint { overlap: 480, on: true, shape: EqualPower }), joint_out: None, takes: None }, AudioPart { id: 19, media: 6, start: 5280, offset: 114000, frames: 6240, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 480, curve: Linear }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 20, media: 6, start: 5740, offset: 23760, frames: 12480, muted: false, name: \"\", nudge: 10, gain: 0, fade_in: Fade { frames: 480, curve: Linear }, fade_out: Fade { frames: 480, curve: Convex }, joint_in: Some(Joint { overlap: 480, on: true, shape: EqualGain }), joint_out: None, takes: None }, AudioPart { id: 21, media: 6, start: 6700, offset: 131760, frames: 12240, muted: false, name: \"\", nudge: 10, gain: 0, fade_in: Fade { frames: 480, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: Some(Joint { overlap: 480, on: true, shape: EqualPower }), joint_out: None, takes: None }], 9: [AudioPart { id: 10, media: 6, start: 3840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }]}",
+          "master_inserts": [],
+          "tracks": [
+            {
+              "id": 1,
+              "inserts": [],
+              "kind": "Audio(AudioTrack { format: Mono, input: Some(1), monitor: Off })",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Pair 1",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            },
+            {
+              "id": 2,
+              "inserts": [],
+              "kind": "Audio(AudioTrack { format: Mono, input: Some(2), monitor: Off })",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Pair 2",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            },
+            {
+              "id": 9,
+              "inserts": [],
+              "kind": "Audio(AudioTrack { format: Mono, input: None, monitor: Auto })",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Take 1",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            },
+            {
+              "id": 3,
+              "inserts": [],
+              "kind": "Instrument",
+              "midi": [
+                "Clip { start: 3840, end: 7680, takes: [Take { id: 5, events: [Event { tick: 3920, order: 8, message: Note { channel: 0, key: 64, velocity: 100, end: 4400, release: 0, release_order: 9 } }, Event { tick: 4880, order: 10, message: Note { channel: 0, key: 65, velocity: 100, end: 5360, release: 0, release_order: 11 } }, Event { tick: 5840, order: 12, message: Note { channel: 0, key: 66, velocity: 100, end: 6320, release: 0, release_order: 13 } }, Event { tick: 6800, order: 14, message: Note { channel: 0, key: 67, velocity: 100, end: 7280, release: 0, release_order: 15 } }] }], sections: [Section { start: 3840, end: 7680, take: 5 }], layer: 0, cycle: None }"
+              ],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Keys",
+              "output": null,
+              "plugin": "VST3 Host Test Synth",
+              "sends": []
+            },
+            {
+              "id": 11,
+              "inserts": [],
+              "kind": "Instrument",
+              "midi": [
+                "Clip { start: 3840, end: 7680, takes: [Take { id: 4, events: [Event { tick: 3920, order: 8, message: Note { channel: 0, key: 64, velocity: 100, end: 4400, release: 0, release_order: 9 } }, Event { tick: 4880, order: 10, message: Note { channel: 0, key: 65, velocity: 100, end: 5360, release: 0, release_order: 11 } }, Event { tick: 5840, order: 12, message: Note { channel: 0, key: 66, velocity: 100, end: 6320, release: 0, release_order: 13 } }, Event { tick: 6800, order: 14, message: Note { channel: 0, key: 67, velocity: 100, end: 7280, release: 0, release_order: 15 } }] }], sections: [Section { start: 3840, end: 7680, take: 4 }], layer: 0, cycle: None }"
+              ],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Take 2",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            }
+          ]
+        },
+        "flattened": {
+          "audio_parts": "{1: [AudioPart { id: 12, media: 4, start: 3840, offset: 96000, frames: 6840, muted: false, name: \"\", nudge: 0, gain: -60, fade_in: Fade { frames: 2400, curve: Convex }, fade_out: Fade { frames: 480, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 13, media: 4, start: 4348, offset: 6360, frames: 11640, muted: false, name: \"\", nudge: 10, gain: 0, fade_in: Fade { frames: 480, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: Some(Joint { overlap: 480, on: true, shape: EqualPower }), joint_out: None, takes: None }, AudioPart { id: 14, media: 4, start: 5280, offset: 114000, frames: 6240, muted: false, name: \"\", nudge: 0, gain: -60, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 480, curve: Linear }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 15, media: 4, start: 5740, offset: 71640, frames: 12480, muted: false, name: \"\", nudge: 10, gain: 0, fade_in: Fade { frames: 480, curve: Linear }, fade_out: Fade { frames: 480, curve: Convex }, joint_in: Some(Joint { overlap: 480, on: true, shape: EqualGain }), joint_out: None, takes: None }, AudioPart { id: 16, media: 4, start: 6700, offset: 131760, frames: 12240, muted: false, name: \"\", nudge: 10, gain: -60, fade_in: Fade { frames: 480, curve: Convex }, fade_out: Fade { frames: 4800, curve: Convex }, joint_in: Some(Joint { overlap: 480, on: true, shape: EqualPower }), joint_out: None, takes: None }], 2: [AudioPart { id: 17, media: 6, start: 3840, offset: 96000, frames: 6840, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 480, curve: Convex }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 18, media: 6, start: 4348, offset: 6360, frames: 11640, muted: false, name: \"\", nudge: 10, gain: 0, fade_in: Fade { frames: 480, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: Some(Joint { overlap: 480, on: true, shape: EqualPower }), joint_out: None, takes: None }, AudioPart { id: 19, media: 6, start: 5280, offset: 114000, frames: 6240, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 480, curve: Linear }, joint_in: None, joint_out: None, takes: None }, AudioPart { id: 20, media: 6, start: 5740, offset: 23760, frames: 12480, muted: false, name: \"\", nudge: 10, gain: 0, fade_in: Fade { frames: 480, curve: Linear }, fade_out: Fade { frames: 480, curve: Convex }, joint_in: Some(Joint { overlap: 480, on: true, shape: EqualGain }), joint_out: None, takes: None }, AudioPart { id: 21, media: 6, start: 6700, offset: 131760, frames: 12240, muted: false, name: \"\", nudge: 10, gain: 0, fade_in: Fade { frames: 480, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: Some(Joint { overlap: 480, on: true, shape: EqualPower }), joint_out: None, takes: None }], 9: [AudioPart { id: 10, media: 6, start: 3840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: None }]}",
+          "master_inserts": [],
+          "tracks": [
+            {
+              "id": 1,
+              "inserts": [],
+              "kind": "Audio(AudioTrack { format: Mono, input: Some(1), monitor: Off })",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Pair 1",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            },
+            {
+              "id": 2,
+              "inserts": [],
+              "kind": "Audio(AudioTrack { format: Mono, input: Some(2), monitor: Off })",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Pair 2",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            },
+            {
+              "id": 9,
+              "inserts": [],
+              "kind": "Audio(AudioTrack { format: Mono, input: None, monitor: Auto })",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Take 1",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            },
+            {
+              "id": 3,
+              "inserts": [],
+              "kind": "Instrument",
+              "midi": [
+                "Clip { start: 3840, end: 7680, takes: [Take { id: 5, events: [Event { tick: 3920, order: 8, message: Note { channel: 0, key: 64, velocity: 100, end: 4400, release: 0, release_order: 9 } }, Event { tick: 4880, order: 10, message: Note { channel: 0, key: 65, velocity: 100, end: 5360, release: 0, release_order: 11 } }, Event { tick: 5840, order: 12, message: Note { channel: 0, key: 66, velocity: 100, end: 6320, release: 0, release_order: 13 } }, Event { tick: 6800, order: 14, message: Note { channel: 0, key: 67, velocity: 100, end: 7280, release: 0, release_order: 15 } }] }], sections: [Section { start: 3840, end: 7680, take: 5 }], layer: 0, cycle: None }"
+              ],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Keys",
+              "output": null,
+              "plugin": "VST3 Host Test Synth",
+              "sends": []
+            },
+            {
+              "id": 11,
+              "inserts": [],
+              "kind": "Instrument",
+              "midi": [
+                "Clip { start: 3840, end: 7680, takes: [Take { id: 4, events: [Event { tick: 3920, order: 8, message: Note { channel: 0, key: 64, velocity: 100, end: 4400, release: 0, release_order: 9 } }, Event { tick: 4880, order: 10, message: Note { channel: 0, key: 65, velocity: 100, end: 5360, release: 0, release_order: 11 } }, Event { tick: 5840, order: 12, message: Note { channel: 0, key: 66, velocity: 100, end: 6320, release: 0, release_order: 13 } }, Event { tick: 6800, order: 14, message: Note { channel: 0, key: 67, velocity: 100, end: 7280, release: 0, release_order: 15 } }] }], sections: [Section { start: 3840, end: 7680, take: 4 }], layer: 0, cycle: None }"
+              ],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Take 2",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            }
+          ]
+        },
+        "recorded": {
+          "audio_parts": "{1: [AudioPart { id: 5, media: 4, start: 3840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: Some(Takes { takes: [Take { regions: [Region { media: 4, offset: 0, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 4, offset: 48000, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 4, offset: 96000, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }], sections: [Section { start: 0, end: 48000, take: 2, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 48000, end: 18446744073709551615, take: 0, cut: Cut { frames: None, shape: EqualPower } }], group: Some(8) }) }], 2: [AudioPart { id: 7, media: 6, start: 3840, offset: 0, frames: 48000, muted: false, name: \"\", nudge: 0, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex }, joint_in: None, joint_out: None, takes: Some(Takes { takes: [Take { regions: [Region { media: 6, offset: 0, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 6, offset: 48000, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }, Take { regions: [Region { media: 6, offset: 96000, at: 0, frames: 48000, gain: 0, fade_in: Fade { frames: 0, curve: Convex }, fade_out: Fade { frames: 0, curve: Convex } }], slip: 0 }], sections: [Section { start: 0, end: 48000, take: 2, cut: Cut { frames: None, shape: EqualPower } }, Section { start: 48000, end: 18446744073709551615, take: 0, cut: Cut { frames: None, shape: EqualPower } }], group: Some(8) }) }]}",
+          "master_inserts": [],
+          "tracks": [
+            {
+              "id": 1,
+              "inserts": [],
+              "kind": "Audio(AudioTrack { format: Mono, input: Some(1), monitor: Off })",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Pair 1",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            },
+            {
+              "id": 2,
+              "inserts": [],
+              "kind": "Audio(AudioTrack { format: Mono, input: Some(2), monitor: Off })",
+              "midi": [],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Pair 2",
+              "output": null,
+              "plugin": null,
+              "sends": []
+            },
+            {
+              "id": 3,
+              "inserts": [],
+              "kind": "Instrument",
+              "midi": [
+                "Clip { start: 3840, end: 7680, takes: [Take { id: 1, events: [Event { tick: 3920, order: 0, message: Note { channel: 0, key: 60, velocity: 100, end: 4400, release: 0, release_order: 1 } }, Event { tick: 4880, order: 2, message: Note { channel: 0, key: 61, velocity: 100, end: 5360, release: 0, release_order: 3 } }, Event { tick: 5840, order: 4, message: Note { channel: 0, key: 62, velocity: 100, end: 6320, release: 0, release_order: 5 } }, Event { tick: 6800, order: 6, message: Note { channel: 0, key: 63, velocity: 100, end: 7280, release: 0, release_order: 7 } }] }, Take { id: 2, events: [Event { tick: 3920, order: 8, message: Note { channel: 0, key: 64, velocity: 100, end: 4400, release: 0, release_order: 9 } }, Event { tick: 4880, order: 10, message: Note { channel: 0, key: 65, velocity: 100, end: 5360, release: 0, release_order: 11 } }, Event { tick: 5840, order: 12, message: Note { channel: 0, key: 66, velocity: 100, end: 6320, release: 0, release_order: 13 } }, Event { tick: 6800, order: 14, message: Note { channel: 0, key: 67, velocity: 100, end: 7280, release: 0, release_order: 15 } }] }, Take { id: 3, events: [Event { tick: 3920, order: 16, message: Note { channel: 0, key: 68, velocity: 100, end: 4400, release: 0, release_order: 17 } }, Event { tick: 4880, order: 18, message: Note { channel: 0, key: 69, velocity: 100, end: 5360, release: 0, release_order: 19 } }, Event { tick: 5840, order: 20, message: Note { channel: 0, key: 70, velocity: 100, end: 6320, release: 0, release_order: 21 } }, Event { tick: 6800, order: 22, message: Note { channel: 0, key: 71, velocity: 100, end: 7280, release: 0, release_order: 23 } }] }], sections: [Section { start: 3840, end: 7680, take: 3 }], layer: 0, cycle: None }"
+              ],
+              "mix": "Channel { level: Level { fader: 0, pan: 0 }, trim: 0, width: 100, mute: false, solo: false }",
+              "name": "Keys",
+              "output": null,
+              "plugin": "VST3 Host Test Synth",
+              "sends": []
+            }
+          ]
+        },
+        "recording": {
+          "history": [
+            "Edit Tempo and Meter",
+            "Add Track",
+            "Add Track",
+            "Change Audio Input",
+            "Change Audio Input",
+            "Add Track",
+            "Assign Instrument",
+            "Mute",
+            "Mute",
+            "Mute",
+            "Change MIDI Record Mode",
+            "Change Audio Record Mode",
+            "Edit Loop Range",
+            "Record",
+            "Mute",
+            "Mute",
+            "Mute"
+          ],
+          "run": {
+            "clicks": [
+              8480,
+              20480,
+              32480,
+              44480,
+              56480,
+              68480,
+              80480,
+              92480,
+              104480,
+              116480,
+              128480,
+              140480,
+              152480
+            ],
+            "heard": {
+              "looped": [
+                48000,
+                96000
+              ],
+              "q0": 8480,
+              "s0": 48000
+            },
+            "start": 6144,
+            "stop": 158480
+          }
+        }
+      },
+      "trace": [
+        {
+          "label": "synthetic input, seed 0x74200006",
+          "outcome": "completed",
+          "millis": 0
+        },
+        {
+          "label": "new project",
+          "outcome": "completed",
+          "millis": 13
+        },
+        {
+          "label": "tempo 240 BPM",
+          "outcome": "completed",
+          "millis": 14
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 14
+        },
+        {
+          "label": "click on",
+          "outcome": "completed",
+          "millis": 14
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 15
+        },
+        {
+          "label": "add 2 mono audio tracks Pair",
+          "outcome": "completed",
+          "millis": 15
+        },
+        {
+          "label": "track 1: input 1, monitor off",
+          "outcome": "completed",
+          "millis": 15
+        },
+        {
+          "label": "track 2: input 2, monitor off",
+          "outcome": "completed",
+          "millis": 15
+        },
+        {
+          "label": "add instrument track Keys (TestSynth)",
+          "outcome": "completed",
+          "millis": 188
+        },
+        {
+          "label": "mute track 1",
+          "outcome": "completed",
+          "millis": 188
+        },
+        {
+          "label": "mute track 2",
+          "outcome": "completed",
+          "millis": 188
+        },
+        {
+          "label": "mute track 3",
+          "outcome": "completed",
+          "millis": 188
+        },
+        {
+          "label": "save package Comping.clef",
+          "outcome": "completed",
+          "millis": 361
+        },
+        {
+          "label": "arm Keys",
+          "outcome": "completed",
+          "millis": 361
+        },
+        {
+          "label": "9 idle callbacks",
+          "outcome": "completed",
+          "millis": 380
+        },
+        {
+          "label": "arm audio track 1",
+          "outcome": "completed",
+          "millis": 380
+        },
+        {
+          "label": "arm audio track 2",
+          "outcome": "completed",
+          "millis": 380
+        },
+        {
+          "label": "record mode New take",
+          "outcome": "completed",
+          "millis": 380
+        },
+        {
+          "label": "audio record mode New take",
+          "outcome": "completed",
+          "millis": 380
+        },
+        {
+          "label": "loop range",
+          "outcome": "completed",
+          "millis": 380
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 382
+        },
+        {
+          "label": "loop on",
+          "outcome": "completed",
+          "millis": 382
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 385
+        },
+        {
+          "label": "locate",
+          "outcome": "completed",
+          "millis": 385
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 387
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 387
+        },
+        {
+          "label": "record",
+          "outcome": "completed",
+          "millis": 388
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 388
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 391
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 395
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 398
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 402
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 406
+        },
+        {
+          "label": "schedule 24 MIDI messages",
+          "outcome": "completed",
+          "millis": 406
+        },
+        {
+          "label": "at frame 149776: stop",
+          "outcome": "completed",
+          "millis": 1439
+        },
+        {
+          "label": "render 154112 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1468
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 1468
+        },
+        {
+          "label": "recording finished",
+          "outcome": "completed",
+          "millis": 1468
+        },
+        {
+          "label": "undo",
+          "outcome": "completed",
+          "millis": 1470
+        },
+        {
+          "label": "redo",
+          "outcome": "completed",
+          "millis": 1470
+        },
+        {
+          "label": "loop off",
+          "outcome": "completed",
+          "millis": 1470
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1471
+        },
+        {
+          "label": "disarm audio track 1",
+          "outcome": "completed",
+          "millis": 1472
+        },
+        {
+          "label": "disarm audio track 2",
+          "outcome": "completed",
+          "millis": 1472
+        },
+        {
+          "label": "disarm Keys",
+          "outcome": "completed",
+          "millis": 1472
+        },
+        {
+          "label": "unmute track 1",
+          "outcome": "completed",
+          "millis": 1472
+        },
+        {
+          "label": "unmute track 2",
+          "outcome": "completed",
+          "millis": 1472
+        },
+        {
+          "label": "unmute track 3",
+          "outcome": "completed",
+          "millis": 1472
+        },
+        {
+          "label": "click off",
+          "outcome": "completed",
+          "millis": 1472
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1474
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 1474
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1476
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 1476
+        },
+        {
+          "label": "render 192000 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 2726
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 2726
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 2728
+        },
+        {
+          "label": "Comp take",
+          "outcome": "completed",
+          "millis": 2728
+        },
+        {
+          "label": "Comp take",
+          "outcome": "completed",
+          "millis": 2728
+        },
+        {
+          "label": "Move comp cut",
+          "outcome": "completed",
+          "millis": 2728
+        },
+        {
+          "label": "Comp crossfade",
+          "outcome": "completed",
+          "millis": 2729
+        },
+        {
+          "label": "Comp crossfade",
+          "outcome": "completed",
+          "millis": 2729
+        },
+        {
+          "label": "Comp Crossfade Shape",
+          "outcome": "completed",
+          "millis": 2729
+        },
+        {
+          "label": "Fade In",
+          "outcome": "completed",
+          "millis": 2729
+        },
+        {
+          "label": "Fade Out",
+          "outcome": "completed",
+          "millis": 2729
+        },
+        {
+          "label": "Take gain",
+          "outcome": "completed",
+          "millis": 2729
+        },
+        {
+          "label": "Slip take",
+          "outcome": "completed",
+          "millis": 2729
+        },
+        {
+          "label": "Comp take",
+          "outcome": "completed",
+          "millis": 2730
+        },
+        {
+          "label": "Move comp cut",
+          "outcome": "completed",
+          "millis": 2730
+        },
+        {
+          "label": "solo take Some(1)",
+          "outcome": "completed",
+          "millis": 2730
+        },
+        {
+          "label": "solo take None",
+          "outcome": "completed",
+          "millis": 2730
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 2730
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 2732
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 2732
+        },
+        {
+          "label": "render 192000 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 4041
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 4041
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 4043
+        },
+        {
+          "label": "undo",
+          "outcome": "completed",
+          "millis": 4046
+        },
+        {
+          "label": "undo",
+          "outcome": "completed",
+          "millis": 4046
+        },
+        {
+          "label": "undo",
+          "outcome": "completed",
+          "millis": 4046
+        },
+        {
+          "label": "undo",
+          "outcome": "completed",
+          "millis": 4046
+        },
+        {
+          "label": "undo",
+          "outcome": "completed",
+          "millis": 4046
+        },
+        {
+          "label": "undo",
+          "outcome": "completed",
+          "millis": 4046
+        },
+        {
+          "label": "undo",
+          "outcome": "completed",
+          "millis": 4046
+        },
+        {
+          "label": "undo",
+          "outcome": "completed",
+          "millis": 4046
+        },
+        {
+          "label": "undo",
+          "outcome": "completed",
+          "millis": 4046
+        },
+        {
+          "label": "undo",
+          "outcome": "completed",
+          "millis": 4047
+        },
+        {
+          "label": "undo",
+          "outcome": "completed",
+          "millis": 4047
+        },
+        {
+          "label": "undo",
+          "outcome": "completed",
+          "millis": 4047
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 4047
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 4048
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 4049
+        },
+        {
+          "label": "render 192000 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 5337
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 5337
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 5339
+        },
+        {
+          "label": "redo",
+          "outcome": "completed",
+          "millis": 5348
+        },
+        {
+          "label": "redo",
+          "outcome": "completed",
+          "millis": 5348
+        },
+        {
+          "label": "redo",
+          "outcome": "completed",
+          "millis": 5348
+        },
+        {
+          "label": "redo",
+          "outcome": "completed",
+          "millis": 5348
+        },
+        {
+          "label": "redo",
+          "outcome": "completed",
+          "millis": 5349
+        },
+        {
+          "label": "redo",
+          "outcome": "completed",
+          "millis": 5349
+        },
+        {
+          "label": "redo",
+          "outcome": "completed",
+          "millis": 5349
+        },
+        {
+          "label": "redo",
+          "outcome": "completed",
+          "millis": 5349
+        },
+        {
+          "label": "redo",
+          "outcome": "completed",
+          "millis": 5349
+        },
+        {
+          "label": "redo",
+          "outcome": "completed",
+          "millis": 5349
+        },
+        {
+          "label": "redo",
+          "outcome": "completed",
+          "millis": 5349
+        },
+        {
+          "label": "redo",
+          "outcome": "completed",
+          "millis": 5349
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 5350
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 5351
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 5351
+        },
+        {
+          "label": "render 192000 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 6603
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 6603
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 6604
+        },
+        {
+          "label": "Unlink Takes",
+          "outcome": "completed",
+          "millis": 6614
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 6614
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 6616
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 6616
+        },
+        {
+          "label": "render 192000 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 7865
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 7865
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 7866
+        },
+        {
+          "label": "audio take 0 to new track",
+          "outcome": "completed",
+          "millis": 7876
+        },
+        {
+          "label": "Delete Take",
+          "outcome": "completed",
+          "millis": 7877
+        },
+        {
+          "label": "MIDI take lane 1 to new track",
+          "outcome": "completed",
+          "millis": 7877
+        },
+        {
+          "label": "Delete Take",
+          "outcome": "completed",
+          "millis": 7877
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 7877
+        },
+        {
+          "label": "5 idle callbacks",
+          "outcome": "completed",
+          "millis": 7889
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 7889
+        },
+        {
+          "label": "render 192000 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 9250
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 9250
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 9252
+        },
+        {
+          "label": "Flatten Comp",
+          "outcome": "completed",
+          "millis": 9252
+        },
+        {
+          "label": "Flatten Comp",
+          "outcome": "completed",
+          "millis": 9253
+        },
+        {
+          "label": "Flatten Comp",
+          "outcome": "completed",
+          "millis": 9253
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 9253
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 9255
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 9255
+        },
+        {
+          "label": "render 192000 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 10618
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 10618
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 10620
+        },
+        {
+          "label": "Crossfade Selected Parts",
+          "outcome": "completed",
+          "millis": 10630
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 10630
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 10631
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 10632
+        },
+        {
+          "label": "render 192000 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 11945
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 11945
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 11947
+        },
+        {
+          "label": "save package Comping Final.clef",
+          "outcome": "completed",
+          "millis": 12403
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 12403
+        },
+        {
+          "label": "9 idle callbacks",
+          "outcome": "completed",
+          "millis": 12429
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 12429
+        },
+        {
+          "label": "render 192000 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 13753
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 13753
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 13755
+        }
+      ]
+    }
+  ]
+}

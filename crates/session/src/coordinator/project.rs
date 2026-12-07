@@ -167,6 +167,7 @@ impl Session {
         self.view.recovered_from = None;
         self.view.dirty = false;
         self.edits.reset();
+        self.record_pass = RecordPass::default();
         self.other_changes = false;
         self.send_preview = None;
         self.view.project_open = true;
