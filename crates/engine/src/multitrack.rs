@@ -8,14 +8,14 @@ use crate::{
     project::MAX_TRACKS,
     protocol::{BLOCK, Frame, MAX_EVENTS, Midi, Result},
     recording::{
-        CONTROLS, Captured, ControllerBaseline, MAX_CAPTURE_MESSAGES, Plan, Projection, Published,
-        Scheduler,
+        Captured, ControllerBaseline, MAX_CAPTURE_MESSAGES, MAX_CAPTURE_TRACKS, Plan, Projection,
+        Published, Scheduler,
     },
     rpc::{AudioConnection, Instrument},
     transport::{Control, Prepared, Renderer},
 };
 use clef_audio_io::{self as audio_io, MidiInputConnection, Stream, StreamTrait};
-use clef_model::{midi::Arrangement, mixer::Target, timeline::Timeline};
+use clef_model::{midi::Arrangement, mixer::Target, project::MAX_MIDI_INPUTS, timeline::Timeline};
 use rtrb::{Consumer, Producer, RingBuffer};
 use std::time::{Duration, Instant};
 use std::{
@@ -36,296 +36,8 @@ struct Packet {
 #[derive(Clone, Copy)]
 struct Input {
     at: u64,
-    revision: u64,
     token: u64,
     bytes: [u8; 3],
-}
-#[derive(Default)]
-pub struct TrackStats {
-    pub id: AtomicU64,
-    active: AtomicBool,
-    ready_at: AtomicU64,
-    token: AtomicU64,
-    pub latency: AtomicU32,
-    pub misses: AtomicU64,
-    pub transition_frames: AtomicU64,
-    pub stale: AtomicU64,
-    pub failed: AtomicBool,
-    pub max_rpc_us: AtomicU64,
-    pub max_worker_us: AtomicU64,
-    pub processed: AtomicU64,
-    pub peak: AtomicU32,
-    meter: MeterPeak,
-    pub midi_delivered: AtomicU64,
-    pub midi_received: AtomicU64,
-    pub midi_dropped: AtomicU64,
-    pub playback_dropped: AtomicU64,
-    pub playback_blocks: AtomicU64,
-    /// T14: audio-track blocks the disk reader had not prepared in time (played as silence).
-    pub disk_late: AtomicU64,
-    pub error: std::sync::Mutex<Option<String>>,
-    release: AtomicBool,
-    audition: AtomicU32,
-    mute_recording: AtomicBool,
-    trim: AtomicU32,
-    bypass: AtomicBool,
-    /// T14: low-latency input monitoring of an audio track: 0 is off, else bit 31 set, bit 30
-    /// for a stereo pair, and the first input channel in the low 16 bits.
-    monitor: AtomicU32,
-    /// T14: input monitoring through the track's inserts on the render-ahead path, same
-    /// encoding as `monitor`.
-    monitor_inserts: AtomicU32,
-}
-impl TrackStats {
-    pub fn take_meter(&self) -> Frame {
-        self.meter.take(self.token.load(Ordering::Acquire))
-    }
-}
-pub struct Clock {
-    origin: Instant,
-    anchor_sequence: AtomicU64,
-    anchor_frame: AtomicU64,
-    anchor_ns: AtomicU64,
-    pub silence: Arc<AtomicBool>,
-    pub tracks: Vec<Arc<TrackStats>>,
-    pub played: AtomicU64,
-    selected: AtomicU64,
-    revision: AtomicU64,
-    epoch: AtomicU64,
-    /// T38: bumped when a track joins the graph; the callback echoes the value it saw at the
-    /// start of a callback in which every active track and the routing delivered packets of
-    /// the current epoch, and stores that epoch in `aligned_epoch`.
-    alignment_change: AtomicU64,
-    aligned_change: AtomicU64,
-    aligned_epoch: AtomicU64,
-    pub latency: AtomicU32,
-    pub clipped: AtomicU64,
-    master_meter: MeterPeak,
-    pub errors: AtomicU64,
-    pub transitions: AtomicU64,
-    latency_update: std::sync::Mutex<()>,
-    pub callbacks: AtomicU64,
-    pub min_callback: AtomicU64,
-    pub max_callback: AtomicU64,
-    timeline: Published,
-    record_window: Published,
-    record_end: AtomicU64,
-    capture_target: AtomicU64,
-    capture_epoch: AtomicU64,
-    capture_overflow: AtomicBool,
-    capture_writing: AtomicBool,
-    output_latency: AtomicU64,
-    playback_generation: AtomicU64,
-    plan_revision: AtomicU64,
-    has_plans: AtomicBool,
-    plans: Mutex<HashMap<u64, Arc<Plan>>>,
-    /// T14: what each audio track plays, and whether any of them plays anything.
-    audio: Arc<crate::disk::Plans>,
-    /// T14: the recent input on the output clock, once an input runs.
-    input_history: std::sync::OnceLock<Arc<crate::input::History>>,
-    /// T14 R21: per callback, the rendered position, the input frames written by then and the
-    /// device's output latency (a sequence lock: odd while the callback writes).
-    input_anchor: [AtomicU64; 4],
-    has_audio: AtomicBool,
-    controls: [AtomicU32; CONTROLS],
-    insert_chains: Mutex<HashMap<Target, Arc<Chain>>>,
-    routing_mix: Mutex<Arc<PreparedMix>>,
-    bus_ids: [AtomicU64; MAX_TRACKS],
-    bus_meters: [MeterPeak; MAX_TRACKS],
-    bus_count: AtomicU64,
-    master_delay: AtomicU32,
-    audition_activity: AtomicBool,
-    /// Transport panic count; track workers release every voice when it changes.
-    panics: AtomicU64,
-    /// T20: driven by a manual driver instead of a device; worker deadlines use
-    /// `manual_budget` (by default `driver::MANUAL_BUDGET`, in nanoseconds) so only injected
-    /// lateness can make a block late.
-    manual: bool,
-    manual_budget: AtomicU64,
-    /// T20: routing packets the routing worker has finished with (processed or discarded).
-    routing_done: AtomicU64,
-}
-impl Clock {
-    /// The time a worker may spend on one block: `normal` on a device, the bounded manual
-    /// budget under a manual driver.
-    fn budget(&self, normal: Duration) -> Duration {
-        if self.manual {
-            Duration::from_nanos(self.manual_budget.load(Ordering::Relaxed))
-        } else {
-            normal
-        }
-    }
-
-    pub fn take_master_meter(&self) -> Frame {
-        self.master_meter.take(0)
-    }
-
-    fn routing_mix(&self) -> Arc<PreparedMix> {
-        self.routing_mix
-            .lock()
-            .unwrap_or_else(|error| error.into_inner())
-            .clone()
-    }
-
-    fn set_routing_mix(&self, mix: PreparedMix) {
-        let bus_count = mix.bus_len();
-        for (index, slot) in self.bus_ids.iter().enumerate() {
-            let id = mix.bus_id(index).unwrap_or(0);
-            slot.store(id, Ordering::Release);
-            if index < bus_count {
-                let _ = self.bus_meters[index].take(0);
-            }
-        }
-        self.bus_count.store(bus_count as u64, Ordering::Release);
-        *self
-            .routing_mix
-            .lock()
-            .unwrap_or_else(|error| error.into_inner()) = Arc::new(mix);
-    }
-
-    pub fn bus_meters(&self) -> Vec<(u64, Frame)> {
-        let count = self.bus_count.load(Ordering::Acquire) as usize;
-        self.bus_ids
-            .iter()
-            .take(count.min(MAX_TRACKS))
-            .enumerate()
-            .filter_map(|(index, id)| {
-                let id = id.load(Ordering::Acquire);
-                (id != 0).then(|| (id, self.bus_meters[index].take(0)))
-            })
-            .collect()
-    }
-
-    fn new() -> Self {
-        Self {
-            origin: Instant::now(),
-            anchor_sequence: AtomicU64::new(0),
-            anchor_frame: AtomicU64::new(0),
-            anchor_ns: AtomicU64::new(0),
-            silence: Arc::new(AtomicBool::new(false)),
-            tracks: (0..MAX_TRACKS)
-                .map(|_| Arc::new(TrackStats::default()))
-                .collect(),
-            played: AtomicU64::new(0),
-            selected: AtomicU64::new(0),
-            revision: AtomicU64::new(0),
-            epoch: AtomicU64::new(0),
-            alignment_change: AtomicU64::new(0),
-            aligned_change: AtomicU64::new(u64::MAX),
-            aligned_epoch: AtomicU64::new(u64::MAX),
-            latency: AtomicU32::new(0),
-            clipped: AtomicU64::new(0),
-            master_meter: MeterPeak::default(),
-            errors: AtomicU64::new(0),
-            transitions: AtomicU64::new(0),
-            latency_update: std::sync::Mutex::new(()),
-            callbacks: AtomicU64::new(0),
-            min_callback: AtomicU64::new(u64::MAX),
-            max_callback: AtomicU64::new(0),
-            timeline: Published::default(),
-            record_window: Published::default(),
-            record_end: AtomicU64::new(u64::MAX),
-            capture_target: AtomicU64::new(0),
-            capture_epoch: AtomicU64::new(0),
-            capture_overflow: AtomicBool::new(false),
-            capture_writing: AtomicBool::new(false),
-            output_latency: AtomicU64::new(0),
-            playback_generation: AtomicU64::new(0),
-            plan_revision: AtomicU64::new(0),
-            has_plans: AtomicBool::new(false),
-            plans: Mutex::new(HashMap::new()),
-            audio: Arc::default(),
-            input_history: std::sync::OnceLock::new(),
-            input_anchor: std::array::from_fn(|_| AtomicU64::new(0)),
-            has_audio: AtomicBool::new(false),
-            controls: std::array::from_fn(|_| AtomicU32::new(0)),
-            insert_chains: Mutex::default(),
-            routing_mix: Mutex::new(Arc::new(PreparedMix::default())),
-            panics: AtomicU64::new(0),
-            bus_ids: std::array::from_fn(|_| AtomicU64::new(0)),
-            bus_meters: std::array::from_fn(|_| MeterPeak::default()),
-            bus_count: AtomicU64::new(0),
-            master_delay: AtomicU32::new(0),
-            audition_activity: AtomicBool::new(false),
-            manual: false,
-            manual_budget: AtomicU64::new(driver::MANUAL_BUDGET.as_nanos() as u64),
-            routing_done: AtomicU64::new(0),
-        }
-    }
-    fn event_position(&self, now_ns: u64, rate: u32) -> Option<(u64, u64)> {
-        // One writer (the device callback); bounded retry on the MIDI thread.
-        for _ in 0..3 {
-            let version = self.anchor_sequence.load(Ordering::Acquire);
-            if version == 0 {
-                return None;
-            }
-            if !version.is_multiple_of(2) {
-                continue;
-            }
-            let frame = self.anchor_frame.load(Ordering::Relaxed);
-            let at = self.anchor_ns.load(Ordering::Relaxed);
-            let latency = self.output_latency.load(Ordering::Relaxed);
-            std::sync::atomic::fence(Ordering::Acquire);
-            if version == self.anchor_sequence.load(Ordering::Acquire) {
-                let delta =
-                    u128::from(now_ns.saturating_sub(at)) * u128::from(rate) / 1_000_000_000;
-                return Some((
-                    frame.saturating_add(delta.min(u128::from(u64::MAX)) as u64),
-                    latency,
-                ));
-            }
-        }
-        Some((
-            self.played.load(Ordering::Acquire),
-            self.output_latency.load(Ordering::Relaxed),
-        ))
-    }
-    pub fn select(&self, id: u64) {
-        if self.selected.load(Ordering::Acquire) == id {
-            return;
-        }
-        self.selected.store(0, Ordering::Release);
-        self.revision.fetch_add(1, Ordering::AcqRel);
-        self.selected.store(id, Ordering::Release);
-    }
-    fn aligned(&self) -> bool {
-        let epoch = self.epoch.load(Ordering::Acquire);
-        epoch.is_multiple_of(2)
-            && self.aligned_epoch.load(Ordering::Acquire) == epoch
-            && self.aligned_change.load(Ordering::Acquire)
-                == self.alignment_change.load(Ordering::Acquire)
-    }
-    fn refresh_latency(&self) {
-        let _update = self
-            .latency_update
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-        let max = self
-            .tracks
-            .iter()
-            .filter(|s| s.active.load(Ordering::Acquire))
-            .map(|s| s.latency.load(Ordering::Acquire))
-            .max()
-            .unwrap_or(0);
-        if self.latency.load(Ordering::Acquire) != max {
-            self.epoch.fetch_add(1, Ordering::AcqRel);
-            self.latency.store(max, Ordering::Release);
-            self.epoch.fetch_add(1, Ordering::AcqRel);
-        }
-    }
-
-    fn chain(&self, target: Target) -> Option<Arc<Chain>> {
-        self.insert_chains
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .get(&target)
-            .cloned()
-    }
-
-    fn total_latency(&self) -> u64 {
-        u64::from(self.latency.load(Ordering::Acquire))
-            + u64::from(self.master_delay.load(Ordering::Acquire))
-    }
 }
 #[derive(Default)]
 struct ChannelMix {
@@ -339,360 +51,6 @@ struct DeviceMix {
     incoming: Option<Consumer<PreparedMix>>,
     master: Ramp,
     ramp_samples: u32,
-}
-
-#[derive(Clone, Copy, Default)]
-struct DrySample {
-    frame: Frame,
-    position: u64,
-    epoch: u64,
-    transport: u64,
-}
-
-const MAX_ROUTING_LATENCY: u32 = MAX_CHAIN_LATENCY.saturating_mul(2);
-
-type BusFrames = Vec<[Frame; BLOCK]>;
-
-struct RoutingPacket {
-    at: u64,
-    epoch: u64,
-    transport: u64,
-    direct: [Frame; BLOCK],
-    buses: BusFrames,
-}
-
-struct RoutingInput {
-    lead: u64,
-    bound: usize,
-    input: Producer<RoutingPacket>,
-    output: Consumer<Packet>,
-    free: Consumer<BusFrames>,
-    next: Option<Packet>,
-    pending: RoutingPacket,
-    spare: Option<BusFrames>,
-    dry: Vec<DrySample>,
-    /// False when the last `process` call substituted the delayed dry signal.
-    hit: bool,
-    /// T20: packets handed to the routing worker.
-    sent: u64,
-}
-
-impl RoutingInput {
-    fn begin(&mut self, position: u64, epoch: u64, transport: u64, bus_len: usize) {
-        if !(position as usize).is_multiple_of(BLOCK) {
-            return;
-        }
-        self.pending.at = position;
-        self.pending.epoch = epoch;
-        self.pending.transport = transport;
-        self.pending.direct = [[0.0; 2]; BLOCK];
-        self.pending.buses[..bus_len.min(MAX_TRACKS)].fill([[0.0; 2]; BLOCK]);
-    }
-
-    fn finish(&mut self, position: u64) {
-        if position as usize % BLOCK != BLOCK - 1 {
-            return;
-        }
-        // Move the bus buffers into the packet instead of copying them through
-        // the audio thread's small stack. The broker returns each buffer to the
-        // free ring after use.
-        let Some(spare) = self.spare.take().or_else(|| self.free.pop().ok()) else {
-            return;
-        };
-        let buses = std::mem::replace(&mut self.pending.buses, spare);
-        let packet = RoutingPacket {
-            at: self.pending.at,
-            epoch: self.pending.epoch,
-            transport: self.pending.transport,
-            direct: self.pending.direct,
-            buses,
-        };
-        match self.input.push(packet) {
-            Ok(()) => {
-                self.sent += 1;
-                self.spare = self.free.pop().ok();
-            }
-            Err(rtrb::PushError::Full(packet)) => self.spare = Some(packet.buses),
-        }
-    }
-
-    fn process(
-        &mut self,
-        source: Frame,
-        position: u64,
-        epoch: u64,
-        transport: u64,
-        clock: &Clock,
-    ) -> Frame {
-        let delay = u64::from(clock.master_delay.load(Ordering::Acquire));
-        self.hit = true;
-        if delay == 0 {
-            return source;
-        }
-        let capacity = self.dry.len() as u64;
-        self.dry[(position % capacity) as usize] = DrySample {
-            frame: source,
-            position,
-            epoch,
-            transport,
-        };
-        let offset = position as usize % BLOCK;
-        if offset == 0 {
-            for _ in 0..=self.bound {
-                if self.next.is_none() {
-                    self.next = self.output.pop().ok();
-                }
-                match &self.next {
-                    Some(packet)
-                        if packet.epoch != epoch
-                            || packet.transport != transport
-                            || packet.at < position =>
-                    {
-                        self.next = None
-                    }
-                    _ => break,
-                }
-            }
-        }
-        if let Some(packet) = &self.next
-            && packet.epoch == epoch
-            && packet.transport == transport
-            && packet.at == position - offset as u64
-        {
-            return packet.frames[offset];
-        }
-        self.hit = false;
-
-        if position >= self.lead && offset == 0 {
-            clock.transitions.fetch_add(BLOCK as u64, Ordering::Relaxed);
-        }
-        position.checked_sub(delay).map_or([0.0; 2], |at| {
-            let dry = self.dry[(at % capacity) as usize];
-            if dry.position == at && dry.epoch == epoch && dry.transport == transport {
-                dry.frame
-            } else {
-                [0.0; 2]
-            }
-        })
-    }
-}
-
-struct BusWorker {
-    processor: Processor,
-    latency: u32,
-    delay: crate::graph::Delay,
-    ramp: Ramp,
-}
-
-impl Default for BusWorker {
-    fn default() -> Self {
-        Self {
-            processor: Processor::default(),
-            latency: 0,
-            delay: crate::graph::Delay::new(0),
-            ramp: Ramp::default(),
-        }
-    }
-}
-
-struct RoutingBroker {
-    stop: Arc<AtomicBool>,
-    worker: Option<std::thread::JoinHandle<()>>,
-}
-
-impl RoutingBroker {
-    fn start(
-        clock: Arc<Clock>,
-        bound: usize,
-        lead: u64,
-        rate: u32,
-    ) -> Result<(Self, RoutingInput)> {
-        let (input, mut receive) = RingBuffer::<RoutingPacket>::new(bound);
-        let (mut send, output) = RingBuffer::new(bound);
-        let (mut free_send, free_receive) = RingBuffer::<BusFrames>::new(4);
-        let bus_buffer = || {
-            let mut frames = vec![[[0.0; 2]; BLOCK]; MAX_TRACKS];
-            frames.shrink_to_fit();
-            frames
-        };
-        for _ in 0..3 {
-            free_send.push(bus_buffer())?;
-        }
-        let mut dry = Vec::new();
-        let capacity = MAX_ROUTING_LATENCY as usize + lead as usize + 1;
-        dry.try_reserve_exact(capacity)?;
-        dry.resize(capacity, DrySample::default());
-        let stop = Arc::new(AtomicBool::new(false));
-        let stopping = stop.clone();
-        let worker = std::thread::Builder::new()
-            .name("Clef routing".into())
-            .spawn(move || {
-                let _ = crate::threading::audio_priority(true);
-                let idle = idle_wait(rate);
-                let mut master = Processor::default();
-                let mut direct_delay = crate::graph::Delay::new(0);
-                let mut buses: Vec<BusWorker> = Vec::with_capacity(MAX_TRACKS);
-                let mut free_send = free_send;
-                let budget =
-                    Duration::from_secs_f64((lead - BLOCK as u64) as f64 / f64::from(rate));
-                let mut structural = true;
-                while !stopping.load(Ordering::Acquire) {
-                    let mix = clock.routing_mix();
-                    let mut changed = false;
-                    if buses.len() != mix.bus_len() {
-                        buses.resize_with(mix.bus_len(), BusWorker::default);
-                        changed = true;
-                    }
-                    let mut max_bus_latency = 0_u32;
-                    let mut any_chain = false;
-                    for (index, worker) in buses.iter_mut().enumerate() {
-                        let id = mix.bus_id(index).unwrap_or(0);
-                        let chain = clock.chain(Target::Bus(id));
-                        any_chain |= chain.is_some();
-                        if worker.processor.set_chain(chain) {
-                            changed = true;
-                        }
-                        worker.latency = worker.processor.latency();
-                        max_bus_latency = max_bus_latency.max(worker.latency);
-                    }
-                    let master_chain = clock.chain(Target::Master);
-                    any_chain |= master_chain.is_some();
-                    if master.set_chain(master_chain) {
-                        changed = true;
-                    }
-                    let delay = if any_chain {
-                        (lead as u32)
-                            .saturating_add(max_bus_latency)
-                            .saturating_add(master.latency())
-                    } else {
-                        0
-                    };
-                    if changed || structural {
-                        for worker in &mut buses {
-                            worker.delay = crate::graph::Delay::new(
-                                max_bus_latency.saturating_sub(worker.latency),
-                            );
-                        }
-                        direct_delay = crate::graph::Delay::new(max_bus_latency);
-                        clock.master_delay.store(delay, Ordering::Release);
-                        clock.epoch.fetch_add(2, Ordering::AcqRel);
-                        structural = false;
-                    }
-                    let Ok(packet) = receive.pop() else {
-                        // Without chains the callback sends nothing; poll for new chains
-                        // slowly. With chains, a packet arrives once per block.
-                        std::thread::sleep(if delay == 0 { idle * 8 } else { idle });
-                        continue;
-                    };
-                    let _done = driver::Done(&clock.routing_done);
-                    let RoutingPacket {
-                        at,
-                        epoch: packet_epoch,
-                        transport,
-                        direct,
-                        buses: mut bus_frames,
-                    } = packet;
-                    let epoch = clock.epoch.load(Ordering::Acquire);
-                    if packet_epoch != epoch || !epoch.is_multiple_of(2) || delay == 0 {
-                        let _ = free_send.push(bus_frames);
-                        continue;
-                    }
-                    let now = clock.played.load(Ordering::Acquire);
-                    if at + lead + BLOCK as u64 <= now {
-                        let _ = free_send.push(bus_frames);
-                        continue;
-                    }
-                    let position = at;
-                    let deadline = Instant::now() + clock.budget(budget);
-                    let mut restart = false;
-                    let mut sum = direct.map(|frame| direct_delay.apply(frame));
-                    for (index, worker) in buses.iter_mut().enumerate() {
-                        let trim = Matrix::trim(mix.buses()[index].trim);
-                        for frame in &mut bus_frames[index] {
-                            *frame = trim.apply(*frame);
-                        }
-                        if worker
-                            .processor
-                            .process(position, &mut bus_frames[index], deadline)
-                        {
-                            worker.latency = worker.processor.latency();
-                            restart = true;
-                            break;
-                        }
-                        for frame in &mut bus_frames[index] {
-                            *frame = worker.delay.apply(*frame);
-                        }
-                        worker
-                            .ramp
-                            .set(mix.buses()[index].matrix, (rate / 200).max(1));
-                        let mut peak = [0.0; 2];
-                        for (out, frame) in sum.iter_mut().zip(bus_frames[index]) {
-                            let wet = worker.ramp.apply(frame);
-                            accumulate(&mut peak, wet);
-                            out[0] += wet[0];
-                            out[1] += wet[1];
-                        }
-                        clock.bus_meters[index].publish(0, peak);
-                    }
-                    if restart {
-                        let _ = free_send.push(bus_frames);
-                        structural = true;
-                        continue;
-                    }
-                    if master.process(position, &mut sum, deadline) {
-                        let _ = free_send.push(bus_frames);
-                        structural = true;
-                        continue;
-                    }
-                    let _ = send.push(Packet {
-                        at: at.saturating_add(lead),
-                        epoch,
-                        token: 0,
-                        transport,
-                        frames: sum,
-                    });
-                    let _ = free_send.push(bus_frames);
-                }
-            })?;
-        Ok((
-            Self {
-                stop,
-                worker: Some(worker),
-            },
-            RoutingInput {
-                lead,
-                bound,
-                input,
-                output,
-                free: free_receive,
-                next: None,
-                pending: RoutingPacket {
-                    at: 0,
-                    epoch: 0,
-                    transport: 0,
-                    direct: [[0.0; 2]; BLOCK],
-                    buses: bus_buffer(),
-                },
-                spare: Some(bus_buffer()),
-                dry,
-                hit: false,
-                sent: 0,
-            },
-        ))
-    }
-
-    fn stop(&mut self) {
-        self.stop.store(true, Ordering::Release);
-        if let Some(worker) = self.worker.take() {
-            let _ = worker.join();
-        }
-    }
-}
-
-impl Drop for RoutingBroker {
-    fn drop(&mut self) {
-        self.stop();
-    }
 }
 
 struct Reader {
@@ -786,7 +144,7 @@ impl Mix {
         if let Some(transport) = &mut self.transport {
             let scheduled = self.clock.has_plans.load(Ordering::Acquire)
                 || self.clock.has_audio.load(Ordering::Acquire)
-                || self.clock.capture_target.load(Ordering::Acquire) != 0;
+                || self.clock.capturing.any();
             let hold = if scheduled {
                 self.lead + u64::from(self.clock.latency.load(Ordering::Acquire)) + 2 * BLOCK as u64
             } else {
@@ -1161,7 +519,11 @@ pub struct Engine {
     stream: Option<Stream>,
     /// T20: the driver that fills the mix when no device runs.
     manual: Option<Arc<Mutex<driver::ManualDriver>>>,
-    midi: Option<MidiInputConnection<()>>,
+    /// T53: one connection per open MIDI input.
+    midi: Vec<MidiInputConnection<()>>,
+    /// T53: the enabled MIDI inputs by index, and whether each one opened; `None` under a
+    /// manual driver, whose synthetic inputs are all open.
+    midi_inputs: Option<Vec<(String, bool)>>,
     outputs: Vec<Option<Producer<Packet>>>,
     inputs: Vec<Option<Consumer<Input>>>,
     pub clock: Arc<Clock>,
@@ -1269,7 +631,7 @@ impl Core {
             senders.push(tx);
             inputs.push(Some(rx));
         }
-        let (capture_tx, capture) = RingBuffer::new(MAX_CAPTURE_MESSAGES);
+        let (capture_tx, capture) = RingBuffer::new(MAX_CAPTURE_MESSAGES * MAX_CAPTURE_TRACKS);
         let (transport, renderer) = Renderer::new(timing, tick);
         let (mixer, incoming) = RingBuffer::new(2);
         let (routing, routing_input) = RoutingBroker::start(clock.clone(), bound, lead, rate)?;
@@ -1318,7 +680,8 @@ impl Core {
         rate: u32,
         buffer: u32,
         output: EngineOutput,
-        midi: Option<MidiInputConnection<()>>,
+        // T53: the open connections, and the enabled inputs (see `Engine::midi_inputs`).
+        (midi, midi_inputs): MidiConnections,
         input: Option<crate::input::Capture>,
         input_error: Option<String>,
     ) -> Engine {
@@ -1333,6 +696,7 @@ impl Core {
             stream,
             manual,
             midi,
+            midi_inputs,
             outputs: self.outputs,
             inputs: self.inputs,
             clock: self.clock,
@@ -1348,6 +712,8 @@ impl Core {
         }
     }
 }
+/// T53: the open MIDI connections and the enabled inputs with whether each opened.
+type MidiConnections = (Vec<MidiInputConnection<()>>, Option<Vec<(String, bool)>>);
 enum EngineOutput {
     Device(Stream),
     Manual(Arc<Mutex<driver::ManualDriver>>),
@@ -1355,6 +721,7 @@ enum EngineOutput {
 impl Engine {
     pub fn start(
         config: Configuration,
+        midi_inputs: &[String],
         silence: Arc<AtomicBool>,
         timing: Prepared,
         tick: u64,
@@ -1363,7 +730,7 @@ impl Engine {
             device,
             input,
             pair,
-            midi_id,
+            midi_id: _,
             midi_index: _,
             rate,
             buffer,
@@ -1380,28 +747,38 @@ impl Engine {
             },
         ) = Core::new(channels, pair, rate, buffer, silence, timing, tick, false)?;
         let clock = core.clock.clone();
-        let mut router = midi_input::MidiRouter::new(clock.clone(), senders, capture_tx);
-        // T39: MIDI input is optional; the session reports a missing port.
-        let midi_id = midi_id.filter(|id| !id.is_empty());
-        let midi = midi_id
-            .as_deref()
-            .map(|midi_id| {
-                audio_io::midi_input(
-                    "Clef session",
-                    "Clef selected track",
-                    Some(midi_id),
-                    None,
-                    false,
-                    move |bytes| {
-                        router.route(bytes, |state| {
+        // T53: every enabled MIDI input shares one router, so each track queue and the capture
+        // ring keep one producer. Only the MIDI input threads take this lock; the device
+        // callback never does. A missing input is skipped and reported by `midi_inputs`.
+        let router = Arc::new(Mutex::new(midi_input::MidiRouter::new(
+            clock.clone(),
+            senders,
+            capture_tx,
+        )));
+        let mut midi = Vec::new();
+        let mut opened = Vec::new();
+        for (index, id) in midi_inputs.iter().take(MAX_MIDI_INPUTS).enumerate() {
+            let router = router.clone();
+            let connection = audio_io::midi_input(
+                "Clef session",
+                "Clef track input",
+                Some(id),
+                None,
+                false,
+                move |bytes| {
+                    router
+                        .lock()
+                        .unwrap_or_else(|error| error.into_inner())
+                        .route(index as u8, bytes, |state| {
                             let now =
                                 state.origin.elapsed().as_nanos().min(u128::from(u64::MAX)) as u64;
                             state.event_position(now, rate)
                         });
-                    },
-                )
-            })
-            .transpose()?;
+                },
+            );
+            opened.push((id.clone(), connection.is_ok()));
+            midi.extend(connection.ok());
+        }
         // T14: capture the input; a failure leaves audio running without inputs.
         let (input_capture, live, input_error): (Option<crate::input::Capture>, _, _) = match input
         {
@@ -1431,7 +808,7 @@ impl Engine {
             rate,
             buffer,
             EngineOutput::Device(stream),
-            midi,
+            (midi, Some(opened)),
             input_capture,
             input_error,
         ))
@@ -1478,7 +855,7 @@ impl Engine {
             rate,
             buffer,
             EngineOutput::Manual(Arc::new(Mutex::new(driver))),
-            None,
+            (Vec::new(), None),
             capture,
             None,
         ))
@@ -1583,8 +960,35 @@ impl Engine {
         Ok(())
     }
 
-    pub fn begin_capture(&mut self, target: u64) -> Result<ControllerBaseline> {
-        for _ in 0..MAX_CAPTURE_MESSAGES {
+    /// T53: the enabled MIDI inputs by index and whether each one opened; `None` under a
+    /// manual driver, whose synthetic inputs are all open.
+    pub fn midi_inputs(&self) -> Option<&[(String, bool)]> {
+        self.midi_inputs.as_deref()
+    }
+
+    /// T53: mark an open MIDI input as lost (its device disappeared). Returns whether it was
+    /// open. Routes on it then match nothing until audio restarts.
+    pub fn lose_midi_input(&mut self, device: &str) -> bool {
+        let Some(inputs) = &mut self.midi_inputs else {
+            return false;
+        };
+        let mut lost = false;
+        for (id, open) in inputs.iter_mut() {
+            if id == device && *open {
+                *open = false;
+                lost = true;
+            }
+        }
+        lost
+    }
+
+    /// T53: start a MIDI capture on `targets`, each with the route it records; returns each
+    /// target's controller baseline, in order.
+    pub fn begin_capture(
+        &mut self,
+        targets: &[midi_input::Listener],
+    ) -> Result<Vec<ControllerBaseline>> {
+        for _ in 0..MAX_CAPTURE_MESSAGES * MAX_CAPTURE_TRACKS {
             if self.capture.pop().is_err() {
                 break;
             }
@@ -1592,17 +996,18 @@ impl Engine {
         self.clock.record_window.set(Projection::default());
         self.clock.record_end.store(u64::MAX, Ordering::Release);
         self.clock.capture_overflow.store(false, Ordering::Release);
-        let baseline = self.clock.controls.each_ref().map(|value| {
-            let [status, key, data, _] = value.load(Ordering::Acquire).to_le_bytes();
-            [status, key, data]
-        });
-        self.clock.capture_target.store(target, Ordering::Release);
+        let baselines = targets
+            .iter()
+            .map(|target| self.clock.controls.baseline(target.route))
+            .collect();
+        let ids: Vec<u64> = targets.iter().map(|target| target.id).collect();
+        self.clock.capturing.set(&ids);
         self.clock.capture_epoch.fetch_add(1, Ordering::SeqCst);
         if let Err(error) = self.transport.send(crate::transport::Command::Record) {
             self.end_capture();
             return Err(error);
         }
-        Ok(baseline)
+        Ok(baselines)
     }
 
     pub fn recording_window(&self) -> Option<Projection> {
@@ -1631,10 +1036,12 @@ impl Engine {
             })
     }
 
-    pub fn drain_capture(&mut self, into: &mut Vec<Captured>) -> bool {
-        for _ in 0..MAX_CAPTURE_MESSAGES {
+    /// Move captured messages into `into`, which holds at most `limit` of them; past it the
+    /// capture overflows.
+    pub fn drain_capture(&mut self, into: &mut Vec<Captured>, limit: usize) -> bool {
+        for _ in 0..MAX_CAPTURE_MESSAGES * MAX_CAPTURE_TRACKS {
             let Ok(event) = self.capture.pop() else { break };
-            if into.len() == MAX_CAPTURE_MESSAGES {
+            if into.len() >= limit {
                 self.clock.capture_overflow.store(true, Ordering::Release);
                 break;
             }
@@ -1645,7 +1052,7 @@ impl Engine {
 
     pub fn end_capture(&self) {
         self.clock.capture_epoch.fetch_add(1, Ordering::SeqCst);
-        self.clock.capture_target.store(0, Ordering::Release);
+        self.clock.capturing.clear();
         // Only the CoreMIDI producer can hold this flag, across a single ring push.
         while self.clock.capture_writing.load(Ordering::SeqCst) {
             std::thread::yield_now();
@@ -1790,7 +1197,6 @@ impl Engine {
         let thread = std::thread::spawn(move || {
             let mut elapsed =
                 clock.played.load(Ordering::Acquire).div_ceil(BLOCK as u64) * BLOCK as u64;
-            let mut revision = clock.revision.load(Ordering::Acquire);
             let mut delay = crate::graph::Delay::new(0);
             let mut inserts = Processor::default();
             let mut trim = Ramp::default();
@@ -1832,10 +1238,8 @@ impl Engine {
                         clock.refresh_latency();
                     }
                     events.clear();
-                    let next_revision = clock.revision.load(Ordering::Acquire);
-                    let release_live = report.release.swap(false, Ordering::AcqRel);
-                    if next_revision != revision || release_live {
-                        revision = next_revision;
+                    // T53: the session or the router asks a track to release its live input.
+                    if report.release.swap(false, Ordering::AcqRel) {
                         scheduler.release_live();
                         audition = None;
                     }
@@ -1889,10 +1293,7 @@ impl Engine {
                         let Some(event) = pending else {
                             break;
                         };
-                        if event.token != token
-                            || event.revision != revision
-                            || clock.selected.load(Ordering::Acquire) != id
-                        {
+                        if event.token != token {
                             pending = None;
                             continue;
                         }
@@ -2435,17 +1836,22 @@ impl Drop for Engine {
             let _ = stream.pause();
         }
         self.routing.stop();
-        self.midi.take();
+        self.midi.clear();
     }
 }
 
+mod clock;
 mod driver;
 pub use driver::{MANUAL_BUDGET, ManualDriver};
 
 mod midi_input;
+mod routing;
 mod sum_order;
+pub use clock::{Clock, TrackStats};
+pub use midi_input::{InputFilter, Listener, LiveRoute};
 #[cfg(test)]
-use midi_input::belongs_to_selection;
+use routing::{BusFrames, DrySample, RoutingPacket};
+use routing::{RoutingBroker, RoutingInput};
 use sum_order::SumOrder;
 
 #[cfg(test)]

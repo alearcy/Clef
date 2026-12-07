@@ -1,0 +1,176 @@
+{
+  "environment": {
+    "revision": "a11063dc970466df1fb0848553ecd7f83cc7e127",
+    "modified": true,
+    "platform": "macos aarch64 (26.2)",
+    "toolchain": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "started_utc": "2026-12-05T14:46:16Z"
+  },
+  "executable": "/Volumes/Lavoro/Clef/target/debug/clef",
+  "fixtures": {
+    "TestSynth": {
+      "bundle": "/Volumes/Lavoro/Clef/vendor/rust-vst3-host/test_plugins/TestSynth.vst3",
+      "id": "5445535453594E5450524F4300000001",
+      "name": "VST3 Host Test Synth",
+      "format": "VST3",
+      "sha256": "9e220323960b8135a4fe8c34eaa4d881dbea71e44b0603846dd5e41813abef2b"
+    },
+    "ImpulseClap": {
+      "bundle": "/Volumes/Lavoro/Clef/validation-output/fixtures/ClefLatencyCLAP.clap",
+      "id": "dev.clef.latency-fixture",
+      "name": "Clef CLAP Latency Fixture",
+      "format": "CLAP",
+      "sha256": "e1c96a63f295c7033ec595de027a4b1c82ee0dd274298799af75a578bb343d2a"
+    },
+    "InsertClap": {
+      "bundle": "/Volumes/Lavoro/Clef/validation-output/fixtures/ClefInsertCLAP.clap",
+      "id": "dev.clef.insert-fixture",
+      "name": "Clef CLAP Insert Fixture",
+      "format": "CLAP",
+      "sha256": "24ad733842c95a41637a1998decf6b276176ca7308684cc08d10484971fa71a0"
+    },
+    "InsertVst3": {
+      "bundle": "/Volumes/Lavoro/Clef/validation-output/fixtures/ClefInsertVST3.vst3",
+      "id": "434C4546494E53455254465800000001",
+      "name": "Clef VST3 Insert Fixture",
+      "format": "VST3",
+      "sha256": "668dd18d7f5a28efc10c249cc54ebd226415fe3fc1160cd415e7eaa8e630ee80"
+    },
+    "SteadyClap": {
+      "bundle": "/Volumes/Lavoro/Clef/validation-output/fixtures/ClefSteadyCLAP.clap",
+      "id": "dev.clef.steady-instrument-fixture",
+      "name": "Clef CLAP Steady Instrument Fixture",
+      "format": "CLAP",
+      "sha256": "52cb909fd253ba8ad386fe16fc8403c7c3a7525ace1c95b10d5e561525e276c9"
+    },
+    "SteadyInsertClap": {
+      "bundle": "/Volumes/Lavoro/Clef/validation-output/fixtures/ClefSteadyInsertCLAP.clap",
+      "id": "dev.clef.steady-insert-fixture",
+      "name": "Clef CLAP Steady Insert Fixture",
+      "format": "CLAP",
+      "sha256": "fab3bfe2fbb9f05037f7146d6eaee2a04c3f293489a400b7a36d06872366b451"
+    },
+    "FixedLatencyInsertClap": {
+      "bundle": "/Volumes/Lavoro/Clef/validation-output/fixtures/ClefFixedLatencyInsertCLAP.clap",
+      "id": "dev.clef.fixed-latency-insert-fixture",
+      "name": "Clef CLAP Fixed Latency Insert Fixture",
+      "format": "CLAP",
+      "sha256": "0c8c097b2fd5358df4d42d00b77a655e644d9a85decf276c4def864fc2ad0214"
+    },
+    "LateInsertClap": {
+      "bundle": "/Volumes/Lavoro/Clef/validation-output/fixtures/ClefLateInsertCLAP.clap",
+      "id": "dev.clef.late-insert-fixture",
+      "name": "Clef CLAP Late Insert Fixture",
+      "format": "CLAP",
+      "sha256": "6ad6e1f08aea13fca60ac8c72d11458055a97769c470111521b0f6c0a6a7bcb3"
+    },
+    "FaultClap": {
+      "bundle": "/Volumes/Lavoro/Clef/validation-output/fixtures/ClefFaultCLAP.clap",
+      "id": "dev.clef.fault-instrument-fixture",
+      "name": "Clef CLAP Fault Instrument Fixture",
+      "format": "CLAP",
+      "sha256": "a09e96816d05d0e9af270e7c729ce481dbdfb91865677b297acfbfc32d06fe59"
+    },
+    "FaultInsertClap": {
+      "bundle": "/Volumes/Lavoro/Clef/validation-output/fixtures/ClefFaultInsertCLAP.clap",
+      "id": "dev.clef.fault-insert-fixture",
+      "name": "Clef CLAP Fault Insert Fixture",
+      "format": "CLAP",
+      "sha256": "4d10c2f6a9ad02febf72a62c0705c69e49546d177b1a2c28b9828ec93a47db68"
+    }
+  },
+  "selected": [
+    "multitrack-render",
+    "history-reopen",
+    "routing",
+    "worker-faults",
+    "migration",
+    "migration-failures",
+    "audio-recording",
+    "midi-recording",
+    "multi-midi",
+    "comping",
+    "recovery"
+  ],
+  "scenarios": [
+    {
+      "name": "multitrack-render",
+      "passed": true,
+      "variants": 4,
+      "failed_variants": [],
+      "error": null
+    },
+    {
+      "name": "history-reopen",
+      "passed": true,
+      "variants": 2,
+      "failed_variants": [],
+      "error": null
+    },
+    {
+      "name": "routing",
+      "passed": true,
+      "variants": 4,
+      "failed_variants": [],
+      "error": null
+    },
+    {
+      "name": "worker-faults",
+      "passed": true,
+      "variants": 4,
+      "failed_variants": [],
+      "error": null
+    },
+    {
+      "name": "migration",
+      "passed": true,
+      "variants": 16,
+      "failed_variants": [],
+      "error": null
+    },
+    {
+      "name": "migration-failures",
+      "passed": true,
+      "variants": 1,
+      "failed_variants": [],
+      "error": null
+    },
+    {
+      "name": "audio-recording",
+      "passed": true,
+      "variants": 2,
+      "failed_variants": [],
+      "error": null
+    },
+    {
+      "name": "midi-recording",
+      "passed": true,
+      "variants": 2,
+      "failed_variants": [],
+      "error": null
+    },
+    {
+      "name": "multi-midi",
+      "passed": true,
+      "variants": 2,
+      "failed_variants": [],
+      "error": null
+    },
+    {
+      "name": "comping",
+      "passed": true,
+      "variants": 2,
+      "failed_variants": [],
+      "error": null
+    },
+    {
+      "name": "recovery",
+      "passed": true,
+      "variants": 2,
+      "failed_variants": [],
+      "error": null
+    }
+  ],
+  "seconds": 139.157416583,
+  "passed": true
+}

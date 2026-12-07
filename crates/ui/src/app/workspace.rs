@@ -247,6 +247,10 @@ impl App {
             }
         });
         ui.add_space(8.0);
+        // T53 R14: where the track takes its live and recorded MIDI from.
+        text::section(ui, "MIDI Input");
+        self.midi_route_controls(ui, &track);
+        ui.add_space(8.0);
         text::section(ui, "Recording");
         let mode_enabled = !self.view.recording
             && !self.view.transport.pending
@@ -506,7 +510,7 @@ impl App {
         }
         if self.view.recording {
             // T14: say what records: MIDI, audio, or both.
-            let midi = self.view.armed.is_some();
+            let midi = !self.view.armed.is_empty();
             let audio = !self.view.audio_armed.is_empty();
             let what = match (midi, audio) {
                 (true, true) => "MIDI and audio",

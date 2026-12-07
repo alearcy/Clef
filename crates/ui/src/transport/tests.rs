@@ -22,6 +22,7 @@ fn take_lanes_and_chip_render_at_both_widths() {
         app.view.project_open = true;
         app.view.selected = Some(1);
         app.view.project.tracks.push(Track {
+            midi_input: Default::default(),
             colour: None,
             id: 1,
             name: "Strings".into(),
@@ -131,8 +132,9 @@ fn record_controls_and_clips_fit_both_workspace_widths() {
         // The longest mode label is the widest chip.
         app.view.project.record_mode = Mode::NewTake;
         app.view.selected = Some(1);
-        app.view.armed = Some(1);
+        app.view.armed = [1].into();
         app.view.project.tracks.push(Track {
+            midi_input: Default::default(),
             colour: None,
             id: 1,
             name: "Lead".into(),

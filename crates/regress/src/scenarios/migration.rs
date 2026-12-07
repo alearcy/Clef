@@ -290,7 +290,7 @@ fn expect_defaults(checks: &mut Checks, entry: &Entry, project: &Project) {
                     &Some(AudioSettings {
                         device: "Studio Interface".into(),
                         pair: [2, 3],
-                        midi: "Legacy MIDI".into(),
+                        midi: vec!["Legacy MIDI".into()],
                         rate: 48_000,
                         buffer: 256,
                         input: String::new(),
