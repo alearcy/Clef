@@ -261,6 +261,29 @@ pub(super) enum Edit {
         before: [u64; 2],
         after: [u64; 2],
     },
+    /// T52: one record pass of MIDI and audio together, one undo step. Its parts apply in
+    /// order and undo in reverse.
+    Record(Vec<Edit>),
+}
+
+/// T52: the history of one record pass, held until both its MIDI capture and its audio take
+/// have finished, then committed as one step.
+#[derive(Default)]
+pub(super) struct RecordPass {
+    pub midi: Option<ClipChange>,
+    pub audio: Option<Edit>,
+}
+
+impl RecordPass {
+    /// The pass's one step, named by content: `Record MIDI`, `Record Audio` or, with both,
+    /// `Record`. `None` when neither part kept anything.
+    pub(super) fn take(&mut self) -> Option<Edit> {
+        match (self.midi.take(), self.audio.take()) {
+            (Some(midi), Some(audio)) => Some(Edit::Record(vec![Edit::Midi(midi), audio])),
+            (Some(midi), None) => Some(Edit::Midi(midi)),
+            (None, audio) => audio,
+        }
+    }
 }
 
 /// The changed run of one track's clip list. Clips before `prefix` and the last `suffix`
@@ -418,6 +441,7 @@ impl Edit {
             Self::Clips { label, .. } | Self::Audio { label, .. } => label,
             Self::Tempo { .. } => "Edit Tempo and Meter",
             Self::Loop { .. } => "Edit Loop Range",
+            Self::Record(_) => "Record",
         }
     }
 
@@ -466,6 +490,7 @@ impl Edit {
                 Self::MixBatch { changes, .. } => {
                     changes.capacity() * size_of::<(clef_model::mixer::Target, i16, i16)>()
                 }
+                Self::Record(parts) => parts.iter().map(Self::bytes).sum(),
             }
     }
 
@@ -476,6 +501,10 @@ impl Edit {
                 slots.iter().map(|slot| slot.track.id).collect()
             }
             Self::InstrumentOffline { id, .. } | Self::Instrument { id, .. } => vec![*id],
+            Self::Record(parts) => parts
+                .iter()
+                .flat_map(|part| part.workers_to_release(forward))
+                .collect(),
             _ => Vec::new(),
         }
     }
@@ -492,6 +521,9 @@ impl Edit {
                 let expected = if forward { &before.state } else { &after.state };
                 state == &expected[..]
             }
+            Self::Record(parts) => parts
+                .iter()
+                .all(|part| part.matches_state(id, state, forward)),
             _ => true,
         }
     }
@@ -733,6 +765,17 @@ impl Edit {
             }
             Self::Loop { before, after } => {
                 project.timeline.loop_range = if forward { *after } else { *before };
+            }
+            Self::Record(parts) => {
+                if forward {
+                    for part in parts {
+                        part.apply(project, true)?;
+                    }
+                } else {
+                    for part in parts.iter().rev() {
+                        part.apply(project, false)?;
+                    }
+                }
             }
         }
         Ok(())
