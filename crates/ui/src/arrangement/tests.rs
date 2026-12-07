@@ -85,6 +85,7 @@ impl Harness {
             .unwrap();
         let tracks = (1..=2)
             .map(|id| Track {
+                midi_input: Default::default(),
                 colour: None,
                 id,
                 name: format!("Track {id}"),
@@ -293,6 +294,7 @@ fn take_lane_menu_opens_with_the_shared_popup() {
         )
         .unwrap();
     let track = Track {
+        midi_input: Default::default(),
         colour: None,
         id: 1,
         name: "Strings".into(),
@@ -388,6 +390,7 @@ fn dragging_on_an_audio_take_lane_comps_the_range() {
     use egui::{RawInput, pos2, vec2};
     let model = Arrangement::default();
     let track = Track {
+        midi_input: Default::default(),
         colour: None,
         id: 1,
         name: "Vox".into(),
@@ -552,6 +555,7 @@ fn double_clicking_a_lane_clip_opens_that_take() {
         .unwrap();
     let id = model.clips(1)[0].id();
     let track = Track {
+        midi_input: Default::default(),
         colour: None,
         id: 1,
         name: "Strings".into(),
@@ -666,6 +670,7 @@ fn take_lane_cut_drag_moves_the_cut() {
         )
         .unwrap();
     let track = Track {
+        midi_input: Default::default(),
         colour: None,
         id: 1,
         name: "Strings".into(),
@@ -795,6 +800,7 @@ fn take_lane_drag_makes_one_comp_range_action() {
         )
         .unwrap();
     let track = Track {
+        midi_input: Default::default(),
         colour: None,
         id: 1,
         name: "Strings".into(),

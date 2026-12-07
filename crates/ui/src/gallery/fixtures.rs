@@ -401,6 +401,7 @@ pub(super) fn arrangement_fixture(app: &mut App, case: &str) {
     let mut view = history_fixture("history-empty");
     view.selected = Some(1);
     view.project.tracks.push(clef_model::project::Track {
+        midi_input: Default::default(),
         colour: Some(clef_model::project::TRACK_COLOURS[2]),
         id: 2,
         name: "Piano".into(),
@@ -698,6 +699,7 @@ pub(super) fn routing_fixture(app: &mut App, case: &str) {
     app.view.project.tracks[0].output = Some(3);
     app.view.project.tracks[1].output = Some(4);
     let bus = |id, name: &str| Track {
+        midi_input: Default::default(),
         colour: Some(clef_model::project::TRACK_COLOURS[4]),
         id,
         name: name.into(),
@@ -773,6 +775,7 @@ pub(super) fn routing_fixture(app: &mut App, case: &str) {
 pub(super) fn history_fixture(case: &str) -> Snapshot {
     let mut project = clef_model::project::Project::default();
     project.tracks.push(clef_model::project::Track {
+        midi_input: Default::default(),
         colour: Some(clef_model::project::TRACK_COLOURS[0]),
         id: 1,
         name: "Strings".into(),
@@ -865,4 +868,92 @@ pub(super) fn fixture(case: &str) -> Snapshot {
         }
     }
     view
+}
+/// T53: two instrument tracks with their own MIDI input routes, both armed; Settings lists
+/// the enabled MIDI inputs, the inspector and the MIDI Input dialog show a route, and a pass
+/// records both tracks at once.
+pub(super) fn midi_fixture(app: &mut App, case: &str) {
+    use clef_model::project::MidiRoute;
+    use clef_session::{NoteMark, NotePreview, TransportPhase};
+    arrangement_fixture(app, "");
+    app.settings_open = false;
+    app.midi_input_dialog = None;
+    app.devices.midi = vec![
+        ("keys-uid".into(), "Keystation 49".into()),
+        ("pads-uid".into(), "MPD218 Pads".into()),
+        ("fader-uid".into(), "nanoKONTROL2".into()),
+    ];
+    let enabled = vec![
+        "keys-uid".to_owned(),
+        "pads-uid".to_owned(),
+        "lost-uid".to_owned(),
+    ];
+    app.settings.midi = enabled.clone();
+    let view = &mut app.view;
+    let mut audio = clef_model::project::AudioSettings {
+        midi: enabled.clone(),
+        ..Default::default()
+    };
+    audio.device = "Built-in Output".into();
+    view.audio = Some(audio);
+    view.midi_inputs = enabled
+        .into_iter()
+        .map(|id| {
+            let open = id != "lost-uid";
+            (id, open)
+        })
+        .collect();
+    view.project.tracks[0].midi_input = MidiRoute {
+        device: Some("keys-uid".into()),
+        channel: None,
+    };
+    view.project.tracks[1].midi_input = MidiRoute {
+        device: Some("pads-uid".into()),
+        channel: Some(10),
+    };
+    view.active = true;
+    view.armed = [1, 2].into();
+    view.record_unavailable = None;
+    view.selected = Some(2);
+    match case {
+        "midi-settings" => app.settings_open = true,
+        "midi-inspector" => app.midi_input_dialog = Some(2),
+        "midi-recording" => {
+            view.recording = true;
+            view.transport.phase = TransportPhase::Playing;
+            view.transport.audible_tick = 3_000;
+            view.recording_region = Some([1_920, 5_760]);
+            let marks = |keys: &[(u64, u64, u8)]| NotePreview {
+                current: keys
+                    .iter()
+                    .map(|&(start, end, key)| NoteMark {
+                        start,
+                        end: (end > 0).then_some(end),
+                        key,
+                    })
+                    .collect(),
+                previous: Vec::new(),
+            };
+            view.recording_notes = [
+                (
+                    1,
+                    std::sync::Arc::new(marks(&[
+                        (1_980, 2_300, 60),
+                        (2_400, 2_800, 64),
+                        (2_880, 0, 67),
+                    ])),
+                ),
+                (
+                    2,
+                    std::sync::Arc::new(marks(&[
+                        (1_920, 2_040, 36),
+                        (2_400, 2_520, 38),
+                        (2_880, 3_000, 36),
+                    ])),
+                ),
+            ]
+            .into();
+        }
+        _ => {}
+    }
 }

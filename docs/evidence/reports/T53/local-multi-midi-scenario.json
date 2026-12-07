@@ -1,0 +1,842 @@
+{
+  "name": "multi-midi",
+  "summary": "Three MIDI tracks recorded in one pass from two synthetic inputs, each by its input and channel route, one undo step, then rendered",
+  "classification": "NativeFixture",
+  "passed": true,
+  "variants": [
+    {
+      "variant": {
+        "rate": 48000,
+        "buffer": 512,
+        "partition": "Fixed",
+        "case": "",
+        "seed": 1948254291,
+        "frames": 192000
+      },
+      "passed": true,
+      "reference": "/Volumes/Lavoro/Clef/fixtures/t20/references/multi-midi/48000hz-512.wav",
+      "comparison": {
+        "expected_rate": 48000,
+        "actual_rate": 48000,
+        "expected_frames": 192000,
+        "actual_frames": 192000,
+        "expected_extent": {
+          "onset": 53305,
+          "tail": 93439
+        },
+        "actual_extent": {
+          "onset": 53305,
+          "tail": 93439
+        },
+        "differing_samples": 0,
+        "peak_difference": 0.0,
+        "first_mismatch": null
+      },
+      "error": null,
+      "actual_wav": null,
+      "state": {
+        "clips": [
+          [
+            "Keys",
+            [
+              {
+                "active": [
+                  "4080 note 60 v100 to 4560",
+                  "6000 note 38 v100 to 6240",
+                  "6480 control [176, 1, 64]"
+                ],
+                "end": 7680,
+                "sections": [
+                  [
+                    3840,
+                    7680,
+                    1
+                  ]
+                ],
+                "start": 3840,
+                "takes": [
+                  [
+                    "4080 note 60 v100 to 4560",
+                    "6000 note 38 v100 to 6240",
+                    "6480 control [176, 1, 64]"
+                  ]
+                ]
+              }
+            ]
+          ],
+          [
+            "Drums",
+            [
+              {
+                "active": [
+                  "4800 note 36 v100 to 5040"
+                ],
+                "end": 7680,
+                "sections": [
+                  [
+                    3840,
+                    7680,
+                    2
+                  ]
+                ],
+                "start": 3840,
+                "takes": [
+                  [
+                    "4800 note 36 v100 to 5040"
+                  ]
+                ]
+              }
+            ]
+          ],
+          [
+            "Both",
+            [
+              {
+                "active": [
+                  "4080 note 60 v100 to 4560",
+                  "5280 note 64 v100 to 5760",
+                  "6480 control [176, 1, 64]"
+                ],
+                "end": 7680,
+                "sections": [
+                  [
+                    3840,
+                    7680,
+                    3
+                  ]
+                ],
+                "start": 3840,
+                "takes": [
+                  [
+                    "4080 note 60 v100 to 4560",
+                    "5280 note 64 v100 to 5760",
+                    "6480 control [176, 1, 64]"
+                  ]
+                ]
+              }
+            ]
+          ],
+          [
+            "Layer",
+            []
+          ]
+        ],
+        "history": [
+          "Edit Tempo and Meter",
+          "Add Track",
+          "Assign Instrument",
+          "Add Track",
+          "Assign Instrument",
+          "Add Track",
+          "Assign Instrument",
+          "Add Track",
+          "Assign Instrument",
+          "Change MIDI Input",
+          "Change MIDI Input",
+          "Change MIDI Input",
+          "Change Track MIDI Record Mode",
+          "Mute",
+          "Mute",
+          "Mute",
+          "Mute",
+          "Record MIDI"
+        ],
+        "message": "Edit history position changed.",
+        "run": {
+          "clicks": [
+            6432,
+            18432,
+            30432,
+            42432
+          ],
+          "heard": {
+            "looped": null,
+            "q0": 6432,
+            "s0": 48000
+          },
+          "start": 4096,
+          "stop": 54432
+        }
+      },
+      "trace": [
+        {
+          "label": "synthetic MIDI inputs [\"keys-in\", \"pads-in\"]",
+          "outcome": "completed",
+          "millis": 0
+        },
+        {
+          "label": "new project",
+          "outcome": "completed",
+          "millis": 4
+        },
+        {
+          "label": "tempo 240 BPM",
+          "outcome": "completed",
+          "millis": 4
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 5
+        },
+        {
+          "label": "click on",
+          "outcome": "completed",
+          "millis": 5
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 5
+        },
+        {
+          "label": "add instrument track Keys (TestSynth)",
+          "outcome": "completed",
+          "millis": 177
+        },
+        {
+          "label": "add instrument track Drums (TestSynth)",
+          "outcome": "completed",
+          "millis": 365
+        },
+        {
+          "label": "add instrument track Both (TestSynth)",
+          "outcome": "completed",
+          "millis": 533
+        },
+        {
+          "label": "add instrument track Layer (TestSynth)",
+          "outcome": "completed",
+          "millis": 714
+        },
+        {
+          "label": "set MIDI input",
+          "outcome": "completed",
+          "millis": 714
+        },
+        {
+          "label": "set MIDI input",
+          "outcome": "completed",
+          "millis": 715
+        },
+        {
+          "label": "set MIDI input",
+          "outcome": "completed",
+          "millis": 715
+        },
+        {
+          "label": "Drums record mode Replace",
+          "outcome": "completed",
+          "millis": 715
+        },
+        {
+          "label": "5 idle callbacks",
+          "outcome": "completed",
+          "millis": 723
+        },
+        {
+          "label": "mute track 1",
+          "outcome": "completed",
+          "millis": 723
+        },
+        {
+          "label": "arm Keys",
+          "outcome": "completed",
+          "millis": 723
+        },
+        {
+          "label": "mute track 2",
+          "outcome": "completed",
+          "millis": 723
+        },
+        {
+          "label": "arm Drums",
+          "outcome": "completed",
+          "millis": 723
+        },
+        {
+          "label": "mute track 3",
+          "outcome": "completed",
+          "millis": 723
+        },
+        {
+          "label": "arm Both",
+          "outcome": "completed",
+          "millis": 723
+        },
+        {
+          "label": "mute track 4",
+          "outcome": "completed",
+          "millis": 724
+        },
+        {
+          "label": "select Layer",
+          "outcome": "completed",
+          "millis": 724
+        },
+        {
+          "label": "locate",
+          "outcome": "completed",
+          "millis": 724
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 726
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 726
+        },
+        {
+          "label": "record",
+          "outcome": "completed",
+          "millis": 726
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 726
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 729
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 731
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 734
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 736
+        },
+        {
+          "label": "render 512 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 739
+        },
+        {
+          "label": "schedule 9 MIDI messages",
+          "outcome": "completed",
+          "millis": 739
+        },
+        {
+          "label": "at frame 47776: stop",
+          "outcome": "completed",
+          "millis": 993
+        },
+        {
+          "label": "render 52224 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1015
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 1015
+        },
+        {
+          "label": "recording finished",
+          "outcome": "completed",
+          "millis": 1015
+        },
+        {
+          "label": "undo",
+          "outcome": "completed",
+          "millis": 1016
+        },
+        {
+          "label": "redo",
+          "outcome": "completed",
+          "millis": 1016
+        },
+        {
+          "label": "unmute track 1",
+          "outcome": "completed",
+          "millis": 1016
+        },
+        {
+          "label": "unmute track 2",
+          "outcome": "completed",
+          "millis": 1017
+        },
+        {
+          "label": "unmute track 3",
+          "outcome": "completed",
+          "millis": 1017
+        },
+        {
+          "label": "unmute track 4",
+          "outcome": "completed",
+          "millis": 1017
+        },
+        {
+          "label": "click off",
+          "outcome": "completed",
+          "millis": 1017
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1019
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 1019
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1021
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 1021
+        },
+        {
+          "label": "render 192000 frames, partition [512]",
+          "outcome": "completed",
+          "millis": 1911
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 1911
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1913
+        }
+      ]
+    },
+    {
+      "variant": {
+        "rate": 48000,
+        "buffer": 512,
+        "partition": "Uneven",
+        "case": "",
+        "seed": 1948254291,
+        "frames": 192000
+      },
+      "passed": true,
+      "reference": "/Volumes/Lavoro/Clef/fixtures/t20/references/multi-midi/48000hz-512.wav",
+      "comparison": {
+        "expected_rate": 48000,
+        "actual_rate": 48000,
+        "expected_frames": 192000,
+        "actual_frames": 192000,
+        "expected_extent": {
+          "onset": 53305,
+          "tail": 93439
+        },
+        "actual_extent": {
+          "onset": 53305,
+          "tail": 93439
+        },
+        "differing_samples": 0,
+        "peak_difference": 0.0,
+        "first_mismatch": null
+      },
+      "error": null,
+      "actual_wav": null,
+      "state": {
+        "clips": [
+          [
+            "Keys",
+            [
+              {
+                "active": [
+                  "4080 note 60 v100 to 4560",
+                  "6000 note 38 v100 to 6240",
+                  "6480 control [176, 1, 64]"
+                ],
+                "end": 7680,
+                "sections": [
+                  [
+                    3840,
+                    7680,
+                    1
+                  ]
+                ],
+                "start": 3840,
+                "takes": [
+                  [
+                    "4080 note 60 v100 to 4560",
+                    "6000 note 38 v100 to 6240",
+                    "6480 control [176, 1, 64]"
+                  ]
+                ]
+              }
+            ]
+          ],
+          [
+            "Drums",
+            [
+              {
+                "active": [
+                  "4800 note 36 v100 to 5040"
+                ],
+                "end": 7680,
+                "sections": [
+                  [
+                    3840,
+                    7680,
+                    2
+                  ]
+                ],
+                "start": 3840,
+                "takes": [
+                  [
+                    "4800 note 36 v100 to 5040"
+                  ]
+                ]
+              }
+            ]
+          ],
+          [
+            "Both",
+            [
+              {
+                "active": [
+                  "4080 note 60 v100 to 4560",
+                  "5280 note 64 v100 to 5760",
+                  "6480 control [176, 1, 64]"
+                ],
+                "end": 7680,
+                "sections": [
+                  [
+                    3840,
+                    7680,
+                    3
+                  ]
+                ],
+                "start": 3840,
+                "takes": [
+                  [
+                    "4080 note 60 v100 to 4560",
+                    "5280 note 64 v100 to 5760",
+                    "6480 control [176, 1, 64]"
+                  ]
+                ]
+              }
+            ]
+          ],
+          [
+            "Layer",
+            []
+          ]
+        ],
+        "history": [
+          "Edit Tempo and Meter",
+          "Add Track",
+          "Assign Instrument",
+          "Add Track",
+          "Assign Instrument",
+          "Add Track",
+          "Assign Instrument",
+          "Add Track",
+          "Assign Instrument",
+          "Change MIDI Input",
+          "Change MIDI Input",
+          "Change MIDI Input",
+          "Change Track MIDI Record Mode",
+          "Mute",
+          "Mute",
+          "Mute",
+          "Mute",
+          "Record MIDI"
+        ],
+        "message": "Edit history position changed.",
+        "run": {
+          "clicks": [
+            6432,
+            18432,
+            30432,
+            42432
+          ],
+          "heard": {
+            "looped": null,
+            "q0": 6432,
+            "s0": 48000
+          },
+          "start": 4096,
+          "stop": 54432
+        }
+      },
+      "trace": [
+        {
+          "label": "synthetic MIDI inputs [\"keys-in\", \"pads-in\"]",
+          "outcome": "completed",
+          "millis": 0
+        },
+        {
+          "label": "new project",
+          "outcome": "completed",
+          "millis": 4
+        },
+        {
+          "label": "tempo 240 BPM",
+          "outcome": "completed",
+          "millis": 4
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 5
+        },
+        {
+          "label": "click on",
+          "outcome": "completed",
+          "millis": 5
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 5
+        },
+        {
+          "label": "add instrument track Keys (TestSynth)",
+          "outcome": "completed",
+          "millis": 175
+        },
+        {
+          "label": "add instrument track Drums (TestSynth)",
+          "outcome": "completed",
+          "millis": 343
+        },
+        {
+          "label": "add instrument track Both (TestSynth)",
+          "outcome": "completed",
+          "millis": 513
+        },
+        {
+          "label": "add instrument track Layer (TestSynth)",
+          "outcome": "completed",
+          "millis": 682
+        },
+        {
+          "label": "set MIDI input",
+          "outcome": "completed",
+          "millis": 682
+        },
+        {
+          "label": "set MIDI input",
+          "outcome": "completed",
+          "millis": 682
+        },
+        {
+          "label": "set MIDI input",
+          "outcome": "completed",
+          "millis": 682
+        },
+        {
+          "label": "Drums record mode Replace",
+          "outcome": "completed",
+          "millis": 682
+        },
+        {
+          "label": "5 idle callbacks",
+          "outcome": "completed",
+          "millis": 691
+        },
+        {
+          "label": "mute track 1",
+          "outcome": "completed",
+          "millis": 691
+        },
+        {
+          "label": "arm Keys",
+          "outcome": "completed",
+          "millis": 691
+        },
+        {
+          "label": "mute track 2",
+          "outcome": "completed",
+          "millis": 691
+        },
+        {
+          "label": "arm Drums",
+          "outcome": "completed",
+          "millis": 691
+        },
+        {
+          "label": "mute track 3",
+          "outcome": "completed",
+          "millis": 691
+        },
+        {
+          "label": "arm Both",
+          "outcome": "completed",
+          "millis": 691
+        },
+        {
+          "label": "mute track 4",
+          "outcome": "completed",
+          "millis": 691
+        },
+        {
+          "label": "select Layer",
+          "outcome": "completed",
+          "millis": 692
+        },
+        {
+          "label": "locate",
+          "outcome": "completed",
+          "millis": 692
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 694
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 694
+        },
+        {
+          "label": "record",
+          "outcome": "completed",
+          "millis": 694
+        },
+        {
+          "label": "schedule 0 MIDI messages",
+          "outcome": "completed",
+          "millis": 694
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 697
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 701
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 704
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 707
+        },
+        {
+          "label": "render 512 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 710
+        },
+        {
+          "label": "schedule 9 MIDI messages",
+          "outcome": "completed",
+          "millis": 710
+        },
+        {
+          "label": "at frame 47776: stop",
+          "outcome": "completed",
+          "millis": 1080
+        },
+        {
+          "label": "render 52224 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 1110
+        },
+        {
+          "label": "0 idle callbacks",
+          "outcome": "completed",
+          "millis": 1110
+        },
+        {
+          "label": "recording finished",
+          "outcome": "completed",
+          "millis": 1110
+        },
+        {
+          "label": "undo",
+          "outcome": "completed",
+          "millis": 1111
+        },
+        {
+          "label": "redo",
+          "outcome": "completed",
+          "millis": 1111
+        },
+        {
+          "label": "unmute track 1",
+          "outcome": "completed",
+          "millis": 1111
+        },
+        {
+          "label": "unmute track 2",
+          "outcome": "completed",
+          "millis": 1111
+        },
+        {
+          "label": "unmute track 3",
+          "outcome": "completed",
+          "millis": 1111
+        },
+        {
+          "label": "unmute track 4",
+          "outcome": "completed",
+          "millis": 1111
+        },
+        {
+          "label": "click off",
+          "outcome": "completed",
+          "millis": 1111
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1114
+        },
+        {
+          "label": "locate to start",
+          "outcome": "completed",
+          "millis": 1114
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 1116
+        },
+        {
+          "label": "play",
+          "outcome": "completed",
+          "millis": 1116
+        },
+        {
+          "label": "render 192000 frames, partition [37, 512, 128, 1, 300, 64, 511, 129, 2]",
+          "outcome": "completed",
+          "millis": 2539
+        },
+        {
+          "label": "stop",
+          "outcome": "completed",
+          "millis": 2539
+        },
+        {
+          "label": "1 idle callbacks",
+          "outcome": "completed",
+          "millis": 2541
+        }
+      ]
+    }
+  ]
+}

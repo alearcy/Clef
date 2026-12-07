@@ -136,7 +136,13 @@ impl Published {
 pub struct Captured {
     pub at: u64,
     pub bytes: [u8; 3],
+    /// T53: the track that received the message.
+    pub track: u64,
 }
+
+/// T53: the capture ring holds this many passes' worth of messages, so a pass on several
+/// tracks does not overflow sooner than a single-track pass.
+pub const MAX_CAPTURE_TRACKS: usize = 4;
 
 pub struct Recording {
     pub range: [u64; 2],
@@ -1144,6 +1150,7 @@ mod tests {
         };
         let input = (0_u8..128)
             .map(|cc| Captured {
+                track: 0,
                 at: map.sample_at(12),
                 bytes: [0xb0 | (cc % 16), cc, 75],
             })
@@ -1387,22 +1394,27 @@ mod tests {
         let at = |pass, tick| start + pass * span + map.sample_at(tick) - map.sample_at(100);
         let input = [
             Captured {
+                track: 0,
                 at: at(0, 110),
                 bytes: [0x91, 60, 90],
             },
             Captured {
+                track: 0,
                 at: at(0, 140),
                 bytes: [0x81, 60, 0],
             },
             Captured {
+                track: 0,
                 at: at(1, 120),
                 bytes: [0xb1, 1, 32],
             },
             Captured {
+                track: 0,
                 at: at(2, 130),
                 bytes: [0x91, 65, 80],
             },
             Captured {
+                track: 0,
                 at: at(2, 170),
                 bytes: [0x81, 65, 0],
             },
@@ -1457,6 +1469,7 @@ mod tests {
             let span = map.sample_at(200) - map.sample_at(100);
             // Notes, held notes across wraps, controllers, and packets before the window.
             let mut input = vec![Captured {
+                track: 0,
                 at: start - 10,
                 bytes: [0xb0, 1, 64],
             }];
@@ -1464,6 +1477,7 @@ mod tests {
                 let at = start + index * span / 37;
                 let key = 40 + (index % 24) as u8;
                 input.push(Captured {
+                    track: 0,
                     at,
                     bytes: if index % 5 == 4 {
                         [0xb0, 1, (index % 128) as u8]
@@ -1502,6 +1516,7 @@ mod tests {
                     note_preview(&map, projection, next_pass, baseline, &base)
                 );
                 base.push(Captured {
+                    track: 0,
                     at: next - 1,
                     bytes: [0x91, 70, 90],
                 });
@@ -1533,12 +1548,14 @@ mod tests {
             let packet = |tick, bytes| {
                 let driver = samples(tick) + latency;
                 Captured {
+                    track: 0,
                     at: driver - latency,
                     bytes,
                 }
             };
             let input = [
                 Captured {
+                    track: 0,
                     at: start - 1,
                     bytes: [0x92, 70, 100],
                 },
@@ -1607,14 +1624,17 @@ mod tests {
         let wrap = 4_000 + samples(104) - samples(102);
         let input = [
             Captured {
+                track: 0,
                 at: 4_000,
                 bytes: [0xb3, 1, 32],
             },
             Captured {
+                track: 0,
                 at: 4_001,
                 bytes: [0x93, 60, 96],
             },
             Captured {
+                track: 0,
                 at: wrap + 27,
                 bytes: [0x83, 60, 21],
             },

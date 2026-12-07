@@ -82,7 +82,7 @@ route slots on a second line: a MIDI track's `In: MIDI <input>`, `Out:` and `Plu
 has one monitor button: MIDI monitoring on a MIDI track, audio monitoring on an audio track (lit while
 monitoring, `A!` badge when its input is unavailable). An audio track shows no notes glyph and no T n;
 its arm stays in its column and arms it for audio recording (D106): audio tracks arm independently, any number at
-once, while a MIDI arm replaces the previous MIDI arm only; a recording track squares its target. Folders show M, S and A n; routing rows no arm, monitor,
+once, and since T53 MIDI tracks arm the same way; a recording track squares its target. Folders show M, S and A n; routing rows no arm, monitor,
 notes or T n; the master shows MONO across the arm and monitor columns, M, the mode and A n. The
 default header column is 320 pixels (user decision, 2026-11-11). Hidden controls stay in the
 track context menu as the same commands.
@@ -127,7 +127,7 @@ slot; its name row ([list row](../components/list-row.md) in header mode) paints
 - **Drag-paint Mute and Solo**: pressing a lamp sets the opposite state; dragging over the same
   lamp of other tracks sets theirs too; release commits all of them as one undo step. Arm stays
   one track at a time. The mixer strips paint the same way.
-- **Context menu**: Rename Track, Choose Instrument, Remove Track….
+- **Context menu**: Rename Track, Choose Instrument, MIDI Input… (instrument tracks, T53), Remove Track….
 
 ### T44 multi-selection and removal
 
@@ -165,5 +165,24 @@ track the header keeps a monitor column between arm and Mute (other rows leave i
 monitor button (`track_state::monitor`) is the speaker: `secondary` Off, `accent` On, and Auto
 with a small "A" that lights `accent` only while it monitors; a click toggles Off and On (Auto
 goes to Off; Auto is chosen in the inspector). The audio arm (`track_state::record_arm_for`,
-"Arm … for audio recording") arms any number of audio tracks; a MIDI arm still replaces only
-the previous MIDI arm.
+"Arm … for audio recording") arms any number of audio tracks; since T53 the MIDI arm does the
+same for instrument tracks.
+
+## Clef T53 MIDI input routes
+
+[T53](../../specs/T53-multi-track-midi-recording.md) ([snapshots](../snapshots/egui/t53-midi-recording-1024.png)):
+each instrument track has a MIDI input route, an input (All inputs or one enabled device) and a
+channel (All channels or 1–16). A track on All inputs · All channels keeps its detail line
+"<instrument> · <state>"; any other route appends it: "… · Keystation 49 · All channels",
+"… · All inputs · Ch 10", or "… · <device> · Unavailable" when the running audio could not open
+the device. The header tooltip shows the whole line when it is truncated. The `In: MIDI <input>`
+slot of large rows is still not drawn in egui; the route is changed in the inspector's
+**MIDI INPUT** section (Input and Channel [menu buttons](../components/menu-button.md)) or the
+**MIDI Input…** command of the context menu and Commands, which opens a "MIDI Input · <track>"
+tool window with the same two controls. The Input menu lists All inputs, then the enabled
+devices; the Channel menu lists All channels and Ch 1–16. Both are disabled for an armed track
+while it records. Any number of instrument tracks arm at once and one pass records them all,
+each by its own route; live MIDI reaches the armed tracks, or the selected track when none is
+armed. While recording, each armed row draws its own growing notes.
+Snapshots: `snapshots/egui/t53-midi-inspector-1024.png`, `t53-midi-recording-1024.png`,
+`…-760.png`; gallery `cargo run -p clef-ui --example t53_gallery -- <dir> <1024|760>`.

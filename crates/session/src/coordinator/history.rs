@@ -145,20 +145,30 @@ impl Session {
         if self.view.selected.is_none_or(|id| self.track(id).is_err()) {
             self.view.selected = self.view.project.tracks.first().map(|track| track.id);
         }
-        if self.view.armed.is_some_and(|id| self.track(id).is_err()) {
-            self.view.armed = None;
-        }
+        let armed: std::collections::BTreeSet<u64> = self
+            .view
+            .armed
+            .iter()
+            .copied()
+            .filter(|id| self.track(*id).is_ok())
+            .collect();
+        self.view.armed = armed;
         self.update_live_target();
-        if let Some(id) = self.live_target()
-            && self.engine.is_some()
-            && let Ok(track) = self.track(id)
-            && !track.instrument_offline
-            && track
-                .plugin
-                .as_ref()
-                .is_some_and(|plugin| !self.blocked(plugin) && plugin.path.exists())
-        {
-            let _ = self.request_load(id, None);
+        for id in self.live_targets() {
+            if self.engine.is_some()
+                && let Ok(track) = self.track(id)
+                && !track.instrument_offline
+                && track
+                    .plugin
+                    .as_ref()
+                    .is_some_and(|plugin| !self.blocked(plugin) && plugin.path.exists())
+                && !self
+                    .runtimes
+                    .get(&id)
+                    .is_some_and(|runtime| runtime.loading || runtime.instrument.is_some())
+            {
+                let _ = self.request_load(id, None);
+            }
         }
         self.edits.seek(target);
         self.view.dirty = self.edits.dirty()

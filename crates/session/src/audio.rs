@@ -171,7 +171,7 @@ pub(crate) fn resolve(
         Some(settings) => {
             devices
                 .validate(&AudioSettings {
-                    midi: String::new(),
+                    midi: Vec::new(),
                     ..settings.clone()
                 })
                 .map_err(|error| error.to_string())?;
@@ -230,11 +230,26 @@ pub(crate) fn resolve(
             settings
         }
     };
-    let mut settings = settings;
-    if !settings.midi.is_empty() && !devices.midi.iter().any(|(id, _)| id == &settings.midi) {
-        notices
-            .push("The saved MIDI input is unavailable; audio started without MIDI input.".into());
-        settings.midi.clear();
+    // T53 R1: a missing enabled MIDI input stays enabled (Settings marks it Unavailable); the
+    // other inputs open.
+    let missing = settings
+        .midi
+        .iter()
+        .filter(|id| !devices.midi.iter().any(|(present, _)| present == *id))
+        .count();
+    match (missing, settings.midi.len()) {
+        (0, _) => {}
+        (1, 1) => notices.push(
+            "The enabled MIDI input is unavailable; audio started without MIDI input.".into(),
+        ),
+        (missing, _) if missing == settings.midi.len() => notices.push(format!(
+            "The {missing} enabled MIDI inputs are unavailable; audio started without MIDI input."
+        )),
+        (1, _) => notices
+            .push("An enabled MIDI input is unavailable; the other MIDI inputs started.".into()),
+        (missing, _) => notices.push(format!(
+            "{missing} enabled MIDI inputs are unavailable; the other MIDI inputs started."
+        )),
     }
     Ok(Resolved { settings, notices })
 }
@@ -270,7 +285,7 @@ mod tests {
         AudioSettings {
             device: device.into(),
             pair: [0, 1],
-            midi: "keys".into(),
+            midi: vec!["keys".into()],
             rate,
             buffer,
             input: String::new(),
@@ -306,7 +321,7 @@ mod tests {
             resolved.settings,
             AudioSettings {
                 device: "sys".into(),
-                midi: String::new(),
+                midi: Vec::new(),
                 rate: 44_100,
                 buffer: DEFAULT_BUFFER,
                 ..AudioSettings::default()
@@ -372,7 +387,7 @@ mod tests {
     #[test]
     fn missing_midi_input_starts_without_midi() {
         let global = AudioSettings {
-            midi: "gone".into(),
+            midi: vec!["gone".into()],
             ..settings("a", 48_000, 128)
         };
         let resolved = resolve(
@@ -382,8 +397,21 @@ mod tests {
             "A",
         )
         .unwrap();
-        assert!(resolved.settings.midi.is_empty());
+        // T53: the input stays enabled, so it opens when it returns.
+        assert_eq!(resolved.settings.midi, ["gone"]);
         assert_eq!(resolved.notices.len(), 1);
+        let both = AudioSettings {
+            midi: vec!["keys".into(), "gone".into()],
+            ..settings("a", 48_000, 128)
+        };
+        let mut present = devices(vec![device("a", "A", 48_000)], None);
+        present.midi = vec![("keys".into(), "Keys".into())];
+        let resolved = resolve(&present, None, Some(&both), "A").unwrap();
+        assert_eq!(resolved.settings.midi.len(), 2);
+        assert_eq!(
+            resolved.notices,
+            ["An enabled MIDI input is unavailable; the other MIDI inputs started."]
+        );
     }
 
     #[test]

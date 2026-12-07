@@ -675,14 +675,16 @@ fn native_multitrack_latency_notifications_rebuild_compensation_without_worker_f
     session.view.project.audio = Some(saved_output(root));
     session.view.project.audio.as_mut().unwrap().rate = 48000;
     session.view.project.audio.as_mut().unwrap().buffer = 128;
-    session.view.project.audio.as_mut().unwrap().midi = Devices::enumerate()
-        .unwrap()
-        .midi
-        .iter()
-        .find(|(_, n)| n.contains(&name))
-        .unwrap()
-        .0
-        .clone();
+    session.view.project.audio.as_mut().unwrap().midi = vec![
+        Devices::enumerate()
+            .unwrap()
+            .midi
+            .iter()
+            .find(|(_, n)| n.contains(&name))
+            .unwrap()
+            .0
+            .clone(),
+    ];
     for (index, bundle) in ["ClefLatencyVST3.vst3", "ClefLatencyCLAP.clap"]
         .iter()
         .enumerate()
@@ -779,14 +781,16 @@ fn native_eight_commercial_instruments_process_independently() {
         .unwrap()
         .create_virtual(&name)
         .unwrap();
-    session.view.project.audio.as_mut().unwrap().midi = Devices::enumerate()
-        .unwrap()
-        .midi
-        .iter()
-        .find(|(_, n)| n.contains(&name))
-        .unwrap()
-        .0
-        .clone();
+    session.view.project.audio.as_mut().unwrap().midi = vec![
+        Devices::enumerate()
+            .unwrap()
+            .midi
+            .iter()
+            .find(|(_, n)| n.contains(&name))
+            .unwrap()
+            .0
+            .clone(),
+    ];
     for id in 1..=8 {
         session.request_load(id, None).unwrap();
     }
@@ -872,7 +876,7 @@ fn native_multitrack_fixture_routing_and_failure_isolation() {
         .0
         .clone();
     session.view.project.audio = Some(saved_output(root));
-    session.view.project.audio.as_mut().unwrap().midi = midi;
+    session.view.project.audio.as_mut().unwrap().midi = vec![midi];
     for index in 0..8 {
         session.apply(Action::AddTrack(None)).unwrap();
         let identity = directory.0.join(format!("Fixture{index}.vst3"));
@@ -1017,7 +1021,7 @@ fn native_multitrack_fixture_routing_and_failure_isolation() {
         missing_id
     );
     assert!(
-        session.view.message.contains("MIDI input unavailable"),
+        session.view.message.contains("MIDI input is unavailable"),
         "{}",
         session.view.message
     );

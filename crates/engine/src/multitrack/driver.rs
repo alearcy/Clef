@@ -45,8 +45,8 @@ pub struct ManualDriver {
     output: Vec<f32>,
     timeout: Duration,
     router: MidiRouter,
-    /// Scheduled MIDI messages by output frame, in delivery order.
-    midi: VecDeque<(u64, [u8; 3])>,
+    /// Scheduled MIDI messages by output frame, in delivery order, with their input (T53).
+    midi: VecDeque<(u64, [u8; 3], u8)>,
     input: Option<SyntheticWriter>,
 }
 
@@ -72,6 +72,15 @@ impl ManualDriver {
     /// was heard. It is delivered through the live router before the callback that fills
     /// `frame`; messages at one frame keep their scheduling order. Fails for a past frame.
     pub fn schedule_midi(&mut self, frame: u64, bytes: [u8; 3]) -> Result<()> {
+        self.schedule_midi_from(0, frame, bytes)
+    }
+
+    /// T53: schedule a live MIDI message from synthetic input `input` (an index in the enabled
+    /// MIDI input list), as [`schedule_midi`](Self::schedule_midi) does for input 0.
+    pub fn schedule_midi_from(&mut self, input: u8, frame: u64, bytes: [u8; 3]) -> Result<()> {
+        if usize::from(input) >= clef_model::project::MAX_MIDI_INPUTS {
+            return Err(format!("MIDI input {input} is out of range").into());
+        }
         if frame < self.mix.position {
             return Err(format!(
                 "MIDI at frame {frame} is before the driver's position {}",
@@ -79,8 +88,8 @@ impl ManualDriver {
             )
             .into());
         }
-        let index = self.midi.partition_point(|(at, _)| *at <= frame);
-        self.midi.insert(index, (frame, bytes));
+        let index = self.midi.partition_point(|(at, ..)| *at <= frame);
+        self.midi.insert(index, (frame, bytes, input));
         Ok(())
     }
 
@@ -153,11 +162,11 @@ impl ManualDriver {
             input.capture(position);
         }
         let end = position + frames.len() as u64;
-        while let Some(&(frame, bytes)) = self.midi.front()
+        while let Some(&(frame, bytes, input)) = self.midi.front()
             && frame < end
         {
             self.midi.pop_front();
-            self.router.route(&bytes, |_| Some((frame, 0)));
+            self.router.route(input, &bytes, |_| Some((frame, 0)));
         }
         let channels = self.mix.channels;
         let output = &mut self.output[..frames.len() * channels];
@@ -280,7 +289,7 @@ mod tests {
         driver.schedule_midi(100, [0x90, 62, 100]).unwrap();
         driver.schedule_midi(300, [0x80, 60, 0]).unwrap();
         assert_eq!(
-            driver.midi.iter().map(|(at, _)| *at).collect::<Vec<_>>(),
+            driver.midi.iter().map(|(at, ..)| *at).collect::<Vec<_>>(),
             [100, 300, 300]
         );
         assert_eq!(driver.midi[2].1, [0x80, 60, 0], "same-frame order is kept");
