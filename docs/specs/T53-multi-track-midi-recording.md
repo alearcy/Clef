@@ -1,8 +1,8 @@
 # T53 — Recording Several MIDI Tracks at Once
 
-- **Status** — In Progress — interview held on 2026-12-04; specification, engine design and
-  reorganization map approved by the user on 2026-12-04 ("approvo"). Implemented and verified
-  locally on 2026-12-05; CI and the manual GUI and two-device checks remain.
+- **Status** — Done — completed 2026-12-07. Interview held on 2026-12-04; specification,
+  engine design and reorganization map approved by the user on 2026-12-04 ("approvo").
+  CI green on `main` at `0258259`; manual GUI and two-device checks passed (user, 2026-12-07).
 - **Evidence** — [T53 history and verification](../evidence/T53-multi-track-midi-recording.md).
 - **Priority** — To agree with the user.
 - **Task** — [T53](../../TASKS.md)

@@ -107,6 +107,11 @@ Reported by the user as passed: the Settings MIDI inputs list and the track rout
 running app at 1024 and 760 points, and a physical recording of two tracks in one pass, each
 with its own notes.
 
-## Remaining
+## CI on the task revision — 2026-12-07
 
-- A green CI run on `main` with the Clippy fix.
+[Run 47824278196](https://github.com/alearcy/Clef/actions/runs/47824278196) on `0258259`
+(merge of #14 into `main`): `macOS arm64 / checks` passed on the first attempt (fmt, Clippy
+with Rust 1.100.1, default tests). On that attempt `macOS arm64 / fixtures` was cancelled
+before it started: GitHub found no hosted macOS arm64 runner ("The job was not acquired by
+Runner of type hosted even after multiple attempts"). Re-run of the failed job (attempt 2):
+`fixtures` passed, with the native ignored tests and every T20 scenario. T53 is complete.
