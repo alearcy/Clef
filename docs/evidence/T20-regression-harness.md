@@ -413,5 +413,10 @@ and CI on the task revision remain open. T20 remains In Progress.
   take-lane rename, New Tracks sweep bar) and M72 (TestSynth editor opens from the Track
   menu with visible content). The four rows are Complete in the coverage table.
 - The user also reported that listening checks with the Audient interface and hardware
-  MIDI passed. The specific rows and setups were not itemized, so no L/P remainder in the
-  coverage table is closed by this statement alone.
+  MIDI passed. Asked to itemize, the user confirmed all eight proposed groups: physical
+  MIDI instruments (M01–M03, M06, M07, M15, M17), MIDI record modes (M17, M62, M67), Audient
+  recording (M52–M55, M67), Audient startup/preferences/fallback/buffer (M39, M46), mix
+  listening (M24, M26, M32, M35, M41–M43, M47), audio take listening (M61, M63–M66), sound
+  after reopen/offline/bypass (M04, M05, M09, M27, M29, M30, M37) and split-device drift
+  (M56). Rows whose only open dimension was that manual remainder are Complete; M29, M30,
+  M56, M63 and M66 keep their automation gap open.
