@@ -1,8 +1,8 @@
 # T20 — Automated App Regression Harness
 
-**Status:** In Progress; specification approved on 2026-11-29. Full acceptance remains open.
+**Status:** Done — completed 2026-12-09. Specification approved on 2026-11-29. Closed in [PR #16](https://github.com/alearcy/Clef/pull/16) with green macOS CI on `60bc1df`; coverage 69 of 72 checks, with the stated gaps of M14, M28 and M56 (see the coverage record).
 **Priority:** P1, immediately after P03; P04 is the specification gate.
-**Updated:** 2026-12-02.
+**Updated:** 2026-12-09.
 **Depends on:** P03 (completed); existing session, engine, worker and P01 CI foundations.
 **Evidence:** [P04 inventory and baseline](../evidence/P04-advance-t20.md);
 [T20 implementation and verification](../evidence/T20-regression-harness.md);

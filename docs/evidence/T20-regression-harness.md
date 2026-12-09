@@ -449,3 +449,12 @@ and CI on the task revision remain open. T20 remains In Progress.
   Take to New Track does not carry the take gain; the user chose to remove take gain
   (task T58).
 
+## 2026-12-09 — Closure
+
+- macOS CI on PR #16 passed both jobs (`checks`, `fixtures`) on revision `60bc1df`; the
+  closing commit only changes specifications, the task index and evidence.
+- All manual checks required by the specification passed (historical checks and the twelve T53
+  GUI checks). Coverage is 69 of 72 workflows; M14 (Tempo Map dialog), M28 (rendered MIDI
+  comp) and M56 (real clock drift) keep their stated gaps.
+- Runnable app: `target/Clef.app`, rebuilt from this branch.
+
