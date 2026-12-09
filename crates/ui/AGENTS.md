@@ -31,6 +31,7 @@
 | `theme.rs`, `paint.rs` | Design tokens and primitive painting helpers |
 | `gallery.rs`, `gallery/fixtures.rs` | Stable gallery registry/rendering and fixture data |
 | `tests.rs`, surface `tests.rs` files | Existing regression tests with their original qualified paths |
+| `harness_tests.rs` | T20: app-level egui raw-input regressions against the real session backend (M13 pointer, M59, M68) |
 
 Extracted app fields and methods retain their previous effective crate scope through internal
 visibility. Preserve field/drop order, widget IDs, command routing and keyboard/accessibility
