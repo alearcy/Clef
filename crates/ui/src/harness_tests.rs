@@ -198,7 +198,6 @@ fn wav(frames: u32, finished: bool) -> Vec<u8> {
 /// A mono audio track "Vox" with ID 1.
 fn vox() -> clef_model::project::Track {
     clef_model::project::Track {
-        midi_input: Default::default(),
         colour: Some(clef_model::project::TRACK_COLOURS[4]),
         id: 1,
         name: "Vox".into(),
