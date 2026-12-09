@@ -10,7 +10,7 @@ impl Backend {
     /// The application backend: history, preferences and quarantine in Clef's Application
     /// Support directory.
     pub fn spawn(executable: PathBuf, notify: impl Fn() + Send + 'static) -> Self {
-        Self::start(move || Session::new(executable), notify)
+        Self::start(move || Session::new(executable), notify, false)
     }
 
     /// A backend whose history, preferences and quarantine live in `support` instead of the
@@ -21,12 +21,31 @@ impl Backend {
         notify: impl Fn() + Send + 'static,
     ) -> Self {
         let registry = support.join("quarantine.json");
-        Self::start(move || Session::with_registry(registry, executable), notify)
+        Self::start(
+            move || Session::with_registry(registry, executable),
+            notify,
+            false,
+        )
+    }
+
+    /// Explicit disposable-app driver; never chooses a physical audio or MIDI device.
+    pub fn spawn_regression(
+        support: &Path,
+        executable: PathBuf,
+        notify: impl Fn() + Send + 'static,
+    ) -> Self {
+        let registry = support.join("quarantine.json");
+        Self::start(
+            move || Session::with_registry(registry, executable),
+            notify,
+            true,
+        )
     }
 
     fn start(
         session: impl FnOnce() -> Session + Send + 'static,
         notify: impl Fn() + Send + 'static,
+        regression: bool,
     ) -> Self {
         let (send, actions) = mpsc::channel();
         let (updates, receive) = mpsc::channel();
@@ -34,6 +53,9 @@ impl Backend {
         let stopping = silence.clone();
         let thread = std::thread::spawn(move || {
             let mut session = session();
+            if regression {
+                session.regression_rate = Some(48000);
+            }
             session.silence = stopping;
             session.load_history();
             let mut last_view = None;
@@ -58,6 +80,21 @@ impl Backend {
                     }
                     Err(mpsc::RecvTimeoutError::Disconnected) => break,
                     Err(mpsc::RecvTimeoutError::Timeout) => {}
+                }
+                if regression && session.view.project_open {
+                    if session.engine.is_none() && session.audio_pending {
+                        session.audio_pending = false;
+                        if let Err(error) = session.regression_start(48000) {
+                            session.view.message = error.to_string();
+                            success = success.map(|_| false);
+                        }
+                    }
+                    if session.engine.is_some()
+                        && let Err(error) = session.regression_advance(128)
+                    {
+                        session.view.message = error.to_string();
+                        let _ = session.stop();
+                    }
                 }
                 session.poll();
                 session.poll_autosave(Instant::now());

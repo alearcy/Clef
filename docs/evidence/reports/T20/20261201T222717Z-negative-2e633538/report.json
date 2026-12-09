@@ -1,0 +1,30 @@
+[
+  {
+    "case": "alignment",
+    "exit": 101,
+    "log": "alignment.log",
+    "expected_diagnostic": "PCM mismatch at frame",
+    "observed": true
+  },
+  {
+    "case": "undo",
+    "exit": 101,
+    "log": "undo.log",
+    "expected_diagnostic": "history cursor 0 project",
+    "observed": true
+  },
+  {
+    "case": "routing",
+    "exit": 101,
+    "log": "routing.log",
+    "expected_diagnostic": "pre-fader send: \"PCM mismatch at frame",
+    "observed": true
+  },
+  {
+    "case": "migration",
+    "exit": 101,
+    "log": "migration.log",
+    "expected_diagnostic": "legacy-v1.clef track ID",
+    "observed": true
+  }
+]

@@ -1,0 +1,241 @@
+{
+  "suite_version": 1,
+  "scope": "Implemented T20 scenarios only; full T20 acceptance remains open",
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "clock": {
+    "rates": [
+      44100,
+      48000
+    ],
+    "partitions": [
+      128,
+      73
+    ],
+    "seed": 0
+  },
+  "commands": [
+    {
+      "command": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "phase": "revision",
+      "seconds": 0.048247208000248065,
+      "exit": 0,
+      "log": "00-revision.log"
+    },
+    {
+      "command": [
+        "git",
+        "status",
+        "--short"
+      ],
+      "phase": "working-tree",
+      "seconds": 0.13253641699702712,
+      "exit": 0,
+      "log": "01-working-tree.log"
+    },
+    {
+      "command": [
+        "rustc",
+        "-vV"
+      ],
+      "phase": "toolchain",
+      "seconds": 0.18649091699990095,
+      "exit": 0,
+      "log": "02-toolchain.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--locked",
+        "-p",
+        "clef"
+      ],
+      "phase": "build",
+      "seconds": 5.620452957999078,
+      "exit": 0,
+      "log": "03-build.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--locked",
+        "-p",
+        "vst3-host-testplug",
+        "--features",
+        "clef-latency-fixture",
+        "--target-dir",
+        "target/latency-vst3"
+      ],
+      "phase": "build",
+      "seconds": 0.18109137500141514,
+      "exit": 0,
+      "log": "04-build.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--locked",
+        "-p",
+        "clef-clap-latency-fixture"
+      ],
+      "phase": "build",
+      "seconds": 0.1861389159967075,
+      "exit": 0,
+      "log": "05-build.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--locked",
+        "-p",
+        "vst3-host-testplug",
+        "--features",
+        "clef-insert-fixture",
+        "--target-dir",
+        "target/t12-vst3-fixture"
+      ],
+      "phase": "build",
+      "seconds": 0.13211075000072015,
+      "exit": 0,
+      "log": "06-build.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--locked",
+        "-p",
+        "clef-clap-latency-fixture",
+        "--features",
+        "effect-fixture",
+        "--target-dir",
+        "target/t12-clap-fixture"
+      ],
+      "phase": "build",
+      "seconds": 0.18178524999893853,
+      "exit": 0,
+      "log": "07-build.log"
+    },
+    {
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "scripts/t02_bundle_latency_fixtures.py"
+      ],
+      "phase": "build",
+      "seconds": 0.0731584169989219,
+      "exit": 0,
+      "log": "08-build.log"
+    },
+    {
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "scripts/t12_bundle_insert_fixtures.py"
+      ],
+      "phase": "build",
+      "seconds": 0.07807758299895795,
+      "exit": 0,
+      "log": "09-build.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--locked",
+        "-p",
+        "vst3-host-testplug"
+      ],
+      "phase": "build",
+      "seconds": 0.18560108299789135,
+      "exit": 0,
+      "log": "10-build.log"
+    },
+    {
+      "command": [
+        "bash",
+        "vendor/rust-vst3-host/scripts/bundle-test-plugin.sh"
+      ],
+      "phase": "build",
+      "seconds": 0.12962920800055144,
+      "exit": 0,
+      "log": "11-build.log"
+    },
+    {
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "scripts/t20_gui.py",
+        "--reports",
+        "/Users/arcy/dev/clef/docs/evidence/reports/T20/20261201T223811Z-fb6498ae/gui"
+      ],
+      "phase": "gui",
+      "seconds": 7.959902416998375,
+      "exit": 0,
+      "log": "12-gui.log"
+    }
+  ],
+  "fixtures": {
+    "ClefLatencyVST3": {
+      "sha256": "e179a396a0c7da1482f657b29ac43ee1ea3c370b3789885ce5a2e3826337e983",
+      "feature": "clef-latency-fixture",
+      "source_revision": "32fdc935808b7e71fff63f96f6367c0fc723c2cf"
+    },
+    "ClefInsertVST3": {
+      "sha256": "f43b9fd66a59f05f7068f6003d40ddc17a6708fcac36409e5900b820a7e30e97",
+      "feature": "clef-insert-fixture",
+      "source_revision": "32fdc935808b7e71fff63f96f6367c0fc723c2cf"
+    },
+    "ClefLatencyCLAP": {
+      "sha256": "adfd32fdb8a121f3f20bd961cc64e47c6caa60ffb2dabb218814a2e320b2c28c",
+      "feature": "default",
+      "source_revision": "32fdc935808b7e71fff63f96f6367c0fc723c2cf"
+    },
+    "ClefInsertCLAP": {
+      "sha256": "b601561ef724650bf468b91b58475e018a812b6c51789e0c6e2e5e200336a077",
+      "feature": "effect-fixture",
+      "source_revision": "32fdc935808b7e71fff63f96f6367c0fc723c2cf"
+    },
+    "TestSynth": {
+      "sha256": "24a6b0af12e3b8cbcc03d84ddfc4efc5bcb49d72865791492a64741b40f798aa",
+      "feature": "default",
+      "source_revision": "32fdc935808b7e71fff63f96f6367c0fc723c2cf"
+    }
+  },
+  "references": {
+    "session-44100.wav": "99fcb50548028b29fd0468dec49a679c79a578d6b461a4b945e58897a53d0863",
+    "session-48000.wav": "2e98a12d7448ff523b677aca40193705818cc70c7e1d20b2c80036c03f957dcf",
+    "migration/audio-v9.clef/Audio/Pulse.wav": "b625201da4a3efc43867fa22b554a832c3f03acec7d8406582e4c71486d811af",
+    "migration/audio-v9.clef/Project": "9827e977e937dc44e82f0d1de1d0698dc720c5f044369421d806e5d27e774509",
+    "migration/future.clef": "f0a79e7ea2cb68de6c5d14a489c8d64c623af42da18ae974a13166fccf591256",
+    "migration/invalid-v1-bus.clef": "bd4fc1d98180b61d796e7e49c595b5bf8e260d55c2b101e82f9293bef6800681",
+    "migration/legacy-v1.clef": "622998eb5dbe98a01c33c5156fea7e8672dac85c26f8ecb93d03e0dec7f44167",
+    "migration/legacy-v2.clef": "13e0ec79978b764c2fcb11baa801ad72214bcec54f67e2af1de1196eb7563f47",
+    "migration/legacy-v3.clef": "06a201ecc7eae148908686d9679503a0ba3836924c9366a0a0c1dec3a6f36d3a",
+    "migration/legacy-v4.clef": "93a0d5b5c56e38bb80eb7d0e2bd3f8cce583ce05ad244b08efd3c17e10233510",
+    "migration/legacy-v5.clef": "06920234a60667273576ca369300795bd39adc7b9cc65feb94203dc14bf071d3",
+    "migration/legacy-v6.clef": "ec8d5754c5e9f2663b27db516229cc1c2d6e9221aeaa59cc955e330e80c80d38",
+    "migration/legacy-v7.clef": "31283812e7754e9076e56eef3cb3d45c726ff9daa2c07fbdea88bc23a587b677",
+    "migration/legacy-v8.clef": "ebde5c934a1598dca1b836ae6f46d51d54c79675586fef531ed6570d8880b0a6"
+  },
+  "status": "passed",
+  "remaining": [
+    "full_gui_and_manual_acceptance",
+    "historical_workflow_coverage_gaps",
+    "final_ci"
+  ],
+  "revision": "32fdc935808b7e71fff63f96f6367c0fc723c2cf",
+  "working_tree": " M .github/workflows/macos-ci.yml\n M Cargo.lock\n M TASKS.md\n M crates/engine/AGENTS.md\n M crates/engine/src/disk.rs\n M crates/engine/src/input.rs\n M crates/engine/src/multitrack.rs\n M crates/engine/src/take.rs\n M crates/session/AGENTS.md\n M crates/session/src/audio_take.rs\n M crates/session/src/backend.rs\n M crates/session/src/coordinator/mod.rs\n M crates/session/src/coordinator/transport.rs\n M crates/session/src/lib.rs\n M crates/ui/AGENTS.md\n M crates/ui/Cargo.toml\n M crates/ui/src/app/files.rs\n M crates/ui/src/app/mod.rs\n M crates/ui/src/lib.rs\n M docs/UI/index.md\n M docs/UI/views/multitrack-session.md\n M docs/specs/T20-regression-harness.md\n M fixtures/clap-latency/src/lib.rs\n M src/main.rs\n?? crates/engine/src/multitrack/manual.rs\n?? crates/engine/src/multitrack/midi_input.rs\n?? crates/session/src/regression.rs\n?? crates/session/src/regression/\n?? crates/ui/src/control.rs\n?? docs/evidence/T20-regression-harness.md\n?? docs/evidence/T20-workflow-coverage.md\n?? docs/evidence/reports/T20/\n?? fixtures/t20/\n?? scripts/t20_gui.py\n?? scripts/t20_regression.py\n",
+  "toolchain": "rustc 1.98.1 (48a229cea 2026-09-01)\nbinary: rustc\ncommit-hash: 48a229ceaefd4985c50990b14116b6d856af0985\ncommit-date: 2026-09-01\nhost: aarch64-apple-darwin\nrelease: 1.98.1\nLLVM version: 22.1.8\n",
+  "gui": {
+    "status": "passed",
+    "report": "gui/20261201T223818Z-gui-e49e92ab/report.json"
+  },
+  "execution_seconds": 7.996509750002588,
+  "compilation_seconds": 6.768045539993182,
+  "scenarios": []
+}

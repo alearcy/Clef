@@ -1,0 +1,4 @@
+   Compiling com-scrape-types v0.1.1
+   Compiling vst3 v0.3.0
+   Compiling vst3-host-testplug v0.0.0 (/private/tmp/clef-t20-cold-owr4_u0h/vendor/rust-vst3-host/test-plugin)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.59s

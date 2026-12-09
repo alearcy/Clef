@@ -6,6 +6,7 @@ rust-version = "1.92"
 publish = false
 
 [dependencies]
+serde_json = { workspace = true }
 clef-audio-io = { path = "../audio-io" }
 clef-model = { path = "../model" }
 clef-plugin-host = { path = "../plugin-host" }

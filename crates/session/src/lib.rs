@@ -53,6 +53,7 @@ pub use inserts::{InsertAction, InsertView};
 mod mixer;
 pub use mixer::{Meter, MixChange};
 mod recovery;
+pub mod regression;
 mod shortcuts;
 pub use edit_history::HistoryView;
 use edit_history::{

@@ -1,0 +1,6 @@
+
+running 1 test
+test gallery::tests::dragging_on_an_audio_take_lane_in_the_app_sends_a_comp ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 143 filtered out; finished in 0.27s
+

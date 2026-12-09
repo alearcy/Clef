@@ -1,0 +1,562 @@
+{
+  "suite_version": 1,
+  "scope": "Implemented T20 scenarios only; full T20 acceptance remains open",
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "clock": {
+    "rates": [
+      44100,
+      48000
+    ],
+    "partitions": [
+      128,
+      73
+    ],
+    "seed": 0
+  },
+  "commands": [
+    {
+      "command": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "phase": "revision",
+      "seconds": 0.020204958000249462,
+      "exit": 0,
+      "log": "00-revision.log"
+    },
+    {
+      "command": [
+        "git",
+        "status",
+        "--short"
+      ],
+      "phase": "working-tree",
+      "seconds": 0.07681270799730555,
+      "exit": 0,
+      "log": "01-working-tree.log"
+    },
+    {
+      "command": [
+        "rustc",
+        "-vV"
+      ],
+      "phase": "toolchain",
+      "seconds": 0.04018949999954202,
+      "exit": 0,
+      "log": "02-toolchain.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--locked",
+        "-p",
+        "clef"
+      ],
+      "phase": "build",
+      "seconds": 3.8278984160024265,
+      "exit": 0,
+      "log": "03-build.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--locked",
+        "-p",
+        "vst3-host-testplug",
+        "--features",
+        "clef-latency-fixture",
+        "--target-dir",
+        "target/latency-vst3"
+      ],
+      "phase": "build",
+      "seconds": 0.1323904169985326,
+      "exit": 0,
+      "log": "04-build.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--locked",
+        "-p",
+        "clef-clap-latency-fixture"
+      ],
+      "phase": "build",
+      "seconds": 0.132384666998405,
+      "exit": 0,
+      "log": "05-build.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--locked",
+        "-p",
+        "vst3-host-testplug",
+        "--features",
+        "clef-insert-fixture",
+        "--target-dir",
+        "target/t12-vst3-fixture"
+      ],
+      "phase": "build",
+      "seconds": 0.13061341600041487,
+      "exit": 0,
+      "log": "06-build.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--locked",
+        "-p",
+        "clef-clap-latency-fixture",
+        "--features",
+        "effect-fixture",
+        "--target-dir",
+        "target/t12-clap-fixture"
+      ],
+      "phase": "build",
+      "seconds": 0.1270366249991639,
+      "exit": 0,
+      "log": "07-build.log"
+    },
+    {
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "scripts/t02_bundle_latency_fixtures.py"
+      ],
+      "phase": "build",
+      "seconds": 0.039857833999121794,
+      "exit": 0,
+      "log": "08-build.log"
+    },
+    {
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "scripts/t12_bundle_insert_fixtures.py"
+      ],
+      "phase": "build",
+      "seconds": 0.040170125001168344,
+      "exit": 0,
+      "log": "09-build.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--locked",
+        "-p",
+        "vst3-host-testplug"
+      ],
+      "phase": "build",
+      "seconds": 0.07728670900178258,
+      "exit": 0,
+      "log": "10-build.log"
+    },
+    {
+      "command": [
+        "bash",
+        "vendor/rust-vst3-host/scripts/bundle-test-plugin.sh"
+      ],
+      "phase": "build",
+      "seconds": 0.07262129199807532,
+      "exit": 0,
+      "log": "11-build.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "clef-engine",
+        "--lib",
+        "--no-run",
+        "--message-format=json"
+      ],
+      "phase": "compile-tests",
+      "seconds": 0.790634291999595,
+      "exit": 0,
+      "log": "12-compile-tests.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "clef-session",
+        "--lib",
+        "--no-run",
+        "--message-format=json"
+      ],
+      "phase": "compile-tests",
+      "seconds": 0.9569208749999234,
+      "exit": 0,
+      "log": "13-compile-tests.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "clef-ui",
+        "--lib",
+        "--no-run",
+        "--message-format=json"
+      ],
+      "phase": "compile-tests",
+      "seconds": 1.2317882910028857,
+      "exit": 0,
+      "log": "14-compile-tests.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_engine-5a96f2088a57c96d",
+        "multitrack::manual::tests::silent_engine_advances_without_devices_at_both_rates",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.6160520000012184,
+      "exit": 0,
+      "log": "15-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_engine-5a96f2088a57c96d",
+        "multitrack::manual::tests::missing_worker_packet_times_out_without_advancing_the_failed_packet",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.08941170900288853,
+      "exit": 0,
+      "log": "16-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_session-6c7362ea2ccb580d",
+        "regression::tests::isolated_session_history_save_and_reopen_use_the_manual_engine",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.6642297500002314,
+      "exit": 0,
+      "log": "17-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_session-6c7362ea2ccb580d",
+        "regression::tests::pcm_oracle_rejects_alignment_gain_polarity_and_length_errors",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.020347749999928055,
+      "exit": 0,
+      "log": "18-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_ui-2a45327fb02e171b",
+        "control::tests::disabled_unknown_and_duplicate_requests_never_complete_as_executed",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.7839330420029,
+      "exit": 0,
+      "log": "19-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_ui-2a45327fb02e171b",
+        "control::tests::file_scope_rejects_parent_escape_and_symlink_targets",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.020418042000528658,
+      "exit": 0,
+      "log": "20-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_ui-2a45327fb02e171b",
+        "control::tests::command_failure_is_correlated_only_to_its_action_tickets",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.020299374999012798,
+      "exit": 0,
+      "log": "21-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_engine-5a96f2088a57c96d",
+        "take::tests::input_published_ahead_of_the_output_clock_cannot_extend_a_stopped_take",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.03946249999717111,
+      "exit": 0,
+      "log": "22-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_session-6c7362ea2ccb580d",
+        "regression::recording_tests::synthetic_group_recording_has_exact_media_waveforms_and_one_undo_step",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.1837105420017906,
+      "exit": 0,
+      "log": "23-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_session-6c7362ea2ccb580d",
+        "regression::recording_tests::count_in_loop_punch_and_record_modes_feed_grouped_comp_fades_and_flatten",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 2.146050709001429,
+      "exit": 0,
+      "log": "24-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_session-6c7362ea2ccb580d",
+        "regression::recording_tests::forced_termination_recovers_real_capture_without_changing_the_saved_project",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.12764258300012443,
+      "exit": 0,
+      "log": "25-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_session-6c7362ea2ccb580d",
+        "regression::migration_tests::legacy_projects_migrate_through_session_without_rewriting_source",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.18731649999972433,
+      "exit": 0,
+      "log": "26-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_session-6c7362ea2ccb580d",
+        "regression::migration_tests::package_migration_preserves_exact_media_and_rejected_operations_are_atomic",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.12290079100057483,
+      "exit": 0,
+      "log": "27-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_session-6c7362ea2ccb580d",
+        "regression::tests::native_session_audio_matches_reference_across_rates_and_partitions",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture",
+        "--ignored"
+      ],
+      "phase": "native",
+      "seconds": 14.866849792000721,
+      "exit": 0,
+      "log": "28-native.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_session-6c7362ea2ccb580d",
+        "regression::recording_tests::native_synthetic_midi_uses_real_capture_routing_modes_history_and_reopen",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture",
+        "--ignored"
+      ],
+      "phase": "native",
+      "seconds": 4.21609774999888,
+      "exit": 0,
+      "log": "29-native.log"
+    },
+    {
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "scripts/t20_gui.py",
+        "--reports",
+        "/Users/arcy/dev/clef/docs/evidence/reports/T20/20261201T222605Z-da1686f7/gui"
+      ],
+      "phase": "gui",
+      "seconds": 6.177744624998013,
+      "exit": 0,
+      "log": "30-gui.log"
+    }
+  ],
+  "fixtures": {
+    "ClefLatencyVST3": {
+      "sha256": "e179a396a0c7da1482f657b29ac43ee1ea3c370b3789885ce5a2e3826337e983",
+      "feature": "clef-latency-fixture",
+      "source_revision": "32fdc935808b7e71fff63f96f6367c0fc723c2cf"
+    },
+    "ClefInsertVST3": {
+      "sha256": "f43b9fd66a59f05f7068f6003d40ddc17a6708fcac36409e5900b820a7e30e97",
+      "feature": "clef-insert-fixture",
+      "source_revision": "32fdc935808b7e71fff63f96f6367c0fc723c2cf"
+    },
+    "ClefLatencyCLAP": {
+      "sha256": "5f05de50b060f4e058c68de01c3d494058d917de27e0afb3d75e6ae28d8f1583",
+      "feature": "default",
+      "source_revision": "32fdc935808b7e71fff63f96f6367c0fc723c2cf"
+    },
+    "ClefInsertCLAP": {
+      "sha256": "baa134356717e07689fc2f7a273151c8f3e283225eabffa2c3e8652f4b8f65e3",
+      "feature": "effect-fixture",
+      "source_revision": "32fdc935808b7e71fff63f96f6367c0fc723c2cf"
+    },
+    "TestSynth": {
+      "sha256": "24a6b0af12e3b8cbcc03d84ddfc4efc5bcb49d72865791492a64741b40f798aa",
+      "feature": "default",
+      "source_revision": "32fdc935808b7e71fff63f96f6367c0fc723c2cf"
+    }
+  },
+  "references": {
+    "session-44100.wav": "99fcb50548028b29fd0468dec49a679c79a578d6b461a4b945e58897a53d0863",
+    "session-48000.wav": "2e98a12d7448ff523b677aca40193705818cc70c7e1d20b2c80036c03f957dcf",
+    "migration/audio-v9.clef/Audio/Pulse.wav": "b625201da4a3efc43867fa22b554a832c3f03acec7d8406582e4c71486d811af",
+    "migration/audio-v9.clef/Project": "9827e977e937dc44e82f0d1de1d0698dc720c5f044369421d806e5d27e774509",
+    "migration/future.clef": "f0a79e7ea2cb68de6c5d14a489c8d64c623af42da18ae974a13166fccf591256",
+    "migration/invalid-v1-bus.clef": "bd4fc1d98180b61d796e7e49c595b5bf8e260d55c2b101e82f9293bef6800681",
+    "migration/legacy-v1.clef": "622998eb5dbe98a01c33c5156fea7e8672dac85c26f8ecb93d03e0dec7f44167",
+    "migration/legacy-v2.clef": "13e0ec79978b764c2fcb11baa801ad72214bcec54f67e2af1de1196eb7563f47",
+    "migration/legacy-v3.clef": "06a201ecc7eae148908686d9679503a0ba3836924c9366a0a0c1dec3a6f36d3a",
+    "migration/legacy-v4.clef": "93a0d5b5c56e38bb80eb7d0e2bd3f8cce583ce05ad244b08efd3c17e10233510",
+    "migration/legacy-v5.clef": "06920234a60667273576ca369300795bd39adc7b9cc65feb94203dc14bf071d3",
+    "migration/legacy-v6.clef": "ec8d5754c5e9f2663b27db516229cc1c2d6e9221aeaa59cc955e330e80c80d38",
+    "migration/legacy-v7.clef": "31283812e7754e9076e56eef3cb3d45c726ff9daa2c07fbdea88bc23a587b677",
+    "migration/legacy-v8.clef": "ebde5c934a1598dca1b836ae6f46d51d54c79675586fef531ed6570d8880b0a6"
+  },
+  "status": "passed",
+  "remaining": [
+    "routing_tail_and_faults",
+    "full_gui_and_manual_acceptance",
+    "72_workflow_coverage"
+  ],
+  "revision": "32fdc935808b7e71fff63f96f6367c0fc723c2cf",
+  "working_tree": " M .github/workflows/macos-ci.yml\n M Cargo.lock\n M TASKS.md\n M crates/engine/AGENTS.md\n M crates/engine/src/disk.rs\n M crates/engine/src/input.rs\n M crates/engine/src/multitrack.rs\n M crates/engine/src/take.rs\n M crates/session/AGENTS.md\n M crates/session/src/audio_take.rs\n M crates/session/src/backend.rs\n M crates/session/src/coordinator/mod.rs\n M crates/session/src/coordinator/transport.rs\n M crates/session/src/lib.rs\n M crates/ui/AGENTS.md\n M crates/ui/Cargo.toml\n M crates/ui/src/app/files.rs\n M crates/ui/src/app/mod.rs\n M crates/ui/src/lib.rs\n M docs/UI/index.md\n M docs/UI/views/multitrack-session.md\n M docs/specs/T20-regression-harness.md\n M src/main.rs\n?? crates/engine/src/multitrack/manual.rs\n?? crates/engine/src/multitrack/midi_input.rs\n?? crates/session/src/regression.rs\n?? crates/session/src/regression/\n?? crates/ui/src/control.rs\n?? docs/evidence/T20-regression-harness.md\n?? docs/evidence/reports/T20/\n?? fixtures/t20/\n?? scripts/t20_gui.py\n?? scripts/t20_regression.py\n",
+  "toolchain": "rustc 1.98.1 (48a229cea 2026-09-01)\nbinary: rustc\ncommit-hash: 48a229ceaefd4985c50990b14116b6d856af0985\ncommit-date: 2026-09-01\nhost: aarch64-apple-darwin\nrelease: 1.98.1\nLLVM version: 22.1.8\n",
+  "gui": {
+    "status": "passed",
+    "report": "gui/20261201T222637Z-gui-47c10a7e/report.json"
+  },
+  "execution_seconds": 30.289587166000274,
+  "compilation_seconds": 7.559602959001495,
+  "scenarios": [
+    {
+      "classification": "deterministic",
+      "package": "clef-engine",
+      "test": "multitrack::manual::tests::silent_engine_advances_without_devices_at_both_rates"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-engine",
+      "test": "multitrack::manual::tests::missing_worker_packet_times_out_without_advancing_the_failed_packet"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-session",
+      "test": "regression::tests::isolated_session_history_save_and_reopen_use_the_manual_engine"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-session",
+      "test": "regression::tests::pcm_oracle_rejects_alignment_gain_polarity_and_length_errors"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-ui",
+      "test": "control::tests::disabled_unknown_and_duplicate_requests_never_complete_as_executed"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-ui",
+      "test": "control::tests::file_scope_rejects_parent_escape_and_symlink_targets"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-ui",
+      "test": "control::tests::command_failure_is_correlated_only_to_its_action_tickets"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-engine",
+      "test": "take::tests::input_published_ahead_of_the_output_clock_cannot_extend_a_stopped_take"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-session",
+      "test": "regression::recording_tests::synthetic_group_recording_has_exact_media_waveforms_and_one_undo_step"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-session",
+      "test": "regression::recording_tests::count_in_loop_punch_and_record_modes_feed_grouped_comp_fades_and_flatten"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-session",
+      "test": "regression::recording_tests::forced_termination_recovers_real_capture_without_changing_the_saved_project"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-session",
+      "test": "regression::migration_tests::legacy_projects_migrate_through_session_without_rewriting_source"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-session",
+      "test": "regression::migration_tests::package_migration_preserves_exact_media_and_rejected_operations_are_atomic"
+    },
+    {
+      "classification": "native",
+      "package": "clef-session",
+      "test": "regression::tests::native_session_audio_matches_reference_across_rates_and_partitions"
+    },
+    {
+      "classification": "native",
+      "package": "clef-session",
+      "test": "regression::recording_tests::native_synthetic_midi_uses_real_capture_routing_modes_history_and_reopen"
+    }
+  ]
+}

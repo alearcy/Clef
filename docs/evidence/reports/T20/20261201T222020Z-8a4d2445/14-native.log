@@ -1,0 +1,17 @@
+
+running 1 test
+test regression::recording_tests::native_synthetic_midi_uses_real_capture_routing_modes_history_and_reopen ... 
+thread 'regression::recording_tests::native_synthetic_midi_uses_real_capture_routing_modes_history_and_reopen' (406934) panicked at crates/session/src/regression/recording_tests.rs:514:9:
+assertion `left == right` failed
+  left: Arrangement { mode: Merge, tracks: {2: [Clip { start: 0, end: 960, takes: [Take { id: 1, events: [Event { tick: 0, order: 0, message: Note { channel: 0, key: 55, velocity: 80, end: 20, release: 0, release_order: 1 } }] }], sections: [Section { start: 0, end: 960, take: 1 }], layer: 0, cycle: None }]}, next_take: 3 }
+ right: Arrangement { mode: Merge, tracks: {2: [Clip { start: 0, end: 960, takes: [Take { id: 1, events: [Event { tick: 0, order: 0, message: Note { channel: 0, key: 55, velocity: 80, end: 20, release: 0, release_order: 1 } }] }], sections: [Section { start: 0, end: 960, take: 1 }], layer: 0, cycle: None }]}, next_take: 2 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    regression::recording_tests::native_synthetic_midi_uses_real_capture_routing_modes_history_and_reopen
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 95 filtered out; finished in 3.28s
+

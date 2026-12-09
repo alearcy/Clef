@@ -8,4 +8,4 @@ Applies to `native/` and changes to its Rust FFI callers.
 - Preserve SDK threading and lifecycle rules inside the worker. Keep control, editor, and
   teardown operations off the device callback.
 - Use native view glue only to attach and detach original plugin editors using the parent view
-  supplied by eframe. Keep platform lifecycle hooks scoped to their platform responsibilities.
+  supplied by eframe, and to keep that window transparent while an editor first draws. Keep platform lifecycle hooks scoped to their platform responsibilities.

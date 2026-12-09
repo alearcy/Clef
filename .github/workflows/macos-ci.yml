@@ -136,3 +136,15 @@ jobs:
           run_ignored clef-ui lib \
             gallery::tests::state_changes_keep_widget_ids_in_every_gallery_case || result=1
           exit "$result"
+
+      - name: Run implemented T20 regression scenarios
+        if: matrix.suite == 'fixtures'
+        run: python3 scripts/t20_regression.py --ci --reports "$RUNNER_TEMP/t20-reports"
+
+      - name: Upload T20 regression evidence
+        if: always() && matrix.suite == 'fixtures'
+        uses: actions/upload-artifact@v6
+        with:
+          name: t20-regression-evidence
+          path: ${{ runner.temp }}/t20-reports/
+          if-no-files-found: warn

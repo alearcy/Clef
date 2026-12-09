@@ -115,6 +115,9 @@ pub trait Clock: Send + 'static {
     fn window(&self) -> Option<Projection>;
     /// The rendered position where the take stopped, `u64::MAX` while it runs.
     fn end(&self) -> u64;
+    /// Heard render position committed by completed output callbacks. The writer must
+    /// not consume newer input before Stop has had a chance to establish its boundary.
+    fn position(&self) -> u64;
 }
 
 pub struct Take {
@@ -301,6 +304,9 @@ impl Writer {
                 std::thread::sleep(std::time::Duration::from_millis(2));
                 continue;
             };
+            // Read the committed position before Stop: a callback publishes its Stop
+            // boundary before publishing a later completed position.
+            let committed = clock.position();
             let end = clock.end();
             // The input frame heard at the record start.
             let start = (window.start as i64 - self.offset).max(0) as u64;
@@ -311,7 +317,12 @@ impl Writer {
             } else {
                 (end as i64 - self.offset).max(0) as u64
             };
-            let available = written.min(stop);
+            let committed = if committed == u64::MAX {
+                u64::MAX
+            } else {
+                (committed as i128 - i128::from(self.offset)).clamp(0, i128::from(u64::MAX)) as u64
+            };
+            let available = written.min(stop).min(committed);
             if from >= stop {
                 break;
             }
@@ -578,6 +589,10 @@ mod tests {
         fn end(&self) -> u64 {
             self.1
         }
+        fn position(&self) -> u64 {
+            // Fixed-clock fixtures publish all their prepared history before the take starts.
+            u64::MAX
+        }
     }
 
     fn history(frames: usize) -> Arc<History> {
@@ -595,6 +610,68 @@ mod tests {
             .samples::<f32>()
             .map(Result::unwrap)
             .collect()
+    }
+
+    #[test]
+    fn input_published_ahead_of_the_output_clock_cannot_extend_a_stopped_take() {
+        struct Gated {
+            position: Arc<AtomicU64>,
+            end: Arc<AtomicU64>,
+        }
+        impl Clock for Gated {
+            fn window(&self) -> Option<Projection> {
+                Some(Projection {
+                    generation: 1,
+                    start: 0,
+                    origin: 0,
+                    left: 0,
+                    right: 0,
+                    limit: u64::MAX,
+                })
+            }
+            fn position(&self) -> u64 {
+                self.position.load(Ordering::Acquire)
+            }
+            fn end(&self) -> u64 {
+                self.end.load(Ordering::Acquire)
+            }
+        }
+        let directory =
+            clef_model::project::TemporaryDirectory::new("t20-stop-input-race").unwrap();
+        let position = Arc::new(AtomicU64::new(1000));
+        let end = Arc::new(AtomicU64::new(u64::MAX));
+        let take = Take::start(
+            &directory.0,
+            vec![TakeTrack {
+                id: 1,
+                channel: 0,
+                format: ChannelFormat::Stereo,
+                file: "Exact.wav".into(),
+            }],
+            history(2000),
+            0,
+            48000,
+            BitDepth::Float32,
+            None,
+            Gated {
+                position: position.clone(),
+                end: end.clone(),
+            },
+        )
+        .unwrap();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        while take.written.load(Ordering::Acquire) < 1000 {
+            assert!(std::time::Instant::now() < deadline);
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+        // Input already contains another 1000 frames; Stop becomes committed before
+        // the output callback publishes its later position, just as in the engine.
+        end.store(1000, Ordering::Release);
+        position.store(2000, Ordering::Release);
+        let outcome = take.finish();
+        assert!(outcome.stopped.is_none());
+        assert_eq!(outcome.tracks[0].frames, 1000);
+        assert_eq!(read(&directory.0.join("Exact.wav")).len(), 2000);
     }
 
     #[test]

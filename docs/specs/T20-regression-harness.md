@@ -1,10 +1,12 @@
 # T20 — Automated App Regression Harness
 
-**Status:** Specification approved on 2026-11-29; implementation Todo (T20).
+**Status:** In Progress; specification approved on 2026-11-29. Full acceptance remains open.
 **Priority:** P1, immediately after P03; P04 is the specification gate.
-**Updated:** 2026-11-29.
+**Updated:** 2026-12-02.
 **Depends on:** P03 (completed); existing session, engine, worker and P01 CI foundations.
-**Evidence:** [P04 inventory and baseline](../evidence/P04-advance-t20.md).
+**Evidence:** [P04 inventory and baseline](../evidence/P04-advance-t20.md);
+[T20 implementation and verification](../evidence/T20-regression-harness.md);
+[measured historical workflow coverage](../evidence/T20-workflow-coverage.md).
 
 ## Goal and Boundaries
 
@@ -59,6 +61,12 @@ The baseline has **zero identified complete whole-session golden-render workflow
 component behavior is untested. T20 must report reused and added tests separately.
 
 ## Ownership and Invariants
+
+Implementation transport decision (2026-11-29): use a private local Unix-domain
+socket with a 32-byte per-instance capability, a bounded request queue and 64 KiB
+request limit. Only `regression-app` creates it; its temporary roots and the shared
+session audio-restart path retain device-free operation. Main-viewport screenshots
+are separate from native-editor visible-content acceptance.
 
 - `crates/ui/src/commands.rs` owns command identifiers. Menus, shortcuts and external
   invocation must converge on `App::dispatch` in `app/commands.rs`, including availability
@@ -280,7 +288,19 @@ and measure this coverage; approval is not a claim that these workflows are auto
 
 ## Approval and Completion Gate
 
-The interview and specification approval passed on 2026-11-29. T20 remains Todo;
-P04 implements no harness code. P04 completes once the approved specification, inventory,
-agreed counts and verification have green CI on the task revision. No new app build is
-needed for this documentation-only task; T20 must deliver and identify its runnable build.
+The interview and specification approval passed on 2026-11-29. T20 is In Progress.
+Completion requires the integration and external-control acceptance above, measured
+coverage against the historical inventory, green CI on the task revision, and the required
+local GUI and manual evidence. Identify the runnable app at closeout.
+
+The December 2 editor check reported a black flash across the plugins tried. The editor
+presentation check stays open. First-open and reopen command results measure worker
+lifecycle. A compositor recording or live observation is needed to verify the visual result.
+
+On 2026-12-09 the user narrowed the flash to the first opening of each editor and approved
+option B: the worker orders the editor window on screen fully transparent, lets eframe
+present its surface and the plugin draw for a few frames, then makes the window opaque and
+focuses it. eframe skips painting while the window is hidden, so the first reveal otherwise
+shows a surface that has never been presented. The native glue may set the alpha of the
+eframe-owned editor window for this reveal only. The user accepted the result on the
+rebuilt app the same day, closing the editor presentation check.

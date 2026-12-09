@@ -566,8 +566,9 @@ impl Session {
                     return Err(error);
                 }
             }
+            // Attaching is not a project edit: audio restarts after every Save, and the
+            // project must stay clean. `touched` still tracks possible live state drift.
             runtime.touched = true;
-            self.mark_other_change();
         }
         Ok(())
     }

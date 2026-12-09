@@ -136,6 +136,9 @@ impl Session {
         if self.engine.is_some() {
             return Ok(());
         }
+        if let Some(rate) = self.regression_rate {
+            return self.regression_start(rate);
+        }
         let devices = Devices::enumerate()?;
         let resolved = audio::resolve(
             &devices,

@@ -153,39 +153,45 @@ impl App {
             picker.listing = None;
         }
         if !open {
-            self.file = None;
-            self.pending_after_save = None;
-            self.retained_approved.clear();
+            self.cancel_file();
         }
         if let Some((mode, path)) = chosen {
-            self.file = None;
-            match mode {
-                FileMode::Open => self.transition(Transition::Open(path), ctx),
-                FileMode::Locate => {
-                    if let Some(old) = self.startup.selected.clone() {
-                        self.send(Action::RelinkRecent(old, path));
-                    }
+            self.choose_file(mode, path, ctx);
+        }
+    }
+    pub(crate) fn cancel_file(&mut self) {
+        self.file = None;
+        self.pending_after_save = None;
+        self.retained_approved.clear();
+    }
+    pub(crate) fn choose_file(&mut self, mode: FileMode, path: PathBuf, ctx: &egui::Context) {
+        self.file = None;
+        match mode {
+            FileMode::Open => self.transition(Transition::Open(path), ctx),
+            FileMode::Locate => {
+                if let Some(old) = self.startup.selected.clone() {
+                    self.send(Action::RelinkRecent(old, path));
                 }
-                FileMode::Import => {
-                    let (track, at) = self.import_target();
-                    self.import_audio(vec![path], track, at);
-                }
-                FileMode::Relink(media) => {
-                    self.send(Action::RelinkMedia(media, path));
-                    self.next_relink();
-                }
-                FileMode::Save => {
-                    if path.exists() {
-                        self.confirm = Some(Confirm::Overwrite(path));
-                    } else {
-                        self.awaiting_save = true;
-                        self.send(Action::Save {
-                            path,
-                            replace: false,
-                            track_name: self.view.selected.map(|id| (id, self.rename.clone())),
-                            use_retained: self.retained_approved.clone(),
-                        });
-                    }
+            }
+            FileMode::Import => {
+                let (track, at) = self.import_target();
+                self.import_audio(vec![path], track, at);
+            }
+            FileMode::Relink(media) => {
+                self.send(Action::RelinkMedia(media, path));
+                self.next_relink();
+            }
+            FileMode::Save => {
+                if path.exists() {
+                    self.confirm = Some(Confirm::Overwrite(path));
+                } else {
+                    self.awaiting_save = true;
+                    self.send(Action::Save {
+                        path,
+                        replace: false,
+                        track_name: self.view.selected.map(|id| (id, self.rename.clone())),
+                        use_retained: self.retained_approved.clone(),
+                    });
                 }
             }
         }

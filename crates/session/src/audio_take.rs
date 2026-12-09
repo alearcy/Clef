@@ -503,6 +503,10 @@ impl Session {
 }
 
 impl AudioRecording {
+    #[cfg(test)]
+    pub(super) fn written_for_regression(&self) -> u64 {
+        self.take.written.load(std::sync::atomic::Ordering::Acquire)
+    }
     pub(super) fn take_cancel(&self) -> &std::sync::atomic::AtomicBool {
         &self.take.cancel
     }

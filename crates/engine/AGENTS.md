@@ -10,6 +10,9 @@
 - `src/multitrack.rs`: unchanged production clock, routing/mix callback, brokers and engine.
 - `src/multitrack/tests.rs`: existing multitrack regression tests.
 - `src/multitrack/callback_proof.rs`: existing callback invariant proofs and test allocator.
+- `src/multitrack/manual.rs`: T20 shared engine preparation and opt-in device-free driver;
+  readiness waits and output allocation stay outside the callback. Production and manual
+  drivers use the same packet retirement, transport, brokers, routing and mixer.
 
 Both test modules keep their original names and qualified test paths. P03 did not split or
 change production engine, callback, scheduling or routing code.

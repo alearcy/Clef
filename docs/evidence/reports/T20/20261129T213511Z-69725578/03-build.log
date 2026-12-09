@@ -1,0 +1,6 @@
+   Compiling clef-plugin-host v0.1.0 (/Users/arcy/dev/clef/crates/plugin-host)
+   Compiling clef-engine v0.1.0 (/Users/arcy/dev/clef/crates/engine)
+   Compiling clef-session v0.1.0 (/Users/arcy/dev/clef/crates/session)
+   Compiling clef-ui v0.1.0 (/Users/arcy/dev/clef/crates/ui)
+   Compiling clef v0.1.0 (/Users/arcy/dev/clef)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 26.39s

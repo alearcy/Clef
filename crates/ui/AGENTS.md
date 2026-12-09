@@ -13,6 +13,7 @@
 | Module | Responsibility |
 | --- | --- |
 | `launch.rs` | Startup and the existing native quit gate (platform glue only) |
+| `control.rs` | T20 opt-in disposable-app control, capability boundary, observations and screenshots |
 | `app/mod.rs` | App state, initialization, backend polling and eframe lifecycle |
 | `app/commands.rs` | Availability, dispatch, shortcuts, palette and command windows; declared as `command_dispatch` to retain the registry namespace |
 | `commands.rs` | Existing command registry and keymap (distinct from app dispatch) |

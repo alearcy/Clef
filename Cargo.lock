@@ -864,6 +864,7 @@ dependencies = [
  "clef-session",
  "eframe",
  "jiff",
+ "serde_json",
 ]
 
 [[package]]

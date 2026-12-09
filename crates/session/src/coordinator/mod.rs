@@ -119,6 +119,8 @@ pub struct Session {
     pub(crate) load_failure_sequence: u64,
     /// The sample rate loaded workers run at.
     pub(crate) worker_rate: u32,
+    /// Explicit test instances restart only the manual sample-clock driver.
+    pub(crate) regression_rate: Option<u32>,
     /// T14: the engine brokers that play the audio tracks from disk.
     pub(crate) audio_brokers: HashMap<u64, Broker>,
     /// T14: the audio import running in the background.
@@ -227,6 +229,7 @@ impl Session {
             load_failure_sequence: 0,
             audio_pending: false,
             worker_rate: clef_plugin_host::protocol::RATE,
+            regression_rate: None,
         }
     }
 
@@ -852,7 +855,12 @@ impl Session {
                 )
                 .map(|plugin| plugin.path.as_path()),
         );
-        if self.engine.is_some() && self.last_devices.elapsed() > RESCAN_INTERVAL {
+        if self
+            .engine
+            .as_ref()
+            .is_some_and(|engine| !engine.is_manual())
+            && self.last_devices.elapsed() > RESCAN_INTERVAL
+        {
             self.last_devices = Instant::now();
             let active = self.view.audio.clone().unwrap_or_default();
             let devices = Devices::enumerate();

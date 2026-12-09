@@ -49,6 +49,9 @@ fn run() -> protocol::Result<()> {
             args[1] == "scan-bundle-categorized",
         );
     }
+    if args.get(1).is_some_and(|s| s == "regression-app") && args.len() == 3 {
+        return app::run_regression(executable()?, std::path::Path::new(&args[2]));
+    }
     if args.len() == 1 || args.get(1).is_some_and(|s| s == "app") {
         return app::run(executable()?);
     }

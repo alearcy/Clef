@@ -12,11 +12,14 @@ use std::{
 };
 
 const EFFECT: bool = cfg!(feature = "effect-fixture");
+// Effect-only state: a delayed echo with zero reported compensation latency.
+const ECHO_FRAMES: usize = 4096;
 /// T43: four output ports (0 is main) and one sidechain input port.
 const MULTI: bool = cfg!(feature = "multi-bus-fixture");
 /// T43: the multi-bus variant's main output is mono.
 const MONO_MAIN: bool = cfg!(feature = "mono-main-fixture");
-const OUTPUTS: u32 = if MULTI { 4 } else { 1 };
+const MULTI_OUTPUTS: u32 = 4;
+const OUTPUTS: u32 = if MULTI { MULTI_OUTPUTS } else { 1 };
 /// What the auxiliary outputs carry: a host that plays them is heard at this level.
 const AUX_LEVEL: f32 = 0.9;
 
@@ -37,6 +40,7 @@ pub struct Main<'a> {
 pub struct Audio<'a> {
     shared: &'a Shared<'a>,
     delay: [[f32; 2]; 257],
+    echo: Option<Box<[[f32; 2]]>>,
     cursor: usize,
     elapsed: u64,
     expression: [u8; 16],
@@ -112,7 +116,9 @@ impl<'a> PluginAudioProcessor<'a, Shared<'a>, Main<'a>> for Audio<'a> {
         {
             return Err(PluginError::Message("invalid fixture activation"));
         }
-        let latency = shared.requested.load(Ordering::Acquire);
+        let requested = shared.requested.load(Ordering::Acquire);
+        let echo = requested as usize == ECHO_FRAMES;
+        let latency = if echo { 0 } else { requested };
         let old = shared.applied.swap(latency, Ordering::AcqRel);
         shared.active.store(true, Ordering::Release);
         if old != latency
@@ -123,6 +129,7 @@ impl<'a> PluginAudioProcessor<'a, Shared<'a>, Main<'a>> for Audio<'a> {
         Ok(Self {
             shared,
             delay: [[0.0; 2]; 257],
+            echo: echo.then(|| vec![[0.0; 2]; ECHO_FRAMES].into_boxed_slice()),
             cursor: 0,
             elapsed: 0,
             expression: [127; 16],
@@ -170,7 +177,7 @@ impl<'a> PluginAudioProcessor<'a, Shared<'a>, Main<'a>> for Audio<'a> {
                     return Err(PluginError::Message("sidechain is not silent"));
                 }
             }
-            for index in 1..OUTPUTS {
+            for index in 1..MULTI_OUTPUTS {
                 let mut port = audio
                     .output_port(index as usize)
                     .ok_or(PluginError::Message("missing auxiliary output"))?;
@@ -235,7 +242,12 @@ impl<'a> PluginAudioProcessor<'a, Shared<'a>, Main<'a>> for Audio<'a> {
         }
         let mut output = [[0.0; 2]; 128];
         for (i, &sample) in input[..count].iter().enumerate() {
-            output[i] = if self.latency == 0 {
+            output[i] = if let Some(echo) = &mut self.echo {
+                let old = echo[self.cursor];
+                echo[self.cursor] = sample;
+                self.cursor = (self.cursor + 1) % echo.len();
+                [sample[0] + old[0] * 0.5, sample[1] + old[1] * 0.5]
+            } else if self.latency == 0 {
                 sample
             } else {
                 let old = self.delay[self.cursor];
@@ -254,6 +266,7 @@ impl<'a> PluginAudioProcessor<'a, Shared<'a>, Main<'a>> for Audio<'a> {
         }
         self.elapsed += count as u64;
         if self.elapsed >= 48_000
+            && self.echo.is_none()
             && !self.shared.offline.load(Ordering::Acquire)
             && !self.shared.notified.swap(true, Ordering::AcqRel)
         {
@@ -360,7 +373,7 @@ impl PluginStateImpl for Main<'_> {
         let mut bytes = [0; 4];
         input.read_exact(&mut bytes)?;
         let value = u32::from_le_bytes(bytes);
-        if ![0, 257].contains(&value) {
+        if !([0, 257].contains(&value) || EFFECT && value as usize == ECHO_FRAMES) {
             return Err(PluginError::Message("invalid latency state"));
         }
         self.shared.requested.store(value, Ordering::Release);

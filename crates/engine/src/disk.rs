@@ -327,13 +327,18 @@ impl Stream {
 
     /// Fill `frames` with the track's audio for device position `at` under `projection`.
     /// Never waits: a block that is not ready leaves silence and is counted as late.
-    pub(crate) fn take(&mut self, at: u64, projection: Projection, frames: &mut [Frame; BLOCK]) {
+    pub(crate) fn take(
+        &mut self,
+        at: u64,
+        projection: Projection,
+        frames: &mut [Frame; BLOCK],
+    ) -> bool {
         *frames = [[0.0; 2]; BLOCK];
         self.want.store(at, Ordering::Release);
         if projection.limit == 0 {
             // Stopped: nothing plays; drop whatever was rendered ahead.
             while self.blocks.pop().is_ok() {}
-            return;
+            return true;
         }
         let revision = self.plans.revision.load(Ordering::Acquire);
         // The first block after Play or a locate is rendered on demand: the broker (a worker,
@@ -362,12 +367,35 @@ impl Stream {
                 *frames = block.frames;
                 self.want.store(at + BLOCK as u64, Ordering::Release);
                 self.served = Some(projection.generation);
-                return;
+                return true;
             }
             break;
         }
         if self.audible.load(Ordering::Acquire) {
             self.late.fetch_add(1, Ordering::Relaxed);
+        }
+        false
+    }
+
+    /// Device-free regression drivers wait on this worker thread, never in the callback.
+    pub(crate) fn take_wait(
+        &mut self,
+        at: u64,
+        projection: Projection,
+        frames: &mut [Frame; BLOCK],
+        timeout: Duration,
+    ) -> Result<()> {
+        let deadline = std::time::Instant::now() + timeout;
+        let late = self.late.load(Ordering::Relaxed);
+        loop {
+            if self.take(at, projection, frames) {
+                self.late.store(late, Ordering::Relaxed);
+                return Ok(());
+            }
+            if std::time::Instant::now() >= deadline {
+                return Err(format!("disk readiness timeout at frame {at}").into());
+            }
+            std::thread::sleep(Duration::from_micros(100));
         }
     }
 }

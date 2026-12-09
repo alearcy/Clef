@@ -1,0 +1,4 @@
+   Compiling clef-plugin-host v0.1.0 (/Users/arcy/dev/clef/crates/plugin-host)
+   Compiling clef-engine v0.1.0 (/Users/arcy/dev/clef/crates/engine)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.12s
+  Executable unittests src/lib.rs (target/debug/deps/clef_engine-5a96f2088a57c96d)
