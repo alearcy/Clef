@@ -404,3 +404,14 @@ and CI on the task revision remain open. T20 remains In Progress.
   afterwards moved to empty space past the part end.
 - Not checked: Fit Width on a part longer than the arrangement end margin, and import time on
   other media. Visual confirmation by the user is pending.
+
+## 2026-12-09 — User confirmation of M60, M69, M70 and M72
+
+- The user checked, in `target/Clef.app`, every step of the agreed table and reported all
+  as passing: M60 (four-minute import, Fit Width, scroll to the end), M69 (minimum lane
+  height contains S, gain and caption), M70 (Play tooltip, MIDI/AUDIO REC mode menus,
+  take-lane rename, New Tracks sweep bar) and M72 (TestSynth editor opens from the Track
+  menu with visible content). The four rows are Complete in the coverage table.
+- The user also reported that listening checks with the Audient interface and hardware
+  MIDI passed. The specific rows and setups were not itemized, so no L/P remainder in the
+  coverage table is closed by this statement alone.

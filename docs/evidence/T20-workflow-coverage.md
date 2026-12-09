@@ -7,9 +7,9 @@ reusable cases. It identified no whole-session PCM reference workflow and no
 external command endpoint. Historical manual acceptance is preserved in the
 original task records.
 
-The current review accounts for all 72 rows. It identifies **12 complete** automated
-workflows, **49 with partial T20 evidence**, **7 with baseline evidence only**,
-and **4 unmeasured**. Partial evidence includes selected baseline egui tests now
+The current review accounts for all 72 rows. As of 2026-12-09 it identifies **20 complete**
+workflows, **46 with partial T20 evidence**, **5 with baseline evidence only**,
+and **1 unmeasured**. Partial evidence includes selected baseline egui tests now
 explicitly executed by T20. Each row is counted once. The last column records
 the still-open dimensions relevant to that row. An existing accepted manual result
 or a component test does not establish a newly automated workflow.
@@ -86,7 +86,7 @@ or a component test does not establish a newly automated workflow.
 | M57 | Baseline evidence | Baseline session | All four import formats plus edit/undo in one run |
 | M58 | Baseline evidence | Baseline session | Full app relink and conversion workflow |
 | M59 | T20 partial | Audio recovery | Arranged waveform display in the launched application |
-| M60 | T20 partial | Baseline egui, agent run 2026-12-09 | User confirmation of the visual result |
+| M60 | Complete | Baseline egui, agent run and user confirmation 2026-12-09 | — |
 | M61 | T20 partial | Audio capture, egui timeline | The three specific cutoff/crossfade visual and listening checks |
 | M62 | T20 partial | Audio capture, egui timeline | Unlink Takes and physical input |
 | M63 | Baseline evidence | Baseline session | Slip, gain, Solo Take and persistence in one workflow |
@@ -95,7 +95,7 @@ or a component test does not establish a newly automated workflow.
 | M66 | T20 partial | Audio capture, baseline session | Take to New Track and Delete Take in one run |
 | M67 | T20 partial | Audio capture | Physical input and listening |
 | M68 | T20 partial | Audio capture, egui timeline | Live gain and fade previews plus autosave validation |
-| M69 | T20 partial | Baseline gallery, agent run 2026-12-09 | User confirmation of the visual result |
-| M70 | T20 partial | Baseline gallery, agent run 2026-12-09 | User confirmation of the visual result |
+| M69 | Complete | Baseline gallery, agent run and user confirmation 2026-12-09 | — |
+| M70 | Complete | Baseline gallery, agent run and user confirmation 2026-12-09 | — |
 | M71 | Complete | GUI smoke | — |
-| M72 | T20 partial | GUI smoke | Visible native editor content |
+| M72 | Complete | GUI smoke, user confirmation of visible editor content 2026-12-09 | — |
