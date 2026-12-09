@@ -713,3 +713,28 @@ fn midi_lane_comp_and_edit_take_workflow_survives_undo_redo_and_reopen() {
     assert_eq!(comp_notes(reopened, 0), [(150, 62), (500, 60), (600, 64)]);
     assert_eq!(comp_notes(reopened, 1), [(2020, 60), (2570, 65)]);
 }
+
+/// T27 R21: a solo take is unsaved view state, so an opened project plays its saved comp.
+/// Fails today: `Action::Open` keeps the previous document's `solo_takes`, and the opened
+/// project then renders the soloed take instead of the comp it saved.
+#[test]
+#[ignore = "T20 defect: Action::Open keeps the previous document's solo_takes (T27 R21 view state)"]
+fn opening_a_project_does_not_inherit_a_solo_take_from_the_previous_document() {
+    let mut harness = Harness::new(PathBuf::from("unused-without-plugins")).unwrap();
+    let path = audio_takes_package(&mut harness, 0, 0);
+    harness
+        .apply(Action::SoloTake {
+            track: TRACK,
+            take: Some(1),
+        })
+        .unwrap();
+    harness.apply(Action::Open(path)).unwrap();
+    let comp = expected(|frame| take_frame(pattern_a, 0, 0, frame));
+    let solo = harness.snapshot().solo_takes.clone();
+    let audio = render(&mut harness);
+    compare_pcm(&comp, &audio).expect("opened project plays its saved comp");
+    assert!(
+        solo.is_empty(),
+        "opened project inherited solo takes {solo:?}"
+    );
+}
