@@ -13,16 +13,6 @@ effect-fixture = []
 multi-bus-fixture = []
 # T43: the multi-bus instrument with a mono main output.
 mono-main-fixture = ["multi-bus-fixture"]
-# T20 M2: never request a latency restart; the latency stays 0.
-steady-fixture = []
-# T20 M2: a fixed 257-sample latency from activation; never request a restart.
-fixed-latency-fixture = ["steady-fixture"]
-# T20 M2 (effect only): sleep `LATE_SLEEP` on the block where the processed-frame count first
-# reaches `LATE_AT`, and process normally otherwise.
-late-block-fixture = ["steady-fixture"]
-# T20 M2: an instrument terminates its worker process (`_exit`) on a note-on of `FAULT_KEY`;
-# an effect does once its processed-frame count reaches `FAULT_AT`.
-fault-fixture = ["steady-fixture"]
 
 [dependencies]
 clack-plugin = { git = "https://github.com/prokopyl/clack", rev = "27ca28391b57a61bad4bb5099288a7bf9247350d" }

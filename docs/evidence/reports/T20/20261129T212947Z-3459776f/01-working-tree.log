@@ -1,0 +1,11 @@
+ M .github/workflows/macos-ci.yml
+ M TASKS.md
+ M crates/engine/src/disk.rs
+ M crates/engine/src/multitrack.rs
+ M crates/session/src/coordinator/mod.rs
+ M crates/session/src/lib.rs
+?? crates/engine/src/multitrack/manual.rs
+?? crates/session/src/regression.rs
+?? docs/evidence/reports/T20/
+?? fixtures/t20/
+?? scripts/t20_regression.py

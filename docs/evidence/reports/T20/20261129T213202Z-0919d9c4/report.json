@@ -1,0 +1,302 @@
+{
+  "suite_version": 1,
+  "scope": "Implemented T20 scenarios only; full T20 acceptance remains open",
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "clock": {
+    "rates": [
+      44100,
+      48000
+    ],
+    "partitions": [
+      128,
+      73
+    ],
+    "seed": 0
+  },
+  "commands": [
+    {
+      "command": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "phase": "revision",
+      "seconds": 0.020287291998101864,
+      "exit": 0,
+      "log": "00-revision.log"
+    },
+    {
+      "command": [
+        "git",
+        "status",
+        "--short"
+      ],
+      "phase": "working-tree",
+      "seconds": 0.12924225000460865,
+      "exit": 0,
+      "log": "01-working-tree.log"
+    },
+    {
+      "command": [
+        "rustc",
+        "-vV"
+      ],
+      "phase": "toolchain",
+      "seconds": 0.038777249996201135,
+      "exit": 0,
+      "log": "02-toolchain.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--locked",
+        "-p",
+        "clef"
+      ],
+      "phase": "build",
+      "seconds": 32.91330987499532,
+      "exit": 0,
+      "log": "03-build.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--locked",
+        "-p",
+        "vst3-host-testplug",
+        "--features",
+        "clef-latency-fixture",
+        "--target-dir",
+        "target/latency-vst3"
+      ],
+      "phase": "build",
+      "seconds": 0.3422116660003667,
+      "exit": 0,
+      "log": "04-build.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--locked",
+        "-p",
+        "clef-clap-latency-fixture"
+      ],
+      "phase": "build",
+      "seconds": 39.25701491700602,
+      "exit": 0,
+      "log": "05-build.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--locked",
+        "-p",
+        "vst3-host-testplug",
+        "--features",
+        "clef-insert-fixture",
+        "--target-dir",
+        "target/t12-vst3-fixture"
+      ],
+      "phase": "build",
+      "seconds": 0.34731441699841525,
+      "exit": 0,
+      "log": "06-build.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--locked",
+        "-p",
+        "clef-clap-latency-fixture",
+        "--features",
+        "effect-fixture",
+        "--target-dir",
+        "target/t12-clap-fixture"
+      ],
+      "phase": "build",
+      "seconds": 0.13175887500256067,
+      "exit": 0,
+      "log": "07-build.log"
+    },
+    {
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "scripts/t02_bundle_latency_fixtures.py"
+      ],
+      "phase": "build",
+      "seconds": 0.07674537500133738,
+      "exit": 0,
+      "log": "08-build.log"
+    },
+    {
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "scripts/t12_bundle_insert_fixtures.py"
+      ],
+      "phase": "build",
+      "seconds": 0.04044474999682279,
+      "exit": 0,
+      "log": "09-build.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "clef-engine",
+        "--lib",
+        "--no-run"
+      ],
+      "phase": "compile-tests",
+      "seconds": 13.18971920900367,
+      "exit": 0,
+      "log": "10-compile-tests.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "clef-session",
+        "--lib",
+        "--no-run"
+      ],
+      "phase": "compile-tests",
+      "seconds": 10.802252374996897,
+      "exit": 0,
+      "log": "11-compile-tests.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "clef-engine",
+        "--lib",
+        "multitrack::manual::tests::silent_engine_advances_without_devices_at_both_rates",
+        "--",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 8.079113708001387,
+      "exit": 0,
+      "log": "12-deterministic.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "clef-engine",
+        "--lib",
+        "multitrack::manual::tests::missing_worker_packet_times_out_without_advancing_the_failed_packet",
+        "--",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 5.6445571670046775,
+      "exit": 0,
+      "log": "13-deterministic.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "clef-session",
+        "--lib",
+        "regression::tests::isolated_session_history_save_and_reopen_use_the_manual_engine",
+        "--",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 4.617604166996898,
+      "exit": 0,
+      "log": "14-deterministic.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "clef-session",
+        "--lib",
+        "regression::tests::pcm_oracle_rejects_alignment_gain_polarity_and_length_errors",
+        "--",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 31.868000791000668,
+      "exit": 0,
+      "log": "15-deterministic.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "clef-session",
+        "--lib",
+        "regression::tests::native_session_audio_matches_reference_across_rates_and_partitions",
+        "--",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture",
+        "--ignored"
+      ],
+      "phase": "native",
+      "seconds": 0.3311356660051388,
+      "exit": 101,
+      "log": "16-native.log"
+    }
+  ],
+  "fixtures": {
+    "ClefLatencyVST3": {
+      "sha256": "e179a396a0c7da1482f657b29ac43ee1ea3c370b3789885ce5a2e3826337e983",
+      "feature": "clef-latency-fixture",
+      "source_revision": "32fdc935808b7e71fff63f96f6367c0fc723c2cf"
+    },
+    "ClefInsertVST3": {
+      "sha256": "f43b9fd66a59f05f7068f6003d40ddc17a6708fcac36409e5900b820a7e30e97",
+      "feature": "clef-insert-fixture",
+      "source_revision": "32fdc935808b7e71fff63f96f6367c0fc723c2cf"
+    }
+  },
+  "references": {
+    "session-44100.wav": "99fcb50548028b29fd0468dec49a679c79a578d6b461a4b945e58897a53d0863",
+    "session-48000.wav": "2e98a12d7448ff523b677aca40193705818cc70c7e1d20b2c80036c03f957dcf"
+  },
+  "status": "failed",
+  "remaining": [
+    "external_app_control",
+    "migration_workflows",
+    "capture_comp_recovery",
+    "routing_matrix",
+    "full_gui",
+    "72_workflow_coverage"
+  ],
+  "revision": "32fdc935808b7e71fff63f96f6367c0fc723c2cf",
+  "working_tree": " M .github/workflows/macos-ci.yml\n M TASKS.md\n M crates/engine/AGENTS.md\n M crates/engine/src/disk.rs\n M crates/engine/src/multitrack.rs\n M crates/session/AGENTS.md\n M crates/session/src/coordinator/mod.rs\n M crates/session/src/lib.rs\n M docs/specs/T20-regression-harness.md\n?? crates/engine/src/multitrack/manual.rs\n?? crates/session/src/regression.rs\n?? docs/evidence/T20-regression-harness.md\n?? docs/evidence/reports/T20/\n?? fixtures/t20/\n?? scripts/t20_regression.py\n",
+  "toolchain": "rustc 1.98.1 (48a229cea 2026-09-01)\nbinary: rustc\ncommit-hash: 48a229ceaefd4985c50990b14116b6d856af0985\ncommit-date: 2026-09-01\nhost: aarch64-apple-darwin\nrelease: 1.98.1\nLLVM version: 22.1.8\n",
+  "error": "command failed (101): ['cargo', 'test', '--locked', '-p', 'clef-session', '--lib', 'regression::tests::native_session_audio_matches_reference_across_rates_and_partitions', '--', '--exact', '--test-threads=1', '--nocapture', '--ignored']; see /Users/arcy/dev/clef/docs/evidence/reports/T20/20261129T213202Z-0919d9c4/16-native.log"
+}

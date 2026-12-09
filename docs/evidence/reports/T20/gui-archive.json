@@ -1,0 +1,41 @@
+{
+  "note": "Lossless archival of initial GUI traces. Decompressed content is unchanged; no run was replaced or retried in place.",
+  "reports": [
+    {
+      "path": "docs/evidence/reports/T20/20261129T215254Z-gui-c3676151/report.json.gz",
+      "original_sha256": "334b7a8d5cf8e2928b01f67abd0530280ed0bd0150373539e7983e6b78beaeb9",
+      "original_bytes": 32217286,
+      "compressed_bytes": 343296
+    },
+    {
+      "path": "docs/evidence/reports/T20/20261129T215424Z-gui-adaf3106/report.json.gz",
+      "original_sha256": "bd87715cbfc335fd05c52258e61b901e592b9aab7206fa272487a80cd4f34369",
+      "original_bytes": 30033249,
+      "compressed_bytes": 318831
+    },
+    {
+      "path": "docs/evidence/reports/T20/20261129T214911Z-gui-04ec6275/report.json.gz",
+      "original_sha256": "a5bbe718aa8234959a28b9cb178d50e82a2c0f556b89910a49a37d417acd00ba",
+      "original_bytes": 30140911,
+      "compressed_bytes": 302479
+    },
+    {
+      "path": "docs/evidence/reports/T20/20261129T215126Z-gui-4108b462/report.json.gz",
+      "original_sha256": "958b110cd83409881702facdd5cf81f741152f94f42d6a64a63167ed7911fb3a",
+      "original_bytes": 30565922,
+      "compressed_bytes": 324568
+    },
+    {
+      "path": "docs/evidence/reports/T20/20261129T214807Z-gui-35cf6f84/report.json.gz",
+      "original_sha256": "d76d7855ea329ecb974cdd5d03642f77aa284b55774f16c7ffc22f45393d0fe4",
+      "original_bytes": 1478325,
+      "compressed_bytes": 22790
+    },
+    {
+      "path": "docs/evidence/reports/T20/20261129T215507Z-gui-8865479a/report.json.gz",
+      "original_sha256": "514268191c9ab5a3a5fdcf604a156b1a81ee921409a8771aebb31dc75eac855b",
+      "original_bytes": 3990213,
+      "compressed_bytes": 52040
+    }
+  ]
+}

@@ -504,14 +504,12 @@ impl Session {
 }
 
 impl AudioRecording {
+    #[cfg(test)]
+    pub(super) fn written_for_regression(&self) -> u64 {
+        self.take.written.load(std::sync::atomic::Ordering::Acquire)
+    }
     pub(super) fn take_cancel(&self) -> &std::sync::atomic::AtomicBool {
         &self.take.cancel
-    }
-
-    /// T20 M4: the next input frame the running writer reads, once its window is known.
-    pub(super) fn take_cursor(&self) -> Option<u64> {
-        let cursor = self.take.cursor.load(std::sync::atomic::Ordering::Acquire);
-        (cursor != u64::MAX && !self.take.is_finished()).then_some(cursor)
     }
 }
 

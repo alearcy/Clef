@@ -13,6 +13,7 @@
 | Module | Responsibility |
 | --- | --- |
 | `launch.rs` | Startup and the existing native quit gate (platform glue only) |
+| `control.rs` | T20 opt-in disposable-app control, capability boundary, observations and screenshots |
 | `app/mod.rs` | App state, initialization, backend polling and eframe lifecycle |
 | `app/commands.rs` | Availability, dispatch, shortcuts, palette and command windows; declared as `command_dispatch` to retain the registry namespace |
 | `commands.rs` | Existing command registry and keymap (distinct from app dispatch) |
@@ -31,6 +32,7 @@
 | `theme.rs`, `paint.rs` | Design tokens and primitive painting helpers |
 | `gallery.rs`, `gallery/fixtures.rs` | Stable gallery registry/rendering and fixture data |
 | `tests.rs`, surface `tests.rs` files | Existing regression tests with their original qualified paths |
+| `harness_tests.rs` | T20: app-level egui raw-input regressions against the real session backend (M13 pointer, M59, M68) |
 
 Extracted app fields and methods retain their previous effective crate scope through internal
 visibility. Preserve field/drop order, widget IDs, command routing and keyboard/accessibility

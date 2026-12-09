@@ -50,12 +50,15 @@ pub(crate) struct App {
     pub(crate) executable: PathBuf,
     pub(crate) quit_gate: Option<QuitGate>,
     pub(crate) backend: Backend,
+    pub(crate) control: Option<crate::control::Server>,
     /// Tests keep the backend's history and preferences here, never in Application Support.
     /// Declared after `backend` so the backend stops before the directory is removed.
     #[cfg(test)]
     pub(crate) _support: clef_model::project::TemporaryDirectory,
     pub(crate) view: Snapshot,
     pub(crate) actions_in_flight: usize,
+    pub(crate) actions_submitted: u64,
+    pub(crate) actions_completed: u64,
     pub(crate) busy_since: Option<Instant>,
     pub(crate) busy_visible: bool,
     pub(crate) pending_after_save: Option<Transition>,
@@ -106,6 +109,13 @@ pub(crate) struct App {
 }
 impl App {
     pub(crate) fn new(context: egui::Context, executable: PathBuf) -> Self {
+        Self::with_support(context, executable, None)
+    }
+    pub(crate) fn with_support(
+        context: egui::Context,
+        executable: PathBuf,
+        explicit_support: Option<&std::path::Path>,
+    ) -> Self {
         theme::install_fonts(&context);
         let mut style = (*context.global_style()).clone();
         style.visuals = egui::Visuals::dark();
@@ -166,17 +176,30 @@ impl App {
             inspector_height: 0.0,
             mixer_ui: mixer::MixerUi::default(),
             quit_gate: None,
-            #[cfg(not(test))]
-            backend: Backend::spawn(executable.clone(), move || context.request_repaint()),
-            #[cfg(test)]
-            backend: Backend::spawn_in(&support.0, executable.clone(), move || {
-                context.request_repaint()
-            }),
+            backend: {
+                let notify_context = context.clone();
+                let notify = move || notify_context.request_repaint();
+                if let Some(support) = explicit_support {
+                    Backend::spawn_regression(support, executable.clone(), notify)
+                } else {
+                    #[cfg(not(test))]
+                    {
+                        Backend::spawn(executable.clone(), notify)
+                    }
+                    #[cfg(test)]
+                    {
+                        Backend::spawn_in(&support.0, executable.clone(), notify)
+                    }
+                }
+            },
+            control: None,
             #[cfg(test)]
             _support: support,
             executable,
             view: Snapshot::default(),
             actions_in_flight: 0,
+            actions_submitted: 0,
+            actions_completed: 0,
             busy_since: None,
             busy_visible: false,
             pending_after_save: None,
@@ -234,6 +257,7 @@ impl App {
         match self.backend.send.send(action) {
             Ok(()) => {
                 self.actions_in_flight += 1;
+                self.actions_submitted += 1;
                 self.busy_since.get_or_insert_with(Instant::now);
                 if let Some(range) = loop_range {
                     self.transport_ui.pending_loop_range = Some(range);
@@ -325,6 +349,8 @@ impl App {
             self.take_load_failures();
             self.startup.update(&self.view);
             if let Some(success) = completed {
+                self.actions_completed += 1;
+                self.control_acknowledge(success);
                 self.actions_in_flight -= 1;
                 if self.actions_in_flight == 0 {
                     self.busy_since = None;
@@ -387,6 +413,7 @@ impl eframe::App for App {
         });
         paint::set_keyboard(ctx, self.keyboard_mode);
         self.poll(ctx);
+        self.poll_control(ctx);
         self.sync_shortcuts();
         if self.confirm.is_none() && self.file.is_none() {
             self.arrangement_ui.cancel(ctx);
@@ -427,6 +454,7 @@ impl eframe::App for App {
     }
     fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
         self.surface(ui);
+        self.control_screenshot(ui.ctx());
     }
 }
 impl App {

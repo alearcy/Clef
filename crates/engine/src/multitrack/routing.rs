@@ -34,8 +34,6 @@ pub(super) struct RoutingInput {
     pub(super) dry: Vec<DrySample>,
     /// False when the last `process` call substituted the delayed dry signal.
     pub(super) hit: bool,
-    /// T20: packets handed to the routing worker.
-    pub(super) sent: u64,
 }
 
 impl RoutingInput {
@@ -69,11 +67,30 @@ impl RoutingInput {
             buses,
         };
         match self.input.push(packet) {
-            Ok(()) => {
-                self.sent += 1;
-                self.spare = self.free.pop().ok();
-            }
+            Ok(()) => self.spare = self.free.pop().ok(),
             Err(rtrb::PushError::Full(packet)) => self.spare = Some(packet.buses),
+        }
+    }
+
+    /// Drop stale routing packets and fetch the next one at a block boundary.
+    pub(super) fn prepare(&mut self, position: u64, epoch: u64, transport: u64) {
+        let offset = position as usize % BLOCK;
+        if offset == 0 {
+            for _ in 0..=self.bound {
+                if self.next.is_none() {
+                    self.next = self.output.pop().ok();
+                }
+                match &self.next {
+                    Some(packet)
+                        if packet.epoch != epoch
+                            || packet.transport != transport
+                            || packet.at < position =>
+                    {
+                        self.next = None
+                    }
+                    _ => break,
+                }
+            }
         }
     }
 
@@ -98,23 +115,7 @@ impl RoutingInput {
             transport,
         };
         let offset = position as usize % BLOCK;
-        if offset == 0 {
-            for _ in 0..=self.bound {
-                if self.next.is_none() {
-                    self.next = self.output.pop().ok();
-                }
-                match &self.next {
-                    Some(packet)
-                        if packet.epoch != epoch
-                            || packet.transport != transport
-                            || packet.at < position =>
-                    {
-                        self.next = None
-                    }
-                    _ => break,
-                }
-            }
-        }
+        self.prepare(position, epoch, transport);
         if let Some(packet) = &self.next
             && packet.epoch == epoch
             && packet.transport == transport
@@ -158,6 +159,8 @@ impl Default for BusWorker {
 
 pub(super) struct RoutingBroker {
     pub(super) stop: Arc<AtomicBool>,
+    /// T20: set once the worker has applied the first structural plan.
+    pub(super) initialized: Arc<AtomicBool>,
     pub(super) worker: Option<std::thread::JoinHandle<()>>,
 }
 
@@ -185,6 +188,8 @@ impl RoutingBroker {
         dry.resize(capacity, DrySample::default());
         let stop = Arc::new(AtomicBool::new(false));
         let stopping = stop.clone();
+        let initialized = Arc::new(AtomicBool::new(false));
+        let ready = initialized.clone();
         let worker = std::thread::Builder::new()
             .name("Clef routing".into())
             .spawn(move || {
@@ -238,6 +243,7 @@ impl RoutingBroker {
                         clock.master_delay.store(delay, Ordering::Release);
                         clock.epoch.fetch_add(2, Ordering::AcqRel);
                         structural = false;
+                        ready.store(true, Ordering::Release);
                     }
                     let Ok(packet) = receive.pop() else {
                         // Without chains the callback sends nothing; poll for new chains
@@ -245,7 +251,6 @@ impl RoutingBroker {
                         std::thread::sleep(if delay == 0 { idle * 8 } else { idle });
                         continue;
                     };
-                    let _done = driver::Done(&clock.routing_done);
                     let RoutingPacket {
                         at,
                         epoch: packet_epoch,
@@ -318,6 +323,7 @@ impl RoutingBroker {
         Ok((
             Self {
                 stop,
+                initialized,
                 worker: Some(worker),
             },
             RoutingInput {
@@ -337,7 +343,6 @@ impl RoutingBroker {
                 spare: Some(bus_buffer()),
                 dry,
                 hit: false,
-                sent: 0,
             },
         ))
     }

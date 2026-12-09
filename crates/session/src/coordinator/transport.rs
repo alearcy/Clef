@@ -138,32 +138,17 @@ impl Session {
         if self.engine.is_some() {
             return Ok(());
         }
-        // T20: a test instance runs a manual driver at its fixed rate and buffer, without
-        // devices, preferences or the project's audio override.
-        let (settings, notices) = match self.manual_audio {
-            Some((rate, buffer)) => (
-                AudioSettings {
-                    device: MANUAL_DEVICE.into(),
-                    pair: [0, 1],
-                    // T53: a test instance's synthetic MIDI inputs.
-                    midi: self.manual_midi_inputs.clone(),
-                    rate,
-                    buffer,
-                    input: String::new(),
-                },
-                Vec::new(),
-            ),
-            None => {
-                let devices = Devices::enumerate()?;
-                let resolved = audio::resolve(
-                    &devices,
-                    self.view.project.audio.as_ref(),
-                    self.preferences.audio.as_ref(),
-                    &self.preferences.device_name,
-                )?;
-                (resolved.settings, resolved.notices)
-            }
-        };
+        if let Some(rate) = self.regression_rate {
+            return self.regression_start(rate);
+        }
+        let devices = Devices::enumerate()?;
+        let resolved = audio::resolve(
+            &devices,
+            self.view.project.audio.as_ref(),
+            self.preferences.audio.as_ref(),
+            &self.preferences.device_name,
+        )?;
+        let (settings, notices) = (resolved.settings, resolved.notices);
         if settings.rate != self.worker_rate
             && (!self.runtimes.is_empty() || !self.insert_workers.is_empty())
         {
@@ -178,26 +163,7 @@ impl Session {
         }
         self.worker_rate = settings.rate;
         let live = self.live_targets();
-        let engine = if self.manual_audio.is_some() {
-            let timing = Prepared::new(&self.view.project.timeline, settings.rate)?;
-            self.silence.store(false, Ordering::Release);
-            Engine::start_manual(
-                settings.rate,
-                settings.buffer,
-                self.silence.clone(),
-                timing,
-                self.view.transport.tick,
-                self.manual_input.as_ref(),
-            )?
-        } else {
-            self.start_device_engine(&settings)?
-        };
-        if let (Some(budget), Some(driver)) = (self.manual_budget, engine.manual_driver()) {
-            driver
-                .lock()
-                .unwrap_or_else(|error| error.into_inner())
-                .set_worker_budget(budget);
-        }
+        let engine = self.start_device_engine(&settings)?;
         if let Some(error) = &engine.input_error {
             self.view.message = format!("Audio input unavailable: {error}");
         }

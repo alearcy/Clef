@@ -1,0 +1,11 @@
+   Compiling clef-plugin-host v0.1.0 (/Users/arcy/dev/clef/crates/plugin-host)
+   Compiling clef-engine v0.1.0 (/Users/arcy/dev/clef/crates/engine)
+   Compiling clef-session v0.1.0 (/Users/arcy/dev/clef/crates/session)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.33s
+     Running unittests src/lib.rs (target/debug/deps/clef_session-6c7362ea2ccb580d)
+
+running 1 test
+test regression::tests::pcm_oracle_rejects_alignment_gain_polarity_and_length_errors ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 90 filtered out; finished in 0.00s
+

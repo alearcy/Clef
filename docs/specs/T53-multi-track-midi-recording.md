@@ -1,8 +1,9 @@
 # T53 — Recording Several MIDI Tracks at Once
 
-- **Status** — In Progress — interview held on 2026-12-04; specification, engine design and
-  reorganization map approved by the user on 2026-12-04 ("approvo"). Implemented and verified
-  locally on 2026-12-05; CI and the manual GUI and two-device checks remain.
+- **Status** — Done — completed 2026-12-09. Interview held on 2026-12-04; specification,
+  engine design and reorganization map approved by the user on 2026-12-04 ("approvo").
+  Implemented 2026-12-05 on main, ported with T52 onto the T20 branch; the user passed the
+  twelve manual GUI checks on 2026-12-09 and CI is green on `60bc1df` ([PR #16](https://github.com/alearcy/Clef/pull/16)).
 - **Evidence** — [T53 history and verification](../evidence/T53-multi-track-midi-recording.md).
 - **Priority** — To agree with the user.
 - **Task** — [T53](../../TASKS.md)

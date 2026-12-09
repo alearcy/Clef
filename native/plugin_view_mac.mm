@@ -30,6 +30,13 @@ extern "C" void clef_plugin_parent_prepare(void* raw_surface) noexcept {
         [CATransaction flush];
     }
 }
+// Reveals the eframe-owned editor window transparently while the plugin draws its first content.
+extern "C" void clef_plugin_window_set_alpha(void* raw_parent, double alpha) noexcept {
+    @autoreleasepool {
+        NSWindow* window = static_cast<NSView*>(raw_parent).window;
+        if (window) window.alphaValue = alpha;
+    }
+}
 extern "C" void clef_plugin_parent_detach(void* raw_surface) noexcept {
     @autoreleasepool {
         NSView* surface = static_cast<NSView*>(raw_surface);

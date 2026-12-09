@@ -1,0 +1,15 @@
+
+running 1 test
+test regression::tests::native_session_audio_matches_reference_across_rates_and_partitions ... 
+thread 'regression::tests::native_session_audio_matches_reference_across_rates_and_partitions' (1394365) panicked at crates/session/src/regression.rs:282:37:
+called `Result::unwrap()` on an `Err` value: "instrument 1 unavailable after loading: Some((\"bind worker socket /private/tmp/clef-91129-1795988152975484000-4/rpc: Operation not permitted (os error 1)\", \"Clef Latency · VST3\")); message Instrument unavailable; retained state preserved: bind worker socket /private/tmp/clef-91129-1795988152975439000-3/rpc: Operation not permitted (os error 1)"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    regression::tests::native_session_audio_matches_reference_across_rates_and_partitions
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 90 filtered out; finished in 0.05s
+

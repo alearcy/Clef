@@ -8,6 +8,7 @@ use app::workspace::panel_viewport;
 pub use launch::run;
 use launch::{QuitGate, clef_take_quit_request};
 mod app;
+mod control;
 use clef_model::{
     Plugin, Result,
     midi::CompEdit,
@@ -18,6 +19,7 @@ use clef_plugin_host::{
     quarantine,
 };
 use clef_session::{Action, Backend, Devices, Snapshot, TransportAction};
+pub use control::run_regression;
 use eframe::egui::{self, Key, KeyboardShortcut, Modifiers};
 use std::{
     path::PathBuf,
@@ -54,5 +56,7 @@ use primitives::{
 mod transport;
 mod waveforms;
 
+#[cfg(test)]
+mod harness_tests;
 #[cfg(test)]
 mod tests;

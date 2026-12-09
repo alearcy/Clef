@@ -115,9 +115,9 @@ pub trait Clock: Send + 'static {
     fn window(&self) -> Option<Projection>;
     /// The rendered position where the take stopped, `u64::MAX` while it runs.
     fn end(&self) -> u64;
-    /// The output frames rendered so far. A callback stores its stop before it advances this
-    /// position, so the writer reads it before `end` (T20 M4).
-    fn played(&self) -> u64;
+    /// Heard render position committed by completed output callbacks. The writer must
+    /// not consume newer input before Stop has had a chance to establish its boundary.
+    fn position(&self) -> u64;
 }
 
 pub struct Take {
@@ -126,9 +126,6 @@ pub struct Take {
     pub failed: Arc<AtomicBool>,
     pub cancel: Arc<AtomicBool>,
     pub written: Arc<AtomicU64>,
-    /// T20 M4: the next input history frame the writer reads, `u64::MAX` until the record
-    /// window is known. A test instance's driver keeps the input from lapping the writer.
-    pub cursor: Arc<AtomicU64>,
     /// The first song frame written, once known (for the live recording region).
     pub first: Arc<Mutex<Option<u64>>>,
     pub live: LivePeaks,
@@ -149,11 +146,9 @@ impl Take {
         let failed = Arc::new(AtomicBool::new(false));
         let cancel = Arc::new(AtomicBool::new(false));
         let written = Arc::new(AtomicU64::new(0));
-        let cursor = Arc::new(AtomicU64::new(u64::MAX));
         let first = Arc::new(Mutex::new(None));
         let live = LivePeaks::default();
         let writer = Writer {
-            cursor: cursor.clone(),
             live: live.clone(),
             folder: folder.to_owned(),
             tracks,
@@ -175,7 +170,6 @@ impl Take {
             failed,
             cancel,
             written,
-            cursor,
             first,
             live,
         })
@@ -232,7 +226,6 @@ struct Writer {
     failed: Arc<AtomicBool>,
     cancel: Arc<AtomicBool>,
     written: Arc<AtomicU64>,
-    cursor: Arc<AtomicU64>,
     first: Arc<Mutex<Option<u64>>>,
 }
 
@@ -311,24 +304,25 @@ impl Writer {
                 std::thread::sleep(std::time::Duration::from_millis(2));
                 continue;
             };
-            // Only input heard before the rendered position is final: input heard while the
-            // stop callback plays may already be in the history before the stop is stored.
-            // Reading `played` first means a stop at or before it is visible below.
-            let played = clock.played();
+            // Read the committed position before Stop: a callback publishes its Stop
+            // boundary before publishing a later completed position.
+            let committed = clock.position();
             let end = clock.end();
             // The input frame heard at the record start.
             let start = (window.start as i64 - self.offset).max(0) as u64;
             let from = *cursor.get_or_insert(start);
-            self.cursor.store(from, Ordering::Release);
             let written = self.history.written();
             let stop = if end == u64::MAX {
                 u64::MAX
             } else {
                 (end as i64 - self.offset).max(0) as u64
             };
-            let heard = u64::try_from((i128::from(played) - i128::from(self.offset)).max(0))
-                .unwrap_or(u64::MAX);
-            let available = written.min(stop).min(heard);
+            let committed = if committed == u64::MAX {
+                u64::MAX
+            } else {
+                (committed as i128 - i128::from(self.offset)).clamp(0, i128::from(u64::MAX)) as u64
+            };
+            let available = written.min(stop).min(committed);
             if from >= stop {
                 break;
             }
@@ -369,7 +363,6 @@ impl Writer {
                 }
             }
             cursor = Some(from + frames as u64);
-            self.cursor.store(from + frames as u64, Ordering::Release);
             self.written.fetch_add(frames as u64, Ordering::Relaxed);
         }
         if stopped_early.is_some() {
@@ -596,70 +589,10 @@ mod tests {
         fn end(&self) -> u64 {
             self.1
         }
-        fn played(&self) -> u64 {
+        fn position(&self) -> u64 {
+            // Fixed-clock fixtures publish all their prepared history before the take starts.
             u64::MAX
         }
-    }
-
-    /// T20 M4: the input heard while the stop callback plays is in the history before the
-    /// stop is stored. The first poll sees the stop unknown, the next ones see it.
-    struct Racing {
-        window: Projection,
-        polls: AtomicU64,
-    }
-    impl Clock for Racing {
-        fn window(&self) -> Option<Projection> {
-            Some(self.window)
-        }
-        fn end(&self) -> u64 {
-            if self.polls.fetch_add(1, Ordering::Relaxed) == 0 {
-                u64::MAX
-            } else {
-                3_000
-            }
-        }
-        fn played(&self) -> u64 {
-            3_000
-        }
-    }
-
-    #[test]
-    fn input_heard_after_the_rendered_position_waits_for_the_stop() {
-        let directory = clef_model::project::TemporaryDirectory::new("t20-take-stop").unwrap();
-        let window = Projection {
-            generation: 1,
-            start: 2_500,
-            origin: 0,
-            left: 0,
-            right: 0,
-            limit: u64::MAX,
-        };
-        let track = TakeTrack {
-            id: 3,
-            channel: 0,
-            format: ChannelFormat::Mono,
-            file: "Stop 01.wav".into(),
-        };
-        let take = Take::start(
-            &directory.0,
-            vec![track],
-            history(4_000),
-            0,
-            48_000,
-            BitDepth::Float32,
-            None,
-            Racing {
-                window,
-                polls: AtomicU64::new(0),
-            },
-        )
-        .unwrap();
-        let outcome = take.finish();
-        assert!(outcome.stopped.is_none());
-        assert_eq!(
-            outcome.tracks[0].frames, 500,
-            "rendered 2500..3000, nothing after the stop"
-        );
     }
 
     fn history(frames: usize) -> Arc<History> {
@@ -677,6 +610,68 @@ mod tests {
             .samples::<f32>()
             .map(Result::unwrap)
             .collect()
+    }
+
+    #[test]
+    fn input_published_ahead_of_the_output_clock_cannot_extend_a_stopped_take() {
+        struct Gated {
+            position: Arc<AtomicU64>,
+            end: Arc<AtomicU64>,
+        }
+        impl Clock for Gated {
+            fn window(&self) -> Option<Projection> {
+                Some(Projection {
+                    generation: 1,
+                    start: 0,
+                    origin: 0,
+                    left: 0,
+                    right: 0,
+                    limit: u64::MAX,
+                })
+            }
+            fn position(&self) -> u64 {
+                self.position.load(Ordering::Acquire)
+            }
+            fn end(&self) -> u64 {
+                self.end.load(Ordering::Acquire)
+            }
+        }
+        let directory =
+            clef_model::project::TemporaryDirectory::new("t20-stop-input-race").unwrap();
+        let position = Arc::new(AtomicU64::new(1000));
+        let end = Arc::new(AtomicU64::new(u64::MAX));
+        let take = Take::start(
+            &directory.0,
+            vec![TakeTrack {
+                id: 1,
+                channel: 0,
+                format: ChannelFormat::Stereo,
+                file: "Exact.wav".into(),
+            }],
+            history(2000),
+            0,
+            48000,
+            BitDepth::Float32,
+            None,
+            Gated {
+                position: position.clone(),
+                end: end.clone(),
+            },
+        )
+        .unwrap();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        while take.written.load(Ordering::Acquire) < 1000 {
+            assert!(std::time::Instant::now() < deadline);
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+        // Input already contains another 1000 frames; Stop becomes committed before
+        // the output callback publishes its later position, just as in the engine.
+        end.store(1000, Ordering::Release);
+        position.store(2000, Ordering::Release);
+        let outcome = take.finish();
+        assert!(outcome.stopped.is_none());
+        assert_eq!(outcome.tracks[0].frames, 1000);
+        assert_eq!(read(&directory.0.join("Exact.wav")).len(), 2000);
     }
 
     #[test]

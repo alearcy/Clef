@@ -1,0 +1,12 @@
+{
+  "classification": "gui",
+  "status": "failed",
+  "steps": [],
+  "screenshots": [],
+  "states": {},
+  "trace_encoding": "state_ref plus per-response revision reconstructs the full state",
+  "executable_sha256": "57bb6d393e5c5e9cae433755e01e52f3d1106be325f9bc96d24e759000a3b838",
+  "fixture_sha256": "24a6b0af12e3b8cbcc03d84ddfc4efc5bcb49d72865791492a64741b40f798aa",
+  "error": "GUI launch unavailable; inspect stderr and rerun this command with WindowServer access",
+  "exit": 1
+}

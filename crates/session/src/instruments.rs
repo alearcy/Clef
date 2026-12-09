@@ -164,7 +164,7 @@ impl Session {
 mod tests {
     use super::*;
     use crate::Action;
-    use clef_model::Plugin;
+    use clef_model::{Plugin, project::TemporaryDirectory};
 
     fn session() -> Session {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -248,8 +248,9 @@ mod tests {
         use std::time::{Duration, Instant};
 
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let temporary = TemporaryDirectory::new("t20-offline-instrument").unwrap();
         let mut session = Session::with_registry(
-            std::env::temp_dir().join(format!("clef-offline-{}.json", std::process::id())),
+            temporary.0.join("quarantine.json"),
             root.join("target/debug/clef"),
         );
         session.apply(Action::New).unwrap();
@@ -285,7 +286,8 @@ mod tests {
             })
             .unwrap();
         assert!(session.view.project.tracks[0].instrument_offline);
-        assert!(!session.view.project.tracks[0].state.is_empty());
+        let captured = session.view.project.tracks[0].state.clone();
+        assert!(!captured.is_empty());
         assert!(!session.runtimes.contains_key(&id));
 
         let cursor = session.view.edit_history.cursor;
@@ -293,5 +295,22 @@ mod tests {
         assert!(!session.view.project.tracks[0].instrument_offline);
         seek(&mut session, cursor).unwrap();
         assert!(session.view.project.tracks[0].instrument_offline);
+
+        let path = temporary.0.join("Offline.clef");
+        session
+            .apply(Action::Save {
+                path: path.clone(),
+                replace: false,
+                track_name: None,
+                use_retained: vec![],
+            })
+            .unwrap();
+        session.apply(Action::Open(path)).unwrap();
+        let track = &session.view.project.tracks[0];
+        assert_eq!(track.id, id);
+        assert!(track.instrument_offline);
+        assert_eq!(track.state, captured);
+        assert_eq!(session.view.tracks[0].status, "Offline");
+        assert!(!session.runtimes.contains_key(&id));
     }
 }

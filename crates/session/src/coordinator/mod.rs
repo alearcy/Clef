@@ -12,8 +12,6 @@ mod transport;
 pub(crate) const AUTOSAVE_INTERVAL: Duration = Duration::from_secs(60);
 /// Device and plugin-path rescans share this cadence.
 pub(crate) const RESCAN_INTERVAL: Duration = Duration::from_secs(2);
-/// T20: the device name a test instance's manual driver reports in its audio settings.
-pub(crate) const MANUAL_DEVICE: &str = "Clef manual driver";
 /// Per-block engine counters are republished at most this often, so an idle session does not
 /// wake the UI on every poll.
 pub(crate) const VOLATILE_INTERVAL: Duration = Duration::from_secs(1);
@@ -140,18 +138,12 @@ pub struct Session {
     /// Start audio automatically when a project opens (the app; tests start it explicitly).
     pub(crate) auto_audio: bool,
     pub(crate) audio_pending: bool,
-    /// T20: the rate and buffer of a test instance's manual driver; `None` uses devices.
-    pub(crate) manual_audio: Option<(u32, u32)>,
-    /// T20: the worker budget of a test instance's manual driver, when not the default.
-    pub(crate) manual_budget: Option<std::time::Duration>,
-    /// T20 M4: the synthetic audio input of a test instance's manual driver, if any.
-    pub(crate) manual_input: Option<clef_engine::input::SyntheticAudio>,
-    /// T53: the enabled synthetic MIDI inputs of a test instance.
-    pub(crate) manual_midi_inputs: Vec<String>,
     /// T43: the last `LoadFailure::sequence` handed out.
     pub(crate) load_failure_sequence: u64,
     /// The sample rate loaded workers run at.
     pub(crate) worker_rate: u32,
+    /// Explicit test instances restart only the manual sample-clock driver.
+    pub(crate) regression_rate: Option<u32>,
     /// T14: the engine brokers that play the audio tracks from disk.
     pub(crate) audio_brokers: HashMap<u64, Broker>,
     /// T14: the audio import running in the background.
@@ -258,140 +250,10 @@ impl Session {
             editing,
             shortcuts_path,
             auto_audio: false,
-            manual_audio: None,
-            manual_budget: None,
-            manual_input: None,
-            manual_midi_inputs: Vec::new(),
             load_failure_sequence: 0,
             audio_pending: false,
             worker_rate: clef_plugin_host::protocol::RATE,
-        }
-    }
-
-    /// T20: an explicitly launched test instance. Quarantine, history and preferences live in
-    /// `support`, never in the user's Application Support directory, and audio runs through
-    /// a manual driver at `rate` and `buffer` instead of a device. Audio starts by itself once
-    /// a project is open, as in the app; drive it with [`Session::manual_driver`].
-    pub fn test_instance(support: &Path, executable: PathBuf, rate: u32, buffer: u32) -> Self {
-        let mut session = Self::with_registry(support.join("quarantine.json"), executable);
-        session.manual_audio = Some((rate, buffer));
-        session.auto_audio = true;
-        session.load_history();
-        session
-    }
-
-    /// T20: the manual driver of a running test-instance engine. A Save or a settings change
-    /// restarts the engine, which replaces the driver.
-    pub fn manual_driver(
-        &self,
-    ) -> Option<Arc<std::sync::Mutex<clef_engine::multitrack::ManualDriver>>> {
-        self.engine.as_ref().and_then(Engine::manual_driver)
-    }
-
-    /// T20: the time a worker may spend on one block under this test instance's manual
-    /// driver, now and after every engine restart. Injected-lateness scenarios shorten it.
-    pub fn set_manual_budget(&mut self, budget: std::time::Duration) {
-        self.manual_budget = Some(budget);
-        if let Some(driver) = self.manual_driver() {
-            driver
-                .lock()
-                .unwrap_or_else(|error| error.into_inner())
-                .set_worker_budget(budget);
-        }
-    }
-
-    /// T20 M4: give this test instance's manual driver a synthetic audio input from its next
-    /// engine start on (including every restart). Set it before audio starts.
-    pub fn set_synthetic_input(&mut self, input: clef_engine::input::SyntheticAudio) -> Result<()> {
-        if self.manual_audio.is_none() {
-            return Err("only a test instance has a synthetic input".into());
-        }
-        if self.engine.is_some() {
-            return Err("set the synthetic input before audio starts".into());
-        }
-        self.manual_input = Some(input);
-        Ok(())
-    }
-
-    /// T53: enable synthetic MIDI inputs on this test instance from its next engine start on.
-    /// Input `n` of the manual driver's scheduled MIDI is `ids[n]`; tracks route to these IDs.
-    pub fn set_synthetic_midi_inputs(&mut self, ids: Vec<String>) -> Result<()> {
-        if self.manual_audio.is_none() {
-            return Err("only a test instance has synthetic MIDI inputs".into());
-        }
-        if self.engine.is_some() {
-            return Err("set the synthetic MIDI inputs before audio starts".into());
-        }
-        AudioSettings {
-            midi: ids.clone(),
-            ..AudioSettings::default()
-        }
-        .validate()?;
-        self.manual_midi_inputs = ids;
-        Ok(())
-    }
-
-    /// T20 M4: write a recovery checkpoint of the open project now and wait for it, as the
-    /// background loop's autosave would. A test instance's `service` never autosaves.
-    pub fn checkpoint_now(&mut self) -> Result<()> {
-        if self.manual_audio.is_none() {
-            return Err("only a test instance checkpoints on request".into());
-        }
-        if !self.view.project_open {
-            return Err("no project is open".into());
-        }
-        self.finish_checkpoint();
-        self.start_checkpoint()?;
-        self.finish_checkpoint();
-        if self.view.history_message.starts_with("Autosave ") {
-            return Err(self.view.history_message.clone().into());
-        }
-        Ok(())
-    }
-
-    /// T20 M4: input frames the running audio take's writer has not read yet, if a take
-    /// runs and its record window is known. A manual driver renders faster than real time;
-    /// the harness waits while this grows, so the input never laps the writer.
-    pub fn audio_take_lag(&self) -> Option<u64> {
-        let cursor = self.audio_recording.as_ref()?.take_cursor()?;
-        let written = self.engine.as_ref()?.input_history()?.written();
-        Some(written.saturating_sub(cursor))
-    }
-
-    /// T20: one iteration of the background loop's polling, without autosave: completes
-    /// loads, deferred Play, recording and the automatic audio start.
-    pub fn service(&mut self) {
-        self.poll();
-    }
-
-    /// T20: background work a test instance is still waiting for, if anything: the automatic
-    /// audio start, an instrument load or an audio import. It finishes on its own threads;
-    /// scenarios wait on this predicate, with a bounded timeout, instead of sleeping.
-    pub fn pending_work(&self) -> Option<&'static str> {
-        if self.audio_pending && self.view.project_open && self.engine.is_none() {
-            Some("audio start")
-        } else if self.runtimes.values().any(|runtime| runtime.loading) {
-            Some("instrument load")
-        } else if self.import.is_some() {
-            Some("audio import")
-        } else {
-            None
-        }
-    }
-
-    /// T20: what the session is waiting for the running engine's callbacks to deliver, if
-    /// anything: an unacknowledged transport command, latency alignment or a deferred Play.
-    /// Under a manual driver these resolve only as the driver advances.
-    pub fn engine_waiting(&self) -> Option<&'static str> {
-        let engine = self.engine.as_ref()?;
-        if self.deferred_play.is_some() {
-            Some("deferred Play")
-        } else if engine.transport.view().pending {
-            Some("transport command")
-        } else if !engine.aligned() {
-            Some("latency alignment")
-        } else {
-            None
+            regression_rate: None,
         }
     }
 
@@ -731,9 +593,6 @@ impl Session {
                 self.request_load(id, Some(plugin))?;
             }
             Action::Settings { audio, project } => {
-                if self.manual_audio.is_some() {
-                    return Err("A test instance keeps its manual audio configuration.".into());
-                }
                 if self.runtimes.values().any(|r| r.loading) {
                     return Err("wait for instrument loading before reconfiguring".into());
                 }
@@ -1019,8 +878,10 @@ impl Session {
                 )
                 .map(|plugin| plugin.path.as_path()),
         );
-        if self.engine.is_some()
-            && self.manual_audio.is_none()
+        if self
+            .engine
+            .as_ref()
+            .is_some_and(|engine| !engine.is_manual())
             && self.last_devices.elapsed() > RESCAN_INTERVAL
         {
             self.last_devices = Instant::now();

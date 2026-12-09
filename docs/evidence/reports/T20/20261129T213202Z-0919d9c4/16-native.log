@@ -1,0 +1,18 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.17s
+     Running unittests src/lib.rs (target/debug/deps/clef_session-6c7362ea2ccb580d)
+
+running 1 test
+test regression::tests::native_session_audio_matches_reference_across_rates_and_partitions ... 
+thread 'regression::tests::native_session_audio_matches_reference_across_rates_and_partitions' (1380900) panicked at crates/session/src/regression.rs:307:49:
+called `Result::unwrap()` on an `Err` value: "PCM mismatch at frame 5690: expected [0.09375, 0.0], actual [0.0, 0.0]; neighboring frames 5688..5693: expected [[0.0, 0.0], [0.0, 0.0], [0.09375, 0.0], [0.0, 0.0], [0.0, 0.0]], actual [[0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0]]"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    regression::tests::native_session_audio_matches_reference_across_rates_and_partitions
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 90 filtered out; finished in 0.09s
+
+error: test failed, to rerun pass `-p clef-session --lib`

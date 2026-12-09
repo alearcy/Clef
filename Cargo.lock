@@ -841,19 +841,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "clef-regress"
-version = "0.1.0"
-dependencies = [
- "clef-engine",
- "clef-model",
- "clef-plugin-host",
- "clef-session",
- "hound",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "clef-session"
 version = "0.1.0"
 dependencies = [
@@ -877,6 +864,7 @@ dependencies = [
  "clef-session",
  "eframe",
  "jiff",
+ "serde_json",
 ]
 
 [[package]]

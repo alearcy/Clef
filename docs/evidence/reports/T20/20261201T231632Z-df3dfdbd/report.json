@@ -1,0 +1,240 @@
+{
+  "suite_version": 1,
+  "scope": "Implemented T20 scenarios only; full T20 acceptance remains open",
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "clock": {
+    "rates": [
+      44100,
+      48000
+    ],
+    "partitions": [
+      128,
+      73
+    ],
+    "seed": 0
+  },
+  "commands": [
+    {
+      "command": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "phase": "revision",
+      "seconds": 0.020401707999553764,
+      "exit": 0,
+      "log": "00-revision.log"
+    },
+    {
+      "command": [
+        "git",
+        "status",
+        "--short"
+      ],
+      "phase": "working-tree",
+      "seconds": 0.07050729199909256,
+      "exit": 0,
+      "log": "01-working-tree.log"
+    },
+    {
+      "command": [
+        "rustc",
+        "-vV"
+      ],
+      "phase": "toolchain",
+      "seconds": 0.07085087499945075,
+      "exit": 0,
+      "log": "02-toolchain.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--locked",
+        "-p",
+        "clef"
+      ],
+      "phase": "build",
+      "seconds": 4.260927415998594,
+      "exit": 0,
+      "log": "03-build.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--locked",
+        "-p",
+        "vst3-host-testplug",
+        "--features",
+        "clef-latency-fixture",
+        "--target-dir",
+        "target/latency-vst3"
+      ],
+      "phase": "build",
+      "seconds": 0.12759237499994924,
+      "exit": 0,
+      "log": "04-build.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--locked",
+        "-p",
+        "clef-clap-latency-fixture"
+      ],
+      "phase": "build",
+      "seconds": 0.12774625000020023,
+      "exit": 0,
+      "log": "05-build.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--locked",
+        "-p",
+        "vst3-host-testplug",
+        "--features",
+        "clef-insert-fixture",
+        "--target-dir",
+        "target/t12-vst3-fixture"
+      ],
+      "phase": "build",
+      "seconds": 0.11775037500046892,
+      "exit": 0,
+      "log": "06-build.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--locked",
+        "-p",
+        "clef-clap-latency-fixture",
+        "--features",
+        "effect-fixture",
+        "--target-dir",
+        "target/t12-clap-fixture"
+      ],
+      "phase": "build",
+      "seconds": 0.12498374999995576,
+      "exit": 0,
+      "log": "07-build.log"
+    },
+    {
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "scripts/t02_bundle_latency_fixtures.py"
+      ],
+      "phase": "build",
+      "seconds": 0.03987083300307859,
+      "exit": 0,
+      "log": "08-build.log"
+    },
+    {
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+        "scripts/t12_bundle_insert_fixtures.py"
+      ],
+      "phase": "build",
+      "seconds": 0.07111024999903748,
+      "exit": 0,
+      "log": "09-build.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--locked",
+        "-p",
+        "vst3-host-testplug"
+      ],
+      "phase": "build",
+      "seconds": 0.128125541999907,
+      "exit": 0,
+      "log": "10-build.log"
+    },
+    {
+      "command": [
+        "bash",
+        "vendor/rust-vst3-host/scripts/bundle-test-plugin.sh"
+      ],
+      "phase": "build",
+      "seconds": 0.0771783329983009,
+      "exit": 0,
+      "log": "11-build.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "clef-engine",
+        "--lib",
+        "--no-run",
+        "--message-format=json"
+      ],
+      "phase": "compile-tests",
+      "seconds": 1.5833948340005009,
+      "exit": 0,
+      "log": "12-compile-tests.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "clef-session",
+        "--lib",
+        "--no-run",
+        "--message-format=json"
+      ],
+      "phase": "compile-tests",
+      "seconds": 0.6037299999989045,
+      "exit": 101,
+      "log": "13-compile-tests.log"
+    }
+  ],
+  "fixtures": {
+    "ClefLatencyVST3": {
+      "sha256": "e179a396a0c7da1482f657b29ac43ee1ea3c370b3789885ce5a2e3826337e983",
+      "feature": "clef-latency-fixture",
+      "source_revision": "32fdc935808b7e71fff63f96f6367c0fc723c2cf"
+    },
+    "ClefInsertVST3": {
+      "sha256": "f43b9fd66a59f05f7068f6003d40ddc17a6708fcac36409e5900b820a7e30e97",
+      "feature": "clef-insert-fixture",
+      "source_revision": "32fdc935808b7e71fff63f96f6367c0fc723c2cf"
+    },
+    "ClefLatencyCLAP": {
+      "sha256": "adfd32fdb8a121f3f20bd961cc64e47c6caa60ffb2dabb218814a2e320b2c28c",
+      "feature": "default",
+      "source_revision": "32fdc935808b7e71fff63f96f6367c0fc723c2cf"
+    },
+    "ClefInsertCLAP": {
+      "sha256": "b601561ef724650bf468b91b58475e018a812b6c51789e0c6e2e5e200336a077",
+      "feature": "effect-fixture",
+      "source_revision": "32fdc935808b7e71fff63f96f6367c0fc723c2cf"
+    },
+    "TestSynth": {
+      "sha256": "24a6b0af12e3b8cbcc03d84ddfc4efc5bcb49d72865791492a64741b40f798aa",
+      "feature": "default",
+      "source_revision": "32fdc935808b7e71fff63f96f6367c0fc723c2cf"
+    }
+  },
+  "references": {},
+  "status": "failed",
+  "remaining": [
+    "full_gui_and_manual_acceptance",
+    "historical_workflow_coverage_gaps",
+    "final_ci"
+  ],
+  "revision": "32fdc935808b7e71fff63f96f6367c0fc723c2cf",
+  "working_tree": " M .github/workflows/macos-ci.yml\n M Cargo.lock\n M TASKS.md\n M crates/engine/AGENTS.md\n M crates/engine/src/disk.rs\n M crates/engine/src/input.rs\n M crates/engine/src/multitrack.rs\n M crates/engine/src/take.rs\n M crates/session/AGENTS.md\n M crates/session/src/audio_take.rs\n M crates/session/src/backend.rs\n M crates/session/src/coordinator/mod.rs\n M crates/session/src/coordinator/transport.rs\n M crates/session/src/instruments.rs\n M crates/session/src/lib.rs\n M crates/ui/AGENTS.md\n M crates/ui/Cargo.toml\n M crates/ui/src/app/files.rs\n M crates/ui/src/app/mod.rs\n M crates/ui/src/lib.rs\n M docs/UI/index.md\n M docs/UI/views/multitrack-session.md\n M docs/specs/T20-regression-harness.md\n M fixtures/clap-latency/src/lib.rs\n M src/main.rs\n?? crates/engine/src/multitrack/manual.rs\n?? crates/engine/src/multitrack/midi_input.rs\n?? crates/session/src/regression.rs\n?? crates/session/src/regression/\n?? crates/ui/src/control.rs\n?? docs/evidence/T20-regression-harness.md\n?? docs/evidence/T20-workflow-coverage.md\n?? docs/evidence/reports/T20/\n?? fixtures/t20/\n?? scripts/t20_gui.py\n?? scripts/t20_regression.py\n",
+  "toolchain": "rustc 1.98.1 (48a229cea 2026-09-01)\nbinary: rustc\ncommit-hash: 48a229ceaefd4985c50990b14116b6d856af0985\ncommit-date: 2026-09-01\nhost: aarch64-apple-darwin\nrelease: 1.98.1\nLLVM version: 22.1.8\n",
+  "error": "command failed (101): ['cargo', 'test', '--locked', '-p', 'clef-session', '--lib', '--no-run', '--message-format=json']; see /Users/arcy/dev/clef/docs/evidence/reports/T20/20261201T231632Z-df3dfdbd/13-compile-tests.log"
+}

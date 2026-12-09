@@ -15,6 +15,34 @@ snapshot: pending
 
 # Clef Multitrack Session
 
+## T20 disposable regression control
+
+`clef regression-app DESCRIPTOR` is an explicit test launch, implemented in
+`crates/ui/src/control.rs`. It uses the same egui surfaces and command registry as
+the application, with a private temporary support/projects root and a manual audio
+clock. Normal launches create no control endpoint. All audio restarts in this mode,
+including Save, retain the manual clock and never select a device.
+
+The local Unix-socket capability descriptor is mode 0600 inside an explicitly chosen
+report directory; the instance itself uses a mode 0700 temporary directory. External
+commands converge on `App::dispatch` with its real availability gates. File selection,
+file cancellation and confirmation reuse the surface handlers. The adapter accepts
+files only under the disposable projects root and rejects symlink targets and escapes.
+
+Observations and completion are correlated by request ID, action tickets and a
+monotonic revision. Queue acceptance is not completion. Command-based automation
+proves wiring/state; existing pointer/keyboard egui regressions remain separate.
+Screenshot capture focuses the **main viewport** and requests its image after the
+UI frame. The request retries until a matching root-viewport response or deadline.
+An `editor: true` observation records the native editor's lifecycle. Visual inspection
+of the native editor uses separate evidence.
+The smoke records opening and closing the original TestSynth editor without changing
+the existing embedding path. No visual pattern, control, layout or shortcut is added.
+
+See [T20 evidence](../../evidence/T20-regression-harness.md) for commands and current
+acceptance. `scripts/t20_gui.py` checks cancellation, disabled/unknown commands,
+Save/reopen, a failed save and failed open, source preservation and orderly child exit.
+
 ## Purpose
 
 The current Clef workspace extends T03 to ordered instrument tracks. The

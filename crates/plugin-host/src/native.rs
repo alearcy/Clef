@@ -8,7 +8,13 @@ unsafe extern "C" {
     fn clef_plugin_parent_prepare(surface: *mut c_void);
     fn clef_plugin_parent_detach(surface: *mut c_void);
     fn clef_plugin_parent_destroy(surface: *mut c_void);
+    fn clef_plugin_window_set_alpha(parent: *mut c_void, alpha: f64);
 }
+
+/// Frames the editor window stays transparent after it is ordered on screen. eframe
+/// paints and swaps its surface for the first time, and plugins that render only while
+/// on screen draw their first content, before the window becomes opaque.
+const REVEAL_FRAMES: u64 = 3;
 
 /// Owns only the plugin ABI surface inside eframe's borrowed parent view.
 pub struct NativeWindow {
@@ -16,6 +22,7 @@ pub struct NativeWindow {
     view: *mut c_void,
     surface: *mut c_void,
     show_requested_at: Option<u64>,
+    shown_transparent_at: Option<u64>,
     visible: bool,
 }
 
@@ -29,6 +36,7 @@ impl NativeWindow {
             view: handle.ns_view.as_ptr(),
             surface: std::ptr::null_mut(),
             show_requested_at: None,
+            shown_transparent_at: None,
             visible: false,
         })
     }
@@ -75,17 +83,33 @@ impl NativeWindow {
     }
 
     pub fn present(&mut self) {
-        if self
-            .show_requested_at
-            .is_some_and(|frame| frame != self.context.cumulative_frame_nr())
-        {
+        let frame = self.context.cumulative_frame_nr();
+        if self.show_requested_at.is_some_and(|start| start != frame) {
             self.show_requested_at = None;
             // The previous frame applied viewport sizing while the editor was hidden.
-            unsafe { clef_plugin_parent_prepare(self.surface) };
+            unsafe {
+                clef_plugin_parent_prepare(self.surface);
+                // eframe skips painting while hidden, so the surface it reveals may be
+                // unpresented until the following frames.
+                clef_plugin_window_set_alpha(self.view, 0.0);
+            }
             self.context
                 .send_viewport_cmd(ViewportCommand::Visible(true));
-            self.context.send_viewport_cmd(ViewportCommand::Focus);
+            self.shown_transparent_at = Some(frame);
             self.visible = true;
+        } else if self
+            .shown_transparent_at
+            .is_some_and(|start| frame >= start + REVEAL_FRAMES)
+        {
+            self.shown_transparent_at = None;
+            unsafe {
+                clef_plugin_parent_prepare(self.surface);
+                clef_plugin_window_set_alpha(self.view, 1.0);
+            }
+            self.context.send_viewport_cmd(ViewportCommand::Focus);
+        }
+        if self.shown_transparent_at.is_some() {
+            self.context.request_repaint();
         }
     }
 
@@ -100,6 +124,7 @@ impl NativeWindow {
 
     pub fn hide(&mut self) {
         self.show_requested_at = None;
+        self.shown_transparent_at = None;
         self.visible = false;
         self.context
             .send_viewport_cmd(ViewportCommand::Visible(false));

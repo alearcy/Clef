@@ -1,11 +1,9 @@
 name: macOS CI
 
-# Runs when work lands on main (a merge), not on pull requests; start it by hand from the
-# Actions tab (workflow_dispatch) to check a branch before merging.
 on:
+  pull_request:
   push:
     branches: [main]
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -89,7 +87,6 @@ jobs:
           cargo build --locked -p clef-clap-latency-fixture --features multi-bus-fixture --target-dir target/t43-clap-multi-bus-fixture
           cargo build --locked -p clef-clap-latency-fixture --features mono-main-fixture --target-dir target/t43-clap-mono-main-fixture
           python3 scripts/t43_bundle_multi_bus_fixtures.py
-          python3 scripts/t20_build_fixtures.py
 
       - name: Run selected ignored tests
         if: matrix.suite == 'fixtures'
@@ -140,16 +137,14 @@ jobs:
             gallery::tests::state_changes_keep_widget_ids_in_every_gallery_case || result=1
           exit "$result"
 
-      - name: Run the T20 regression scenarios
+      - name: Run implemented T20 regression scenarios
         if: matrix.suite == 'fixtures'
-        run: |
-          cargo build --locked -p clef-regress
-          target/debug/clef-regress run --report-dir "$RUNNER_TEMP/t20"
+        run: python3 scripts/t20_regression.py --ci --reports "$RUNNER_TEMP/t20-reports"
 
-      - name: Upload the T20 reports
+      - name: Upload T20 regression evidence
         if: always() && matrix.suite == 'fixtures'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
-          name: t20-reports
-          path: ${{ runner.temp }}/t20
-          if-no-files-found: ignore
+          name: t20-regression-evidence
+          path: ${{ runner.temp }}/t20-reports/
+          if-no-files-found: warn

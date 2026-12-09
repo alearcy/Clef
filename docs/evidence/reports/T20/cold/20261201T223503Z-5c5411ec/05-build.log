@@ -1,0 +1,6 @@
+   Compiling bitflags v2.13.2
+   Compiling clack-common v0.2.0 (https://github.com/prokopyl/clack?rev=27ca28391b57a61bad4bb5099288a7bf9247350d#27ca2839)
+   Compiling clack-plugin v0.2.0 (https://github.com/prokopyl/clack?rev=27ca28391b57a61bad4bb5099288a7bf9247350d#27ca2839)
+   Compiling clack-extensions v0.2.0 (https://github.com/prokopyl/clack?rev=27ca28391b57a61bad4bb5099288a7bf9247350d#27ca2839)
+   Compiling clef-clap-latency-fixture v0.1.0 (/private/tmp/clef-t20-cold-hz6bqzkk/fixtures/clap-latency)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.69s

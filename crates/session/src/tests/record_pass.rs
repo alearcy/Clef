@@ -204,17 +204,11 @@ fn a_failed_part_of_a_mixed_pass_keeps_what_it_wrote_in_the_one_step() {
 /// then the pass is one `Record` step.
 #[test]
 fn the_history_waits_for_the_audio_take_of_a_mixed_pass() {
+    use crate::regression::Harness;
     use clef_model::project::{AudioTrack, ChannelFormat, Monitor};
-    let directory = crate::project::TemporaryDirectory::new("t52-pass").unwrap();
-    let mut session = Session::test_instance(&directory.0, test_executable(), RATE, 256);
-    session
-        .set_synthetic_input(clef_engine::input::SyntheticAudio {
-            channels: 2,
-            signal: Arc::new(|frame, channel| ((frame + channel as u64) % 100) as f32 / 200.0),
-        })
-        .unwrap();
-    let (keys, mic) = instrument_and_audio(&mut session);
-    session
+    let mut harness = Harness::new(test_executable()).unwrap();
+    let (keys, mic) = instrument_and_audio(harness.session_mut());
+    harness
         .apply(Action::SetAudioTrack(
             mic,
             AudioTrack {
@@ -224,60 +218,63 @@ fn the_history_waits_for_the_audio_take_of_a_mixed_pass() {
             },
         ))
         .unwrap();
-    save(&mut session, directory.0.join("Pass.clef"), false, false).unwrap();
-    let deadline = Instant::now() + Duration::from_secs(10);
-    let advance = |session: &mut Session, callbacks: usize, service: bool| {
-        for _ in 0..callbacks {
-            let driver = session.manual_driver().expect("audio runs");
-            driver.lock().unwrap().advance(256).unwrap();
-            if service {
-                session.service();
-            }
-            assert!(Instant::now() < deadline, "the driver stalled");
+    let path = harness.root().join("Pass.clef");
+    harness
+        .apply(Action::Save {
+            path,
+            replace: false,
+            track_name: None,
+            use_retained: vec![],
+        })
+        .unwrap();
+    harness.start(RATE).unwrap();
+    let mut source = harness.synthetic_input(2).unwrap();
+    let mut feed = |harness: &mut Harness, frames: usize| {
+        let mut remaining = frames;
+        while remaining > 0 {
+            let count = remaining.min(128);
+            let block: Vec<f32> = (0..count * 2).map(|i| (i % 100) as f32 / 200.0).collect();
+            source.write(&block).unwrap();
+            harness.advance(count).unwrap();
+            remaining -= count;
         }
     };
-    while session.pending_work().is_some() {
-        session.service();
-        std::thread::sleep(Duration::from_millis(1));
-        assert!(Instant::now() < deadline, "audio did not start");
-    }
-    session.apply(Action::ArmAudio(mic, true)).unwrap();
+    harness.apply(Action::ArmAudio(mic, true)).unwrap();
     // The input must have delivered audio before a take can start.
-    advance(&mut session, 4, true);
-    let before = labels(&mut session);
-    session
+    feed(&mut harness, 512);
+    let before = labels(harness.session_mut());
+    harness
         .apply(Action::Transport(TransportAction::Record))
         .unwrap();
-    // Record waits for latency alignment, which the driver's callbacks deliver.
-    while session.engine_waiting().is_some() {
-        advance(&mut session, 1, true);
-    }
+    feed(&mut harness, 128);
     assert!(
-        session.audio_recording.is_some(),
+        harness.session_mut().audio_recording.is_some(),
         "{}",
-        session.view.message
+        harness.snapshot().message
     );
-    advance(&mut session, 40, true);
-    session
+    feed(&mut harness, 40 * 128);
+    harness
         .apply(Action::Transport(TransportAction::Stop))
         .unwrap();
-    // The Stop reaches the engine; the session has not polled the take since.
-    advance(&mut session, 4, false);
+    // The Stop reaches the engine; the take writer is still finishing.
+    feed(&mut harness, 128);
+    let session = harness.session_mut();
 
     // A MIDI capture of the same pass is done at Stop; the audio take is not committed yet.
-    assert_eq!(finish_midi(&mut session, keys, true), None);
+    assert_eq!(finish_midi(session, keys, true), None);
     assert!(session.audio_recording.is_some());
     assert!(session.view.recording);
     assert!(!session.history_available());
-    assert_eq!(labels(&mut session), before, "no entry yet");
-    assert!(seek(&mut session, 0).is_err(), "the history is unavailable");
+    assert_eq!(labels(session), before, "no entry yet");
+    assert!(seek(session, 0).is_err(), "the history is unavailable");
 
-    while session.view.recording {
-        session.service();
-        std::thread::sleep(Duration::from_millis(1));
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while harness.snapshot().recording {
+        feed(&mut harness, 128);
         assert!(Instant::now() < deadline, "the take did not finish");
     }
-    let after = labels(&mut session);
+    let session = harness.session_mut();
+    let after = labels(session);
     assert_eq!(after.len(), before.len() + 1, "{after:?}");
     assert_eq!(after.last(), Some(&"Record"));
     assert!(session.history_available());
@@ -285,10 +282,10 @@ fn the_history_waits_for_the_audio_take_of_a_mixed_pass() {
     assert_eq!(recorded.parts(mic).len(), 1, "the take is placed");
     assert_eq!(session.view.project.midi.clips(keys).len(), 1);
 
-    seek(&mut session, before.len()).unwrap();
+    seek(session, before.len()).unwrap();
     assert!(session.view.project.audio_parts.parts(mic).is_empty());
     assert!(session.view.project.midi.clips(keys).is_empty());
-    seek(&mut session, after.len()).unwrap();
+    seek(session, after.len()).unwrap();
     assert_eq!(session.view.project.audio_parts, recorded);
     assert_eq!(session.view.project.midi.clips(keys).len(), 1);
 }

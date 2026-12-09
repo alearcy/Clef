@@ -182,6 +182,8 @@ lands, per the [contract](contract.md#migration-from-the-legacy-library).
 - `crates/ui/src/lib.rs`: module index and existing entry-point/type aliases.
 - `launch.rs`: application startup and the existing platform quit gate.
 - `app/mod.rs`: app state, backend polling and eframe lifecycle.
+- `control.rs`: T20 explicit disposable-app endpoint; shared command/dialog handlers,
+  structured observations and main-viewport screenshots, with no normal-launch endpoint.
 - `app/commands.rs`: command availability, dispatch, shortcut handling and command windows
   (declared as `command_dispatch` to preserve the existing command-registry namespace).
 - `app/project.rs`, `app/files.rs`, `app/tracks.rs`, `app/dialogs.rs`: project flow, picker,

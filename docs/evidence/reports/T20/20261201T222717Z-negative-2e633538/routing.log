@@ -1,0 +1,19 @@
+   Compiling clef-session v0.1.0 (/Users/arcy/dev/clef/crates/session)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.84s
+     Running unittests src/lib.rs (target/debug/deps/clef_session-6c7362ea2ccb580d)
+
+running 1 test
+
+thread 'regression::tests::native_session_audio_matches_reference_across_rates_and_partitions' (453383) panicked at crates/session/src/regression.rs:424:69:
+pre-fader send: "PCM mismatch at frame 6080: expected [0.0625, 0.0625], actual [0.03125, 0.03125]; neighboring frames 6078..6083: expected [[0.0, 0.0], [0.0, 0.0], [0.0625, 0.0625], [0.0, 0.0], [0.0, 0.0]], actual [[0.0, 0.0], [0.0, 0.0], [0.03125, 0.03125], [0.0, 0.0], [0.0, 0.0]]"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test regression::tests::native_session_audio_matches_reference_across_rates_and_partitions ... FAILED
+
+failures:
+
+failures:
+    regression::tests::native_session_audio_matches_reference_across_rates_and_partitions
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 97 filtered out; finished in 11.17s
+
+error: test failed, to rerun pass `-p clef-session --lib`

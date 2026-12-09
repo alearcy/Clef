@@ -26,6 +26,7 @@ implementation. Begin with the owning module below rather than reading every mod
 | `audio.rs`, `editing.rs`, `shortcuts.rs` | Existing audio, editing and shortcut preferences |
 | `audio_take.rs`, `import.rs` | Existing audio take/import transactions and recovery |
 | `edit_history.rs`, `recovery.rs` | History model/storage and recovery persistence |
+| `regression.rs` | T20 disposable session driver and exact decoded-PCM regression oracle |
 | `inserts.rs`, `instruments.rs`, `mixer.rs` | Existing effect/instrument/mixer operations |
 | `tests/mod.rs` | Shared test fixtures |
 | `tests/{history,project,audio,plugins,recording}.rs` | Existing tests; `project.rs` is declared as `projects` to preserve the model namespace |

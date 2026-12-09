@@ -1,0 +1,4 @@
+   Compiling clef-engine v0.1.0 (/Users/arcy/dev/clef/crates/engine)
+   Compiling clef-session v0.1.0 (/Users/arcy/dev/clef/crates/session)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.55s
+  Executable unittests src/lib.rs (target/debug/deps/clef_session-6c7362ea2ccb580d)

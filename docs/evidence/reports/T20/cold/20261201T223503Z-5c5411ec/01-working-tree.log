@@ -1,0 +1,35 @@
+ M .github/workflows/macos-ci.yml
+ M Cargo.lock
+ M TASKS.md
+ M crates/engine/AGENTS.md
+ M crates/engine/src/disk.rs
+ M crates/engine/src/input.rs
+ M crates/engine/src/multitrack.rs
+ M crates/engine/src/take.rs
+ M crates/session/AGENTS.md
+ M crates/session/src/audio_take.rs
+ M crates/session/src/backend.rs
+ M crates/session/src/coordinator/mod.rs
+ M crates/session/src/coordinator/transport.rs
+ M crates/session/src/lib.rs
+ M crates/ui/AGENTS.md
+ M crates/ui/Cargo.toml
+ M crates/ui/src/app/files.rs
+ M crates/ui/src/app/mod.rs
+ M crates/ui/src/lib.rs
+ M docs/UI/index.md
+ M docs/UI/views/multitrack-session.md
+ M docs/specs/T20-regression-harness.md
+ M fixtures/clap-latency/src/lib.rs
+ M src/main.rs
+?? crates/engine/src/multitrack/manual.rs
+?? crates/engine/src/multitrack/midi_input.rs
+?? crates/session/src/regression.rs
+?? crates/session/src/regression/
+?? crates/ui/src/control.rs
+?? docs/evidence/T20-regression-harness.md
+?? docs/evidence/T20-workflow-coverage.md
+?? docs/evidence/reports/T20/
+?? fixtures/t20/
+?? scripts/t20_gui.py
+?? scripts/t20_regression.py

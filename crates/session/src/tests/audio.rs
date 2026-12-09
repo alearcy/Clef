@@ -422,36 +422,3 @@ fn native_audio_starts_by_itself_and_settings_scope_global_or_project() {
     assert_eq!(session.view.audio.as_ref().unwrap().buffer, 256);
     session.stop().unwrap();
 }
-/// T20: a test instance runs audio on its manual driver, never on a device, and keeps
-/// preferences and quarantine in its own support directory.
-#[test]
-fn a_test_instance_runs_audio_on_its_manual_driver_without_devices() {
-    let directory = crate::project::TemporaryDirectory::new("t20-instance").unwrap();
-    let mut session = Session::test_instance(&directory.0, test_executable(), 44_100, 256);
-    assert_eq!(session.registry, directory.0.join("quarantine.json"));
-    assert!(session.manual_driver().is_none());
-    session.apply(Action::New).unwrap();
-    session.service();
-    assert_eq!(session.pending_work(), None);
-    let driver = session.manual_driver().expect("audio starts by itself");
-    let audio = session.view.audio.clone().unwrap();
-    assert_eq!(audio.device, MANUAL_DEVICE);
-    assert_eq!((audio.rate, audio.buffer), (44_100, 256));
-    session
-        .apply(Action::Transport(TransportAction::Locate(960)))
-        .unwrap();
-    assert_eq!(session.engine_waiting(), Some("transport command"));
-    driver.lock().unwrap().advance(256).unwrap();
-    session.service();
-    assert_eq!(session.engine_waiting(), None);
-    assert!(
-        session
-            .apply(Action::Settings {
-                audio,
-                project: false
-            })
-            .is_err(),
-        "a test instance keeps its manual configuration"
-    );
-    assert!(!directory.0.join("audio.json").exists());
-}

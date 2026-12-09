@@ -14,9 +14,6 @@ use std::sync::{
     atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering},
 };
 
-mod synthetic;
-pub use synthetic::{Signal, SyntheticAudio, SyntheticWriter, start as synthetic_start};
-
 /// The most frames one output callback reads from the input.
 pub const MAX_CALLBACK: usize = 8192;
 
@@ -114,8 +111,7 @@ impl History {
     }
 }
 
-/// The running input: its stream and, for a separate device, the drift corrector. A T20
-/// synthetic input has no stream: the manual driver writes its history.
+/// The running input: its stream and, for a separate device, the drift corrector.
 pub struct Capture {
     _stream: Option<Stream>,
     /// The recent input, for brokers and (phase 6) the recording writer.
@@ -204,12 +200,14 @@ pub fn start(
         audio_io::input_channels(device, rate)?
             .ok_or("the audio input does not run at the project's sample rate")?,
     );
-    let stats = Arc::new(InputStats::default());
-    stats.ratio.store(1.0_f32.to_bits(), Ordering::Relaxed);
-    let capacity = (rate as usize / 2).max(4 * MAX_CALLBACK) * channels;
-    let target = (output_buffer as usize).max(64) * 2;
-    let (live_producer, live_consumer) = RingBuffer::new(capacity);
-    let history = Arc::new(History::new(channels, rate));
+    let PreparedInput {
+        stats,
+        producer: live_producer,
+        history,
+        live,
+    } = prepare(channels, rate, output_buffer);
+    let capacity = live_producer.buffer().capacity();
+    let target = live.target;
     let (stream, drift) = if separate {
         let (raw_producer, raw_consumer) = RingBuffer::new(capacity);
         let stream = open(device, channels, rate, raw_producer, None, stats.clone())?;
@@ -250,42 +248,135 @@ pub fn start(
             separate,
             stats: stats.clone(),
         },
-        LiveInput {
-            ring: live_consumer,
-            channels,
-            scratch: vec![0.0; MAX_CALLBACK * channels].into_boxed_slice(),
-            target,
-            stats,
-        },
+        live,
     ))
+}
+
+struct PreparedInput {
+    stats: Arc<InputStats>,
+    producer: Producer<f32>,
+    history: Arc<History>,
+    live: LiveInput,
+}
+
+fn prepare(channels: usize, rate: u32, output_buffer: u32) -> PreparedInput {
+    let stats = Arc::new(InputStats::default());
+    stats.ratio.store(1.0_f32.to_bits(), Ordering::Relaxed);
+    let capacity = (rate as usize / 2).max(4 * MAX_CALLBACK) * channels;
+    let target = (output_buffer as usize).max(64) * 2;
+    let (producer, ring) = RingBuffer::new(capacity);
+    let history = Arc::new(History::new(channels, rate));
+    let live = LiveInput {
+        ring,
+        channels,
+        scratch: vec![0.0; MAX_CALLBACK * channels].into_boxed_slice(),
+        target,
+        stats: stats.clone(),
+    };
+    PreparedInput {
+        stats,
+        producer,
+        history,
+        live,
+    }
+}
+
+struct InputWriter {
+    channels: usize,
+    ring: Producer<f32>,
+    history: Option<Arc<History>>,
+    stats: Arc<InputStats>,
+}
+
+impl InputWriter {
+    // Shared with the physical input callback: bounded copies and atomic publication only.
+    fn push(&mut self, data: &[f32], age: u64) {
+        self.stats.age.store(age, Ordering::Relaxed);
+        if let Some(history) = &self.history {
+            history.write(&data[..data.len() - data.len() % self.channels]);
+        }
+        let room = self.ring.slots().min(data.len());
+        let room = room - room % self.channels;
+        if room < data.len() {
+            self.stats.overruns.fetch_add(1, Ordering::Relaxed);
+        }
+        if let Ok(chunk) = self.ring.write_chunk_uninit(room) {
+            chunk.fill_from_iter(data[..room].iter().copied());
+        }
+    }
+}
+
+/// An explicit synthetic source using the same input publication path as a device.
+pub struct Synthetic(InputWriter);
+impl Synthetic {
+    pub fn write(&mut self, data: &[f32]) -> Result<()> {
+        if data.is_empty()
+            || !data.len().is_multiple_of(self.0.channels)
+            || data.len() > MAX_CALLBACK * self.0.channels
+            || data.iter().any(|v| !v.is_finite())
+        {
+            return Err(
+                "synthetic input requires complete finite frames within MAX_CALLBACK".into(),
+            );
+        }
+        if self.0.ring.slots() < data.len() {
+            return Err("synthetic input queue full".into());
+        }
+        self.0.push(data, 0);
+        Ok(())
+    }
+}
+
+pub(crate) fn synthetic(
+    channels: usize,
+    rate: u32,
+    buffer: u32,
+) -> Result<(Capture, LiveInput, Synthetic)> {
+    if !(1..=64).contains(&channels) || !matches!(rate, 44100 | 48000) {
+        return Err("invalid synthetic input configuration".into());
+    }
+    let PreparedInput {
+        stats,
+        producer,
+        history,
+        live,
+    } = prepare(channels, rate, buffer);
+    let source = Synthetic(InputWriter {
+        channels,
+        ring: producer,
+        history: Some(history.clone()),
+        stats: stats.clone(),
+    });
+    let capture = Capture {
+        _stream: None,
+        history,
+        drift: None,
+        channels,
+        separate: false,
+        stats,
+    };
+    Ok((capture, live, source))
 }
 
 fn open(
     device: &clef_audio_io::Device,
     channels: usize,
     rate: u32,
-    mut ring: Producer<f32>,
+    ring: Producer<f32>,
     history: Option<Arc<History>>,
     stats: Arc<InputStats>,
 ) -> Result<Stream> {
+    let mut writer = InputWriter {
+        channels,
+        ring,
+        history,
+        stats,
+    };
     audio_io::input_stream(
         device,
         channels as u16,
         rate,
-        move |data, age| {
-            stats.age.store(age, Ordering::Relaxed);
-            if let Some(history) = &history {
-                history.write(&data[..data.len() - data.len() % channels]);
-            }
-            let room = ring.slots().min(data.len());
-            let room = room - room % channels;
-            if room < data.len() {
-                stats.overruns.fetch_add(1, Ordering::Relaxed);
-            }
-            if let Ok(chunk) = ring.write_chunk_uninit(room) {
-                chunk.fill_from_iter(data[..room].iter().copied());
-            }
-        },
+        move |data, age| writer.push(data, age),
         || {},
     )
 }

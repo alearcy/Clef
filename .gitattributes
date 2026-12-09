@@ -1,3 +1,0 @@
-# T20 M3: legacy project fixtures are verified byte for byte against their manifest hashes.
-fixtures/t20/legacy/*.clef -text -diff
-fixtures/t20/legacy/*.clef/** -text -diff

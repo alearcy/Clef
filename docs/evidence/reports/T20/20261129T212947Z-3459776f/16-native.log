@@ -1,0 +1,18 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.12s
+     Running unittests src/lib.rs (target/debug/deps/clef_session-6c7362ea2ccb580d)
+
+running 1 test
+test regression::tests::native_session_audio_matches_reference_across_rates_and_partitions ... 
+thread 'regression::tests::native_session_audio_matches_reference_across_rates_and_partitions' (1345619) panicked at crates/session/src/regression.rs:275:86:
+called `Result::unwrap()` on an `Err` value: "manual engine readiness timeout at frame 3200 (epoch 4)"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    regression::tests::native_session_audio_matches_reference_across_rates_and_partitions
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 90 filtered out; finished in 2.05s
+
+error: test failed, to rerun pass `-p clef-session --lib`

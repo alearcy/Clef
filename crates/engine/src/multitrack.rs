@@ -63,6 +63,47 @@ struct Reader {
     next: Option<Packet>,
     stats: Arc<TrackStats>,
 }
+impl Reader {
+    fn prepare(
+        &mut self,
+        position: u64,
+        epoch: u64,
+        token: u64,
+        playback_generation: u64,
+        bound: usize,
+    ) {
+        if self.epoch != epoch || self.token != token {
+            self.epoch = epoch;
+            self.token = token;
+            self.transitioning = true;
+        }
+        // Every pop discards at most a fixed queue capacity, even after a stall.
+        for _ in 0..=bound {
+            if self.next.is_none() {
+                self.next = self.queue.pop().ok();
+                self.used = false;
+            }
+            if self.next.as_ref().is_some_and(|p| {
+                p.epoch != epoch
+                    || p.token != token
+                    || p.transport < playback_generation
+                    || p.at + BLOCK as u64 <= position
+            }) {
+                if self
+                    .next
+                    .as_ref()
+                    .is_some_and(|p| !self.used || p.at + BLOCK as u64 > position)
+                {
+                    self.stats.stale.fetch_add(1, Ordering::Relaxed);
+                }
+                self.next = None;
+                self.used = false;
+            } else {
+                break;
+            }
+        }
+    }
+}
 struct Mix {
     mixer: DeviceMix,
     readers: Vec<Reader>,
@@ -81,11 +122,7 @@ struct Mix {
     bus_peaks: [[f32; 2]; MAX_TRACKS],
     /// Declicks bus gain/fader changes on the callback path, keyed by bus id.
     bus_ramps: [(u64, Ramp); MAX_TRACKS],
-    /// T20 M4: the slots in track-id order, so tracks are summed in an order that depends on
-    /// the session, not on which slot each track's broker happened to claim.
-    order: SumOrder,
 }
-
 impl Mix {
     fn fill(&mut self, output: &mut [f32], output_latency: u64) {
         output.fill(0.0);
@@ -123,11 +160,9 @@ impl Mix {
             .master
             .set(self.mixer.settings.master, ramp_samples);
         let mut master_peak = [0.0; 2];
-        let mut reorder = false;
-        for (slot, reader) in self.readers.iter_mut().enumerate() {
+        for reader in &mut self.readers {
             let token = reader.stats.token.load(Ordering::Acquire);
             let id = reader.stats.id.load(Ordering::Acquire);
-            reorder |= self.order.note(slot, id);
             let target = self.mixer.settings.matrix(id);
             if reader.mix.token == Some(token) {
                 reader.mix.ramp.set(target, ramp_samples);
@@ -136,9 +171,6 @@ impl Mix {
                 reader.mix.ramp.reset(target);
             }
             reader.mix.peak = [0.0; 2];
-        }
-        if reorder {
-            self.order.sort();
         }
         let mut playback_generation = self.clock.playback_generation.load(Ordering::Relaxed);
         if let Some(transport) = &mut self.transport {
@@ -233,46 +265,14 @@ impl Mix {
             }
             self.bus_frame[..bus_len].fill([0.0; 2]);
             let mut direct = [click; 2];
-            for &slot in &self.order.slots {
-                let Some(reader) = self.readers.get_mut(slot) else {
-                    continue;
-                };
+            for reader in &mut self.readers {
                 if !reader.stats.active.load(Ordering::Acquire)
                     || reader.stats.failed.load(Ordering::Acquire)
                 {
                     continue;
                 }
                 let token = reader.stats.token.load(Ordering::Acquire);
-                if reader.epoch != epoch || reader.token != token {
-                    reader.epoch = epoch;
-                    reader.token = token;
-                    reader.transitioning = true;
-                }
-                // Every pop discards at most a fixed queue capacity, even after a stall.
-                for _ in 0..=self.bound {
-                    if reader.next.is_none() {
-                        reader.next = reader.queue.pop().ok();
-                        reader.used = false;
-                    }
-                    if reader.next.as_ref().is_some_and(|p| {
-                        p.epoch != epoch
-                            || p.token != token
-                            || p.transport < playback_generation
-                            || p.at + BLOCK as u64 <= self.position
-                    }) {
-                        if reader
-                            .next
-                            .as_ref()
-                            .is_some_and(|p| !reader.used || p.at + BLOCK as u64 > self.position)
-                        {
-                            reader.stats.stale.fetch_add(1, Ordering::Relaxed);
-                        }
-                        reader.next = None;
-                        reader.used = false;
-                    } else {
-                        break;
-                    }
-                }
+                reader.prepare(self.position, epoch, token, playback_generation, self.bound);
                 if !epoch.is_multiple_of(2)
                     || !reader.stats.active.load(Ordering::Acquire)
                     || reader.stats.failed.load(Ordering::Acquire)
@@ -507,18 +507,20 @@ impl crate::take::Clock for TakeClock {
     fn end(&self) -> u64 {
         self.0.record_end.load(Ordering::Acquire)
     }
-    fn played(&self) -> u64 {
-        self.0.played.load(Ordering::Acquire)
+    fn position(&self) -> u64 {
+        self.0
+            .played
+            .load(Ordering::Acquire)
+            .saturating_sub(self.0.input_anchor[3].load(Ordering::Acquire))
     }
 }
 pub struct Engine {
     mixer: Producer<PreparedMix>,
     desired_mix: PreparedMix,
     mix_pending: bool,
-    /// The device stream; `None` under a manual driver (T20).
     stream: Option<Stream>,
-    /// T20: the driver that fills the mix when no device runs.
-    manual: Option<Arc<Mutex<driver::ManualDriver>>>,
+    manual: Option<Box<Mix>>,
+    manual_midi: Option<midi_input::MidiRouter>,
     /// T53: one connection per open MIDI input.
     midi: Vec<MidiInputConnection<()>>,
     /// T53: the enabled MIDI inputs by index, and whether each one opened; `None` under a
@@ -574,150 +576,6 @@ impl PublishedArrangement {
         Ok(plans)
     }
 }
-/// T20: what a device callback and a manual driver share: the clock, the track queues, the
-/// transport, the routing worker and the mix that fills the output.
-struct Core {
-    clock: Arc<Clock>,
-    mixer: Producer<PreparedMix>,
-    outputs: Vec<Option<Producer<Packet>>>,
-    inputs: Vec<Option<Consumer<Input>>>,
-    capture: Consumer<Captured>,
-    transport: Control,
-    routing: RoutingBroker,
-    lead: u64,
-}
-/// The parts a device callback, MIDI input or manual driver takes from a new `Core`.
-struct Sources {
-    mix: Mix,
-    senders: Vec<Producer<Input>>,
-    capture_tx: Producer<Captured>,
-}
-impl Core {
-    #[allow(clippy::too_many_arguments)]
-    fn new(
-        channels: usize,
-        pair: [usize; 2],
-        rate: u32,
-        buffer: u32,
-        silence: Arc<AtomicBool>,
-        timing: Prepared,
-        tick: u64,
-        manual: bool,
-    ) -> Result<(Self, Sources)> {
-        let bound = (buffer as usize).div_ceil(BLOCK).max(1) * 4;
-        let lead = (bound * BLOCK) as u64;
-        let mut state = Clock::new();
-        state.silence = silence;
-        state.manual = manual;
-        let clock = Arc::new(state);
-        let mut readers = Vec::new();
-        let mut outputs = Vec::new();
-        let mut senders = Vec::new();
-        let mut inputs = Vec::new();
-        for stats in &clock.tracks {
-            let (tx, rx) = RingBuffer::new(bound);
-            outputs.push(Some(tx));
-            readers.push(Reader {
-                mix: ChannelMix::default(),
-                used: false,
-                epoch: 0,
-                token: 0,
-                transitioning: true,
-                queue: rx,
-                next: None,
-                stats: stats.clone(),
-            });
-            let (tx, rx) = RingBuffer::new(MAX_EVENTS);
-            senders.push(tx);
-            inputs.push(Some(rx));
-        }
-        let (capture_tx, capture) = RingBuffer::new(MAX_CAPTURE_MESSAGES * MAX_CAPTURE_TRACKS);
-        let (transport, renderer) = Renderer::new(timing, tick);
-        let (mixer, incoming) = RingBuffer::new(2);
-        let (routing, routing_input) = RoutingBroker::start(clock.clone(), bound, lead, rate)?;
-        let mix = Mix {
-            mixer: DeviceMix {
-                incoming: Some(incoming),
-                ramp_samples: rate / 200,
-                ..Default::default()
-            },
-            readers,
-            clock: clock.clone(),
-            position: 0,
-            channels,
-            pair,
-            bound,
-            lead,
-            transport: Some(renderer),
-            routing: Some(routing_input),
-            live: None,
-            bus_frame: [[0.0; 2]; MAX_TRACKS],
-            bus_ramps: std::array::from_fn(|_| (0, Ramp::default())),
-            bus_peaks: [[0.0; 2]; MAX_TRACKS],
-            order: SumOrder::new(clock.tracks.len()),
-        };
-        Ok((
-            Self {
-                clock,
-                mixer,
-                outputs,
-                inputs,
-                capture,
-                transport,
-                routing,
-                lead,
-            },
-            Sources {
-                mix,
-                senders,
-                capture_tx,
-            },
-        ))
-    }
-
-    fn into_engine(
-        self,
-        rate: u32,
-        buffer: u32,
-        output: EngineOutput,
-        // T53: the open connections, and the enabled inputs (see `Engine::midi_inputs`).
-        (midi, midi_inputs): MidiConnections,
-        input: Option<crate::input::Capture>,
-        input_error: Option<String>,
-    ) -> Engine {
-        let (stream, manual) = match output {
-            EngineOutput::Device(stream) => (Some(stream), None),
-            EngineOutput::Manual(driver) => (None, Some(driver)),
-        };
-        Engine {
-            mixer: self.mixer,
-            desired_mix: PreparedMix::default(),
-            mix_pending: false,
-            stream,
-            manual,
-            midi,
-            midi_inputs,
-            outputs: self.outputs,
-            inputs: self.inputs,
-            clock: self.clock,
-            rate,
-            buffer,
-            lead: self.lead,
-            transport: self.transport,
-            capture: self.capture,
-            routing: self.routing,
-            published: Mutex::default(),
-            input,
-            input_error,
-        }
-    }
-}
-/// T53: the open MIDI connections and the enabled inputs with whether each opened.
-type MidiConnections = (Vec<MidiInputConnection<()>>, Option<Vec<(String, bool)>>);
-enum EngineOutput {
-    Device(Stream),
-    Manual(Arc<Mutex<driver::ManualDriver>>),
-}
 impl Engine {
     pub fn start(
         config: Configuration,
@@ -738,15 +596,9 @@ impl Engine {
         let channel_count = audio_io::output_channels(&device, pair, rate, buffer)?
             .ok_or("unsupported device configuration")?;
         let channels = usize::from(channel_count);
-        let (
-            core,
-            Sources {
-                mut mix,
-                senders,
-                capture_tx,
-            },
-        ) = Core::new(channels, pair, rate, buffer, silence, timing, tick, false)?;
-        let clock = core.clock.clone();
+        let (mut engine, senders, capture_tx) =
+            Self::prepare(rate, buffer, timing, tick, silence, false)?;
+        let clock = engine.clock.clone();
         // T53: every enabled MIDI input shares one router, so each track queue and the capture
         // ring keep one producer. Only the MIDI input threads take this lock; the device
         // callback never does. A missing input is skipped and reported by `midi_inputs`.
@@ -791,6 +643,9 @@ impl Engine {
         if let Some(capture) = &input_capture {
             let _ = clock.input_history.set(capture.history.clone());
         }
+        let mut mix = engine.manual.take().ok_or("missing prepared mixer")?;
+        mix.channels = channels;
+        mix.pair = pair;
         mix.live = live;
         let errors = clock.clone();
         let stream = audio_io::timed_output_stream(
@@ -804,66 +659,12 @@ impl Engine {
             },
         )?;
         stream.play()?;
-        Ok(core.into_engine(
-            rate,
-            buffer,
-            EngineOutput::Device(stream),
-            (midi, Some(opened)),
-            input_capture,
-            input_error,
-        ))
-    }
-
-    /// T20: start the engine without a device. The returned engine's `manual_driver` fills
-    /// the same mix a device callback would, at an explicit sample position, on the caller's
-    /// thread. MIDI input comes only from the driver's scheduled messages, through the same
-    /// router as CoreMIDI. M4: `input` gives the engine a synthetic audio input that the
-    /// driver writes before each fill. Used only by explicitly launched test instances; the
-    /// device path is unchanged.
-    pub fn start_manual(
-        rate: u32,
-        buffer: u32,
-        silence: Arc<AtomicBool>,
-        timing: Prepared,
-        tick: u64,
-        input: Option<&crate::input::SyntheticAudio>,
-    ) -> Result<Self> {
-        if rate == 0 || buffer == 0 {
-            return Err("manual driver needs a sample rate and a buffer size".into());
-        }
-        let (
-            core,
-            Sources {
-                mut mix,
-                senders,
-                capture_tx,
-            },
-        ) = Core::new(2, [0, 1], rate, buffer, silence, timing, tick, true)?;
-        let router = midi_input::MidiRouter::new(core.clock.clone(), senders, capture_tx);
-        let (capture, writer) = match input {
-            Some(audio) => {
-                let (capture, live, writer) =
-                    crate::input::synthetic_start(audio, rate, buffer, mix.position)?;
-                let _ = core.clock.input_history.set(capture.history.clone());
-                mix.live = Some(live);
-                (Some(capture), Some(writer))
-            }
-            None => (None, None),
-        };
-        let driver = driver::ManualDriver::new(mix, buffer as usize, router, writer);
-        Ok(core.into_engine(
-            rate,
-            buffer,
-            EngineOutput::Manual(Arc::new(Mutex::new(driver))),
-            (Vec::new(), None),
-            capture,
-            None,
-        ))
-    }
-
-    /// T20: the manual driver, when this engine runs without a device.
-    pub fn manual_driver(&self) -> Option<Arc<Mutex<driver::ManualDriver>>> {
-        self.manual.clone()
+        engine.stream = Some(stream);
+        engine.midi = midi;
+        engine.midi_inputs = Some(opened);
+        engine.input = input_capture;
+        engine.input_error = input_error;
+        Ok(engine)
     }
 
     pub fn set_mix(
@@ -1391,11 +1192,15 @@ impl Engine {
                     for frame in &mut frames {
                         *frame = trim.apply(*frame);
                     }
-                    let budget = Duration::from_secs_f64(lead as f64 / f64::from(rate));
+                    let budget = if clock.manual {
+                        Duration::from_secs(2)
+                    } else {
+                        Duration::from_secs_f64(lead as f64 / f64::from(rate))
+                    };
                     if inserts.process(
                         crate::sequence::START + elapsed,
                         &mut frames,
-                        started + clock.budget(budget),
+                        started + budget,
                     ) {
                         report
                             .latency
@@ -1472,7 +1277,7 @@ impl Engine {
     /// the track's inserts and trim, aligned like an instrument with no latency of its own.
     pub fn attach_audio(&mut self, id: u64) -> Result<Broker> {
         let clock = self.clock.clone();
-        let stream = crate::disk::Stream::start(id, clock.audio.clone(), clock.manual, {
+        let stream = crate::disk::Stream::start(id, clock.audio.clone(), {
             let clock = clock.clone();
             move || clock.timeline.get()
         })?;
@@ -1537,7 +1342,11 @@ impl Engine {
                     let mut frames: [Frame; BLOCK] = [[0.0; 2]; BLOCK];
                     // The song position this block plays once the graph's latency has passed.
                     let at = elapsed + lead + u64::from(clock.latency.load(Ordering::Acquire));
-                    stream.take(at, projection, &mut frames);
+                    if clock.manual {
+                        stream.take_wait(at, projection, &mut frames, Duration::from_secs(2))?;
+                    } else {
+                        stream.take(at, projection, &mut frames);
+                    }
                     let monitor = report.monitor_inserts.load(Ordering::Relaxed);
                     if monitor != 0
                         && let Some(history) = clock.input_history.get()
@@ -1583,11 +1392,15 @@ impl Engine {
                     for frame in &mut frames {
                         *frame = trim.apply(*frame);
                     }
-                    let budget = Duration::from_secs_f64(lead as f64 / f64::from(rate));
+                    let budget = if clock.manual {
+                        Duration::from_secs(2)
+                    } else {
+                        Duration::from_secs_f64(lead as f64 / f64::from(rate))
+                    };
                     if inserts.process(
                         crate::sequence::START + elapsed,
                         &mut frames,
-                        started + clock.budget(budget),
+                        started + budget,
                     ) {
                         report.latency.store(inserts.latency(), Ordering::Release);
                         clock.refresh_latency();
@@ -1841,21 +1654,19 @@ impl Drop for Engine {
 }
 
 mod clock;
-mod driver;
-pub use driver::{MANUAL_BUDGET, ManualDriver};
-
-mod midi_input;
 mod routing;
-mod sum_order;
 pub use clock::{Clock, TrackStats};
-pub use midi_input::{InputFilter, Listener, LiveRoute};
 #[cfg(test)]
 use routing::{BusFrames, DrySample, RoutingPacket};
 use routing::{RoutingBroker, RoutingInput};
-use sum_order::SumOrder;
 
 #[cfg(test)]
 mod tests;
 
 #[cfg(test)]
 mod callback_proof;
+
+mod manual;
+
+mod midi_input;
+pub use midi_input::{InputFilter, Listener, LiveRoute};

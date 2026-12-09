@@ -287,9 +287,6 @@ pub(crate) struct Stream {
     pub late: Arc<AtomicU64>,
     /// The transport generation the broker last got a block for.
     served: Option<u64>,
-    /// T20: under a manual driver every audible block is waited for (bounded), so disk
-    /// timing never changes the rendered audio.
-    manual: bool,
 }
 
 impl Stream {
@@ -297,7 +294,6 @@ impl Stream {
     pub(crate) fn start(
         id: u64,
         plans: Arc<Plans>,
-        manual: bool,
         timeline: impl Fn() -> Option<Projection> + Send + 'static,
     ) -> Result<Self> {
         let (producer, blocks) = RingBuffer::new(AHEAD);
@@ -326,43 +322,36 @@ impl Stream {
             audible,
             late: Arc::default(),
             served: None,
-            manual,
         })
     }
 
     /// Fill `frames` with the track's audio for device position `at` under `projection`.
     /// Never waits: a block that is not ready leaves silence and is counted as late.
-    pub(crate) fn take(&mut self, at: u64, projection: Projection, frames: &mut [Frame; BLOCK]) {
+    pub(crate) fn take(
+        &mut self,
+        at: u64,
+        projection: Projection,
+        frames: &mut [Frame; BLOCK],
+    ) -> bool {
         *frames = [[0.0; 2]; BLOCK];
         self.want.store(at, Ordering::Release);
         if projection.limit == 0 {
             // Stopped: nothing plays; drop whatever was rendered ahead.
             while self.blocks.pop().is_ok() {}
-            return;
+            return true;
         }
         let revision = self.plans.revision.load(Ordering::Acquire);
         // The first block after Play or a locate is rendered on demand: the broker (a worker,
         // never the device callback) waits a bounded 3 ms for it instead of playing silence.
         let fresh = self.served != Some(projection.generation);
-        let deadline = std::time::Instant::now()
-            + if self.manual {
-                crate::multitrack::MANUAL_BUDGET
-            } else {
-                Duration::from_millis(3)
-            };
-        // Under a manual driver the deadline, not the iteration count, bounds the wait.
-        let attempts = if self.manual { usize::MAX } else { AHEAD * 64 };
-        for _ in 0..attempts {
+        let deadline = std::time::Instant::now() + Duration::from_millis(3);
+        for _ in 0..AHEAD * 64 {
             let Ok(head) = self.blocks.peek() else {
-                if (fresh || self.manual)
+                if fresh
                     && self.audible.load(Ordering::Acquire)
                     && std::time::Instant::now() < deadline
                 {
-                    if self.manual {
-                        std::thread::sleep(Duration::from_micros(50));
-                    } else {
-                        std::thread::yield_now();
-                    }
+                    std::thread::yield_now();
                     continue;
                 }
                 break;
@@ -378,12 +367,35 @@ impl Stream {
                 *frames = block.frames;
                 self.want.store(at + BLOCK as u64, Ordering::Release);
                 self.served = Some(projection.generation);
-                return;
+                return true;
             }
             break;
         }
         if self.audible.load(Ordering::Acquire) {
             self.late.fetch_add(1, Ordering::Relaxed);
+        }
+        false
+    }
+
+    /// Device-free regression drivers wait on this worker thread, never in the callback.
+    pub(crate) fn take_wait(
+        &mut self,
+        at: u64,
+        projection: Projection,
+        frames: &mut [Frame; BLOCK],
+        timeout: Duration,
+    ) -> Result<()> {
+        let deadline = std::time::Instant::now() + timeout;
+        let late = self.late.load(Ordering::Relaxed);
+        loop {
+            if self.take(at, projection, frames) {
+                self.late.store(late, Ordering::Relaxed);
+                return Ok(());
+            }
+            if std::time::Instant::now() >= deadline {
+                return Err(format!("disk readiness timeout at frame {at}").into());
+            }
+            std::thread::sleep(Duration::from_micros(100));
         }
     }
 }
@@ -760,7 +772,7 @@ mod tests {
             limit: u64::MAX,
         };
         timeline.set(projection);
-        let mut stream = Stream::start(7, plans, false, move || timeline.get()).unwrap();
+        let mut stream = Stream::start(7, plans, move || timeline.get()).unwrap();
         let mut frames = [[0.0; 2]; BLOCK];
         let at = 1000 + BLOCK as u64;
         let deadline = std::time::Instant::now() + Duration::from_secs(5);
