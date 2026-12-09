@@ -1,0 +1,6 @@
+
+running 1 test
+test regression::take_tests::audio_take_to_new_track_renders_the_take_and_delete_take_keeps_the_comp_with_undo_redo ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 118 filtered out; finished in 0.32s
+

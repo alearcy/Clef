@@ -1,0 +1,312 @@
+{
+  "suite_version": 1,
+  "scope": "Implemented T20 scenarios only; full T20 acceptance remains open",
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "clock": {
+    "rates": [
+      44100,
+      48000
+    ],
+    "partitions": [
+      128,
+      73
+    ],
+    "seed": 0
+  },
+  "commands": [
+    {
+      "command": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "phase": "revision",
+      "seconds": 0.020227749992045574,
+      "exit": 0,
+      "log": "00-revision.log"
+    },
+    {
+      "command": [
+        "git",
+        "status",
+        "--short"
+      ],
+      "phase": "working-tree",
+      "seconds": 0.07466399999975692,
+      "exit": 0,
+      "log": "01-working-tree.log"
+    },
+    {
+      "command": [
+        "rustc",
+        "-vV"
+      ],
+      "phase": "toolchain",
+      "seconds": 0.039162333006970584,
+      "exit": 0,
+      "log": "02-toolchain.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "clef-ui",
+        "--lib",
+        "--no-run",
+        "--message-format=json"
+      ],
+      "phase": "compile-tests",
+      "seconds": 2.1768501670012483,
+      "exit": 0,
+      "log": "03-compile-tests.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_ui-2a45327fb02e171b",
+        "arrangement::tests::pointer_move_uses_a_shared_time_and_track_delta",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "egui",
+      "seconds": 0.7657608749868814,
+      "exit": 0,
+      "log": "04-egui.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_ui-2a45327fb02e171b",
+        "gallery::tests::dragging_on_an_audio_take_lane_in_the_app_sends_a_comp",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "egui",
+      "seconds": 0.2914059579925379,
+      "exit": 0,
+      "log": "05-egui.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_ui-2a45327fb02e171b",
+        "gallery::tests::chooser_keyboard_selects_and_opens_the_selected_recent_project",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "egui",
+      "seconds": 0.07681379200948868,
+      "exit": 0,
+      "log": "06-egui.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_ui-2a45327fb02e171b",
+        "gallery::tests::t15_mixer_strip_click_selects_the_channel_and_reveals_it",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "egui",
+      "seconds": 0.12761399999726564,
+      "exit": 0,
+      "log": "07-egui.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_ui-2a45327fb02e171b",
+        "gallery::tests::t15_send_bypass_glyph_click_reaches_the_session",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "egui",
+      "seconds": 0.12852999998722225,
+      "exit": 0,
+      "log": "08-egui.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_ui-2a45327fb02e171b",
+        "gallery::tests::t15_add_send_menu_can_create_a_bus_or_pick_an_existing_one",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "egui",
+      "seconds": 0.12995349999982864,
+      "exit": 0,
+      "log": "09-egui.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_ui-2a45327fb02e171b",
+        "piano_roll::tests::pointer_selection_targets_the_owning_clip_for_keyboard_edit_and_audition",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "egui",
+      "seconds": 0.03713341700495221,
+      "exit": 0,
+      "log": "10-egui.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_ui-2a45327fb02e171b",
+        "piano_roll::tests::velocity_drag_previews_relative_to_the_grab_and_edits_once_on_release",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "egui",
+      "seconds": 0.04024233300879132,
+      "exit": 0,
+      "log": "11-egui.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_ui-2a45327fb02e171b",
+        "primitives::menu_bar::tests::keyboard_opens_moves_between_menus_picks_and_escapes",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "egui",
+      "seconds": 0.04020158298953902,
+      "exit": 0,
+      "log": "12-egui.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_ui-2a45327fb02e171b",
+        "harness_tests::t20_m13_pointer_loop_locator_drags_reach_the_session_as_one_edit_each",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "egui",
+      "seconds": 0.18275033299869392,
+      "exit": 0,
+      "log": "13-egui.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_ui-2a45327fb02e171b",
+        "harness_tests::t20_m68_take_gain_and_fade_drags_preview_then_commit_one_edit",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "egui",
+      "seconds": 0.38887287500256207,
+      "exit": 0,
+      "log": "14-egui.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_ui-2a45327fb02e171b",
+        "harness_tests::t20_m59_a_recovered_recording_is_arranged_with_its_waveform",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "egui",
+      "seconds": 0.2941710829909425,
+      "exit": 0,
+      "log": "15-egui.log"
+    }
+  ],
+  "fixtures": {},
+  "references": {
+    "session-44100.wav": "99fcb50548028b29fd0468dec49a679c79a578d6b461a4b945e58897a53d0863",
+    "session-48000.wav": "2e98a12d7448ff523b677aca40193705818cc70c7e1d20b2c80036c03f957dcf",
+    "migration/audio-v9.clef/Audio/Pulse.wav": "b625201da4a3efc43867fa22b554a832c3f03acec7d8406582e4c71486d811af",
+    "migration/audio-v9.clef/Project": "9827e977e937dc44e82f0d1de1d0698dc720c5f044369421d806e5d27e774509",
+    "migration/future.clef": "f0a79e7ea2cb68de6c5d14a489c8d64c623af42da18ae974a13166fccf591256",
+    "migration/invalid-v1-bus.clef": "bd4fc1d98180b61d796e7e49c595b5bf8e260d55c2b101e82f9293bef6800681",
+    "migration/legacy-v1.clef": "622998eb5dbe98a01c33c5156fea7e8672dac85c26f8ecb93d03e0dec7f44167",
+    "migration/legacy-v2.clef": "13e0ec79978b764c2fcb11baa801ad72214bcec54f67e2af1de1196eb7563f47",
+    "migration/legacy-v3.clef": "06a201ecc7eae148908686d9679503a0ba3836924c9366a0a0c1dec3a6f36d3a",
+    "migration/legacy-v4.clef": "93a0d5b5c56e38bb80eb7d0e2bd3f8cce583ce05ad244b08efd3c17e10233510",
+    "migration/legacy-v5.clef": "06920234a60667273576ca369300795bd39adc7b9cc65feb94203dc14bf071d3",
+    "migration/legacy-v6.clef": "ec8d5754c5e9f2663b27db516229cc1c2d6e9221aeaa59cc955e330e80c80d38",
+    "migration/legacy-v7.clef": "31283812e7754e9076e56eef3cb3d45c726ff9daa2c07fbdea88bc23a587b677",
+    "migration/legacy-v8.clef": "ebde5c934a1598dca1b836ae6f46d51d54c79675586fef531ed6570d8880b0a6"
+  },
+  "status": "passed",
+  "remaining": [
+    "full_gui_and_manual_acceptance",
+    "historical_workflow_coverage_gaps",
+    "final_ci"
+  ],
+  "revision": "e4abe9c65c935615946d10ebd14932a71b36a8c5",
+  "working_tree": " M scripts/t20_regression.py\n?? .claude/\n?? docs/evidence/reports/T20/20261209T145310Z-ae3210f4/\n?? docs/evidence/reports/T20/20261209T145333Z-87d7b1cf/\n?? docs/evidence/reports/T20/20261209T145407Z-6e86ff09/\n",
+  "toolchain": "rustc 1.98.1 (48a229cea 2026-09-01)\nbinary: rustc\ncommit-hash: 48a229ceaefd4985c50990b14116b6d856af0985\ncommit-date: 2026-09-01\nhost: aarch64-apple-darwin\nrelease: 1.98.1\nLLVM version: 22.1.8\n",
+  "execution_seconds": 2.5053804159979336,
+  "compilation_seconds": 2.1768501670012483,
+  "scenarios": [
+    {
+      "classification": "egui",
+      "package": "clef-ui",
+      "test": "arrangement::tests::pointer_move_uses_a_shared_time_and_track_delta"
+    },
+    {
+      "classification": "egui",
+      "package": "clef-ui",
+      "test": "gallery::tests::dragging_on_an_audio_take_lane_in_the_app_sends_a_comp"
+    },
+    {
+      "classification": "egui",
+      "package": "clef-ui",
+      "test": "gallery::tests::chooser_keyboard_selects_and_opens_the_selected_recent_project"
+    },
+    {
+      "classification": "egui",
+      "package": "clef-ui",
+      "test": "gallery::tests::t15_mixer_strip_click_selects_the_channel_and_reveals_it"
+    },
+    {
+      "classification": "egui",
+      "package": "clef-ui",
+      "test": "gallery::tests::t15_send_bypass_glyph_click_reaches_the_session"
+    },
+    {
+      "classification": "egui",
+      "package": "clef-ui",
+      "test": "gallery::tests::t15_add_send_menu_can_create_a_bus_or_pick_an_existing_one"
+    },
+    {
+      "classification": "egui",
+      "package": "clef-ui",
+      "test": "piano_roll::tests::pointer_selection_targets_the_owning_clip_for_keyboard_edit_and_audition"
+    },
+    {
+      "classification": "egui",
+      "package": "clef-ui",
+      "test": "piano_roll::tests::velocity_drag_previews_relative_to_the_grab_and_edits_once_on_release"
+    },
+    {
+      "classification": "egui",
+      "package": "clef-ui",
+      "test": "primitives::menu_bar::tests::keyboard_opens_moves_between_menus_picks_and_escapes"
+    },
+    {
+      "classification": "egui",
+      "package": "clef-ui",
+      "test": "harness_tests::t20_m13_pointer_loop_locator_drags_reach_the_session_as_one_edit_each"
+    },
+    {
+      "classification": "egui",
+      "package": "clef-ui",
+      "test": "harness_tests::t20_m68_take_gain_and_fade_drags_preview_then_commit_one_edit"
+    },
+    {
+      "classification": "egui",
+      "package": "clef-ui",
+      "test": "harness_tests::t20_m59_a_recovered_recording_is_arranged_with_its_waveform"
+    }
+  ]
+}

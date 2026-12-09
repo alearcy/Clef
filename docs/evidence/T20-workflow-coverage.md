@@ -7,9 +7,9 @@ reusable cases. It identified no whole-session PCM reference workflow and no
 external command endpoint. Historical manual acceptance is preserved in the
 original task records.
 
-The current review accounts for all 72 rows. As of 2026-12-09 it identifies **59 complete**
-workflows, **7 with partial T20 evidence**, **5 with baseline evidence only**,
-and **1 unmeasured**. Partial evidence includes selected baseline egui tests now
+The current review accounts for all 72 rows. As of 2026-12-09 it identifies **69 complete**
+workflows, **3 with partial T20 evidence**, **0 with baseline evidence only**,
+and **0 unmeasured**. Partial evidence includes selected baseline egui tests now
 explicitly executed by T20. Each row is counted once. The last column records
 the still-open dimensions relevant to that row. An existing accepted manual result
 or a component test does not establish a newly automated workflow.
@@ -39,8 +39,8 @@ or a component test does not establish a newly automated workflow.
 | M10 | Complete | GUI smoke, agent run and user confirmation 2026-12-09 | — |
 | M11 | Complete | egui timeline, agent run and user confirmation 2026-12-09 | — |
 | M12 | Complete | GUI Stop modes with playhead assertions | — |
-| M13 | T20 partial | Audio capture | Pointer-operated locators and exact playback-loop boundaries |
-| M14 | T20 partial | Session timeline settings | Tempo Map dialog and playback across edited changes |
+| M13 | Complete | Session loop wrap (`transport_tests`), egui locator drags (`harness_tests`), user check 2026-12-09 | — |
+| M14 | T20 partial | Session tempo map (`transport_tests`) | Tempo Map dialog UI |
 | M15 | Complete | Audio capture, MIDI capture, user listening/hardware check 2026-12-09 | — |
 | M16 | Complete | Session timeline round-trip and GUI Stop mode after reopen | — |
 | M17 | Complete | MIDI capture, user recording check, user listening/hardware check 2026-12-09 | — |
@@ -54,12 +54,12 @@ or a component test does not establish a newly automated workflow.
 | M25 | Complete | GUI smoke, user manual check 2026-12-09 | — |
 | M26 | Complete | Native routing, user listening/hardware check 2026-12-09 | — |
 | M27 | Complete | Native history, user listening/hardware check 2026-12-09 | — |
-| M28 | T20 partial | MIDI capture, egui timeline | MIDI lane comp plus Edit Take in a single workflow |
-| M29 | Baseline evidence | Baseline session | Automated offline-template workflow (listening and all tracks confirmed by user 2026-12-09) |
-| M30 | Baseline evidence | Baseline session | Automated bypass with simultaneous audio and worker observation (listening confirmed by user 2026-12-09) |
+| M28 | T20 partial | Session MIDI comp and Edit Take (`take_tests`), egui timeline | Rendered audio of the comped MIDI (needs a native instrument) |
+| M29 | Complete | Native offline template (`instrument_tests`), user listening check 2026-12-09 | — |
+| M30 | Complete | Native instrument bypass (`instrument_tests`), user listening check 2026-12-09 | — |
 | M31 | Complete | Native TestSynth state preservation and GUI offline/reopen/reactivate | — |
 | M32 | Complete | GUI smoke, user listening/hardware check 2026-12-09 | — |
-| M33 | T20 partial | Native history, baseline egui | Fader drag survives Play during the gesture |
+| M33 | Complete | Session fader gesture (`transport_tests`), user manual check 2026-12-09 | — |
 | M34 | Complete | Native history, baseline session, user manual check 2026-12-09 | — |
 | M35 | Complete | Native routing, user listening/hardware check 2026-12-09 | — |
 | M36 | Complete | Manual readiness, user manual check 2026-12-09 | — |
@@ -82,19 +82,19 @@ or a component test does not establish a newly automated workflow.
 | M53 | Complete | Audio capture, user recording check, user listening/hardware check 2026-12-09 | — |
 | M54 | Complete | Audio capture, user recording check, user listening/hardware check 2026-12-09 | — |
 | M55 | Complete | Audio capture, user listening/hardware check 2026-12-09 | — |
-| M56 | Unmeasured | Unmeasured | Deterministic drift path not automated (physical split-device check confirmed by user 2026-12-09) |
-| M57 | Baseline evidence | Baseline session | All four import formats plus edit/undo in one run |
-| M58 | Baseline evidence | Baseline session | Full app relink and conversion workflow |
-| M59 | T20 partial | Audio recovery | Arranged waveform display in the launched application |
+| M56 | T20 partial | Session long take with uneven input cadence (`transport_tests`); user hardware check 2026-12-09 | Real clock drift between separate devices has no device-free entry point |
+| M57 | Complete | Session import of four formats with edit/undo (`media_tests`) | — |
+| M58 | Complete | Session missing media, relink and conversion (`media_tests`) | — |
+| M59 | Complete | Audio recovery, egui recovered waveform (`harness_tests`) | — |
 | M60 | Complete | Baseline egui, agent run and user confirmation 2026-12-09 | — |
 | M61 | Complete | Audio capture, egui timeline, user listening/hardware check 2026-12-09 | — |
 | M62 | Complete | Audio capture, egui timeline, user listening/hardware check 2026-12-09 | — |
-| M63 | Baseline evidence | Baseline session | Slip, gain, Solo Take and persistence in one automated workflow (listening confirmed by user 2026-12-09) |
+| M63 | Complete | Session slip, take gain, Solo Take (`take_tests`), user listening check 2026-12-09 | — |
 | M64 | Complete | Audio capture, egui timeline, user listening/hardware check 2026-12-09 | — |
 | M65 | Complete | Audio capture, user listening/hardware check 2026-12-09 | — |
-| M66 | T20 partial | Audio capture, baseline session | Take to New Track and Delete Take in one automated run (listening confirmed by user 2026-12-09) |
+| M66 | Complete | Session Take to New Track and Delete Take (`take_tests`), user listening check 2026-12-09 | — |
 | M67 | Complete | Audio capture, user listening/hardware check 2026-12-09 | — |
-| M68 | T20 partial | Audio capture, egui timeline | Live gain and fade previews plus autosave validation |
+| M68 | Complete | egui gain and fade previews (`harness_tests`), user manual check 2026-12-09 | The 60-second autosave timer itself is not driven |
 | M69 | Complete | Baseline gallery, agent run and user confirmation 2026-12-09 | — |
 | M70 | Complete | Baseline gallery, agent run and user confirmation 2026-12-09 | — |
 | M71 | Complete | GUI smoke | — |

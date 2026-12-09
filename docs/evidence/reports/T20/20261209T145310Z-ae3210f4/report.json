@@ -1,0 +1,560 @@
+{
+  "suite_version": 1,
+  "scope": "Implemented T20 scenarios only; full T20 acceptance remains open",
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "clock": {
+    "rates": [
+      44100,
+      48000
+    ],
+    "partitions": [
+      128,
+      73
+    ],
+    "seed": 0
+  },
+  "commands": [
+    {
+      "command": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "phase": "revision",
+      "seconds": 0.020141458997386508,
+      "exit": 0,
+      "log": "00-revision.log"
+    },
+    {
+      "command": [
+        "git",
+        "status",
+        "--short"
+      ],
+      "phase": "working-tree",
+      "seconds": 0.07561620899650734,
+      "exit": 0,
+      "log": "01-working-tree.log"
+    },
+    {
+      "command": [
+        "rustc",
+        "-vV"
+      ],
+      "phase": "toolchain",
+      "seconds": 0.04010374999779742,
+      "exit": 0,
+      "log": "02-toolchain.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "clef-engine",
+        "--lib",
+        "--no-run",
+        "--message-format=json"
+      ],
+      "phase": "compile-tests",
+      "seconds": 1.3825762089982163,
+      "exit": 0,
+      "log": "03-compile-tests.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "clef-session",
+        "--lib",
+        "--no-run",
+        "--message-format=json"
+      ],
+      "phase": "compile-tests",
+      "seconds": 0.8419723340048222,
+      "exit": 0,
+      "log": "04-compile-tests.log"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "clef-ui",
+        "--lib",
+        "--no-run",
+        "--message-format=json"
+      ],
+      "phase": "compile-tests",
+      "seconds": 1.0529374170000665,
+      "exit": 0,
+      "log": "05-compile-tests.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_engine-5a96f2088a57c96d",
+        "multitrack::manual::tests::silent_engine_advances_without_devices_at_both_rates",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.5579717090004124,
+      "exit": 0,
+      "log": "06-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_engine-5a96f2088a57c96d",
+        "multitrack::manual::tests::missing_worker_packet_times_out_without_advancing_the_failed_packet",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.041215833989554085,
+      "exit": 0,
+      "log": "07-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_session-6c7362ea2ccb580d",
+        "regression::tests::isolated_session_history_save_and_reopen_use_the_manual_engine",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.7228486249950947,
+      "exit": 0,
+      "log": "08-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_session-6c7362ea2ccb580d",
+        "regression::tests::timeline_settings_survive_save_and_reopen",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.04378883299068548,
+      "exit": 0,
+      "log": "09-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_session-6c7362ea2ccb580d",
+        "regression::tests::pcm_oracle_rejects_alignment_gain_polarity_and_length_errors",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.021068499991088174,
+      "exit": 0,
+      "log": "10-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_ui-2a45327fb02e171b",
+        "control::tests::disabled_unknown_and_duplicate_requests_never_complete_as_executed",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.8226562089985237,
+      "exit": 0,
+      "log": "11-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_ui-2a45327fb02e171b",
+        "control::tests::file_scope_rejects_parent_escape_and_symlink_targets",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.020494708995101973,
+      "exit": 0,
+      "log": "12-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_ui-2a45327fb02e171b",
+        "control::tests::command_failure_is_correlated_only_to_its_action_tickets",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.02031870798964519,
+      "exit": 0,
+      "log": "13-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_ui-2a45327fb02e171b",
+        "control::tests::screenshot_retries_and_accepts_only_its_root_viewport_reply",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.03972645799512975,
+      "exit": 0,
+      "log": "14-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_engine-5a96f2088a57c96d",
+        "take::tests::input_published_ahead_of_the_output_clock_cannot_extend_a_stopped_take",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.02042545800213702,
+      "exit": 0,
+      "log": "15-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_session-6c7362ea2ccb580d",
+        "regression::recording_tests::synthetic_group_recording_has_exact_media_waveforms_and_one_undo_step",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.1778179579996504,
+      "exit": 0,
+      "log": "16-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_session-6c7362ea2ccb580d",
+        "regression::recording_tests::count_in_loop_punch_and_record_modes_feed_grouped_comp_fades_and_flatten",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 2.128609334002249,
+      "exit": 0,
+      "log": "17-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_session-6c7362ea2ccb580d",
+        "regression::recording_tests::forced_termination_recovers_real_capture_without_changing_the_saved_project",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.12828062500921078,
+      "exit": 0,
+      "log": "18-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_session-6c7362ea2ccb580d",
+        "regression::migration_tests::legacy_projects_migrate_through_session_without_rewriting_source",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.18724650000513066,
+      "exit": 0,
+      "log": "19-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_session-6c7362ea2ccb580d",
+        "regression::migration_tests::package_migration_preserves_exact_media_and_rejected_operations_are_atomic",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.1293850000074599,
+      "exit": 0,
+      "log": "20-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_session-6c7362ea2ccb580d",
+        "regression::media_tests::import_of_every_format_edits_parts_with_undo_and_renders_exact_media",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.3467982500005746,
+      "exit": 0,
+      "log": "21-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_session-6c7362ea2ccb580d",
+        "regression::media_tests::missing_media_relinks_inside_audio_folder_and_converts_rate",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.5556015830079559,
+      "exit": 0,
+      "log": "22-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_session-6c7362ea2ccb580d",
+        "regression::take_tests::audio_slip_take_gain_and_solo_take_render_exactly_and_survive_history_and_reopen",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.3471665419929195,
+      "exit": 0,
+      "log": "23-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_session-6c7362ea2ccb580d",
+        "regression::take_tests::audio_take_to_new_track_renders_the_take_and_delete_take_keeps_the_comp_with_undo_redo",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.3373984579957323,
+      "exit": 0,
+      "log": "24-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_session-6c7362ea2ccb580d",
+        "regression::take_tests::midi_lane_comp_and_edit_take_workflow_survives_undo_redo_and_reopen",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.03983466699719429,
+      "exit": 0,
+      "log": "25-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_session-6c7362ea2ccb580d",
+        "regression::transport_tests::loop_playback_wraps_at_the_exact_loop_end_sample_across_passes",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 1.451569709010073,
+      "exit": 0,
+      "log": "26-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_session-6c7362ea2ccb580d",
+        "regression::transport_tests::content_after_an_edited_tempo_change_lands_on_the_tempo_map_sample",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 2.4174426249956014,
+      "exit": 0,
+      "log": "27-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_session-6c7362ea2ccb580d",
+        "regression::transport_tests::fader_gesture_survives_play_and_commits_one_undo_step",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 0.5620385840011295,
+      "exit": 0,
+      "log": "28-deterministic.log"
+    },
+    {
+      "command": [
+        "/Users/arcy/dev/clef/target/debug/deps/clef_session-6c7362ea2ccb580d",
+        "regression::transport_tests::long_take_with_uneven_input_cadence_keeps_every_frame_once_and_aligned",
+        "--exact",
+        "--test-threads=1",
+        "--nocapture"
+      ],
+      "phase": "deterministic",
+      "seconds": 5.385953082994092,
+      "exit": 0,
+      "log": "29-deterministic.log"
+    }
+  ],
+  "fixtures": {},
+  "references": {
+    "session-44100.wav": "99fcb50548028b29fd0468dec49a679c79a578d6b461a4b945e58897a53d0863",
+    "session-48000.wav": "2e98a12d7448ff523b677aca40193705818cc70c7e1d20b2c80036c03f957dcf",
+    "migration/audio-v9.clef/Audio/Pulse.wav": "b625201da4a3efc43867fa22b554a832c3f03acec7d8406582e4c71486d811af",
+    "migration/audio-v9.clef/Project": "9827e977e937dc44e82f0d1de1d0698dc720c5f044369421d806e5d27e774509",
+    "migration/future.clef": "f0a79e7ea2cb68de6c5d14a489c8d64c623af42da18ae974a13166fccf591256",
+    "migration/invalid-v1-bus.clef": "bd4fc1d98180b61d796e7e49c595b5bf8e260d55c2b101e82f9293bef6800681",
+    "migration/legacy-v1.clef": "622998eb5dbe98a01c33c5156fea7e8672dac85c26f8ecb93d03e0dec7f44167",
+    "migration/legacy-v2.clef": "13e0ec79978b764c2fcb11baa801ad72214bcec54f67e2af1de1196eb7563f47",
+    "migration/legacy-v3.clef": "06a201ecc7eae148908686d9679503a0ba3836924c9366a0a0c1dec3a6f36d3a",
+    "migration/legacy-v4.clef": "93a0d5b5c56e38bb80eb7d0e2bd3f8cce583ce05ad244b08efd3c17e10233510",
+    "migration/legacy-v5.clef": "06920234a60667273576ca369300795bd39adc7b9cc65feb94203dc14bf071d3",
+    "migration/legacy-v6.clef": "ec8d5754c5e9f2663b27db516229cc1c2d6e9221aeaa59cc955e330e80c80d38",
+    "migration/legacy-v7.clef": "31283812e7754e9076e56eef3cb3d45c726ff9daa2c07fbdea88bc23a587b677",
+    "migration/legacy-v8.clef": "ebde5c934a1598dca1b836ae6f46d51d54c79675586fef531ed6570d8880b0a6"
+  },
+  "status": "passed",
+  "remaining": [
+    "full_gui_and_manual_acceptance",
+    "historical_workflow_coverage_gaps",
+    "final_ci"
+  ],
+  "revision": "e4abe9c65c935615946d10ebd14932a71b36a8c5",
+  "working_tree": " M scripts/t20_regression.py\n?? .claude/\n?? docs/evidence/reports/T20/20261209T145310Z-ae3210f4/\n",
+  "toolchain": "rustc 1.98.1 (48a229cea 2026-09-01)\nbinary: rustc\ncommit-hash: 48a229ceaefd4985c50990b14116b6d856af0985\ncommit-date: 2026-09-01\nhost: aarch64-apple-darwin\nrelease: 1.98.1\nLLVM version: 22.1.8\n",
+  "execution_seconds": 16.509763750000275,
+  "compilation_seconds": 3.277485960003105,
+  "scenarios": [
+    {
+      "classification": "deterministic",
+      "package": "clef-engine",
+      "test": "multitrack::manual::tests::silent_engine_advances_without_devices_at_both_rates"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-engine",
+      "test": "multitrack::manual::tests::missing_worker_packet_times_out_without_advancing_the_failed_packet"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-session",
+      "test": "regression::tests::isolated_session_history_save_and_reopen_use_the_manual_engine"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-session",
+      "test": "regression::tests::timeline_settings_survive_save_and_reopen"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-session",
+      "test": "regression::tests::pcm_oracle_rejects_alignment_gain_polarity_and_length_errors"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-ui",
+      "test": "control::tests::disabled_unknown_and_duplicate_requests_never_complete_as_executed"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-ui",
+      "test": "control::tests::file_scope_rejects_parent_escape_and_symlink_targets"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-ui",
+      "test": "control::tests::command_failure_is_correlated_only_to_its_action_tickets"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-ui",
+      "test": "control::tests::screenshot_retries_and_accepts_only_its_root_viewport_reply"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-engine",
+      "test": "take::tests::input_published_ahead_of_the_output_clock_cannot_extend_a_stopped_take"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-session",
+      "test": "regression::recording_tests::synthetic_group_recording_has_exact_media_waveforms_and_one_undo_step"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-session",
+      "test": "regression::recording_tests::count_in_loop_punch_and_record_modes_feed_grouped_comp_fades_and_flatten"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-session",
+      "test": "regression::recording_tests::forced_termination_recovers_real_capture_without_changing_the_saved_project"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-session",
+      "test": "regression::migration_tests::legacy_projects_migrate_through_session_without_rewriting_source"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-session",
+      "test": "regression::migration_tests::package_migration_preserves_exact_media_and_rejected_operations_are_atomic"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-session",
+      "test": "regression::media_tests::import_of_every_format_edits_parts_with_undo_and_renders_exact_media"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-session",
+      "test": "regression::media_tests::missing_media_relinks_inside_audio_folder_and_converts_rate"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-session",
+      "test": "regression::take_tests::audio_slip_take_gain_and_solo_take_render_exactly_and_survive_history_and_reopen"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-session",
+      "test": "regression::take_tests::audio_take_to_new_track_renders_the_take_and_delete_take_keeps_the_comp_with_undo_redo"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-session",
+      "test": "regression::take_tests::midi_lane_comp_and_edit_take_workflow_survives_undo_redo_and_reopen"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-session",
+      "test": "regression::transport_tests::loop_playback_wraps_at_the_exact_loop_end_sample_across_passes"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-session",
+      "test": "regression::transport_tests::content_after_an_edited_tempo_change_lands_on_the_tempo_map_sample"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-session",
+      "test": "regression::transport_tests::fader_gesture_survives_play_and_commits_one_undo_step"
+    },
+    {
+      "classification": "deterministic",
+      "package": "clef-session",
+      "test": "regression::transport_tests::long_take_with_uneven_input_cadence_keeps_every_frame_once_and_aligned"
+    }
+  ]
+}

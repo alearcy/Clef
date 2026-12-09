@@ -426,3 +426,26 @@ and CI on the task revision remain open. T20 remains In Progress.
   pointer cursors) and T53 (per-track MIDI input, default Any). Coverage: 59 complete,
   13 rows with an open automation gap only.
 
+## 2026-12-09 — Reconciliation with `main` and the last workflow tests
+
+- `main` had gained a second T20 implementation (`crates/regress`, milestones M1–M4) made on
+  another PC, plus T52 and T53. The user decided that only T52 and T53 come from `main`; this
+  branch's harness, the control endpoint, the coverage accounting and its product fixes win.
+  CI changes on `main` are not taken.
+- Ported onto this branch: T52 (one record pass, one undo step), T53 (several armed MIDI
+  tracks, per-track input route, `Track.midi_input`, project version 10, the engine clock and
+  routing split, the MIDI router) with its UI, gallery snapshots and docs. The T52 timing
+  test was rewritten on this branch's `Harness`; the T53 `regress` scenario was not ported
+  (its session tests `tests/multi_midi.rs` were). `crates/regress` and the other `main` T20
+  files are not part of this branch.
+- New workflow tests (all passing): media import/relink (M57, M58), takes and comping (M28,
+  M63, M66), loop/tempo/fader/long take (M13, M14, M33, M56), offline template and bypass
+  (M29, M30) and egui locator, take preview and recovered waveform (M13, M59, M68).
+  They are registered in `scripts/t20_regression.py`.
+- Coverage: 69 of 72 rows complete. M14 (Tempo Map dialog), M28 (rendered MIDI comp) and M56
+  (real clock drift) keep their stated gap.
+- Defect found by T20: Open keeps the previous document's Solo Take (task T57, ignored
+  reproduction `take_tests::opening_a_project_does_not_inherit_a_solo_take_from_the_previous_document`).
+  Take to New Track does not carry the take gain; the user chose to remove take gain
+  (task T58).
+
