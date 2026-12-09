@@ -21,6 +21,11 @@ impl Harness {
         &self.root.0
     }
 
+    /// Session access for in-crate tests that assert internal hand-offs (T52 record pass).
+    pub(crate) fn session_mut(&mut self) -> &mut Session {
+        &mut self.session
+    }
+
     pub fn snapshot(&self) -> &Snapshot {
         &self.session.view
     }
