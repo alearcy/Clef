@@ -110,3 +110,13 @@ with its own notes.
 ## Remaining
 
 - A green CI run on `main` with the Clippy fix.
+
+## 2026-12-09 — Manual GUI checks on the integrated branch
+
+The user ran twelve checks on `target/Clef.app` built from `codex/t20-with-t52-t53` and
+reported all twelve OK: the Settings list of MIDI inputs and its caption, the unavailable
+device row, the default route `All inputs · All channels`, per-track input and channel
+choice, independent arming, per-track routing, the selected-track fallback, one shared
+record pass with one `Record MIDI` history step and its single Undo/Redo, layered notes on
+the default route, the undoable route change, persistence after save and reopen, and the
+disarm guard during a pass. CI on this branch is still to be recorded.
