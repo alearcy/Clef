@@ -57,3 +57,36 @@ one echo at half that path's gain, exactly 4,096 frames later. The dry path repo
 zero plugin latency. The native regression disables an active send between two
 source notes, then checks the first echo, the second note's direct path and the
 unaffected bus route of the other instrument by exact PCM comparison.
+
+## Media import fixtures
+
+`media/` holds the encoded inputs of the M57 import scenario
+(`regression::media_tests::import_of_every_format_edits_parts_with_undo_and_renders_exact_media`).
+They are inputs, not references: the test computes every expected sample itself.
+`media/make_sources.py` writes their 16-bit stereo 48 kHz sources of 9,600 frames:
+
+- `pattern(i, seed)`: nonzero only in frames [480, 4000) and [5600, 9120), with
+  `L = (i*37 + seed*101) % 2001 - 1000` and `R = -((i*53 + seed*211) % 1601 - 800)`.
+  Seed 0 is the WAV the test writes itself, seed 1 the AIFF, seed 2 the FLAC.
+- `tone(i)`: `round(8192 * sin(2*pi*1000*i/48000))` with opposite polarity on the right,
+  in frames [2400, 7200), silent elsewhere.
+
+Encoded on 2026-12-09 (macOS 26, `afconvert`; LAME 4.0 from Homebrew):
+
+```sh
+python3 -I make_sources.py out
+afconvert -f AIFF -d BEI16 out/aiff-source.wav "Aiff pattern.aif"
+afconvert -f flac -d flac out/flac-source.wav "Flac pattern.flac"
+lame --quiet -b 192 out/mp3-source.wav "Mp3 tone.mp3"
+```
+
+| File | SHA-256 |
+| --- | --- |
+| `Aiff pattern.aif` | `1a961f1e74be4c91271ae1d07d32fb09909c99d3f228ebeb86ca7a9df9bc3473` |
+| `Flac pattern.flac` | `b80981c47b163eadb79addd7c1d81f3208b8c9fe4f4deec2e3976d26c0006f93` |
+| `Mp3 tone.mp3` | `80cdb65cfa86b597d2099a210389294e1e9513826c0e4d665b6589db5ede64e3` |
+
+AIFF and FLAC must decode to the exact source samples. The MP3 must decode gaplessly to
+9,600 frames with silent edges, best whole-frame lag 0 and a worst error of at most 0.01
+against the ideal tone (measured 0.0077; a one-frame shift costs 0.0327). Re-encoding
+with another LAME version requires re-measuring that bound in a reviewed change.
