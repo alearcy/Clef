@@ -366,3 +366,41 @@ and CI on the task revision remain open. T20 remains In Progress.
   mute/solo states). The gallery is a separate example binary, not a page of the app.
 - The user confirmed the visual checks on 2026-12-09: M11, M19, M20, M21, M22, M40, M48 and M49 are
   Complete. M29 (listening) and M45 (true concurrency) keep their manual remainder.
+
+## 2026-12-09 — Agent-driven UI checks, third group
+
+- Observed with computer use on `target/Clef.app` (bundle `com.arcidiaco.clef`; the bundle
+  `com.arcidiaco.clef.juce` is the legacy JUCE build and was launched by mistake once, not used).
+  The startup recovery prompt for another project's unsaved copy was answered Later, untouched.
+- **M69**: scratch project `rec` (four audio take lanes). Dragging the Take 1 lane seam up
+  by about 35 points left every lane at the 48-point minimum with its S button, gain slider
+  and caption fully inside the lane. Visual confirmation by the user is pending.
+- M60 (four-minute media) and M70 (tooltip, sweep bar, rename, record-mode menus) were not run.
+
+## 2026-12-09 — Agent-driven UI checks, M70
+
+- Observed with computer use (full-screen control, needed for hover, menus and animation) on
+  `target/Clef.app` with scratch project `rec`. The `rec` project was not saved.
+- **Tooltip**: hovering Play showed the themed tooltip "Play (L)".
+- **Record-mode menus**: MIDI REC and AUDIO REC chips read "MIDI REC Merge ▾" / "AUDIO REC New take ▾";
+  each opens a menu of three entries ("… Record Mode: Merge / Replace / New take") with a tick on
+  the current one; choosing an entry updated the chip.
+- **Take-lane rename**: double-click on a take name opens the field; typing and Return commit
+  ("Chorus" shown in the lane). Observation: the first attempt, typing straight after the
+  double-click with `cmd+a` and no wait, left the name unchanged; later attempts with a one-second
+  wait worked. Probably focus timing of the automation, not confirmed as an app defect.
+- **Sweep bar**: New Tracks dialog during plugin scan; the accent highlight moved across the track
+  between frames 0.4 s apart. Rate and 30 % width were not measured.
+- Visual confirmation by the user is pending.
+
+## 2026-12-09 — Agent-driven UI checks, M60
+
+- Observed with computer use (full-screen control, needed to type the path) on `target/Clef.app`
+  with scratch project `rec`, which was not saved. Media: a generated 44.1 kHz stereo 16-bit
+  four-minute sine WAV (42 MB) outside the repository.
+- Track > Import Audio imported it with a progress dialog (about 25 s) and placed the part on the
+  selected Comp track. Fit Arrangement to Width showed the whole part, from bar 1 to the right edge
+  of the timeline at about 3:50, with the waveform drawn across the full width. Scrolling right
+  afterwards moved to empty space past the part end.
+- Not checked: Fit Width on a part longer than the arrangement end margin, and import time on
+  other media. Visual confirmation by the user is pending.
