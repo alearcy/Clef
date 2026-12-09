@@ -1,8 +1,8 @@
-# T52 — Drag Handles and Pointer Cursors
+# T55 — Drag Handles and Pointer Cursors
 
 - **Status** — Draft — 2026-12-09. Raised by the user during T20 manual checks; no interview yet.
 - **Priority** — To agree.
-- **Task** — [T52](../../TASKS.md)
+- **Task** — [T55](../../TASKS.md)
 
 ## Goal
 

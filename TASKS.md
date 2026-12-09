@@ -22,9 +22,11 @@ reference and remains a planning draft.
 | Task | Status | Specification | Next step / dependency |
 | --- | --- | --- | --- |
 | T20 — Automated App Regression Harness | In Progress | [T20 specification](docs/specs/T20-regression-harness.md) | Extend historical workflow coverage (M57, M58, M63 and other baseline/unmeasured rows); final CI remains open. All manual checks passed 2026-12-09. |
-| T51 — Open Plugin Editor on Add | Todo | [T51 specification](docs/specs/T51-open-editor-on-plugin-add.md) | Raised 2026-12-09; priority and interview pending. |
-| T52 — Drag Handles and Pointer Cursors | Todo | [T52 specification](docs/specs/T52-drag-handles-and-cursors.md) | Raised 2026-12-09; priority, interview and UI proposal pending. |
-| T53 — Per-Track MIDI Input Selection | Todo | [T53 specification](docs/specs/T53-per-track-midi-input.md) | Raised 2026-12-09; default Any; priority and interview pending. |
+| T57 — Clear Solo Take When a Project Opens | Todo | [T57 specification](docs/specs/T57-solo-take-cleared-on-open.md) | Defect found by T20; after T20. |
+| T58 — Remove Take Gain | Todo | [T58 specification](docs/specs/T58-remove-take-gain.md) | After T20; interview and project migration pending. |
+| T54 — Open Plugin Editor on Add | Todo | [T54 specification](docs/specs/T54-open-editor-on-plugin-add.md) | After T20; interview pending. |
+| T55 — Drag Handles and Pointer Cursors | Todo | [T55 specification](docs/specs/T55-drag-handles-and-cursors.md) | After T20; interview and UI proposal pending. |
+| T56 — Per-Track MIDI Input Selection | Todo | [T56 specification](docs/specs/T56-per-track-midi-input.md) | After T20; reconcile with T53 on main first. |
 | T28 — FX Rack and Virtual Cable Graph | Todo | [T28 specification](docs/specs/T28-fx-rack.md) | P2. After T12 and T15; audio and MIDI nodes connected by virtual cables. |
 | T16 — Plugin Management and Hosting Robustness | Todo | [T16 specification](docs/specs/T16-plugin-management.md) | P2. After T12; compatibility target required. |
 | T17 — Device Resilience and Preferences | Todo | [T17 specification](docs/specs/T17-device-resilience.md) | P2. After T04; extends T03 device handling. |

@@ -1,8 +1,8 @@
-# T51 — Open the Plugin Editor When a Plugin Is Added
+# T54 — Open the Plugin Editor When a Plugin Is Added
 
 - **Status** — Draft — 2026-12-09. Raised by the user during T20 manual checks; no interview yet.
 - **Priority** — To agree.
-- **Task** — [T51](../../TASKS.md)
+- **Task** — [T54](../../TASKS.md)
 
 ## Goal
 
