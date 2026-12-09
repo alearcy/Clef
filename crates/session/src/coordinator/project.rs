@@ -159,6 +159,7 @@ impl Session {
         self.file_stamp = stamp;
         self.view.selected = project.tracks.first().map(|t| t.id);
         self.view.armed.clear();
+        self.view.solo_takes.clear();
         self.saved_view = (project.arrangement_view, project.piano_roll_view);
         self.view.project = project;
         self.view.transport = TransportView::default();

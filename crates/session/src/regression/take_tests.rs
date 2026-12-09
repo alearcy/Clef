@@ -716,10 +716,7 @@ fn midi_lane_comp_and_edit_take_workflow_survives_undo_redo_and_reopen() {
 }
 
 /// T27 R21: a solo take is unsaved view state, so an opened project plays its saved comp.
-/// Fails today: `Action::Open` keeps the previous document's `solo_takes`, and the opened
-/// project then renders the soloed take instead of the comp it saved.
 #[test]
-#[ignore = "T20 defect: Action::Open keeps the previous document's solo_takes (T27 R21 view state)"]
 fn opening_a_project_does_not_inherit_a_solo_take_from_the_previous_document() {
     let mut harness = Harness::new(PathBuf::from("unused-without-plugins")).unwrap();
     let path = audio_takes_package(&mut harness, 0, 0);
@@ -738,4 +735,39 @@ fn opening_a_project_does_not_inherit_a_solo_take_from_the_previous_document() {
         solo.is_empty(),
         "opened project inherited solo takes {solo:?}"
     );
+}
+
+#[test]
+fn new_project_does_not_inherit_a_solo_take_from_the_previous_document() {
+    let mut harness = Harness::new(PathBuf::from("unused-without-plugins")).unwrap();
+    audio_takes_package(&mut harness, 0, 0);
+    harness
+        .apply(Action::SoloTake {
+            track: TRACK,
+            take: Some(1),
+        })
+        .unwrap();
+    assert_eq!(harness.snapshot().solo_takes.get(&TRACK), Some(&1));
+
+    harness.apply(Action::New).unwrap();
+
+    assert!(harness.snapshot().solo_takes.is_empty());
+}
+
+#[test]
+fn failed_open_keeps_the_current_projects_solo_take() {
+    let mut harness = Harness::new(PathBuf::from("unused-without-plugins")).unwrap();
+    audio_takes_package(&mut harness, 0, 0);
+    harness
+        .apply(Action::SoloTake {
+            track: TRACK,
+            take: Some(1),
+        })
+        .unwrap();
+    assert_eq!(harness.snapshot().solo_takes.get(&TRACK), Some(&1));
+
+    let missing = harness.root().join("Missing.clef");
+    assert!(harness.apply(Action::Open(missing)).is_err());
+
+    assert_eq!(harness.snapshot().solo_takes.get(&TRACK), Some(&1));
 }
