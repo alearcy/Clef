@@ -937,3 +937,19 @@ mod migration_tests;
 #[cfg(test)]
 #[path = "regression/save_tests.rs"]
 mod save_tests;
+
+#[cfg(test)]
+#[path = "regression/media_tests.rs"]
+mod media_tests;
+
+#[cfg(test)]
+#[path = "regression/take_tests.rs"]
+mod take_tests;
+
+#[cfg(test)]
+#[path = "regression/transport_tests.rs"]
+mod transport_tests;
+
+#[cfg(test)]
+#[path = "regression/instrument_tests.rs"]
+mod instrument_tests;
