@@ -7,8 +7,8 @@ reusable cases. It identified no whole-session PCM reference workflow and no
 external command endpoint. Historical manual acceptance is preserved in the
 original task records.
 
-The current review accounts for all 72 rows. As of 2026-12-09 it identifies **51 complete**
-workflows, **15 with partial T20 evidence**, **5 with baseline evidence only**,
+The current review accounts for all 72 rows. As of 2026-12-09 it identifies **59 complete**
+workflows, **7 with partial T20 evidence**, **5 with baseline evidence only**,
 and **1 unmeasured**. Partial evidence includes selected baseline egui tests now
 explicitly executed by T20. Each row is counted once. The last column records
 the still-open dimensions relevant to that row. An existing accepted manual result
@@ -34,7 +34,7 @@ or a component test does not establish a newly automated workflow.
 | M05 | Complete | GUI smoke, user listening/hardware check 2026-12-09 | — |
 | M06 | Complete | MIDI capture, GUI smoke, user listening/hardware check 2026-12-09 | — |
 | M07 | Complete | MIDI capture, user listening/hardware check 2026-12-09 | — |
-| M08 | T20 partial | Worker failure | Audible continuity with production plugins |
+| M08 | Complete | Worker failure, user manual check 2026-12-09 | — |
 | M09 | Complete | Native PCM, GUI smoke, user listening/hardware check 2026-12-09 | — |
 | M10 | Complete | GUI smoke, agent run and user confirmation 2026-12-09 | — |
 | M11 | Complete | egui timeline, agent run and user confirmation 2026-12-09 | — |
@@ -44,14 +44,14 @@ or a component test does not establish a newly automated workflow.
 | M15 | Complete | Audio capture, MIDI capture, user listening/hardware check 2026-12-09 | — |
 | M16 | Complete | Session timeline round-trip and GUI Stop mode after reopen | — |
 | M17 | Complete | MIDI capture, user recording check, user listening/hardware check 2026-12-09 | — |
-| M18 | T20 partial | MIDI capture | Live visual overlays across all modes |
+| M18 | Complete | MIDI capture, user manual check 2026-12-09 | — |
 | M19 | Complete | Native history, GUI smoke, agent run and user confirmation 2026-12-09 | — |
 | M20 | Complete | egui timeline, native history, agent run and user confirmation 2026-12-09 | — |
 | M21 | Complete | Agent run and user confirmation 2026-12-09 | — |
 | M22 | Complete | Agent run and user confirmation 2026-12-09 | — |
 | M23 | Complete | GUI smoke, user editor check (2026-12-09) | — |
 | M24 | Complete | Native PCM, user listening/hardware check 2026-12-09 | — |
-| M25 | T20 partial | GUI smoke | Pro-Q 4 analyzer feedback |
+| M25 | Complete | GUI smoke, user manual check 2026-12-09 | — |
 | M26 | Complete | Native routing, user listening/hardware check 2026-12-09 | — |
 | M27 | Complete | Native history, user listening/hardware check 2026-12-09 | — |
 | M28 | T20 partial | MIDI capture, egui timeline | MIDI lane comp plus Edit Take in a single workflow |
@@ -60,9 +60,9 @@ or a component test does not establish a newly automated workflow.
 | M31 | Complete | Native TestSynth state preservation and GUI offline/reopen/reactivate | — |
 | M32 | Complete | GUI smoke, user listening/hardware check 2026-12-09 | — |
 | M33 | T20 partial | Native history, baseline egui | Fader drag survives Play during the gesture |
-| M34 | T20 partial | Native history, baseline session | Quit prompt after Save with a loaded instrument fixed and checked in the app on 2026-12-09. Pointer scroll/zoom followed by quit remains. |
+| M34 | Complete | Native history, baseline session, user manual check 2026-12-09 | — |
 | M35 | Complete | Native routing, user listening/hardware check 2026-12-09 | — |
-| M36 | T20 partial | Manual readiness | Live Late status and production recovery under load |
+| M36 | Complete | Manual readiness, user manual check 2026-12-09 | — |
 | M37 | Complete | Native history, user listening/hardware check 2026-12-09 | — |
 | M38 | Complete | Agent run and user confirmation 2026-12-09 | User would prefer Settings under Edit > Settings (open product question, not a T20 blocker) |
 | M39 | Complete | GUI smoke, user listening/hardware check 2026-12-09 | — |
@@ -70,13 +70,13 @@ or a component test does not establish a newly automated workflow.
 | M41 | Complete | Native routing, egui mixer, user listening check, user listening/hardware check 2026-12-09 | — |
 | M42 | Complete | Native routing, user listening/hardware check 2026-12-09 | — |
 | M43 | Complete | GUI smoke, native routing, user listening check, user listening/hardware check 2026-12-09 | — |
-| M44 | T20 partial | GUI smoke, native history | Change a parameter in the stopped native editor and reopen |
-| M45 | T20 partial | egui mixer, baseline session | Agent run 2026-12-09: send drag then Mute in sequence; true concurrency not producible by synthetic input; manual remainder |
+| M44 | Complete | GUI smoke, native history, user manual check 2026-12-09 | — |
+| M45 | Complete | egui mixer, baseline session, user manual check 2026-12-09 | — |
 | M46 | Complete | Native routing, user listening/hardware check 2026-12-09 | — |
 | M47 | Complete | Native routing, user listening/hardware check 2026-12-09 | — |
 | M48 | Complete | Baseline gallery, agent run and user confirmation 2026-12-09 | — |
 | M49 | Complete | Baseline gallery, agent run and user confirmation 2026-12-09 | — |
-| M50 | T20 partial | egui timeline | Both surfaces and physical wheel/trackpad feel |
+| M50 | Complete | egui timeline, user manual check 2026-12-09 | — |
 | M51 | Complete | Agent run and user confirmation 2026-12-09 | — |
 | M52 | Complete | Audio capture, user listening/hardware check 2026-12-09 | — |
 | M53 | Complete | Audio capture, user recording check, user listening/hardware check 2026-12-09 | — |

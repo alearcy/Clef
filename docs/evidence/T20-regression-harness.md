@@ -420,3 +420,9 @@ and CI on the task revision remain open. T20 remains In Progress.
   after reopen/offline/bypass (M04, M05, M09, M27, M29, M30, M37) and split-device drift
   (M56). Rows whose only open dimension was that manual remainder are Complete; M29, M30,
   M56, M63 and M66 keep their automation gap open.
+- The user then ran the last eight manual checks (M08, M18, M25, M34, M36, M44, M45, M50)
+  and reported all passing with no defects. Three improvement requests were raised and
+  filed as draft tasks: T51 (open the editor when a plugin is added), T52 (drag handles and
+  pointer cursors) and T53 (per-track MIDI input, default Any). Coverage: 59 complete,
+  13 rows with an open automation gap only.
+
