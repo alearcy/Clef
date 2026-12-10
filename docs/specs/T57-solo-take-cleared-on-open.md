@@ -1,24 +1,29 @@
 # T57 — Clear Solo Take When a Project Opens
 
-- **Status** — Draft — 2026-12-09. Defect found by T20 (M63 automation); fix after T20.
-- **Priority** — To agree; scheduled after T20 by the user (2026-12-09).
+- **Status** — In Progress — implemented and manually accepted on 2026-12-09. CI pending.
+- **Priority** — After T20 (completed).
 - **Task** — [T57](../../TASKS.md)
+- **Evidence** — [T57 verification](../evidence/T57-solo-take-cleared-on-open.md)
 
 ## Defect
 
-`Action::Open` does not clear `view.solo_takes`. Solo a take on a track, then open a project
-(the same package or any project with a track of the same ID): the opened project plays the
-soloed take instead of its saved comp. T27 R21 defines Solo Take as view state that is not
-saved; Save and history seeks already clear it.
+`Action::Open` previously retained `view.solo_takes`. Opening the same package or any project
+with the same track ID could play the previous soloed take instead of the saved comp. T27 R21
+defines Solo Take as unsaved view state. Save and history seeks already cleared it.
 
 ## Acceptance
 
-- Opening a project starts with no soloed take; the saved comp plays.
-- Check whether New Project has the same defect and fix it there too if so.
+- Opening a project, including reopening the current package, starts with no soloed take.
+  Playback uses the saved comp even when the previous project used the same track ID.
+- New Project starts with no soloed take inherited from the previous project.
+- Canceling a project change or failing before installing the replacement leaves the current
+  project's Solo Take state as it was immediately before the attempted replacement.
 - Enable the T20 reproduction
   `regression::take_tests::opening_a_project_does_not_inherit_a_solo_take_from_the_previous_document`
-  (currently ignored as a known defect) in the default suite.
+  in the default suite.
 
 ## Decisions
 
-Fix after T20 (user, 2026-12-09).
+- The user approved the project replacement and cancellation behavior on 2026-12-09.
+- Reset Solo Take when the session installs a replacement document. The common installer
+  also applies that reset when a recovery replaces the active document.

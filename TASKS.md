@@ -21,7 +21,7 @@ reference and remains a planning draft.
 
 | Task | Status | Specification | Next step / dependency |
 | --- | --- | --- | --- |
-| T57 — Clear Solo Take When a Project Opens | Todo | [T57 specification](docs/specs/T57-solo-take-cleared-on-open.md) | Defect found by T20; after T20. |
+| T57 — Clear Solo Take When a Project Opens | In Progress | [T57 specification](docs/specs/T57-solo-take-cleared-on-open.md) | Defect found by T20. |
 | T58 — Remove Take Gain | Todo | [T58 specification](docs/specs/T58-remove-take-gain.md) | After T20; interview and project migration pending. |
 | T54 — Open Plugin Editor on Add | Todo | [T54 specification](docs/specs/T54-open-editor-on-plugin-add.md) | After T20; interview pending. |
 | T55 — Drag Handles and Pointer Cursors | Todo | [T55 specification](docs/specs/T55-drag-handles-and-cursors.md) | After T20; interview and UI proposal pending. |
