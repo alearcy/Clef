@@ -1,5 +1,5 @@
 //! T20: app-level egui regressions for historical manual checks M13 (pointer loop locators),
-//! M68 (take gain and fade previews, lane validation) and M59 (recovered part waveform).
+//! M68 (fade previews, lane validation) and M59 (recovered part waveform).
 //!
 //! Each test drives the whole app surface with raw pointer and keyboard input against the real
 //! session backend, and asserts what reaches the session (its edit history and project) and what
@@ -19,7 +19,6 @@ const RATE: u32 = 48_000;
 struct Node {
     label: String,
     bounds: Rect,
-    value: Option<f64>,
 }
 
 struct Harness {
@@ -117,7 +116,6 @@ impl Harness {
                     pos2(bounds.x0 as f32, bounds.y0 as f32),
                     pos2(bounds.x1 as f32, bounds.y1 as f32),
                 ),
-                value: node.numeric_value(),
             })
         })
     }
@@ -395,72 +393,26 @@ fn takes_package(harness: &Harness) -> PathBuf {
     path
 }
 
-/// M68 (T27): dragging a take gain slider and a fade handle previews while the pointer moves
-/// and commits exactly one undo step on release; renaming a take lane through its header
+/// M68 (T27, T58): the take header offers Solo Take. Dragging a fade handle previews while
+/// the pointer moves and commits exactly one undo step on release; renaming a take lane through its header
 /// keeps the lanes valid (blank names fall back, long names are clamped), and the edited
 /// project, with its shown take lanes, still passes the validation every save and autosave
 /// checkpoint runs.
 #[test]
-fn t20_m68_take_gain_and_fade_drags_preview_then_commit_one_edit() {
+fn t20_m68_take_header_and_fade_drag_commits_one_edit() {
     let mut harness = Harness::new();
     let path = takes_package(&harness);
     harness.open(&path);
     assert!(harness.app.view.project.tracks[0].take_lanes.visible);
     let start = harness.cursor();
 
-    // The take gain slider: the travel follows the pointer; the value shows while dragging.
-    let slider = harness.find("take 1 gain slider", |label| {
-        label.starts_with("Vox take 1 gain")
-    });
-    assert_eq!(slider.value, Some(0.0));
-    let from = slider.bounds.center();
-    // -6 dB on the -30…+12 dB travel.
-    let to = pos2(
-        slider.bounds.left() + slider.bounds.width() * 24.0 / 42.0,
-        from.y,
-    );
-    harness.frame(vec![Event::PointerMoved(from)]);
-    harness.frame(vec![button(from, true)]);
-    harness.frame(vec![Event::PointerMoved(pos2(from.x - 4.0, from.y))]);
-    let output = harness.frame(vec![Event::PointerMoved(to)]);
-    let dragged = Harness::node(&output, |label| label.starts_with("Vox take 1 gain"))
-        .expect("the slider while dragging");
-    let shown = dragged.value.expect("a slider value");
+    let output = harness.frame(Vec::new());
+    assert!(Harness::node(&output, |label| label.starts_with("Solo take")).is_some());
+    assert!(Harness::node(&output, |label| label.starts_with("Vox take 1 gain")).is_none());
     assert!(
-        (shown + 6.0).abs() < 0.11,
-        "the slider follows the pointer: {}",
-        dragged.label
-    );
-    let readout = format!("{shown:.1} dB");
-    assert!(
-        texts(&output).contains(&readout),
-        "the header paints the live value {readout}"
-    );
-    assert_eq!(harness.app.actions_in_flight, 0, "no edit while dragging");
-    assert_eq!(harness.cursor(), start);
-    assert!(
-        harness
-            .app
-            .view
-            .project
-            .audio_parts
-            .take_gains
-            .get(&1)
-            .is_none_or(|gains| gains.iter().all(|gain| *gain == 0)),
-        "the session's gain is unchanged while dragging"
-    );
-    harness.frame(vec![button(to, false)]);
-    assert_eq!(
-        harness.app.actions_in_flight, 1,
-        "the release sends one edit"
-    );
-    harness.idle();
-    assert_eq!(harness.cursor(), start + 1, "one undo step");
-    let gains = harness.app.view.project.audio_parts.take_gains.get(&1);
-    assert_eq!(
-        gains.and_then(|gains| gains.first()).copied(),
-        Some((shown * 10.0).round() as i16),
-        "the session holds the value shown at release"
+        !crate::commands::SPECS
+            .iter()
+            .any(|spec| spec.id == "take.reset-gain")
     );
 
     // The fade-in handle at the part's top-left corner.
@@ -492,7 +444,7 @@ fn t20_m68_take_gain_and_fade_drags_preview_then_commit_one_edit() {
         "the drag paints its fade readout"
     );
     assert_eq!(harness.app.actions_in_flight, 0, "no edit while dragging");
-    assert_eq!(harness.cursor(), start + 1);
+    assert_eq!(harness.cursor(), start);
     let session_part = |harness: &Harness| harness.app.view.project.audio_parts.parts(1)[0].clone();
     assert_eq!(session_part(&harness).fade_in.frames, 0);
     harness.frame(vec![button(to, false)]);
@@ -502,7 +454,7 @@ fn t20_m68_take_gain_and_fade_drags_preview_then_commit_one_edit() {
     );
     assert!(harness.app.audio_parts_ui.preview(1).is_none());
     harness.idle();
-    assert_eq!(harness.cursor(), start + 2, "one undo step");
+    assert_eq!(harness.cursor(), start + 1, "one undo step");
     assert!(
         session_part(&harness).fade_in.frames > 0,
         "the session holds the fade"

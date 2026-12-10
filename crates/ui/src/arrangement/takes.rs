@@ -39,12 +39,6 @@ pub enum TakeAction {
         from: u64,
         to: u64,
     },
-    /// T27: an audio lane's take gain in tenths of a dB.
-    AudioGain {
-        track: u64,
-        lane: usize,
-        gain: i16,
-    },
     /// T27: toggle Solo Take on an audio lane.
     AudioSolo {
         track: u64,
@@ -87,8 +81,7 @@ pub struct AudioLane<'a> {
     pub active: Vec<[u64; 2]>,
     /// The comp cuts next to the take: (part, section index, tick, lower tick, upper tick).
     pub cuts: Vec<(u64, usize, u64, u64, u64)>,
-    /// The take gain (tenths of a dB), whether this lane is soloed, and the linked tracks.
-    pub gain: i16,
+    /// Whether this lane is soloed.
     pub solo: bool,
     /// Another lane of the track is soloed: this lane's comp sections draw dimmed.
     pub other_solo: bool,
@@ -542,7 +535,7 @@ impl ArrangementUi {
         } else {
             crate::primitives::timeline::take::name(ui.painter(), name_rect.left_center(), &name);
             if let Some(audio) = &audio {
-                if let Some(next) = self.audio_lane_header(ui, track, row, enabled, audio, &name) {
+                if let Some(next) = Self::audio_lane_header(ui, row, enabled, audio, &name) {
                     action = Some(next);
                 }
                 if row.header.height() >= 64.0 {
@@ -647,13 +640,9 @@ impl ArrangementUi {
                 let picked = menu::show(menu::under(&menu_response), |ui| {
                     if is_audio {
                         // T27 U7: the audio lane menu (no editor for audio takes).
-                        let picked = [
-                            Command::RenameTake,
-                            Command::SoloTake,
-                            Command::ResetTakeGain,
-                        ]
-                        .into_iter()
-                        .find(|&command| item(ui, command));
+                        let picked = [Command::RenameTake, Command::SoloTake]
+                            .into_iter()
+                            .find(|&command| item(ui, command));
                         menu::separator(ui);
                         let picked = picked.or([Command::UseWholeTake, Command::UnlinkTakes]
                             .into_iter()
@@ -714,11 +703,7 @@ impl ArrangementUi {
                             lane: row.lane,
                         });
                     }
-                    Some(
-                        command @ (Command::SoloTake
-                        | Command::ResetTakeGain
-                        | Command::UnlinkTakes),
-                    ) => {
+                    Some(command @ (Command::SoloTake | Command::UnlinkTakes)) => {
                         self.focused_lane = Some((row.track, row.lane));
                         action = Some(TakeAction::AudioCommand(command));
                     }
@@ -1124,11 +1109,9 @@ impl ArrangementUi {
         action
     }
 
-    /// T27 U4: the audio lane header's link glyph, gain chip, S toggle and take gain slider.
+    /// The audio lane header's link glyph and S toggle.
     fn audio_lane_header(
-        &mut self,
         ui: &mut Ui,
-        track: &Track,
         row: TakeLaneRow,
         enabled: bool,
         audio: &AudioLane<'_>,
@@ -1150,7 +1133,6 @@ impl ArrangementUi {
                 ),
             );
         }
-        let mut action = None;
         // The second row: a lane is at least AUDIO_TAKE_LANE_MIN_HEIGHT, so it always fits
         // above the seam.
         let controls = Rect::from_min_max(
@@ -1171,54 +1153,13 @@ impl ArrangementUi {
                     audio.solo,
                     enabled,
                 );
-                if solo.clicked() {
-                    action = Some(TakeAction::AudioSolo {
-                        track: row.track,
-                        lane: row.lane,
-                    });
-                }
-                {
-                    let mut value = self
-                        .gain_edit
-                        .filter(|(t, l, _)| *t == row.track && *l == row.lane)
-                        .map_or(f32::from(audio.gain) / 10.0, |(_, _, db)| db);
-                    let label = format!("{} take {} gain", track.name, row.lane + 1);
-                    let response = crate::primitives::value_slider::ValueSlider::new(
-                        &label,
-                        &mut value,
-                        -30.0..=12.0,
-                    )
-                    .step(0.1, 1.0)
-                    .default_value(0.0)
-                    .unit("dB")
-                    .width(96.0)
-                    .track()
-                    .enabled(enabled)
-                    .show(ui);
-                    // U4: the 0 dB mark on the travel, and the value beside it.
-                    crate::primitives::timeline::take::zero_mark(ui.painter(), response.rect);
-                    crate::primitives::text::value(ui, &format!("{value:.1} dB"), value != 0.0);
-                    let reset = response.double_clicked();
-                    if reset {
-                        value = 0.0;
-                    }
-                    if response.dragged() {
-                        self.gain_edit = Some((row.track, row.lane, value));
-                    } else if response.drag_stopped() || response.changed() || reset {
-                        self.gain_edit = None;
-                        let gain = (value * 10.0).round() as i16;
-                        if gain != audio.gain {
-                            action = Some(TakeAction::AudioGain {
-                                track: row.track,
-                                lane: row.lane,
-                                gain,
-                            });
-                        }
-                    }
-                }
+                solo.clicked().then_some(TakeAction::AudioSolo {
+                    track: row.track,
+                    lane: row.lane,
+                })
             },
-        );
-        action
+        )
+        .inner
     }
 }
 
@@ -1356,7 +1297,6 @@ impl App {
             | TakeAction::EditTake { track, .. }
             | TakeAction::AudioCut { track, .. }
             | TakeAction::AudioSlip { track, .. }
-            | TakeAction::AudioGain { track, .. }
             | TakeAction::AudioSolo { track, .. } => *track,
             TakeAction::AudioCommand(command) => {
                 if self.audio_command_enabled(*command) {
@@ -1477,11 +1417,6 @@ impl App {
                 part,
                 take: lane,
                 frames: grid.frame(to) as i64 - grid.frame(from) as i64,
-            }),
-            TakeAction::AudioGain { track, lane, gain } => edit(PartEdit::TakeGain {
-                track,
-                take: lane,
-                gain,
             }),
             TakeAction::AudioSolo { track, lane } => Some(Action::SoloTake {
                 track,

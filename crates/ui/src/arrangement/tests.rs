@@ -457,7 +457,6 @@ fn dragging_on_an_audio_take_lane_comps_the_range() {
                             parts: vec![(7, 0, 7_680)],
                             active: Vec::new(),
                             cuts: Vec::new(),
-                            gain: 0,
                             solo: false,
                             other_solo: false,
                             linked: 1,

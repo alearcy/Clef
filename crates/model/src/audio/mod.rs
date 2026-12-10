@@ -154,18 +154,39 @@ pub fn exact(grid: &impl Grid, frame: u64) -> (u64, u32) {
 
 /// The project's media table and the audio parts of each audio track.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(from = "AudioPartsData")]
 pub struct AudioParts {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub media: Vec<Media>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub tracks: BTreeMap<u64, Vec<AudioPart>>,
-    /// T27: each audio track's take gains by take index, in tenths of a dB.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub take_gains: BTreeMap<u64, Vec<i16>>,
     /// T27: the project's Comp crossfade, in milliseconds.
     #[serde(default = "comp_default", skip_serializing_if = "is_comp_default")]
     pub comp_crossfade: u16,
+}
+
+/// Accept the retired take-gain field while rejecting other unknown fields.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AudioPartsData {
+    #[serde(default)]
+    media: Vec<Media>,
+    #[serde(default)]
+    tracks: BTreeMap<u64, Vec<AudioPart>>,
+    #[serde(default, rename = "take_gains")]
+    _legacy_take_gains: Option<serde::de::IgnoredAny>,
+    #[serde(default = "comp_default")]
+    comp_crossfade: u16,
+}
+
+impl From<AudioPartsData> for AudioParts {
+    fn from(data: AudioPartsData) -> Self {
+        Self {
+            media: data.media,
+            tracks: data.tracks,
+            comp_crossfade: data.comp_crossfade,
+        }
+    }
 }
 
 impl Default for AudioParts {
@@ -173,7 +194,6 @@ impl Default for AudioParts {
         Self {
             media: Vec::new(),
             tracks: BTreeMap::new(),
-            take_gains: BTreeMap::new(),
             comp_crossfade: fade::COMP_CROSSFADE_DEFAULT_MS,
         }
     }
@@ -182,15 +202,6 @@ impl Default for AudioParts {
 impl AudioParts {
     pub(crate) fn is_default(&self) -> bool {
         *self == Self::default()
-    }
-
-    /// The track's take gain at `take`, in tenths of a dB.
-    pub fn take_gain(&self, track: u64, take: usize) -> i16 {
-        self.take_gains
-            .get(&track)
-            .and_then(|gains| gains.get(take))
-            .copied()
-            .unwrap_or(0)
     }
 
     /// The most takes any part of the track has.
@@ -224,13 +235,11 @@ impl AudioParts {
     }
 
     /// What `track` plays, as pieces of files with their gains.
-    pub fn paint(&self, track: u64, grid: &impl Grid, paint: play::Paint<'_>) -> Vec<play::Piece> {
-        let gains = self.take_gains.get(&track).map_or(&[][..], Vec::as_slice);
+    pub fn paint(&self, track: u64, grid: &impl Grid, paint: play::Paint) -> Vec<play::Piece> {
         play::paint(
             self.parts(track),
             grid,
             &play::Paint {
-                take_gains: gains,
                 comp_default: self.comp_crossfade,
                 ..paint
             },
@@ -304,7 +313,7 @@ impl AudioParts {
                     || part.name.len() > 4096
                     || part.name.contains('\0')
                     || part.nudge > 1 << 20
-                    || !fade::TAKE_GAIN.contains(&part.gain)
+                    || !fade::CLIP_GAIN.contains(&part.gain)
                     || part.fade_in.frames + part.fade_out.frames > part.frames
                     || [part.joint_in, part.joint_out]
                         .iter()
@@ -331,7 +340,7 @@ impl AudioParts {
                                 .is_none_or(|end| end > media.frames)
                             || region.at.checked_add(region.frames).is_none()
                             || region.fade_in.frames + region.fade_out.frames > region.frames
-                            || !fade::TAKE_GAIN.contains(&region.gain)
+                            || !fade::CLIP_GAIN.contains(&region.gain)
                         {
                             return Err("invalid take region".into());
                         }
@@ -340,14 +349,6 @@ impl AudioParts {
                         return Err("project audio part limit exceeded".into());
                     }
                 }
-            }
-        }
-        // Gains of a removed track stay for its undo; they apply to nothing meanwhile.
-        for gains in self.take_gains.values() {
-            if gains.len() > takes::MAX_TAKES
-                || gains.iter().any(|gain| !fade::TAKE_GAIN.contains(gain))
-            {
-                return Err("invalid take gains".into());
             }
         }
         if self.comp_crossfade > fade::COMP_CROSSFADE_MAX_MS {
@@ -481,11 +482,6 @@ pub enum PartEdit {
         take: usize,
         frames: i64,
     },
-    TakeGain {
-        track: u64,
-        take: usize,
-        gain: i16,
-    },
     /// Dissolve the take groups of the parts.
     Unlink {
         parts: Vec<u64>,
@@ -524,7 +520,6 @@ impl PartEdit {
             Self::DeleteTake { .. } => "Delete Take",
             Self::Flatten { .. } => "Flatten Comp",
             Self::Slip { .. } => "Slip take",
-            Self::TakeGain { .. } => "Take gain",
             Self::Unlink { .. } => "Unlink Takes",
         }
     }

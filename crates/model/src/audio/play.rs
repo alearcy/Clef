@@ -35,25 +35,22 @@ impl Piece {
 
 /// How the track is played.
 #[derive(Clone, Copy, Debug)]
-pub struct Paint<'a> {
+pub struct Paint {
     pub rate: u32,
     /// D70 anti-click fades (an application preference).
     pub anti_click: bool,
     /// Solo take: the take index the track's parts play instead of their comp.
     pub solo: Option<usize>,
-    /// The track's take gains by index, in tenths of a dB.
-    pub take_gains: &'a [i16],
     /// The project's Comp crossfade, in milliseconds.
     pub comp_default: u16,
 }
 
-impl Paint<'_> {
+impl Paint {
     pub fn plain(rate: u32) -> Self {
         Paint {
             rate,
             anti_click: false,
             solo: None,
-            take_gains: &[],
             comp_default: super::fade::COMP_CROSSFADE_DEFAULT_MS,
         }
     }
@@ -178,7 +175,7 @@ fn cut(pieces: &mut Vec<Piece>, start: u64, end: u64) {
 }
 
 /// Paint one track's parts in list order.
-pub fn paint(parts: &[AudioPart], grid: &impl Grid, paint: &Paint<'_>) -> Vec<Piece> {
+pub fn paint(parts: &[AudioPart], grid: &impl Grid, paint: &Paint) -> Vec<Piece> {
     let spans = spans(parts, grid);
     let fades = effective(parts, &spans);
     let click = if paint.anti_click {
@@ -259,7 +256,7 @@ pub(super) fn halves(visible: &[Section], default: u64) -> Vec<u64> {
 }
 
 /// The pieces a part with takes plays (song frames), before the part's own ramps and gain.
-fn comp(part: &AudioPart, takes: &Takes, start: u64, paint: &Paint<'_>, click: u64) -> Vec<Piece> {
+fn comp(part: &AudioPart, takes: &Takes, start: u64, paint: &Paint, click: u64) -> Vec<Piece> {
     let window = [part.offset, part.offset + part.frames];
     let base = i128::from(start) - i128::from(part.offset);
     let sections = match paint.solo {
@@ -298,7 +295,6 @@ fn comp(part: &AudioPart, takes: &Takes, start: u64, paint: &Paint<'_>, click: u
             ));
         }
         let take = &takes.takes[section.take];
-        let gain = db_gain(paint.take_gains.get(section.take).copied().unwrap_or(0));
         for region in &take.regions {
             let at = i128::from(region.at) + i128::from(take.slip);
             let end = at + i128::from(region.frames);
@@ -331,7 +327,7 @@ fn comp(part: &AudioPart, takes: &Takes, start: u64, paint: &Paint<'_>, click: u
                 end: song(to),
                 media: region.media,
                 offset: region.offset + (from - at) as u64,
-                gain: gain * db_gain(region.gain),
+                gain: db_gain(region.gain),
                 ramps: piece_ramps,
             });
         }

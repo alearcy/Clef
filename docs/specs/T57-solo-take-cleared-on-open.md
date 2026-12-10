@@ -1,6 +1,7 @@
 # T57 — Clear Solo Take When a Project Opens
 
-- **Status** — In Progress — implemented and manually accepted on 2026-12-09. CI pending.
+- **Status** — Done — completed 2026-12-10. Manually accepted on 2026-12-09 and merged
+  into main in [PR #17](https://github.com/alearcy/Clef/pull/17). CI passed on the merge revision.
 - **Priority** — After T20 (completed).
 - **Task** — [T57](../../TASKS.md)
 - **Evidence** — [T57 verification](../evidence/T57-solo-take-cleared-on-open.md)

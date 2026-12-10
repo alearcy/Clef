@@ -103,7 +103,6 @@ pub(crate) enum Command {
     AudioRecordReplace,
     AudioRecordNewTake,
     SoloTake,
-    ResetTakeGain,
     UnlinkTakes,
     CompCrossfadeEqualPower,
     CompCrossfadeEqualGain,
@@ -325,7 +324,6 @@ specs! {
     RenameTake, "take.rename", "Rename Take", None, Arrangement;
     EditTake, "take.edit", "Edit Take", None, Arrangement;
     SoloTake, "take.solo", "Solo Take", None, Arrangement;
-    ResetTakeGain, "take.reset-gain", "Reset Take Gain", None, Arrangement;
     UnlinkTakes, "take.unlink", "Unlink Takes", None, Arrangement;
     CompCrossfadeEqualPower, "take.cut-equal-power", "Comp Crossfade Shape: Equal Power", None, Arrangement;
     CompCrossfadeEqualGain, "take.cut-equal-gain", "Comp Crossfade Shape: Equal Gain", None, Arrangement;
@@ -531,12 +529,15 @@ impl Keymap {
             .collect()
     }
 
-    /// The defaults with `saved` applied. Unknown ids, unreadable shortcuts and entries that
-    /// would clash with an earlier binding are skipped and reported.
+    /// The defaults with `saved` applied. Retired bindings are discarded. Unknown ids,
+    /// unreadable shortcuts and clashes are skipped and reported.
     pub(crate) fn from_overrides(saved: &BTreeMap<String, Option<String>>) -> (Self, Vec<String>) {
         let mut keymap = Self::default();
         let mut problems = Vec::new();
         for (id, value) in saved {
+            if id == "take.reset-gain" {
+                continue;
+            }
             let Some(spec) = SPECS.iter().find(|spec| spec.id == id) else {
                 problems.push(format!("unknown command {id}"));
                 continue;
@@ -699,7 +700,9 @@ mod tests {
         assert_eq!(saved.len(), 2);
         assert_eq!(saved["file.save"], None);
         assert_eq!(saved["transport.play"].as_deref(), Some("P"));
-        let (loaded, problems) = Keymap::from_overrides(&saved);
+        let mut legacy = saved.clone();
+        legacy.insert("take.reset-gain".into(), Some("Alt+G".into()));
+        let (loaded, problems) = Keymap::from_overrides(&legacy);
         assert!(problems.is_empty());
         assert_eq!(loaded.shortcut(Command::Save), None);
         assert_eq!(loaded.overrides(), saved);

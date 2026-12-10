@@ -1,4 +1,4 @@
-//! T20 regression scenarios (take): audio slip, take gain and Solo Take (M63), audio Take to
+//! T20 regression scenarios (take): audio slip and Solo Take (M63), audio Take to
 //! New Track and Delete Take (M66), and the MIDI lane comp plus Edit Take workflow (M28).
 //!
 //! Every behavior under test runs through `Session::apply`. Fixtures are written as project
@@ -43,8 +43,8 @@ fn pattern_b(frame: u64) -> [i32; 2] {
     [-value, value]
 }
 
-/// The engine's decoded sample at a take gain: 24-bit integer scaled by 2^-23 (exact), then
-/// one f32 multiply by the take level, as the disk reader does. Unity gain is exact.
+/// The engine's decoded sample at a clip gain: 24-bit integer scaled by 2^-23 (exact), then
+/// one f32 multiply by the clip level, as the disk reader does. Unity gain is exact.
 fn decoded(sample: [i32; 2], gain: i16) -> Frame {
     let scale = 1.0 / (1_i64 << 23) as f32;
     let level = db_gain(gain) as f32;
@@ -108,8 +108,8 @@ fn region(media: u64) -> Region {
 }
 
 /// A stereo audio track whose one part has two takes: take 1 plays media A and is the comp,
-/// take 2 plays media B slipped by `slip_b` at take gain `gain_b`. Opened through the session.
-fn audio_takes_package(harness: &mut Harness, slip_b: i64, gain_b: i16) -> PathBuf {
+/// take 2 plays media B slipped by `slip_b`. The part uses `clip_gain`.
+fn audio_takes_package(harness: &mut Harness, slip_b: i64, clip_gain: i16) -> PathBuf {
     let mut project = Project::default();
     project.tracks.push(clef_model::project::Track {
         id: TRACK,
@@ -149,6 +149,7 @@ fn audio_takes_package(harness: &mut Harness, slip_b: i64, gain_b: i16) -> PathB
             start: 0,
             offset: 0,
             frames: PART,
+            gain: clip_gain,
             takes: Some(Box::new(Takes::new(
                 vec![
                     AudioTake {
@@ -165,9 +166,6 @@ fn audio_takes_package(harness: &mut Harness, slip_b: i64, gain_b: i16) -> PathB
             ..Default::default()
         }],
     );
-    if gain_b != 0 {
-        parts.take_gains.insert(TRACK, vec![0, gain_b]);
-    }
     project.next_id = PART_ID + 1;
     let path = harness.root().join("Takes.clef");
     project.save_package(&path, false, None).unwrap();
@@ -239,7 +237,7 @@ fn part(harness: &Harness, track: u64) -> AudioPart {
 }
 
 #[test]
-fn audio_slip_take_gain_and_solo_take_render_exactly_and_survive_history_and_reopen() {
+fn audio_slip_and_solo_take_render_exactly_and_survive_history_and_reopen() {
     let mut harness = Harness::new(PathBuf::from("unused-without-plugins")).unwrap();
     audio_takes_package(&mut harness, 0, 0);
     let opened = harness.snapshot().project.clone();
@@ -277,28 +275,6 @@ fn audio_slip_take_gain_and_solo_take_render_exactly_and_survive_history_and_reo
     );
     let slipped = expected(|frame| take_frame(pattern_a, 100, 0, frame));
     compare_pcm(&slipped, &render(&mut harness)).expect("slipped take 1");
-    let after_slip = harness.snapshot().project.clone();
-
-    // Take gain: one undo step on the take index; -6.0 dB.
-    harness
-        .apply(Action::EditAudioParts(PartEdit::TakeGain {
-            track: TRACK,
-            take: 0,
-            gain: -60,
-        }))
-        .unwrap();
-    assert_eq!(harness.snapshot().edit_history.cursor, cursor + 2);
-    assert_eq!(last_label(&harness), Some("Take gain"));
-    let audio_parts = &harness.snapshot().project.audio_parts;
-    assert_eq!(
-        (
-            audio_parts.take_gain(TRACK, 0),
-            audio_parts.take_gain(TRACK, 1)
-        ),
-        (-60, 0)
-    );
-    let gained = expected(|frame| take_frame(pattern_a, 100, -60, frame));
-    compare_pcm(&gained, &render(&mut harness)).expect("slipped take 1 at -6 dB");
     let edited = harness.snapshot().project.clone();
     let dirty = harness.snapshot().dirty;
 
@@ -310,7 +286,7 @@ fn audio_slip_take_gain_and_solo_take_render_exactly_and_survive_history_and_reo
         })
         .unwrap();
     assert_eq!(harness.snapshot().solo_takes.get(&TRACK), Some(&1));
-    assert_eq!(harness.snapshot().edit_history.cursor, cursor + 2);
+    assert_eq!(harness.snapshot().edit_history.cursor, cursor + 1);
     assert_eq!(
         harness.snapshot().project,
         edited,
@@ -319,30 +295,6 @@ fn audio_slip_take_gain_and_solo_take_render_exactly_and_survive_history_and_reo
     assert_eq!(harness.snapshot().dirty, dirty);
     let soloed = expected(|frame| take_frame(pattern_b, 0, 0, frame));
     compare_pcm(&soloed, &render(&mut harness)).expect("solo plays take 2 over the comp");
-    // Take gain stays per take index while take 2 is soloed: the solo continues.
-    harness
-        .apply(Action::EditAudioParts(PartEdit::TakeGain {
-            track: TRACK,
-            take: 1,
-            gain: 120,
-        }))
-        .unwrap();
-    assert_eq!(harness.snapshot().solo_takes.get(&TRACK), Some(&1));
-    let soloed_loud = expected(|frame| take_frame(pattern_b, 0, 120, frame));
-    compare_pcm(&soloed_loud, &render(&mut harness)).expect("soloed take 2 at +12 dB");
-    // Undo ends the solo (R21) and restores the edited comp.
-    seek(&mut harness, cursor + 2);
-    assert!(
-        harness.snapshot().solo_takes.is_empty(),
-        "undo ends the solo"
-    );
-    assert_eq!(harness.snapshot().project.audio_parts, edited.audio_parts);
-    harness
-        .apply(Action::SoloTake {
-            track: TRACK,
-            take: Some(1),
-        })
-        .unwrap();
     harness
         .apply(Action::SoloTake {
             track: TRACK,
@@ -353,16 +305,21 @@ fn audio_slip_take_gain_and_solo_take_render_exactly_and_survive_history_and_reo
         harness.snapshot().solo_takes.is_empty(),
         "toggling ends the solo"
     );
-    compare_pcm(&gained, &render(&mut harness)).expect("ended solo plays the comp");
+    compare_pcm(&slipped, &render(&mut harness)).expect("ended solo plays the comp");
 
-    // History: each boundary restores state and render; redo returns to the edited result.
-    // Seeking drops the take 2 gain branch above, so redo ends at the -6 dB take 1.
+    harness
+        .apply(Action::SoloTake {
+            track: TRACK,
+            take: Some(1),
+        })
+        .unwrap();
+    // Undo ends Solo Take. Redo restores the slip and its rendered result.
     for (target, state, pcm, stage) in [
-        (cursor + 1, &after_slip, &slipped, "undo take gain"),
         (cursor, &opened, &baseline, "undo slip"),
-        (cursor + 2, &edited, &gained, "redo slip and take gain"),
+        (cursor + 1, &edited, &slipped, "redo slip"),
     ] {
         seek(&mut harness, target);
+        assert!(harness.snapshot().solo_takes.is_empty());
         assert_eq!(
             harness.snapshot().project.audio_parts,
             state.audio_parts,
@@ -391,15 +348,68 @@ fn audio_slip_take_gain_and_solo_take_render_exactly_and_survive_history_and_reo
         "reopen has no solo"
     );
     assert_eq!(harness.snapshot().project, persisted);
-    compare_pcm(&gained, &render(&mut harness)).expect("reopened slip and take gain");
+    compare_pcm(&slipped, &render(&mut harness)).expect("reopened slip");
+}
+
+#[test]
+fn legacy_take_gains_are_discarded_while_clip_gain_survives_open_save_and_flatten() {
+    let mut harness = Harness::new(PathBuf::from("unused-without-plugins")).unwrap();
+    let clip_gain = -60;
+    let path = audio_takes_package(&mut harness, 0, clip_gain);
+    let baseline = render(&mut harness);
+    compare_pcm(
+        &expected(|frame| take_frame(pattern_a, 0, clip_gain, frame)),
+        &baseline,
+    )
+    .expect("the comp applies clip gain");
+
+    // Insert the retired field into a package's JSON metadata without changing its media.
+    let state_path = path.join(project::PACKAGE_STATE);
+    let state = std::fs::read(&state_path).unwrap();
+    let metadata_end = 16 + u32::from_le_bytes(state[8..12].try_into().unwrap()) as usize;
+    let mut metadata: serde_json::Value = serde_json::from_slice(&state[16..metadata_end]).unwrap();
+    metadata["audio_parts"]["take_gains"] = serde_json::json!({ TRACK.to_string(): [120, -180] });
+    let metadata = serde_json::to_vec(&metadata).unwrap();
+    let mut legacy = state[..16].to_vec();
+    legacy[8..12].copy_from_slice(&(metadata.len() as u32).to_le_bytes());
+    legacy.extend_from_slice(&metadata);
+    legacy.extend_from_slice(&state[metadata_end..]);
+    std::fs::write(&state_path, &legacy).unwrap();
+
+    harness.apply(Action::Open(path)).unwrap();
+    assert_eq!(std::fs::read(&state_path).unwrap(), legacy);
+    assert_eq!(part(&harness, TRACK).gain, clip_gain);
+    compare_pcm(&baseline, &render(&mut harness)).expect("legacy comp ignores take gain");
+    harness
+        .apply(Action::SoloTake {
+            track: TRACK,
+            take: Some(1),
+        })
+        .unwrap();
+    compare_pcm(
+        &expected(|frame| take_frame(pattern_b, 0, clip_gain, frame)),
+        &render(&mut harness),
+    )
+    .expect("legacy Solo Take ignores take gain and applies clip gain");
+
+    let saved = save_as(&mut harness, "Migrated.clef");
+    let state = std::fs::read(saved.join(project::PACKAGE_STATE)).unwrap();
+    let metadata_end = 16 + u32::from_le_bytes(state[8..12].try_into().unwrap()) as usize;
+    let metadata: serde_json::Value = serde_json::from_slice(&state[16..metadata_end]).unwrap();
+    assert!(metadata["audio_parts"].get("take_gains").is_none());
+    harness.apply(Action::Open(saved)).unwrap();
+    compare_pcm(&baseline, &render(&mut harness)).expect("migrated comp renders identically");
+    harness
+        .apply(Action::EditAudioParts(PartEdit::Flatten { track: TRACK }))
+        .unwrap();
+    assert!(part(&harness, TRACK).takes.is_none());
+    compare_pcm(&baseline, &render(&mut harness)).expect("flatten preserves the comp");
 }
 
 #[test]
 fn audio_take_to_new_track_renders_the_take_and_delete_take_keeps_the_comp_with_undo_redo() {
     let mut harness = Harness::new(PathBuf::from("unused-without-plugins")).unwrap();
-    // Take 2 is slipped. Its take gain stays 0 dB: T27 R16 does not say whether Take to New
-    // Track carries the take gain (the product copies the regions only), so this scenario
-    // does not assume either answer.
+    // Take 2 is slipped.
     audio_takes_package(&mut harness, SLIP_B, 0);
     let cursor = harness.snapshot().edit_history.cursor;
     let mut states = vec![harness.snapshot().project.clone()];

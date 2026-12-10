@@ -275,12 +275,12 @@ and measure this coverage; approval is not a claim that these workflows are auto
 | M60 | T14 | Fit Width and scrolling to end of a four-minute audio part | [`5400ad2`](https://github.com/alearcy/Clef/commit/5400ad2) | G | V |
 | M61 | T27.1 | New takes, comp/cut drag, 10/0 ms cuts and cut crossfade shape | [`19a3279`](https://github.com/alearcy/Clef/commit/19a3279) | HG | L |
 | M62 | T27.2 | Grouped two-track takes follow comp; Unlink Takes | [`19a3279`](https://github.com/alearcy/Clef/commit/19a3279) | HG | LP |
-| M63 | T27.3 | Slip, take gain, Solo Take, save/reopen | [`19a3279`](https://github.com/alearcy/Clef/commit/19a3279) | HG | L |
+| M63 | T27.3, T58 | Slip, Solo Take, save/reopen | [`19a3279`](https://github.com/alearcy/Clef/commit/19a3279) | HG | L |
 | M64 | T27.4 | Fade handles/shapes, overlaps, Remove Fades and Crossfade Selected | [`19a3279`](https://github.com/alearcy/Clef/commit/19a3279) | HG | L |
 | M65 | T27.5 | Anti-click setting and undoable comp crossfade | [`19a3279`](https://github.com/alearcy/Clef/commit/19a3279) | HG | L |
 | M66 | T27.6 | Flatten sounds unchanged; Take to New Track; Delete Take | [`19a3279`](https://github.com/alearcy/Clef/commit/19a3279) | HG | L |
 | M67 | T27.7 | Loop New take and Replace over a part | [`19a3279`](https://github.com/alearcy/Clef/commit/19a3279) | HG | LP |
-| M68 | T27 | Gain slider, lane validation/autosave, comp drag and live fade preview | [`e3d69b9`](https://github.com/alearcy/Clef/commit/e3d69b9) | HG | V |
+| M68 | T27, T58 | Solo lamp, lane validation/autosave, comp drag and live fade preview | [`e3d69b9`](https://github.com/alearcy/Clef/commit/e3d69b9) | HG | V |
 | M69 | T27 | Minimum lane height contains Solo control | [`0dee745`](https://github.com/alearcy/Clef/commit/0dee745) | G | V |
 | M70 | T50 | Tooltip, sweep-bar motion, rename field and record-mode menus (unverified) | [`67b66f2`](https://github.com/alearcy/Clef/commit/67b66f2) | G | V |
 | M71 | P03 | Launch, open/save/reopen, transport and track selection | [`ff770ca`](https://github.com/alearcy/Clef/commit/ff770ca) | HG | — |

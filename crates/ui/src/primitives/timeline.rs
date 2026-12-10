@@ -1916,16 +1916,6 @@ pub mod take {
         }
     }
 
-    /// The 0 dB mark on a take-gain slider's travel (−30…+12 dB).
-    pub fn zero_mark(painter: &Painter, slider: Rect) {
-        let body = paint::body_rect(slider);
-        painter.vline(
-            body.left() + body.width() * 30.0 / 42.0,
-            body.y_range().shrink(3.0),
-            Stroke::new(1.0_f32, theme::SECONDARY.gamma_multiply(0.7)),
-        );
-    }
-
     /// The value badge beside the pointer during a lane drag.
     pub fn drag_readout(painter: &Painter, pointer: Pos2, label: &str) {
         readout::readout(

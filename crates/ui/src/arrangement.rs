@@ -75,8 +75,6 @@ pub struct ArrangementUi {
     lane_name: String,
     take_drag: Option<TakeDrag>,
     pub lane_height_preview: Option<(u64, usize, u16)>,
-    /// T27: a take gain being dragged (track, lane, dB), sent on release as one step.
-    gain_edit: Option<(u64, usize, f32)>,
     /// T40: first visible point of the scrolled track rows (view state, not saved).
     pub v_offset: f32,
     /// T40: a fit requested by a command, applied on the next frame.

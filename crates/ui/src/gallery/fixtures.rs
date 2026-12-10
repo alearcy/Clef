@@ -362,7 +362,6 @@ pub(super) fn takes_fixture(app: &mut App, case: &str) {
     list.retain(|part| !part.muted);
     list[0].takes = Some(Box::new(takes));
     let host = list[0].id;
-    parts.take_gains.insert(vocal, vec![0, -30]);
     // Two parts of Vocal 02 on Guitar: fades, and a crossfade where they overlap.
     let guitar_part = |id, start: u64, frames| AudioPart {
         id,

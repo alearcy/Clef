@@ -1538,7 +1538,6 @@ impl App {
                                 parts: content.parts.clone(),
                                 active: content.active.clone(),
                                 cuts: content.cuts.clone(),
-                                gain: parts.take_gain(track.id, take_lane),
                                 solo,
                                 other_solo: !solo && self.view.solo_takes.contains_key(&track.id),
                                 linked: content.linked,

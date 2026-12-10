@@ -32,7 +32,7 @@ pub fn row_strips(parts: &AudioParts, track: u64, part: &AudioPart, grid: &PartG
     if part.takes.is_none() {
         return Vec::new();
     }
-    let mut alone = AudioParts {
+    let alone = AudioParts {
         tracks: [(
             track,
             vec![AudioPart {
@@ -44,9 +44,6 @@ pub fn row_strips(parts: &AudioParts, track: u64, part: &AudioPart, grid: &PartG
         comp_crossfade: parts.comp_crossfade,
         ..AudioParts::default()
     };
-    if let Some(gains) = parts.take_gains.get(&track) {
-        alone.take_gains.insert(track, gains.clone());
-    }
     alone
         .paint(
             track,
@@ -170,7 +167,6 @@ impl crate::App {
                 | AudioRecordReplace
                 | AudioRecordNewTake
                 | SoloTake
-                | ResetTakeGain
                 | UnlinkTakes
                 | CompCrossfadeEqualPower
                 | CompCrossfadeEqualGain
@@ -243,12 +239,6 @@ impl crate::App {
         match command {
             AudioRecordMerge | AudioRecordReplace | AudioRecordNewTake => idle,
             SoloTake => self.audio_lane().is_some() && !self.view.recording,
-            ResetTakeGain => {
-                editable
-                    && self.audio_lane().is_some_and(|(track, lane)| {
-                        self.view.project.audio_parts.take_gain(track, lane) != 0
-                    })
-            }
             UnlinkTakes => {
                 editable
                     && (parts.iter().any(|p| p.group().is_some())
@@ -306,13 +296,6 @@ impl crate::App {
                 SoloTake => lane.map(|(track, lane)| Action::SoloTake {
                     track,
                     take: (self.view.solo_takes.get(&track) != Some(&lane)).then_some(lane),
-                }),
-                ResetTakeGain => lane.and_then(|(track, take)| {
-                    edit(PartEdit::TakeGain {
-                        track,
-                        take,
-                        gain: 0,
-                    })
                 }),
                 UnlinkTakes => {
                     let parts = if ids.is_empty() {

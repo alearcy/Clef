@@ -7,7 +7,7 @@ use super::{
     takes::{self, Section, Takes},
 };
 use crate::Result;
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 
 /// Every crossfade-shaped overlap: (upper part, end edge) → (lower part, overlap).
 fn overlaps(parts: &AudioParts, grid: &impl Grid) -> HashMap<(u64, bool), (u64, u64)> {
@@ -132,13 +132,6 @@ impl AudioParts {
             .collect()
     }
 
-    fn track_of(&self, id: u64) -> Option<u64> {
-        self.tracks
-            .iter()
-            .find(|(_, parts)| parts.iter().any(|part| part.id == id))
-            .map(|(track, _)| *track)
-    }
-
     /// Replace part `id` by `parts` at its place in its track's list.
     fn replace(&mut self, id: u64, parts: Vec<AudioPart>) {
         for list in self.tracks.values_mut() {
@@ -159,7 +152,6 @@ impl AudioParts {
     ) -> Option<Vec<AudioPart>> {
         let part = self.part(id)?;
         let takes = part.takes.as_ref()?;
-        let track = self.track_of(id)?;
         let start = part.start_frame(grid);
         let base = part.content_base(grid);
         let sections = visible(&takes.sections, part.offset, part.offset + part.frames);
@@ -174,7 +166,6 @@ impl AudioParts {
                 i128::from(section.end + h_out),
             ];
             let take = &takes.takes[section.take];
-            let gain = self.take_gain(track, section.take);
             for region in &take.regions {
                 let at = i128::from(region.at) + i128::from(take.slip);
                 let region_end = at + i128::from(region.frames);
@@ -197,9 +188,9 @@ impl AudioParts {
                     offset: region.offset + (from - at) as u64,
                     frames: (to - from) as u64,
                     name: part.name.clone(),
-                    gain: (i32::from(part.gain) + i32::from(gain) + i32::from(region.gain)).clamp(
-                        i32::from(*fade::TAKE_GAIN.start()),
-                        i32::from(*fade::TAKE_GAIN.end()),
+                    gain: (i32::from(part.gain) + i32::from(region.gain)).clamp(
+                        i32::from(*fade::CLIP_GAIN.start()),
+                        i32::from(*fade::CLIP_GAIN.end()),
                     ) as i16,
                     ..AudioPart::default()
                 };
@@ -306,12 +297,10 @@ impl AudioParts {
             .filter(|part| ids.contains(&part.id))
             .cloned()
             .collect();
-        let gains = self.take_gains.get(&track).map_or(&[][..], Vec::as_slice);
         let pieces = play::paint(
             &list,
             grid,
             &play::Paint {
-                take_gains: gains,
                 comp_default: self.comp_crossfade,
                 ..play::Paint::plain(grid.rate())
             },
@@ -519,16 +508,6 @@ impl AudioParts {
                 if ids.is_empty() {
                     return Err("No part has that take.".into());
                 }
-                let tracks: BTreeSet<u64> =
-                    ids.iter().filter_map(|id| self.track_of(*id)).collect();
-                // Later gains shift down with their indices before a last take is flattened.
-                for track in &tracks {
-                    if let Some(gains) = self.take_gains.get_mut(track)
-                        && *take < gains.len()
-                    {
-                        gains.remove(*take);
-                    }
-                }
                 for id in ids {
                     let part = self.part_mut(id).expect("listed above");
                     let takes = part.takes.as_mut().expect("listed above");
@@ -539,12 +518,6 @@ impl AudioParts {
                         self.replace(id, flat);
                     }
                 }
-                for track in tracks {
-                    if self.take_count(track) == 0 {
-                        self.take_gains.remove(&track);
-                    }
-                }
-                self.tidy_gains();
             }
             PartEdit::Flatten { track } => {
                 let ids = self.track_takes(*track, |_| true);
@@ -571,17 +544,6 @@ impl AudioParts {
                     .filter(|slip| slip.unsigned_abs() < 1 << 40)
                     .ok_or("The slip is too far.")?;
             }
-            PartEdit::TakeGain { track, take, gain } => {
-                if !fade::TAKE_GAIN.contains(gain) || *take >= super::takes::MAX_TAKES {
-                    return Err("Take gain is outside −30 to +12 dB.".into());
-                }
-                let gains = self.take_gains.entry(*track).or_default();
-                if gains.len() <= *take {
-                    gains.resize(*take + 1, 0);
-                }
-                gains[*take] = *gain;
-                self.tidy_gains();
-            }
             PartEdit::Unlink { parts } => {
                 let groups: HashSet<u64> = parts
                     .iter()
@@ -607,16 +569,6 @@ impl AudioParts {
             _ => unreachable!("T14 edits are applied by the caller"),
         }
         Ok(())
-    }
-
-    /// Drop trailing 0 dB gains and empty lists.
-    fn tidy_gains(&mut self) {
-        for gains in self.take_gains.values_mut() {
-            while gains.last() == Some(&0) {
-                gains.pop();
-            }
-        }
-        self.take_gains.retain(|_, gains| !gains.is_empty());
     }
 
     /// Visit every remembered crossfade: (upper id, lower id, joint).

@@ -447,15 +447,7 @@ fn flatten_plays_exactly_what_the_comp_played_and_deletes_no_file() {
         },
     )
     .unwrap();
-    edit(
-        &mut parts,
-        PartEdit::TakeGain {
-            track: TRACK,
-            take: 1,
-            gain: -60,
-        },
-    )
-    .unwrap();
+    parts.tracks.get_mut(&TRACK).unwrap()[0].gain = -60;
     let comp = paint(&parts, TRACK);
     let media = parts.media.len();
     edit(&mut parts, PartEdit::Flatten { track: TRACK }).unwrap();
@@ -471,7 +463,7 @@ fn flatten_plays_exactly_what_the_comp_played_and_deletes_no_file() {
 }
 
 #[test]
-fn use_whole_take_slip_take_gain_and_solo_play_as_set() {
+fn use_whole_take_slip_and_solo_play_as_set() {
     let mut parts = project(vec![(TRACK, vec![takes_part(10, None)])]);
     edit(
         &mut parts,
@@ -500,20 +492,11 @@ fn use_whole_take_slip_take_gain_and_solo_play_as_set() {
         },
     )
     .unwrap();
-    edit(
-        &mut parts,
-        PartEdit::TakeGain {
-            track: TRACK,
-            take: 2,
-            gain: -60,
-        },
-    )
-    .unwrap();
     let pieces = paint(&parts, TRACK);
     assert_eq!(level_of(&pieces, 3, 500), 0.0, "slid past the file's start");
     let piece = pieces.iter().find(|p| p.media == 3).unwrap();
     assert_eq!((piece.start, piece.offset), (1_000, 0));
-    assert!((piece.gain - fade::db_gain(-60)).abs() < 1e-12);
+    assert_eq!(piece.gain, 1.0);
     let solo = parts.paint(
         TRACK,
         &Ticks,
@@ -524,16 +507,6 @@ fn use_whole_take_slip_take_gain_and_solo_play_as_set() {
     );
     assert_eq!(level_of(&solo, 1, 20_000), 1.0);
     assert_eq!(level_of(&solo, 3, 20_000), 0.0);
-    edit(
-        &mut parts,
-        PartEdit::TakeGain {
-            track: TRACK,
-            take: 2,
-            gain: 0,
-        },
-    )
-    .unwrap();
-    assert!(parts.take_gains.is_empty(), "0 dB gains are not stored");
 }
 
 #[test]
@@ -605,17 +578,8 @@ fn take_groups_comp_together_and_unlink() {
 }
 
 #[test]
-fn deleting_takes_down_to_one_leaves_an_ordinary_part_and_shifts_gains() {
+fn deleting_takes_down_to_one_leaves_an_ordinary_part() {
     let mut parts = project(vec![(TRACK, vec![takes_part(10, None)])]);
-    edit(
-        &mut parts,
-        PartEdit::TakeGain {
-            track: TRACK,
-            take: 2,
-            gain: 30,
-        },
-    )
-    .unwrap();
     edit(
         &mut parts,
         PartEdit::DeleteTake {
@@ -624,7 +588,6 @@ fn deleting_takes_down_to_one_leaves_an_ordinary_part_and_shifts_gains() {
         },
     )
     .unwrap();
-    assert_eq!(parts.take_gains[&TRACK], vec![0, 30]);
     assert_eq!(parts.tracks[&TRACK][0].take_count(), 2);
     edit(
         &mut parts,
@@ -638,11 +601,6 @@ fn deleting_takes_down_to_one_leaves_an_ordinary_part_and_shifts_gains() {
     assert_eq!(list.len(), 1);
     assert!(list[0].takes.is_none());
     assert_eq!((list[0].media, list[0].frames), (3, 48_000));
-    assert_eq!(
-        list[0].gain, 30,
-        "the last take keeps its gain as the part's"
-    );
-    assert!(parts.take_gains.is_empty());
     valid(&parts);
 }
 

@@ -67,17 +67,14 @@ waveform slides inside the fixed bands, a dashed 50 % ink line marks the start, 
 
 - the `link` glyph and the number of linked tracks while the take belongs to a take group (hover:
   "Linked with n tracks — comp edits apply to all");
-- a second row with the **S** lamp (the solo lamp, lit while that take is soloed) and the take
-  gain [value slider](../components/value-slider.md) in its track form (96 points, −30 to +12 dB,
-  0.1 dB steps, a mark at 0 dB, the value in `mono` 10 beside it, `secondary` at 0 dB; one
-  `Take gain` step on release; Reset Take Gain in the lane menu). An audio take lane is at least
-  48 points (`AUDIO_TAKE_LANE_MIN_HEIGHT`, user 2026-11-23) so this row always fits: a shorter
-  stored height shows at 48 and the seam stops there;
+- a second row with the **S** lamp, lit while that take is soloed. An audio take lane is at
+  least 48 points (`AUDIO_TAKE_LANE_MIN_HEIGHT`, user 2026-11-23) so this row always fits.
+  A shorter stored height shows at 48 and the seam stops there;
 - `Plays …` on a third row from 64 points.
 
 While a take is soloed the other lanes' comp sections and waveforms draw dimmed, the `T n` chip
 stays lit, and the part on the track row shows a `accent` "Solo Take n" chip and hides its cut
-marks. The audio lane menu is Rename…, Solo Take, Reset Take Gain · Use Whole Take, Unlink Takes ·
+marks. The audio lane menu is Rename…, Solo Take · Use Whole Take, Unlink Takes ·
 Delete Take, Flatten Comp, Take to New Track (no Edit in editor: audio takes have no editor).
 Snapshots: `snapshots/egui/t27-takes-lanes-1024.png`, `t27-takes-solo-1024.png` and their 760-point
 renders.

@@ -175,10 +175,11 @@ pub fn db_gain(tenths: i16) -> f64 {
 /// D70's fixed lengths: the anti-click edge and the Crossfade Selected Parts extension.
 pub const ANTI_CLICK_MS: u64 = 5;
 pub const CROSSFADE_EXTEND_MS: u64 = 10;
-/// T27: the Comp crossfade default and range, and the take gain range in tenths of a dB.
+/// T27: the Comp crossfade default and range.
 pub const COMP_CROSSFADE_DEFAULT_MS: u16 = 10;
 pub const COMP_CROSSFADE_MAX_MS: u16 = 200;
-pub const TAKE_GAIN: std::ops::RangeInclusive<i16> = -300..=120;
+/// Audio clip and region gain range in tenths of a dB.
+pub const CLIP_GAIN: std::ops::RangeInclusive<i16> = -300..=120;
 
 pub fn ms_frames(ms: u64, rate: u32) -> u64 {
     ms * u64::from(rate) / 1000

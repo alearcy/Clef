@@ -24,3 +24,13 @@
 
 - The user confirmed that reopening the same saved project without saving after soloing a
   different take clears Solo Take and plays the saved comp.
+
+## Closeout — 2026-12-10
+
+- [PR #17](https://github.com/alearcy/Clef/pull/17) merged as `3db698b800247d604883c34335aa8cb6ec6ffdda`.
+- The PR run for `e3a850f` reported a successful fixtures job and a canceled checks job.
+  The [macOS CI run on the merge revision](https://github.com/alearcy/Clef/actions/runs/48549169037)
+  passed both macOS arm64 jobs, fixtures and checks.
+- No manual acceptance checks remain outstanding.
+- Closeout context measurement: 441 words across the pre-edit T57 specification and
+  evidence file, measured with `rtk wc -w`. This excludes CI metadata and other files.

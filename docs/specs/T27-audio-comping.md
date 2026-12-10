@@ -12,6 +12,10 @@ comp model (done 2026-11-19); T08 undo/redo; T09 clip editing.
 
 ## Reference decisions
 
+[T58](T58-remove-take-gain.md) retires the per-take gain in R20 and the associated fader,
+readout, and Reset Take Gain command. Legacy take gain is discarded when reading projects.
+R15 and R16 apply to comp and take playback with the retained clip and source region gains.
+
 The product decisions come from the external Composer DAW project. It is not part of this
 repository and is never an API:
 
@@ -130,10 +134,7 @@ R18. **Edit Take.** Audio has no editor in Clef yet; Edit Take and double-click 
 R19. **Slip.** Cmd-drag on a take's audio on a lane moves that take's audio inside the part
     without moving the part or the comp; snapped to the grid, Cmd-Option free. Audio slid
     beyond the take's file is silence. One undo step, `Slip take`.
-R20. **Take gain.** A value slider in the lane header, −30 to +12 dB, 0.1 dB steps,
-    double-click resets to 0 dB. It applies to that take index wherever it plays, in every
-    part of the lane. One undo step, `Take gain`; shown as a readout chip when not 0 dB. Unlike
-    lane names and heights, take gain is project state and undoable.
+R20. **Take gain.** Retired by [T58](T58-remove-take-gain.md). Audio clips retain their gain.
 R21. **Solo take.** An S toggle in the lane header. While on, the track plays that take over
     the whole of every part instead of the comp; one solo lane per track. View state only: not
     saved, not undoable, the comp unchanged. It ends on any comp edit of the track, undo, redo,
@@ -151,8 +152,7 @@ R23. **Refusal.** Any later processing that would rewrite a part's source (rever
 R24. **Group.** Audio tracks recorded in the same New take pass form one take group. Their
     parts made by that pass share take indices and the comp: a comp drag, cut move, cut
     crossfade length or shape, Use whole take, Delete take, and Flatten on any member act on
-    every member over the same time range, in one undo step. Slip, take gain, and solo stay per
-    track.
+    every member over the same time range, in one undo step. Slip and solo stay per track.
 R25. **Later passes.** A later New take pass onto a group's parts adds the take to every
     member. Members that did not record receive an empty take at the same index (silent where
     the comp selects it), so the group stays linked. **Unlink Takes** dissolves the group of
@@ -202,7 +202,7 @@ R34. Every command uses the shared command registry, Commands search, and assign
 - T26 commands extended to audio: Track record mode, Show/hide take lanes, Use whole take,
   Delete take, Flatten comp, Take to new track, Rename take.
 - Audio record mode: Merge / Replace / New take (global).
-- Solo Take, Reset Take Gain, Unlink Takes, Comp Crossfade Shape: Equal Power / Equal Gain
+- Solo Take, Unlink Takes, Comp Crossfade Shape: Equal Power / Equal Gain
   (on the cut pressed or pointed at last).
 - Fade In to Playhead, Fade Out from Playhead, Remove Fades, Crossfade Selected Parts (touching
   parts extended 10 ms each way into the audio beyond their edges; refused with "No audio
@@ -211,7 +211,7 @@ R34. Every command uses the shared command registry, Commands search, and assign
   Shape: Equal Power / Equal Gain (two), on the selected parts.
 - Anti-click Fades (toggles the preference).
 
-Take gain and the Comp crossfade setting are value sliders, not commands.
+The Comp crossfade setting uses a value slider.
 
 ## Model and persistence
 
@@ -221,8 +221,7 @@ Take gain and the Comp crossfade setting are value sliders, not commands.
 - `AudioPart` gains fade in/out (frames and shape), its crossfade state on each edge, and
   optional takes: take identities with their regions and slip, comp sections, each cut's own
   length (or none for the default) and shape, and an optional take-group identity.
-- Take gain is stored per track and take index in project state (undoable), beside but not in
-  T26's `TakeLanes` view state.
+- The project reader ignores legacy take gain and saves omit it ([T58](T58-remove-take-gain.md)).
 - Bounds: takes, regions, sections, and groups count against the existing audio part and
   project limits; exceeding them fails the edit with a reason.
 - Save stays atomic; media files referenced by any take, muted part, or region stay in the
@@ -232,9 +231,9 @@ Take gain and the Comp crossfade setting are value sliders, not commands.
 
 - The device callback does not change. T14's per-track reader thread already renders audio
   ahead of the callback; T27 extends the plan it reads from flat, disjoint segments to a
-  bounded list of segments with gain envelopes (fade shapes, take gain, comp crossfade ramps,
+  bounded list of segments with gain envelopes (fade shapes, comp crossfade ramps,
   anti-click edges), summed where they overlap. The plan is prepared off the audio threads
-  when parts, takes, sections, fades, take gains, solo, or the anti-click preference change.
+  when parts, takes, sections, fades, solo, or the anti-click preference change.
 - Crossfades are sample-accurate. Equal power keeps the summed power within 0.1 dB on
   uncorrelated material; Equal gain keeps the summed amplitude within 0.1 dB on correlated
   material; 0 ms is a hard cut with no step beyond the material's own.
@@ -245,7 +244,7 @@ Take gain and the Comp crossfade setting are value sliders, not commands.
 ## Undo and view state
 
 - Each recording, comp drag, cut move, crossfade length or shape change, Comp crossfade
-  default change, slip, take gain, rename, delete, flatten, unlink, take-to-track, fade,
+  default change, slip, rename, delete, flatten, unlink, take-to-track, fade,
   fade-shape, crossfade, and Remove Fades action is one undo step. A refused command leaves no
   step.
 - Lane visibility, names, and heights follow T26's view-state rules; solo take is unsaved view

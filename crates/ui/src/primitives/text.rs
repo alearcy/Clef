@@ -62,17 +62,6 @@ pub fn body_truncated(ui: &mut Ui, value: &str, width: f32) -> Response {
     )
 }
 
-/// A value that changes while dragged: fixed-width caption size, `text` when `set` and
-/// `secondary` at its default.
-pub fn value(ui: &mut Ui, value: &str, set: bool) -> Response {
-    label(
-        ui,
-        RichText::new(value)
-            .font(text::mono(text::CAPTION))
-            .color(if set { theme::TEXT } else { theme::SECONDARY }),
-    )
-}
-
 /// The line naming what is being edited instead of the usual content: 13-point `accent`.
 pub fn accent(ui: &mut Ui, value: &str) -> Response {
     label(
