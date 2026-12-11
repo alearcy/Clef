@@ -369,6 +369,7 @@ pub struct NoteStyle {
     pub active: bool,
     pub primary: bool,
     pub preview: bool,
+    pub(crate) edge: Option<super::timeline::HorizontalEdge>,
 }
 
 pub fn paint_note(ui: &Ui, grid: Rect, area: Rect, style: NoteStyle) {
@@ -378,6 +379,7 @@ pub fn paint_note(ui: &Ui, grid: Rect, area: Rect, style: NoteStyle) {
         active,
         primary,
         preview,
+        edge,
     } = style;
     if !area.intersects(grid) {
         return;
@@ -399,15 +401,24 @@ pub fn paint_note(ui: &Ui, grid: Rect, area: Rect, style: NoteStyle) {
             egui::StrokeKind::Inside,
         );
     }
-    if primary && area.width() >= theme::ROLL_HANDLE * 3.0 {
-        for x in [
-            area.left() + theme::ROLL_HANDLE,
-            area.right() - theme::ROLL_HANDLE,
-        ] {
-            painter.vline(
-                x,
+    let visible = grid.intersect(ui.clip_rect());
+    for (side, inset) in [
+        (super::timeline::HorizontalEdge::Left, theme::ROLL_HANDLE),
+        (super::timeline::HorizontalEdge::Right, -theme::ROLL_HANDLE),
+    ] {
+        let x = side.x(area);
+        let active = edge == Some(side);
+        if visible.x_range().contains(x)
+            && (active
+                || primary && area.intersect(visible).width() >= theme::roll::HANDLE_MIN_NOTE)
+        {
+            let width = theme::roll::HANDLE_STROKE + if active { 1.0 } else { 0.0 };
+            let colour = if active { theme::ACCENT } else { theme::TEXT };
+            let inset = inset.clamp(-area.width() / 2.0, area.width() / 2.0);
+            ui.painter_at(area.intersect(visible)).vline(
+                x + inset,
                 area.y_range(),
-                Stroke::new(theme::ROLL_LINE, theme::TEXT),
+                Stroke::new(width, colour),
             );
         }
     }

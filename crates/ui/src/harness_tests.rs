@@ -253,14 +253,14 @@ fn t20_m13_pointer_loop_locator_drags_reach_the_session_as_one_edit_each() {
         "the default loop end is on screen"
     );
     let y = band.center().y;
-    // The locator lines the band paints (2-point verticals in the band, accent while off).
+    // The locator lines the band paints (accent while off, thicker on the active edge).
     let locators = |output: &egui::FullOutput| -> Vec<f32> {
         let mut found: Vec<f32> = output
             .shapes
             .iter()
             .filter_map(|clipped| match &clipped.shape {
                 egui::Shape::LineSegment { points, stroke }
-                    if stroke.width == 2.0
+                    if matches!(stroke.width, 2.0 | 4.0)
                         && stroke.color == theme::ACCENT
                         && points[0].x == points[1].x
                         && band.y_range().contains(points[0].y.max(points[1].y) - 0.5) =>
@@ -295,11 +295,21 @@ fn t20_m13_pointer_loop_locator_drags_reach_the_session_as_one_edit_each() {
         // At the view's start the track-column divider (6 points centred on the lanes' left
         // edge) overlaps the band; the left locator's 5-point target is reached past it.
         let from = pos2(x(press) + if press == 0.0 { 4.0 } else { 0.0 }, y);
-        harness.frame(vec![Event::PointerMoved(from)]);
+        let hovered = harness.frame(vec![Event::PointerMoved(from)]);
+        let (hover_cursor, drag_cursor) = match name {
+            "move" => (egui::CursorIcon::Grab, egui::CursorIcon::Grabbing),
+            "draw" => (egui::CursorIcon::Default, egui::CursorIcon::Default),
+            _ => (
+                egui::CursorIcon::ResizeHorizontal,
+                egui::CursorIcon::ResizeHorizontal,
+            ),
+        };
+        assert_eq!(hovered.platform_output.cursor_icon, hover_cursor, "{name}");
         harness.frame(vec![button(from, true)]);
         let mut preview = Vec::new();
         for beats in path {
             let output = harness.frame(vec![Event::PointerMoved(pos2(x(beats), y))]);
+            assert_eq!(output.platform_output.cursor_icon, drag_cursor, "{name}");
             preview = locators(&output);
             assert_eq!(
                 harness.app.actions_in_flight, 0,

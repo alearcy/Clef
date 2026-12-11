@@ -21,7 +21,7 @@ reference and remains a planning draft.
 
 | Task | Status | Specification | Next step / dependency |
 | --- | --- | --- | --- |
-| T55 — Drag Handles and Pointer Cursors | Todo | [T55 specification](docs/specs/T55-drag-handles-and-cursors.md) | After T20; interview and UI proposal pending. |
+| T55 — Drag Handles and Pointer Cursors | In Progress | [T55 specification](docs/specs/T55-drag-handles-and-cursors.md) | Manual acceptance and CI pending. |
 | T59 — Editing Toolbar | In Progress | [T59 specification](docs/specs/T59-editing-toolbar.md) | Manual acceptance and CI. |
 | T56 — Per-Track MIDI Input Selection | Todo | [T56 specification](docs/specs/T56-per-track-midi-input.md) | After T20; largely covered by T53 (per-track input, default Any); reduce to what remains. |
 | T28 — FX Rack and Virtual Cable Graph | Todo | [T28 specification](docs/specs/T28-fx-rack.md) | P2. After T12 and T15; audio and MIDI nodes connected by virtual cables. |

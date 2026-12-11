@@ -15,12 +15,25 @@ use clef_model::{
 };
 use eframe::egui::{self, Id, Key, Modifiers, Pos2, Rect, Ui};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use timeline::HorizontalEdge;
 
 #[derive(Clone, Copy)]
 enum NoteDrag {
     Move,
-    Start,
-    End,
+    Resize(HorizontalEdge),
+}
+
+impl NoteDrag {
+    fn at(area: Rect, visible: Rect, pos: Pos2) -> Self {
+        if area.intersect(visible).width() >= theme::roll::HANDLE_MIN_NOTE {
+            for edge in [HorizontalEdge::Left, HorizontalEdge::Right] {
+                if edge.hit(area, visible, pos, theme::roll::HANDLE_TARGET) {
+                    return Self::Resize(edge);
+                }
+            }
+        }
+        Self::Move
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -1020,6 +1033,7 @@ impl PianoRoll {
                             active: event.active,
                             primary: false,
                             preview: false,
+                            edge: None,
                         },
                     );
                     inactive.push((clip.id(), area));
@@ -1117,6 +1131,33 @@ impl PianoRoll {
                 area.intersects(grid.grid).then_some((*event, area))
             })
             .collect::<Vec<_>>();
+        let hit = |pos: Pos2| {
+            notes
+                .iter()
+                .rev()
+                .find(|(_, rect)| rect.contains(pos))
+                .copied()
+        };
+        let visible = grid.grid.intersect(ui.clip_rect());
+        let drag_at = |pos| hit(pos).map(|(event, area)| (event, NoteDrag::at(area, visible, pos)));
+        let hover_edge = if lane.enabled
+            && self.edit_tool == crate::edit_tools::EditTool::Pointer
+            && self.gesture.is_none()
+            && let Some((note, mode)) = pointer.hover_pos().and_then(drag_at)
+        {
+            match mode {
+                NoteDrag::Move => {
+                    ui.ctx().set_cursor_icon(egui::CursorIcon::Grab);
+                    None
+                }
+                NoteDrag::Resize(edge) => {
+                    ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
+                    Some((note.id, note.tick, edge))
+                }
+            }
+        } else {
+            None
+        };
         let primary = self.selected.first().copied();
         let mut note_focus = ui.new_child(
             egui::UiBuilder::new()
@@ -1137,6 +1178,9 @@ impl PianoRoll {
                     active: event.active,
                     primary: selected && primary == Some(event.id),
                     preview: false,
+                    edge: hover_edge.and_then(|(id, tick, edge)| {
+                        (event.id == id && event.tick == tick).then_some(edge)
+                    }),
                 },
             );
             if let Some(focus) = draw::note_focus(
@@ -1214,7 +1258,12 @@ impl PianoRoll {
             self.gesture = None;
             return action;
         }
-        if let Some((focus, event)) = focused_note {
+        if let Some((focus, event)) = focused_note
+            && !pointer.clicked()
+            && !pointer.secondary_clicked()
+            && !pointer.drag_started()
+            && self.gesture.is_none()
+        {
             if self.focus != Some(focus) {
                 self.hit_selection(id, Some(event.id), false);
                 self.focus = Some(focus);
@@ -1237,13 +1286,6 @@ impl PianoRoll {
             }
             return self.shortcuts(ui, lane, view, false, None);
         }
-        let hit = |pos: Pos2| {
-            notes
-                .iter()
-                .rev()
-                .find(|(_, rect)| rect.contains(pos))
-                .copied()
-        };
         let duration_tick = |pos: Pos2| lane.time.tick_at(pos.x - grid.grid.left());
         let additive = ui.input(|input| input.modifiers.command || input.modifiers.shift);
         let free = ui.input(|input| input.modifiers.alt);
@@ -1303,21 +1345,10 @@ impl PianoRoll {
             self.activate(id);
             pointer.request_focus();
             self.focus = Some(pointer.id);
-            self.gesture = Some(if let Some((event, area)) = hit(pos) {
+            self.gesture = Some(if let Some((event, mode)) = drag_at(pos) {
                 if !self.selected.contains(&event.id) {
                     self.hit_selection(id, Some(event.id), additive);
                 }
-                let mode = if area.width() >= theme::ROLL_HANDLE * 3.0
-                    && pos.x - area.left() <= theme::ROLL_HANDLE
-                {
-                    NoteDrag::Start
-                } else if area.width() >= theme::ROLL_HANDLE * 3.0
-                    && area.right() - pos.x <= theme::ROLL_HANDLE
-                {
-                    NoteDrag::End
-                } else {
-                    NoteDrag::Move
-                };
                 Gesture::Note(id, event, mode, pos)
             } else {
                 Gesture::Marquee(id, pos, additive)
@@ -1342,9 +1373,19 @@ impl PianoRoll {
                     }
                 }
                 Some(Gesture::Note(target, anchor, mode, origin)) if target == id => {
+                    let active_edge = match mode {
+                        NoteDrag::Move => {
+                            ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+                            None
+                        }
+                        NoteDrag::Resize(edge) => {
+                            ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
+                            Some((anchor.id, anchor.tick, edge))
+                        }
+                    };
                     let relative = duration_tick(pos) as i64 - duration_tick(origin) as i64;
                     let project_tick = match mode {
-                        NoteDrag::End => anchor.end,
+                        NoteDrag::Resize(HorizontalEdge::Right) => anchor.end,
                         _ => anchor.tick,
                     };
                     let target_tick = if relative == 0 {
@@ -1361,7 +1402,7 @@ impl PianoRoll {
                         note_shift(event.source, clip.roll_source_bounds(), delta, pitch, mode)
                     });
                     draw::paint_marker(ui, grid.grid, lane.time, target_tick, theme::ACCENT);
-                    self.preview_notes(ui, grid, &notes, &changes, clip.end);
+                    self.preview_notes(ui, grid, &notes, &changes, clip.end, active_edge);
                     if pointer.drag_stopped() {
                         self.gesture = None;
                         return self.edit(
@@ -1382,7 +1423,7 @@ impl PianoRoll {
         if let Some((target, changes)) = &self.pending
             && *target == id
         {
-            self.preview_notes(ui, grid, &notes, changes, lane.clip.end);
+            self.preview_notes(ui, grid, &notes, changes, lane.clip.end, None);
         }
         if pointer.has_focus() {
             return self.shortcuts(ui, lane, view, false, None).or(action);
@@ -1397,6 +1438,7 @@ impl PianoRoll {
         notes: &[(RollEvent, Rect)],
         changes: &[EventChange],
         clip_end: u64,
+        active_edge: Option<(EventId, u64, HorizontalEdge)>,
     ) {
         for change in changes {
             if let EventChange::Replace(id, event) = *change
@@ -1416,6 +1458,9 @@ impl PianoRoll {
                             active: true,
                             primary: false,
                             preview: true,
+                            edge: active_edge.and_then(|(id, tick, edge)| {
+                                (copy.id == id && copy.tick == tick).then_some(edge)
+                            }),
                         },
                     );
                 }
@@ -1653,7 +1698,7 @@ impl PianoRoll {
                     delta,
                     pitch,
                     if resize {
-                        NoteDrag::End
+                        NoteDrag::Resize(HorizontalEdge::Right)
                     } else {
                         NoteDrag::Move
                     },
@@ -2142,13 +2187,13 @@ fn note_shift(
             }
             *key = (i16::from(*key) + pitch).clamp(0, 127) as u8;
         }
-        NoteDrag::Start => {
+        NoteDrag::Resize(HorizontalEdge::Left) => {
             event.tick = event
                 .tick
                 .saturating_add_signed(ticks)
                 .clamp(bounds[0], (*end).min(bounds[1]) - 1)
         }
-        NoteDrag::End => {
+        NoteDrag::Resize(HorizontalEdge::Right) => {
             if *end > bounds[1] {
                 *end = bounds[1];
             }

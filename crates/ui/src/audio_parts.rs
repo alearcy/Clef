@@ -1,11 +1,14 @@
 //! T14 phase 7: selecting and editing audio parts in the arrangement (R26a, D05).
 //!
 //! Click selects (Cmd toggles, Shift adds); dragging a part moves it in time and onto another
-//! audio track; the 6-point end bands trim it. The part menu offers Copy, Paste, Duplicate,
+//! audio track; the end bands trim it. The part menu offers Copy, Paste, Duplicate,
 //! Split at Playhead, Delete, Mute Part, Rename Part…, and Relink or Convert for unavailable
 //! files. Every edit is one session action and one undo step; files never change.
 
-use crate::primitives::{menu, timeline::Viewport};
+use crate::primitives::{
+    menu,
+    timeline::{HorizontalEdge, Viewport},
+};
 use clef_model::{
     audio::{AudioPart, Curve, Grid, PartEdit, XShape, play::CutSpan},
     midi::Snap,
@@ -16,7 +19,8 @@ use eframe::egui::{self, Modifiers, Pos2, Rect, Sense};
 use std::collections::BTreeSet;
 
 use crate::theme::lane::{
-    FADE_BAND as HANDLE_BAND, FADE_HANDLE as HANDLE, PART_EDGE as EDGE, SHAPE_STEP,
+    AUDIO_TRIM_MIN_WIDTH, FADE_BAND as HANDLE_BAND, FADE_HANDLE as HANDLE, PART_EDGE as EDGE,
+    SHAPE_STEP,
 };
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -34,6 +38,39 @@ enum Kind {
     CutLength(usize),
     /// T27 U5: Option + vertical drag on a comp cut's X toggles its shape.
     CutShape(usize),
+}
+
+impl Kind {
+    fn trim_at(area: Rect, visible: Rect, pos: Pos2) -> Self {
+        if area.intersect(visible).width() > AUDIO_TRIM_MIN_WIDTH {
+            if HorizontalEdge::Left.hit(area, visible, pos, EDGE) {
+                return Self::Left;
+            }
+            if HorizontalEdge::Right.hit(area, visible, pos, EDGE) {
+                return Self::Right;
+            }
+        }
+        Self::Move
+    }
+
+    fn trim_edge(self) -> Option<HorizontalEdge> {
+        match self {
+            Self::Left => Some(HorizontalEdge::Left),
+            Self::Right => Some(HorizontalEdge::Right),
+            _ => None,
+        }
+    }
+
+    fn cursor(self, dragging: bool) -> egui::CursorIcon {
+        match self {
+            Self::Move if dragging => egui::CursorIcon::Grabbing,
+            Self::Move | Self::Fade(_) => egui::CursorIcon::Grab,
+            Self::FadeShape(_) | Self::CrossShape | Self::CutShape(_) => {
+                egui::CursorIcon::ResizeVertical
+            }
+            _ => egui::CursorIcon::ResizeHorizontal,
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -257,6 +294,7 @@ impl AudioPartsUi {
         response.widget_info(|| {
             egui::WidgetInfo::labeled(egui::WidgetType::Other, true, format!("{name} audio lane"))
         });
+        let visible = lane.intersect(ui.clip_rect());
         let hit = |pos: Pos2| -> Option<(&Geometry, Kind)> {
             // Topmost first: playing parts over muted ones, later over earlier.
             parts
@@ -313,32 +351,25 @@ impl AudioPartsUi {
                     {
                         return Some((part, Kind::CrossShape));
                     }
-                    let kind = if pos.x - area.left() <= EDGE && area.width() > 3.0 * EDGE {
-                        Kind::Left
-                    } else if area.right() - pos.x <= EDGE && area.width() > 3.0 * EDGE {
-                        Kind::Right
-                    } else {
-                        Kind::Move
-                    };
+                    let part_area = Rect::from_min_max(
+                        egui::pos2(lane.left() + viewport.x(part.start), area.top()),
+                        egui::pos2(lane.left() + viewport.x(part.end), area.bottom()),
+                    );
+                    let kind = Kind::trim_at(part_area, visible, pos);
                     Some((part, kind))
                 })
         };
-        if let Some(pos) = response.hover_pos()
+        if self.drag.is_none()
+            && let Some(pos) = response.hover_pos()
             && let Some((part, kind)) = hit(pos)
-            && kind != Kind::Move
         {
-            ui.ctx().set_cursor_icon(match kind {
-                Kind::FadeShape(_) | Kind::CrossShape | Kind::CutShape(_) => {
-                    egui::CursorIcon::ResizeVertical
-                }
-                Kind::Fade(_) => egui::CursorIcon::Grab,
-                _ => egui::CursorIcon::ResizeHorizontal,
-            });
+            ui.ctx().set_cursor_icon(kind.cursor(false));
+            if let Some(edge) = kind.trim_edge() {
+                viewport.audio_trim_handle(ui, lane, [part.start, part.end], edge);
+            }
             // T27 U5: hovering a cut names its crossfade and makes it the shape commands'
             // target.
-            if let Kind::CutLength(index) | Kind::CutShape(index) = kind
-                && self.drag.is_none()
-            {
+            if let Kind::CutLength(index) | Kind::CutShape(index) = kind {
                 let cut = part.cuts[index];
                 self.last_cut = Some((part.id, cut.section));
                 readout(
@@ -395,6 +426,9 @@ impl AudioPartsUi {
         }) && let Some(pos) = ui.input(|input| input.pointer.latest_pos())
             && let Some(part) = parts.iter().find(|part| part.id == drag.part)
         {
+            if response.dragged() {
+                ui.ctx().set_cursor_icon(drag.kind.cursor(true));
+            }
             let edit = self.t27_drag(
                 ui,
                 (viewport, grid),
@@ -418,6 +452,9 @@ impl AudioPartsUi {
             drag.track == track && matches!(drag.kind, Kind::Move | Kind::Left | Kind::Right)
         }) && let Some(pos) = ui.input(|input| input.pointer.latest_pos())
         {
+            if response.dragged() {
+                ui.ctx().set_cursor_icon(drag.kind.cursor(true));
+            }
             let free = modifiers.alt;
             let tick = viewport.tick_at(pos.x - lane.left());
             let target = self
@@ -470,6 +507,9 @@ impl AudioPartsUi {
                     ui.ctx(),
                     viewport.clip_rect(lane_of(target), span),
                 );
+                if let Some(edge) = drag.kind.trim_edge() {
+                    viewport.audio_trim_handle(ui, lane_of(target), span, edge);
+                }
             }
             if ui.input(|input| input.key_pressed(egui::Key::Escape)) {
                 self.drag = None;
@@ -960,7 +1000,7 @@ mod tests {
     use egui::{Event, PointerButton, RawInput, pos2, vec2};
 
     #[test]
-    fn a_fade_drag_previews_its_edit_until_release() {
+    fn fade_trim_and_move_cursors_match_the_audio_drag() {
         let timeline = Timeline::default();
         let grid = PartGrid::new(&timeline, 48_000).unwrap();
         let viewport = Viewport::with_snap(&timeline, 0, 96.0, 480.0, Snap::Off);
@@ -991,7 +1031,7 @@ mod tests {
         };
         let frame = |events: Vec<Event>, ui_state: &mut AudioPartsUi| {
             let mut request = None;
-            let _ = context.run_ui(
+            let output = context.run_ui(
                 RawInput {
                     events,
                     ..Default::default()
@@ -1010,9 +1050,13 @@ mod tests {
                     );
                 },
             );
-            request
+            (request, output.platform_output.cursor_icon)
         };
-        frame(vec![Event::PointerMoved(from)], &mut ui_state);
+        frame(Vec::new(), &mut ui_state);
+        assert_eq!(
+            frame(vec![Event::PointerMoved(from)], &mut ui_state).1,
+            egui::CursorIcon::Grab
+        );
         frame(vec![press(from, true)], &mut ui_state);
         frame(vec![Event::PointerMoved(pos2(40.0, 104.0))], &mut ui_state);
         frame(vec![Event::PointerMoved(to)], &mut ui_state);
@@ -1024,11 +1068,66 @@ mod tests {
             "the fade draws while the pointer moves"
         );
         assert!(ui_state.preview(2).is_none(), "only on the dragged track");
-        let request = frame(vec![press(to, false)], &mut ui_state);
+        let (request, _) = frame(vec![press(to, false)], &mut ui_state);
         assert!(matches!(
             request,
             Some(Request::Edit(PartEdit::Fade { part: 5, .. }))
         ));
         assert!(ui_state.preview(1).is_none(), "release ends the preview");
+
+        for (start, hover, active, trims) in [
+            (
+                7.0,
+                egui::CursorIcon::ResizeHorizontal,
+                egui::CursorIcon::ResizeHorizontal,
+                true,
+            ),
+            (
+                100.0,
+                egui::CursorIcon::Grab,
+                egui::CursorIcon::Grabbing,
+                false,
+            ),
+        ] {
+            let from = pos2(start, lane.center().y);
+            let to = from + vec2(12.0, 0.0);
+            assert_eq!(
+                frame(vec![Event::PointerMoved(from)], &mut ui_state).1,
+                hover
+            );
+            frame(vec![press(from, true)], &mut ui_state);
+            assert_eq!(
+                frame(vec![Event::PointerMoved(to)], &mut ui_state).1,
+                active
+            );
+            let (request, _) = frame(vec![press(to, false)], &mut ui_state);
+            assert!(match request {
+                Some(Request::Edit(PartEdit::Trim {
+                    part: 5,
+                    left: true,
+                    ..
+                })) => trims,
+                Some(Request::Edit(PartEdit::Move { parts, .. })) => !trims && parts == [5],
+                _ => false,
+            });
+        }
+    }
+
+    #[test]
+    fn narrow_and_clipped_audio_parts_keep_a_move_target() {
+        let rect = |left, right| Rect::from_min_max(pos2(left, 0.0), pos2(right, 30.0));
+        let visible = rect(0.0, 100.0);
+        assert!(matches!(
+            Kind::trim_at(rect(20.0, 38.0), visible, pos2(21.0, 15.0)),
+            Kind::Move
+        ));
+        assert!(matches!(
+            Kind::trim_at(rect(-5.0, 20.0), visible, pos2(1.0, 15.0)),
+            Kind::Move
+        ));
+        assert!(matches!(
+            Kind::trim_at(rect(-5.0, 20.0), visible, pos2(19.0, 15.0)),
+            Kind::Right
+        ));
     }
 }

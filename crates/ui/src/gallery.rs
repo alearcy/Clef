@@ -91,6 +91,16 @@ const AUDIO_CASES: &[&str] = &[
 const TAKES_CASES: &[&str] = &["takes-lanes", "takes-solo", "takes-fades", "takes-settings"];
 /// T53: the enabled MIDI inputs, a track's route, and two MIDI tracks recording at once.
 const MIDI_CASES: &[&str] = &["midi-settings", "midi-inspector", "midi-recording"];
+const DRAG_HANDLE_CASES: &[&str] = &[
+    "roll-selected",
+    "roll-edge",
+    "roll-low-zoom",
+    "midi-repeat",
+    "audio-trim",
+    "loop-edge",
+    "punch-move",
+    "roll-resize",
+];
 const EDITING_CASES: &[&str] = &[
     "arrangement-five",
     "arrangement-height-24",
@@ -200,6 +210,23 @@ impl Gallery {
             self.frames = 0;
             return;
         }
+        if self.prefix == "t55" {
+            if case.starts_with("roll-") {
+                editing_fixture(&mut self.app, "roll-rows-24");
+                if case == "roll-low-zoom" {
+                    self.app.view.project.piano_roll_view.zoom_milli = 12_000;
+                }
+            } else {
+                takes_fixture(&mut self.app, "takes-fades");
+                let timeline = &mut self.app.view.project.timeline;
+                timeline.loop_range = [480, 2_400];
+                timeline.looping = true;
+                timeline.punch_range = [960, 2_880];
+                timeline.punch = true;
+            }
+            self.frames = 0;
+            return;
+        }
         if self.prefix == "t40" {
             egui::Popup::close_all(ctx);
             editing_fixture(&mut self.app, case);
@@ -277,6 +304,42 @@ impl eframe::App for Gallery {
     fn clear_color(&self, visuals: &egui::Visuals) -> [f32; 4] {
         self.app.clear_color(visuals)
     }
+
+    fn raw_input_hook(&mut self, _: &egui::Context, input: &mut egui::RawInput) {
+        if self.prefix != "t55" || self.case == self.cases.len() {
+            return;
+        }
+        let left = if self.width == 1024 { 452.0 } else { 408.0 };
+        let note_y = input
+            .screen_rect
+            .map_or(229.0, |rect| 229.0 + (rect.height() - 768.0) / 2.0);
+        let (point, clicks, drag) = match self.cases[self.case] {
+            "roll-selected" => (egui::pos2(238.0, note_y), true, false),
+            "roll-edge" => (egui::pos2(256.0, note_y), false, false),
+            "roll-resize" => (egui::pos2(256.0, note_y), false, true),
+            "roll-low-zoom" => (egui::pos2(89.0, note_y), false, false),
+            "midi-repeat" => (egui::pos2(left + 139.0, 522.0), false, false),
+            "audio-trim" => (egui::pos2(left + 55.0, 454.0), false, false),
+            "loop-edge" => (egui::pos2(left + 120.0, 205.0), false, false),
+            "punch-move" => (egui::pos2(left + 96.0, 215.0), false, false),
+            _ => return,
+        };
+        // These positions exercise the production hit testing against the fixed gallery fixtures.
+        let point = if drag && self.frames >= 3 {
+            point + egui::vec2(36.0, 0.0)
+        } else {
+            point
+        };
+        input.events.push(egui::Event::PointerMoved(point));
+        if (clicks || drag) && self.frames == 2 || clicks && self.frames == 3 {
+            input.events.push(egui::Event::PointerButton {
+                pos: point,
+                button: egui::PointerButton::Primary,
+                pressed: self.frames == 2,
+                modifiers: egui::Modifiers::NONE,
+            });
+        }
+    }
     fn logic(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         if self.case == self.cases.len() {
             return;
@@ -345,7 +408,8 @@ impl Gallery {
         if self.prefix == "t18" {
             crate::paint::set_keyboard(&ctx, true);
             self.specimens.show(ui, &ctx, self.cases[self.case]);
-        } else if self.prefix == "t40" && self.cases[self.case].starts_with("roll-") {
+        } else if matches!(self.prefix, "t40" | "t55") && self.cases[self.case].starts_with("roll-")
+        {
             egui::Frame::new().inner_margin(12.0).show(ui, |ui| {
                 let height = ui.available_height() - 24.0;
                 let app = &mut self.app;
@@ -383,6 +447,7 @@ impl Gallery {
                 | "t40"
                 | "t41"
                 | "t53"
+                | "t55"
                 | "t59"
         ) {
             // main_surface lays out its own margins (T41).
@@ -474,6 +539,10 @@ pub fn render_midi(output: PathBuf, width: u32, scale: u32) -> Result<()> {
     render(output, width, scale, "t53", MIDI_CASES)
 }
 
+pub fn render_drag_handles(output: PathBuf, width: u32, scale: u32) -> Result<()> {
+    render(output, width, scale, "t55", DRAG_HANDLE_CASES)
+}
+
 pub fn render_transport(output: PathBuf, width: u32, scale: u32) -> Result<()> {
     render(output, width, scale, "t34", TRANSPORT_CASES)
 }
@@ -498,7 +567,7 @@ fn render(
         900.0
     } else if matches!(
         prefix,
-        "t11" | "t12" | "t41" | "t14" | "t27" | "t53" | "t59"
+        "t11" | "t12" | "t41" | "t14" | "t27" | "t53" | "t55" | "t59"
     ) {
         768.0
     } else {
@@ -506,11 +575,15 @@ fn render(
     };
     let result = std::sync::Arc::new(std::sync::Mutex::new(None));
     let completion = result.clone();
+    let mut viewport = egui::ViewportBuilder::default()
+        .with_inner_size([(width * scale) as f32, height * scale as f32]);
+    if prefix == "t55" {
+        viewport = viewport.with_clamp_size_to_monitor_size(false);
+    }
     eframe::run_native(
         "Clef Gallery",
         eframe::NativeOptions {
-            viewport: egui::ViewportBuilder::default()
-                .with_inner_size([(width * scale) as f32, height * scale as f32]),
+            viewport,
             ..Default::default()
         },
         Box::new(move |cc| {

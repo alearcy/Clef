@@ -17,6 +17,32 @@ pub const UNIT_RULER_HEIGHT: f32 = 18.0;
 const UNIT_LABEL_SPACING: f32 = 96.0;
 const MIN_GRID_PIXELS: f64 = 7.0;
 const LOCATOR_TARGET: f32 = 5.0;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum HorizontalEdge {
+    Left,
+    Right,
+}
+
+impl HorizontalEdge {
+    pub(crate) fn x(self, area: Rect) -> f32 {
+        match self {
+            Self::Left => area.left(),
+            Self::Right => area.right(),
+        }
+    }
+
+    /// Keep a central move target even when both edges are editable. A viewport boundary never
+    /// stands in for an item edge that is offscreen.
+    pub(crate) fn hit(self, area: Rect, visible: Rect, point: Pos2, limit: f32) -> bool {
+        let x = self.x(area);
+        let width = area.intersect(visible).width() / 3.0;
+        area.contains(point)
+            && visible.contains(point)
+            && visible.x_range().contains(x)
+            && (point.x - x).abs() <= width.min(limit)
+    }
+}
 const NOTE_TOP: f32 = 17.0;
 const NOTE_BOTTOM: f32 = 4.0;
 const NOTE_STROKE: f32 = 1.5;
@@ -345,30 +371,19 @@ impl Viewport {
         let label = format!("{name} locators");
         response
             .widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, &label));
-        let left = rect.left() + self.x(range[0]);
-        let right = rect.left() + self.x(range[1]);
+        let range = pending.unwrap_or(range);
+        let edges = range.map(|tick| rect.left() + self.x(tick));
+        let visible = rect.intersect(ui.clip_rect());
         let mut completed = None;
+        let mut target = None;
         if !enabled || ui.input(|i| i.key_pressed(Key::Escape)) {
             *gesture = None;
         } else {
             if response.drag_started()
                 && let Some(origin) = ui.input(|i| i.pointer.press_origin())
             {
-                let left_distance = (origin.x - left).abs();
-                let right_distance = (origin.x - right).abs();
-                let kind = if left_distance.min(right_distance) <= LOCATOR_TARGET {
-                    if left_distance <= right_distance {
-                        LoopEdit::Left
-                    } else {
-                        LoopEdit::Right
-                    }
-                } else if (left..right).contains(&origin.x) {
-                    LoopEdit::Move
-                } else {
-                    LoopEdit::Draw
-                };
                 *gesture = Some(LoopGesture {
-                    kind,
+                    kind: LoopEdit::at(visible, edges, origin.x),
                     anchor: self.tick_at(origin.x - rect.left()),
                     range,
                     preview: range,
@@ -383,11 +398,24 @@ impl Viewport {
             if response.drag_stopped() {
                 completed = gesture.take().map(|edit| edit.preview);
             }
+            target = gesture.as_ref().map(|edit| edit.kind).or_else(|| {
+                response
+                    .hover_pos()
+                    .map(|pos| LoopEdit::at(visible, edges, pos.x))
+            });
+            let cursor = match target {
+                Some(LoopEdit::Left | LoopEdit::Right) => Some(egui::CursorIcon::ResizeHorizontal),
+                Some(LoopEdit::Move) if gesture.is_some() => Some(egui::CursorIcon::Grabbing),
+                Some(LoopEdit::Move) => Some(egui::CursorIcon::Grab),
+                _ => None,
+            };
+            if let Some(cursor) = cursor {
+                ui.ctx().set_cursor_icon(cursor);
+            }
         }
         let completed = completed.filter(|[left, right]| left < right);
         let display = completed
             .or_else(|| gesture.as_ref().map(|edit| edit.preview))
-            .or(pending)
             .unwrap_or(range);
         let area = Rect::from_min_max(
             Pos2::new(rect.left() + self.x(display[0]), rect.top()),
@@ -398,9 +426,16 @@ impl Viewport {
         if area.intersects(rect) {
             painter.rect_filled(area.intersect(rect), 0.0, fill);
         }
-        for x in [area.left(), area.right()] {
-            if x >= rect.left() && x <= rect.right() {
-                painter.vline(x, rect.y_range(), Stroke::new(2.0_f32, grips));
+        for (x, edge) in [
+            (area.left(), LoopEdit::Left),
+            (area.right(), LoopEdit::Right),
+        ] {
+            if visible.x_range().contains(x) {
+                let width: f32 = if target == Some(edge) { 4.0 } else { 2.0 };
+                if target == Some(edge) {
+                    painter.vline(x, rect.y_range(), Stroke::new(6.0_f32, theme::CANVAS));
+                }
+                painter.vline(x, rect.y_range(), Stroke::new(width, grips));
             }
         }
         paint_focus(ui, &response);
@@ -1146,31 +1181,71 @@ impl Viewport {
             .max_by_key(|clip| clip.layer())
     }
 
-    pub fn edge_target(&self, lane: Rect, clip: &Clip, point: Pos2) -> Option<bool> {
+    pub fn edge_target(&self, lane: Rect, visible: Rect, clip: &Clip, point: Pos2) -> Option<bool> {
+        let area = self.clip_rect(lane, [clip.start, clip.end]);
         let right = lane.left() + self.x(clip.end);
         (right <= lane.right()
-            && point.x > right - 6.0
-            && right - (lane.left() + self.x(clip.start)).max(lane.left()) > 12.0)
-            .then_some(point.y < lane.center().y)
+            && area.intersect(visible).width() > theme::lane::MIDI_TRIM_MIN_WIDTH
+            && HorizontalEdge::Right.hit(area, visible, point, theme::lane::PART_EDGE))
+        .then_some(point.y < lane.center().y)
     }
 
     pub fn edge_handles(&self, ui: &Ui, lane: Rect, clip: &Clip, hover: Option<bool>) {
-        let area = self.clip_rect(lane, [clip.start, clip.end]);
-        let right = lane.left() + self.x(clip.end);
-        if area.width() <= 12.0 || right > lane.right() {
+        self.midi_edge_handles(ui, lane, [clip.start, clip.end], hover);
+    }
+
+    pub(crate) fn midi_edge_handles(
+        &self,
+        ui: &Ui,
+        lane: Rect,
+        range: [u64; 2],
+        active: Option<bool>,
+    ) {
+        let area = self.clip_rect(lane, range);
+        let right = lane.left() + self.x(range[1]);
+        if area.width() <= theme::lane::MIDI_TRIM_MIN_WIDTH
+            || !lane.intersect(ui.clip_rect()).x_range().contains(right)
+        {
             return;
         }
         let painter = ui.painter_at(area);
         for (repeat, y) in [(true, area.top() + 5.0), (false, area.bottom() - 5.0)] {
-            let fill = if hover == Some(repeat) {
-                theme::ACCENT
+            let (fill, width) = if active == Some(repeat) {
+                (theme::ACCENT, 5.0)
             } else {
-                theme::TEXT
+                (theme::TEXT, 4.0)
             };
             painter.rect_filled(
-                Rect::from_center_size(Pos2::new(right - 3.0, y), egui::vec2(4.0, 5.0)),
+                Rect::from_center_size(Pos2::new(right - 3.0, y), egui::vec2(width, 5.0)),
                 1.0,
                 fill,
+            );
+        }
+    }
+
+    pub(crate) fn audio_trim_handle(
+        &self,
+        ui: &Ui,
+        lane: Rect,
+        range: [u64; 2],
+        edge: HorizontalEdge,
+    ) {
+        let tick = match edge {
+            HorizontalEdge::Left => range[0],
+            HorizontalEdge::Right => range[1],
+        };
+        let x = lane.left() + self.x(tick);
+        let visible = lane.intersect(ui.clip_rect());
+        if visible.x_range().contains(x) {
+            let area = self.clip_rect(lane, range);
+            let inset = match edge {
+                HorizontalEdge::Left => 1.0,
+                HorizontalEdge::Right => -1.0,
+            };
+            ui.painter_at(area.intersect(visible)).vline(
+                x + inset,
+                area.y_range(),
+                Stroke::new(2.0_f32, theme::ACCENT),
             );
         }
     }
@@ -1375,11 +1450,34 @@ pub(super) fn paint_focus(ui: &Ui, response: &Response) {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum LoopEdit {
     Draw,
     Move,
     Left,
     Right,
+}
+
+impl LoopEdit {
+    fn at(visible: Rect, [left, right]: [f32; 2], x: f32) -> Self {
+        let distance = |edge| {
+            if visible.x_range().contains(edge) {
+                (x - edge).abs()
+            } else {
+                f32::INFINITY
+            }
+        };
+        let (start, end) = (distance(left), distance(right));
+        if start <= LOCATOR_TARGET && start <= end {
+            Self::Left
+        } else if end <= LOCATOR_TARGET {
+            Self::Right
+        } else if (left..right).contains(&x) {
+            Self::Move
+        } else {
+            Self::Draw
+        }
+    }
 }
 
 pub struct LoopGesture {
@@ -1978,6 +2076,76 @@ mod tests {
 
     use super::*;
     use egui::{Event, PointerButton, RawInput, Shape};
+
+    #[test]
+    fn overlapping_locator_targets_use_the_nearer_visible_edge() {
+        let band = Rect::from_min_max(Pos2::ZERO, Pos2::new(100.0, LOOP_HEIGHT));
+        assert_eq!(LoopEdit::at(band, [20.0, 26.0], 22.0), LoopEdit::Left);
+        assert_eq!(LoopEdit::at(band, [20.0, 26.0], 23.0), LoopEdit::Left);
+        assert_eq!(LoopEdit::at(band, [20.0, 26.0], 24.0), LoopEdit::Right);
+        assert_eq!(LoopEdit::at(band, [-2.0, 20.0], 1.0), LoopEdit::Move);
+        assert_eq!(LoopEdit::at(band, [20.0, 26.0], 10.0), LoopEdit::Draw);
+    }
+
+    #[test]
+    fn punch_body_moves_without_snap_and_escape_cancels_the_drag() {
+        let context = egui::Context::default();
+        let timeline = Timeline {
+            punch_range: [QUARTER, 3 * QUARTER],
+            ..Timeline::default()
+        };
+        let viewport = Viewport::new(&timeline, 0, 48.0, 400.0);
+        let start = Pos2::new(96.0, LOOP_HEIGHT / 2.0);
+        let end = start + egui::vec2(17.0, 0.0);
+        let mut gesture = None;
+        let mut frame = |events| {
+            let mut completed = None;
+            let output = context.run_ui(
+                RawInput {
+                    screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(400.0, 60.0))),
+                    modifiers: Modifiers::ALT,
+                    events,
+                    ..RawInput::default()
+                },
+                |ui| {
+                    completed = viewport.punch_band(ui, 400.0, &timeline, true, &mut gesture, None)
+                },
+            );
+            (completed, output.platform_output.cursor_icon)
+        };
+        let button = |pos, pressed| Event::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::ALT,
+        };
+        frame(vec![]);
+        assert_eq!(
+            frame(vec![Event::PointerMoved(start)]).1,
+            egui::CursorIcon::Grab
+        );
+        frame(vec![button(start, true)]);
+        assert_eq!(
+            frame(vec![Event::PointerMoved(end)]),
+            (None, egui::CursorIcon::Grabbing)
+        );
+        let shift = viewport.tick_at(end.x) - viewport.tick_at(start.x);
+        assert_eq!(
+            frame(vec![button(end, false)]).0,
+            Some(timeline.punch_range.map(|tick| tick + shift))
+        );
+
+        frame(vec![Event::PointerMoved(start), button(start, true)]);
+        frame(vec![Event::PointerMoved(end)]);
+        frame(vec![Event::Key {
+            key: Key::Escape,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: Modifiers::ALT,
+        }]);
+        assert_eq!(frame(vec![button(end, false)]).0, None);
+    }
 
     #[test]
     fn current_note_grows_over_the_previous_pass_on_the_same_pitch() {

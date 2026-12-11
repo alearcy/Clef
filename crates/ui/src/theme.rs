@@ -290,8 +290,10 @@ pub mod lane {
     pub const TAKE_SEAM: f32 = 4.0;
     /// Distance within which the pointer takes a comp cut.
     pub const CUT_TARGET: f32 = 4.0;
-    /// The trim band at each end of an audio part.
-    pub const PART_EDGE: f32 = 6.0;
+    /// Maximum width of an arrangement clip or part edge target.
+    pub const PART_EDGE: f32 = 8.0;
+    pub const AUDIO_TRIM_MIN_WIDTH: f32 = 18.0;
+    pub const MIDI_TRIM_MIN_WIDTH: f32 = 12.0;
     /// The fade handle's band under a part's top edge, and its width at each corner.
     pub const FADE_BAND: f32 = 10.0;
     pub const FADE_HANDLE: f32 = 7.0;
@@ -313,6 +315,9 @@ pub mod roll {
     pub const PITCH_ROW_MAXIMUM: f32 = 24.0;
     pub const NOTE_RADIUS: f32 = 2.0;
     pub const HANDLE_WIDTH: f32 = 3.0;
+    pub const HANDLE_TARGET: f32 = 5.0;
+    pub const HANDLE_MIN_NOTE: f32 = 9.0;
+    pub const HANDLE_STROKE: f32 = 2.0;
     pub const PLAYHEAD_WIDTH: f32 = 1.0;
     pub const VELOCITY_LANE_HEIGHT: f32 = 72.0;
     pub const CONTROLLER_LANE_HEIGHT: f32 = 64.0;
@@ -332,6 +337,9 @@ pub mod roll {
         ("PITCH_ROW_MAXIMUM", PITCH_ROW_MAXIMUM),
         ("NOTE_RADIUS", NOTE_RADIUS),
         ("HANDLE_WIDTH", HANDLE_WIDTH),
+        ("HANDLE_TARGET", HANDLE_TARGET),
+        ("HANDLE_MIN_NOTE", HANDLE_MIN_NOTE),
+        ("HANDLE_STROKE", HANDLE_STROKE),
         ("PLAYHEAD_WIDTH", PLAYHEAD_WIDTH),
         ("VELOCITY_LANE_HEIGHT", VELOCITY_LANE_HEIGHT),
         ("CONTROLLER_LANE_HEIGHT", CONTROLLER_LANE_HEIGHT),

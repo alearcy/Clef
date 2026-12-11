@@ -24,6 +24,12 @@ The loop band and grips use the same `LOOP_ACTIVE` yellow as the transport's Loo
 looping is enabled, including during drag and acknowledgement. When looping is off, the band
 uses a dim `ACCENT` fill and `ACCENT` grips. See [T34](../../specs/T34-transport-glyphs.md).
 
+T55 uses an open hand over the Loop and Punch bodies and a closed hand during a move. An edge
+within 5 points shows the horizontal resize cursor and a 4-point grip in the band's existing color
+over a dark outline during hover and resize. When both edges are within reach, the closer edge wins, with the start
+edge winning ties. [Loop edge](../snapshots/egui/t55-loop-edge-1024.png) and
+[Punch body](../snapshots/egui/t55-punch-move-1024.png).
+
 Shared by the arrangement and the piano roll.
 
 - **Timeline rows** (D44), fixed order: Bars, Timecode, Time, Samples. The first row keeps the

@@ -285,6 +285,7 @@ impl PianoRoll {
                 primary: false,
                 active: true,
                 preview: true,
+                edge: None,
             },
         );
     }

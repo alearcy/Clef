@@ -58,7 +58,7 @@ surface Piano Roll
 ```
 
 - Double-click to create a note. Click to select and audition, Command or Shift to extend
-  selection, drag empty space for a marquee, and drag a note or a resize handle to edit.
+  selection, drag empty space for a marquee, and drag a note or a [resize handle](../components/note.md#t55-drag-targets) to edit.
   Option temporarily bypasses snap for pointer and keyboard edits. A repeat source edit
   previews on visible occurrences.
 - The wheel and trackpad scroll pitch and time; ⌘-wheel or pinch zooms time at the pointer,

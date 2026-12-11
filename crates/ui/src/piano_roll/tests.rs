@@ -48,7 +48,7 @@ fn pointer_selection_targets_the_owning_clip_for_keyboard_edit_and_audition() {
     let mut point = Pos2::ZERO;
     let mut run = |roll: &mut PianoRoll, events, modifiers| {
         let mut action = None;
-        let _ = context.run_ui(
+        let output = context.run_ui(
             RawInput {
                 events,
                 modifiers,
@@ -65,16 +65,17 @@ fn pointer_selection_targets_the_owning_clip_for_keyboard_edit_and_audition() {
                     .0;
             },
         );
-        (action, point)
+        (action, point, output.platform_output.cursor_icon)
     };
-    let (_, point) = run(&mut roll, Vec::new(), Modifiers::NONE);
-    run(
+    let (_, point, _) = run(&mut roll, Vec::new(), Modifiers::NONE);
+    let (_, _, cursor) = run(
         &mut roll,
         vec![InputEvent::PointerMoved(point)],
         Modifiers::NONE,
     );
+    assert_eq!(cursor, egui::CursorIcon::Grab);
     for pressed in [true, false] {
-        let (action, _) = run(
+        let (action, _, _) = run(
             &mut roll,
             vec![InputEvent::PointerButton {
                 pos: point,
@@ -90,7 +91,7 @@ fn pointer_selection_targets_the_owning_clip_for_keyboard_edit_and_audition() {
             );
         }
     }
-    let (action, _) = run(
+    let (action, _, _) = run(
         &mut roll,
         vec![InputEvent::Key {
             key: Key::ArrowRight,
@@ -121,7 +122,7 @@ fn pointer_selection_targets_the_owning_clip_for_keyboard_edit_and_audition() {
         )]
     ));
     roll.pending = None;
-    let (action, _) = run(
+    let (action, _, _) = run(
         &mut roll,
         vec![InputEvent::Key {
             key: Key::ArrowRight,
@@ -142,6 +143,58 @@ fn pointer_selection_targets_the_owning_clip_for_keyboard_edit_and_audition() {
     assert!(matches!(
         changes.as_slice(),
         [EventChange::Replace(_, Event { tick: 121, .. })]
+    ));
+    roll.pending = None;
+    // Four points from the end is inside the widened target and outside the previous one.
+    let edge = point + egui::vec2(time.x(480) - time.x(240) - 4.0, 0.0);
+    let end = edge + egui::vec2(12.0, 0.0);
+    let press = |pos, pressed| InputEvent::PointerButton {
+        pos,
+        button: PointerButton::Primary,
+        pressed,
+        modifiers: Modifiers::ALT,
+    };
+    let (_, _, cursor) = run(
+        &mut roll,
+        vec![InputEvent::PointerMoved(edge)],
+        Modifiers::ALT,
+    );
+    assert_eq!(cursor, egui::CursorIcon::ResizeHorizontal);
+    run(&mut roll, vec![press(edge, true)], Modifiers::ALT);
+    let (action, _, cursor) = run(
+        &mut roll,
+        vec![InputEvent::PointerMoved(end)],
+        Modifiers::ALT,
+    );
+    assert!(action.is_none());
+    assert_eq!(cursor, egui::CursorIcon::ResizeHorizontal);
+    let (action, _, _) = run(&mut roll, vec![press(end, false)], Modifiers::ALT);
+    assert!(matches!(action, Some(Action::EditClips {
+        edit: ClipEdit::EditEvents { changes, .. }, ..
+    }) if matches!(changes.as_slice(), [EventChange::Replace(_, Event {
+        tick: 120, message: Message::Note { end: 600, .. }, ..
+    })])));
+}
+
+#[test]
+fn a_short_note_moves_and_a_clipped_note_never_resizes_at_the_viewport_edge() {
+    let rect = |left, right| Rect::from_min_max(egui::pos2(left, 0.0), egui::pos2(right, 10.0));
+    let visible = rect(0.0, 100.0);
+    assert!(matches!(
+        NoteDrag::at(rect(20.0, 28.0), visible, egui::pos2(21.0, 5.0)),
+        NoteDrag::Move
+    ));
+    assert!(matches!(
+        NoteDrag::at(rect(-2.0, 20.0), visible, egui::pos2(0.5, 5.0)),
+        NoteDrag::Move
+    ));
+    assert!(matches!(
+        NoteDrag::at(rect(20.0, 32.0), visible, egui::pos2(24.5, 5.0)),
+        NoteDrag::Move
+    ));
+    assert!(matches!(
+        NoteDrag::at(rect(20.0, 32.0), visible, egui::pos2(23.5, 5.0)),
+        NoteDrag::Resize(HorizontalEdge::Left)
     ));
 }
 
@@ -421,9 +474,23 @@ fn a_trimmed_note_resizes_from_its_visible_end() {
         },
     };
     let bounds = [0, 96];
-    let shortened = note_shift(trimmed, bounds, -24, 0, NoteDrag::End).unwrap();
+    let shortened = note_shift(
+        trimmed,
+        bounds,
+        -24,
+        0,
+        NoteDrag::Resize(HorizontalEdge::Right),
+    )
+    .unwrap();
     assert!(matches!(shortened.message, Message::Note { end: 72, .. }));
-    let held = note_shift(trimmed, bounds, 24, 0, NoteDrag::End).unwrap();
+    let held = note_shift(
+        trimmed,
+        bounds,
+        24,
+        0,
+        NoteDrag::Resize(HorizontalEdge::Right),
+    )
+    .unwrap();
     assert!(matches!(held.message, Message::Note { end: 96, .. }));
 }
 
@@ -472,9 +539,23 @@ fn transpose_and_moves_stay_inside_midi_and_source_bounds() {
     let forward = note_shift(note, bounds, 2_000, 0, NoteDrag::Move).unwrap();
     assert!(matches!(forward.message, Message::Note { end: 960, .. }));
     assert_eq!(forward.tick, 480);
-    let shrunk = note_shift(note, bounds, 2_000, 0, NoteDrag::End).unwrap();
+    let shrunk = note_shift(
+        note,
+        bounds,
+        2_000,
+        0,
+        NoteDrag::Resize(HorizontalEdge::Right),
+    )
+    .unwrap();
     assert!(matches!(shrunk.message, Message::Note { end: 960, .. }));
-    let raised = note_shift(note, bounds, -600, 0, NoteDrag::Start).unwrap();
+    let raised = note_shift(
+        note,
+        bounds,
+        -600,
+        0,
+        NoteDrag::Resize(HorizontalEdge::Left),
+    )
+    .unwrap();
     assert_eq!(raised.tick, 0);
 }
 

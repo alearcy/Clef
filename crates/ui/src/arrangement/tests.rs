@@ -68,6 +68,7 @@ struct Harness {
     ui: ArrangementUi,
     model: Arrangement,
     tracks: Vec<Track>,
+    cursor: egui::CursorIcon,
 }
 
 impl Harness {
@@ -108,6 +109,7 @@ impl Harness {
             ui: ArrangementUi::default(),
             model,
             tracks,
+            cursor: egui::CursorIcon::Default,
         }
     }
 
@@ -130,7 +132,7 @@ impl Harness {
             })
             .collect();
         let mut result = None;
-        let _ = self.context.run_ui(
+        let output = self.context.run_ui(
             RawInput {
                 events,
                 modifiers,
@@ -158,6 +160,7 @@ impl Harness {
                     .unwrap();
             },
         );
+        self.cursor = output.platform_output.cursor_icon;
         result
     }
 
@@ -228,8 +231,12 @@ fn double_clicking_a_selected_clip_opens_the_entire_selection() {
 #[test]
 fn pointer_uses_distinct_edge_targets_and_option_bypasses_snap() {
     let mut harness = Harness::new();
+    harness.frame(Vec::new(), Modifiers::NONE);
     for modifiers in [Modifiers::ALT, Modifiers::NONE] {
-        let upper = harness.drag(pos2(219.0, 108.0), pos2(278.0, 108.0), modifiers);
+        let from = pos2(215.0, 108.0);
+        harness.frame(vec![Event::PointerMoved(from)], modifiers);
+        assert_eq!(harness.cursor, egui::CursorIcon::ResizeHorizontal);
+        let upper = harness.drag(from, pos2(278.0, 108.0), modifiers);
         assert!(matches!(
             upper,
             ClipEdit::Resize {
@@ -262,10 +269,32 @@ fn pointer_uses_distinct_edge_targets_and_option_bypasses_snap() {
 #[test]
 fn pointer_move_uses_a_shared_time_and_track_delta() {
     let mut harness = Harness::new();
+    harness.frame(Vec::new(), Modifiers::NONE);
     let id = harness.model.clips(1)[0].id();
+    harness.frame(
+        vec![Event::PointerMoved(pos2(80.0, 120.0))],
+        Modifiers::NONE,
+    );
+    assert_eq!(harness.cursor, egui::CursorIcon::Grab);
     let edit = harness.drag(pos2(80.0, 120.0), pos2(176.0, 163.0), Modifiers::NONE);
     assert!(
         matches!(edit, ClipEdit::Move { destinations, delta: 960 } if destinations == vec![(id, 2)])
+    );
+}
+
+#[test]
+fn a_narrow_or_clipped_midi_clip_keeps_its_body_target() {
+    let harness = Harness::new();
+    let timeline = Timeline::default();
+    let clip = &harness.model.clips(1)[0];
+    let lane = Rect::from_min_size(pos2(0.0, 0.0), vec2(200.0, 44.0));
+    let narrow = Viewport::new(&timeline, 0, 6.0, lane.width());
+    assert_eq!(narrow.edge_target(lane, lane, clip, pos2(11.0, 15.0)), None);
+    let viewport = Viewport::new(&timeline, 0, 48.0, lane.width());
+    let clipped = Rect::from_min_max(lane.min, pos2(95.0, lane.bottom()));
+    assert_eq!(
+        viewport.edge_target(lane, clipped, clip, pos2(94.0, 15.0)),
+        None
     );
 }
 #[test]

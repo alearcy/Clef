@@ -111,9 +111,11 @@ them `reference:` and `impl: planned`, and a banner says so at the top.
 5. **Every user action goes through the shared command registry.** A button, glyph, chip or menu
    row never owns private behaviour.
 6. **Mockup and approval before implementation.** Write the proposal (layout tree, primitives,
-   states), get the user's approval, link it from the task spec, and compare a render of the real
-   primitive with the reference before claiming visual acceptance. A screenshot taken by hand is
-   evidence for review, not a golden.
+   states) and show the user a reviewable image mockup whenever possible. Include the relevant
+   interaction states and revise the proposal from their feedback before writing code. Link the
+   approved proposal from the task spec and compare a render of the real primitive with the
+   reference before claiming visual acceptance. Use screenshots taken by hand for review evidence
+   and gallery renders for goldens.
 7. **Update the component or view file and `index.md` in the same change as the code.** A file that
    disagrees with the code is a bug; a green `cargo test` without a snapshot is not visual
    acceptance.

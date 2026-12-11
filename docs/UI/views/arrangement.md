@@ -75,10 +75,18 @@ edge (the edge was full `accent` before).
 ## Timeline
 `canvas` with the project grid (`grid`, bar lines `barLine`, nothing closer than 8 pixels). Parts
 keep their track colour, selected parts add the selection outline and handles. A MIDI part resizes
-from a 6-pixel end band in whole beats (Alt free); a trim that would cut a note is refused with a
+from its right edge in whole beats (Alt free); a trim that would cut a note is refused with a
 status message. Folder stripes carry members' parts as dimmed miniatures (45 %), one band per
 member, clipped to the stripe, never editable. A Select drag from empty space draws the
 [range overlay](../components/range-overlay.md). Parts lift with a shadow while dragged.
+
+T55 gives clip and part bodies an open hand on hover and a closed hand during move. Editable
+edges use a horizontal resize cursor and an emphasized grip during hover or resize. The target
+extends up to 8 points inward, capped at one-third of the visible width. MIDI clips at or below 12
+visible points and audio parts at or below 18 use their bodies for move. The MIDI right edge
+still repeats in the upper half and trims in the lower half. Audio fade and comp targets keep
+their existing priority. [MIDI repeat](../snapshots/egui/t55-midi-repeat-1024.png) and
+[audio trim](../snapshots/egui/t55-audio-trim-1024.png).
 
 ## Audio parts (D05)
 Approved boards: [Audio Editing (D05)](https://claude.ai/artifact/YAjpNzUt5aBSYYRVLAejvM). Snapshots:
@@ -95,7 +103,7 @@ Approved boards: [Audio Editing (D05)](https://claude.ai/artifact/YAjpNzUt5aBSYY
 - **Missing file**: the track colour at 20 % with a 1-pixel outline in the track colour, no waveform, the
   `warning` glyph (11 px, `danger`), the name in `text` and " · Not found" in `danger`; from 34 px of height
   a second line "Plays silence · Relink Missing Audio…" in 10-px `secondary`.
-- **Trim**: the left and right 6-pixel bands of an audio part resize it (Alt free). While the left edge drags,
+- **Trim**: the left and right bands of an audio part resize it (Alt free). While the left edge drags,
   the audio being cut away shows at 22 % of the track colour with its waveform at 55 %, and a `peacock` readout
   chip (10 px, 18 high, 21 px above the part) reads "Start h:mm:ss.mmm · offset +s.sss s". Neither edge passes
   the file's start or end.

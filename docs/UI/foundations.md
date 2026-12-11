@@ -203,6 +203,9 @@ Piano roll (`theme::roll`):
 | pitchRowDefault / Minimum / Maximum | 12 / 6 / 24 |
 | noteRadius | 2 |
 | handleWidth | 3 |
+| handleTarget | 5 |
+| handleMinNote | 9 |
+| handleStroke | 2 |
 | playheadWidth | 1 |
 | velocityLaneHeight | 72 |
 | controllerLaneHeight | 64 |
@@ -294,6 +297,9 @@ The armed tool is the cursor over editing surfaces (pencil, brush, eraser from `
 drawn with a dark halo; Select keeps the platform arrow. Resize edges, the ruler hand and text fields
 keep their own cursors; Control over a part's edge band shows Clef's stretch cursor (D71,
 [icons](components/icons.md)).
+
+On T55 editing targets, a movable body shows the platform open hand on hover and the closed hand
+during drag. An eligible horizontal edge shows the resize cursor and emphasizes the active grip.
 
 ## Interaction conventions
 

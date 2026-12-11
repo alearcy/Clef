@@ -34,9 +34,10 @@ and the label does not shift when selection changes.
 | State | Rendering |
 | --- | --- |
 | normal | Track colour |
-| hovered | Fill lift only |
+| body hover | Open hand over the movable note |
+| edge hover or resize | Horizontal resize cursor and a 3-point `accent` grip at the active edge, including on an unselected note |
 | selected | Roll: track colour with a 1.5-pixel `capLight` (white) outline inside the bounds. Inline in arrangement parts: a `capLight` fill, the other notes in the part's ink at 60 %; no red fill (composer, 2026-11-13: red belongs to out-of-scale rows and danger marks) |
-| primary | Selected plus a 3-pixel resize handle at each end (one note only) |
+| primary | Selected plus a 2-point `text` grip at each eligible end (one note only) |
 | muted | 35 % fill, dimmed label |
 | recordingPreview | Transient oxblood fill with a `danger` outline, replaced by committed notes |
 | ghost | 30 % fill, faint track-colour outline (proposed note under the pointer) |
@@ -52,6 +53,14 @@ the application.
 ## Clef T40
 
 `primitives::piano_roll::paint_note(ui, grid, area, NoteStyle { colour, selected, active, primary,
-preview })` fills a note with its clip's track colour (35 % when outside the comp, 50 % when
+preview, edge })` fills a note with its clip's track colour (35 % when outside the comp, 50 % when
 selected there), outlines selected and previewed notes in `CAP_LIGHT`, and paints the primary
 note's resize handles. Notes of inactive clips in the one-grid roll pass their colour at 45 %.
+
+## T55 drag targets
+
+Each visible edge has up to 5 points of hit area, capped at one-third of the visible width. Notes
+narrower than 9 visible points move anywhere in the body. The cursor closes to a gripping hand
+while moving. During resize the highlighted grip follows the edit preview. See
+[rest](../snapshots/egui/t55-roll-selected-1024.png), [hover](../snapshots/egui/t55-roll-edge-1024.png),
+[resize](../snapshots/egui/t55-roll-resize-1024.png), and [low zoom](../snapshots/egui/t55-roll-low-zoom-1024.png).

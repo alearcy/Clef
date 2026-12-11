@@ -379,6 +379,12 @@ impl ArrangementUi {
             playhead,
         } = input;
         let clips = arrangement.clips(track.id);
+        let visible = lane.visible.intersect(ui.clip_rect());
+        let hit = |pos| {
+            viewport
+                .clip_at(lane.rect, clips, pos)
+                .map(|clip| (clip, viewport.edge_target(lane.rect, visible, clip, pos)))
+        };
         let response = ui.interact(
             lane.visible,
             ui.id().with(("arrangement lane", track.id)),
@@ -425,21 +431,21 @@ impl ArrangementUi {
         {
             self.open_roll = Some(id);
         }
-        if let Some(pos) = response.hover_pos()
-            && let Some(clip) = viewport.clip_at(lane.rect, clips, pos)
+        if enabled
+            && self.drag.is_none()
+            && let Some((clip, edge)) = response.hover_pos().and_then(hit)
         {
-            let edge = viewport.edge_target(lane.rect, clip, pos);
-            if enabled {
-                viewport.edge_handles(ui, lane.rect, clip, edge);
-                if let Some(repeat) = edge {
-                    ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
-                    let (label, shortcut) = labels(if repeat {
-                        Command::LoopClipLonger
-                    } else {
-                        Command::ResizeClipLonger
-                    });
-                    crate::primitives::tooltip::command(response.clone(), label, &shortcut);
-                }
+            viewport.edge_handles(ui, lane.rect, clip, edge);
+            if let Some(repeat) = edge {
+                ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
+                let (label, shortcut) = labels(if repeat {
+                    Command::LoopClipLonger
+                } else {
+                    Command::ResizeClipLonger
+                });
+                crate::primitives::tooltip::command(response.clone(), label, &shortcut);
+            } else {
+                ui.ctx().set_cursor_icon(egui::CursorIcon::Grab);
             }
         }
         let bypass = ui.input(|input| input.modifiers.alt);
@@ -456,34 +462,32 @@ impl ArrangementUi {
             && let Some(pos) = ui.input(|input| input.pointer.press_origin())
         {
             let additive = ui.input(|input| input.modifiers.command);
-            self.drag = Some(
-                if let Some(clip) = viewport.clip_at(lane.rect, clips, pos) {
-                    if !self.selected.contains(&clip.id()) {
-                        if !additive {
-                            self.selected.clear();
-                        }
-                        self.selected.insert(clip.id());
+            self.drag = Some(if let Some((clip, edge)) = hit(pos) {
+                if !self.selected.contains(&clip.id()) {
+                    if !additive {
+                        self.selected.clear();
                     }
-                    if let Some(repeat) = viewport.edge_target(lane.rect, clip, pos) {
-                        Drag::Edge {
-                            clip: clip.id(),
-                            repeat,
-                            grab_offset: clip.end.saturating_sub(tick_at(pos.x)),
-                        }
-                    } else {
-                        Drag::Move {
-                            track: lane.track,
-                            tick: clip.start,
-                            grab: tick_at(pos.x),
-                        }
+                    self.selected.insert(clip.id());
+                }
+                if let Some(repeat) = edge {
+                    Drag::Edge {
+                        clip: clip.id(),
+                        repeat,
+                        grab_offset: clip.end.saturating_sub(tick_at(pos.x)),
                     }
                 } else {
-                    Drag::Marquee {
-                        start: pos,
-                        additive,
+                    Drag::Move {
+                        track: lane.track,
+                        tick: clip.start,
+                        grab: tick_at(pos.x),
                     }
-                },
-            );
+                }
+            } else {
+                Drag::Marquee {
+                    start: pos,
+                    additive,
+                }
+            });
             response.request_focus();
             self.focus = Some(response.id);
             self.focused_track = Some(lane.track);
@@ -656,6 +660,9 @@ impl ArrangementUi {
                     }
                 }
                 Drag::Move { track, tick, grab } => {
+                    if down {
+                        ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+                    }
                     if let Some(index) = lanes.iter().position(|lane| lane.track == track)
                         && let Some(target) = lanes
                             .iter()
@@ -688,6 +695,9 @@ impl ArrangementUi {
                     repeat,
                     grab_offset,
                 } => {
+                    if down {
+                        ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
+                    }
                     let pointer_tick = tick_at(pointer.x);
                     if let Some((_, item)) = arrangement.find_clip(clip) {
                         let end = if repeat {
@@ -753,6 +763,14 @@ impl ArrangementUi {
                                 if *repeat { "Loop" } else { "Resize" },
                                 !repeat && snap == Snap::Off,
                             );
+                            if down && matches!(self.drag, Some(Drag::Edge { .. })) {
+                                viewport.midi_edge_handles(
+                                    ui,
+                                    lane.rect,
+                                    [clip.start, *end],
+                                    Some(*repeat),
+                                );
+                            }
                         }
                     }
                     _ => {}
