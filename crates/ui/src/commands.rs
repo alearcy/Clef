@@ -29,6 +29,7 @@ pub(crate) enum Command {
     ResetMixerClip,
     InsertAdd,
     InsertAfter,
+    InsertReplace,
     InsertOpen,
     InsertBypass,
     InsertMoveUp,
@@ -249,6 +250,7 @@ specs! {
     ResetMixerClip, "mixer.clear-clip", "Mixer: Clear Clip Indicator", None, Mixer;
     InsertAdd, "insert.add", "Add Audio Effect…", None, Mixer;
     InsertAfter, "insert.after", "Insert Effect After…", None, Mixer;
+    InsertReplace, "insert.replace", "Replace Effect…", None, Mixer;
     InsertOpen, "insert.open", "Open Effect Editor", None, Mixer;
     InsertBypass, "insert.bypass", "Toggle Effect Bypass", None, Mixer;
     InsertMoveUp, "insert.up", "Move Effect Up", None, Mixer;

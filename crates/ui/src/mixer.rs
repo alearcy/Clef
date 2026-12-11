@@ -20,7 +20,7 @@ pub(super) struct MixerUi {
     deferred: bool,
     insert_focus: Option<(Target, u64)>,
     instrument_focus: Option<u64>,
-    effect_picker: Option<(Target, Option<u64>)>,
+    effect_picker: Option<(Target, EffectChoice)>,
     effect_search: String,
     visible_insert_rows: usize,
     send_gesture: Option<SendGesture>,
@@ -31,6 +31,12 @@ pub(super) struct MixerUi {
     pub(super) gallery_insert_focus: Option<u64>,
     /// T41: a Mute or Solo drag-paint in progress, shared by headers and strips.
     pub(super) paint: std::cell::RefCell<Option<MixPaint>>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum EffectChoice {
+    AddBefore(Option<u64>),
+    Replace(u64),
 }
 
 /// Scope salt of a strip's first insert row: the Plugin slot, or the chain without one.
@@ -1471,7 +1477,7 @@ impl App {
                 .is_none_or(|view| !view.missing && view.error.is_empty()),
             Command::InsertMoveUp => index > 0,
             Command::InsertMoveDown => index + 1 < chain.len(),
-            Command::InsertAfter | Command::InsertRemove => true,
+            Command::InsertAfter | Command::InsertReplace | Command::InsertRemove => true,
             _ => false,
         }
     }
@@ -1486,8 +1492,15 @@ impl App {
         let Some(chain) = self.view.project.inserts(target) else {
             return;
         };
-        if command == Command::InsertAdd {
-            self.mixer_ui.effect_picker = Some((target, id));
+        let choice = match command {
+            Command::InsertAdd => Some(EffectChoice::AddBefore(id)),
+            Command::InsertReplace => id
+                .filter(|id| self.insert_command_enabled(command, target, *id))
+                .map(EffectChoice::Replace),
+            _ => None,
+        };
+        if let Some(choice) = choice {
+            self.mixer_ui.effect_picker = Some((target, choice));
             self.mixer_ui.effect_search.clear();
             if self.catalog.effects.is_empty() {
                 self.scan(ctx.clone());
@@ -1525,7 +1538,7 @@ impl App {
     }
 
     fn show_effect_picker(&mut self, ctx: &egui::Context) {
-        let Some((target, before)) = self.mixer_ui.effect_picker else {
+        let Some((target, choice)) = self.mixer_ui.effect_picker else {
             return;
         };
         let entries = self
@@ -1562,7 +1575,11 @@ impl App {
             .and_then(|index| self.catalog.effects.get(index))
             .cloned()
         {
-            self.send_insert(target, InsertAction::Add { before, plugin });
+            let action = match choice {
+                EffectChoice::AddBefore(before) => InsertAction::Add { before, plugin },
+                EffectChoice::Replace(id) => InsertAction::Replace { id, plugin },
+            };
+            self.send_insert(target, action);
         }
     }
 
@@ -1720,6 +1737,8 @@ impl App {
                                         }
                                         menu::show(menu::context(&response), |ui| {
                                             for (command, label) in [
+                                                (Command::InsertOpen, "Open Effect Editor"),
+                                                (Command::InsertReplace, "Replace Effect…"),
                                                 (Command::InsertAfter, "Insert Effect After…"),
                                                 (Command::InsertMoveUp, "Move Up"),
                                                 (Command::InsertMoveDown, "Move Down"),
@@ -2087,7 +2106,24 @@ mod tests {
         let target = Target::Track(1);
         app.mixer_ui.insert_focus = Some((target, 2));
         app.dispatch_insert(Command::InsertAfter, &ctx);
-        assert_eq!(app.mixer_ui.effect_picker, Some((target, Some(3))));
+        assert_eq!(
+            app.mixer_ui.effect_picker,
+            Some((target, EffectChoice::AddBefore(Some(3))))
+        );
+    }
+
+    #[test]
+    fn insert_replace_command_targets_the_focused_slot() {
+        let ctx = egui::Context::default();
+        let mut app = app_with_two_inserts();
+        let target = Target::Track(1);
+        app.mixer_ui.insert_focus = Some((target, 2));
+        assert!(app.insert_command_available(Command::InsertReplace));
+        app.dispatch_insert(Command::InsertReplace, &ctx);
+        assert_eq!(
+            app.mixer_ui.effect_picker,
+            Some((target, EffectChoice::Replace(2)))
+        );
     }
 
     #[test]
@@ -2110,6 +2146,9 @@ mod tests {
         let ctx = egui::Context::default();
         let mut app = app_with_two_inserts();
         app.dispatch_insert(Command::InsertAdd, &ctx);
-        assert_eq!(app.mixer_ui.effect_picker, Some((Target::Track(1), None)));
+        assert_eq!(
+            app.mixer_ui.effect_picker,
+            Some((Target::Track(1), EffectChoice::AddBefore(None)))
+        );
     }
 }

@@ -46,8 +46,8 @@ impl App {
             ShowMixer | MixerPrevious | MixerNext | MixerMute | MixerSolo | ResetMixerClip => {
                 self.mixer_command_available(command)
             }
-            InsertAdd | InsertAfter | InsertOpen | InsertBypass | InsertMoveUp | InsertMoveDown
-            | InsertRemove => self.insert_command_available(command),
+            InsertAdd | InsertAfter | InsertReplace | InsertOpen | InsertBypass | InsertMoveUp
+            | InsertMoveDown | InsertRemove => self.insert_command_available(command),
             InstrumentBypass | InstrumentOffline => self.instrument_command_available(command),
             Undo => self.view.edit_history.available && self.view.edit_history.cursor > 0,
             Redo => {
@@ -217,8 +217,8 @@ impl App {
             ShowMixer | MixerPrevious | MixerNext | MixerMute | MixerSolo | ResetMixerClip => {
                 self.dispatch_mixer(command)
             }
-            InsertAdd | InsertAfter | InsertOpen | InsertBypass | InsertMoveUp | InsertMoveDown
-            | InsertRemove => self.dispatch_insert(command, ctx),
+            InsertAdd | InsertAfter | InsertReplace | InsertOpen | InsertBypass | InsertMoveUp
+            | InsertMoveDown | InsertRemove => self.dispatch_insert(command, ctx),
             InstrumentBypass | InstrumentOffline => self.dispatch_instrument(command, ctx),
             Close => self.transition(Transition::Close, ctx),
             OpenRecent | LocateRecent | RemoveRecent | ShowRecovery | RecoverProject

@@ -21,6 +21,9 @@ impl Session {
         Ok(())
     }
     pub(crate) fn set_track_editor(&mut self, id: u64, open: bool) -> Result<()> {
+        self.change_track_editor(id, open, false)
+    }
+    fn change_track_editor(&mut self, id: u64, open: bool, automatic: bool) -> Result<()> {
         let runtime = self.runtimes.get(&id).ok_or("editor worker unavailable")?;
         if runtime.editor == open {
             // A native close may not have reached the session poll yet. Consume it
@@ -50,7 +53,13 @@ impl Session {
             } else {
                 None
             };
-            instrument.editor(true)?;
+            if automatic {
+                if !instrument.open_editor_if_available()? {
+                    return Ok(());
+                }
+            } else {
+                instrument.editor(true)?;
+            }
             runtime.editor_before = baseline;
             runtime.editor = true;
             runtime.touched = true;
@@ -118,6 +127,22 @@ impl Session {
         Ok(())
     }
     pub(crate) fn request_load(&mut self, id: u64, replacement: Option<Plugin>) -> Result<()> {
+        self.start_load(id, replacement, false)
+    }
+    pub(crate) fn request_plugin_change(
+        &mut self,
+        id: u64,
+        plugin: Plugin,
+        open_editor: bool,
+    ) -> Result<()> {
+        self.start_load(id, Some(plugin), open_editor)
+    }
+    fn start_load(
+        &mut self,
+        id: u64,
+        replacement: Option<Plugin>,
+        open_editor: bool,
+    ) -> Result<()> {
         let track = self.track(id)?;
         if !track.is_instrument() {
             return Err("Only instrument tracks host an instrument.".into());
@@ -219,6 +244,7 @@ impl Session {
             request,
             plugin,
             replacement: replacement.is_some(),
+            open_editor,
             cancel,
             receive,
             thread: Some(thread),
@@ -431,10 +457,21 @@ impl Session {
                     if self.live_targets().contains(&job.id) {
                         self.update_live_target();
                     }
-                    if self.view.selected == Some(job.id)
-                        && self.runtimes.get(&job.id).is_some_and(|r| r.pending_editor)
-                        && let Err(e) = self.apply(Action::Editor(job.id, true))
-                    {
+                    let pending = std::mem::take(
+                        &mut self
+                            .runtimes
+                            .get_mut(&job.id)
+                            .expect("loaded runtime")
+                            .pending_editor,
+                    );
+                    let result = if pending && self.view.selected == Some(job.id) {
+                        self.apply(Action::Editor(job.id, true))
+                    } else if job.open_editor {
+                        self.change_track_editor(job.id, true, true)
+                    } else {
+                        Ok(())
+                    };
+                    if let Err(e) = result {
                         self.view.message = e.to_string();
                     }
                 }
@@ -444,6 +481,7 @@ impl Session {
                         || error.contains("invalid worker")
                         || error.contains("thread exited");
                     let runtime = self.runtimes.entry(job.id).or_default();
+                    runtime.pending_editor = false;
                     runtime.error = error.clone();
                     runtime.failed = format!("{} · {}", job.plugin.name, job.plugin.format);
                     self.load_failure_sequence += 1;

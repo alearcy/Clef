@@ -37,3 +37,11 @@ applies the viewport geometry, and prepares the embedded view for display before
 visibility and focus. Closing the editor cancels a pending reveal. See [T25](../../specs/T25-ui-flicker.md).
 On macOS the worker runs as an accessory process so the Dock represents the
 main Clef app even when several plugin workers are running.
+
+## Automatic Opening
+
+Explicit instrument and effect additions and replacements open the new instance's editor when
+it is ready, including inserts on bus and Master channels. New Tracks opens the editor for the
+last new instrument track in the batch. Plugins without an editor load silently. Opening a
+project and replaying history leave editor opening to the manual commands. See
+[T54](../../specs/T54-open-editor-on-plugin-add.md).

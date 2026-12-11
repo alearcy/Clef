@@ -12,6 +12,7 @@ fn an_unavailable_editor_reply_does_not_terminate_the_worker() {
         Instrument::load_selected(executable, Path::new("@fixture"), "", RATE, None).unwrap();
     worker.start(false).unwrap();
     let mut audio = worker.take_audio().unwrap();
+    assert!(!worker.open_editor_if_available().unwrap());
     assert!(worker.editor(true).is_err());
     assert!(!worker.exited());
     assert!(audio.process(0, &[], BLOCK).is_ok());
@@ -31,7 +32,7 @@ fn test_synth_editor_opens_and_its_worker_keeps_processing() {
     let mut worker = Instrument::load(executable, &fixture, None).unwrap();
     worker.start(false).unwrap();
     let mut audio = worker.take_audio().unwrap();
-    worker.editor(true).unwrap();
+    assert!(worker.open_editor_if_available().unwrap());
     assert!(!worker.exited());
     assert!(audio.process(0, &[], BLOCK).is_ok());
     worker.editor(false).unwrap();

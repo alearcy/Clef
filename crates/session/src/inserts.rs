@@ -9,6 +9,7 @@ use std::{
 
 pub enum InsertAction {
     Add { before: Option<u64>, plugin: Plugin },
+    Replace { id: u64, plugin: Plugin },
     Remove(u64),
     Move { id: u64, before: Option<u64> },
     Bypass(u64),
@@ -117,6 +118,31 @@ impl Session {
             worker.save()?
         };
         Ok(Some(state.into()))
+    }
+
+    fn open_insert_editor(&mut self, id: u64, automatic: bool) -> Result<()> {
+        let runtime = self
+            .insert_workers
+            .get_mut(&id)
+            .ok_or("Effect editor is unavailable.")?;
+        if !runtime.error.is_empty() {
+            return Err(runtime.error.clone().into());
+        }
+        let worker = runtime
+            .worker
+            .as_mut()
+            .ok_or("Effect editor is unavailable.")?;
+        if automatic {
+            if !worker.open_editor_if_available()? {
+                return Ok(());
+            }
+        } else {
+            worker.editor(true)?;
+        }
+        runtime.editor = true;
+        runtime.touched = true;
+        self.mark_other_change();
+        Ok(())
     }
 
     pub(super) fn capture_removed_inserts(&mut self, candidate: &Project) -> Result<()> {
@@ -306,37 +332,26 @@ impl Session {
                     },
                 );
             }
-            let runtime = self.insert_workers.get_mut(&id).expect("insert runtime");
-            if !runtime.error.is_empty() {
-                return Err(runtime.error.clone().into());
-            }
-            let worker = runtime
-                .worker
-                .as_mut()
-                .ok_or("Effect editor is unavailable.")?;
-            worker.editor(true)?;
-            runtime.editor = true;
-            runtime.touched = true;
-            self.mark_other_change();
-            return Ok(());
+            return self.open_insert_editor(id, false);
         }
         let mut before = prior.to_vec();
         let mut after = before.clone();
         let mut candidate = self.view.project.clone();
         let mut created = None;
         let label = match action {
-            InsertAction::Add {
-                before: anchor,
-                plugin,
-            } => {
+            InsertAction::Add { ref plugin, .. } | InsertAction::Replace { ref plugin, .. } => {
+                let replacement = match &action {
+                    InsertAction::Replace { id, .. } => Some((*id, position(&after, *id)?)),
+                    _ => None,
+                };
                 let id = candidate.next_id;
                 candidate.next_id = id
                     .checked_add(1)
                     .ok_or("Insert identity space exhausted.")?;
                 let mut insert = Insert {
                     id,
-                    plugin,
-                    bypassed: false,
+                    plugin: plugin.clone(),
+                    bypassed: replacement.is_some_and(|(_, index)| after[index].bypassed),
                     state: Arc::default(),
                 };
                 let mut worker = self.load_insert(&insert)?;
@@ -354,8 +369,21 @@ impl Session {
                         ..Default::default()
                     },
                 ));
-                insert_before(&mut after, anchor, insert)?;
-                "Add Insert Effect"
+                if let Some((replaced, index)) = replacement {
+                    if let Some(runtime) = self.insert_workers.get_mut(&replaced)
+                        && let Some(state) = Self::snapshot_insert(runtime)?
+                    {
+                        before[index].state = state;
+                    }
+                    after[index] = insert;
+                    "Replace Insert Effect"
+                } else {
+                    let InsertAction::Add { before: anchor, .. } = action else {
+                        unreachable!()
+                    };
+                    insert_before(&mut after, anchor, insert)?;
+                    "Add Insert Effect"
+                }
             }
             InsertAction::Remove(id) => {
                 let index = position(&after, id)?;
@@ -407,6 +435,11 @@ impl Session {
             after,
             label,
         });
+        if let Some(id) = created
+            && let Err(error) = self.open_insert_editor(id, true)
+        {
+            self.view.message = error.to_string();
+        }
         Ok(())
     }
 
@@ -649,6 +682,47 @@ mod tests {
                 .unwrap()
                 .bypassed
         );
+
+        let history = session.view.edit_history.clone();
+        let mut missing = plugin.clone();
+        missing.path = directory.0.join("Missing.clap");
+        assert!(
+            session
+                .apply(Action::Insert(
+                    epoch,
+                    track,
+                    InsertAction::Replace {
+                        id: c,
+                        plugin: missing,
+                    }
+                ))
+                .is_err()
+        );
+        assert_eq!(ids(&session), order);
+        assert_eq!(session.view.edit_history.cursor, history.cursor);
+        session
+            .apply(Action::Insert(
+                epoch,
+                track,
+                InsertAction::Replace {
+                    id: c,
+                    plugin: plugin.clone(),
+                },
+            ))
+            .unwrap();
+        let replacement = session.view.project.inserts(track).unwrap().last().unwrap();
+        assert_ne!(replacement.id, c);
+        assert!(replacement.bypassed);
+        assert!(!session.view.inserts[&replacement.id].editor);
+        assert!(!session.view.message.contains("no editor"));
+        assert_eq!(session.view.edit_history.cursor, history.cursor + 1);
+        session
+            .apply(Action::SeekHistory {
+                version: session.view.edit_history.version,
+                target: history.cursor,
+            })
+            .unwrap();
+        assert_eq!(ids(&session), order);
 
         let before_move = ids(&session);
         session

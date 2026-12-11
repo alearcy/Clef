@@ -23,7 +23,7 @@ reference and remains a planning draft.
 | --- | --- | --- | --- |
 | T57 — Clear Solo Take When a Project Opens | In Progress | [T57 specification](docs/specs/T57-solo-take-cleared-on-open.md) | Defect found by T20. |
 | T58 — Remove Take Gain | Todo | [T58 specification](docs/specs/T58-remove-take-gain.md) | After T20; interview and project migration pending. |
-| T54 — Open Plugin Editor on Add | Todo | [T54 specification](docs/specs/T54-open-editor-on-plugin-add.md) | After T20; interview pending. |
+| T54 — Open Plugin Editor on Add | In Progress | [T54 specification](docs/specs/T54-open-editor-on-plugin-add.md) | Manual macOS checks and CI pending. |
 | T55 — Drag Handles and Pointer Cursors | Todo | [T55 specification](docs/specs/T55-drag-handles-and-cursors.md) | After T20; interview and UI proposal pending. |
 | T56 — Per-Track MIDI Input Selection | Todo | [T56 specification](docs/specs/T56-per-track-midi-input.md) | After T20; largely covered by T53 (per-track input, default Any); reduce to what remains. |
 | T28 — FX Rack and Virtual Cable Graph | Todo | [T28 specification](docs/specs/T28-fx-rack.md) | P2. After T12 and T15; audio and MIDI nodes connected by virtual cables. |

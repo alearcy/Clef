@@ -106,7 +106,7 @@ impl Session {
                 if kind == TrackKind::Instrument
                     && let Some(plugin) = &plugin
                 {
-                    self.request_load(id, Some(plugin.clone()))?;
+                    self.request_plugin_change(id, plugin.clone(), number == count)?;
                 }
             }
         }

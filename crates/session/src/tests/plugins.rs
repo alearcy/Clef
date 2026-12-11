@@ -166,6 +166,19 @@ fn native_new_tracks_loads_the_chosen_instrument_on_each_track() {
             session.view.message
         );
     }
+    let last = session.view.project.tracks.last().unwrap().id;
+    assert_eq!(
+        session
+            .runtimes
+            .iter()
+            .filter_map(|(&id, r)| r.editor.then_some(id))
+            .collect::<Vec<_>>(),
+        [last],
+        "{}",
+        session.view.message
+    );
+    session.apply(Action::Editor(last, false)).unwrap();
+    assert_eq!(session.view.edit_history.labels.len(), 4);
 }
 #[test]
 #[ignore = "requires built Clef, TestSynth and native worker WindowServer access"]
@@ -193,6 +206,8 @@ fn native_t08_replacement_restores_an_isolated_workers_captured_state() {
     session.apply(Action::AddTrack(None)).unwrap();
     session.apply(Action::Select(1, first.clone())).unwrap();
     settle(&mut session);
+    assert!(session.runtimes[&1].editor, "{}", session.view.message);
+    session.apply(Action::Editor(1, false)).unwrap();
     assert_eq!(
         session.view.edit_history.labels,
         ["Add Track", "Assign Instrument"]
@@ -210,6 +225,8 @@ fn native_t08_replacement_restores_an_isolated_workers_captured_state() {
     session.finish_track_editor(1).unwrap();
     session.apply(Action::Select(1, second.clone())).unwrap();
     settle(&mut session);
+    assert!(!session.runtimes[&1].editor);
+    assert!(!session.view.message.contains("editor unavailable"));
     assert_eq!(
         session.view.edit_history.labels,
         [
@@ -230,6 +247,7 @@ fn native_t08_replacement_restores_an_isolated_workers_captured_state() {
     session.request_load(1, None).unwrap();
     settle(&mut session);
     assert!(session.runtimes[&1].instrument.is_some());
+    assert!(!session.runtimes[&1].editor);
     let previous = session.track(1).unwrap().clone();
     session
         .apply(Action::Select(
@@ -241,6 +259,9 @@ fn native_t08_replacement_restores_an_isolated_workers_captured_state() {
     assert_eq!(session.track(1).unwrap(), &previous);
     assert_eq!(session.view.edit_history.cursor, 4);
     assert_eq!(session.view.edit_history.labels.len(), 4);
+    session.apply(Action::Select(1, first)).unwrap();
+    settle(&mut session);
+    assert!(session.runtimes[&1].editor, "{}", session.view.message);
 }
 #[test]
 fn autosave_uses_retained_state_and_keeps_failed_transitions_recoverable() {
@@ -459,6 +480,7 @@ fn cancelled_or_obsolete_load_completion_cannot_quarantine_or_replace_current_tr
     let (tx, rx) = mpsc::channel();
     tx.send(Err("plugin worker exited".into())).unwrap();
     session.jobs.push(LoadJob {
+        open_editor: true,
         id: 1,
         generation: 0,
         request: 0,
