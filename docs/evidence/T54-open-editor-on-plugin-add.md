@@ -43,3 +43,10 @@
   SDK checkout and bundled TestSynth binary. The screenshots capture the main app. Native
   editor first-frame appearance and focus still need manual observation. CI on the task revision
   remains pending.
+
+## 2026-12-11 — Acceptance and Closeout
+
+- The user confirmed that the visual verification of T54 passed using the current `main` build.
+- GitHub Actions macOS CI passed on task revision `87ab118` ([run 80](https://github.com/alearcy/Clef/actions/runs/48767737171)) and merge `2221120` ([run 81](https://github.com/alearcy/Clef/actions/runs/48770572377)).
+- The separate pre-existing AppKit exception at launched-app exit remains recorded above; the
+  visual acceptance does not establish that it has been resolved.

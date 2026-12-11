@@ -1,7 +1,6 @@
 # T54 — Open the Plugin Editor When a Plugin Is Added
 
-- **Status** — In Progress. Raised during T20 manual checks on 2026-12-09. Behavior and UI proposal approved on 2026-12-10.
-- **Task** — [T54](../../TASKS.md#open-work)
+- **Status** — Done, completed 2026-12-11. Raised during T20 manual checks on 2026-12-09. Behavior and UI proposal approved on 2026-12-10.
 
 ## Goal
 
@@ -46,10 +45,11 @@ slot, and editor layouts are otherwise unchanged. The menu proposal was approved
 
 ## Completion Gates
 
-The implementation and local Rust tests have passed. The T20 launched-app smoke reached all
-editor lifecycle checkpoints and encountered an AppKit exception at application exit. The same
-exception was reproduced on the pre-T54 revision. The manual first-frame and focus checks and
-green CI on the task revision are pending.
+The implementation and local Rust tests passed. The user accepted the visual verification on
+2026-12-11, and macOS CI passed on task revision `87ab118` and merge `2221120`. The T20
+launched-app smoke reached all editor lifecycle checkpoints and encountered an AppKit exception
+at application exit; the same exception was reproduced on the pre-T54 revision. See the evidence
+archive for details.
 
 ## Evidence Archive
 

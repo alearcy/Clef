@@ -21,7 +21,6 @@ reference and remains a planning draft.
 
 | Task | Status | Specification | Next step / dependency |
 | --- | --- | --- | --- |
-| T54 — Open Plugin Editor on Add | In Progress | [T54 specification](docs/specs/T54-open-editor-on-plugin-add.md) | Manual macOS checks and CI pending. |
 | T55 — Drag Handles and Pointer Cursors | Todo | [T55 specification](docs/specs/T55-drag-handles-and-cursors.md) | After T20; interview and UI proposal pending. |
 | T59 — Editing Toolbar | In Progress | [T59 specification](docs/specs/T59-editing-toolbar.md) | Manual acceptance and CI. |
 | T56 — Per-Track MIDI Input Selection | Todo | [T56 specification](docs/specs/T56-per-track-midi-input.md) | After T20; largely covered by T53 (per-track input, default Any); reduce to what remains. |
