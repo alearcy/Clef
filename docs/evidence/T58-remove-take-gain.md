@@ -1,5 +1,16 @@
 # T58 — History and Verification
 
+## 2026-12-11 — T20 CI selector correction
+
+- [macOS CI run 82](https://github.com/alearcy/Clef/actions/runs/48771178947) failed because
+  the T20 runner selected the pre-T58 name of the Slip/Solo Take test. The removed take gain
+  also caused the M68 egui test to be renamed; its runner selector was stale as well.
+- Updated both selectors to the existing tests, preserving the runner's exact-one-test check.
+- Local T20 deterministic, egui and native scenarios passed after the correction. The first
+  sandboxed native run timed out loading the worker; the native suite passed outside the sandbox
+  with access to local Unix sockets. Reports are in `/private/tmp/clef-t20-ci-fix/`. CI on the
+  correction remains pending.
+
 ## Kickoff — 2026-12-10
 
 - The user requested that T58 start after Clear Solo Take was merged into main.

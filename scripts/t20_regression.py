@@ -33,7 +33,7 @@ SCENARIOS = {
         ("clef-session", "regression::migration_tests::package_migration_preserves_exact_media_and_rejected_operations_are_atomic"),
         ("clef-session", "regression::media_tests::import_of_every_format_edits_parts_with_undo_and_renders_exact_media"),
         ("clef-session", "regression::media_tests::missing_media_relinks_inside_audio_folder_and_converts_rate"),
-        ("clef-session", "regression::take_tests::audio_slip_take_gain_and_solo_take_render_exactly_and_survive_history_and_reopen"),
+        ("clef-session", "regression::take_tests::audio_slip_and_solo_take_render_exactly_and_survive_history_and_reopen"),
         ("clef-session", "regression::take_tests::audio_take_to_new_track_renders_the_take_and_delete_take_keeps_the_comp_with_undo_redo"),
         ("clef-session", "regression::take_tests::midi_lane_comp_and_edit_take_workflow_survives_undo_redo_and_reopen"),
         ("clef-session", "regression::transport_tests::loop_playback_wraps_at_the_exact_loop_end_sample_across_passes"),
@@ -59,7 +59,7 @@ SCENARIOS = {
         ("clef-ui", "piano_roll::tests::velocity_drag_previews_relative_to_the_grab_and_edits_once_on_release"),
         ("clef-ui", "primitives::menu_bar::tests::keyboard_opens_moves_between_menus_picks_and_escapes"),
         ("clef-ui", "harness_tests::t20_m13_pointer_loop_locator_drags_reach_the_session_as_one_edit_each"),
-        ("clef-ui", "harness_tests::t20_m68_take_gain_and_fade_drags_preview_then_commit_one_edit"),
+        ("clef-ui", "harness_tests::t20_m68_take_header_and_fade_drag_commits_one_edit"),
         ("clef-ui", "harness_tests::t20_m59_a_recovered_recording_is_arranged_with_its_waveform"),
     ],
 }
