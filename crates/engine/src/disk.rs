@@ -206,6 +206,73 @@ impl TrackAudio {
         self.voices.is_empty()
     }
 
+    /// Render prepared regions into one project-media file without running track processing.
+    pub fn bounce(
+        &self,
+        path: &std::path::Path,
+        range: [u64; 2],
+        rate: u32,
+        cancel: &std::sync::atomic::AtomicBool,
+        progress: &std::sync::atomic::AtomicU64,
+    ) -> std::result::Result<u8, crate::media::Refusal> {
+        use crate::media::{Refusal, write_wav_stream};
+        let mut files: Vec<_> = self
+            .sources
+            .iter()
+            .map(|source| File::open(source).ok_or(Refusal::Unreadable))
+            .collect::<std::result::Result<_, _>>()?;
+        let [start, end] = range;
+        if end <= start {
+            return Err(Refusal::Unreadable);
+        }
+        let channels = if self.format == ChannelFormat::Mono {
+            1
+        } else {
+            2
+        };
+        let frames = (start..end).map(|song| {
+            if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+                return Err(Refusal::Cancelled);
+            }
+            if (song - start) % 4096 == 0 {
+                progress.store(
+                    (song - start) * 1000 / (end - start),
+                    std::sync::atomic::Ordering::Relaxed,
+                );
+            }
+            let mut sum = [0.0; 2];
+            for &index in self.voices_at(song) {
+                let voice = &self.voices[index];
+                let offset = voice.offset + song - voice.start;
+                let frame = files[voice.source]
+                    .checked_frame(offset)
+                    .ok_or(Refusal::Unreadable)?;
+                let level = voice.level(song);
+                sum[0] += frame[0] * level;
+                sum[1] += frame[1] * level;
+            }
+            Ok(if channels == 1 {
+                [(sum[0] + sum[1]) * 0.5; 2]
+            } else {
+                sum
+            })
+        });
+        let samples = frames
+            .flat_map(|frame| match frame {
+                Ok(frame) => [Some(Ok(frame[0])), (channels == 2).then_some(Ok(frame[1]))],
+                Err(error) => [Some(Err(error)), None],
+            })
+            .flatten();
+        write_wav_stream(
+            path,
+            samples,
+            channels,
+            rate,
+            clef_model::project::BitDepth::Float32,
+        )?;
+        Ok(channels as u8)
+    }
+
     /// The indices of the voices that sound at song frame `frame`.
     fn voices_at(&self, frame: u64) -> &[usize] {
         let index = self.spans.partition_point(|span| span.end <= frame);
@@ -439,13 +506,16 @@ impl File {
 
     /// The frame at `index`, mono files on both sides; silence past the end or on errors.
     fn frame(&mut self, index: u64) -> Frame {
+        self.checked_frame(index).unwrap_or([0.0; 2])
+    }
+
+    fn checked_frame(&mut self, index: u64) -> Option<Frame> {
         if index < self.start || index >= self.start + self.cache.len() as u64 {
             self.fill(index);
         }
         self.cache
             .get(index.wrapping_sub(self.start) as usize)
             .copied()
-            .unwrap_or([0.0; 2])
     }
 
     fn fill(&mut self, index: u64) {

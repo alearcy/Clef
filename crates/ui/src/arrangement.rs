@@ -1,4 +1,6 @@
+mod automation;
 mod takes;
+mod tool_gestures;
 use crate::{
     Action, App, Command, Confirm,
     primitives::{
@@ -7,6 +9,7 @@ use crate::{
     },
     theme,
 };
+pub(crate) use automation::AutomationLane;
 use clef_model::{
     midi::{Arrangement, Clip, ClipEdit, ClipId, CompEdit, Message, Snap},
     project::{
@@ -60,6 +63,9 @@ pub struct ArrangementUi {
     pub settings: ArrangementView,
     pub selected: BTreeSet<ClipId>,
     pub open_roll: Option<ClipId>,
+    pub(crate) edit_tool: crate::edit_tools::EditTool,
+    tool_stroke: Option<crate::edit_tools::Stroke<u64, ClipId>>,
+    automation_stroke: Option<automation::Stroke>,
     before_click: Option<(ClipId, BTreeSet<ClipId>)>,
     focus: Option<Id>,
     focused_track: Option<u64>,
@@ -393,6 +399,12 @@ impl ArrangementUi {
             clips,
             (&self.selected, enabled),
         );
+        if self.edit_tool != crate::edit_tools::EditTool::Pointer {
+            if enabled && response.hovered() {
+                ui.ctx().set_cursor_icon(self.edit_tool.cursor());
+            }
+            return None;
+        }
         if response.has_focus() {
             self.focus = Some(response.id);
             self.focused_track = Some(lane.track);
@@ -591,6 +603,11 @@ impl ArrangementUi {
         arrangement: &Arrangement,
         enabled: bool,
     ) -> Result<Option<ClipEdit>, &'static str> {
+        if self.edit_tool != crate::edit_tools::EditTool::Pointer {
+            self.drag = None;
+            return Ok(self.tool_frame(ui, lanes, viewport, timeline, arrangement, enabled));
+        }
+        self.tool_stroke = None;
         if !enabled {
             self.drag = None;
         }

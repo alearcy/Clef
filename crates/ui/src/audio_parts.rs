@@ -98,6 +98,10 @@ fn milliseconds(frames: u64, rate: u32) -> String {
 /// What a part menu asks the app to do beyond an edit.
 pub enum Request {
     Edit(PartEdit),
+    Glue {
+        track: u64,
+        parts: Vec<u64>,
+    },
     /// Copy these parts to the clipboard.
     Copy(Vec<u64>),
     Relink(u64),
@@ -110,6 +114,8 @@ pub enum Request {
 #[derive(Default)]
 pub struct AudioPartsUi {
     pub selected: BTreeSet<u64>,
+    edit_tool: crate::edit_tools::EditTool,
+    tool_stroke: Option<crate::edit_tools::Stroke<u64, u64>>,
     drag: Option<Drag>,
     pub clipboard: Vec<AudioPart>,
     /// This frame's audio lanes, and last frame's (drop targets for a move).
@@ -120,6 +126,91 @@ pub struct AudioPartsUi {
     /// T27: the edit the fade, shape or cut-crossfade drag in progress makes on release, and
     /// its track; the lane draws it while the pointer moves.
     pending: Option<(u64, PartEdit)>,
+}
+
+impl AudioPartsUi {
+    pub(crate) fn set_edit_tool(&mut self, tool: crate::edit_tools::EditTool) {
+        if self.edit_tool != tool {
+            self.drag = None;
+            self.pending = None;
+            self.tool_stroke = None;
+            self.edit_tool = tool;
+        }
+    }
+
+    pub(crate) fn tool_lane(
+        &mut self,
+        ui: &egui::Ui,
+        viewport: &Viewport,
+        lane: Rect,
+        track: u64,
+        parts: &[Geometry],
+        enabled: bool,
+    ) -> Option<Request> {
+        use crate::edit_tools::{EditTool, Stroke, crosses};
+        if !enabled || ui.input(|input| input.key_pressed(egui::Key::Escape)) {
+            self.tool_stroke = None;
+            return None;
+        }
+        let visible = lane.intersect(ui.clip_rect());
+        let (pos, pressed, released, down) = ui.input(|input| {
+            (
+                input.pointer.interact_pos(),
+                input.pointer.primary_pressed(),
+                input.pointer.primary_released(),
+                input.pointer.primary_down(),
+            )
+        });
+        let Some(pos) = pos else {
+            self.tool_stroke = None;
+            return None;
+        };
+        let compatible = matches!(self.edit_tool, EditTool::Eraser | EditTool::Glue);
+        if visible.contains(pos) {
+            ui.ctx().set_cursor_icon(if compatible {
+                self.edit_tool.cursor()
+            } else {
+                egui::CursorIcon::NotAllowed
+            });
+            if compatible && pressed {
+                self.tool_stroke = Some(Stroke::new(track, pos, Snap::Off));
+            }
+        }
+        if !down && !released {
+            self.tool_stroke = None;
+            return None;
+        }
+        let stroke = self
+            .tool_stroke
+            .as_mut()
+            .filter(|stroke| stroke.owner == track)?;
+        for part in parts {
+            let rect = viewport
+                .clip_rect(lane, [part.start, part.end])
+                .intersect(visible);
+            if !rect.is_positive() {
+                continue;
+            }
+            if crosses(stroke.last, pos, rect) {
+                stroke.touched.insert(part.id);
+            }
+            if stroke.touched.contains(&part.id) {
+                crate::primitives::timeline::take::preview(ui.painter(), rect, true);
+            }
+        }
+        stroke.last = pos;
+        if !released {
+            return None;
+        }
+        let parts: Vec<_> = self.tool_stroke.take()?.touched.into_iter().collect();
+        match self.edit_tool {
+            EditTool::Glue if parts.len() > 1 => Some(Request::Glue { track, parts }),
+            EditTool::Eraser if !parts.is_empty() => {
+                Some(Request::Edit(PartEdit::Delete { parts }))
+            }
+            _ => None,
+        }
+    }
 }
 
 impl AudioPartsUi {
@@ -786,6 +877,9 @@ impl crate::App {
     /// T14: carry out what an audio lane or its menu asked for.
     pub(crate) fn audio_part_request(&mut self, request: Request) {
         match request {
+            Request::Glue { track, parts } => {
+                self.send(clef_session::Action::GlueAudioParts { track, parts });
+            }
             Request::Edit(edit) => {
                 if let PartEdit::Delete { parts } = &edit {
                     for id in parts {

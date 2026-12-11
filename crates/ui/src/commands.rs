@@ -14,6 +14,17 @@ pub(crate) enum Command {
     EditHistory,
     ShowMixer,
     ShowEditor,
+    ShowArrangement,
+    ToolPointer,
+    ToolDraw,
+    ToolSpray,
+    ToolEraser,
+    ToolGlue,
+    CurveSine,
+    CurveSquare,
+    CurveTriangle,
+    CurveSawUp,
+    CurveSawDown,
     ToggleLeftDrawer,
     TogglePanelFull,
     TogglePanelDetach,
@@ -234,6 +245,17 @@ specs! {
     EditHistory, "edit.history", "Edit History…", None, Global;
     ShowMixer, "view.mixer", "Show Mixer", key(CMD_SHIFT, Key::M), Global;
     ShowEditor, "view.editor", "Show Editor", key(CMD_SHIFT, Key::E), Global;
+    ShowArrangement, "view.arrangement", "Show Arrangement", None, Global;
+    ToolPointer, "tool.pointer", "Pointer", None, Global;
+    ToolDraw, "tool.draw", "Draw", None, Global;
+    ToolSpray, "tool.spray", "Spray", None, Global;
+    ToolEraser, "tool.eraser", "Eraser", None, Global;
+    ToolGlue, "tool.glue", "Glue", None, Global;
+    CurveSine, "tool.curve-sine", "Sine", None, Global;
+    CurveSquare, "tool.curve-square", "Square", None, Global;
+    CurveTriangle, "tool.curve-triangle", "Triangle", None, Global;
+    CurveSawUp, "tool.curve-saw-up", "Saw Up", None, Global;
+    CurveSawDown, "tool.curve-saw-down", "Saw Down", None, Global;
     ToggleLeftDrawer, "view.left-drawer", "Show / Hide Left Drawer", None, Global;
     TogglePanelFull, "view.panel-full", "Lower Panel: Half / Full Height", None, Global;
     TogglePanelDetach, "view.panel-detach", "Lower Panel: Detach / Attach", None, Global;

@@ -193,6 +193,22 @@ pub fn write_wav(
     rate: u32,
     bits: BitDepth,
 ) -> Result<(), Refusal> {
+    write_wav_stream(
+        destination,
+        samples.iter().copied().map(Ok),
+        channels,
+        rate,
+        bits,
+    )
+}
+
+pub(crate) fn write_wav_stream(
+    destination: &Path,
+    samples: impl Iterator<Item = Result<f32, Refusal>>,
+    channels: u16,
+    rate: u32,
+    bits: BitDepth,
+) -> Result<(), Refusal> {
     let temporary = hidden_sibling(destination, "import");
     let result = (|| {
         let (bits_per_sample, sample_format) = match bits {
@@ -208,7 +224,8 @@ pub fn write_wav(
         };
         let mut writer = hound::WavWriter::create(&temporary, spec).map_err(hound_refusal)?;
         let scale = ((1_i64 << (bits_per_sample - 1)) - 1) as f32;
-        for &sample in samples {
+        for sample in samples {
+            let sample = sample?;
             let sample = if sample.is_finite() { sample } else { 0.0 };
             if sample_format == hound::SampleFormat::Float {
                 writer.write_sample(sample).map_err(hound_refusal)?;

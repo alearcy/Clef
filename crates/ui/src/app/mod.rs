@@ -25,6 +25,8 @@ pub(crate) struct App {
     pub(crate) waveforms: waveforms::Waveforms,
     pub(crate) piano_roll: piano_roll::PianoRoll,
     pub(crate) piano_roll_open: bool,
+    pub(crate) edit_tool: crate::edit_tools::EditTool,
+    pub(crate) waveform: crate::edit_tools::Waveform,
     /// T41: the Track Diagnostics window (Window menu) is open.
     pub(crate) diagnostics_open: bool,
     /// T41: the left drawer is hidden (window session only, not saved).
@@ -164,6 +166,8 @@ impl App {
             waveforms: Default::default(),
             piano_roll: piano_roll::PianoRoll::default(),
             piano_roll_open: false,
+            edit_tool: Default::default(),
+            waveform: Default::default(),
             diagnostics_open: false,
             left_drawer_hidden: false,
             panel: Default::default(),

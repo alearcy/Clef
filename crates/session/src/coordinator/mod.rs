@@ -306,6 +306,14 @@ impl Session {
                     self.mark_other_change();
                 }
             }
+            Action::WriteAutomation {
+                epoch,
+                track,
+                parameter,
+                points,
+            } => {
+                self.write_automation(epoch, track, parameter, points)?;
+            }
             Action::CommitMixBatch(changes) => {
                 let result = self.commit_mix_batch(changes);
                 self.publish_mix();
@@ -676,6 +684,7 @@ impl Session {
             Action::DiscardInterrupted => self.discard_interrupted()?,
             Action::DismissTakeStopped => self.view.take_stopped = None,
             Action::EditAudioParts(edit) => self.edit_audio_parts(edit)?,
+            Action::GlueAudioParts { track, parts } => self.start_audio_glue(track, parts)?,
             Action::SoloTake { track, take } => self.solo_take(track, take)?,
             Action::SetAntiClick(on) => {
                 self.editing.set_anti_click(on)?;

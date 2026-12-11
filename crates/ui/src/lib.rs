@@ -31,6 +31,7 @@ mod audio_import;
 mod audio_parts;
 mod audio_takes;
 mod commands;
+mod edit_tools;
 mod menus;
 mod midi_route;
 mod palette;

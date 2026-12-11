@@ -15,6 +15,13 @@ snapshot: snapshots/window.png
 
 # Window
 
+## Clef T59 editing workspace
+
+The [shared toolbar](tool-row.md) switches the sequencer grid between Arrangement and Edit.
+Edit replaces the region grid and keeps the sequencer's track headers and rulers visible.
+The mixer retains its docked panel and window controls. See the
+[Edit gallery](../snapshots/egui/t59-edit-1024.png).
+
 ## Anatomy, top to bottom
 1. macOS system menu bar (File, Edit, View, Window; settings in the app menu). On Windows a flat
    in-window menu row (`menuBarHeight` 28) with the project name, Commands… and the settings glyph.

@@ -13,6 +13,12 @@ pub enum Action {
     CommitMix(MixChange),
     /// T41: a drag-paint over several channels' Mute or Solo, one undo step.
     CommitMixBatch(Vec<MixChange>),
+    WriteAutomation {
+        epoch: u64,
+        track: u64,
+        parameter: clef_model::mixer::automation::Parameter,
+        points: Vec<clef_model::mixer::automation::Point>,
+    },
     /// T41: the project's recording bit depth and transport second counter.
     SetFormat(clef_model::project::ProjectFormat),
     ResetMeter(u64, clef_model::mixer::Target),
@@ -140,6 +146,10 @@ pub enum Action {
     DismissTakeStopped,
     /// T14 R26a: move, trim, split, duplicate, paste, delete, mute or rename audio parts.
     EditAudioParts(clef_model::audio::PartEdit),
+    GlueAudioParts {
+        track: u64,
+        parts: Vec<u64>,
+    },
     /// T14 U7: convert the media at another rate than the device.
     ConvertMedia,
     /// T14 U5: add audio tracks; `next_free` gives each the next unused input (else none).

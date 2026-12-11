@@ -206,6 +206,7 @@ fn vox() -> clef_model::project::Track {
         record_mode: Default::default(),
         take_lanes: Default::default(),
         mix: Default::default(),
+        automation: Default::default(),
         inserts: Vec::new(),
         kind: TrackKind::Audio(AudioTrack {
             format: ChannelFormat::Mono,

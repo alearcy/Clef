@@ -16,7 +16,60 @@ const STAGES: &[(&str, &[&str])] = &[
     ("t14", AUDIO_CASES),
     ("t27", TAKES_CASES),
     ("t53", MIDI_CASES),
+    ("t59", EDIT_TOOL_CASES),
 ];
+
+#[test]
+fn dragging_a_track_automation_lane_submits_one_write_after_release() {
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut app = App::new(ctx.clone(), PathBuf::new());
+    session_fixture(&mut app, "session");
+    app.view.edit_history.available = true;
+    app.dispatch(crate::Command::CurveTriangle, &ctx);
+    let frame = |app: &mut App, events| {
+        ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(1024.0, 768.0),
+                )),
+                events,
+                ..Default::default()
+            },
+            |ui| app.main_surface(ui, &ctx),
+        )
+    };
+    let _ = frame(&mut app, Vec::new());
+    let tree = frame(&mut app, Vec::new())
+        .platform_output
+        .accesskit_update
+        .unwrap();
+    let band = tree
+        .nodes
+        .iter()
+        .find_map(|(_, node)| {
+            (node.label() == Some("Pan automation · Strings"))
+                .then(|| node.bounds())
+                .flatten()
+        })
+        .unwrap();
+    let from = egui::pos2(band.x0 as f32 + 20.0, band.y0 as f32 + 8.0);
+    let to = egui::pos2(band.x0 as f32 + 177.0, band.y1 as f32 - 8.0);
+    let click = |pos, pressed| egui::Event::PointerButton {
+        pos,
+        button: egui::PointerButton::Primary,
+        pressed,
+        modifiers: egui::Modifiers::NONE,
+    };
+    let actions = app.actions_submitted;
+    let _ = frame(&mut app, vec![egui::Event::PointerMoved(from)]);
+    let _ = frame(&mut app, vec![click(from, true)]);
+    let _ = frame(&mut app, vec![egui::Event::PointerMoved(to)]);
+    assert_eq!(app.actions_submitted, actions);
+    let _ = frame(&mut app, vec![click(to, false)]);
+    assert_eq!(app.actions_submitted, actions + 1);
+}
 
 #[test]
 fn dragging_on_an_audio_take_lane_in_the_app_sends_a_comp() {
@@ -216,10 +269,9 @@ fn arrangement_and_roll_each_paint_one_continuous_playhead() {
     let lower = app.view.project.midi.clips(1)[0].id();
     app.piano_roll
         .open(lower, app.view.project.midi.find_clip(lower).unwrap().1);
-    app.piano_roll_open = true;
-    let mut output = None;
-    for _ in 0..3 {
-        output = Some(ctx.run_ui(
+    for edit in [false, true] {
+        app.piano_roll_open = edit;
+        let output = ctx.run_ui(
             egui::RawInput {
                 screen_rect: Some(egui::Rect::from_min_size(
                     egui::Pos2::ZERO,
@@ -228,33 +280,29 @@ fn arrangement_and_roll_each_paint_one_continuous_playhead() {
                 ..Default::default()
             },
             |ui| app.main_surface(ui, &ctx),
-        ));
+        );
+        let playheads: Vec<_> = output
+            .shapes
+            .into_iter()
+            .filter_map(|clipped| match clipped.shape {
+                egui::Shape::LineSegment { points, stroke }
+                    if stroke.color == crate::theme::ACCENT
+                        && points[0].x == points[1].x
+                        && (points[1].y - points[0].y).abs() > 60.0 =>
+                {
+                    Some((points[0].y.min(points[1].y), points[0].y.max(points[1].y)))
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            playheads.len(),
+            1,
+            "one playhead in the active surface: {playheads:?}"
+        );
+        let tracks = 5.0 * f32::from(clef_model::project::DEFAULT_TRACK_HEIGHT);
+        assert!(playheads[0].1 - playheads[0].0 > tracks);
     }
-    let playheads: Vec<_> = output
-        .unwrap()
-        .shapes
-        .into_iter()
-        .filter_map(|clipped| match clipped.shape {
-            egui::Shape::LineSegment { points, stroke }
-                if stroke.color == crate::theme::ACCENT
-                    && points[0].x == points[1].x
-                    && (points[1].y - points[0].y).abs() > 60.0 =>
-            {
-                Some((points[0].y.min(points[1].y), points[0].y.max(points[1].y)))
-            }
-            _ => None,
-        })
-        .collect();
-    assert_eq!(
-        playheads.len(),
-        2,
-        "one playhead per surface: {playheads:?}"
-    );
-    let tracks = 5.0 * f32::from(clef_model::project::DEFAULT_TRACK_HEIGHT);
-    assert!(
-        playheads.iter().any(|(top, bottom)| bottom - top > tracks),
-        "the arrangement playhead runs through every track to the Master row"
-    );
 }
 
 #[test]
@@ -448,11 +496,12 @@ fn the_editor_toggle_opens_the_selected_roll_from_the_mixer_and_closes_it_again(
 }
 
 #[test]
-fn the_lower_panel_docks_one_view_and_full_height_hides_the_arrangement() {
+fn edit_keeps_track_navigation_and_the_mixer_still_docks() {
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
     let mut app = App::new(ctx.clone(), PathBuf::new());
     session_fixture(&mut app, "editor");
+    app.view.project.format.second_ruler = Some(clef_model::project::SecondCounter::Time);
     let clip = app.arrangement_ui.open_roll.take().unwrap();
     app.arrangement_ui.open_roll = Some(clip);
     let labels = |app: &mut App, events: Vec<egui::Event>| {
@@ -487,12 +536,44 @@ fn the_lower_panel_docks_one_view_and_full_height_hides_the_arrangement() {
     };
     let docked = labels(&mut app, vec![]);
     assert!(app.piano_roll_open);
-    assert!(
-        has(&docked, "Find tracks"),
-        "half height keeps the arrangement"
-    );
+    assert!(has(&docked, "Find tracks"), "Edit keeps track navigation");
     assert!(has(&docked, "Detach into Own Window"));
-    assert!(has(&docked, "Full Height"));
+    assert!(!has(&docked, "Full Height"));
+    assert!(has(&docked, "Master stereo level"));
+    assert!(has(&docked, "Timeline ruler"));
+    assert!(has(&docked, "MIDI note grid"));
+    app.dispatch(crate::Command::ShowArrangement, &ctx);
+    let arrangement = labels(&mut app, vec![]);
+    let bounds = |labels: &[(String, egui::accesskit::Rect)], name| {
+        labels
+            .iter()
+            .find(|(label, _)| label == name)
+            .unwrap_or_else(|| panic!("missing {name}"))
+            .1
+    };
+    for label in [
+        "Strings stereo level",
+        "Master stereo level",
+        "Bars ruler — choose the second ruler",
+        "Time ruler — choose the second ruler",
+    ] {
+        assert_eq!(
+            bounds(&docked, label),
+            bounds(&arrangement, label),
+            "{label}"
+        );
+    }
+    let roll_grid = bounds(&docked, "MIDI note grid");
+    let edit_ruler = bounds(&docked, "Timeline ruler");
+    let arrangement_ruler = bounds(&arrangement, "Timeline ruler");
+    assert_eq!(edit_ruler.y0, arrangement_ruler.y0);
+    assert_eq!(edit_ruler.y1, arrangement_ruler.y1);
+    assert_eq!(edit_ruler.x0, roll_grid.x0);
+    for ruler in ["Loop", "Punch"] {
+        assert!(docked.iter().any(|(label, _)| label.starts_with(ruler)));
+    }
+    app.toggle_editor();
+    let _ = labels(&mut app, vec![]);
     // Opening the mixer takes the editor's place (S1).
     app.dispatch_mixer(crate::Command::ShowMixer);
     assert!(app.mixer_ui.open && !app.piano_roll_open);
@@ -745,6 +826,8 @@ fn widget_id_warnings(all: bool) -> Vec<String> {
         FitArrangementHeight,
         FitRollWidth,
         FitRollHeight,
+        CurveTriangle,
+        ToolPointer,
         MixerNext,
         MixerPrevious,
         InsertAdd,

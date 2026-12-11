@@ -71,6 +71,11 @@ pub enum ClipEdit {
         start: u64,
         end: u64,
     },
+    Spray {
+        track: u64,
+        ranges: Vec<[u64; 2]>,
+    },
+    Glue(Vec<ClipId>),
     Move {
         destinations: Vec<(ClipId, u64)>,
         delta: i64,
@@ -99,6 +104,8 @@ impl ClipEdit {
     pub fn label(&self) -> &'static str {
         match self {
             Self::Create { .. } => "Create Clip",
+            Self::Spray { .. } => "Spray Clips",
+            Self::Glue(_) => "Glue MIDI Clips",
             Self::Move { .. } => "Move Clips",
             Self::Resize { repeat: true, .. } => "Loop Clip",
             Self::Resize { .. } => "Resize Clip",
@@ -182,6 +189,74 @@ impl Arrangement {
             .retain(|clip| clip.id() != id);
     }
 
+    fn create_clips(&mut self, track: u64, ranges: &[[u64; 2]]) -> Result<Vec<ClipId>> {
+        let mut layer = self.next_layer()?;
+        let mut ids = Vec::with_capacity(ranges.len());
+        for &[start, end] in ranges {
+            let take = self.make_take(Vec::new())?;
+            ids.push(ClipId(take.id));
+            self.tracks.entry(track).or_default().push(Clip {
+                start,
+                end,
+                sections: vec![Section {
+                    start,
+                    end,
+                    take: take.id,
+                }],
+                takes: vec![take],
+                layer,
+                cycle: None,
+            });
+            layer = layer
+                .checked_add(1)
+                .ok_or("Clip stacking limit exceeded.")?;
+        }
+        Ok(ids)
+    }
+
+    fn glue_clips(&mut self, ids: &[ClipId]) -> Result<Vec<ClipId>> {
+        let selected = self.selected(ids.iter().copied())?;
+        if selected.len() < 2 {
+            return Ok(Vec::new());
+        }
+        let track = selected[0].0;
+        if selected.iter().any(|(id, _)| *id != track) {
+            return Err("Glue MIDI clips on one track at a time.".into());
+        }
+        let clips: Vec<_> = selected.into_iter().map(|(_, clip)| clip).collect();
+        let start = clips.iter().map(|clip| clip.start).min().unwrap();
+        let end = clips.iter().map(|clip| clip.end).max().unwrap();
+        let touched: HashSet<_> = clips.iter().map(Clip::id).collect();
+        if self
+            .clips(track)
+            .iter()
+            .any(|clip| !touched.contains(&clip.id()) && clip.start < end && start < clip.end)
+        {
+            return Err("Glue would cover an untouched MIDI clip.".into());
+        }
+        let events = glued_events(&clips)?;
+        let take = self.make_take(events)?;
+        let id = ClipId(take.id);
+        let layer = self.next_layer()?;
+        self.tracks
+            .get_mut(&track)
+            .unwrap()
+            .retain(|clip| !touched.contains(&clip.id()));
+        self.tracks.entry(track).or_default().push(Clip {
+            start,
+            end,
+            sections: vec![Section {
+                start,
+                end,
+                take: take.id,
+            }],
+            takes: vec![take],
+            layer,
+            cycle: None,
+        });
+        Ok(vec![id])
+    }
+
     fn renew_take_ids(&mut self, clip: &mut Clip) -> Result<()> {
         for take in &mut clip.takes {
             let previous = take.id;
@@ -232,21 +307,19 @@ impl Arrangement {
                 selection.push(*clip);
             }
             ClipEdit::Create { track, start, end } => {
-                let take = self.make_take(Vec::new())?;
-                let layer = self.next_layer()?;
-                selection.push(ClipId(take.id));
-                self.tracks.entry(*track).or_default().push(Clip {
-                    start: *start,
-                    end: *end,
-                    sections: vec![Section {
-                        start: *start,
-                        end: *end,
-                        take: take.id,
-                    }],
-                    takes: vec![take],
-                    layer,
-                    cycle: None,
-                });
+                selection = self.create_clips(*track, &[[*start, *end]])?;
+            }
+            ClipEdit::Spray { track, ranges } => {
+                if ranges.is_empty() {
+                    return Ok(ClipEditResult::Unchanged);
+                }
+                selection = self.create_clips(*track, ranges)?;
+            }
+            ClipEdit::Glue(ids) => {
+                selection = self.glue_clips(ids)?;
+                if selection.is_empty() {
+                    return Ok(ClipEditResult::Unchanged);
+                }
             }
             ClipEdit::Move {
                 destinations,
@@ -372,6 +445,36 @@ impl Arrangement {
         }
         Ok(ClipEditResult::Applied(selection))
     }
+}
+
+fn glued_events(clips: &[Clip]) -> Result<Vec<Event>> {
+    let mut events = Vec::new();
+    for ([left, right], index) in exposed(clips) {
+        let Some(index) = index else { continue };
+        let clip = &clips[index];
+        let projected = clip.roll_events([left, right]);
+        if events.len() + projected.len() >= MAX_EVENTS {
+            return Err("The glued MIDI clip would exceed the event limit.".into());
+        }
+        for projected in projected {
+            let mut event = projected.source;
+            event.tick = projected.tick.max(left);
+            if let Message::Note { end, .. } = &mut event.message {
+                *end =
+                    if right == clip.end && clip.source_end() == clip.end && clip.cycle().is_none()
+                    {
+                        *end
+                    } else {
+                        projected.end.min(right)
+                    };
+            }
+            if event.tick < right {
+                events.push(event);
+            }
+        }
+    }
+    events.sort_by_key(|event| (event.tick, event.order));
+    Ok(events)
 }
 
 impl Clip {
@@ -757,6 +860,76 @@ mod tests {
 
     fn edit(arrangement: &mut Arrangement, op: ClipEdit) -> ClipEditResult {
         arrangement.edit(&op, [1, 2].into_iter()).unwrap()
+    }
+
+    #[test]
+    fn spray_creates_all_equal_clips_in_one_validated_edit() {
+        let mut arrangement = Arrangement::default();
+        let ClipEditResult::Applied(ids) = edit(
+            &mut arrangement,
+            ClipEdit::Spray {
+                track: 1,
+                ranges: vec![[0, 60], [60, 120], [120, 180]],
+            },
+        ) else {
+            panic!("expected a committed stroke");
+        };
+        assert_eq!(ids.len(), 3);
+        assert_eq!(
+            arrangement
+                .clips(1)
+                .iter()
+                .map(|clip| clip.end - clip.start)
+                .collect::<Vec<_>>(),
+            [60, 60, 60]
+        );
+        let previous = arrangement.clone();
+        assert!(
+            arrangement
+                .edit(
+                    &ClipEdit::Spray {
+                        track: 1,
+                        ranges: vec![[180, 240], [240, 240]]
+                    },
+                    [1].into_iter()
+                )
+                .is_err()
+        );
+        assert_eq!(arrangement, previous);
+    }
+
+    #[test]
+    fn glue_joins_midi_regions_without_shifting_their_notes() {
+        let mut arrangement = Arrangement::default();
+        arrangement
+            .record(
+                1,
+                Mode::Merge,
+                [0, 300],
+                vec![vec![note(20, 72, 60)]],
+                false,
+            )
+            .unwrap();
+        arrangement
+            .record(
+                1,
+                Mode::Merge,
+                [600, 900],
+                vec![vec![note(700, 750, 64)]],
+                false,
+            )
+            .unwrap();
+        let ids = arrangement.clips(1).iter().map(Clip::id).collect();
+        let _ = edit(&mut arrangement, ClipEdit::Glue(ids));
+        assert_eq!(arrangement.clips(1).len(), 1);
+        let clip = &arrangement.clips(1)[0];
+        assert_eq!([clip.start, clip.end], [0, 900]);
+        assert_eq!(
+            clip.active_events()
+                .map(|event| event.tick)
+                .collect::<Vec<_>>(),
+            [20, 700]
+        );
     }
 
     #[test]

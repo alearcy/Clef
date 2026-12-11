@@ -32,6 +32,13 @@ unsafe impl GlobalAlloc for CountingAllocator {
     }
 }
 fn prepared(latencies: &[u32]) -> Mix {
+    prepared_signal(
+        latencies,
+        |frame| if frame == 37 { [0.125; 2] } else { [0.0; 2] },
+    )
+}
+
+fn prepared_signal(latencies: &[u32], signal: impl Fn(usize) -> Frame) -> Mix {
     let clock = Arc::new(Clock::new());
     let mut readers = Vec::new();
     let maximum = *latencies.iter().max().unwrap();
@@ -44,11 +51,7 @@ fn prepared(latencies: &[u32]) -> Mix {
         for block in 0..6 {
             let mut frames = [[0.0; 2]; BLOCK];
             for (offset, frame) in frames.iter_mut().enumerate() {
-                let source = if block * BLOCK + offset == 37 {
-                    [0.125; 2]
-                } else {
-                    [0.0; 2]
-                };
+                let source = signal(block * BLOCK + offset);
                 *frame = compensate.apply(plugin.apply(source));
             }
             tx.push(Packet {
@@ -105,6 +108,7 @@ fn bus_output_and_send_sum_in_the_callback_without_allocation() {
         output,
         sends,
         mix: Default::default(),
+        automation: Default::default(),
         inserts: Vec::new(),
         take_lanes: Default::default(),
         state: Default::default(),
@@ -122,6 +126,7 @@ fn bus_output_and_send_sum_in_the_callback_without_allocation() {
         output: None,
         sends: Vec::new(),
         mix: Default::default(),
+        automation: Default::default(),
         inserts: Vec::new(),
         take_lanes: Default::default(),
         state: Default::default(),
@@ -214,6 +219,7 @@ fn bus_project(trim: i16) -> clef_model::project::Project {
         output,
         sends: Vec::new(),
         mix: Default::default(),
+        automation: Default::default(),
         inserts: Vec::new(),
         take_lanes: Default::default(),
         state: Default::default(),
@@ -484,6 +490,7 @@ fn mixed_aligned_tracks_publish_post_fader_peaks_without_allocating() {
             output: None,
             sends: Vec::new(),
             mix: Default::default(),
+            automation: Default::default(),
             state: Default::default(),
         });
     }
@@ -503,6 +510,69 @@ fn mixed_aligned_tracks_publish_post_fader_peaks_without_allocating() {
     assert_eq!(mix.clock.take_master_meter(), [output, 0.0]);
     assert_eq!(&frames[(37 + 257) * 4..][..4], &[0.0, 0.0, output, 0.0]);
 }
+#[test]
+fn callback_applies_held_volume_and_pan_through_a_loop_without_allocating() {
+    use clef_model::{
+        mixer::automation::{Parameter, Point},
+        project::{Project, Track},
+    };
+    let mut mix = prepared_signal(&[0], |_| [0.125; 2]);
+    mix.clock.tracks[0].id.store(1, Ordering::Release);
+    let mut project = Project::default();
+    project.tracks.push(Track {
+        id: 1,
+        name: "Automation source".into(),
+        plugin: None,
+        state: Default::default(),
+        midi_input: Default::default(),
+        colour: None,
+        instrument_bypassed: false,
+        instrument_offline: false,
+        record_mode: Default::default(),
+        take_lanes: Default::default(),
+        kind: Default::default(),
+        output: None,
+        sends: Vec::new(),
+        mix: Default::default(),
+        automation: Default::default(),
+        inserts: Vec::new(),
+    });
+    for (parameter, value) in [(Parameter::Volume, -60), (Parameter::Pan, 100)] {
+        project.tracks[0]
+            .automation
+            .lane_mut(parameter)
+            .replace(
+                parameter,
+                vec![Point { tick: 1, value: 0 }, Point { tick: 2, value }],
+            )
+            .unwrap();
+    }
+    project.timeline.looping = true;
+    project.timeline.loop_range = [0, 8];
+    let loop_end = SampleMap::new(&project.timeline, 48_000)
+        .unwrap()
+        .sample_at(8) as usize;
+    let (mut transport, renderer) =
+        Renderer::new(Prepared::new(&project.timeline, 48_000).unwrap(), 0);
+    transport.send(crate::transport::Command::Play).unwrap();
+    mix.transport = Some(renderer);
+    mix.mixer.settings = PreparedMix::new(&project, None);
+    let (mut publisher, receiver) = automation::channel();
+    publisher.update(&project, 48_000);
+    publisher.flush();
+    mix.mixer.automation = Some(receiver);
+    let mut output = [0.0_f32; 384 * 4];
+    COUNT.with(|c| c.set(Some(0)));
+    mix.fill(&mut output, 0);
+    assert_eq!(COUNT.with(|c| c.replace(None)), Some(0));
+    publisher.flush();
+    let frame = |index: usize| &output[index * 4..][..4];
+    assert_eq!(frame(0), &[0.0, 0.0, 0.125, 0.125]);
+    assert_eq!(frame(loop_end), frame(0));
+    assert_eq!(frame(80), &[0.0, 0.0, 0.0, 0.125 * 10.0_f32.powf(-0.3)]);
+    assert_eq!(frame(loop_end + 80), frame(80));
+}
+
 #[test]
 fn click_wraps_on_sample_and_only_feeds_the_selected_pair_without_allocating() {
     use crate::transport::Command;

@@ -42,10 +42,12 @@ impl Engine {
         let (capture_tx, capture) = RingBuffer::new(MAX_CAPTURE_MESSAGES);
         let (transport, renderer) = Renderer::new(timing, tick);
         let (mixer, incoming) = RingBuffer::new(2);
+        let (automation, automation_input) = automation::channel();
         let (routing, routing_input) = RoutingBroker::start(clock.clone(), bound, lead, rate)?;
         let mix = Mix {
             mixer: DeviceMix {
                 incoming: Some(incoming),
+                automation: Some(automation_input),
                 ramp_samples: rate / 200,
                 ..Default::default()
             },
@@ -66,6 +68,7 @@ impl Engine {
         Ok((
             Self {
                 mixer,
+                automation,
                 desired_mix: PreparedMix::default(),
                 mix_pending: false,
                 stream: None,

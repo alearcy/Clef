@@ -76,6 +76,7 @@ const SESSION_CASES: &[&str] = &[
     "rulers",
     "empty",
 ];
+const EDIT_TOOL_CASES: &[&str] = &["arrangement", "edit", "empty", "automation"];
 /// T14: audio tracks and their parts (D05, D106).
 const AUDIO_CASES: &[&str] = &[
     "audio-parts",
@@ -135,6 +136,49 @@ impl Gallery {
         if self.prefix == "t41" {
             egui::Popup::close_all(ctx);
             session_fixture(&mut self.app, case);
+            self.frames = 0;
+            return;
+        }
+        if self.prefix == "t59" {
+            use crate::edit_tools::EditTool;
+            session_fixture(
+                &mut self.app,
+                if case == "edit" {
+                    "editor"
+                } else if case == "empty" {
+                    "no-clip"
+                } else {
+                    "session"
+                },
+            );
+            self.app.edit_tool = match case {
+                "edit" => EditTool::Glue,
+                "empty" | "automation" => EditTool::Curve,
+                _ => EditTool::Pointer,
+            };
+            if case == "empty" {
+                self.app.view.selected = None;
+            }
+            if case == "automation" {
+                use clef_model::mixer::automation::{Parameter, Point};
+                let track = &mut self.app.view.project.tracks[0];
+                for (parameter, points) in [
+                    (Parameter::Volume, [(240, -100), (840, -30), (1_440, -150)]),
+                    (Parameter::Pan, [(480, -50), (960, 50), (1_440, 0)]),
+                ] {
+                    track
+                        .automation
+                        .lane_mut(parameter)
+                        .replace(
+                            parameter,
+                            points
+                                .into_iter()
+                                .map(|(tick, value)| Point { tick, value })
+                                .collect(),
+                        )
+                        .unwrap();
+                }
+            }
             self.frames = 0;
             return;
         }
@@ -339,6 +383,7 @@ impl Gallery {
                 | "t40"
                 | "t41"
                 | "t53"
+                | "t59"
         ) {
             // main_surface lays out its own margins (T41).
             self.app.main_surface(ui, &ctx);
@@ -421,6 +466,10 @@ pub fn render_session(output: PathBuf, width: u32, scale: u32) -> Result<()> {
     render(output, width, scale, "t41", SESSION_CASES)
 }
 
+pub fn render_edit_toolbar(output: PathBuf, width: u32, scale: u32) -> Result<()> {
+    render(output, width, scale, "t59", EDIT_TOOL_CASES)
+}
+
 pub fn render_midi(output: PathBuf, width: u32, scale: u32) -> Result<()> {
     render(output, width, scale, "t53", MIDI_CASES)
 }
@@ -447,7 +496,10 @@ fn render(
     std::fs::create_dir_all(&output)?;
     let height = if prefix == "t15" {
         900.0
-    } else if matches!(prefix, "t11" | "t12" | "t41" | "t14" | "t27" | "t53") {
+    } else if matches!(
+        prefix,
+        "t11" | "t12" | "t41" | "t14" | "t27" | "t53" | "t59"
+    ) {
         768.0
     } else {
         640.0

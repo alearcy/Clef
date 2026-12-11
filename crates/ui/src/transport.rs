@@ -448,7 +448,9 @@ impl App {
     /// search and the create-tracks glyph; at the right end: the fit toggles.
     pub fn tool_row(&mut self, ui: &mut egui::Ui, width: f32) -> Option<Command> {
         let mut chosen = None;
-        let header = header_width(width, self.arrangement_ui.track_column);
+        let edit_width = 8.0 * crate::theme::metric::TOOL_TARGET;
+        let header = header_width(width, self.arrangement_ui.track_column)
+            .min((width - edit_width - 12.0).max(crate::theme::metric::MINIMUM_HEADER_WIDTH));
         let mut search = std::mem::take(&mut self.arrangement_ui.track_search);
         let (row, _) = ui.allocate_exact_size(
             egui::vec2(width, crate::theme::metric::TOOL_TARGET),
@@ -502,8 +504,56 @@ impl App {
                     egui::pos2(left.right() + 6.0, row.top()),
                     row.max,
                 ))
+                .layout(layout),
+            |ui| {
+                ui.spacing_mut().item_spacing.x = 0.0;
+                for (command, glyph, active) in [
+                    (Command::ShowArrangement, Icon::Lanes, !self.piano_roll_open),
+                    (Command::ShowEditor, Icon::Keys, self.piano_roll_open),
+                ] {
+                    if self.transport_tool(ui, command, glyph, active) && !active {
+                        chosen = Some(command);
+                    }
+                }
+                for (command, glyph, tool) in crate::edit_tools::EditTool::BUTTONS {
+                    if self.transport_tool(ui, command, glyph, self.edit_tool == tool) {
+                        chosen = Some(command);
+                    }
+                }
+                let waveform = self.waveform;
+                let name = format!("Automation Curve: {}", waveform.title());
+                let tool = crate::primitives::tool_button::menu_tool_button(
+                    ui,
+                    waveform.icon(),
+                    &name,
+                    self.view.project_open,
+                    self.edit_tool == crate::edit_tools::EditTool::Curve,
+                    self.keyboard_mode,
+                );
+                use crate::primitives::{menu, menu_button};
+                if let Some(Some(command)) = menu::show(menu::under(&tool), |ui| {
+                    crate::edit_tools::Waveform::CHOICES
+                        .into_iter()
+                        .find(|&(command, shape)| {
+                            menu_button::choice(ui, command.title(), waveform == shape)
+                        })
+                        .map(|(command, _)| command)
+                }) {
+                    chosen = Some(command);
+                }
+            },
+        );
+        tools.scope_builder(
+            egui::UiBuilder::new()
+                .max_rect(egui::Rect::from_min_max(
+                    egui::pos2(left.right() + 6.0, row.top()),
+                    row.max,
+                ))
                 .layout(egui::Layout::right_to_left(egui::Align::Center)),
             |ui| {
+                if self.piano_roll_open || row.width() - header < edit_width + 78.0 {
+                    return;
+                }
                 ui.spacing_mut().item_spacing.x = 6.0;
                 // Right to left: Fit Height ends the row, Fit Width before it.
                 for (command, glyph, on) in [
@@ -561,11 +611,41 @@ impl App {
         ui: &mut egui::Ui,
         height: f32,
         width: f32,
-    ) -> (Option<u64>, Option<TransportAction>) {
+    ) -> (Option<u64>, Option<TransportAction>, Option<Command>) {
+        let edit = self.piano_roll_open && !self.panel.detached;
+        let tool = self.edit_tool;
+        if edit {
+            self.arrangement_ui.cancel_automation();
+        }
+        self.arrangement_ui.set_edit_tool(tool);
+        self.audio_parts_ui.set_edit_tool(tool);
         let start_top = ui.cursor().top();
         let header_width = header_width(width, self.arrangement_ui.track_column);
         let lane_width = (width - header_width - crate::theme::metric::SCROLL_BAR)
             .max(crate::theme::metric::SCROLL_BAR);
+        let track_scroll_width = if edit {
+            crate::theme::metric::SCROLL_BAR
+        } else {
+            0.0
+        };
+        let drawer_width = if edit {
+            self.piano_roll
+                .drawer_width(lane_width - track_scroll_width)
+        } else {
+            0.0
+        };
+        let time_gutter = if edit {
+            track_scroll_width
+                + crate::theme::ROLL_KEYBED
+                + if drawer_width > 0.0 {
+                    drawer_width + crate::theme::lane::DRAWER_GAP
+                } else {
+                    0.0
+                }
+        } else {
+            0.0
+        };
+        let time_width = lane_width - time_gutter;
         let timeline = &self.view.project.timeline;
         let transport = self.view.transport;
         let locate_enabled = self.enabled(Command::ReturnToStart);
@@ -583,6 +663,9 @@ impl App {
             && self.view.tracks.iter().all(|track| !track.loading);
         let fit = self.arrangement_ui.fit.take();
         let mut settings = self.arrangement_ui.settings;
+        if edit {
+            (settings.offset, settings.zoom_milli) = self.piano_roll.time_view(&self.view.project);
+        }
         let mut v_offset = self.arrangement_ui.v_offset;
         let surface_top = ui.cursor().top();
         let surface_left = ui.cursor().left();
@@ -649,10 +732,28 @@ impl App {
                 })
                 .collect()
         };
+        use clef_model::mixer::automation::Parameter;
+        let selected_tracks = self.selected_tracks();
+        let automation_rows = |track: &clef_model::project::Track| -> &[Parameter] {
+            if !edit
+                && tool == crate::edit_tools::EditTool::Curve
+                && track.is_source()
+                && selected_tracks.contains(&track.id)
+            {
+                &Parameter::ALL
+            } else {
+                &[]
+            }
+        };
+        let automation_height = crate::theme::ARRANGEMENT_TRACK_HEIGHT;
+        let extra_height = |track: &clef_model::project::Track| {
+            take_rows(track).iter().sum::<f32>()
+                + automation_rows(track).len() as f32 * automation_height
+        };
         let content_height = |row: f32| -> f32 {
             instruments
                 .iter()
-                .map(|track| row + take_rows(track).iter().sum::<f32>())
+                .map(|track| row + extra_height(track))
                 .sum::<f32>()
                 .max(row)
         };
@@ -668,12 +769,12 @@ impl App {
         let tracks_top = surface_top + rulers_height;
         let zoom = settings.zoom_milli as f32 / 1_000.0;
         let before =
-            Viewport::with_snap(timeline, settings.offset, zoom, lane_width, settings.snap);
+            Viewport::with_snap(timeline, settings.offset, zoom, time_width, settings.snap);
         if let Some(factor) = wheel.zoom_horizontal {
             let next =
                 (zoom * factor).clamp(*controls::ZOOM_RANGE.start(), *controls::ZOOM_RANGE.end());
-            let anchor = wheel.pointer.map_or(lane_width / 2.0, |pointer| {
-                (pointer.x - lane_left).clamp(0.0, lane_width)
+            let anchor = wheel.pointer.map_or(time_width / 2.0, |pointer| {
+                (pointer.x - lane_left - time_gutter).clamp(0.0, time_width)
             });
             settings.offset = before.offset_for_zoom(next, anchor);
             settings.zoom_milli = (next * 1_000.0).round() as u32;
@@ -681,11 +782,17 @@ impl App {
         if wheel.scroll.x != 0.0 {
             settings.offset = before.offset_scrolled(-wheel.scroll.x);
         }
-        let mut height_steps = wheel.zoom_vertical;
+        let pitch_wheel = edit
+            && wheel
+                .pointer
+                .is_some_and(|pointer| pointer.x >= lane_left && pointer.y >= tracks_top);
+        let mut height_steps = if pitch_wheel { 0 } else { wheel.zoom_vertical };
         let height_anchor = wheel.pointer.map_or(tracks_height / 2.0, |pointer| {
             (pointer.y - tracks_top).clamp(0.0, tracks_height)
         });
-        v_offset -= wheel.scroll.y;
+        if !pitch_wheel {
+            v_offset -= wheel.scroll.y;
+        }
         // Fit buttons: a second press restores the view saved by the first (T41).
         let restored = match fit {
             Some(Fit::Width) => self
@@ -726,10 +833,7 @@ impl App {
             }
             Some(Fit::Height) => {
                 let before = (settings.track_height, v_offset);
-                let takes: f32 = instruments
-                    .iter()
-                    .map(|track| take_rows(track).iter().sum::<f32>())
-                    .sum();
+                let takes: f32 = instruments.iter().map(|track| extra_height(track)).sum();
                 // T46: the docked buses take a row each from the same height.
                 let count = (instruments.len() + buses.len()).max(1) as f32;
                 let fitted = ((tracks_height + dock_height - takes) / count).floor();
@@ -759,11 +863,44 @@ impl App {
         let row_height = f32::from(settings.track_height);
         let max_v_offset = (content_height(row_height) - tracks_height).max(0.0);
         v_offset = v_offset.clamp(0.0, max_v_offset);
+        if edit {
+            let mut selected = self
+                .selected_tracks()
+                .into_iter()
+                .flat_map(|track| self.view.project.midi.clips(track));
+            let first = selected.next();
+            let bounds = selected.fold(
+                first.map_or([0, timeline.bar_start(2)], |clip| [clip.start, clip.end]),
+                |[start, end], clip| [start.min(clip.start), end.max(clip.end)],
+            );
+            if let Some((offset, zoom)) = self.piano_roll.fit_aligned_width(
+                (settings.offset, settings.zoom_milli as f32 / 1_000.0),
+                time_width,
+                bounds,
+            ) {
+                settings.offset = offset;
+                settings.zoom_milli = (zoom * 1_000.0).round() as u32;
+            }
+            if self.piano_roll.follow_time()
+                && transport.phase != clef_session::TransportPhase::Stopped
+            {
+                let viewport = Viewport::with_snap(
+                    timeline,
+                    settings.offset,
+                    settings.zoom_milli as f32 / 1_000.0,
+                    time_width,
+                    settings.snap,
+                );
+                if !(0.0..time_width).contains(&viewport.x(transport.audible_tick)) {
+                    settings.offset = transport.audible_tick;
+                }
+            }
+        }
         let viewport = Viewport::with_snap(
             timeline,
             settings.offset,
             settings.zoom_milli as f32 / 1_000.0,
-            lane_width,
+            time_width,
             settings.snap,
         );
         let mut action = None;
@@ -771,6 +908,7 @@ impl App {
         let mut clip_command = None;
         let mut lanes = Vec::new();
         let mut take_action = None;
+        let mut automation_action = None;
         let mut take_toggle = None;
         let mut mix_command = None;
         // T14: header changes to audio tracks, sent after the rows are drawn.
@@ -784,7 +922,7 @@ impl App {
         // T41 round 2: header drag-to-reorder. A press past 4 points of travel becomes a drag.
         let mut blocks: Vec<(u64, f32)> = instruments
             .iter()
-            .map(|track| (track.id, row_height + take_rows(track).iter().sum::<f32>()))
+            .map(|track| (track.id, row_height + extra_height(track)))
             .collect();
         // T46: the docked buses reorder among themselves only.
         let mut bus_blocks: Vec<(u64, f32)> = buses
@@ -856,7 +994,6 @@ impl App {
         let mut headers = Vec::new();
         // T44: Cmd- or Shift-click on a header (track, Shift range).
         let mut extend = None;
-        let selected_tracks = self.selected_tracks();
         let mix_enabled = self.mixer_controls_enabled();
         let mut loop_gesture = self.transport_ui.loop_gesture.take();
         let mut punch_gesture = self.transport_ui.punch_gesture.take();
@@ -872,10 +1009,11 @@ impl App {
                 timeline_ui::loop_label(ui, header_width);
                 timeline_ui::locator_label(ui, header_width, "Punch");
             });
+            ui.add_space(time_gutter);
             ui.vertical(|ui| {
                 let (locate, shown) = viewport.ruler(
                     ui,
-                    lane_width,
+                    time_width,
                     transport.audible_tick,
                     timeline,
                     locate_enabled,
@@ -885,11 +1023,11 @@ impl App {
                     action = Some(TransportAction::Locate(tick));
                 }
                 if let Some(unit) = second_ruler {
-                    viewport.unit_ruler(ui, lane_width, timeline, unit, format.smpte_fps, rate);
+                    viewport.unit_ruler(ui, time_width, timeline, unit, format.smpte_fps, rate);
                 }
                 if let Some(range) = viewport.loop_band(
                     ui,
-                    lane_width,
+                    time_width,
                     timeline,
                     edit_enabled,
                     &mut loop_gesture,
@@ -899,7 +1037,7 @@ impl App {
                 }
                 if let Some(range) = viewport.punch_band(
                     ui,
-                    lane_width,
+                    time_width,
                     timeline,
                     edit_enabled,
                     &mut punch_gesture,
@@ -1310,109 +1448,116 @@ impl App {
                         crate::paint::selection_edge(ui.painter(), header);
                     }
                     let response = response.expect("header row drawn");
-                    viewport.lane_grid(ui, rect);
-                    // T14: a file dropped over this row lands at the tick under the pointer, on
-                    // this track when it is an audio track, else on a new audio track.
-                    if let Some(pointer) = ui.ctx().input(|input| input.pointer.latest_pos())
-                        && rect.contains(pointer)
-                    {
-                        let tick = viewport.tick_at(pointer.x - rect.left());
-                        self.drop_target = (track.is_audio().then_some(track.id), tick);
-                        // D05: files dragged over the window outline the target lane and mark
-                        // where they start; a badge names them.
-                        let hovered = ui.ctx().input(|input| input.raw.hovered_files.len());
-                        if hovered > 0 {
-                            crate::primitives::timeline::paint_drop_target(
-                                ui,
-                                rect,
-                                viewport.x(tick) + rect.left(),
-                                hovered,
-                                timeline.position(tick).bar,
-                                track.is_audio(),
-                            );
-                        }
-                    }
-                    if bus {
-                        // T46: no clips, no clip gestures and no take lanes on a bus.
-                    } else if track.is_audio() {
-                        // T14: audio parts draw here; their editing arrives with phase 7.
-                        if let Some(request) = draw_audio_parts(
-                            (&mut self.waveforms, &mut self.audio_parts_ui),
-                            &self.view,
-                            ui,
-                            (&viewport, self.arrangement_ui.settings.snap),
-                            [rect.left(), rect.top(), rect.right(), rect.bottom()],
-                            track,
-                            (colour, &self.keymap),
-                        ) {
-                            audio_request = Some(request);
-                        }
-                    } else {
-                        let lane = Lane {
-                            track: track.id,
-                            rect,
-                            visible: rect.intersect(ui.clip_rect()),
-                            colour,
-                        };
-                        lanes.push(lane);
-                        if lane.visible.is_positive() {
-                            let binding = |command: Command| {
-                                (command.title(), self.keymap.text(ui.ctx(), command))
-                            };
-                            clip_command = self
-                                .arrangement_ui
-                                .lane(
-                                    ui,
-                                    lane,
-                                    LaneInput {
-                                        viewport: &viewport,
-                                        timeline,
-                                        arrangement: &self.view.project.midi,
-                                        track,
-                                        enabled: take_enabled,
-                                        playhead: transport.audible_tick,
-                                    },
-                                    binding,
-                                )
-                                .or(clip_command);
-                        }
-                    }
-                    if self.view.recording
-                        && self.view.audio_armed.contains(&track.id)
-                        && let Some(range) = self.view.audio_recording_region
-                    {
-                        viewport.recording(ui, rect, range, timeline.loop_range, None, colour);
-                        if let Some(peaks) = &self.view.audio_recording_peaks
-                            && let Some((first, blocks)) = peaks
-                                .0
-                                .lock()
-                                .unwrap_or_else(|e| e.into_inner())
-                                .get(&track.id)
-                                .cloned()
+                    if !edit {
+                        viewport.lane_grid(ui, rect);
+                        // T14: a file dropped over this row lands at the tick under the pointer, on
+                        // this track when it is an audio track, else on a new audio track.
+                        if let Some(pointer) = ui.ctx().input(|input| input.pointer.latest_pos())
+                            && rect.contains(pointer)
                         {
-                            viewport.live_waveform(
+                            let tick = viewport.tick_at(pointer.x - rect.left());
+                            self.drop_target = (track.is_audio().then_some(track.id), tick);
+                            // D05: files dragged over the window outline the target lane and mark
+                            // where they start; a badge names them.
+                            let hovered = ui.ctx().input(|input| input.raw.hovered_files.len());
+                            if hovered > 0 {
+                                crate::primitives::timeline::paint_drop_target(
+                                    ui,
+                                    rect,
+                                    viewport.x(tick) + rect.left(),
+                                    hovered,
+                                    timeline.position(tick).bar,
+                                    track.is_audio(),
+                                );
+                            }
+                        }
+                        if bus {
+                            // T46: no clips, no clip gestures and no take lanes on a bus.
+                        } else if track.is_audio() {
+                            // T14: audio parts draw here; their editing arrives with phase 7.
+                            if let Some(request) = draw_audio_parts(
+                                (&mut self.waveforms, &mut self.audio_parts_ui),
+                                &self.view,
+                                ui,
+                                (&viewport, self.arrangement_ui.settings.snap),
+                                [rect.left(), rect.top(), rect.right(), rect.bottom()],
+                                track,
+                                (
+                                    colour,
+                                    &self.keymap,
+                                    tool,
+                                    clip_enabled && self.view.import.is_none(),
+                                ),
+                            ) {
+                                audio_request = Some(request);
+                            }
+                        } else {
+                            let lane = Lane {
+                                track: track.id,
+                                rect,
+                                visible: rect.intersect(ui.clip_rect()),
+                                colour,
+                            };
+                            lanes.push(lane);
+                            if lane.visible.is_positive() {
+                                let binding = |command: Command| {
+                                    (command.title(), self.keymap.text(ui.ctx(), command))
+                                };
+                                clip_command = self
+                                    .arrangement_ui
+                                    .lane(
+                                        ui,
+                                        lane,
+                                        LaneInput {
+                                            viewport: &viewport,
+                                            timeline,
+                                            arrangement: &self.view.project.midi,
+                                            track,
+                                            enabled: take_enabled,
+                                            playhead: transport.audible_tick,
+                                        },
+                                        binding,
+                                    )
+                                    .or(clip_command);
+                            }
+                        }
+                        if self.view.recording
+                            && self.view.audio_armed.contains(&track.id)
+                            && let Some(range) = self.view.audio_recording_region
+                        {
+                            viewport.recording(ui, rect, range, timeline.loop_range, None, colour);
+                            if let Some(peaks) = &self.view.audio_recording_peaks
+                                && let Some((first, blocks)) = peaks
+                                    .0
+                                    .lock()
+                                    .unwrap_or_else(|e| e.into_inner())
+                                    .get(&track.id)
+                                    .cloned()
+                            {
+                                viewport.live_waveform(
+                                    ui,
+                                    rect,
+                                    timeline,
+                                    self.view.rate,
+                                    first,
+                                    &blocks,
+                                );
+                            }
+                        }
+                        let armed = self.view.armed.contains(&track.id);
+                        if armed && let Some(range) = self.view.recording_region {
+                            viewport.recording(
                                 ui,
                                 rect,
-                                timeline,
-                                self.view.rate,
-                                first,
-                                &blocks,
+                                range,
+                                timeline.loop_range,
+                                self.view
+                                    .recording_notes
+                                    .get(&track.id)
+                                    .map(|notes| &**notes),
+                                colour,
                             );
                         }
-                    }
-                    let armed = self.view.armed.contains(&track.id);
-                    if armed && let Some(range) = self.view.recording_region {
-                        viewport.recording(
-                            ui,
-                            rect,
-                            range,
-                            timeline.loop_range,
-                            self.view
-                                .recording_notes
-                                .get(&track.id)
-                                .map(|notes| &**notes),
-                            colour,
-                        );
                     }
                     if self.track_focus == Some(track.id) {
                         response.request_focus();
@@ -1477,13 +1622,47 @@ impl App {
                             choose = Some(group[index - 1].id);
                         }
                     }
+                    for &parameter in automation_rows(track) {
+                        let row = place(automation_height);
+                        let header = egui::Rect::from_min_size(
+                            row.min,
+                            egui::vec2(header_width, row.height()),
+                        );
+                        let band =
+                            egui::Rect::from_min_max(egui::pos2(lane_left, row.top()), row.max);
+                        automation_action = self
+                            .arrangement_ui
+                            .automation_lane(
+                                ui,
+                                crate::arrangement::AutomationLane {
+                                    track,
+                                    parameter,
+                                    header,
+                                    band,
+                                    viewport: &viewport,
+                                    timeline,
+                                    epoch: self.view.project_epoch,
+                                    enabled: clip_enabled,
+                                    waveform: self.waveform,
+                                },
+                            )
+                            .or(automation_action.take());
+                    }
                     for (take_lane, height) in take_rows(track).into_iter().enumerate() {
                         let row = place(height);
                         let header =
                             egui::Rect::from_min_size(row.min, egui::vec2(header_width, height));
-                        let band =
-                            egui::Rect::from_min_max(egui::pos2(lane_left, row.top()), row.max);
-                        viewport.lane_grid(ui, band);
+                        let band = egui::Rect::from_min_max(
+                            egui::pos2(lane_left, row.top()),
+                            if edit {
+                                egui::pos2(lane_left, row.bottom())
+                            } else {
+                                row.max
+                            },
+                        );
+                        if !edit {
+                            viewport.lane_grid(ui, band);
+                        }
                         let row = TakeLaneRow {
                             track: track.id,
                             lane: take_lane,
@@ -1505,6 +1684,7 @@ impl App {
                         let package = self.view.media_package();
                         let peaks: Vec<_> = content
                             .iter()
+                            .filter(|_| !edit)
                             .flat_map(|content| &content.strips)
                             .map(|strip| {
                                 let media = parts.media(strip.media)?;
@@ -1573,9 +1753,10 @@ impl App {
         }
         // The vertical bar beside the rows: track scroll and track-height zoom. It runs down
         // past the Master row so its zoom buttons meet the horizontal bar's at the corner (T41).
+        let bar_x = if edit { lane_left } else { rows_area.right() };
         let bar_rect = egui::Rect::from_min_max(
-            egui::pos2(rows_area.right(), tracks.top()),
-            tracks.max + egui::vec2(0.0, dock_height + master_height),
+            egui::pos2(bar_x, tracks.top()),
+            egui::pos2(bar_x + bar, tracks.bottom() + dock_height + master_height),
         );
         // A child, not a scope: the bar reaches into the Master row's height and must not
         // push the parent layout down.
@@ -1611,17 +1792,20 @@ impl App {
             .horizontal_top(|ui| {
                 crate::primitives::mixer::master_header(ui, header_width, self.view.master_meter);
                 let (_, lane) = ui.allocate_space(egui::vec2(lane_width, master_height));
-                viewport.lane_grid(ui, lane);
+                if !edit {
+                    viewport.lane_grid(ui, lane);
+                }
                 lane
             })
             .inner;
         // T41 round 3 (S9): no tracks yet, an empty state centred in the track rows.
-        if self
-            .view
-            .project
-            .tracks
-            .iter()
-            .all(|track| !track.is_source())
+        if !edit
+            && self
+                .view
+                .project
+                .tracks
+                .iter()
+                .all(|track| !track.is_source())
         {
             crate::primitives::empty_state::paint(
                 ui,
@@ -1640,7 +1824,11 @@ impl App {
         if rows_end < rows_area.bottom() {
             let space = egui::Rect::from_min_max(
                 egui::pos2(rows_area.left(), rows_end.max(rows_area.top())),
-                rows_area.max,
+                if edit {
+                    egui::pos2(lane_left, rows_area.bottom())
+                } else {
+                    rows_area.max
+                },
             );
             let response = ui.interact(
                 space,
@@ -1690,14 +1878,16 @@ impl App {
             }
         }
         // The one playhead: from the ruler top through every track row to the Master row.
-        viewport.playhead(
-            ui,
-            egui::Rect::from_min_max(
-                egui::pos2(lane_left, surface_top),
-                egui::pos2(lane_left + lane_width, master.bottom()),
-            ),
-            shown_playhead,
-        );
+        if !edit {
+            viewport.playhead(
+                ui,
+                egui::Rect::from_min_max(
+                    egui::pos2(lane_left, surface_top),
+                    egui::pos2(lane_left + lane_width, master.bottom()),
+                ),
+                shown_playhead,
+            );
+        }
         let last_bar = timeline.changes.last().map_or(1, |tempo| tempo.bar);
         let max_offset = timeline
             .bar_start(last_bar.saturating_add(64))
@@ -1713,13 +1903,13 @@ impl App {
             .max(self.view.project.content_end())
             .max(settings.offset)
             .min(MAX_TICK);
-        let edit = match self.arrangement_ui.finish_frame(
+        let clip_edit = match self.arrangement_ui.finish_frame(
             ui,
             &lanes,
             &viewport,
             timeline,
             &self.view.project.midi,
-            clip_enabled,
+            clip_enabled && !edit,
         ) {
             Ok(edit) => edit,
             Err(reason) => {
@@ -1730,40 +1920,49 @@ impl App {
         let mut offset = settings.offset;
         let mut zoom = settings.zoom_milli as f32 / 1_000.0;
         ui.horizontal_top(|ui| {
-            ui.add_space(header_width);
+            ui.add_space(header_width + time_gutter);
             controls::navigation(
                 ui,
                 "Arrangement time",
                 &mut offset,
                 &mut zoom,
                 max_offset,
-                lane_width,
-                lane_width,
+                time_width,
+                time_width,
             );
         });
         let zoom_milli = (zoom * 1_000.0).round() as u32;
         if zoom_milli != settings.zoom_milli {
             let playhead = viewport.x(transport.audible_tick);
-            let anchor = if (0.0..=lane_width).contains(&playhead) {
+            let anchor = if (0.0..=time_width).contains(&playhead) {
                 playhead
             } else {
-                lane_width / 2.0
+                time_width / 2.0
             };
             offset = viewport.offset_for_zoom(zoom, anchor);
         }
         self.arrangement_ui.v_offset = v_offset;
-        self.arrangement_ui.fit_width.track(zoom_milli);
+        if edit {
+            self.piano_roll
+                .set_time_view(offset.min(max_offset), zoom_milli);
+            (settings.offset, settings.zoom_milli) = (
+                self.arrangement_ui.settings.offset,
+                self.arrangement_ui.settings.zoom_milli,
+            );
+        } else {
+            self.arrangement_ui.fit_width.track(zoom_milli);
+            settings.offset = offset.min(max_offset);
+            settings.zoom_milli = zoom_milli;
+        }
         self.arrangement_ui.fit_height.track(settings.track_height);
-        let next = clef_model::project::ArrangementView {
-            offset: offset.min(max_offset),
-            zoom_milli,
-            ..settings
-        };
+        let next = settings;
         self.arrangement_ui.settings = next;
         if let Some(command) = clip_command {
             self.dispatch(command, ui.ctx());
-        } else if let Some(edit) = edit {
+        } else if let Some(edit) = clip_edit {
             self.commit_clip_edit(edit);
+        } else if let Some(action) = automation_action {
+            self.send(action);
         } else if next != self.view.project.arrangement_view
             && action.is_none()
             && choose.is_none()
@@ -1787,7 +1986,7 @@ impl App {
                 .iter()
                 .any(|t| t.id == *id && t.is_audio())
         });
-        if !ui.ctx().egui_wants_keyboard_input() {
+        if !edit && !ui.ctx().egui_wants_keyboard_input() {
             audio_request = audio_request.or_else(|| {
                 self.audio_parts_ui
                     .keys(ui, audio_track, self.view.transport.audible_tick)
@@ -1885,7 +2084,35 @@ impl App {
             }
             self.dispatch(command, ui.ctx());
         }
-        (choose, action)
+        let editor_command = edit
+            .then(|| {
+                let body = egui::Rect::from_min_max(
+                    egui::pos2(lane_left + track_scroll_width, tracks_top),
+                    egui::pos2(surface.right(), master.bottom()),
+                );
+                let mut editor = ui.new_child(
+                    egui::UiBuilder::new()
+                        .id(egui::Id::new("edit-roll"))
+                        .max_rect(body)
+                        .layout(egui::Layout::top_down(egui::Align::Min)),
+                );
+                let clip = egui::Rect::from_min_max(egui::pos2(body.left(), surface_top), body.max);
+                editor.set_clip_rect(editor.clip_rect().intersect(clip));
+                self.roll_panel(
+                    &mut editor,
+                    Some(crate::piano_roll::AlignedTime {
+                        viewport: &viewport,
+                        width: time_width,
+                        ruler_top: surface_top,
+                        playhead: shown_playhead,
+                        pitch_scroll: if pitch_wheel { wheel.scroll.y } else { 0.0 },
+                        pitch_zoom: if pitch_wheel { wheel.zoom_vertical } else { 0 },
+                        drawer_width,
+                    }),
+                )
+            })
+            .flatten();
+        (choose, action, editor_command)
     }
 
     /// T41 round 2: moves `track` so it sits before the track `before` (or last when `None`)

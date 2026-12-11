@@ -415,6 +415,7 @@ fn take_commands_need_a_lane_and_have_no_default_shortcut() {
         instrument_offline: false,
         record_mode: Default::default(),
         mix: Default::default(),
+        automation: Default::default(),
         inserts: Vec::new(),
         take_lanes: Default::default(),
         kind: Default::default(),
@@ -496,6 +497,7 @@ fn staged_name_requires_unsaved_confirmation() {
         instrument_offline: false,
         record_mode: Default::default(),
         mix: Default::default(),
+        automation: Default::default(),
         inserts: Vec::new(),
         take_lanes: Default::default(),
         kind: Default::default(),
@@ -529,6 +531,7 @@ fn switching_arrangement_clip_does_not_flash_a_widget_rect_warning() {
             instrument_offline: false,
             record_mode: Default::default(),
             mix: Default::default(),
+            automation: Default::default(),
             inserts: Vec::new(),
             take_lanes: Default::default(),
             kind: Default::default(),
@@ -546,6 +549,7 @@ fn switching_arrangement_clip_does_not_flash_a_widget_rect_warning() {
             instrument_offline: false,
             record_mode: Default::default(),
             mix: Default::default(),
+            automation: Default::default(),
             inserts: Vec::new(),
             take_lanes: Default::default(),
             kind: Default::default(),
@@ -580,7 +584,6 @@ fn switching_arrangement_clip_does_not_flash_a_widget_rect_warning() {
     let a = app.view.project.midi.clips(1)[0].id();
     app.piano_roll
         .open(a, app.view.project.midi.find_clip(a).unwrap().1);
-    app.piano_roll_open = true;
     let render = |app: &mut App, events: Vec<egui::Event>| {
         context.run_ui(
             egui::RawInput {
@@ -661,6 +664,7 @@ fn three_track_app() -> App {
             record_mode: Default::default(),
             take_lanes: Default::default(),
             mix: Default::default(),
+            automation: Default::default(),
             inserts: Vec::new(),
             kind: Default::default(),
             output: None,

@@ -1,4 +1,5 @@
 pub mod accordion;
+pub(crate) mod automation;
 pub mod checkbox;
 pub mod chip;
 pub mod empty_state;

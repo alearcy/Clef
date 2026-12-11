@@ -94,6 +94,7 @@ impl Harness {
                 instrument_offline: false,
                 record_mode: Default::default(),
                 mix: Default::default(),
+                automation: Default::default(),
                 inserts: Vec::new(),
                 take_lanes: Default::default(),
                 kind: Default::default(),
@@ -303,6 +304,7 @@ fn take_lane_menu_opens_with_the_shared_popup() {
         instrument_offline: false,
         record_mode: Default::default(),
         mix: Default::default(),
+        automation: Default::default(),
         inserts: Vec::new(),
         take_lanes: TakeLanes {
             visible: true,
@@ -399,6 +401,7 @@ fn dragging_on_an_audio_take_lane_comps_the_range() {
         instrument_offline: false,
         record_mode: Default::default(),
         mix: Default::default(),
+        automation: Default::default(),
         inserts: Vec::new(),
         take_lanes: TakeLanes {
             visible: true,
@@ -563,6 +566,7 @@ fn double_clicking_a_lane_clip_opens_that_take() {
         instrument_offline: false,
         record_mode: Default::default(),
         mix: Default::default(),
+        automation: Default::default(),
         inserts: Vec::new(),
         take_lanes: TakeLanes {
             visible: true,
@@ -678,6 +682,7 @@ fn take_lane_cut_drag_moves_the_cut() {
         instrument_offline: false,
         record_mode: Default::default(),
         mix: Default::default(),
+        automation: Default::default(),
         inserts: Vec::new(),
         take_lanes: TakeLanes {
             visible: true,
@@ -808,6 +813,7 @@ fn take_lane_drag_makes_one_comp_range_action() {
         instrument_offline: false,
         record_mode: Default::default(),
         mix: Default::default(),
+        automation: Default::default(),
         inserts: Vec::new(),
         take_lanes: TakeLanes {
             visible: true,

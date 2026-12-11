@@ -29,13 +29,13 @@ impl App {
         if self.mixer_ui.open {
             self.dispatch_mixer(Command::ShowMixer);
         }
-        if !self.piano_roll_open
-            && let Some(clip) = self.editor_clip()
-        {
+        if let Some(clip) = self.editor_clip() {
             if !self.arrangement_ui.selected.contains(&clip) {
                 self.arrangement_ui.selected = std::collections::BTreeSet::from([clip]);
             }
             self.arrangement_ui.open_roll = Some(clip);
+        } else {
+            self.piano_roll_open = true;
         }
     }
     /// T41 window layout, top to bottom: menu bar and project title; the full-width transport
@@ -288,9 +288,10 @@ impl App {
         rect: egui::Rect,
     ) -> Option<Command> {
         self.track_area_width = rect.width();
-        let docked = (self.piano_roll_open || self.mixer_ui.open) && !self.panel.detached;
+        let docked = self.mixer_ui.open && !self.panel.detached;
         let full = docked && self.panel.full;
         let mut selected = None;
+        self.open_requested_roll();
         if !full {
             selected = self.tool_row(ui, rect.width());
             ui.add_space(8.0);
@@ -300,8 +301,9 @@ impl App {
             } else {
                 height
             };
-            let (choose, transport_action) =
+            let (choose, transport_action, editor_command) =
                 self.timeline_surface(ui, arrangement_height, rect.width());
+            selected = editor_command.or(selected);
             if let Some(action) = transport_action {
                 self.send(Action::Transport(action));
             }
@@ -312,17 +314,7 @@ impl App {
                 self.piano_roll.gutter(ui, height);
             }
         }
-        if let Some(id) = self.arrangement_ui.open_roll.take()
-            && self.view.project.midi.find_clip(id).is_some()
-        {
-            // Editor and Mixer share the lower panel: opening the editor closes the mixer.
-            if self.mixer_ui.open {
-                self.dispatch_mixer(Command::ShowMixer);
-            }
-            if let Some((_, clip)) = self.view.project.midi.find_clip(id) {
-                self.piano_roll.open(id, clip);
-            }
-            self.piano_roll_open = true;
+        if self.arrangement_ui.open_roll.is_some() {
             ui.ctx().request_repaint();
         }
         if docked {
@@ -339,31 +331,74 @@ impl App {
         }
         selected
     }
+
+    fn open_requested_roll(&mut self) {
+        let Some(id) = self.arrangement_ui.open_roll.take() else {
+            return;
+        };
+        if self.mixer_ui.open {
+            self.dispatch_mixer(Command::ShowMixer);
+        }
+        if let Some((track, clip)) = self.view.project.midi.find_clip(id) {
+            self.piano_roll.open(id, clip);
+            if !self.selected_tracks().contains(&track) {
+                self.select_single_track(track);
+            }
+            self.piano_roll_open = true;
+        }
+    }
+
     /// T41 round 3 (S1, S2): the lower panel's content, docked or in its own window: the
     /// mixer or the piano roll, with the panel controls at the right end of its tool row.
     pub(crate) fn lower_panel(&mut self, ui: &mut egui::Ui) -> Option<Command> {
-        let mut control = None;
-        if self.mixer_ui.open {
-            control = self.show_mixer(ui);
-        } else if self.piano_roll_open {
-            let editor_height = ui.available_height();
-            let enabled = self.view.edit_history.available
-                && self.busy_since.is_none()
-                && self.confirm.is_none()
-                && self.file.is_none();
-            self.piano_roll.panel = self.panel;
-            self.piano_roll.keyboard = self.keyboard_mode;
-            if let Some(action) = self.piano_roll.show(
-                ui,
-                editor_height,
-                &self.view,
-                &self.arrangement_ui.selected,
-                enabled,
-            ) {
-                self.send(action);
-            }
-            control = self.piano_roll.panel_request.take();
+        if self.piano_roll_open && !self.mixer_ui.open {
+            return self.roll_panel(ui, None);
         }
+        let control = self.mixer_ui.open.then(|| self.show_mixer(ui)).flatten();
+        self.panel_command(control)
+    }
+
+    pub(crate) fn roll_panel(
+        &mut self,
+        ui: &mut egui::Ui,
+        alignment: Option<crate::piano_roll::AlignedTime<'_>>,
+    ) -> Option<Command> {
+        let editor_height = ui.available_height();
+        let enabled = self.view.edit_history.available
+            && self.busy_since.is_none()
+            && self.confirm.is_none()
+            && self.file.is_none();
+        self.piano_roll.panel = self.panel;
+        self.piano_roll.keyboard = self.keyboard_mode;
+        self.piano_roll.set_edit_tool(self.edit_tool);
+        self.piano_roll.waveform = self.waveform;
+        let selected = if self.piano_roll.editing_take() {
+            self.arrangement_ui.selected.clone()
+        } else {
+            self.selected_tracks()
+                .into_iter()
+                .flat_map(|track| self.view.project.midi.clips(track))
+                .map(|clip| clip.id())
+                .collect()
+        };
+        let action = if let Some(time) = alignment {
+            self.piano_roll
+                .show_aligned(ui, editor_height, &self.view, &selected, enabled, time)
+        } else {
+            self.piano_roll
+                .show(ui, editor_height, &self.view, &selected, enabled)
+        };
+        if let Some(action) = action {
+            self.send(action);
+        }
+        let control = self.piano_roll.panel_request.take();
+        self.panel_command(control)
+    }
+
+    fn panel_command(
+        &mut self,
+        control: Option<primitives::panel_controls::PanelControl>,
+    ) -> Option<Command> {
         use primitives::panel_controls::PanelControl;
         match control? {
             PanelControl::Detach => Some(Command::TogglePanelDetach),
@@ -466,25 +501,20 @@ impl App {
                 .max_rect(centre)
                 .layout(layout(egui::Align::Center)),
             |ui| {
-                // Flat texts with a divider (T41 round 2); a click on the lit one hides it.
-                let commands = [Command::ShowEditor, Command::ShowMixer];
-                let shown = if self.mixer_ui.open {
-                    Some(1)
-                } else if self.piano_roll_open {
-                    Some(0)
-                } else {
-                    None
-                };
-                let enabled = commands.map(|command| self.command_available(command, false));
-                if let Some(index) = crate::primitives::tabs::toggle_tabs(
+                let command = Command::ShowMixer;
+                let name = self.keymap.tooltip(ui.ctx(), command);
+                if primitives::tool_button::tool_button(
                     ui,
-                    "Lower views",
-                    &["Editor", "Mixer"],
-                    shown,
-                    &enabled,
-                ) && self.enabled(commands[index])
+                    primitives::icons::Icon::Faders,
+                    &name,
+                    self.command_available(command, false),
+                    self.mixer_ui.open,
+                    self.keyboard_mode,
+                )
+                .clicked()
+                    && self.enabled(command)
                 {
-                    selected = Some(commands[index]);
+                    selected = Some(command);
                 }
             },
         );

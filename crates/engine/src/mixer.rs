@@ -1,6 +1,6 @@
 use crate::protocol::Frame;
 use clef_model::{
-    mixer::{Channel, Control, Target},
+    mixer::{Channel, Control, Level, Target},
     project::{MAX_SEND_EDGES, MAX_TRACKS, Project},
 };
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -27,9 +27,13 @@ impl Matrix {
         let gain =
             10.0_f32.powf((f32::from(channel.trim) + f32::from(channel.level.fader)) / 200.0);
         let pan = f32::from(channel.level.pan) / 100.0;
+        Self::with_level(gain, pan, channel.width)
+    }
+
+    pub(crate) fn with_level(gain: f32, pan: f32, width: i16) -> Self {
         let left = gain * (1.0 - pan.max(0.0));
         let right = gain * (1.0 + pan.min(0.0));
-        let side = f32::from(channel.width) / 100.0;
+        let side = f32::from(width) / 100.0;
         let same = 0.5 * (1.0 + side);
         let cross = 0.5 * (1.0 - side);
         Self([left * same, left * cross, right * same, right * cross])
@@ -60,6 +64,9 @@ pub(crate) struct PreparedChannel {
     pub send_matrix: Matrix,
     pub trim: f32,
     pub gate: f32,
+    pub level: Level,
+    pub width: i16,
+    pub audible: bool,
     pub output: Output,
     send_start: u16,
     send_len: u16,
@@ -73,6 +80,9 @@ impl Default for PreparedChannel {
             send_matrix: Matrix::default(),
             trim: 1.0,
             gate: 0.0,
+            level: Level::default(),
+            width: 100,
+            audible: false,
             output: Output::Master,
             send_start: 0,
             send_len: 0,
@@ -264,6 +274,9 @@ impl PreparedMix {
                 send_matrix: Matrix::from_channel(Channel { trim: 0, ..channel }, !channel.mute),
                 trim: gain(channel.trim),
                 gate: if channel.mute { 0.0 } else { 1.0 },
+                level: channel.level,
+                width: channel.width,
+                audible,
                 output: track
                     .output
                     .and_then(bus_index)
@@ -486,6 +499,7 @@ mod tests {
             output: bus,
             sends: Vec::new(),
             mix: Channel::default(),
+            automation: Default::default(),
             inserts: Vec::new(),
             take_lanes: Default::default(),
             state: Default::default(),
@@ -503,6 +517,7 @@ mod tests {
             output: None,
             sends: Vec::new(),
             mix: Channel::default(),
+            automation: Default::default(),
             inserts: Vec::new(),
             take_lanes: Default::default(),
             state: Default::default(),
@@ -575,6 +590,7 @@ mod tests {
                 enabled: true,
             }],
             mix: Channel::default(),
+            automation: Default::default(),
             inserts: Vec::new(),
             take_lanes: Default::default(),
             state: Default::default(),
@@ -592,6 +608,7 @@ mod tests {
             output: None,
             sends: Vec::new(),
             mix: Channel::default(),
+            automation: Default::default(),
             inserts: Vec::new(),
             take_lanes: Default::default(),
             state: Default::default(),

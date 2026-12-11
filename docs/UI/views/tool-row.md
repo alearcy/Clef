@@ -3,10 +3,10 @@ name: Tool row
 kind: view
 reference: ToolButton, Icon
 status: mixed
-impl: planned
+impl: app
 reference-source: [Source/MainComponent.cpp]
-components: [tool-button, menu-button, scroll-zoom-bars, glyph-toggle]
-snapshot: snapshots/tool-row.png, snapshots/step-input.png
+components: [tool-button, icons, menus, search-field]
+snapshot: snapshots/egui/t59-arrangement-1024.png, snapshots/egui/t59-edit-760.png
 ---
 
 > **Legacy reference (C++).** The symbols and code here describe the original Composer
@@ -14,6 +14,25 @@ snapshot: snapshots/tool-row.png, snapshots/step-input.png
 > Rust + egui. See [README](../README.md) and the [UI contract](../contract.md).
 
 # Tool row
+
+## Clef T59 shared editing toolbar
+
+The toolbar stays under the transport when switching between Arrangement and Edit. It combines
+track search and creation, the Arrangement and Edit glyphs, then Pointer, Draw, Spray, Eraser,
+Glue, and the waveform menu glyph. Pointer starts active. The active tool uses the tool-button
+accent, and each glyph exposes a tooltip and accessible name. The waveform popup lists Sine,
+Square, Triangle, Saw Up, and Saw Down. It opens Volume and Pan lanes beneath selected
+source tracks in Arrangement and targets MIDI CC lanes in Edit.
+
+The right-aligned arrangement fits remain visible while space is available. The edit toolbar
+stays visible with the track list at 760 points. The Edit viewport owns its snap, follow, MIDI
+functions, fit, and detach controls.
+
+See the [T59 specification](../../specs/T59-editing-toolbar.md) and
+[Arrangement](../snapshots/egui/t59-arrangement-760.png) and
+[Edit](../snapshots/egui/t59-edit-760.png) gallery renders.
+
+## Legacy layout reference
 
 The 28-pixel row above the arrangement and above the piano roll. Left: Select, Draw, Paint, Erase,
 Shape (sine glyph, `peacock` while armed) and the "Shape: Sine · Grid ▾" menu button. Then the snap

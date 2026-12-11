@@ -127,6 +127,7 @@ fn audio_takes_package(harness: &mut Harness, slip_b: i64, clip_gain: i16) -> Pa
         output: None,
         sends: vec![],
         mix: Default::default(),
+        automation: Default::default(),
         inserts: vec![],
         take_lanes: Default::default(),
         state: Default::default(),

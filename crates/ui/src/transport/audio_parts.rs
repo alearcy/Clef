@@ -14,7 +14,12 @@ pub(super) fn draw_audio_parts(
     ),
     [left, top, right, bottom]: [f32; 4],
     track: &clef_model::project::Track,
-    (colour, keys): (egui::Color32, &crate::commands::Keymap),
+    (colour, keys, tool, edit_enabled): (
+        egui::Color32,
+        &crate::commands::Keymap,
+        crate::edit_tools::EditTool,
+        bool,
+    ),
 ) -> Option<crate::audio_parts::Request> {
     {
         use crate::primitives::timeline::{AudioPartState, AudioPartView};
@@ -190,6 +195,9 @@ pub(super) fn draw_audio_parts(
                 })
             })
             .collect();
+        if tool != crate::edit_tools::EditTool::Pointer {
+            return parts_ui.tool_lane(ui, viewport, rect, track.id, &geometry, edit_enabled);
+        }
         parts_ui.lane(
             ui,
             (viewport, &grid),

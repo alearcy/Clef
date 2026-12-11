@@ -711,6 +711,16 @@ pub fn paint_values(
     }
 }
 
+pub(crate) fn automation_preview(ui: &egui::Ui, rect: egui::Rect, points: Vec<egui::Pos2>) {
+    let painter = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
+    let stroke = egui::Stroke::new(crate::theme::TOOL_STROKE, crate::theme::ACCENT);
+    if let [point] = points.as_slice() {
+        painter.circle_filled(*point, crate::theme::TOOL_STROKE, crate::theme::ACCENT);
+    } else {
+        painter.add(egui::Shape::line(points, stroke));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

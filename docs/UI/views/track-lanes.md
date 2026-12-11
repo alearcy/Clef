@@ -19,6 +19,16 @@ Lanes recessed directly under their owner track. Each opens with a 4-pixel `pane
 crosses the header column; the seam under a lane resizes it within the track heights (24–320).
 
 ## Automation lane (D61, D62)
+
+**Clef T59.** Select an audio or instrument track in Arrangement and choose a waveform from
+the [shared toolbar](tool-row.md). Volume and Pan rows appear under each selected source track.
+A drag sets the time span and value range. The saved line shows the manual value before
+automation begins and the previous stroke's last value between strokes and after the final
+stroke. The transaction replaces the points within the drawn range. Option bypasses snap and
+Escape cancels the preview. Editing uses the same stopped-transport history gate as clip edits.
+See the [automation gallery](../snapshots/egui/t59-automation-1024.png).
+
+### Legacy lane reference
 Header on `automationHeader`, indented one step, track-colour stripe. Row 1: parameter name ▾
 (picker), R (lane read, `peacock` when on), ✕ (hide). Row 2: Region | Track
 [segments](../components/segmented-control.md) and the value at the playhead with units. A 40-pixel

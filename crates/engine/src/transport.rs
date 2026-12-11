@@ -847,6 +847,10 @@ impl Renderer {
         self.recording
     }
 
+    pub(crate) fn song_frame(&self) -> u64 {
+        self.frame
+    }
+
     pub(crate) fn take_record_stop(&mut self) -> bool {
         std::mem::take(&mut self.stopped_recording)
     }

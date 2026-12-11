@@ -68,6 +68,41 @@ pub(super) struct Mixer {
 }
 
 impl Session {
+    pub(crate) fn write_automation(
+        &mut self,
+        epoch: u64,
+        id: u64,
+        parameter: clef_model::mixer::automation::Parameter,
+        points: Vec<clef_model::mixer::automation::Point>,
+    ) -> Result<()> {
+        self.refresh_transport();
+        if epoch != self.view.project_epoch || !self.history_available() {
+            return Err(
+                "Stop transport and wait for the session before writing automation.".into(),
+            );
+        }
+        let track = self
+            .view
+            .project
+            .tracks
+            .iter_mut()
+            .find(|track| track.id == id && track.is_source())
+            .ok_or("The automation track is unavailable.")?;
+        let lane = track.automation.lane_mut(parameter);
+        let before = lane.clone();
+        lane.replace(parameter, points)?;
+        if *lane != before {
+            let after = lane.clone();
+            self.record_edit(Edit::Automation {
+                id,
+                parameter,
+                before,
+                after,
+            });
+        }
+        Ok(())
+    }
+
     pub(super) fn publish_mix(&mut self) {
         if let Some(engine) = &mut self.engine {
             let preview = self

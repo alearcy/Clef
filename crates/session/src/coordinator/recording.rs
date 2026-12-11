@@ -245,6 +245,7 @@ impl Session {
             instrument_offline: false,
             record_mode: TrackMode::Global,
             mix: Default::default(),
+            automation: Default::default(),
             inserts: Vec::new(),
             take_lanes: TakeLanes::default(),
             kind: clef_model::project::TrackKind::Instrument,

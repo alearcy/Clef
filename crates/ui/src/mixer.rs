@@ -1926,6 +1926,7 @@ mod tests {
             record_mode: Default::default(),
             take_lanes: Default::default(),
             mix: Default::default(),
+            automation: Default::default(),
             inserts: vec![insert(2, "Tape EQ"), insert(3, "Stereo Delay")],
             kind: Default::default(),
             output: None,

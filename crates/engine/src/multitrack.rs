@@ -49,6 +49,7 @@ struct ChannelMix {
 struct DeviceMix {
     settings: PreparedMix,
     incoming: Option<Consumer<PreparedMix>>,
+    automation: Option<automation::Receiver>,
     master: Ramp,
     ramp_samples: u32,
 }
@@ -155,6 +156,9 @@ impl Mix {
                 }
             }
         }
+        if let Some(automation) = &mut self.mixer.automation {
+            automation.receive();
+        }
         let ramp_samples = self.mixer.ramp_samples.max(1);
         self.mixer
             .master
@@ -250,6 +254,7 @@ impl Mix {
         }
         for (index, frame) in output.chunks_exact_mut(self.channels).enumerate() {
             let epoch = self.clock.epoch.load(Ordering::Acquire);
+            let song_frame = self.transport.as_ref().map(Renderer::song_frame);
             let (click, gain) = self.transport.as_mut().map_or((0.0, 1.0), |transport| {
                 let click = transport.sample();
                 (click, transport.gain())
@@ -306,10 +311,22 @@ impl Mix {
                             source[0] += left;
                             source[1] += right;
                         }
-                        let processed = reader.mix.ramp.apply(source);
-                        accumulate(&mut reader.mix.peak, processed);
                         let id = reader.stats.id.load(Ordering::Acquire);
+                        let manual = reader.mix.ramp.apply(source);
                         if let Some(route) = self.mixer.settings.channel(id) {
+                            let automated = song_frame.and_then(|frame| {
+                                self.mixer
+                                    .automation
+                                    .as_ref()?
+                                    .level(id, frame, route.level)
+                            });
+                            let automated = automated.map(|(gain, pan)| {
+                                Matrix::with_level(gain, pan, route.width).apply(source)
+                            });
+                            let processed = automated.map_or(manual, |sample| {
+                                if route.audible { sample } else { [0.0; 2] }
+                            });
+                            accumulate(&mut reader.mix.peak, processed);
                             match route.output {
                                 crate::mixer::Output::Master => {
                                     for (sum, sample) in direct.iter_mut().zip(processed) {
@@ -332,7 +349,12 @@ impl Mix {
                             }
                             let gate = route.gate;
                             let pre = [source[0] * gate, source[1] * gate];
-                            let post_send = route.send_matrix.apply(source);
+                            let post_send = automated.map_or_else(
+                                || route.send_matrix.apply(source),
+                                |sample| {
+                                    if route.gate == 0.0 { [0.0; 2] } else { sample }
+                                },
+                            );
                             for send in self.mixer.settings.sends(route) {
                                 if send.bus >= bus_len || send.gain == 0.0 {
                                     continue;
@@ -351,7 +373,8 @@ impl Mix {
                                 }
                             }
                         } else {
-                            for (sum, sample) in direct.iter_mut().zip(processed) {
+                            accumulate(&mut reader.mix.peak, manual);
+                            for (sum, sample) in direct.iter_mut().zip(manual) {
                                 if sample.is_finite() {
                                     *sum += sample;
                                 }
@@ -516,6 +539,7 @@ impl crate::take::Clock for TakeClock {
 }
 pub struct Engine {
     mixer: Producer<PreparedMix>,
+    automation: automation::Publisher,
     desired_mix: PreparedMix,
     mix_pending: bool,
     stream: Option<Stream>,
@@ -673,6 +697,7 @@ impl Engine {
         preview: Option<(clef_model::mixer::Target, clef_model::mixer::Control, i16)>,
     ) {
         let settings = PreparedMix::new(project, preview);
+        self.automation.update(project, self.rate);
         if self.desired_mix != settings {
             self.clock.set_routing_mix(settings.clone());
             self.desired_mix = settings;
@@ -690,6 +715,7 @@ impl Engine {
     }
 
     pub fn flush_mix(&mut self) {
+        self.automation.flush();
         if self.mix_pending && self.mixer.push(self.desired_mix.clone()).is_ok() {
             self.mix_pending = false;
         }
@@ -1653,6 +1679,7 @@ impl Drop for Engine {
     }
 }
 
+mod automation;
 mod clock;
 mod routing;
 pub use clock::{Clock, TrackStats};

@@ -1,4 +1,5 @@
 //! Persisted mixer controls. Levels and balance use fixed units for exact undo and save.
+pub mod automation;
 use crate::Result;
 use serde::{Deserialize, Serialize};
 

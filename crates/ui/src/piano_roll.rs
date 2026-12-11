@@ -36,6 +36,10 @@ pub struct PianoRoll {
     focus: Option<Id>,
     selected: BTreeSet<EventId>,
     gesture: Option<Gesture>,
+    edit_tool: crate::edit_tools::EditTool,
+    tool_stroke: Option<crate::edit_tools::Stroke<ClipId, EventId>>,
+    curve_stroke: Option<tool_gestures::CurveStroke>,
+    pub(crate) waveform: crate::edit_tools::Waveform,
     pending: Option<(ClipId, Vec<EventChange>)>,
     clipboard: Vec<Event>,
     snap: Snap,
@@ -105,6 +109,10 @@ impl Default for PianoRoll {
             focus: None,
             selected: BTreeSet::new(),
             gesture: None,
+            edit_tool: Default::default(),
+            tool_stroke: None,
+            curve_stroke: None,
+            waveform: Default::default(),
             pending: None,
             clipboard: Vec::new(),
             snap: Snap::Sixteenth,
@@ -159,7 +167,64 @@ struct LaneContext<'a> {
     colour: egui::Color32,
 }
 
+pub(crate) struct AlignedTime<'a> {
+    pub viewport: &'a timeline::Viewport,
+    pub width: f32,
+    pub ruler_top: f32,
+    pub playhead: u64,
+    pub pitch_scroll: f32,
+    pub pitch_zoom: i32,
+    pub drawer_width: f32,
+}
+
 impl PianoRoll {
+    pub(crate) fn drawer_width(&self, width: f32) -> f32 {
+        if self.functions {
+            DRAWER_WIDTH.min((width - theme::ROLL_KEYBED) / 2.0)
+        } else {
+            0.0
+        }
+    }
+
+    pub(crate) fn time_view(&self, project: &clef_model::project::Project) -> (u64, u32) {
+        let zoom = if self.view_synced {
+            (self.zoom * 1_000.0).round() as u32
+        } else {
+            project.piano_roll_view.zoom_milli
+        };
+        (self.offset, zoom)
+    }
+
+    pub(crate) fn set_time_view(&mut self, offset: u64, zoom_milli: u32) {
+        self.offset = offset;
+        self.zoom = zoom_milli as f32 / 1_000.0;
+        self.fit_width.track(self.zoom);
+    }
+
+    pub(crate) fn follow_time(&self) -> bool {
+        self.follow
+    }
+
+    pub(crate) fn fit_aligned_width(
+        &mut self,
+        before: (u64, f32),
+        width: f32,
+        bounds: [u64; 2],
+    ) -> Option<(u64, f32)> {
+        if self.fit != Some(Fit::Width) {
+            return None;
+        }
+        self.fit = None;
+        if let Some(previous) = self.fit_width.press() {
+            return Some(previous);
+        }
+        let [start, end] = bounds;
+        let zoom = (width * QUARTER as f32 / end.saturating_sub(start).max(1) as f32)
+            .clamp(*transport::ZOOM_RANGE.start(), *transport::ZOOM_RANGE.end());
+        self.fit_width
+            .fitted(before, (zoom * 1_000.0).round() / 1_000.0);
+        Some((start, zoom))
+    }
     /// Gallery: open the MIDI Functions drawer with the given sections expanded, or close it.
     pub(crate) fn gallery_functions(&mut self, sections: Option<[bool; 3]>) {
         self.functions = sections.is_some();
@@ -257,6 +322,10 @@ impl PianoRoll {
         self.take_lane = None;
     }
 
+    pub(crate) fn editing_take(&self) -> bool {
+        self.take_lane.is_some()
+    }
+
     pub fn reveal(&mut self, tick: u64) {
         self.offset = tick;
     }
@@ -304,8 +373,22 @@ impl PianoRoll {
         selected: &BTreeSet<ClipId>,
         enabled: bool,
     ) -> Option<Action> {
-        let action = self.show_lanes(ui, height, view, selected, enabled);
+        let action = self.show_lanes(ui, height, view, selected, enabled, None);
         // A palette request no focused lane took this frame is dropped.
+        self.requested.set(None);
+        action
+    }
+
+    pub(crate) fn show_aligned(
+        &mut self,
+        ui: &mut Ui,
+        height: f32,
+        view: &Snapshot,
+        selected: &BTreeSet<ClipId>,
+        enabled: bool,
+        time: AlignedTime<'_>,
+    ) -> Option<Action> {
+        let action = self.show_lanes(ui, height, view, selected, enabled, Some(time));
         self.requested.set(None);
         action
     }
@@ -326,6 +409,7 @@ impl PianoRoll {
         view: &Snapshot,
         selected: &BTreeSet<ClipId>,
         enabled: bool,
+        aligned: Option<AlignedTime<'_>>,
     ) -> Option<Action> {
         self.had_focus = false;
         self.cancel(ui);
@@ -380,7 +464,7 @@ impl PianoRoll {
             egui::vec2(ui.available_width(), theme::TOOL_TARGET),
             egui::Sense::hover(),
         );
-        let controls_left = row.right() - crate::primitives::panel_controls::WIDTH - 12.0;
+        let controls_left = row.right() - crate::primitives::panel_controls::EDITOR_WIDTH - 8.0;
         let fits_width = 2.0 * theme::TOOL_TARGET + 4.0;
         let fits = Rect::from_min_max(
             egui::pos2(controls_left - fits_width, row.top()),
@@ -413,8 +497,30 @@ impl PianoRoll {
                     }
                 }
                 timeline::snap_control(ui, &mut self.snap);
-                draw::toggle(ui, "Follow", &mut self.follow);
-                draw::toggle(ui, "MIDI Functions", &mut self.functions);
+                if transport::tool_button(
+                    ui,
+                    Icon::FollowPlayhead,
+                    "Follow Playhead",
+                    true,
+                    self.follow,
+                    self.keyboard,
+                )
+                .clicked()
+                {
+                    self.follow = !self.follow;
+                }
+                if transport::tool_button(
+                    ui,
+                    Icon::Drawer,
+                    "MIDI Functions",
+                    true,
+                    self.functions,
+                    self.keyboard,
+                )
+                .clicked()
+                {
+                    self.functions = !self.functions;
+                }
             },
         );
         ui.scope_builder(
@@ -444,7 +550,7 @@ impl PianoRoll {
             },
         );
         if let Some(control) =
-            crate::primitives::panel_controls::at_right(ui, row, self.panel, self.keyboard)
+            crate::primitives::panel_controls::editor_right(ui, row, self.panel, self.keyboard)
         {
             if control == crate::primitives::panel_controls::PanelControl::Close {
                 self.gesture = None;
@@ -452,18 +558,26 @@ impl PianoRoll {
             self.panel_request = Some(control);
         }
         let names = lane_names(&view.project.tracks, timeline, &clips);
-        if clips.len() > 1 {
+        ui.scope_builder(egui::UiBuilder::new().id_salt("edit-clip-picker"), |ui| {
+            if clips.len() <= 1 {
+                return;
+            }
             ui.horizontal_wrapped(|ui| {
                 for (index, &(_, clip)) in clips.iter().enumerate() {
                     let focused = self.active == Some(clip.id());
-                    if draw::summary(ui, &names[index], focused, clip.cycle().is_some()) {
+                    if ui
+                        .push_id(clip.id(), |ui| {
+                            draw::summary(ui, &names[index], focused, clip.cycle().is_some())
+                        })
+                        .inner
+                    {
                         self.activate(clip.id());
                         self.reveal_pitch = Some(clip.id());
                         self.offset = clip.start;
                     }
                 }
             });
-        }
+        });
         let Some(&(active_track, active)) = clips
             .iter()
             .find(|(_, clip)| Some(clip.id()) == self.active)
@@ -472,14 +586,18 @@ impl PianoRoll {
                 ui,
                 120.0,
                 Icon::Keys,
-                "Select a MIDI clip in the arrangement.",
+                "Select a track with a MIDI clip.",
             );
             return None;
         };
         // T41 round 3 (S6): the MIDI Functions drawer, left of the keyboard over the whole
         // editor height; the ruler, grid and lanes take the rest.
         let mut body = None;
-        if self.functions {
+        let drawer_width = aligned.as_ref().map_or_else(
+            || if self.functions { DRAWER_WIDTH } else { 0.0 },
+            |time| time.drawer_width,
+        );
+        if drawer_width > 0.0 {
             let top = ui.cursor().top();
             let area = Rect::from_min_size(
                 egui::pos2(ui.cursor().left(), top),
@@ -489,7 +607,7 @@ impl PianoRoll {
                 ),
             );
             ui.allocate_rect(area, egui::Sense::hover());
-            let drawer = Rect::from_min_size(area.min, egui::vec2(DRAWER_WIDTH, area.height()));
+            let drawer = Rect::from_min_size(area.min, egui::vec2(drawer_width, area.height()));
             let lane = LaneContext {
                 time: &timeline::Viewport::with_snap(
                     timeline,
@@ -524,7 +642,10 @@ impl PianoRoll {
             None => ui,
         };
         let bar = theme::metric::SCROLL_BAR;
-        let width = (ui.available_width() - theme::ROLL_KEYBED - bar).max(theme::ROLL_KEYBED);
+        let width = aligned.as_ref().map_or_else(
+            || (ui.available_width() - theme::ROLL_KEYBED - bar).max(theme::ROLL_KEYBED),
+            |time| time.width,
+        );
         let colour_of = |track: u64| {
             theme::track_colour(
                 view.project
@@ -534,7 +655,10 @@ impl PianoRoll {
                     .map_or(clef_model::project::TRACK_COLOURS[0], |item| item.colour()),
             )
         };
-        if self.follow && view.transport.phase != clef_session::TransportPhase::Stopped {
+        if aligned.is_none()
+            && self.follow
+            && view.transport.phase != clef_session::TransportPhase::Stopped
+        {
             let time =
                 timeline::Viewport::with_snap(timeline, self.offset, self.zoom, width, self.snap);
             if !(0.0..width).contains(&time.x(playhead)) {
@@ -545,7 +669,12 @@ impl PianoRoll {
         let grid_left = ui.cursor().left() + theme::ROLL_KEYBED;
         // Horizontal zoom, scroll and fit happen before the time transform is built.
         let remaining = height - (column_top - start_top);
-        let fixed = theme::roll::RULER_HEIGHT
+        let ruler_height = if aligned.is_some() {
+            0.0
+        } else {
+            theme::roll::RULER_HEIGHT
+        };
+        let fixed = ruler_height
             + if self.take_lane.is_some() { 3.0 } else { 0.0 }
             + self.functions_height
             + self.lanes_height
@@ -554,14 +683,23 @@ impl PianoRoll {
             .max(self.row * 6.0)
             .max(theme::roll::LANE_MINIMUM_HEIGHT);
         let grid_top = column_top
-            + theme::roll::RULER_HEIGHT
+            + ruler_height
             + if self.take_lane.is_some() { 3.0 } else { 0.0 }
             + self.functions_height;
         let pitch_rect = Rect::from_min_size(
             egui::pos2(grid_left - theme::ROLL_KEYBED, grid_top),
             egui::vec2(theme::ROLL_KEYBED + width, grid_height),
         );
-        let wheel = scroll_zoom_bars::wheel(ui, pitch_rect);
+        let wheel = if let Some(time) = &aligned {
+            scroll_zoom_bars::Wheel {
+                scroll: egui::vec2(0.0, time.pitch_scroll),
+                zoom_vertical: time.pitch_zoom,
+                pointer: ui.input(|input| input.pointer.hover_pos()),
+                ..Default::default()
+            }
+        } else {
+            scroll_zoom_bars::wheel(ui, pitch_rect)
+        };
         let before =
             timeline::Viewport::with_snap(timeline, self.offset, self.zoom, width, self.snap);
         if let Some(factor) = wheel.zoom_horizontal {
@@ -593,6 +731,11 @@ impl PianoRoll {
                 })
         };
         // A second press restores the view saved by the first (T41).
+        if aligned.is_some() && fit == Some(Fit::Width) {
+            self.fit = fit;
+            fit = None;
+            ui.ctx().request_repaint();
+        }
         let restored = match fit {
             Some(Fit::Width) => self
                 .fit_width
@@ -661,19 +804,28 @@ impl PianoRoll {
             .max(playhead);
         let max_offset = right.max(self.offset);
         self.offset = self.offset.min(max_offset);
-        let time =
-            timeline::Viewport::with_snap(timeline, self.offset, self.zoom, width, self.snap);
+        let independent = aligned.is_none().then(|| {
+            timeline::Viewport::with_snap(timeline, self.offset, self.zoom, width, self.snap)
+        });
+        let time = aligned
+            .as_ref()
+            .map(|time| time.viewport)
+            .or(independent.as_ref())
+            .unwrap();
         ui.spacing_mut().item_spacing.y = 0.0;
-        let shown = draw::ruler(ui, &time, width, playhead, timeline);
+        let shown = aligned.as_ref().map_or_else(
+            || draw::ruler(ui, time, width, playhead, timeline),
+            |time| time.playhead,
+        );
         if let (Some(_), Some(take)) = (self.take_lane, self.takes.get(&active.id()).copied()) {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
                 ui.add_space(theme::ROLL_KEYBED);
-                draw::comp_strip(ui, &time, width, &active.take_active_ranges(take));
+                draw::comp_strip(ui, time, width, &active.take_active_ranges(take));
             });
         }
         let active_context = LaneContext {
-            time: &time,
+            time,
             timeline,
             clip: active,
             width,
@@ -722,7 +874,19 @@ impl PianoRoll {
         action = pitch_action.or(action.take());
         let lanes_top = ui.cursor().top();
         let lane = &active_context;
-        action = self.values(ui, lane, None, view).or(action.take());
+        action = ui
+            .scope_builder(
+                egui::UiBuilder::new().id(Id::new("roll-velocity-slot")),
+                |ui| {
+                    ui.scope_builder(
+                        egui::UiBuilder::new().id(Id::new(("roll-velocity", lane.clip.id()))),
+                        |ui| self.values(ui, lane, None, view),
+                    )
+                    .inner
+                },
+            )
+            .inner
+            .or(action.take());
         for (channel, cc) in self.cc_lanes.clone() {
             ui.push_id((channel, cc), |ui| {
                 let name = format!("{} · Ch {channel}", draw::cc_name(cc));
@@ -754,20 +918,22 @@ impl PianoRoll {
                 self.cc_lanes.insert((self.channel, self.selected_cc));
             }
         });
-        ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 0.0;
-            ui.add_space(theme::ROLL_KEYBED);
-            transport::navigation(
-                ui,
-                "Piano roll time",
-                &mut self.offset,
-                &mut self.zoom,
-                max_offset,
-                width,
-                width,
-            );
-        });
-        let measured = ui.cursor().top() - lanes_top - bar;
+        if aligned.is_none() {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 0.0;
+                ui.add_space(theme::ROLL_KEYBED);
+                transport::navigation(
+                    ui,
+                    "Piano roll time",
+                    &mut self.offset,
+                    &mut self.zoom,
+                    max_offset,
+                    width,
+                    width,
+                );
+            });
+        }
+        let measured = ui.cursor().top() - lanes_top - if aligned.is_some() { 0.0 } else { bar };
         if (measured - self.lanes_height).abs() > 0.5
             || (functions_height - self.functions_height).abs() > 0.5
         {
@@ -780,7 +946,10 @@ impl PianoRoll {
         // The one playhead: from the ruler through the grid and the controller lanes.
         time.playhead(
             ui,
-            Rect::from_x_y_ranges(grid.x_range(), column_top..=lanes_bottom),
+            Rect::from_x_y_ranges(
+                grid.x_range(),
+                aligned.as_ref().map_or(column_top, |time| time.ruler_top)..=lanes_bottom,
+            ),
             shown,
         );
         self.fit_width.track(self.zoom);
@@ -949,6 +1118,12 @@ impl PianoRoll {
             })
             .collect::<Vec<_>>();
         let primary = self.selected.first().copied();
+        let mut note_focus = ui.new_child(
+            egui::UiBuilder::new()
+                .id(Id::new(("roll-note-focus", id)))
+                .max_rect(grid.grid),
+        );
+        note_focus.set_min_size(grid.grid.size());
         let mut focused_note = None;
         for &(event, area) in &notes {
             let selected = self.active == Some(id) && self.selected.contains(&event.id);
@@ -965,7 +1140,7 @@ impl PianoRoll {
                 },
             );
             if let Some(focus) = draw::note_focus(
-                ui,
+                &note_focus,
                 area.intersect(grid.grid),
                 lane.clip.id(),
                 &event,
@@ -1030,6 +1205,11 @@ impl PianoRoll {
             }
         }
         grid.paint_keybed(ui, cursor);
+        if self.edit_tool != crate::edit_tools::EditTool::Pointer {
+            return self
+                .tool_notes(ui, view, lane, grid, &notes, &pointer)
+                .or(action);
+        }
         if !lane.enabled {
             self.gesture = None;
             return action;
@@ -1613,6 +1793,27 @@ impl PianoRoll {
                 .copied()
         };
         let cc = controller.map(|(_, cc)| cc);
+        if self.edit_tool == crate::edit_tools::EditTool::Curve
+            && let Some((channel, number)) = controller
+        {
+            draw::paint_values(
+                ui,
+                rect,
+                lane.time,
+                &events,
+                &self.selected,
+                cc,
+                (lane.clip, lane.colour),
+            );
+            let target = tool_gestures::CurveLane {
+                rect,
+                response: &response,
+                channel,
+                number,
+                events: &events,
+            };
+            return self.tool_curve(ui, view, lane, target);
+        }
         let continuous = cc.is_some_and(continuous_cc);
         if !lane.enabled {
             draw::paint_values(
@@ -2030,3 +2231,4 @@ fn jitter(state: &mut u64, amount: i64) -> i64 {
 
 #[cfg(test)]
 mod tests;
+mod tool_gestures;

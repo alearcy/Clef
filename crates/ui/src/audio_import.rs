@@ -177,7 +177,9 @@ impl App {
             if started.elapsed() >= PROGRESS_DELAY {
                 let mut open = true;
                 let mut cancel = ctx.input(|i| i.key_pressed(egui::Key::Escape));
-                let mut window = ToolWindow::new(if progress.converting {
+                let mut window = ToolWindow::new(if progress.bouncing {
+                    "Bouncing Audio in Place"
+                } else if progress.converting {
                     "Converting Audio"
                 } else {
                     "Importing Audio"
@@ -197,7 +199,9 @@ impl App {
                         };
                         text::caption(ui, &format!("{file} · {state}"));
                     }
-                    let cancel_label = if progress.converting {
+                    let cancel_label = if progress.bouncing {
+                        "Cancel Bounce"
+                    } else if progress.converting {
                         "Cancel Conversion"
                     } else {
                         "Cancel Import"

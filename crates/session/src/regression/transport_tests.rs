@@ -56,6 +56,7 @@ fn audio_fixture(
         output: None,
         sends: vec![],
         mix: Default::default(),
+        automation: Default::default(),
         inserts: vec![],
         take_lanes: Default::default(),
         state: Default::default(),

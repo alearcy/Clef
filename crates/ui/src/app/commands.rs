@@ -40,7 +40,8 @@ impl App {
         match command {
             // The arrangement stays usable beside a docked half-height mixer (T41 S1).
             command if command.is_clip() => {
-                !(self.mixer_ui.open && self.panel.full && !self.panel.detached)
+                (self.panel.detached
+                    || !(self.piano_roll_open || self.mixer_ui.open && self.panel.full))
                     && self.clip_command_enabled(command)
             }
             ShowMixer | MixerPrevious | MixerNext | MixerMute | MixerSolo | ResetMixerClip => {
@@ -141,16 +142,15 @@ impl App {
             }
             command if Self::is_audio_command(command) => self.audio_command_enabled(command),
             FitArrangementWidth | FitArrangementHeight => self.view.project_open,
-            TogglePanelFull => {
-                self.view.project_open
-                    && (self.mixer_ui.open || self.piano_roll_open)
-                    && !self.panel.detached
-            }
+            TogglePanelFull => self.view.project_open && self.mixer_ui.open && !self.panel.detached,
             TogglePanelDetach => {
                 self.view.project_open && (self.mixer_ui.open || self.piano_roll_open)
             }
             WiderTrackColumn | NarrowerTrackColumn => self.view.project_open,
-            ShowEditor => self.piano_roll_open || self.editor_clip().is_some(),
+            ShowEditor | ShowArrangement => self.view.project_open,
+            CurveSine | CurveSquare | CurveTriangle | CurveSawUp | CurveSawDown => {
+                self.view.project_open
+            }
             NewTracks => self.view.project.tracks.len() < crate::project::MAX_TRACKS,
             ImportAudio => self.view.project_open && self.view.import.is_none(),
             FitRollWidth | FitRollHeight => self.view.project_open && self.piano_roll_open,
@@ -240,6 +240,30 @@ impl App {
             Commands => self.commands_open = true,
             TrackDiagnostics => self.diagnostics_open = !self.diagnostics_open,
             ShowEditor => self.toggle_editor(),
+            ShowArrangement => {
+                self.piano_roll_open = false;
+                self.arrangement_ui.open_roll = None;
+                if self.mixer_ui.open {
+                    self.dispatch_mixer(ShowMixer);
+                }
+            }
+            ToolPointer | ToolDraw | ToolSpray | ToolEraser | ToolGlue => {
+                if let Some((_, _, tool)) = crate::edit_tools::EditTool::BUTTONS
+                    .into_iter()
+                    .find(|&(key, _, _)| key == command)
+                {
+                    self.edit_tool = tool;
+                }
+            }
+            CurveSine | CurveSquare | CurveTriangle | CurveSawUp | CurveSawDown => {
+                if let Some((_, waveform)) = crate::edit_tools::Waveform::CHOICES
+                    .into_iter()
+                    .find(|&(key, _)| key == command)
+                {
+                    self.waveform = waveform;
+                    self.edit_tool = crate::edit_tools::EditTool::Curve;
+                }
+            }
             ToggleLeftDrawer => self.left_drawer_hidden = !self.left_drawer_hidden,
             TogglePanelFull => self.panel.full = !self.panel.full,
             TogglePanelDetach => self.panel.detached = !self.panel.detached,

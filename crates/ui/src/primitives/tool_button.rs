@@ -11,6 +11,29 @@ pub fn tool_button(
     active: bool,
     keyboard_focus: bool,
 ) -> Response {
+    glyph_button(ui, glyph, name, enabled, active, keyboard_focus, false)
+}
+
+pub fn menu_tool_button(
+    ui: &mut Ui,
+    glyph: Icon,
+    name: &str,
+    enabled: bool,
+    active: bool,
+    keyboard_focus: bool,
+) -> Response {
+    glyph_button(ui, glyph, name, enabled, active, keyboard_focus, true)
+}
+
+fn glyph_button(
+    ui: &mut Ui,
+    glyph: Icon,
+    name: &str,
+    enabled: bool,
+    active: bool,
+    keyboard_focus: bool,
+    menu: bool,
+) -> Response {
     let response = ui.add_enabled(enabled, |ui: &mut Ui| {
         ui.allocate_response(
             vec2(theme::TOOL_TARGET, theme::TOOL_TARGET),
@@ -21,7 +44,19 @@ pub fn tool_button(
     response.widget_info(|| {
         if matches!(
             glyph,
-            Icon::Play | Icon::Record | Icon::Loop | Icon::Metronome
+            Icon::Play
+                | Icon::Record
+                | Icon::Loop
+                | Icon::Metronome
+                | Icon::Lanes
+                | Icon::Keys
+                | Icon::Pointer
+                | Icon::Pencil
+                | Icon::Spray
+                | Icon::Eraser
+                | Icon::Glue
+                | Icon::Faders
+                | Icon::FollowPlayhead
         ) {
             egui::WidgetInfo::selected(egui::WidgetType::SelectableLabel, enabled, active, name)
         } else {
@@ -46,7 +81,26 @@ pub fn tool_button(
     };
     let painter = ui.painter_at(response.rect);
     let center = response.rect.center();
-    glyph.paint(&painter, center, theme::TOOL_GLYPH, color);
+    if menu {
+        let shift = theme::TOOL_GLYPH / 8.0;
+        glyph.paint(
+            &painter,
+            center - vec2(shift, 0.0),
+            theme::TOOL_GLYPH,
+            color,
+        );
+        let caret = center + vec2(theme::TOOL_GLYPH / 2.0, theme::TOOL_GLYPH / 4.0);
+        painter.add(egui::Shape::line(
+            vec![
+                caret - vec2(shift, shift),
+                caret,
+                caret + vec2(shift, -shift),
+            ],
+            Stroke::new(theme::TOOL_STROKE, color),
+        ));
+    } else {
+        glyph.paint(&painter, center, theme::TOOL_GLYPH, color);
+    }
     if (keyboard_focus || paint::keyboard(ui.ctx())) && response.has_focus() {
         painter.circle_stroke(
             center,

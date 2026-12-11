@@ -59,6 +59,7 @@ fn instrument_track(
         output: None,
         sends: vec![],
         mix: Default::default(),
+        automation: Default::default(),
         inserts: vec![],
         take_lanes: Default::default(),
         state: Arc::from(latency.to_le_bytes()),

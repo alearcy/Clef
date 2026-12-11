@@ -412,6 +412,7 @@ pub(super) fn arrangement_fixture(app: &mut App, case: &str) {
         output: None,
         sends: Vec::new(),
         mix: Default::default(),
+        automation: Default::default(),
         inserts: Vec::new(),
         take_lanes: Default::default(),
         state: Default::default(),
@@ -543,11 +544,11 @@ pub(super) fn arrangement_fixture(app: &mut App, case: &str) {
 pub(super) fn mixer_fixture(app: &mut App, case: &str) {
     use clef_session::Meter;
     arrangement_fixture(app, "arrangement-selected");
-    app.mixer_ui.open = !case.starts_with("header");
+    app.mixer_ui.open = case == "header-dock" || !case.starts_with("header");
     // The mixer at full height without the drawer: the whole workspace (T41 S2).
-    app.panel.full = app.mixer_ui.open;
-    app.left_drawer_hidden = app.mixer_ui.open;
-    app.piano_roll_open = case == "header-dock";
+    app.panel.full = app.mixer_ui.open && case != "header-dock";
+    app.left_drawer_hidden = app.panel.full;
+    app.piano_roll_open = false;
     let view = &mut app.view;
     view.active = !matches!(case, "empty" | "stopped" | "header-empty");
     if matches!(case, "empty" | "header-empty") {
@@ -710,6 +711,7 @@ pub(super) fn routing_fixture(app: &mut App, case: &str) {
         output: None,
         sends: Vec::new(),
         mix: Default::default(),
+        automation: Default::default(),
         inserts: Vec::new(),
         take_lanes: Default::default(),
         state: Default::default(),
@@ -786,6 +788,7 @@ pub(super) fn history_fixture(case: &str) -> Snapshot {
         output: None,
         sends: Vec::new(),
         mix: Default::default(),
+        automation: Default::default(),
         inserts: Vec::new(),
         take_lanes: Default::default(),
         state: Default::default(),

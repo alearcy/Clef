@@ -182,11 +182,13 @@ impl ArrangementUi {
         let painter = ui.painter();
         crate::primitives::timeline::take::header_fill(painter, row.header);
         let pointer = ui.input(|i| i.pointer.interact_pos());
-        if let Some(audio) = &audio {
+        if row.band.is_positive()
+            && let Some(audio) = &audio
+        {
             action = self.audio_band(ui, (viewport, timeline), track, row, enabled, audio);
         }
         let painter = ui.painter();
-        if audio.is_none() {
+        if row.band.is_positive() && audio.is_none() {
             for clip in clips {
                 if row.lane >= clip.takes.len() {
                     continue;

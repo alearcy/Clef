@@ -1,6 +1,71 @@
 use super::*;
 
 #[test]
+fn track_automation_is_saved_and_undo_restores_the_manual_lane() {
+    use clef_model::mixer::automation::{Parameter, Point};
+    let (directory, mut session) = isolated();
+    session.apply(Action::New).unwrap();
+    session
+        .apply(Action::AddTracks {
+            kind: clef_model::project::TrackKind::Audio(Default::default()),
+            count: 1,
+            name: "Automation".into(),
+            plugin: None,
+        })
+        .unwrap();
+    let track = session.view.project.tracks[0].id;
+    let epoch = session.view.project_epoch;
+    let cursor = session.view.edit_history.cursor;
+    let parameter = Parameter::Volume;
+    session
+        .apply(Action::WriteAutomation {
+            epoch,
+            track,
+            parameter,
+            points: vec![
+                Point {
+                    tick: 120,
+                    value: 0,
+                },
+                Point {
+                    tick: 240,
+                    value: -80,
+                },
+            ],
+        })
+        .unwrap();
+    assert_eq!(session.view.edit_history.cursor, cursor + 1);
+    let version = session.view.edit_history.version;
+    session
+        .apply(Action::SeekHistory {
+            version,
+            target: cursor,
+        })
+        .unwrap();
+    assert!(
+        session
+            .track(track)
+            .unwrap()
+            .automation
+            .lane(parameter)
+            .is_empty()
+    );
+    session
+        .apply(Action::SeekHistory {
+            version: session.view.edit_history.version,
+            target: cursor + 1,
+        })
+        .unwrap();
+    let path = directory.0.join("Automation.clef");
+    save(&mut session, path.clone(), false, false).unwrap();
+    session.apply(Action::Open(path)).unwrap();
+    let lane = session.track(track).unwrap().automation.lane(parameter);
+    assert_eq!(lane.value_at(119), None);
+    assert_eq!(lane.value_at(180), Some(-40.0));
+    assert_eq!(lane.value_at(2_000), Some(-80.0));
+}
+
+#[test]
 fn mixer_preview_is_transient_and_commit_has_one_undo_entry() {
     use clef_model::mixer::{Control, Target};
     let (_directory, mut session) = isolated();

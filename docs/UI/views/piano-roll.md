@@ -18,6 +18,15 @@ snapshot: snapshots/piano-roll.png, snapshots/piano-roll-harmony.png, snapshots/
 
 The product's core surface.
 
+## Clef T59 Edit mode
+
+Edit replaces the region grid. It uses the sequencer's track headers and ruler stack, including
+the secondary ruler, Loop, and Punch. The note grid uses the same horizontal transform as the
+rulers. Command-click extends or drops a track and Shift-click selects a track range. The selected
+tracks share the pitch grid, with a single active clip as the insertion target. The shared
+[editing toolbar](tool-row.md) stays above both columns. The detached presentation remains
+available from the editor's detach glyph. See the [T59 gallery](../snapshots/egui/t59-edit-1024.png).
+
 ## Clef T10
 
 Open the lower dock by double-clicking a selected clip or by pressing Enter from a focused

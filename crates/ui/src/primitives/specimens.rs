@@ -18,7 +18,7 @@ use super::{
     segment_display::segment_display,
     segmented::Segmented,
     slot_button::slot,
-    tabs::tabs,
+    tabs::{tabs, toggle_tabs},
     text,
     text_button::TextButton,
     text_field::TextField,
@@ -285,6 +285,9 @@ impl Specimens {
     }
 
     fn tabs(&mut self, ui: &mut Ui) {
+        state_row(ui, "toggle selection", |ui| {
+            toggle_tabs(ui, "Workspace", &["Edit", "Mixer"], Some(0), &[true, true]);
+        });
         state_row(ui, "first shown", |ui| {
             tabs(
                 ui,

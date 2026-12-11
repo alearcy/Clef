@@ -21,12 +21,16 @@ const MAX_TOTAL_STATE: usize = 512 * 1024 * 1024;
 pub struct TemporaryDirectory(pub PathBuf);
 impl TemporaryDirectory {
     pub fn new(label: &str) -> Result<Self> {
+        Self::in_folder(&std::env::temp_dir(), label)
+    }
+
+    pub fn in_folder(folder: &Path, label: &str) -> Result<Self> {
         use std::os::unix::fs::DirBuilderExt;
         let nonce = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
         static SERIAL: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let serial = SERIAL.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let path = std::env::temp_dir().join(format!(
-            "clef-{label}-{}-{nonce}-{serial}",
+        let path = folder.join(format!(
+            ".clef-{label}-{}-{nonce}-{serial}",
             std::process::id()
         ));
         std::fs::DirBuilder::new().mode(0o700).create(&path)?;
@@ -536,6 +540,11 @@ pub struct Track {
     pub sends: Vec<Send>,
     #[serde(default, skip_serializing_if = "crate::mixer::Channel::is_default")]
     pub mix: crate::mixer::Channel,
+    #[serde(
+        default,
+        skip_serializing_if = "crate::mixer::automation::TrackAutomation::is_empty"
+    )]
+    pub automation: crate::mixer::automation::TrackAutomation,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub inserts: Vec<Insert>,
     /// Track colour (T40). Assigned at creation and when loading a project that predates it.
@@ -794,7 +803,15 @@ impl Project {
                         .tick_after_frames(part.start, part.frames, media.rate),
                 )
             });
-        clips.chain(parts).max().unwrap_or(0)
+        let automation = self.tracks.iter().flat_map(|track| {
+            crate::mixer::automation::Parameter::ALL
+                .into_iter()
+                .filter_map(|parameter| {
+                    let stroke = track.automation.lane(parameter).strokes().last()?;
+                    stroke.last().map(|point| point.tick)
+                })
+        });
+        clips.chain(parts).chain(automation).max().unwrap_or(0)
     }
 
     pub fn inserts(&self, target: crate::mixer::Target) -> Option<&[Insert]> {
@@ -946,6 +963,7 @@ impl Project {
             if !track.mix.valid() {
                 return Err("Invalid track mixer settings.".into());
             }
+            track.automation.validate()?;
             track.midi_input.validate()?;
             if !track.is_instrument() && !track.midi_input.is_all() {
                 return Err("only instrument tracks have a MIDI input".into());
@@ -958,6 +976,7 @@ impl Project {
                     || track.instrument_offline
                     || track.output.is_some()
                     || !track.sends.is_empty()
+                    || !track.automation.is_empty()
                 {
                     return Err("invalid bus track state".into());
                 }
@@ -1053,6 +1072,7 @@ impl Project {
                     record_mode: t.record_mode,
                     midi_input: t.midi_input.clone(),
                     mix: t.mix,
+                    automation: t.automation.clone(),
                     take_lanes: t.take_lanes.clone(),
                     kind: t.kind,
                     output: t.output,
@@ -1144,6 +1164,7 @@ impl Project {
                     record_mode: TrackMode::Global,
                     midi_input: MidiRoute::default(),
                     mix: Default::default(),
+                    automation: Default::default(),
                     take_lanes: TakeLanes::default(),
                     kind: TrackKind::Instrument,
                     output: None,
@@ -1710,6 +1731,7 @@ mod tests {
                 record_mode: TrackMode::Global,
                 midi_input: MidiRoute::default(),
                 mix: Default::default(),
+                automation: Default::default(),
                 inserts: Vec::new(),
                 take_lanes: TakeLanes::default(),
                 kind: TrackKind::Instrument,
@@ -2193,6 +2215,7 @@ mod tests {
                         record_mode: TrackMode::Global,
                         midi_input: MidiRoute::default(),
                         mix: Default::default(),
+                        automation: Default::default(),
                         inserts: Vec::new(),
                         take_lanes: TakeLanes::default(),
                         kind: TrackKind::Instrument,
@@ -2294,6 +2317,7 @@ mod tests {
             record_mode: TrackMode::Global,
             midi_input: MidiRoute::default(),
             mix: Default::default(),
+            automation: Default::default(),
             inserts: Vec::new(),
             take_lanes: TakeLanes::default(),
             kind: TrackKind::Bus,

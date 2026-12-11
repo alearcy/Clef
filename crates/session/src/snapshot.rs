@@ -208,6 +208,7 @@ impl Snapshot {
                         instrument_offline: t.instrument_offline,
                         record_mode: t.record_mode,
                         mix: t.mix,
+                        automation: t.automation.clone(),
                         inserts: without_state(&t.inserts),
                         take_lanes: t.take_lanes.clone(),
                         kind: t.kind,

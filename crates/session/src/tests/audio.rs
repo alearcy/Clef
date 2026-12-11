@@ -296,6 +296,81 @@ fn relink_accepts_a_matching_file_and_conversion_moves_media_to_the_device_rate(
     );
 }
 #[test]
+fn audio_glue_renders_gaps_and_commits_one_undo_step() {
+    let (directory, mut session) = isolated();
+    session.apply(Action::New).unwrap();
+    session
+        .apply(Action::AddTracks {
+            kind: TrackKind::Audio(Default::default()),
+            count: 1,
+            name: "Glue test".into(),
+            plugin: None,
+        })
+        .unwrap();
+    let track = session.view.project.tracks[0].id;
+    session.worker_rate = 48_000;
+    let package = directory.0.join("Glue.clef");
+    save(&mut session, package.clone(), false, false).unwrap();
+    wav(&package.join("Audio/Take.wav"), 48_000, 1, 48_000);
+    add_audio_part(&mut session, track);
+    let id = session.view.project.next_id;
+    session.view.project.next_id += 1;
+    let parts = Arc::make_mut(&mut session.view.project.audio_parts);
+    let row = parts.tracks.get_mut(&track).unwrap();
+    row[0].frames = 100;
+    row.push(clef_model::audio::AudioPart {
+        id,
+        start: 16,
+        ..row[0].clone()
+    });
+    let before = session.view.project.audio_parts.clone();
+    let ids: Vec<_> = before.parts(track).iter().map(|part| part.id).collect();
+    let cursor = session.view.edit_history.cursor;
+    let wait = |session: &mut Session| {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while session.view.import.is_some() && Instant::now() < deadline {
+            session.poll();
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(session.view.import.is_none());
+    };
+    session
+        .apply(Action::GlueAudioParts {
+            track,
+            parts: ids.clone(),
+        })
+        .unwrap();
+    session.apply(Action::CancelImport).unwrap();
+    wait(&mut session);
+    assert_eq!(session.view.project.audio_parts, before);
+    assert_eq!(session.view.edit_history.cursor, cursor);
+    assert!(!package.join("Audio/Glued Audio.wav").exists());
+    session
+        .apply(Action::GlueAudioParts { track, parts: ids })
+        .unwrap();
+    wait(&mut session);
+    let rendered = &session.view.project.audio_parts;
+    assert_eq!(rendered.parts(track).len(), 1, "{}", session.view.message);
+    let part = &rendered.parts(track)[0];
+    let media = rendered.media(part.media).unwrap();
+    let mut reader = hound::WavReader::open(package.join("Audio").join(&media.file)).unwrap();
+    let samples: Vec<_> = reader
+        .samples::<f32>()
+        .map(|sample| sample.unwrap())
+        .collect();
+    assert_eq!(samples.len(), 500);
+    assert!(samples[100..400].iter().all(|sample| *sample == 0.0));
+    assert_eq!(session.view.edit_history.cursor, cursor + 1);
+    session
+        .apply(Action::SeekHistory {
+            version: session.view.edit_history.version,
+            target: cursor,
+        })
+        .unwrap();
+    assert_eq!(session.view.project.audio_parts, before);
+}
+
+#[test]
 fn audio_tracks_arm_independently_and_removal_disarms() {
     let (_directory, mut session) = isolated();
     session.apply(Action::New).unwrap();

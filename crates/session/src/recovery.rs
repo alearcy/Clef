@@ -479,6 +479,7 @@ mod tests {
                 instrument_offline: false,
                 record_mode: Default::default(),
                 mix: Default::default(),
+                automation: Default::default(),
                 inserts: Vec::new(),
                 take_lanes: Default::default(),
                 kind: Default::default(),

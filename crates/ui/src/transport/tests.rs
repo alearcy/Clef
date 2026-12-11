@@ -31,6 +31,7 @@ fn take_lanes_and_chip_render_at_both_widths() {
             instrument_offline: false,
             record_mode: Default::default(),
             mix: Default::default(),
+            automation: Default::default(),
             inserts: Vec::new(),
             take_lanes: clef_model::project::TakeLanes {
                 visible: true,
@@ -148,6 +149,7 @@ fn record_controls_and_clips_fit_both_workspace_widths() {
             instrument_offline: false,
             record_mode: Default::default(),
             mix: Default::default(),
+            automation: Default::default(),
             inserts: Vec::new(),
             take_lanes: Default::default(),
             kind: Default::default(),

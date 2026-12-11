@@ -3,8 +3,10 @@
 use super::{Edit, Result, Session, TrackSlot};
 use clef_engine::media::{self, Imported, Refusal};
 use clef_model::{
-    audio::{AudioPart, Media},
-    project::{AudioTrack, ChannelFormat, PACKAGE_AUDIO, PACKAGE_PEAKS, TrackKind},
+    audio::{AudioPart, AudioParts, Media},
+    project::{
+        AudioTrack, ChannelFormat, PACKAGE_AUDIO, PACKAGE_PEAKS, TemporaryDirectory, TrackKind,
+    },
 };
 use std::{
     collections::HashSet,
@@ -18,6 +20,7 @@ use std::{
 /// The import in progress, as the UI shows it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ImportProgress {
+    pub bouncing: bool,
     /// True while converting the project's media to the device rate (U7).
     pub converting: bool,
     /// Source file names, in import order.
@@ -37,6 +40,7 @@ pub struct ImportReport {
 }
 
 pub(super) struct ImportJob {
+    bounce: Option<AudioGlue>,
     /// T14 U7: the media this job converts to the device rate (empty for an import).
     convert: Vec<u64>,
     sources: Vec<PathBuf>,
@@ -49,6 +53,17 @@ pub(super) struct ImportJob {
     progress: Arc<AtomicU64>,
     cancel: Arc<AtomicBool>,
     thread: Option<std::thread::JoinHandle<Vec<std::result::Result<Imported, Refusal>>>>,
+}
+
+struct AudioGlue {
+    expected: Arc<AudioParts>,
+    timeline: clef_model::timeline::Timeline,
+    epoch: u64,
+    staging: TemporaryDirectory,
+    destination: PathBuf,
+    track: u64,
+    parts: HashSet<u64>,
+    start: (u64, u32),
 }
 
 impl Drop for ImportJob {
@@ -88,6 +103,154 @@ pub(super) fn unique_file(folder: &Path, stem: &str, taken: &HashSet<String>) ->
 }
 
 impl Session {
+    pub(super) fn start_audio_glue(&mut self, track: u64, parts: Vec<u64>) -> Result<()> {
+        use clef_engine::disk::{Source, TrackAudio, TrackParts};
+        if self.import.is_some() || !self.history_available() {
+            return Err("Stop transport and wait for media operations before gluing.".into());
+        }
+        let parts: HashSet<_> = parts.into_iter().collect();
+        if parts.len() < 2 {
+            return Ok(());
+        }
+        let format = self
+            .track(track)?
+            .kind
+            .audio()
+            .ok_or("Glue needs an audio track.")?
+            .format;
+        let rate = self.device_rate()?;
+        let timeline = self.view.project.timeline.clone();
+        let map = clef_engine::transport::SampleMap::new(&timeline, rate)?;
+        let grid = crate::audio_take::MapGrid::new(&timeline, rate)?;
+        let expected = self.view.project.audio_parts.clone();
+        let picked: Vec<_> = expected
+            .parts(track)
+            .iter()
+            .filter(|part| parts.contains(&part.id))
+            .cloned()
+            .collect();
+        if picked.len() != parts.len() {
+            return Err("All glued regions must exist on the same track.".into());
+        }
+        let start = picked
+            .iter()
+            .map(|part| part.start_frame(&grid))
+            .min()
+            .unwrap();
+        let end = picked
+            .iter()
+            .map(|part| part.end_frame(&grid))
+            .max()
+            .unwrap();
+        if expected.parts(track).iter().any(|part| {
+            !parts.contains(&part.id)
+                && part.start_frame(&grid) < end
+                && start < part.end_frame(&grid)
+        }) {
+            return Err("Glue would change an untouched overlapping audio region.".into());
+        }
+        let package = self
+            .media_package()
+            .ok_or("Save the project before gluing audio.")?;
+        let folder = package.join(PACKAGE_AUDIO);
+        let name = unique_file(
+            &folder,
+            "Glued Audio",
+            &expected
+                .media
+                .iter()
+                .map(|media| media.file.to_lowercase())
+                .collect(),
+        );
+        let staging = TemporaryDirectory::in_folder(&folder, "bounce")?;
+        let output = staging.0.join("bounce.wav");
+        let mut pieces = (*expected).clone();
+        pieces.tracks.clear();
+        pieces.tracks.insert(track, picked);
+        let resolve = |id| {
+            let media = expected.media(id)?;
+            (media.rate == rate).then(|| Source {
+                path: folder.join(&media.file),
+                channels: media.channels,
+                frames: media.frames,
+            })
+        };
+        for id in pieces.parts(track).iter().flat_map(AudioPart::media_ids) {
+            if resolve(id).is_none_or(|source| !source.path.is_file()) {
+                return Err(
+                    "Restoring missing media or converting its rate is required before glue."
+                        .into(),
+                );
+            }
+        }
+        let cancelled = Arc::new(AtomicBool::new(false));
+        let progress = Arc::new(AtomicU64::new(0));
+        let thread = {
+            let (cancelled, progress) = (cancelled.clone(), progress.clone());
+            let anti_click = self.view.anti_click;
+            std::thread::Builder::new()
+                .name("clef-bounce".into())
+                .spawn(move || {
+                    let media = |id| {
+                        let media = pieces.media(id)?;
+                        Some(Source {
+                            path: folder.join(&media.file),
+                            channels: media.channels,
+                            frames: media.frames,
+                        })
+                    };
+                    let plan = TrackAudio::new(
+                        &TrackParts {
+                            format,
+                            parts: &pieces,
+                            track,
+                            anti_click,
+                            solo: None,
+                            media: &media,
+                            silence: None,
+                        },
+                        &map,
+                    );
+                    vec![
+                        plan.bounce(&output, [start, end], rate, &cancelled, &progress)
+                            .map(|channels| Imported {
+                                channels,
+                                frames: end - start,
+                                peaks: media::Peaks::from_interleaved(&[], usize::from(channels)),
+                            }),
+                    ]
+                })?
+        };
+        self.view.import = Some(ImportProgress {
+            bouncing: true,
+            files: vec![name.clone()],
+            ..Default::default()
+        });
+        self.import = Some(ImportJob {
+            bounce: Some(AudioGlue {
+                expected,
+                timeline,
+                epoch: self.view.project_epoch,
+                destination: package.join(PACKAGE_AUDIO).join(name),
+                staging,
+                track,
+                parts,
+                start: clef_model::audio::exact(&grid, start),
+            }),
+            convert: Vec::new(),
+            sources: Vec::new(),
+            names: Vec::new(),
+            track: None,
+            at: 0,
+            rate,
+            done: Arc::new(AtomicU64::new(0)),
+            progress,
+            cancel: cancelled,
+            thread: Some(thread),
+        });
+        Ok(())
+    }
+
     /// Start importing `files` (R27): onto audio track `track` at `at` ticks, further files on
     /// new audio tracks below it, or every file on a new track when `track` is `None`.
     pub(super) fn start_import(
@@ -182,6 +345,7 @@ impl Session {
                 })?
         };
         self.view.import = Some(ImportProgress {
+            bouncing: false,
             converting,
             files: sources
                 .iter()
@@ -194,6 +358,7 @@ impl Session {
             permille: 0,
         });
         Ok(ImportJob {
+            bounce: None,
             convert: Vec::new(),
             sources,
             names,
@@ -423,7 +588,9 @@ impl Session {
             .take()
             .and_then(|thread| thread.join().ok())
             .unwrap_or_default();
-        let committed = if job.convert.is_empty() {
+        let committed = if let Some(bounce) = &job.bounce {
+            self.commit_audio_glue(&job, bounce, results)
+        } else if job.convert.is_empty() {
             self.commit_import(&job, results)
         } else {
             self.commit_convert(&job, results)
@@ -431,6 +598,72 @@ impl Session {
         if let Err(error) = committed {
             self.view.message = error.to_string();
         }
+    }
+
+    fn commit_audio_glue(
+        &mut self,
+        job: &ImportJob,
+        bounce: &AudioGlue,
+        results: Vec<std::result::Result<Imported, Refusal>>,
+    ) -> Result<()> {
+        if job.cancel.load(Ordering::Acquire) {
+            return Err("Audio glue cancelled.".into());
+        }
+        let result = results.into_iter().next().ok_or("Audio glue failed.")?;
+        let rendered = result.map_err(|error| error.reason())?;
+        if self.view.project_epoch != bounce.epoch
+            || !Arc::ptr_eq(&self.view.project.audio_parts, &bounce.expected)
+            || self.view.project.timeline != bounce.timeline
+            || self.device_rate()? != job.rate
+            || !self.history_available()
+        {
+            return Err("The project changed during audio glue.".into());
+        }
+        let before = self.view.project.audio_parts.clone();
+        let mut project = self.view.project.clone();
+        let (media, id) = (project.next_id, project.next_id + 1);
+        project.next_id += 2;
+        let parts = Arc::make_mut(&mut project.audio_parts);
+        parts.media.push(Media {
+            id: media,
+            file: bounce
+                .destination
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+                .into(),
+            channels: rendered.channels,
+            rate: job.rate,
+            frames: rendered.frames,
+        });
+        let row = parts
+            .tracks
+            .get_mut(&bounce.track)
+            .ok_or("The audio track was removed.")?;
+        row.retain(|part| !bounce.parts.contains(&part.id));
+        row.push(AudioPart {
+            id,
+            media,
+            start: bounce.start.0,
+            nudge: bounce.start.1,
+            frames: rendered.frames,
+            ..Default::default()
+        });
+        row.sort_by_key(|part| (part.start, part.nudge));
+        project.validate()?;
+        std::fs::hard_link(bounce.staging.0.join("bounce.wav"), &bounce.destination)?;
+        let after = project.audio_parts.clone();
+        self.view.project = project;
+        self.view.solo_takes.remove(&bounce.track);
+        self.record_edit(Edit::Audio {
+            label: "Glue Audio Regions",
+            before,
+            after,
+            added: Vec::new(),
+        });
+        self.view.message = "Glued audio regions.".into();
+        self.refresh_missing_media();
+        self.sync_audio_tracks()
     }
 
     fn commit_import(
@@ -504,6 +737,7 @@ impl Session {
                         output: None,
                         sends: Vec::new(),
                         mix: Default::default(),
+                        automation: Default::default(),
                         inserts: Vec::new(),
                         colour: Some(clef_model::project::next_track_colour(project.tracks.len())),
                         state: Default::default(),

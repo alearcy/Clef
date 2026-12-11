@@ -170,6 +170,12 @@ pub(super) enum Edit {
         /// (channel, before, after)
         changes: Vec<(clef_model::mixer::Target, i16, i16)>,
     },
+    Automation {
+        id: u64,
+        parameter: clef_model::mixer::automation::Parameter,
+        before: clef_model::mixer::automation::Envelope,
+        after: clef_model::mixer::automation::Envelope,
+    },
     /// Tracks added or removed as one step. Removal stores the slots in removal order
     /// (descending index), so re-inserting them in reverse restores every index.
     Tracks {
@@ -381,9 +387,24 @@ fn slot_bytes(slot: &TrackSlot) -> usize {
         + slot.track.name.capacity()
         + slot.track.state.len()
         + plugin_bytes(slot.track.plugin.as_ref())
+        + clef_model::mixer::automation::Parameter::ALL
+            .into_iter()
+            .map(|parameter| automation_bytes(slot.track.automation.lane(parameter)))
+            .sum::<usize>()
         + insert_bytes(&slot.track.inserts)
         + clip_bytes(&slot.clips)
         + slot.audio.capacity() * size_of::<clef_model::audio::AudioPart>()
+}
+
+fn automation_bytes(envelope: &clef_model::mixer::automation::Envelope) -> usize {
+    envelope
+        .strokes()
+        .iter()
+        .map(|points| {
+            size_of::<Vec<clef_model::mixer::automation::Point>>()
+                + points.capacity() * size_of::<clef_model::mixer::automation::Point>()
+        })
+        .sum()
 }
 
 fn clip_bytes(clips: &Vec<Clip>) -> usize {
@@ -439,6 +460,10 @@ impl Edit {
             Self::InstrumentOffline { .. } => "Toggle Instrument Offline",
             Self::TakeToNewTrack { .. } => "Take to New Track",
             Self::Mix { control, .. } | Self::MixBatch { control, .. } => control.label(),
+            Self::Automation { parameter, .. } => match parameter {
+                clef_model::mixer::automation::Parameter::Volume => "Draw Volume Automation",
+                clef_model::mixer::automation::Parameter::Pan => "Draw Pan Automation",
+            },
             Self::RecordMode { .. } => "Change MIDI Record Mode",
             Self::AudioRecordMode { .. } => "Change Audio Record Mode",
             Self::TrackMode { .. } => "Change Track MIDI Record Mode",
@@ -512,6 +537,9 @@ impl Edit {
                     .sum(),
                 Self::MixBatch { changes, .. } => {
                     changes.capacity() * size_of::<(clef_model::mixer::Target, i16, i16)>()
+                }
+                Self::Automation { before, after, .. } => {
+                    automation_bytes(before) + automation_bytes(after)
                 }
                 Self::Record(parts) => parts.iter().map(Self::bytes).sum(),
             }
@@ -738,6 +766,16 @@ impl Edit {
                     project.set_mix(*target, *control, if forward { *after } else { *before })?;
                 }
             }
+            Self::Automation {
+                id,
+                parameter,
+                before,
+                after,
+            } => {
+                let index = track_index(project, *id)?;
+                *project.tracks[index].automation.lane_mut(*parameter) =
+                    if forward { after } else { before }.clone();
+            }
             Self::RecordMode { before, after } => {
                 project.record_mode = if forward { *after } else { *before };
             }
@@ -912,6 +950,7 @@ mod tests {
             instrument_offline: false,
             record_mode: TrackMode::Global,
             mix: Default::default(),
+            automation: Default::default(),
             inserts: Vec::new(),
             take_lanes: Default::default(),
             kind: Default::default(),
