@@ -1,0 +1,48 @@
+*** Terminating app due to uncaught exception 'NSRangeException', reason: 'Cannot remove an observer <_NSTouchBarFinderObservation 0xa1dd0df20> for the key path "nextResponder" from <WinitView 0xa1cd56400> because it is not registered as an observer.'
+*** First throw call stack:
+(
+	0   CoreFoundation                      0x00000001810cd8ec __exceptionPreprocess + 176
+	1   libobjc.A.dylib                     0x0000000180ba6418 objc_exception_throw + 88
+	2   Foundation                          0x0000000183261534 -[NSObject(NSKeyValueObserverRegistration) _removeObserver:forProperty:] + 636
+	3   Foundation                          0x000000018326195c -[NSObject(NSKeyValueObserverRegistration) removeObserver:forKeyPath:] + 136
+	4   Foundation                          0x0000000183261874 -[NSObject(NSKeyValueObserverRegistration) removeObserver:forKeyPath:context:] + 208
+	5   AppKit                              0x0000000185e4b4e4 -[_NSTouchBarFinderObservation invalidate] + 264
+	6   AppKit                              0x0000000185e4c794 ___NSTouchBarFinderSetNeedsUpdateOnMain_block_invoke_2 + 636
+	7   AppKit                              0x00000001854e4194 NSDisplayCycleObserverInvoke + 168
+	8   AppKit                              0x00000001854e3e10 NSDisplayCycleFlush + 656
+	9   QuartzCore                          0x000000018ad42d4c _ZN2CA11Transaction19run_commit_handlersE18CATransactionPhase + 120
+	10  QuartzCore                          0x000000018ad412f4 _ZN2CA11Transaction6commitEv + 316
+	11  QuartzCore                          0x000000018af27f74 _ZN2CA11Transaction25flush_as_runloop_observerEb + 140
+	12  AppKit                              0x0000000185b94510 stepTransactionFlush + 220
+	13  UpdateCycle                         0x000000026f9942fc _ZN2UC10DriverCore18continueProcessingEv + 84
+	14  CoreFoundation                      0x000000018107fe48 __CFRUNLOOP_IS_CALLING_OUT_TO_AN_OBSERVER_CALLBACK_FUNCTION__ + 36
+	15  CoreFoundation                      0x000000018107fd44 __CFRunLoopDoObservers + 648
+	16  CoreFoundation                      0x0000000181139e04 _CFRunLoopRunSpecificWithOptions + 484
+	17  HIToolbox                           0x000000018db6f790 RunCurrentEventLoopInMode + 316
+	18  HIToolbox                           0x000000018db72ab8 ReceiveNextEventCommon + 488
+	19  HIToolbox                           0x000000018dcfcb64 _BlockUntilNextEventMatchingListInMode + 48
+	20  AppKit                              0x0000000185998b5c _DPSBlockUntilNextEventMatchingListInMode + 236
+	21  AppKit                              0x0000000185492e48 _DPSNextEvent + 588
+	22  AppKit                              0x0000000185f5dd0c -[NSApplication(NSEventRouting) _nextEventMatchingEventMask:untilDate:inMode:dequeue:] + 688
+	23  AppKit                              0x0000000185f5da18 -[NSApplication(NSEventRouting) nextEventMatchingMask:untilDate:inMode:dequeue:] + 72
+	24  AppKit                              0x000000018548b780 -[NSApplication run] + 368
+	25  clef                                0x00000001017b79c0 _RINvXsh_NtCs6GUNSBBmdU0_5objc26encodeuNtB6_15EncodeArguments8___invokeuECs3CPmUtbNEvw_16objc2_foundation + 52
+	26  clef                                0x00000001017b37d8 _RINvNtNtNtCs6GUNSBBmdU0_5objc27runtime16message_receiver18msg_send_primitive4senduuECs3CPmUtbNEvw_16objc2_foundation + 60
+	27  clef                                0x00000001017aa82c _RINvYONtNtCs6GUNSBBmdU0_5objc27runtime9AnyObjectNtNtB6_16message_receiver15MessageReceiver12send_messageuuECs3CPmUtbNEvw_16objc2_foundation + 176
+	28  clef                                0x000000010179cc14 _RINvYRNtNtNtCslMFolDM3g3f_13objc2_app_kit9generated15___NSApplication13NSApplicationNtNtNtCs6GUNSBBmdU0_5objc215___macro_helpers8msg_send7MsgSend12send_messageuuEBa_ + 172
+	29  clef                                0x000000010179cfa8 _RNvMs1G_NtNtCslMFolDM3g3f_13objc2_app_kit9generated15___NSApplicationNtB6_13NSApplication3run + 68
+	30  clef                                0x0000000101438e78 _RNCNCINvMs3_NtNtNtCsikLGiDlQC0J_5winit13platform_impl5macos10event_loopINtBa_9EventLoopNtNtNtCsjBHsH6EwhDc_6eframe6native17winit_integration9UserEventE13run_on_demandNCINvYINtNtBg_10event_loop9E	31  clef                                0x0000000101438288 _RINvNtNtCs6GUNSBBmdU0_5objc22rc11autorelease15autoreleasepooluNCNCINvMs3_NtNtNtCsikLGiDlQC0J_5winit13platform_impl5macos10event_loopINtB19_9EventLoopNtNtNtCsjBHsH6EwhDc_6eframe6native17winit_int	32  clef                                0x0000000101438818 _RNCINvMs3_NtNtNtCsikLGiDlQC0J_5winit13platform_impl5macos10event_loopINtB8_9EventLoopNtNtNtCsjBHsH6EwhDc_6eframe6native17winit_integration9UserEventE13run_on_demandNCINvYINtNtBe_10event_loop9Eve	33  clef                                0x0000000101454458 _RINvMs_NtNtNtCsikLGiDlQC0J_5winit13platform_impl5macos13event_handlerNtB5_12EventHandler3setuNCINvNtB7_10event_loop14map_user_eventNtNtNtCsjBHsH6EwhDc_6eframe6native17winit_integration9UserEvent	34  clef                                0x000000010146dbfc _RINvMNtNtNtCsikLGiDlQC0J_5winit13platform_impl5macos9app_stateNtB3_19ApplicationDelegate17set_event_handleruNCINvNtB5_10event_loop14map_user_eventNtNtNtCsjBHsH6EwhDc_6eframe6native17winit_integr	35  clef                                0x0000000101437d74 _RINvMs3_NtNtNtCsikLGiDlQC0J_5winit13platform_impl5macos10event_loopINtB6_9EventLoopNtNtNtCsjBHsH6EwhDc_6eframe6native17winit_integration9UserEventE13run_on_demandNCINvYINtNtBc_10event_loop9Event	36  clef                                0x000000010143fbfc _RINvXNtNtCsikLGiDlQC0J_5winit8platform13run_on_demandINtNtB7_10event_loop9EventLoopNtNtNtCsjBHsH6EwhDc_6eframe6native17winit_integration9UserEventENtB3_23EventLoopExtRunOnDemand13run_on_demandNC	37  clef                                0x0000000101440568 _RINvYINtNtCsikLGiDlQC0J_5winit10event_loop9EventLoopNtNtNtCsjBHsH6EwhDc_6eframe6native17winit_integration9UserEventENtNtNtB8_8platform13run_on_demand23EventLoopExtRunOnDemand17run_app_on_demandI	38  clef                                0x000000010147c23c _RINvNtNtCsjBHsH6EwhDc_6eframe6native3run14run_and_returnNtNtB4_16glow_integration12GlowWinitAppEB6_ + 464
+	39  clef                                0x000000010147df30 _RNCNvNtNtCsjBHsH6EwhDc_6eframe6native3run8run_glow0B7_ + 168
+	40  clef                                0x000000010147cc44 _RNCINvNtNtCsjBHsH6EwhDc_6eframe6native3run15with_event_loopINtNtCskumHb0IaX0X_4core6result6ResultuNtB8_5ErrorENCNvB4_8run_glow0E0B8_ + 356
+	41  clef                                0x000000010146ed8c _RINvMs2_NtNtCsfiKLhsWjRsE_3std6thread5localINtB6_8LocalKeyINtNtCskumHb0IaX0X_4core4cell7RefCellINtNtBZ_6option6OptionINtNtCsikLGiDlQC0J_5winit10event_loop9EventLoopNtNtNtCsjBHsH6EwhDc_6eframe6na	42  clef                                0x000000010146ec68 _RINvMs2_NtNtCsfiKLhsWjRsE_3std6thread5localINtB6_8LocalKeyINtNtCskumHb0IaX0X_4core4cell7RefCellINtNtBZ_6option6OptionINtNtCsikLGiDlQC0J_5winit10event_loop9EventLoopNtNtNtCsjBHsH6EwhDc_6eframe6na	43  clef                                0x000000010147c4f0 _RINvNtNtCsjBHsH6EwhDc_6eframe6native3run15with_event_loopINtNtCskumHb0IaX0X_4core6result6ResultuNtB6_5ErrorENCNvB2_8run_glow0EB6_ + 96
+	44  clef                                0x00000001014815e4 _RNvNtNtCsjBHsH6EwhDc_6eframe6native3run8run_glow + 184
+	45  clef                                0x000000010147e8a4 _RNvCsjBHsH6EwhDc_6eframe10run_native + 212
+	46  clef                                0x00000001007b89d4 _RNvNtCsgYEDvRHB8JQ_7clef_ui7control14run_regression + 804
+	47  clef                                0x000000010061d480 _RNvCs29MialYzGWE_4clef3run + 4868
+	48  clef                                0x000000010061d7fc _RNvCs29MialYzGWE_4clef4main + 16
+	49  clef                                0x00000001006214d4 _RNvYFEuINtNtNtCskumHb0IaX0X_4core3ops8function6FnOnceuE9call_onceCs29MialYzGWE_4clef + 20
+	50  clef                                0x000000010061b1b0 _RINvNtNtCsfiKLhsWjRsE_3std3sys9backtrace28___rust_begin_short_backtraceFEuuECs29MialYzGWE_4clef + 24
+	51  clef                                0x000000010061b438 _RNCINvNtCsfiKLhsWjRsE_3std2rt10lang_startuE0Cs29MialYzGWE_4clef + 28
+	52  clef
+libc++abi: terminating due to uncaught exception of type NSException
+[rtk] /Volumes/Lavoro/Clef/target/debug/clef: process terminated by signal 6

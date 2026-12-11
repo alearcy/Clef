@@ -60,6 +60,7 @@ pub(crate) struct LoadJob {
     pub(crate) request: u64,
     pub(crate) plugin: Plugin,
     pub(crate) replacement: bool,
+    pub(crate) open_editor: bool,
     pub(crate) cancel: Arc<AtomicBool>,
     pub(crate) receive: mpsc::Receiver<std::result::Result<Loaded, String>>,
     pub(crate) thread: Option<std::thread::JoinHandle<()>>,
@@ -590,7 +591,7 @@ impl Session {
             Action::SeekHistory { version, target } => self.seek_history(version, target)?,
             Action::Select(id, plugin) => {
                 self.track(id)?;
-                self.request_load(id, Some(plugin))?;
+                self.request_plugin_change(id, plugin, true)?;
             }
             Action::Settings { audio, project } => {
                 if self.runtimes.values().any(|r| r.loading) {

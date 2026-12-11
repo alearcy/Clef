@@ -639,6 +639,15 @@ impl Instrument {
         Ok(())
     }
     pub fn editor(&mut self, open: bool) -> Result<()> {
+        self.request_editor(open, false).map(|_| ())
+    }
+
+    /// Returns false when the worker reports that the plugin has no editor.
+    pub fn open_editor_if_available(&mut self) -> Result<bool> {
+        self.request_editor(true, true)
+    }
+
+    fn request_editor(&mut self, open: bool, allow_missing: bool) -> Result<bool> {
         if open {
             // Drop notifications left by the previous editor session. The worker
             // advances its generation only after this open succeeds.
@@ -652,6 +661,17 @@ impl Instrument {
             .control
             .call_reply(&request, Instant::now() + control_timeout(&request))?;
         if let Some(error) = reply.error {
+            if allow_missing
+                && matches!(
+                    error.as_str(),
+                    "CLAP plugin has no editor"
+                        | "fixture has no editor"
+                        | "VST3 editor unavailable: no controller"
+                        | "VST3 editor unavailable: no editor view"
+                )
+            {
+                return Ok(false);
+            }
             return Err(error.into());
         }
         if reply.latency > crate::protocol::RATE * 10 {
@@ -662,7 +682,7 @@ impl Instrument {
             // Advance it on success so the next close notification matches.
             self.editor_generation = self.editor_generation.wrapping_add(1);
         }
-        Ok(())
+        Ok(true)
     }
     pub fn editor_closed(&mut self) -> bool {
         let mut events = [0; 64];

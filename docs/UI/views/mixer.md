@@ -87,10 +87,12 @@ Each slot shows the plugin name truncated to the column, with the full name and 
 tooltip and accessible name. Activating the slot opens the original plugin editor through the
 existing hosted-editor path. The power glyph bypasses the slot. Active slots use the peacock
 fill with `accent` power; bypassed slots dim the name and use `secondary` power; missing and
-failed slots use the field surface, with a `danger` edge and cause on failure. The menu on a
-slot provides **Insert Effect After…**, **Move Up**, **Move Down** and **Remove**; dragging
-reorders slots. Every action is available through the shared insert commands, and each
-edit is one undo step.
+failed slots use the field surface, with a `danger` edge and cause on failure. The slot menu
+provides **Open Effect Editor**, **Replace Effect…**, **Insert Effect After…**, **Move Up**,
+**Move Down** and **Remove**. Replace opens the effect picker for the same position, retains
+the bypass setting, and commits one undo step. Dragging reorders slots. Every action is
+available through the shared insert commands. Adding or replacing an effect opens its original
+editor when available, including on bus and Master channels. See [T54](../../specs/T54-open-editor-on-plugin-add.md).
 
 The insert area reserves up to four rows across the bank and Master: the Plugin row, up to two
 effects and Add effect. Pan, fader, meter and name stay aligned across strips. Longer chains
@@ -129,7 +131,7 @@ Activating the Plugin slot opens the original instrument editor. An empty slot o
 instrument picker. The context menu provides **Open Instrument Editor**, **Replace
 Instrument…**, **Bypass Instrument** / **Enable Instrument**, and **Take Instrument Offline** /
 **Bring Instrument Online**; the same state commands are in the command registry for the focused
-channel.
+channel. Choosing or replacing an instrument opens its original editor once the new instance is ready.
 
 Power is normal plugin bypass: the instrument worker stays online and processes MIDI and state,
 but its output is replaced with silence before Gain and the effect chain. Effect tails may

@@ -1,23 +1,56 @@
 # T54 — Open the Plugin Editor When a Plugin Is Added
 
-- **Status** — Draft — 2026-12-09. Raised by the user during T20 manual checks; no interview yet.
-- **Priority** — To agree.
-- **Task** — [T54](../../TASKS.md)
+- **Status** — In Progress. Raised during T20 manual checks on 2026-12-09. Behavior and UI proposal approved on 2026-12-10.
+- **Task** — [T54](../../TASKS.md#open-work)
 
 ## Goal
 
 When the user adds a plugin to a track (instrument slot or insert), its original editor window
 opens as soon as the plugin is loaded, without a separate Open Editor action.
 
-## Open Questions
+## Approved Requirements
 
-1. Does this apply to instruments, inserts, bus and Master inserts alike?
-2. Should it apply to New Tracks with an instrument, to replacing a plugin, and to undo/redo
-   or project open (presumably not on open)?
-3. Plugins without an editor, and plugins that fail or are slow to load: what is shown?
-4. Is a preference to turn it off wanted?
+- Open the original editor when an explicit instrument or insert addition or replacement
+  is ready. This covers track instruments and track, bus, and Master inserts.
+- New Tracks with an instrument opens only the last new track's editor for each batch.
+- Undo, redo, and opening a project do not request automatic editor opening.
+- Use the existing loading and error feedback. An editorless plugin loads successfully
+  without an editor window. Automatic opening has no preference.
 
-## Decisions
+## UI Proposal
 
-None yet. Interview the user before implementation. Reuse the existing egui editor-hosting
-path and the T20 first-open reveal; launched-app control can verify the editor opens.
+The existing picker and track creation dialog keep their layouts and controls. A qualifying
+action requests the existing [original plugin editor](../UI/views/plugin-window.md) when its
+instance is ready. The editor uses the current eframe viewport and plugin-owned content.
+The host attaches and sizes the view before revealing and focusing the window, as required by
+the [interaction frame contract](../UI/contract.md#interaction-frame-regressions).
+
+Insert replacement uses the existing slot context menu. Add `Replace Effect…` below
+`Open Effect Editor`, using the same menu row and effect picker as the existing insert commands.
+It is available for any occupied slot, including missing or failed effects. Selecting an effect
+replaces that slot in one undo step and retains its bypass setting. Dismissing the picker keeps the current effect. The picker,
+slot, and editor layouts are otherwise unchanged. The menu proposal was approved on 2026-12-10.
+
+## Acceptance and Verification
+
+- Verify that each approved entry point opens the editor for the instance created by that
+  action, including when several instances of the same plugin exist.
+- Verify that cancelling a selection, removing the instance before it is ready, or switching
+  projects while an opening is pending does not reveal a stale editor.
+- Verify loading and failure behavior for the cases decided in the interview. Check manual
+  editor open, close, and reopen through the existing controls.
+- Verify that automatic opening does not add an undo step of its own. Changes made inside the
+  editor use the existing plugin-state history behavior.
+- Use focused automated tests for asynchronous readiness and stale requests. Use the T20
+  launched-app harness for editor lifecycle and verify the first visible frame and focus on macOS.
+
+## Completion Gates
+
+The implementation and local Rust tests have passed. The T20 launched-app smoke reached all
+editor lifecycle checkpoints and encountered an AppKit exception at application exit. The same
+exception was reproduced on the pre-T54 revision. The manual first-frame and focus checks and
+green CI on the task revision are pending.
+
+## Evidence Archive
+
+See [T54 evidence](../evidence/T54-open-editor-on-plugin-add.md).
