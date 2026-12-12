@@ -1,6 +1,6 @@
 # D123 — ARA with any plugin, on a part or on a whole track
 
-Status: DRAFT 2026-12-12, awaiting approval. Interviewed 2026-12-12. Mockup (Claude Design, in review): https://claude.ai/artifact/J3GrSaABnEKpREQwiKMes7.
+Status: APPROVED 2026-12-12 ("approvo spec e mockup"), resolved points 1–5 included. Interviewed 2026-12-12. Mockup (Claude Design, approved 2026-12-12): https://claude.ai/artifact/J3GrSaABnEKpREQwiKMes7.
 
 Builds on [D87](D87-ARA-Support.md) (ARA parts, editor, render and remove, missing plugin; all of it stays true
 unless changed here), [D25](D25-Track-Inspector.md) and [D109](D109-Dual-Channel-Strip.md) (channel strip and its
@@ -160,7 +160,7 @@ Not verifiable here, declared as such: SpectraLayers, Synthesizer V, DynAssist, 
 AU ARA; ARA on MIDI, bus or FX tracks; more than one ARA plugin chained on the same part; ARA as an insert among
 the inserts; the slow open of ARA projects (still in `TECH_DEBT.md`).
 
-## Open points for approval
+## Resolved points (approved 2026-12-12)
 
 1. Remove ARA on one part of an ARA track excludes it (it does not re-enter by itself) until Follow track ARA.
 2. A part moved to another track keeps its plugin and edits (no data lost); it follows the destination only if
