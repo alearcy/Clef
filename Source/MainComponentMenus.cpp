@@ -902,7 +902,7 @@ juce::PopupMenu MainComponent::AppMenuModel::getMenuForIndex(int index, const ju
         add(command::bounceInPlace, true); add(command::bounceAgain); // D82
         add(command::legato, true);
         // D87: ARA on the selected audio parts.
-        add(command::araEdit, true); add(command::araRender); add(command::araRemove);
+        add(command::araEdit, true); add(command::araRender); add(command::araRemove); add(command::araFollowTrack); add(command::araOpenEditor);
         // D45: marker tracks are reachable from the menu bar, not only from Commands search.
         add(command::addMarkerTrack, true); add(command::addMarkerAtPlayhead); add(command::showMarkerList);
         // D06.1: the chord track.

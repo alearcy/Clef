@@ -42,6 +42,8 @@ public:
     void showAutomationPicker(const juce::ValueTree& track, juce::Component* anchor = nullptr, bool region = false);
     // D62: a header's mode chip was pressed; the owner shows the mode menu there.
     std::function<void(const juce::ValueTree& track, juce::Component& chip)> onAutomationModeMenu;
+    // D123: an audio track header's ARA chip was pressed (the slot's picker or menu, anchored to the chip).
+    std::function<void(const juce::ValueTree& track, juce::Component& chip)> onAraMenu;
     // For checks and the owner: the mode chip in a track's header (null when hidden).
     juce::Button* automationModeChip(const juce::ValueTree& track) const;
     std::optional<std::pair<juce::ValueTree, juce::String>> focusedAutomationLane() const;
@@ -272,6 +274,7 @@ private:
     friend struct SlipUIChecks; // D104: the Cmd + Option slip, its ghosts, readout and snapshots
     friend struct SampleZoomChecks; // D105: the axis window, sample drawing and sample snap
     friend struct AraUIChecks; // D87: the ARA rows of the part menu and its actions
+    friend struct TrackAraUIChecks; // D123: the Follow Track ARA row
     friend struct AudioProcessUIChecks; // D72: reverse, gain badges, the call-outs, the strip preview and snapshots
     friend struct GainCurveUIChecks; // D77: the gain lines, the Part Gain call-out and snapshots
     friend struct UIPerformanceChecks; // scrolls the view to measure its paints

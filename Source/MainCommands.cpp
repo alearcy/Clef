@@ -966,7 +966,7 @@ void MainComponent::initialiseCommands()
         return hasRange() || rollAutomation() || laneAutomation()
         || (commandContext() == CommandContext::notes && roll.hasControllerSelection()); });
     add(command::openPart, "Open part in Piano Roll", "Arrangement", "Open the editor for the selected part: the piano roll, or an ARA part's plugin", {key(juce::KeyPress::returnKey)},
-        [this] { if (araEditorPart().isValid() || audioEditorPart().isValid()) showView(CentreView::editor); else arrangement.performCommand(command::openPart); },
+        [this] { if (araEditorPart().isValid()) openAraEditor(); else if (audioEditorPart().isValid()) showView(CentreView::editor); else arrangement.performCommand(command::openPart); },
         [this, hasPart, editable] { return (hasPart() || (editable() && (araEditorPart().isValid() || audioEditorPart().isValid()))) && commandContext() == CommandContext::parts; });
     add(command::duplicate, "Duplicate selection", "Edit", "Duplicate selected part, notes or controller points according to focus", {key('D', cmd)}, [this]
     {
@@ -1612,6 +1612,29 @@ void MainComponent::initialiseCommands()
         "Return the selected parts to their original audio and discard the ARA plugin's edits", {},
         [this, fades] { araPanel.release(); fades(session.removeAra(session.selectedArrangementParts())); },
         [this, audioEditable] { return audioEditable() && session.canRemoveAra(session.selectedArrangementParts()); });
+    // D123: the selected audio track's ARA slot and Follow track ARA. No default keystroke.
+    const auto araTrack = [this] { return session.selectedTrackIdentity(); };
+    add(command::araTrackSet, juce::String::fromUTF8("Set Track ARA Plugin…"), "Track",
+        "Put an ARA plugin in the selected audio track's ARA slot: every part of the track, and every part added later, is edited in it", {},
+        [this] { setTrackAraPlugin({}); },
+        [this, araTrack]
+        {
+            for (const auto& plugin : session.araPlugins()) if (session.canSetTrackAra(araTrack(), plugin.id)) return true;
+            return false;
+        });
+    add(command::araTrackRender, "Render Track ARA to Audio", "Track",
+        "Write the ARA edits of the parts that follow the selected track's ARA slot into new audio files; the slot stays", {},
+        [this] { renderTrackAra(); }, [this, araTrack] { return session.canRenderTrackAra(araTrack()); });
+    add(command::araTrackRemove, juce::String::fromUTF8("Remove Track ARA…"), "Track",
+        "Empty the selected track's ARA slot: its parts are rendered or return to their original audio", {},
+        [this] { removeTrackAra(); }, [this, araTrack] { return session.canRemoveTrackAra(araTrack()); });
+    add(command::araOpenEditor, "Open ARA Editor", "Arrangement",
+        "Open the selected ARA part's plugin in its own window", {},
+        [this] { openAraEditor(); }, [this] { return araEditorPart().isValid(); });
+    add(command::araFollowTrack, "Follow Track ARA", "Arrangement",
+        "Give the selected parts their track's ARA plugin; parts with their own plugin lose its edits", {},
+        [this] { followTrackAra(); },
+        [this, audioEditable] { return audioEditable() && session.canFollowTrackAra(session.selectedArrangementParts()); });
     // D106: a recording's covered pieces are muted parts; this unmutes (or mutes) the selection in one step.
     add(command::mutePart, "Mute Part", "Arrangement",
         "Mute the selected parts, or unmute them when all are muted; a muted part stays in place and plays nothing", {},
@@ -1768,6 +1791,14 @@ void MainComponent::initialiseCommands()
             bool match = session.canEditWithAra(session.selectedArrangementParts(), plugin.id);
             for (const auto& word : words) match &= haystack.contains(word);
             if (match) offers.push_back({ name, command::araEdit, [this, id = plugin.id] { editWithAra(id); }, true });
+        }
+        // D123: "Set Track ARA Plugin: Melodyne", one result per plugin the selected audio track can take.
+        for (const auto& plugin : session.araPlugins())
+        {
+            const auto name = "Set Track ARA Plugin: " + plugin.name;
+            bool match = session.canSetTrackAra(session.selectedTrackIdentity(), plugin.id);
+            for (const auto& word : words) match &= (name + " ara").toLowerCase().contains(word);
+            if (match) offers.push_back({ name, command::araTrackSet, [this, id = plugin.id] { setTrackAraPlugin(id); }, true });
         }
         const auto track = session.selectedTrackIdentity();
         if (!track.isValid()) return offers;

@@ -22,7 +22,7 @@ Chain and PDC wait readouts, Lanes). Captions use a 62-pixel column.
 
 **Two columns** under it, 98 wide with 4 pixels of `background` between them, 5-pixel side padding, built
 like [mixer](mixer.md) strips. Left: the selected channel. Right: its output (bus, else master), or the send
-chosen on the left; empty for the master. Top to bottom: input (none on the master), trim (34 knob + value),
+chosen on the left; empty for the master. Top to bottom: input (none on the master), the ARA slot on an audio track (D123, [slot button](../components/slot-button.md)), trim (34 knob + value),
 inserts (20-pixel slot + 14 power; the slot shows the plugin name, "FX n: name" in title and tooltip; a
 latency line only when the plugin declares one; "+"), sends (tap, level knob, dB above; slot and power below;
 "+ <bus>" and "+ FX send"), automation mode chip, pan and width (master: pan), fader 38 wide with its dB

@@ -252,6 +252,11 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
         # D87: ARA in the window. 77 = Melodyne not installed: the live checks are skipped, never passed.
         add_test(NAME AraUI COMMAND ProjectSessionTests --ara-ui)
         set_tests_properties(AraUI PROPERTIES TIMEOUT 240 SKIP_RETURN_CODE 77 LABELS needs-melodyne)
+        # D123: the track ARA slot in the window; the loaded half needs Melodyne.
+        add_test(NAME TrackAraUI COMMAND ProjectSessionTests --track-ara-ui)
+        set_tests_properties(TrackAraUI PROPERTIES TIMEOUT 120)
+        add_test(NAME TrackAraUIMelodyne COMMAND ProjectSessionTests --track-ara-ui-melodyne)
+        set_tests_properties(TrackAraUIMelodyne PROPERTIES TIMEOUT 240 SKIP_RETURN_CODE 77 LABELS needs-melodyne)
         add_test(NAME StretchUI COMMAND ProjectSessionTests --stretch-ui)
         set_tests_properties(StretchUI PROPERTIES TIMEOUT 90)
         # D104: slip editing; the session checks fail on any assertion.
@@ -322,6 +327,10 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
         # D87: ARA parts through Melodyne. 77 = Melodyne not installed: reported as skipped, never as passed.
         add_test(NAME AraPlayback COMMAND TransportTests --ara)
         set_tests_properties(AraPlayback PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure"
+            LABELS needs-melodyne)
+        # D123: the track ARA slot with any VST3 ARA plugin (Melodyne required; VocAlign and RePitch when installed).
+        add_test(NAME TrackAra COMMAND TransportTests --track-ara)
+        set_tests_properties(TrackAra PROPERTIES TIMEOUT 300 SKIP_RETURN_CODE 77 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure"
             LABELS needs-melodyne)
         set_tests_properties(AudioProcessPlayback PROPERTIES TIMEOUT 90 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
         set_tests_properties(StretchPlayback PROPERTIES TIMEOUT 90 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")

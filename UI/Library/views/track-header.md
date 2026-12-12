@@ -58,7 +58,7 @@ T n 360, ◆N 400, notes 440) while the name keeps 72 pixels; nested rows use th
 indent never removes a column. Targets are 20 pixels on every D18 height, centred on the name line
 (the name line is 22 pixels on rows of 70 and taller, the whole row otherwise). Large rows add the
 route slots on a second line: a MIDI track's `In: MIDI <input>`, `Out:` and `Plugin: <instrument>`
-(the Plugin slot); an audio track's `In: <audio input>`, `Out:` and `FX: <inserts>` (D100). Each track
+(the Plugin slot); an audio track's `In: <audio input>`, `Out:`, `FX: <inserts>` (D100) and `ARA: <plugin>` (`ARA: —` when empty, `danger` text when the plugin is missing or quarantined; it opens the ARA slot's picker or menu beside the chip, D123; `snapshots/ara-slot-header-empty.png`, `ara-slot-header-loaded.png`). Each track
 has one monitor button: MIDI monitoring on a MIDI track, audio monitoring on an audio track (lit while
 monitoring, `A!` badge when its input is unavailable). An audio track shows no notes glyph and no T n;
 its arm stays in its column and arms it for audio recording (D106): audio tracks arm independently, any number at

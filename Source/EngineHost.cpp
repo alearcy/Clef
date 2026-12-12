@@ -48,7 +48,10 @@ public:
     void resized() override
     {
         header->setBounds(getLocalBounds().removeFromTop(height));
-        editor->setTopLeftPosition(0, height);
+        // A resizable editor (the plugin says so) fills what the window gives it; the others keep their size.
+        if (editor->getWidth() != getWidth() || editor->getHeight() != getHeight() - height)
+            editor->setBounds(0, height, getWidth(), getHeight() - height);
+        else editor->setTopLeftPosition(0, height);
     }
     static constexpr int height = 28;
     std::unique_ptr<juce::Component> header, editor;
@@ -69,8 +72,15 @@ public:
             if (auto* external = dynamic_cast<te::ExternalPlugin*>(&p))
                 if (auto* instance = external->getAudioPluginInstance())
                     editor = std::make_unique<juce::GenericAudioProcessorEditor>(*instance);
+        // A plugin whose editor accepts a resize (an ARA editor like Melodyne's, most synths) gets a window to drag.
+        const bool resizable = editor != nullptr && [&]
+        {
+            const auto* processorEditor = dynamic_cast<juce::AudioProcessorEditor*>(editor.get());
+            return processorEditor != nullptr && processorEditor->isResizable();
+        }();
         if (editor && header) setContentOwned(new HeaderedEditor(std::move(header), std::move(editor)), true);
         else if (editor) setContentOwned(editor.release(), true);
+        if (resizable) { setResizable(true, false); setResizeLimits(240, 160, 8192, 8192); }
         centreWithSize(getWidth(), getHeight());
         setVisible(true);
     }

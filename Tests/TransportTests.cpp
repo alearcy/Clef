@@ -44,6 +44,7 @@ void checkAudioQuantisePlayback();
 void checkStretchModePlayback();
 void checkTranspositionPlayback();
 int checkAraPlayback();
+int checkTrackAra(); // D123
 void checkAudioProcessPlayback();
 void checkGainCurvePlayback();
 void checkGluePlayback();
@@ -576,6 +577,7 @@ int main(int argc, char** argv)
             return 0;
         }
         if (argc > 1 && juce::String(argv[1]) == "--ara") return checkAraPlayback(); // 77: Melodyne is not installed
+        if (argc > 1 && juce::String(argv[1]) == "--track-ara") return checkTrackAra(); // D123; 77: Melodyne is not installed
         if (argc > 1 && juce::String(argv[1]) == "--audio-process")
         {
             checkAudioProcessPlayback();

@@ -90,6 +90,12 @@ void setSidechainOutline(juce::Button&, bool);
 // D88: a slot button whose plugin is quarantined: a 1.5-pixel `colours::danger` outline, the warning
 // glyph before its label and the label in danger. The host leaves the body `field`.
 void setQuarantineMark(juce::Button&, bool);
+// D123: an audio track's ARA slot carries a small bold "ARA" tag at the left of its caption. Empty: a `divider` tag
+// with a `secondary` word and the label (the "+") centred on the whole slot; loaded: an `accent` tag with a dark word
+// and the plugin's name after it. With the quarantine mark the tag turns `danger` and the label keeps D88's glyph.
+enum class AraTag { none, empty, loaded };
+void setAraTag(juce::Button&, AraTag);
+AraTag araTag(const juce::Button&);
 // A global-band lane header: recessed surface, the lane's glyph and an uppercase caption starting
 // at `textX`. The host paints its own controls (chevron, values) over it.
 void paintGlobalHeader(juce::Graphics&, juce::Rectangle<int>, Icon, const juce::String& caption);

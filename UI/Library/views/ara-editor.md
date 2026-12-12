@@ -11,7 +11,10 @@ snapshot: snapshots/ara-editor-panel.png
 
 # ARA editor (D87)
 
-The Editor view's content (D121: in the arrangement's area) for an audio part edited in an ARA plugin (Melodyne). Approved boards 2–4 of
+The notice of an audio part edited in an ARA plugin whose plugin is missing or quarantined. Since D123 feedback
+(2026-12-12) the plugin's editor itself is never part of the window: it opens in the plugin's own window (Open ARA
+Editor is a registry command; closing the window closes the editor) and never replaces the arrangement. Only this
+notice takes the lower panel (the Mixer's place) with the header below. Approved boards 2–4 of
 [ARA Support (D87)](https://claude.ai/artifact/348XW3KKYWjvwpLsSwXPtH). Snapshots: `snapshots/ara-editor-panel.png`
 (the plugin's own view is native and renders black in a component snapshot), `ara-unavailable-panel.png`,
 `ara-render-question.png`. The part's badge and menu rows are in [arrangement](arrangement.md).
@@ -46,8 +49,7 @@ keeps a height of its own: the MIDI editor's height returns when a MIDI part is 
   active. Double-click on an ARA part, Return (Open part) or Toggle editor opens it.
 - One editor per ARA plugin: the instance already showing keeps the editor and follows the selected ARA part
   (the plugin is told which part is selected); a part of another plugin replaces it.
-- The detach button moves the editor to the plugin window and back (its glyph shows the arrow coming back in
-  while detached); closing that window re-attaches it.
+- There is no detach button: the editor is always the plugin's window.
 - The embedded editor is the component Tracktion creates as that plugin's window
   (`ProjectSession::embeddedPluginEditor`), so the engine closes it whenever the part's ARA instance goes: delete,
   undo, leaving ARA, another document.

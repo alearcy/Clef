@@ -1465,6 +1465,13 @@ void setQuarantineMark(juce::Button& b, bool on)
     b.getProperties().set("composerQuarantine", on);
     b.repaint();
 }
+void setAraTag(juce::Button& b, AraTag tag)
+{
+    if (araTag(b) == tag) return;
+    b.getProperties().set("composerAraTag", static_cast<int>(tag));
+    b.repaint();
+}
+AraTag araTag(const juce::Button& b) { return static_cast<AraTag>(static_cast<int>(b.getProperties()["composerAraTag"])); }
 void setSidechainOutline(juce::Button& b, bool on)
 {
     if (static_cast<bool>(b.getProperties()["composerSidechain"]) == on) return;
@@ -1484,6 +1491,36 @@ void LookAndFeel::drawButtonText(juce::Graphics& g, juce::TextButton& b, bool, b
     const auto ink = !b.isEnabled() ? colours::disabled : b.isColourSpecified(id) ? b.findColour(id)
                    : b.getToggleState() ? foregroundFor(b.findColour(juce::TextButton::buttonOnColourId)) : colours::text;
     g.setFont(font());
+    if (const auto tag = araTag(b); tag != AraTag::none)
+    {
+        // D123: the tag at the caption's left; an empty slot's "+" stays centred on the whole slot.
+        const bool held = static_cast<bool>(b.getProperties()["composerQuarantine"]);
+        const auto tagFont = font(9.0f).boldened();
+        const int tagWidth = juce::roundToInt(juce::GlyphArrangement::getStringWidth(tagFont, "ARA")) + 6;
+        const auto chip = juce::Rectangle<int>(r.getX() + 3, r.getCentreY() - 6, tagWidth, 12);
+        g.setColour(held ? colours::danger : tag == AraTag::loaded && b.isEnabled() ? colours::accent : colours::divider);
+        g.fillRoundedRectangle(chip.toFloat(), 2.0f);
+        g.setColour(held || (tag == AraTag::loaded && b.isEnabled()) ? colours::background : colours::secondary);
+        g.setFont(tagFont);
+        g.drawText("ARA", chip, juce::Justification::centred, false);
+        g.setFont(font());
+        if (tag == AraTag::empty && !held)
+        {
+            g.setColour(ink);
+            g.drawFittedText(b.getButtonText(), r.reduced(2, 0), juce::Justification::centred, 1);
+            return;
+        }
+        auto label = r.withLeft(chip.getRight() + 4).withTrimmedRight(2);
+        if (held)
+        {
+            const int side = juce::jlimit(8, 12, r.getHeight() - 6);
+            drawIcon(g, Icon::warning, label.removeFromLeft(side).withSizeKeepingCentre(side, side).toFloat(), colours::danger);
+            label.removeFromLeft(3);
+        }
+        g.setColour(held ? colours::danger : ink);
+        g.drawFittedText(b.getButtonText(), label, juce::Justification::centredLeft, 1);
+        return;
+    }
     if (static_cast<bool>(b.getProperties()["composerQuarantine"]))
     {
         // D88: glyph and label read as one centred group, both in danger.

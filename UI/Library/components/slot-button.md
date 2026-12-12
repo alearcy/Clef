@@ -1,7 +1,7 @@
 ---
 name: Slot button
 kind: component
-kit: composer::style::SlotButton, setSidechainOutline, setQuarantineMark
+kit: composer::style::SlotButton, setSidechainOutline, setQuarantineMark, setAraTag
 status: kit
 source: [Source/ChannelStrip.cpp, Source/Mixer.cpp] (callers)
 tokens: [field, peacock, text, disabled, sidechain, accent, controlEdge, danger]
@@ -30,6 +30,18 @@ kept. Right-click to retry or release."). Distinct from missing (`disabled` labe
 from bypass (`disabled` label on the loaded fill). Snapshots: `snapshots/quarantine-slot.png`
 (channel strip), `snapshots/quarantine-mixer-slot.png` (mixer strip). Approved as variant A of
 [Plugin Quarantine (D88)](https://claude.ai/artifact/5W86cB31xSVHVKFFW5Q2UE).
+
+## ARA slot (D123)
+An audio track's ARA slot (`setAraTag`) carries a bold 9-pixel "ARA" tag, 12 high, 3 px from the
+left edge. Empty (`AraTag::empty`): `field` body, `divider` tag with a `secondary` word, the "+"
+centred on the whole slot. Loaded (`AraTag::loaded`): `peacock` body, `accent` tag with a
+`background` word, the plugin's name left-aligned 4 px after the tag. Missing or quarantined
+plugin: D88's body and outline, `danger` tag, warning glyph and name in `danger`. No power button:
+ARA has no bypass. Click opens the editor on the track's ARA parts (the picker when empty); right
+click opens the slot menu (Change ARA plugin ▸, Open ARA editor, Render track ARA to audio,
+Remove track ARA…, the quarantine entries). Approved in the
+[D123 mockup](https://claude.ai/artifact/J3GrSaABnEKpREQwiKMes7). Snapshots (`ProjectSessionTests --track-ara-ui[-melodyne] <dir>`):
+`snapshots/ara-slot-strip-empty.png`, `ara-slot-strip-loaded.png`, `ara-slot-strip-missing.png`, `ara-slot-mixer-empty.png`.
 
 ## Metrics
 26 high in the channel strip, 20 in mixer strips.

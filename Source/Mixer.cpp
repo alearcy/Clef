@@ -241,6 +241,23 @@ public:
                 inputRows.push_back(&source);
             }
         }
+        // D123: an audio track's Inserts start with its ARA slot, as a MIDI track's start with its Plugin slot.
+        if (trackKind::isAudio(track))
+        {
+            const auto ara = session.trackAra(track);
+            const bool held = ara.problem.isNotEmpty();
+            auto& slot = this->slot(ara.id.isEmpty() ? juce::String("+") : ara.name, ara.id.isNotEmpty() && !held, false);
+            slot.setTitle(ara.id.isEmpty() ? juce::String("ARA slot: empty") : "ARA slot: " + ara.name);
+            slot.setTooltip(ara.id.isEmpty() ? juce::String("ARA plugin for the whole track. Click to choose one")
+                            : held ? ara.name + " " + ara.problem + ". Its parts play their original audio; their edits are kept"
+                            : ara.name + " edits every part of this track. Click to open it; right-click for its menu");
+            style::setQuarantineMark(slot, held);
+            style::setAraTag(slot, ara.id.isEmpty() ? style::AraTag::empty : style::AraTag::loaded);
+            slot.onClick = [this, empty = ara.id.isEmpty()] { ask(empty ? mixer.onAraMenu : mixer.onAraSlot); };
+            slot.onMenu = [this] { ask(mixer.onAraMenu); };
+            menuAnchor::mark(slot, "ara");
+            insertRows.push_back({ &slot, nullptr });
+        }
         // D100: the Plugin slot belongs to MIDI tracks; an audio track's inserts start at the first slot.
         if (trackKind::isMidi(track))
         {
@@ -461,7 +478,8 @@ public:
     juce::String contentSignature() const
     {
         juce::String signature = session.trackName(track) + "|" + session.instrumentName(track)
-            + (session.instrumentBypassed(track) ? "b" : "") + "|q" + session.slotQuarantine(-1, track) + "|" + session.midiInputID(track) + "|" + session.audioInputName(track);
+            + (session.instrumentBypassed(track) ? "b" : "") + "|q" + session.slotQuarantine(-1, track) + "|" + session.midiInputID(track) + "|" + session.audioInputName(track)
+            + "|ara" + session.trackAra(track).id + session.trackAra(track).problem; // D123
         const auto effects = session.effectNames(track);
         for (int i = 0; i < effects.size(); ++i)
             signature += "|fx" + effects[i] + (session.effectBypassed(i, track) ? "b" : "") + "|q" + session.slotQuarantine(i, track)
@@ -709,7 +727,8 @@ public:
     static constexpr int instrumentSlot = -2, noDrop = -3;
     int dropSlotAt(juce::Point<int> screen) const
     {
-        const int offset = trackKind::isMidi(track) ? 1 : 0;
+        // The Plugin slot (MIDI) or the ARA slot (audio, D123) leads the inserts.
+        const int offset = trackKind::isMidi(track) || trackKind::isAudio(track) ? 1 : 0;
         const int effects = static_cast<int>(insertRows.size()) - 1 - offset; // the last row is "+"
         for (int r = 0; r < static_cast<int>(insertRows.size()); ++r)
         {
@@ -717,7 +736,7 @@ public:
             if (slot == nullptr || !slot->isVisible()) continue;
             const auto area = slot->getScreenBounds();
             if (screen.y < area.getY() || screen.y >= area.getBottom()) continue;
-            if (r < offset) return instrumentSlot;
+            if (r < offset) return trackKind::isMidi(track) ? instrumentSlot : (effects > 0 ? 0 : -1);
             const int i = r - offset;
             if (i >= effects) return -1;
             const int before = screen.y < area.getCentreY() ? i : i + 1;
@@ -734,9 +753,9 @@ public:
     void paintOverChildren(juce::Graphics& g) override
     {
         if (dropSlot == noDrop || insertRows.empty()) return;
-        const int offset = trackKind::isMidi(track) ? 1 : 0;
+        const int offset = trackKind::isMidi(track) || trackKind::isAudio(track) ? 1 : 0;
         g.setColour(palette::accent);
-        if (dropSlot == instrumentSlot && offset > 0)
+        if (dropSlot == instrumentSlot && trackKind::isMidi(track))
         {
             const auto area = getLocalArea(nullptr, insertRows.front().first->getScreenBounds()).toFloat();
             g.drawRoundedRectangle(area.reduced(0.75f), 2.0f, 1.5f);

@@ -1,0 +1,41 @@
+# D124 — ARA parts read their audio at the engine's sample rate
+
+Status: DRAFT 2026-12-12, awaiting approval. Interviewed 2026-12-12. History: [Evidence/D124-ARA-Source-At-Engine-Rate.md](../Evidence/D124-ARA-Source-At-Engine-Rate.md).
+
+Builds on [D87](D87-ARA-Support.md) and [D123](D123-ARA-Any-Plugin-Track-Slot.md); both stay true unless changed here.
+
+## Why
+
+RePitch resamples every source to the engine's rate inside `prepareToPlay`, on the message thread, and then crashes
+in its own code (a project of 44.1 kHz files on a 48 kHz device: ~25 s of freeze, then `EXC_BAD_ACCESS`). With
+sources already at the engine's rate it does not resample and does not crash.
+
+## Behaviour
+
+- When a part is set up in an ARA plugin (Edit with, the track slot, a part entering the slot, a project opening)
+  and its audio file's sample rate differs from the engine's, Clef writes a copy of the file at the engine's rate
+  and the part reads that copy for as long as it is in ARA. Same rate: nothing changes, no copy.
+- The copy lives **inside the project**, in `Audio/`, named `<original name> <rate> Hz.wav`: 32-bit float WAV,
+  same channels, the length in seconds of the original. It is kept like every other project audio file (saved,
+  packaged, exported with the project).
+- The original stays the part's original: Remove ARA, Render ARA to audio and leaving the plugin go back to it
+  as they do today (the same original reference the warp copies use). The part's name, position, length, stretch
+  and gain do not change.
+- A part already in ARA whose file has the wrong rate gets the copy when the project opens. Edits made in a plugin
+  on the old source are not kept (the plugin sees a new source); this was accepted for the example projects.
+- The copy is written on the message thread before the plugin opens, with a busy cursor; never on the audio
+  thread. A file that cannot be converted (unreadable, no disk space) leaves the part out of ARA with the
+  D87 notice and the reason; no crash, no half-written file (written to a temporary name, then renamed).
+- A device that changes rate while the project is open is not followed live: the copies for the new rate are made
+  the next time the project opens or the part is set up again.
+- Not changed: Melodyne and VocAlign handle other rates; they get the copy too when the rates differ, for one
+  rule for every plugin.
+
+## Verification
+
+- A file at 44.1 kHz on a 48 kHz engine enters ARA: the copy exists, is 48 kHz, has the original's duration, the
+  part reads it; Remove ARA returns to the original; undo and redo keep both consistent; save and reopen.
+- A file already at the engine's rate: no copy.
+- A failing conversion (read-only folder): the part stays out of ARA with a notice.
+- Automated checks with Melodyne; RePitch checked by hand on the 44.1 kHz example project on a 48 kHz device: the
+  project opens, no freeze, no crash.

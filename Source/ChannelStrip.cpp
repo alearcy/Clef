@@ -798,6 +798,30 @@ void ChannelStrip::rebuild()
                                     "Choose the physical audio input for this audio track", [this] { if (onInputMenu) onInputMenu(); });
             menuAnchor::mark(audio, "input");
             pushControl(audio, 24, 4);
+            // D123: the ARA slot, between the input and the trim: ARA acts on the parts, before the channel's chain.
+            const auto ara = session.trackAra(target);
+            auto araSlot = std::make_unique<style::SlotButton>(ara.id.isEmpty() ? juce::String("+") : ara.name);
+            auto& slot = *araSlot;
+            const bool held = ara.problem.isNotEmpty();
+            slot.setTitle(ara.id.isEmpty() ? juce::String("ARA slot: empty") : "ARA slot: " + ara.name);
+            slot.setTooltip(ara.id.isEmpty() ? juce::String("ARA plugin for the whole track. Click to choose one")
+                            : held ? ara.name + " " + ara.problem + ". Its parts play their original audio; their edits are kept. Right-click for the slot menu"
+                            : ara.name + " edits every part of this track. Click to open it; right-click to change, render or remove it");
+            slot.onClick = [this, empty = ara.id.isEmpty()]
+            {
+                // An empty slot opens the picker; a loaded one opens the plugin's editor.
+                if (empty) { if (onAraMenu) onAraMenu(); }
+                else if (onAraSlot) onAraSlot();
+            };
+            slot.onMenu = [this] { if (onAraMenu) onAraMenu(); };
+            makePointerOnly(slot);
+            menuAnchor::mark(slot, "ara");
+            addAndMakeVisible(slot);
+            owned.push_back(std::move(araSlot));
+            styleSlot(slot, ara.id.isNotEmpty() && !held);
+            style::setQuarantineMark(slot, held);
+            style::setAraTag(slot, ara.id.isEmpty() ? style::AraTag::empty : style::AraTag::loaded);
+            pushControl(slot, rowHeight, 4);
         }
         else if (hybrid)
         {
@@ -1198,6 +1222,7 @@ juce::String ChannelStrip::modelSignature() const
         + "|" + session.instrumentName(identity) + "|" + session.audioOutputName(identity)
         + "|ib" + juce::String(session.instrumentBypassed(identity) ? "1" : "0") + "|iq" + session.slotQuarantine(-1, identity)
         + "|" + session.midiInputID(identity) + "|" + session.audioInputID(identity) + session.audioInputName(identity)
+        + "|ara" + session.trackAra(identity).id + session.trackAra(identity).problem // D123
         + "|arm" + juce::String(session.recordArmed(identity) ? "1" : "0")
         + "|mon" + juce::String(session.monitoring(identity) ? "1" : "0") + juce::String(static_cast<int>(session.monitorMode(identity)))
         + (session.audioMonitoring(identity) ? "a" : "")
