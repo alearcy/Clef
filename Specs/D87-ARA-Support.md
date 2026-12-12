@@ -16,7 +16,7 @@ panel), [D71](D71-Part-Edge-Time-Stretch.md) (edge stretch), [D72](D72-Strip-Sil
 
 ## Interview (2026-11-14)
 
-- **Editor**: the ARA plugin's editor opens in its own window, or docked in the lower panel like the Mixer (see D123, "ARA editor window"; this replaced the editor panel).
+- **Editor**: the ARA plugin's editor opens in the plugin's own window (see D123, "ARA editor window"; this replaced the editor panel).
 - **Plugins**: any scanned ARA 2 plugin can be chosen; only Melodyne 5 is installed and verified.
 - **Activation**: per part. A command puts the selected audio parts in ARA; another takes them out.
 - **Coexistence**: edge stretch is done by the ARA plugin; fades, slip and gain stay the DAW's. A process that

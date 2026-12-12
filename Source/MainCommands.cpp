@@ -1629,11 +1629,8 @@ void MainComponent::initialiseCommands()
         "Empty the selected track's ARA slot: its parts are rendered or return to their original audio", {},
         [this] { removeTrackAra(); }, [this, araTrack] { return session.canRemoveTrackAra(araTrack()); });
     add(command::araOpenEditor, "Open ARA Editor", "Arrangement",
-        "Open the selected ARA part's plugin in its own window, or in the lower panel when docked", {},
+        "Open the selected ARA part's plugin in its own window", {},
         [this] { openAraEditor(); }, [this] { return araEditorPart().isValid(); });
-    add(command::araToggleDock, "Dock/Undock ARA Editor", "View",
-        "Move the ARA editor between its own window and the lower panel, where it opens and closes like the Mixer", {},
-        [this] { setAraDocked(!araDocked); }, [this] { return araEditorPart().isValid() || araEditorOpen; });
     add(command::araFollowTrack, "Follow Track ARA", "Arrangement",
         "Give the selected parts their track's ARA plugin; parts with their own plugin lose its edits", {},
         [this] { followTrackAra(); },

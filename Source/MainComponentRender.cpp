@@ -139,7 +139,6 @@ void MainComponent::showTrackAraMenu(juce::Component* clicked)
     if (session.quarantineReason(slot.id).isNotEmpty()) addQuarantineItems(menu, slot.id, 40);
     menu.addSubMenu("Change ARA plugin", change, commands.enabled(command::araTrackSet));
     add(2, 0, "Open ARA editor", slot.problem.isEmpty() && slot.followers > 0);
-    add(5, command::araToggleDock, araDocked ? "Open ARA editor in its own window" : "Dock ARA editor in the lower panel", true);
     menu.addSeparator();
     add(3, command::araTrackRender, "Render track ARA to audio", commands.enabled(command::araTrackRender));
     add(4, command::araTrackRemove, juce::String::fromUTF8("Remove track ARA…"), commands.enabled(command::araTrackRemove));
@@ -153,7 +152,6 @@ void MainComponent::showTrackAraMenu(juce::Component* clicked)
     {
         if (!safe || id == 0) return;
         if (id == 2) safe->openTrackAraEditor();
-        else if (id == 5) safe->commands.invoke(command::araToggleDock);
         else if (id == 3) safe->commands.invoke(command::araTrackRender);
         else if (id == 4) safe->commands.invoke(command::araTrackRemove);
         else if (id >= 40 && id <= 43)

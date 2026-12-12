@@ -42,8 +42,9 @@ Spec: [Specs/D123-ARA-Any-Plugin-Track-Slot.md](../Specs/D123-ARA-Any-Plugin-Tra
 
 ## Feedback round 1 (2026-12-12, composer, release build)
 
-1. ARA editor must not replace the sequencer: own window by default, dockable in the lower panel like the Mixer.
-   Done; spec "ARA editor window".
+1. ARA editor must not replace the sequencer: own window, dockable in the lower panel like the Mixer. Docking
+   was built, then dropped on the composer's word ("se non si può mettere un'icona separata... ARA si apre
+   direttamente come finestra a parte e stop"): the editor is always the plugin's window. Spec "ARA editor window".
 2. Adding an ARA plugin from the channel strip did nothing: the empty slot's click opened the editor of no part
    instead of the picker. Fixed; `TrackAraUI` now clicks the slot.
 3. RePitch "keeps analysing" and shows no pitch. Reproduced headless with the real bass file of Audio.clefproject:
@@ -52,8 +53,9 @@ Spec: [Specs/D123-ARA-Any-Plugin-Track-Slot.md](../Specs/D123-ARA-Any-Plugin-Tra
    notifies content changed, Tracktion's `ModelUpdateFunctions::notifyARAContentChanged` calls
    `ARAClipPlayer::contentHasChanged` on every clip, `internalUpdateContent` calls `PlaybackRegionWrapper::updateRange`
    (always, even when nothing changed), the plugin runs `UpdateAraDatabase` / `ExportVst3Region` again and notifies
-   again. Fix needs a change in Tracktion's ARA host (skip `updateRange` when the region properties did not change),
-   which this project does not patch; decision with the composer.
+   again. Fixed in `cmake/TracktionMidiSafety.cmake` (generated TU, the checkout stays untouched): `updateRange` runs
+   only when the clip's position, offset, speed, loop, name or colour changed. Three bass parts with RePitch: CPU
+   109 / 132 / 83 % in the first 15 s, then 10 % and under 30 % (before: 140 % for 5+ minutes).
 
 ## Pending
 

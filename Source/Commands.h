@@ -235,7 +235,7 @@ enum ID
     // dispatches it by id).
     araTrackSet, araTrackRender, araTrackRemove, araFollowTrack,
     // D123: the ARA plugin's editor in its own window or docked in the lower panel.
-    araOpenEditor, araToggleDock,
+    araOpenEditor,
 };
 }
 

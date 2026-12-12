@@ -208,7 +208,6 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     araPanel.onRemoveAra = [this] { commands.invoke(command::araRemove); };
     araPanel.removeShortcut = [this] { return commands.shortcut(command::araRemove); };
     araPanel.onMinimumChanged = [this] { resized(); repaint(); };
-    araPanel.onToggleDock = [this] { setAraDocked(!araDocked); };
     araPanel.onFloatingClosed = [this] { closeAraEditor(); };
     addChildComponent(audioPanel);
     audioPanel.onStatus = [this](const juce::String& text) { showStatus(text); };
@@ -1787,15 +1786,17 @@ bool MainComponent::audioEditorShown() const
 }
 bool MainComponent::araShown() const
 {
-    // D123: only a docked editor takes the lower panel; an open one in its own window is not "shown" here.
+    // D123: only the notice of a part whose plugin is unavailable takes the lower panel; an editor is a window.
     return session.mixerShown() && araEditorOpen && araDocked && araEditorPart().isValid();
 }
 void MainComponent::openAraEditor()
 {
     const auto part = araEditorPart();
     if (!part.isValid()) return;
-    // A part whose plugin is missing or quarantined has no window: its notice lives in the docked panel.
-    if (const auto view = session.audioPart(part); view && view->araProblem.isNotEmpty()) araDocked = true;
+    // The editor is always the plugin's own window. A part whose plugin is missing or quarantined has none: its
+    // notice takes the lower panel instead.
+    const auto view = session.audioPart(part);
+    araDocked = view && view->araProblem.isNotEmpty();
     araEditorOpen = true;
     if (araDocked && !session.mixerShown()) { araOpenedLower = true; session.setMixerShown(true); }
     refresh();
@@ -1806,18 +1807,6 @@ void MainComponent::closeAraEditor()
     araEditorOpen = false;
     if (araOpenedLower) { araOpenedLower = false; session.setMixerShown(false); }
     araPanel.release();
-    refresh();
-    resized();
-}
-void MainComponent::setAraDocked(bool docked)
-{
-    if (araDocked == docked) return;
-    araDocked = docked;
-    if (araEditorOpen)
-    {
-        if (docked && !session.mixerShown()) { araOpenedLower = true; session.setMixerShown(true); }
-        else if (!docked && araOpenedLower) { araOpenedLower = false; session.setMixerShown(false); }
-    }
     refresh();
     resized();
 }
@@ -2050,7 +2039,12 @@ void MainComponent::refresh()
     const bool visible = editorOpen;
     const bool audioTab = visible && !racksTab && audioPart.isValid();
     const bool rollShown = visible && !racksTab && !audioTab;
-    // D123: docked, the ARA editor takes the Mixer's place in the lower panel; otherwise it floats.
+    // D123: the ARA editor is the plugin's window; only the notice of an unavailable plugin takes the lower panel.
+    if (araEditorOpen && araPart.isValid())
+    {
+        const auto view = session.audioPart(araPart);
+        araDocked = view && view->araProblem.isNotEmpty();
+    }
     const bool araLower = mixerTab && araEditorOpen && araDocked && araPart.isValid();
     const bool araFloating = araEditorOpen && !araDocked && araPart.isValid();
     editorButton.setEnabled(hasPart || audioPart.isValid());

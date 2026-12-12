@@ -55,8 +55,6 @@ public:
     explicit AraEditorPanel(ProjectSession& owner) : session(owner)
     {
         setTitle("ARA editor");
-        addAndMakeVisible(detachButton);
-        detachButton.onClick = [this] { if (onToggleDock) onToggleDock(); };
         addChildComponent(removeButton);
         removeButton.setColour(juce::TextButton::textColourOffId, palette::danger);
         removeButton.onClick = [this] { if (onRemoveAra) onRemoveAra(); };
@@ -66,7 +64,7 @@ public:
     std::function<void()> onRemoveAra, onMinimumChanged;
     // D123 feedback: the editor opens in its own window; docked it fills the lower panel. The header's button
     // sends the docked editor to its own window; closing that window closes the editor.
-    std::function<void()> onToggleDock, onFloatingClosed;
+    std::function<void()> onFloatingClosed;
     std::function<juce::String()> removeShortcut;
 
     // The ARA part the arrangement asks for: in its own window (`floating`) or in this panel, which the owner
@@ -174,7 +172,7 @@ public:
         const int nameWidth = juce::roundToInt(juce::GlyphArrangement::getStringWidth(nameFont, pluginName)) + 2;
         g.drawText(pluginName, header.removeFromLeft(nameWidth), juce::Justification::centredLeft, false);
         header.removeFromLeft(10);
-        header.removeFromRight(detachButton.isVisible() ? 32 + rightInset : rightInset);
+        header.removeFromRight(rightInset);
         g.setFont(style::font(11.0f));
         g.setColour(palette::secondary);
         g.drawText(context, header, juce::Justification::centredLeft, true);
@@ -208,7 +206,6 @@ public:
     void resized() override
     {
         // The header leaves the panel's close button its place at the right end.
-        detachButton.setBounds(getWidth() - rightInset - 24, (headerHeight - 20) / 2, 20, 20); // the rack header's size
         if (auto* editor = embedded.getComponent()) editor->setBounds(getLocalBounds().withTrimmedTop(headerHeight));
         layoutNotice();
     }
@@ -268,9 +265,6 @@ private:
         const auto identity = track >= 0 ? session.trackIdentity(track) : juce::ValueTree();
         trackColour = identity.isValid() ? session.trackColour(identity) : palette::accent;
         context = (identity.isValid() ? session.trackName(identity) + juce::String::fromUTF8(" \xc2\xb7 ") : juce::String()) + names.joinIntoString(", ");
-        detachButton.setVisible(!unavailable());
-        detachButton.setToggleState(detached, juce::dontSendNotification);
-        detachButton.setTooltip("Open the editor in its own window");
         removeButton.setVisible(unavailable());
         removeButton.setTooltip(withShortcut("Remove ARA", removeShortcut ? removeShortcut() : juce::String()));
     }
@@ -307,7 +301,6 @@ private:
     tracktion::SafeSelectable<tracktion::Plugin> host;
     juce::ValueTree hostPart, shownPart;
     juce::Component::SafePointer<Embedded> embedded;
-    style::DetachButton detachButton { "Detach ARA editor" };
     juce::TextButton removeButton { "Remove ARA" };
     juce::String pluginName, problem, context;
     juce::Colour trackColour = palette::accent;

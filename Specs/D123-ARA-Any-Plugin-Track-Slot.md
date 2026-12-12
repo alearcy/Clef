@@ -171,12 +171,11 @@ the inserts; the slow open of ARA projects (still in `TECH_DEBT.md`).
 
 ## ARA editor window (feedback 2026-12-12)
 
-The ARA plugin's editor never replaces the arrangement or the sequencer. Edit with, Set Track ARA Plugin, the
-slot's click, Open ARA Editor (`audio.ara.editor.open`, also Return on an ARA part and the part menu) open it in
-the plugin's own window. Dock/Undock ARA Editor (`audio.ara.editor.dock`) moves it into the lower panel, which
-behaves like the Mixer (opens and closes at the same height, resizable by the same divider; closing the panel closes
-the editor); the docked header's button sends it back to its own window. Closing the own window closes the editor.
-A part whose plugin is missing opens docked, to show its notice. Supersedes D87's "editor in the editor panel".
+The ARA plugin's editor never replaces the arrangement or the sequencer, and is never docked: it is always the
+plugin's own window. Edit with, Set Track ARA Plugin, the slot's click, Open ARA Editor (`audio.ara.editor.open`, also
+the part menu) open it; closing the window closes the editor; selecting another ARA part moves the window to it.
+A part whose plugin is missing or quarantined has no window: its notice takes the lower panel. Supersedes D87's
+"editor in the editor panel".
 
 ## Evidence
 

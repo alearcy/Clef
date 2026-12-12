@@ -199,7 +199,6 @@ friend struct TemplateUIChecks;
     // D123: the ARA editor opens in its own window; docked it takes the lower panel like the Mixer.
     void openAraEditor();
     void closeAraEditor();
-    void setAraDocked(bool docked);
     bool araEditorOpen = false, araDocked = false, araOpenedLower = false;
     void askAra(style::NoticeContent, std::function<void()> primary, std::function<void()> secondary = {});
     // D79: glue per track; MIDI with audio asks first; a render shows its status row and can be cancelled.
