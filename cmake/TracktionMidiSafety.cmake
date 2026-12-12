@@ -317,6 +317,19 @@ composer_replace_unique(araReader "            bool regionsRecreated = false;\n"
     "            bool regionsRecreated = false;\n            const auto composerKey = [this]\n            {\n                const auto pos = clip.getPosition();\n                auto* composerTrack = clip.getTrack();\n                return juce::String (pos.getStart().inSeconds(), 9) + \"|\" + juce::String (pos.getLength().inSeconds(), 9) + \"|\" + juce::String (pos.getOffset().inSeconds(), 9)\n                     + \"|\" + juce::String (clip.getSpeedRatio(), 9) + \"|\" + juce::String (clip.getLoopStart().inSeconds(), 9) + \"|\" + juce::String (clip.getLoopLength().inSeconds(), 9)\n                     + (clip.isLooping() ? \"L|\" : \"|\") + clip.getName() + \"|\" + clip.getColour().toString()\n                     + (composerTrack != nullptr ? \"|\" + composerTrack->getName() + \"|\" + composerTrack->getColour().toString() : juce::String());\n            }();\n            const bool composerRegionChanged = composerKey != composerRegionKey;\n            composerRegionKey = composerKey;\n")
 composer_replace_unique(araReader "                    else\n                    {\n                        const ScopedDocumentEditor sde (*this, true);\n\n                        for (auto& pr : playbackRegionAndSource->playbackRegions)\n                            pr->updateRange();\n                    }"
     "                    else if (composerRegionChanged)\n                    {\n                        const ScopedDocumentEditor sde (*this, true);\n\n                        for (auto& pr : playbackRegionAndSource->playbackRegions)\n                            pr->updateRange();\n                    }")
+# D124: the plugin reads the part's audio at the engine's rate: every place that names the clip's file asks
+# composerAraAudioFile (Source/AraSourceRate.h), which maps it to the session's copy at that rate.
+file(READ "${_te_module}/plugins/ARA/tracktion_ARAWrapperInterfaces.h" araWrapper)
+foreach(araText araReader araWrapper)
+    string(REGEX REPLACE "([A-Za-z_][A-Za-z0-9_]*)\\.getAudioFile\\(\\)" "composerAraAudioFile(\\1)" ${araText} "${${araText}}")
+    string(REGEX REPLACE "([A-Za-z_][A-Za-z0-9_]*)->getAudioFile\\(\\)" "composerAraAudioFile(*\\1)" ${araText} "${${araText}}")
+endforeach()
+composer_write_if_changed("${_te_generated}/ComposerARAWrapperInterfaces.h" "${araWrapper}")
+composer_replace_unique(araReader "#include \"tracktion_ARAWrapperInterfaces.h\""
+    "#include \"${_te_generated}/ComposerARAWrapperInterfaces.h\"")
+composer_replace_unique(araReader "namespace tracktion::inline engine {\n\nusing namespace ARA;"
+    "#include \"${CMAKE_SOURCE_DIR}/Source/AraSourceRate.h\"\nnamespace tracktion::inline engine {\n\nusing namespace ARA;")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_te_module}/plugins/ARA/tracktion_ARAWrapperInterfaces.h")
 composer_absolute_includes(araReader "${_te_module}/plugins/ARA")
 composer_write_if_changed("${_te_generated}/ComposerARAFileReader.cpp" "${araReader}")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_te_module}/plugins/ARA/tracktion_ARAFileReader.cpp")

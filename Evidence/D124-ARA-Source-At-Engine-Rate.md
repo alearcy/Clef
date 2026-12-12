@@ -16,3 +16,16 @@ every frame inside RePitch: `juce::MessageQueue::runLoopCallback` of RePitch's o
   crash inside the plugin; the cause inside the plugin is not known.
 - Decisions (composer): fix by giving the plugin a source at the engine's rate; copies inside the project; the
   edits already made on the old sources do not matter (example files).
+
+## 2026-12-12 implementation
+
+- Tracktion reads the part's file in many places of its ARA host; the generated copy of `tracktion_ARAFileReader.cpp`
+  and of its wrapper header asks `composerAraAudioFile` (Source/AraSourceRate.h) instead, which maps the original to
+  the session's copy (`ProjectSession::ensureAraRateCopy`, windowed-sinc, first 100 input samples of latency dropped
+  so the copy lines up with the original). The part's own source is never changed, so every D75 original-reference
+  rule stays as it was.
+- The first run of the ARA checks with the headless engine failed: the engine reports 44.1 kHz with no device, the
+  test files are 48 kHz, so copies were made and Melodyne asserted "cannot restore audio source state because its
+  current configuration does not match archived sample rate": the same message a project saved at another rate
+  would give. Now no device open means no conversion.
+- Not checked by me: RePitch on the 44.1 kHz example project on a 48 kHz device (the Mac session was locked).

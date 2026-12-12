@@ -1,4 +1,6 @@
 #pragma once
+#include <map>
+#include <mutex>
 #include "ProjectSessionTypes.h"
 #include "DawProject.h"
 #include "AppClipboard.h"
@@ -1480,6 +1482,8 @@ public:
     juce::Result stripSilence(const std::vector<StripPlan>&, double fadeIn, double fadeOut);
     // The scanned ARA 2 plugins that are not quarantined.
     std::vector<AraPlugin> araPlugins() const;
+    // D124: the rate ARA sources are written at; 0 is the audio device's. A test with no 48 kHz device sets it.
+    double araRateForTests = 0;
     bool isAraPart(const juce::ValueTree&) const;
     bool hasAraPart(const std::vector<juce::ValueTree>& parts) const;
     // Edit with ARA plugin: the online audio parts among `parts` not already in that plugin enter it, keeping
@@ -2404,6 +2408,15 @@ private:
     juce::Result renderAraPart(tracktion::WaveAudioClip&, const juce::File& target);
     static juce::ValueTree araCopyState(tracktion::WaveAudioClip&);
     bool setUpAra(tracktion::WaveAudioClip&);
+    // D124: the part's file at the engine's sample rate, written into the project's Audio folder when the file's
+    // rate differs (an ARA plugin may resample every source itself, on the message thread, and crash). Message
+    // thread only; Tracktion's ARA host finds the copy through araSource::atEngineRate.
+    juce::Result ensureAraRateCopy(tracktion::WaveAudioClip&);
+    juce::Result makeAraRateCopy(tracktion::WaveAudioClip&);
+    std::map<juce::String, juce::String> araRateFailures; // part -> the rate it could not be read at (D87 notice)
+    double araTargetRate() const;
+    std::mutex araRateLock;
+    std::map<juce::String, juce::File> araRateCopies; // original path -> copy at the engine's rate
     // While it lives the Edit has no playback graph. Tracktion's graph keeps each ARA part's proxy alive; a part
     // leaving ARA must lose its proxy while it still names its plugin, or the plugin's objects are destroyed
     // later, outside an ARA editing scope.

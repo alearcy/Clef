@@ -115,6 +115,55 @@ int checkTrackAra()
                   "D123 undo the change: C is its own again");
         }
 
+        // ---- D124: a file at another rate than the engine's is read through a copy at the engine's rate ----
+        {
+            session.araRateForTests = 48000;
+            const auto sibling = [](const juce::File& file) { return file.getSiblingFile(file.getFileNameWithoutExtension() + " 48000 Hz.wav"); };
+            check(!sibling(session.audioOriginalFile(a)).existsAsFile(), "D124 a file already at the engine's rate gets no copy");
+            const auto odd = writeToneWave(folder.getChildFile("odd.wav"), 44100, 1.0, 330, 0.5f);
+            check(session.importAudio({ odd }, first, 48).wasOk(), "D124 import a 44.1 kHz file");
+            finishImport(session);
+            session.settleTrackAra();
+            juce::ValueTree oddPart;
+            for (const auto& p : session.parts()) if (p.audio && p.name.startsWith("odd")) oddPart = p.identity;
+            check(oddPart.isValid() && session.isAraPart(oddPart) && session.audioPart(oddPart)->araFollowsTrack, "D124 the 44.1 kHz part follows the slot");
+            const auto original = session.audioOriginalFile(oddPart);
+            const auto copy = sibling(original);
+            check(copy.existsAsFile(), "D124 the copy at 48 kHz is in the project's Audio folder");
+            juce::AudioFormatManager formats;
+            formats.registerBasicFormats();
+            std::unique_ptr<juce::AudioFormatReader> before(formats.createReaderFor(original)), after(formats.createReaderFor(copy));
+            check(before && after && std::abs(before->sampleRate - 44100) < 0.5 && std::abs(after->sampleRate - 48000) < 0.5
+                      && std::abs(after->lengthInSamples - 48000) <= 2,
+                  "D124 the original stays at 44.1 kHz, the copy is 48 kHz and as long");
+            if (before && after)
+            {
+                const auto rms = [](juce::AudioFormatReader& r)
+                {
+                    juce::AudioBuffer<float> buffer(static_cast<int>(r.numChannels), static_cast<int>(r.lengthInSamples));
+                    r.read(&buffer, 0, buffer.getNumSamples(), 0, true, true);
+                    return buffer.getRMSLevel(0, 0, buffer.getNumSamples());
+                };
+                check(std::abs(rms(*after) - rms(*before)) < 0.03 * rms(*before), "D124 the copy has the original's level");
+            }
+            check(session.removeAra({ oddPart }).wasOk() && !session.isAraPart(oddPart) && original.existsAsFile(), "D124 Remove ARA leaves the original");
+            // A copy that cannot be written leaves the part out of ARA, with no half file behind.
+            const auto blocked = original.getSiblingFile("odd2 48000 Hz.wav");
+            check(blocked.createDirectory() && blocked.getChildFile("stay").create().wasOk(), "D124 a directory that cannot be replaced sits where the next copy goes");
+            const auto odd2 = writeToneWave(folder.getChildFile("odd2.wav"), 44100, 1.0, 349, 0.5f);
+            check(session.importAudio({ odd2 }, first, 56).wasOk(), "D124 import a second 44.1 kHz file");
+            finishImport(session);
+            session.settleTrackAra();
+            juce::ValueTree oddTwo;
+            for (const auto& p : session.parts()) if (p.audio && p.name.startsWith("odd2")) oddTwo = p.identity;
+            check(oddTwo.isValid() && session.audioPart(oddTwo)->araProblem == "cannot read this file at 48000 Hz",
+                  "D124 a copy that cannot be written leaves the part dormant, with the reason");
+            check(original.getSiblingFile("odd2 48000 Hz.part").existsAsFile() == false, "D124 no half-written file is left");
+            blocked.deleteRecursively();
+            check(session.removeAra({ oddTwo }).wasOk(), "D124 Remove ARA takes the dormant part out");
+            session.araRateForTests = 0;
+        }
+
         // ---- Save and reopen ----
         const auto document = folder.getChildFile("TrackAra.composer");
         check(session.save(document).wasOk() && session.open(document).wasOk(), "D123 save and reopen");
@@ -128,7 +177,7 @@ int checkTrackAra()
         const auto track = session.trackIdentity(firstIndex);
         std::vector<juce::ValueTree> followers, own;
         for (const auto& p : session.parts())
-            if (p.audio && p.track == firstIndex) (session.audioPart(p.identity)->araFollowsTrack ? followers : own).push_back(p.identity);
+            if (p.audio && p.track == firstIndex && session.isAraPart(p.identity)) (session.audioPart(p.identity)->araFollowsTrack ? followers : own).push_back(p.identity);
         check(session.removeTrackAra(track, false).wasOk() && session.trackAra(track).id.isEmpty(), "D123 Remove all empties the slot");
         for (const auto& p : followers) check(!session.isAraPart(p), "D123 a follower returns to its original audio");
         for (const auto& p : own) check(session.isAraPart(p), "D123 a part with its own plugin keeps it");
