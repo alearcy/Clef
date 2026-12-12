@@ -72,19 +72,23 @@ public:
             if (auto* external = dynamic_cast<te::ExternalPlugin*>(&p))
                 if (auto* instance = external->getAudioPluginInstance())
                     editor = std::make_unique<juce::GenericAudioProcessorEditor>(*instance);
-        // A plugin whose editor accepts a resize (an ARA editor like Melodyne's, most synths) gets a window to drag.
-        const bool resizable = editor != nullptr && [&]
-        {
-            const auto* processorEditor = dynamic_cast<juce::AudioProcessorEditor*>(editor.get());
-            return processorEditor != nullptr && processorEditor->isResizable();
-        }();
+        // A plugin whose editor accepts a resize (Melodyne, RePitch and VocAlign do) gets a window to drag, held to
+        // the sizes the plugin's own editor accepts.
+        auto* editorComponent = dynamic_cast<te::Plugin::EditorComponent*>(editor.get());
+        const bool resizable = editorComponent != nullptr && (editorComponent->isEditorResizable() || editorComponent->allowWindowResizing());
+        auto* constrainer = resizable ? editorComponent->getBoundsConstrainer() : nullptr;
         if (editor && header) setContentOwned(new HeaderedEditor(std::move(header), std::move(editor)), true);
         else if (editor) setContentOwned(editor.release(), true);
-        if (resizable) { setResizable(true, false); setResizeLimits(240, 160, 8192, 8192); }
+        if (resizable)
+        {
+            setResizable(true, false);
+            if (constrainer != nullptr) setConstrainer(constrainer);
+            else setResizeLimits(240, 160, 8192, 8192);
+        }
         centreWithSize(getWidth(), getHeight());
         setVisible(true);
     }
-    ~InstrumentWindow() override { clearContentComponent(); }
+    ~InstrumentWindow() override { setConstrainer(nullptr); clearContentComponent(); }
     void closeButtonPressed() override { plugin.windowState->closeWindowExplicitly(); }
     // The header learns it is frontmost, so "Plugin: Sidechain…" commands act on this window.
     void activeWindowStatusChanged() override
