@@ -23,7 +23,19 @@ struct PianoRoll::ScrollingViewport : juce::Viewport
     explicit ScrollingViewport(PianoRoll& p) : owner(p) {}
     void visibleAreaChanged(const juce::Rectangle<int>&) override { owner.repaintAll(); if (owner.onViewChanged) owner.onViewChanged(); }
     void mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel) override
-    { if (!owner.scrollBars || !owner.scrollBars->wheel(e, wheel)) juce::Viewport::mouseWheelMove(e, wheel); }
+    {
+        if (owner.scrollBars && owner.scrollBars->wheel(e, wheel)) return;
+        if (owner.timelineLock && owner.onTimelineScroll && wheel.deltaX != 0.0f)
+        {
+            // D121: the time axis belongs to the arrangement; the pitch axis stays here.
+            owner.onTimelineScroll(-wheel.deltaX * 224.0);
+            auto vertical = wheel;
+            vertical.deltaX = 0.0f;
+            if (vertical.deltaY != 0.0f) juce::Viewport::mouseWheelMove(e, vertical);
+            return;
+        }
+        juce::Viewport::mouseWheelMove(e, wheel);
+    }
     PianoRoll& owner;
 };
 
@@ -91,7 +103,7 @@ struct PianoRoll::Canvas : juce::Component
         const auto step = owner.gridStep();
         if (step <= 0 || step * owner.pixelsPerQuarter >= 4)
         {
-            g.setColour(palette::grid);
+            g.setColour(palette::rollGrid);
             const auto lastBeat = std::min(owner.displayLengthInBeats(), clip.getRight() / owner.pixelsPerQuarter + 1.0);
             for (const auto beat : owner.session.gridLines(project(std::max(0.0, clip.getX() / owner.pixelsPerQuarter)),
                                                            project(lastBeat), owner.pixelsPerQuarter))
@@ -101,7 +113,7 @@ struct PianoRoll::Canvas : juce::Component
         const auto bars = meter::thinned(owner.session.barsInRange(project(clip.getX() / owner.pixelsPerQuarter) - 1.0,
                                                                    project(clip.getRight() / owner.pixelsPerQuarter) + 1.0),
                                          owner.pixelsPerQuarter, 8);
-        g.setColour(palette::barLine);
+        g.setColour(palette::rollBarLine);
         for (const auto& bar : bars)
             g.drawVerticalLine(juce::roundToInt(canvas(bar.start) * owner.pixelsPerQuarter),
                                static_cast<float>(clip.getY()), static_cast<float>(clip.getBottom()));
@@ -172,6 +184,14 @@ struct PianoRoll::Canvas : juce::Component
             auto bounds = owner.noteBounds(note.value).reduced(0.5f, 1.0f);
             if (!bounds.intersects(clip.toFloat())) continue;
             const auto noteColour = colourOf(note.identity);
+            // UI13: a note an edit just added grows in from 60 % as it fades in.
+            const float arrival = owner.arrivalOf(note.value, noteColour);
+            struct Layer { juce::Graphics& g; bool on; ~Layer() { if (on) g.endTransparencyLayer(); } } layer { g, arrival < 1.0f };
+            if (layer.on)
+            {
+                g.beginTransparencyLayer(arrival);
+                bounds = bounds.withSizeKeepingCentre(bounds.getWidth() * (0.6f + 0.4f * arrival), bounds.getHeight() * (0.6f + 0.4f * arrival));
+            }
             // Every note keeps its part's track colour; selected and transient notes add a white
             // outline (composer, 2026-11-13: no red selection). Only the primary selected note carries
             // the two handles.
@@ -220,6 +240,19 @@ struct PianoRoll::Canvas : juce::Component
                 g.setColour(fg.withAlpha(0.9f));
                 g.fillRect(bounds.getX() + 2.5f, bounds.getY() + 3, 1.5f, bounds.getHeight() - 6);
                 g.fillRect(bounds.getRight() - 4, bounds.getY() + 3, 1.5f, bounds.getHeight() - 6);
+            }
+        }
+        // UI13: notes an edit removed fade out and shrink where they were.
+        if (owner.leavingFade && owner.leavingFade->moving())
+        {
+            const float left = owner.leavingFade->value();
+            for (const auto& gone : owner.leavingNotes)
+            {
+                auto bounds = owner.noteBounds({ gone.start, gone.duration, gone.pitch, 0 }).reduced(0.5f, 1.0f);
+                if (!bounds.intersects(clip.toFloat())) continue;
+                bounds = bounds.withSizeKeepingCentre(bounds.getWidth() * (0.6f + 0.4f * left), bounds.getHeight() * (0.6f + 0.4f * left));
+                g.setColour(juce::Colour(gone.colour).withMultipliedAlpha(left));
+                g.fillRoundedRectangle(bounds, 2);
             }
         }
         if (owner.ghost)

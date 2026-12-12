@@ -912,6 +912,51 @@ int main(int argc, char** argv)
     }};
     for (const auto& [name, c] : palette)
         check(juce::Colour::fromString("ff" + tokens["colours"][name].toString().substring(1)) == c, "Portable palette matches compiled JUCE tokens");
+    // UI13: motion tokens and the helper's contract.
+    check((int) tokens["motion"]["fast"] == motion::fast && (int) tokens["motion"]["base"] == motion::base
+          && (int) tokens["motion"]["slow"] == motion::slow, "Portable motion durations match C++");
+    check(motion::easeOut(0.0f) == 0.0f && std::abs(motion::easeOut(1.0f) - 1.0f) < 1.0e-4f && motion::easeOut(0.25f) > 0.5f,
+          "Ease-out starts fast and lands on 1");
+    check(motion::easeIn(0.25f) < 0.25f && std::abs(motion::easeIn(1.0f) - 1.0f) < 1.0e-4f, "Ease-in starts slow and lands on 1");
+    {
+        juce::Component offscreen;
+        int frames = 0;
+        motion::Tween t(offscreen, [&frames] { ++frames; });
+        t.set(1.0f, motion::slow);
+        check(t.value() == 1.0f && !t.moving() && frames == 1, "Off screen a transition lands at once (renders and snapshots)");
+        juce::TextButton b;
+        b.setBounds(0, 0, 40, 20);
+        check(motion::shown(b, motion::State::hover, true) == 1.0f, "Off screen a hover state is shown in full at once");
+    }
+    {
+        juce::Component window;
+        window.setBounds(0, 0, 40, 40);
+        window.addToDesktop(0);
+        int frames = 0;
+        motion::Tween t(window, [&frames] { ++frames; });
+        const bool reduced = motion::reduceMotion();
+        t.set(10.0f, motion::slow);
+        if (!reduced)
+        {
+            t.updateAt(1000.0);
+            t.updateAt(1000.0 + motion::slow / 2.0);
+            const float half = t.value();
+            check(half > 5.0f && half < 10.0f, "Half way through, an ease-out is past the midpoint");
+            t.set(0.0f, motion::slow);
+            check(t.value() == half && t.target() == 0.0f, "A new target retargets from the current value, no jump");
+            t.updateAt(2000.0);
+            t.updateAt(2000.0 + motion::slow);
+            check(t.value() == 0.0f && !t.moving(), "A transition reaches its exact final value");
+        }
+        motion::setEnabled(false);
+        t.set(4.0f, motion::slow);
+        check(t.value() == 4.0f, "With motion off every transition is instant");
+        motion::setEnabled(true);
+        check(motion::duration(motion::slow) == (reduced ? 0 : motion::slow)
+              && motion::duration(motion::fast, motion::Kind::colour) == motion::fast,
+              "Reduce Motion stops moves and keeps fast colour fades");
+        window.removeFromDesktop();
+    }
     for (const auto& [name, number] : std::array<std::pair<const char*, int>, 20> {{
         { "body", metrics::body }, { "small", metrics::small }, { "heading", metrics::heading },
         { "toolTarget", metrics::toolTarget }, { "controlHeight", metrics::controlHeight },

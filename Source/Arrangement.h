@@ -85,6 +85,37 @@ public:
     style::Icon currentToolIcon() const;
     int trackColumnWidth() const;
     void setTrackColumnWidth(int);
+    // D121: where the selected parts are drawn now (this component's coordinates, inside the visible
+    // timeline); empty when none is in view. The editor opens out of them.
+    juce::Rectangle<int> selectedPartsBounds() const;
+    // D121: the Editor and the FX Racks bring their own tools to the row; the arrangement's hide.
+    void setToolRowShown(bool);
+    // D121: the Editor locks the roll to the timeline. Where beat 0 is drawn (this component's x), the
+    // top of the track rows under the header, the whole axis width, a zoom anchored at a local x, a view
+    // showing [start, end) after `leading` pixels, and a call when the scale or the view changes.
+    float localXOfBeat(double beat) const;
+    int bodyTop() const;
+    double axisWidth() const;
+    void zoomAt(double factor, int localX);
+    void showBeats(double start, double end, int leading, bool glide = true);
+    void setLeadIn(int pixels);
+    void restoreView(double pixelsPerBeat, double view, bool glide = false) { setScale(pixelsPerBeat, view, glide); }
+    double viewScale() const { return timelineScale(); }
+    double viewX() const { return horizontalView(); }
+    void scrollViewTo(double x) { scrollHorizontally(x); }
+    std::function<void()> onTimelineViewChanged;
+    // D121: the sticky header (ruler, global lanes, track band) changed height, so views placed under it move.
+    std::function<void()> onHeaderChanged;
+    void noteHeaderHeight(int height)
+    {
+        if (height == lastHeaderHeight) return;
+        lastHeaderHeight = height;
+        // After the current layout pass: the owner lays its views out again.
+        juce::MessageManager::callAsync([safe = juce::Component::SafePointer<Arrangement>(this)]
+        { if (safe != nullptr && safe->onHeaderChanged) safe->onHeaderChanged(); });
+    }
+    int lastHeaderHeight = -1;
+    bool toolRowShown() const { return toolRow; }
     bool partKeysTarget() const;
     // D49: inline note editing. The MIDI editor owns the note selection; the inline parts read and
     // replace it through these. noteLength gives the Draw (false) or Paint (true) length.
@@ -321,7 +352,27 @@ private:
     // Every channel track by its id, read once for a whole fit (a fit holds every fitted track's id).
     std::map<juce::String, juce::ValueTree> tracksById() const;
     std::vector<int> fitHeightRows() const;
-    void setScale(double pixelsPerBeat, double view);
+    // UI13: a command (no pointer anchor) or a fit glides the view over `base`; the session holds the
+    // target at once.
+    void setScale(double pixelsPerBeat, double view, bool glide = false);
+    std::unique_ptr<style::motion::Tween> scaleGlide;
+public:
+    // UI14: how long the next fit or zoom command glides; the Editor's switch makes it as long as the switch.
+    int glideMs = style::motion::base;
+private:
+    // UI13: parts an edit only adds (paste, duplicate, new) fade in, parts it only removes fade out
+    // (`base` in, `fast` out). A change that both adds and removes (a move, its undo, a split) does not.
+    struct PartKey
+    {
+        int track; double start, length;
+        auto operator<=>(const PartKey&) const = default;
+    };
+    void trackPartPresence();
+    float partArrival(const PartInfo&) const;
+    std::vector<PartKey> shownParts, arrivingParts, leavingParts;
+    bool partsSeen = false;
+    std::unique_ptr<style::motion::Tween> partArrivalFade, partLeavingFade;
+    double glideFromScale = 0, glideFromView = 0, glideToScale = 0, glideToView = 0;
     // D105: sizes the axis window around `view` (whole-arrangement pixels) and scrolls to it.
     void layoutAxis(double view);
     bool layingAxis = false;
@@ -329,7 +380,7 @@ private:
     void addTrackNow();
     void addPartNow();
     juce::PopupMenu heightMenu(const juce::ValueTree&) const;
-    void applyHeightCommand(int, const juce::ValueTree&);
+    void applyHeightCommand(int, const std::vector<juce::ValueTree>& targets);
     juce::PopupMenu trackMenu(const juce::ValueTree&) const;
     juce::PopupMenu folderMenu(const juce::String&) const;
     void showFolderMenu(const juce::String&, juce::Point<int>);
@@ -390,6 +441,7 @@ private:
     };
     ScrollingViewport viewport;
     std::unique_ptr<Timeline> timeline;
+    bool toolRow = true;
     // D05: the import call-out, above the timeline (and its ghost rows), hung from the first pending part.
     ImportProgressView importProgress;
     // Declared after the timeline: it listens to it, so it goes first.

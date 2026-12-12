@@ -58,7 +58,8 @@ void PianoRoll::paint(juce::Graphics& g)
     g.fillAll(palette::canvas);
     g.setColour(palette::secondary);
     g.setFont(11.0f);
-    g.setOrigin(partColumnWidth(), 0);
+    g.setOrigin(columnLeft(), 0);
+    if (timelineLock) return; // D121: the arrangement's ruler carries the rows
     // D43: the label reports the meter in force where the playhead is, not a fixed 4/4.
     const auto meter = session.timeSignatureAt(session.editorOriginInBeats() + std::max(0.0, playheadBeat));
     for (const auto& row : timelineRows::layout(session.rulerRows(), rulerBase))
@@ -354,23 +355,34 @@ bool PianoRoll::hasScaleRow() const { return !bandChords.empty() || !session.sca
 int PianoRoll::chordRowTop() const { return scaleRowTop() + (hasScaleRow() ? chordRowHeight : 0); }
 // D06.3: the chord band sits under the marker row while the project has chords.
 int PianoRoll::locatorTop() const { return chordRowTop() + (bandChords.empty() ? 0 : chordRowHeight); }
-int PianoRoll::rulerHeight() const { return locatorTop() + locator::bandHeight; }
+int PianoRoll::rulerHeight() const { return timelineLock ? 0 : locatorTop() + locator::bandHeight; }
 
 void PianoRoll::resized()
 {
-    keyWidth = articulationsShown() ? std::clamp(articulations->captionWidth, 120, std::max(120, (getWidth() - partColumnWidth()) / 2)) : 120;
+    keyWidth = articulationsShown() ? std::clamp(articulations->captionWidth, 120, std::max(120, (getWidth() - columnLeft()) / 2)) : 120;
+    if (timelineLock)
+    {
+        // Absolute beat b sits at leftWidth() + (b - origin + shift) × ppq - viewX; the pad and the view
+        // together put it where the arrangement's ruler draws it.
+        pixelsPerQuarter = timelineLock->pixelsPerBeat;
+        const auto d = timelineLock->xOfZero + (session.editorOriginInBeats() - displayShiftInBeats()) * pixelsPerQuarter
+                     - (columnLeft() + keyWidth);
+        gridPad = std::max(0, juce::roundToInt(d));
+        lockedViewX = std::max(0, juce::roundToInt(-d));
+    }
+    ruler->setVisible(!timelineLock);
     const auto stack = laneStackHeight();
     const auto contentHeight = std::max(1, getHeight() - noteTop() - stack);
-    const auto column = partColumnWidth(), left = leftWidth();
-    partColumn->setVisible(column > 0);
-    partColumn->setBounds(0, 0, column, getHeight());
+    const auto column = columnLeft(), left = leftWidth();
+    partColumn->setVisible(partColumnWidth() > 0);
+    partColumn->setBounds(leftInset, 0, partColumnWidth(), getHeight());
     scrollBars->layout({ left, noteTop(), getWidth() - left, contentHeight });
     hiddenNotes->setBounds(viewport->getBounds());
     keyboard->setBounds(column, noteTop(), keyWidth, viewport->getMaximumVisibleHeight());
     // D78: the ruler also paints the Transpose row under its locator band.
     ruler->setBounds(left, 0, viewport->getMaximumVisibleWidth(), rulerHeight() + transposeRowExtent());
     // D06.3 follow-up: Fold sits by the keys, in the column beside the ruler's bars row.
-    foldButton.setBounds(column + 4, 3, std::min(86, keyWidth - 40), rulerBase - 8);
+    if (!timelineLock) foldButton.setBounds(column + 4, 3, std::min(86, keyWidth - 40), rulerBase - 8); // D121: locked, the host's tool row holds it
     articulations->setBounds(column, rulerHeight() + transposeRowExtent(), keyWidth + viewport->getMaximumVisibleWidth(), articulationHeight());
     const auto laneWidth = viewport->getMaximumVisibleWidth();
     laneRects.assign(lanes.size(), {});
@@ -413,7 +425,9 @@ void PianoRoll::resized()
         scoreLane->toFront(false); // it keeps its own header over the shared column
         scoreLane->resized(); // the toolbar follows keyWidth, which can change under the same bounds
     }
-    canvas->setSize(std::max(viewport->getMaximumVisibleWidth(), juce::roundToInt(displayLengthInBeats() * pixelsPerQuarter)), std::max(1, rowCount()) * rowHeight);
+    canvas->setSize(std::max(viewport->getMaximumVisibleWidth() + (timelineLock ? lockedViewX : 0),
+                             juce::roundToInt(displayLengthInBeats() * pixelsPerQuarter)), std::max(1, rowCount()) * rowHeight);
+    if (timelineLock) viewport->setViewPosition(lockedViewX, viewport->getViewPositionY());
     if (initialScroll && viewport->getHeight() > 0)
     {
         viewport->setViewPosition(0, rowOf(72) * rowHeight);
@@ -848,8 +862,11 @@ void PianoRoll::rebuildLanes()
 void PianoRoll::refresh()
 {
     // D48: the session owns the zoom, so a reopened document brings its own.
-    pixelsPerQuarter = session.viewZoom().rollPixelsPerQuarter;
-    rowHeight = session.viewZoom().rollRowHeight;
+    if (!(zoomGlide && zoomGlide->moving())) // UI13: a glide in flight lands on the session's zoom itself
+    {
+        pixelsPerQuarter = timelineLock ? timelineLock->pixelsPerBeat : session.viewZoom().rollPixelsPerQuarter; // D121
+        rowHeight = session.viewZoom().rollRowHeight;
+    }
     setPlayhead(session.positionInBeats());
     preview.clear();
     ghost.reset();
@@ -858,6 +875,7 @@ void PianoRoll::refresh()
     partResizeStartInBeats = 0;
     gesture = Gesture::none;
     auto notes = session.notes();
+    trackNotePresence(notes);
     std::erase_if(selection, [&](const auto& id)
     {
         return std::none_of(notes.begin(), notes.end(), [&](const auto& note) { return note.identity == id; });
@@ -874,6 +892,51 @@ void PianoRoll::refresh()
     if (partColumn) partColumn->repaint();
     resized();
     selectionChanged();
+}
+void PianoRoll::trackNotePresence(const std::vector<NoteEdit>& notes)
+{
+    std::vector<std::pair<juce::ValueTree, juce::Colour>> partColours;
+    const auto colourOf = [&](const juce::ValueTree& identity)
+    {
+        const auto part = identity.isValid() ? session.partOfNote(identity) : juce::ValueTree();
+        for (const auto& [known, colour] : partColours) if (known == part) return colour;
+        return partColours.emplace_back(part, noteColour(identity)).second;
+    };
+    std::vector<NoteKey> keys;
+    keys.reserve(notes.size());
+    for (const auto& n : notes)
+        keys.push_back({ n.value.start, n.value.duration, n.value.pitch, colourOf(n.identity).getARGB() });
+    std::sort(keys.begin(), keys.end());
+    const bool sameView = shownNotesPart.isValid() && shownNotesPart == session.selectedPart();
+    if (sameView && !noteFadesHeld && keys != shownNotes)
+    {
+        std::vector<NoteKey> arriving, leaving;
+        std::set_difference(keys.begin(), keys.end(), shownNotes.begin(), shownNotes.end(), std::back_inserter(arriving));
+        std::set_difference(shownNotes.begin(), shownNotes.end(), keys.begin(), keys.end(), std::back_inserter(leaving));
+        // Thousands of notes at once change instantly; a change that both adds and removes (a move,
+        // its undo, a quantise) reads as the same notes changing place, not as new ones.
+        if (arriving.empty() != leaving.empty() && arriving.size() + leaving.size() <= 500)
+        {
+            const auto repaintGrid = [this] { if (canvas) canvas->repaint(); };
+            if (!arrivalFade) arrivalFade = std::make_unique<style::motion::Tween>(*this, repaintGrid, 1.0f);
+            if (!leavingFade) leavingFade = std::make_unique<style::motion::Tween>(*this, repaintGrid, 0.0f);
+            arrivingNotes = std::move(arriving);
+            leavingNotes = std::move(leaving);
+            arrivalFade->jump(0.0f);
+            arrivalFade->set(1.0f, style::motion::base);
+            leavingFade->jump(1.0f);
+            leavingFade->set(0.0f, style::motion::fast, style::motion::Curve::in);
+        }
+    }
+    noteFadesHeld = false;
+    shownNotesPart = session.selectedPart();
+    shownNotes = std::move(keys);
+}
+float PianoRoll::arrivalOf(const NoteValue& v, juce::Colour colour) const
+{
+    if (!arrivalFade || !arrivalFade->moving()) return 1.0f;
+    const NoteKey key { v.start, v.duration, v.pitch, colour.getARGB() };
+    return std::binary_search(arrivingNotes.begin(), arrivingNotes.end(), key) ? arrivalFade->value() : 1.0f;
 }
 style::Icon PianoRoll::currentToolIcon() const
 {
@@ -1198,6 +1261,8 @@ void PianoRoll::report(const juce::Result& result)
 }
 void PianoRoll::commitGesture()
 {
+    // UI13: what a drag placed is already drawn where it lands; only erase fades its notes out.
+    noteFadesHeld = gesture != Gesture::erase && gesture != Gesture::none && gesture != Gesture::marquee;
     auto result = juce::Result::ok();
     bool edited = false;
     std::optional<double> drawInsertedLength;
@@ -1290,8 +1355,11 @@ void PianoRoll::cancelGesture()
     clearGhost();
     if (active) selectionChanged();
 }
-void PianoRoll::setZoom(double quarter, int row, juce::Point<int> view)
+void PianoRoll::setZoom(double quarter, int row, juce::Point<int> view, bool glide)
 {
+    const auto shown = [this]() -> Fit
+    { return { pixelsPerQuarter, rowHeight, viewport->getViewPosition(), viewport->getMaximumVisibleWidth(), viewport->getMaximumVisibleHeight() }; };
+    const auto from = shown();
     clearGhost();
     auto zoom = session.viewZoom();
     zoom.rollPixelsPerQuarter = quarter;
@@ -1301,47 +1369,82 @@ void PianoRoll::setZoom(double quarter, int row, juce::Point<int> view)
     rowHeight = session.viewZoom().rollRowHeight;
     resized();
     viewport->setViewPosition(view);
+    zoomTo = shown();
+    if (glide && style::motion::duration(style::motion::base) > 0 && getPeer() != nullptr && !(from == zoomTo))
+    {
+        if (!zoomGlide)
+            zoomGlide = std::make_unique<style::motion::Tween>(*this, [this]
+            {
+                const auto p = static_cast<double>(zoomGlide->value());
+                showZoom(zoomFrom.quarter + (zoomTo.quarter - zoomFrom.quarter) * p,
+                         juce::roundToInt(zoomFrom.row + (zoomTo.row - zoomFrom.row) * p),
+                         { juce::roundToInt(zoomFrom.view.x + (zoomTo.view.x - zoomFrom.view.x) * p),
+                           juce::roundToInt(zoomFrom.view.y + (zoomTo.view.y - zoomFrom.view.y) * p) });
+            });
+        zoomFrom = from;
+        zoomGlide->jump(0.0f);
+        zoomGlide->set(1.0f, style::motion::base);
+    }
+    else if (zoomGlide) zoomGlide->jump(1.0f);
     if (session.gridSetting().mode == grid::Mode::automatic && onGridChanged) onGridChanged();
     repaintAll();
     if (onViewChanged) onViewChanged();
 }
+void PianoRoll::showZoom(double quarter, int row, juce::Point<int> view)
+{
+    pixelsPerQuarter = quarter;
+    rowHeight = row;
+    resized();
+    viewport->setViewPosition(view);
+    repaintAll();
+}
 void PianoRoll::zoom(double factor, std::optional<int> anchorX)
 {
     const auto anchor = anchorX.value_or(0);
-    const auto beat = (viewport->getViewPositionX() + anchor) / pixelsPerQuarter;
-    const auto quarter = std::clamp(pixelsPerQuarter * factor, ProjectSession::ViewZoom::minRoll, ProjectSession::ViewZoom::maxRoll);
-    setZoom(quarter, rowHeight, { juce::roundToInt(beat * quarter) - anchor, viewport->getViewPositionY() });
+    if (timelineLock && onTimelineZoom) { onTimelineZoom(factor, anchor + viewport->getX()); return; }
+    const auto now = fitState();
+    const auto beat = (now.view.x + anchor) / now.quarter;
+    const auto quarter = std::clamp(now.quarter * factor, ProjectSession::ViewZoom::minRoll, ProjectSession::ViewZoom::maxRoll);
+    setZoom(quarter, now.row, { juce::roundToInt(beat * quarter) - anchor, now.view.y }, !anchorX.has_value());
 }
 void PianoRoll::zoomRows(bool in, std::optional<int> anchorY)
 {
     // Every step moves at least one pixel; the pitch at the centre (or under the pointer) stays put.
-    const auto row = std::clamp(in ? std::max(rowHeight + 1, juce::roundToInt(rowHeight * 1.25))
-                                   : std::min(rowHeight - 1, juce::roundToInt(rowHeight / 1.25)),
+    const auto now = fitState();
+    const auto row = std::clamp(in ? std::max(now.row + 1, juce::roundToInt(now.row * 1.25))
+                                   : std::min(now.row - 1, juce::roundToInt(now.row / 1.25)),
                                 ProjectSession::ViewZoom::minRow, ProjectSession::ViewZoom::maxRow);
-    if (row == rowHeight) return;
+    if (row == now.row) return;
     const auto anchor = anchorY.value_or(viewport->getMaximumVisibleHeight() / 2);
-    const auto pitchY = static_cast<double>(viewport->getViewPositionY() + anchor) / rowHeight;
-    setZoom(pixelsPerQuarter, row, { viewport->getViewPositionX(), std::max(0, juce::roundToInt(pitchY * row) - anchor) });
+    const auto pitchY = static_cast<double>(now.view.y + anchor) / now.row;
+    setZoom(now.quarter, row, { now.view.x, std::max(0, juce::roundToInt(pitchY * row) - anchor) }, !anchorY.has_value());
 }
 bool PianoRoll::fitActive(bool width) const { return fitCommand == (width ? 1 : 2) && fitState() == afterFit; }
 PianoRoll::Fit PianoRoll::fitState() const
 {
+    if (zoomGlide && zoomGlide->moving()) return zoomTo;
     return { pixelsPerQuarter, rowHeight, viewport->getViewPosition(), viewport->getMaximumVisibleWidth(), viewport->getMaximumVisibleHeight() };
 }
 bool PianoRoll::restoreFit(bool width)
 {
     if (!fitActive(width)) return false;
     fitCommand = 0;
-    setZoom(beforeFit.quarter, beforeFit.row, beforeFit.view);
+    setZoom(beforeFit.quarter, beforeFit.row, beforeFit.view, true);
     return true;
 }
 void PianoRoll::fitWidth()
 {
+    if (timelineLock && onTimelineFit)
+    {
+        const auto origin = session.editorOriginInBeats();
+        onTimelineFit(origin, origin + session.editorLengthInBeats(), columnLeft() + keyWidth);
+        return;
+    }
     if (restoreFit(true)) return;
     const auto width = viewport->getMaximumVisibleWidth();
     if (width <= 0 || !(displayLengthInBeats() > 0)) return;
     const auto before = fitState();
-    setZoom(width / displayLengthInBeats(), rowHeight, { 0, viewport->getViewPositionY() });
+    setZoom(width / displayLengthInBeats(), before.row, { 0, before.view.y }, true);
     fitCommand = 1;
     beforeFit = before;
     afterFit = fitState();
@@ -1363,7 +1466,7 @@ void PianoRoll::fitHeight()
     const auto row = std::max(ProjectSession::ViewZoom::minRow, height / span);
     // Centre the range: the spare pixels split above and below it.
     const auto top = rowOf(high->value.pitch) * row - (height - span * row) / 2;
-    setZoom(pixelsPerQuarter, row, { viewport->getViewPositionX(), std::max(0, top) });
+    setZoom(before.quarter, row, { before.view.x, std::max(0, top) }, true);
     fitCommand = 2;
     beforeFit = before;
     afterFit = fitState();
@@ -1410,7 +1513,16 @@ bool PianoRoll::handleKey(const juce::KeyPress& key)
     const auto code = key.getKeyCode();
     if (onCommandKey && onCommandKey(key)) return true;
     if (onUserKey) onUserKey();
-    if (code == juce::KeyPress::escapeKey) { cancelGesture(); return true; }
+    if (code == juce::KeyPress::escapeKey)
+    {
+        // D121: Esc cancels a gesture, then clears the note selection; with nothing left to cancel it
+        // goes to the host (back to the Sequencer).
+        const bool busy = gesture != Gesture::none || !preview.empty() || !built.empty();
+        cancelGesture();
+        if (busy) return true;
+        if (!selection.empty()) { selection.clear(); selectionChanged(); return true; }
+        return onIdleEscape && onIdleEscape();
+    }
     if (!onCommandKey && key.getModifiers().isCommandDown())
     {
         if (code == 'A') { selectAll(); return true; }
@@ -1462,7 +1574,29 @@ int PianoRoll::partColumnWidth() const
     // D66 addition: editing a take, the column names it even for a single part.
     return !partColumnHidden && (session.selectedParts().size() > 1 || session.editedTake()) ? partColumnPreferred : 0;
 }
-int PianoRoll::leftWidth() const { return partColumnWidth() + keyWidth; }
+int PianoRoll::leftWidth() const { return columnLeft() + keyWidth + gridPad; }
+void PianoRoll::lockTimeline(std::optional<TimelineLock> lock)
+{
+    const bool changed = lock.has_value() != timelineLock.has_value();
+    if (!changed && lock && timelineLock && lock->pixelsPerBeat == timelineLock->pixelsPerBeat && lock->xOfZero == timelineLock->xOfZero) return;
+    timelineLock = lock;
+    if (changed)
+    {
+        scrollBars->horizontalAxis = lock ? timelineAxis : nullptr;
+        if (lock) scrollBars->onHorizontalScroll = [this](double x) { if (onTimelineScrollTo) onTimelineScrollTo(x); };
+        else scrollBars->onHorizontalScroll = nullptr;
+        if (!lock) { gridPad = 0; pixelsPerQuarter = session.viewZoom().rollPixelsPerQuarter; }
+    }
+    resized();
+    repaintAll();
+}
+void PianoRoll::setLeftInset(int inset)
+{
+    if (inset == leftInset) return;
+    leftInset = inset;
+    resized();
+    repaint();
+}
 bool PianoRoll::isPartColumnShown() const { return partColumnWidth() > 0; }
 void PianoRoll::togglePartColumn()
 {

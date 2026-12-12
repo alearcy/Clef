@@ -29,3 +29,13 @@
 ### Listening and hardware
 
 Not required and not performed. No DSP, scheduling, routing or audio-thread code changed.
+
+## 2026-12-12 — Stepped heights and multi-track commands
+
+- Composer feedback: a height chosen from the context menu applied only to the clicked track, not the selection;
+  heights should follow the five presets instead of being fluid.
+- Change: menu and registry height commands act on every selected track in one undo step; Increase/Decrease and
+  vertical zoom move one preset; the edge drag snaps to the nearest preset. Fit to view keeps computed heights.
+- Automated: full `ctest` on `build-tracktion-matched`, 77/77 passed (LoadTemplate skipped, `needs-plugins`);
+  TrackHeightChecks, CommandChecks and FitViewChecks updated to the stepped behaviour.
+- GUI: checked by the composer in the app, accepted.

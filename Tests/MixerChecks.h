@@ -297,8 +297,29 @@ struct MixerChecks
             require(png.writeImageToStream(main.createComponentSnapshot(main.getLocalBounds()), stream), "d56-mixer.png");
         }
         if (!session.selectedPart().isValid()) require(session.addPart(0, 0, 8).wasOk(), "A part for the piano-roll tab");
+        // D121: the Editor takes the arrangement's area and the Mixer stays open below it.
         require(main.commands.invoke(command::showPianoRoll)
-                && main.roll.isVisible() && !main.mixer.isVisible() && !session.mixerShown(), "The piano-roll tab hides the mixer");
+                && main.centreView() == MainComponent::CentreView::editor && main.mixer.isVisible() && session.mixerShown(),
+                "The Editor opens above the open mixer");
+        {
+            // D121: a taller global lane moves the Editor down with the header (composer, 2026-12-12).
+            session.setTempoTrackHeight(session.tempoTrackHeight() + 40);
+            main.arrangement.refresh();
+            juce::MessageManager::getInstance()->runDispatchLoopUntil(50);
+            const int under = main.arrangement.getY() + main.arrangement.bodyTop();
+            require(main.roll.getY() == under, "D121: the Editor follows the header when a global lane grows");
+        }
+        {
+            // D121: Editor and FX Racks are distinct views, so the switch between them is a view change: the
+            // Sequencer's zoom comes back after Sequencer -> Editor -> FX Racks -> Sequencer.
+            main.showView(MainComponent::CentreView::sequencer);
+            main.arrangement.restoreView(37.0, 0.0);
+            main.showView(MainComponent::CentreView::editor);
+            const bool fitted = main.arrangement.viewScale() != 37.0;
+            main.showView(MainComponent::CentreView::racks);
+            main.showView(MainComponent::CentreView::sequencer);
+            require(fitted && main.arrangement.viewScale() == 37.0, "D121: the Sequencer's zoom returns when the Editor is left through FX Racks");
+        }
         std::cout << "D56 mixer bank in the window PASS\n";
     }
 

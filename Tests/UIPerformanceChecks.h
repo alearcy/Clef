@@ -67,7 +67,7 @@ struct UIPerformanceChecks
         main.addToDesktop(0);
         main.setVisible(true);
         main.setEditorOpen(true);
-        main.showLowerTab(MainComponent::LowerTab::roll);
+        main.showView(MainComponent::CentreView::editor);
         main.refresh();
         juce::MessageManager::getInstance()->runDispatchLoopUntil(100);
         const auto arrangement = main.getLocalArea(&main.arrangement, main.arrangement.getLocalBounds());
@@ -87,7 +87,7 @@ struct UIPerformanceChecks
                 { "tick", [&] { (void) s.seek(4.0); main.timerCallback(); (void) s.seek(5.0); main.timerCallback(); } } };
             const auto found = steps.find(profile);
             require(found != steps.end(), "UI performance: a known profile step");
-            if (profile == "mixer-refresh") main.showLowerTab(MainComponent::LowerTab::mixer);
+            if (profile == "mixer-refresh") main.setMixerOpen(true);
             std::printf("profiling %s\n", profile.toRawUTF8());
             std::fflush(stdout);
             for (const auto until = juce::Time::getMillisecondCounterHiRes() + 20000; juce::Time::getMillisecondCounterHiRes() < until;)
@@ -131,7 +131,7 @@ struct UIPerformanceChecks
         else std::printf("  (no playback device: playing tick not measured)\n");
 
         std::printf("Mixer (200 channels)\n");
-        main.showLowerTab(MainComponent::LowerTab::mixer);
+        main.setMixerOpen(true);
         juce::MessageManager::getInstance()->runDispatchLoopUntil(100);
         const auto mixer = main.getLocalArea(&main.mixer, main.mixer.getLocalBounds());
         report("full paint", median(reps, [&](int) { paintArea(main, mixer); }));
@@ -191,13 +191,14 @@ struct UIPerformanceChecks
                 { "arrangement-paint", [&] { paintArea(main, arrangement); } },
                 { "arrangement-strip", [&] { paintArea(main, strip); } },
                 { "arrangement-scroll", [&] { (void) scrollSideways(main, arrangement); } },
+                { "rack-drag", [&] { static const auto step = rackDrag(main); static int k = 0; if (step) step(k++); } },
                 { "arrangement-refresh", [&] { main.arrangement.refresh(); } },
                 { "refresh", [&] { main.refresh(); } },
                 { "mixer-refresh", [&] { main.mixer.refresh(); } },
                 { "tick", [&] { (void) s.seek(4.0); main.timerCallback(); (void) s.seek(5.0); main.timerCallback(); } } };
             const auto found = steps.find(profile);
             require(found != steps.end(), "UI performance: a known profile step");
-            if (profile == "mixer-refresh") main.showLowerTab(MainComponent::LowerTab::mixer);
+            if (profile == "mixer-refresh") main.setMixerOpen(true);
             std::printf("profiling %s\n", profile.toRawUTF8());
             std::fflush(stdout);
             for (const auto until = juce::Time::getMillisecondCounterHiRes() + 20000; juce::Time::getMillisecondCounterHiRes() < until;)
@@ -225,17 +226,81 @@ struct UIPerformanceChecks
             if (steps.empty()) continue;
             report("median step", steps[steps.size() / 2].first);
             report("slowest step", steps.back().first);
+            // The frame budgets of a 144 Hz display: one frame is 6.9 ms, two are 13.8 ms.
+            const auto over = [&steps](double ms) { return std::count_if(steps.begin(), steps.end(), [ms](const auto& step) { return step.first > ms; }); };
+            std::printf("  steps over 6.9 ms: %ld, over 13.8 ms: %ld\n", static_cast<long>(over(6.9)), static_cast<long>(over(13.8)));
             for (size_t i = steps.size(); i-- > 0 && i + 4 > steps.size();)
                 std::printf("    %8.3f ms at x %d\n", steps[i].first, steps[i].second);
         }
         std::printf("Mixer\n");
-        main.showLowerTab(MainComponent::LowerTab::mixer);
+        main.setMixerOpen(true);
         juce::MessageManager::getInstance()->runDispatchLoopUntil(100);
         const auto mixer = main.getLocalArea(&main.mixer, main.mixer.getLocalBounds());
         report("full paint", median(reps, [&](int) { paintArea(main, mixer); }));
         report("timerCallback (meters)", median(reps * 4, [&](int) { main.mixer.timerCallback(); }));
         report("refresh()", median(reps, [&](int) { main.mixer.refresh(); }));
+        main.setMixerOpen(false);
+        viewSwitches(main);
+        if (const auto step = rackDrag(main))
+        {
+            std::printf("FX Racks, a node dragged 2 px per event\n");
+            report("one drag event and the repaint it asks for", median(reps * 4, step));
+        }
         main.removeFromDesktop();
+    }
+    // What a view switch costs the message thread before its transition can start: the call returns once the
+    // old picture is taken and the new view laid out.
+    static void viewSwitches(MainComponent& main)
+    {
+        using View = MainComponent::CentreView;
+        (void) main.session.selectTrack(0, false);
+        std::printf("View switches (the call, until the transition can start)\n");
+        const std::pair<const char*, View> steps[] { { "Sequencer -> Editor", View::editor }, { "Editor -> FX Racks", View::racks },
+                                                      { "FX Racks -> Sequencer", View::sequencer }, { "Sequencer -> Editor", View::editor },
+                                                      { "Editor -> Sequencer", View::sequencer } };
+        for (const auto& [name, view] : steps)
+        {
+            const auto start = juce::Time::getMillisecondCounterHiRes();
+            main.showView(view);
+            report(name, juce::Time::getMillisecondCounterHiRes() - start);
+            // A frame in the middle of the transition: what the window paints while it runs.
+            juce::MessageManager::getInstance()->runDispatchLoopUntil(80);
+            const auto area = main.getLocalArea(&main.arrangement, main.arrangement.getLocalBounds());
+            report("   one frame mid-transition", median(5, [&](int) { paintArea(main, area); }));
+            juce::MessageManager::getInstance()->runDispatchLoopUntil(600);
+        }
+    }
+    // The first track with a rack shown in FX Racks; the step drags its first node by 2 px and paints the
+    // area the drag invalidated, as one pointer event costs. Empty when no track has a rack.
+    static std::function<void(int)> rackDrag(MainComponent& main)
+    {
+        auto& s = main.session;
+        for (int i = 0; i < s.trackNames().size(); ++i)
+            if (!s.racks(s.trackIdentity(i)).empty())
+            {
+                (void) s.selectTrack(i, false);
+                main.showView(MainComponent::CentreView::racks);
+                main.refresh();
+                juce::MessageManager::getInstance()->runDispatchLoopUntil(300);
+                auto views = main.rackEditor.nodeViews(0);
+                auto* graph = main.rackEditor.graphOf(0);
+                if (views.size() < 3 || graph == nullptr) return {};
+                auto* node = views[1];
+                const auto event = [](juce::Component& c, juce::Point<float> p)
+                {
+                    return juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), p, juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier),
+                                            1.0f, 0, 0, 0, 0, &c, &c, juce::Time::getCurrentTime(), { 30.0f, 10.0f }, juce::Time::getCurrentTime(), 1, false);
+                };
+                node->mouseDown(event(*node, { 30.0f, 10.0f }));
+                auto* area = main.rackEditor.viewportOf(0);
+                std::printf("  FX Racks: track %d, %zu nodes, graph %dx%d\n", i, views.size(), graph->getWidth(), graph->getHeight());
+                return [&main, node, area, event](int k)
+                {
+                    node->mouseDrag(event(*node, { 30.0f + static_cast<float>((k % 40) * 2), 10.0f }));
+                    paintArea(main, main.getLocalArea(area, area->getLocalBounds()));
+                };
+            }
+        return {};
     }
 };
 } // namespace composer

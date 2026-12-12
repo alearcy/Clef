@@ -17,7 +17,8 @@ phrase is ready, never a second red lamp), the global record-mode chip "REC Merg
 colours: Merge `secondary`, New take `accent`, Replace `danger`), Punch, Loop (`solo` yellow when on), Metronome, Click,
 READ (44 × 24 text button, `peacock` while automation read is on), BPM, TAP, the Conductor glyph,
 the bars and time [segment displays](../components/segment-display.md), the device format display, CPU/Disk,
-Commands… and the settings glyph.
+then (D121) the view switch SEQUENCER | EDITOR | FX RACKS and, after a wider gap, the MIXER toggle
+([tabs](../components/tabs.md) style), Commands… and the settings glyph.
 
 ## Lamps
 Play accent green while running; Record `danger` while recording; everything else `accent` when

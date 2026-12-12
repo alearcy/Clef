@@ -158,7 +158,7 @@ struct DisableUIChecks
         require(count(main.arrangement).unavailable >= 1, "D83 UI: its disable button is unavailable");
 
         // The mixer strips show the same four states.
-        main.showLowerTab(MainComponent::LowerTab::mixer);
+        main.setMixerOpen(true);
         main.refresh();
         UI::pump(80);
         {
@@ -171,7 +171,7 @@ struct DisableUIChecks
         {
             renders.createDirectory();
             UI::write(main.mixer.createComponentSnapshot(main.mixer.getLocalBounds().withWidth(std::min(main.mixer.getWidth(), 900))), renders.getChildFile("disable-mixer.png"));
-            main.showLowerTab(MainComponent::LowerTab::roll);
+            main.showView(MainComponent::CentreView::editor);
             select({ horns });
             UI::pump(50);
             main.setSize(1400, 1300);

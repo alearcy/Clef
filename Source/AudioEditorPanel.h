@@ -74,6 +74,7 @@ private:
         juce::ValueTree part;
         juce::String track, name, reference;
         juce::Colour colour;
+        int trackIndex = -1;
         double start = 0, length = 0, offset = 0, stretch = 1, fileSeconds = 0;
         bool reversed = false, preparing = false, pending = false; // pending: D75, a new copy renders, the previous plays
         float prepared = 0;
@@ -93,6 +94,11 @@ private:
     // Lanes past the panel's height scroll vertically (wheel, or the bar at the right).
     juce::Rectangle<int> lanesArea() const;
     int lanesHeight() const;
+    // Parts on one track share a single row, each at its place on the timeline; parts of several tracks take a
+    // row each (with Guide toggles).
+    bool sharedRow = false;
+    size_t rowCount() const { return sharedRow ? 1 : std::max<size_t>(1, lanes.size()); }
+    juce::Rectangle<int> spanBounds(size_t lane) const;
     void clampLaneScroll();
     int laneScroll = 0;
     juce::ScrollBar laneBar { true };

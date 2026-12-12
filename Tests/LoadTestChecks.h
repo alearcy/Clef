@@ -359,7 +359,7 @@ struct LoadTestChecks
         main.addToDesktop(0);
         main.setVisible(true);
         main.setEditorOpen(true);
-        main.showLowerTab(MainComponent::LowerTab::roll);
+        main.showView(MainComponent::CentreView::editor);
         if (f.midiPart.isValid()) s.selectPart(f.midiPart);
         main.refresh();
         pump(300);
@@ -416,14 +416,14 @@ struct LoadTestChecks
             }), frameBudget);
         }
 
-        main.showLowerTab(MainComponent::LowerTab::mixer);
+        main.setMixerOpen(true);
         pump(200);
         const auto mixer = main.getLocalArea(&main.mixer, main.mixer.getLocalBounds());
         print("mixer full paint", frames(reps, [&](int) { UIPerformanceChecks::paintArea(main, mixer); }), frameBudget);
         print("mixer refresh", frames(reps, [&](int) { main.mixer.refresh(); }), frameBudget);
         print("mixer meters tick", frames(reps * 4, [&](int) { main.mixer.timerCallback(); }), frameBudget);
         if (auto* bank = findViewport(main.mixer)) print("mixer scroll", scroll(main, *bank, mixer, false, 60), frameBudget);
-        main.showLowerTab(MainComponent::LowerTab::roll);
+        main.showView(MainComponent::CentreView::editor);
 
         if (f.audioPart.isValid())
         {

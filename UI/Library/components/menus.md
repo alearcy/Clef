@@ -32,6 +32,8 @@ anchor to their invoking control (F04). Keep them short and relevant; command se
 rest. A menu that toggles several items in one visit (mixer Sections) stays open until Escape,
 a click outside or its button: its rows are kit `ToggleMenuItem`s, painted as every menu row
 (UI10.6).
+- Motion (UI13): kit menus fade in over `base`. JUCE closes a menu window at once, so menus have
+  no exit fade; native macOS menus keep the system's own animation.
 
 ## Do / Don't
 - Don't add a second action list or a menu entry with private behaviour.

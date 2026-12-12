@@ -1210,17 +1210,15 @@ void SegmentedControl::resized()
 WidthKnob::WidthKnob() : juce::Slider(juce::Slider::RotaryHorizontalVerticalDrag, juce::Slider::NoTextBox) {}
 void WidthKnob::paint(juce::Graphics& g)
 {
-    // Off screen (snapshots, tests) there are no frames to glide on, so the face shows the value itself.
-    const auto face = isShowing() ? shown : static_cast<float>(getValue());
-    paintWidthKnob(g, getLocalBounds().toFloat(), face, isEnabled(), isMouseOverOrDragging(), showsFocusRing(*this, true));
-}
-void WidthKnob::easeTowardValue()
-{
-    // The fan glides to a new value (reset, another track, undo) instead of jumping.
+    // UI13: the fan glides to a new value (reset, another track, undo), however the host set it; a
+    // drag stays one to one with the pointer, and off screen the tween lands at once.
     const auto target = static_cast<float>(getValue());
-    if (shown == target) return;
-    shown = std::abs(target - shown) < 0.004f ? target : shown + (target - shown) * 0.35f;
-    repaint();
+    if (shown.target() != target)
+    {
+        if (isMouseButtonDown()) shown.jump(target);
+        else shown.set(target, motion::base);
+    }
+    paintWidthKnob(g, getLocalBounds().toFloat(), shown.value(), isEnabled(), isMouseOverOrDragging(), showsFocusRing(*this, true));
 }
 
 namespace
@@ -1435,15 +1433,20 @@ void LookAndFeel::positionComboBoxText(juce::ComboBox& box, juce::Label& label)
 }
 void LookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& b, const juce::Colour& base, bool over, bool down)
 {
-    auto c = b.getToggleState() ? b.findColour(juce::TextButton::buttonOnColourId) : base;
-    if (down) c = c.darker(0.12f); else if (over) c = c.brighter(0.10f);
+    // UI13: rest, hover, pressed and lit fade into each other (`fast`); a press lands at once.
+    const float lit = motion::shown(b, motion::State::lit, b.getToggleState());
+    const float hover = motion::shown(b, motion::State::hover, over && !down);
+    const float press = motion::shown(b, motion::State::press, down);
+    auto c = base.isTransparent() && lit > 0.0f ? b.findColour(juce::TextButton::buttonOnColourId).withMultipliedAlpha(lit)
+                                                : base.interpolatedWith(b.findColour(juce::TextButton::buttonOnColourId), lit);
+    c = c.interpolatedWith(c.brighter(0.10f), hover).interpolatedWith(c.darker(0.12f), press);
     if (!base.isTransparent())
     {
         // UI10 Fix 7: every opaque button is raised on the same body in every state; lit (peacock,
         // accent, mute, solo) or pressed keeps the shadow and drops the top light.
         paintControlBody(g, b.getLocalBounds(), c, ControlDepth::raised, b.isEnabled(), over, b.getToggleState() || down);
     }
-    else if (b.getToggleState() && b.isEnabled())
+    else if (lit > 0.0f && b.isEnabled())
     {
         // A transparent button (a segment inside its recessed track) fills its bounds when lit.
         g.setColour(c); g.fillRoundedRectangle(b.getLocalBounds().toFloat(), 2);
@@ -1452,7 +1455,9 @@ void LookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& b, const
     { g.setColour(colours::sidechain); g.drawRoundedRectangle(b.getLocalBounds().toFloat().reduced(1.0f), 2, 1.5f); }
     if (static_cast<bool>(b.getProperties()["composerQuarantine"]))
     { g.setColour(colours::danger); g.drawRoundedRectangle(controlBody(b.getLocalBounds(), ControlDepth::raised).toFloat().reduced(0.75f), 2, 1.5f); }
-    if (showsFocusRing(b)) { g.setColour(colours::accent); g.drawRect(b.getLocalBounds(), 1); }
+    // UI13: the keyboard focus ring fades in.
+    if (const float ring = motion::shown(b, motion::State::focus, showsFocusRing(b)); ring > 0.0f)
+    { g.setColour(colours::accent.withMultipliedAlpha(ring)); g.drawRect(b.getLocalBounds(), 1); }
 }
 void setQuarantineMark(juce::Button& b, bool on)
 {
@@ -1499,7 +1504,8 @@ void LookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& b, boo
 {
     auto r = b.getLocalBounds(); const auto side = juce::jmin(16, r.getHeight());
     const auto box = r.removeFromLeft(side).withSizeKeepingCentre(side, side).toFloat().reduced(1);
-    g.setColour(over ? colours::secondary : colours::controlEdge); g.drawRoundedRectangle(box, 2, 1);
+    g.setColour(colours::controlEdge.interpolatedWith(colours::secondary, motion::shown(b, motion::State::hover, over)));
+    g.drawRoundedRectangle(box, 2, 1);
     if (b.getToggleState())
     {
         juce::Path p; p.startNewSubPath(box.getX() + 3, box.getCentreY());
@@ -1721,6 +1727,7 @@ void LookAndFeel::drawCallOutBoxBackground(juce::CallOutBox&, juce::Graphics& g,
     g.strokePath(path, juce::PathStrokeType(1.0f));
 }
 int LookAndFeel::getPopupMenuBorderSize() { return 4; }
+void LookAndFeel::preparePopupMenuWindow(juce::Component& window) { motion::fadeIn(window); }
 void LookAndFeel::drawPopupMenuBackground(juce::Graphics& g, int width, int height)
 {
     // A field surface with the control's own divider edge; no shadow and no scan lines.
@@ -1800,7 +1807,8 @@ void LookAndFeel::drawTabButton(juce::TabBarButton& b, juce::Graphics& g, bool o
     const auto r = b.getActiveArea().toFloat().reduced(0.5f);
     if (r.isEmpty()) return;
     const auto active = b.isFrontTab();
-    g.setColour(active ? colours::peacock : (over || down ? colours::field : colours::panel));
+    const float hot = motion::shown(b, motion::State::hover, over || down), lit = motion::shown(b, motion::State::lit, active);
+    g.setColour(colours::panel.interpolatedWith(colours::field, hot).interpolatedWith(colours::peacock, lit));
     g.fillRoundedRectangle(r, 2.0f);
     g.setColour(active ? colours::text : colours::secondary);
     g.setFont(font(metrics::small));

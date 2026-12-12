@@ -659,11 +659,21 @@ juce::Result ProjectSession::moveRackNode(const juce::String& rackID, const juce
     if (type == nullptr) return juce::Result::fail("The rack no longer exists.");
     const int index = type->getPlugins().indexOf(findNode(*type, id));
     if (index < 0) return juce::Result::fail("The node no longer exists.");
-    position = { juce::jlimit(0.0f, 1.0f, position.x), juce::jlimit(0.0f, 1.0f, position.y) };
+    // D59: the graph's canvas has no edge; 0..1 is its first screenful, other values lie beyond it.
+    if (!std::isfinite(position.x) || !std::isfinite(position.y)) return juce::Result::fail("The position is not a number.");
     if (type->getPluginPosition(index) == position) return juce::Result::ok();
     auto& history = edit->getUndoManager();
     history.beginNewTransaction("Move rack node");
-    type->setPluginPosition(index, position);
+    // RackType::setPluginPosition clamps to 0..1 and getPluginPosition does not: the canvas has no edge,
+    // so the node's state takes the position itself (same properties, same undo manager).
+    int seen = 0;
+    for (auto child : type->state)
+        if (child.hasType(tracktion::IDs::PLUGININSTANCE) && seen++ == index)
+        {
+            child.setProperty(tracktion::IDs::x, position.x, &history);
+            child.setProperty(tracktion::IDs::y, position.y, &history);
+            break;
+        }
     history.beginNewTransaction();
     modified = true;
     return juce::Result::ok();

@@ -38,6 +38,7 @@ Use the role, never the hex. In `Source/` the roles are `composer::palette::<rol
 | divider | divider | #2B3B3D | Menu and call-out edges, separators, a disabled control's edge. Never a region rule |
 | grid | grid | #243236 | Beat and subdivision lines |
 | barLine | barLine, controlEdge | #3A4D50 | Bar lines, dashed empty-node edges; as `controlEdge` the hover edge of field controls and the checkbox box (1.8:1 on panel) |
+| rollGrid, rollBarLine | rollGrid, rollBarLine | grid at 45 %, barLine at 60 % | The piano roll's beat, subdivision and bar lines over the pitch rows (and the articulation lane's grid) |
 | cap | cap | #CCD3D1 | Fader cap and knob body satin |
 | capLight | — (kit) | #EDF1EF | Cap highlight |
 | capDark | modulation | #8C9994 | Cap shade, modulation cables and arcs, LFO curves |
@@ -148,8 +149,8 @@ Piano roll (`composer::style::roll`):
 | velocityBarWidth | 3 |
 | minimumGridPixels | 7 |
 
-Corners: 2 pixels on ordinary controls (`rounded.control`). Track heights follow the D18 presets
-(Micro 24 … Jumbo 320).
+Corners: 2 pixels on ordinary controls (`rounded.control`). Track heights step through the D18 presets
+(Micro 24, Mini 30, Normal 38, Big 76, Jumbo 152); a resize drag snaps to the nearest.
 
 ## Depth
 
@@ -198,7 +199,7 @@ and the 2-pixel pinned-block seam.
 | State | Rendering |
 | --- | --- |
 | normal | Role colours as specified per component |
-| hover | Glyph or text tone lifts slightly; rows lift to `field`. Never a new border |
+| hover | Glyph or text tone lifts slightly; rows lift to `field`. Never a new border. Fades in and out (`fast`, [Motion](#motion)) |
 | down | Glyph tone deepens |
 | active / on | Glyph turns `accent` (or its lamp colour); filled controls use `peacock` |
 | selected (row, header, strip) | The [selection edge](components/selection-edge.md): 1.5-pixel `accent` at 80 % inside the bounds; headers and strips keep `panel`, text-only rows add `field` |
@@ -211,6 +212,34 @@ and the 2-pixel pinned-block seam.
 Contrast (kit-tested): primary and secondary text at least 4.5:1 on every surface, text on
 `peacock` at least 4.5:1, active non-text glyphs at least 3:1, `disabled` at least 3.5:1 on `field`
 (readable but clearly below `secondary`), and the hover edge at least 1.8:1 on `panel`.
+
+## Motion
+
+UI13, `composer::style::motion` (`ComposerStyleMotion.h`, on `juce_animation`), durations in
+`tokens.json` `motion`:
+
+| Token | ms | Use |
+| --- | --- | --- |
+| fast | 120 | Hover, press, lit and focus fades; exits of dialogs, removed notes, parts and cables |
+| base | 180 | Menus and dialogs in, tab and project cross-fades, notes and parts added, cables drawn, zoom commands and fits |
+| slow | 250 | Drawers and the mixer panel opening, closing and changing height; view switches (D121) |
+
+- One ease-out curve, cubic-bezier(0.2, 0, 0, 1), for entries and moves; ease-in, cubic-bezier(0.4,
+  0, 1, 1), for exits. No springs, bounce or overshoot.
+- The model changes at once; only the picture interpolates. Input during a transition acts on the
+  final layout, and a new target retargets from where the picture is (`Tween`).
+- A press lands at once and lifts with a fade. Wheel and trackpad zoom, scroll, drags, marquees and
+  divider drags stay one to one with the pointer; a window resize never animates.
+- macOS Reduce Motion makes every move instant and keeps the `fast` colour fades.
+- Off screen (renders, snapshots, tests) every transition lands at once, so snapshots stay
+  deterministic. Above 500 notes or parts a change is instant.
+- Not animated: the playhead, meters, audio-driven displays, scrolling during playback, plugin windows.
+- Use the kit: `motion::shown` for state fades in a painter, `Tween` for a value, `crossFade` for a
+  content switch, `reveal` for a view that opens out of a region (D121), `fadeIn` for a window or overlay. No ad-hoc timers.
+  `crossFade` and `reveal` blend a before and an after picture on an opaque overlay: the content
+  under them is not repainted per frame, so what changes during the switch should land at once.
+  `showLive` keeps the new content live under `reveal`'s fading picture (UI14): the Sequencer ↔ piano roll switch
+  uses it, so the ruler's zoom glides and the grid widens or narrows; it costs one live frame per vertical blank.
 
 ## Pointer
 

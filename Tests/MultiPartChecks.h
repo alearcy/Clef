@@ -193,7 +193,7 @@ struct MultiPartChecks
         require(main.commands.invoke(command::cyclePartVisibility) && s.selectedPart() == c && s.partVisibility(a) == V::ghost,
                 "Cycling the active part's visibility hands the active role on");
         require(main.commands.invoke(command::showAllParts), "Show all again");
-        require(main.commands.invoke(command::togglePartColumn) && !roll.isPartColumnShown() && roll.keybedBounds().getX() == 0
+        require(main.commands.invoke(command::togglePartColumn) && !roll.isPartColumnShown() && roll.keybedBounds().getX() == roll.leftInsetWidth()
                     && main.commands.invoke(command::togglePartColumn) && roll.isPartColumnShown(),
                 "The part column can be hidden and shown");
 

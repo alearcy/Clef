@@ -205,7 +205,7 @@ struct FitViewChecks
         const auto track = session.trackIdentity(0);
         const auto before = session.trackHeight(track);
         view.zoomTracks(true);
-        require(session.trackHeight(track) == juce::roundToInt(before * 1.25) && session.canUndo(), "Vertical zoom scales every track in one undo step");
+        require(session.trackHeight(track) == trackHeight::stepped(before, true) && session.canUndo(), "Vertical zoom steps every track one preset in one undo step");
         require(session.undo() && session.trackHeight(track) == before, "Undo returns the heights");
         for (int i = 0; i < 20; ++i) view.zoomTracks(false);
         require(session.trackHeight(track) == trackHeight::minimum, "Vertical zoom out stops at the minimum");

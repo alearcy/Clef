@@ -669,22 +669,26 @@ struct ChordChecks
         main.refresh();
         const auto chordNotes = addAll(s, { { 0, 4, 60, 90 }, { 0, 4, 64, 90 }, { 0, 4, 67, 90 }, { 0, 4, 71, 90 } });
         main.refresh();
-        require(main.roll.foldButton.isVisible() && main.roll.foldButton.getX() < main.roll.leftWidth()
-                    && main.roll.foldButton.getBottom() <= main.roll.rulerHeight()
+        // D121: in the Editor the arrangement's ruler is the only one; Fold sits in the tool row after SCALE.
+        main.resized();
+        require(main.roll.foldButton.isVisible() && main.roll.timelineLocked() && main.roll.foldButton.getParentComponent() == &main
+                    && main.roll.foldButton.getX() > main.rollScaleButton.getRight() && main.roll.foldButton.getY() == main.rollScaleButton.getY()
                     && main.rollScaleButton.getX() > main.rollShapeMenu.getRight() && main.rollScaleButton.getRight() < main.snapBox.getX()
                     && main.rollScaleButton.getHeight() == style::metrics::controlHeight && main.lengthBox.getHeight() == style::metrics::controlHeight
                     && main.snapBox.getHeight() == style::metrics::controlHeight && main.rollShapeMenu.getHeight() == style::metrics::controlHeight
                     && main.arrangement.noteLengthBox.getHeight() == style::metrics::controlHeight
                     && main.rollScaleButton.getToggleState() && main.commands.find(command::toggleOutOfChordNotes) == nullptr
                     && main.roll.foldButton.getButtonText().startsWith("Fold: Off"),
-                "Fold sits beside the ruler by the keys; SCALE follows the tools; all at the defaults; CHORD TONES is retired");
+                "Fold follows SCALE in the tool row; SCALE follows the tools; all at the defaults; CHORD TONES is retired");
 
         // Selection readout: the selected notes, else the notes under the playhead.
         roll.setSelectedNotes(chordNotes);
-        require(main.rollHarmony.getText() == juce::String::fromUTF8("Cmaj7 · Imaj7"), "The readout names the selected chord and its numeral");
+        require(main.rollHarmony.getText() == juce::String::fromUTF8("Cmaj7 · Imaj7") && main.rollHarmony.isVisible()
+                && main.rollHarmonyCaption.isVisible(), "The readout names the selected chord and its numeral");
         roll.setSelectedNotes({ chordNotes[0] });
         require(main.rollHarmony.getText().isEmpty(), "One pitch class names nothing");
         roll.setSelectedNotes({});
+        require(!main.rollHarmony.isVisible() && !main.rollHarmonyCaption.isVisible(), "With no notes selected the readout hides (composer, 2026-12-12)");
         s.seek(1);
         roll.setPlayhead(1);
         require(roll.harmonyReadout() == juce::String::fromUTF8("Cmaj7 · Imaj7"), "With no selection, the notes under the playhead");

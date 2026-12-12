@@ -24,6 +24,8 @@ Height `controlHeight` (24), or 22–26 inside rows. Horizontal padding 8. TAP a
 ## States
 hover lifts the fill; down darkens; disabled `disabled` label; a toggle-style text button is lit
 with `peacock` fill (READ while automation read is on).
+- Motion (UI13): rest, hover, lit and focus fade into each other over `fast`; a press lands at
+  once and lifts with the same fade.
 
 ## Do / Don't
 - Do use a [tool button](tool-button.md) when a glyph says it; a text button only when words are

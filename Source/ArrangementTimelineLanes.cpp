@@ -26,7 +26,7 @@ auto Arrangement::Timeline::lanesIn(juce::Rectangle<float> area) const -> std::v
     for (int r = 0; r < static_cast<int>(rows.size()); ++r)
     {
         const auto& row = rows[static_cast<size_t>(r)];
-        if (!row.automationLane() || underTopBlock(r)) continue;
+        if (!row.automationLane() || underStickyBlock(r)) continue;
         if (static_cast<float>(top(r) + height(r)) < area.getY() || static_cast<float>(top(r)) > area.getBottom()) continue;
         const auto track = owner.session.trackIdentity(row.laneOf);
         automationLane::Editor::Context context;
@@ -270,7 +270,7 @@ int Arrangement::Timeline::takeEdgeAt(juce::Point<float> point) const
     if (point.y < bodyTop()) return -1;
     for (int r = 0; r < static_cast<int>(rows.size()); ++r)
     {
-        if (!rows[static_cast<size_t>(r)].takeLane() || underTopBlock(r)) continue;
+        if (!rows[static_cast<size_t>(r)].takeLane() || underStickyBlock(r)) continue;
         if (std::abs(point.y - static_cast<float>(top(r) + height(r))) <= 3.0f) return r;
     }
     return -1;
@@ -317,7 +317,7 @@ int Arrangement::Timeline::laneEdgeAt(juce::Point<float> point) const
     if (point.y < bodyTop()) return -1;
     for (int r = 0; r < static_cast<int>(rows.size()); ++r)
     {
-        if (!rows[static_cast<size_t>(r)].automationLane() || underTopBlock(r)) continue;
+        if (!rows[static_cast<size_t>(r)].automationLane() || underStickyBlock(r)) continue;
         if (std::abs(point.y - static_cast<float>(top(r) + height(r))) <= 3.0f) return r;
     }
     return -1;
@@ -507,7 +507,7 @@ void Arrangement::Timeline::updateAutomationControls()
             button->onClick = [this, track, id] { if (auto* b = addLaneButtons[id].get()) owner.showAutomationPicker(track, b); };
             // Alone in the 28 px gap, aligned with the lane names' indent.
             button->setBounds(bounds.getX() + 20, bounds.getY() + 4, 64, 20);
-            button->setVisible(!underTopBlock(r));
+            button->setVisible(!underStickyBlock(r));
             continue;
         }
         const auto id = laneID(track, row.automation);
@@ -555,7 +555,7 @@ void Arrangement::Timeline::updateAutomationControls()
             owner.refresh();
         };
         header->setBounds(bounds.withTrimmedTop(automationLane::gutter));
-        header->setVisible(!underTopBlock(r));
+        header->setVisible(!underStickyBlock(r));
     }
     for (auto it = automationHeaders.begin(); it != automationHeaders.end();)
         it = shown.contains(it->first) ? std::next(it) : automationHeaders.erase(it);
@@ -667,7 +667,7 @@ void Arrangement::Timeline::updateTakeControls()
         const int indent = (row.depth + 1) * indentStep;
         header->setBounds(owner.viewport.getViewPositionX() + indent, top(r) + automationLane::gutter,
                           labelWidth - indent, height(r) - automationLane::gutter);
-        header->setVisible(!underTopBlock(r));
+        header->setVisible(!underStickyBlock(r));
         header->repaint();
     }
     for (auto it = takeHeaders.begin(); it != takeHeaders.end();)
@@ -698,7 +698,7 @@ void Arrangement::Timeline::paintTakeLanes(juce::Graphics& g, juce::Rectangle<in
     for (int r = 0; r < (paintingTopBlock ? topEnd : static_cast<int>(rows.size())); ++r)
     {
         const auto& row = rows[static_cast<size_t>(r)];
-        if (!row.takeLane() || underTopBlock(r)) continue;
+        if (!row.takeLane() || underStickyBlock(r)) continue;
         const auto track = owner.session.trackIdentity(row.laneOf);
         const auto colour = owner.session.trackColour(track);
         const float bandTop = static_cast<float>(top(r) + automationLane::gutter + 2);

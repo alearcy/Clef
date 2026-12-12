@@ -14,6 +14,11 @@ snapshot: snapshots/piano-roll.png, snapshots/piano-roll-harmony.png, snapshots/
 The product's core surface.
 
 ## Anatomy
+D121: the roll is the Editor view of the arrangement's area, under its tool row and timeline header:
+track column | MIDI functions drawer (under the articulation header) | keyboard | grid. Its tools take
+the arrangement's row (Fold after SCALE); its own ruler is hidden and the grid follows the arrangement's
+ruler, whose lead-in keeps bar 1 at the keybed's edge. Selecting tracks in the column opens all their MIDI parts
+(D46 states); entering fits the width; Esc with no gesture or note selection returns to the Sequencer.
 - **Parts column** (with more than one open part): 160 wide (100–320, hideable), 26-pixel rows with
   a 3-pixel stripe, a visibility mark (dot shown, ring ghost, dash hidden), part and track name;
   active row a 35 % selection fill.
@@ -41,8 +46,8 @@ Mockup: https://claude.ai/artifact/QCicLZHJHyQtvGv5TrqRWb, board 4.
   (`paintPitchRows` over a row list); the keybed becomes one key per row (`paintKeyRows`: light keys,
   dark keys 57 % wide, names on C and after each gap). Scale keeps any row that holds a note.
 - **Selection readout**: caption "Selection" (10 px `secondary`) and a `canvas` well with the chord
-  in bold 12 px `accent` ("Dm9 · ii9"): the selected notes, else the open part's notes under the
-  playhead; empty under two pitch classes.
+  in bold 12 px `accent` ("Dm9 · ii9") of the selected notes; caption and well show only while notes
+  are selected; empty under two pitch classes.
 - **Placement** (composer, 2026-11-12): Fold sits in the column beside the ruler's bars row, by the
   keys, with the meter right-aligned after it; SCALE (controlHeight, 60 wide) follows the tool buttons past a
   1-pixel `divider` line (a view toggle, not a tool; CHORD TONES and its out-of-chord marks were retired by the composer, 2026-11-13); the readout sits right-aligned before the
@@ -83,6 +88,10 @@ only: it never takes a click.
 ## Rules
 Host owns zoom, scroll and quantization; the kit paints. Several open parts keep their colours,
 non-active at 70 %, ghosts at 22 % never hit-tested.
+- Motion (UI13): notes an edit only adds fade and grow in from 60 % (`base`); notes it only
+  removes fade and shrink out (`fast`). Notes placed by a drag, and changes that both add and remove
+  (move, quantise, their undo), do not fade. Zoom commands and fits glide the view (`base`); wheel
+  and trackpad zoom stay direct.
 
 ## Transposition (D78)
 Revised by the composer on 2026-11-19 after the GUI check (replaces the mockup's board 3 badge); snapshot

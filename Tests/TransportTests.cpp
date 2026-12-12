@@ -534,6 +534,8 @@ void checkSessionRecovery(const juce::String& executable, const juce::File& dire
 int main(int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI initialise;
+    // UI13: the checks never run the message loop, so a transition would stay where it started.
+    composer::style::motion::setEnabled(false);
     const auto directory = juce::File::getSpecialLocation(juce::File::tempDirectory)
         .getChildFile("ComposerTransportTests-" + juce::Uuid().toString());
     try

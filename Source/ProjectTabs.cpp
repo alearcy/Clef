@@ -46,6 +46,7 @@ void ProjectTabs::resized()
 
 MainComponent& ProjectTabs::addTab()
 {
+    style::motion::crossFade(*this, front().getBounds());
     front().setActive(false);
     pages.push_back(std::make_unique<MainComponent>(engine, settings, this));
     current = tabCount() - 1;
@@ -62,6 +63,7 @@ MainComponent& ProjectTabs::addTab()
 void ProjectTabs::showTab(int index)
 {
     if (index == current) return;
+    style::motion::crossFade(*this, front().getBounds()); // UI13: the projects cross-fade
     front().setActive(false);
     current = index;
     front().setActive(true);

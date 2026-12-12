@@ -299,10 +299,10 @@ public:
     static constexpr int mixerSectionsDefault = mixerInserts | mixerOutput,
         mixerSectionsAll = mixerInput | mixerTrim | mixerInserts | mixerSends | mixerRecord | mixerOutput;
     bool mixerShown() const { return mixerShownState; }
-    void setMixerShown(bool shown) { mixerShownState = shown; if (shown) racksShownState = false; }
-    // D59: the third lower-panel tab; at most one of mixer and FX Racks is shown.
+    void setMixerShown(bool shown) { mixerShownState = shown; }
+    // D121: FX Racks is a view of the arrangement's area, apart from the Mixer in the lower panel.
     bool racksShown() const { return racksShownState; }
-    void setRacksShown(bool shown) { racksShownState = shown; if (shown) mixerShownState = false; }
+    void setRacksShown(bool shown) { racksShownState = shown; }
     int mixerSections() const { return mixerSectionsState; }
     void setMixerSections(int sections) { mixerSectionsState = sections & mixerSectionsAll; }
     // The mixer's own folder disclosure, independent of the arrangement's; saved view state.
@@ -693,6 +693,10 @@ public:
     // Makes a selected part active, showing it if it was a ghost or hidden.
     bool setActivePart(const juce::ValueTree&);
     PartVisibility partVisibility(const juce::ValueTree&) const;
+    // D121: what a hybrid track (MIDI and audio parts) opens in the Editor: its audio parts or, by
+    // default, its MIDI parts. Saved with the document, never in the history.
+    bool editorShowsAudio(const juce::ValueTree& track) const;
+    void setEditorShowsAudio(const juce::ValueTree& track, bool audio);
     // The active part is always shown: hiding it hands the active role to the next shown part.
     juce::Result setPartVisibility(const juce::ValueTree&, PartVisibility);
     // Moves every part by the same track and beat offset in one undo step, or none of them.

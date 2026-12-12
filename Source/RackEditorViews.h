@@ -93,6 +93,7 @@ private:
     void buildCcRemap();
     std::vector<std::pair<juce::Label*, juce::Label*>> remapRows;
     std::vector<std::pair<NodeView*, juce::Point<int>>> moving;
+    juce::Point<int> movingScroll; // the viewport's position when the move began
     bool cableDrag = false;
     // D59.4 modulators: the LFO's shape editor, the Pump's note menu.
     LfoShapeDisplay* lfoShape = nullptr;
@@ -158,16 +159,17 @@ public:
                  canvasMargin + juce::roundToInt(node.position.y * static_cast<float>(canvasHeight - 2 * canvasMargin - h)), w, h };
     }
     // The part of the canvas worth scrolling: the nodes with room around them (clear of the rails)
-    // to drag further, so moving or deleting nodes shrinks the scroll range again.
+    // to drag further, so moving or deleting nodes shrinks the scroll range again. The canvas has no
+    // edge: a node may sit anywhere, and stored positions outside 0..1 lie beyond the first canvas.
     juce::Rectangle<int> extent() const
     {
         juce::Rectangle<int> all;
         for (auto& view : nodes)
             if (!isEnd(view->node)) all = all.isEmpty() ? placeOf(view->node) : all.getUnion(placeOf(view->node));
-        const juce::Rectangle<int> canvas(std::max(canvasWidth, all.getRight() + canvasMargin), canvasHeight);
-        if (all.isEmpty()) all = canvas.withSizeKeepingCentre(2, 2);
-        return all.expanded(240, 160).getIntersection(canvas);
+        if (all.isEmpty()) all = juce::Rectangle<int>(canvasWidth, canvasHeight).withSizeKeepingCentre(2, 2);
+        return all.expanded(roomX, roomY);
     }
+    static constexpr int roomX = 480, roomY = 320;
     // The graph covers the extent, grown to fill a larger viewport with the extent centred in it.
     void fit(int width, int height)
     {
@@ -479,15 +481,15 @@ public:
         const auto o = origin();
         const int spanX = std::max(1, canvasWidth - 2 * canvasMargin - nodeWidth(view.node));
         const int spanY = std::max(1, canvasHeight - 2 * canvasMargin - nodeHeight(view.node));
-        return { juce::jlimit(0.0f, 1.0f, static_cast<float>(view.getX() - o.x - canvasMargin) / static_cast<float>(spanX)),
-                 juce::jlimit(0.0f, 1.0f, static_cast<float>(view.getY() - o.y - canvasMargin) / static_cast<float>(spanY)) };
+        return { static_cast<float>(view.getX() - o.x - canvasMargin) / static_cast<float>(spanX),
+                 static_cast<float>(view.getY() - o.y - canvasMargin) / static_cast<float>(spanY) };
     }
     // The stored position that puts a typical node's centre at point (graph coordinates).
     juce::Point<float> normalisedAt(juce::Point<int> point) const
     {
         const auto local = point - origin();
-        return { juce::jlimit(0.0f, 1.0f, static_cast<float>(local.x - canvasMargin - 80) / static_cast<float>(canvasWidth - 2 * canvasMargin - 160)),
-                 juce::jlimit(0.0f, 1.0f, static_cast<float>(local.y - canvasMargin - 50) / static_cast<float>(canvasHeight - 2 * canvasMargin - 100)) };
+        return { static_cast<float>(local.x - canvasMargin - 80) / static_cast<float>(canvasWidth - 2 * canvasMargin - 160),
+                 static_cast<float>(local.y - canvasMargin - 50) / static_cast<float>(canvasHeight - 2 * canvasMargin - 100) };
     }
     juce::Point<float> visibleCentre() const
     {

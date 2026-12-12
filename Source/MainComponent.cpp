@@ -29,6 +29,9 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
 {
     tabs = tabHost;
     setLookAndFeel(&look);
+    // D121: the arrangement is the bottom layer; the Editor's tools and the views opened in its area lie
+    // over it, below its tool row and its timeline header.
+    addAndMakeVisible(arrangement);
     // JUCE resolves every font's typeface through the default look and feel (installed by defaultLook):
     // the kit's makes it the system UI font (SF Pro) everywhere, menus and dialogs included. Drop any
     // typeface resolved before.
@@ -73,7 +76,6 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     subtitle.setVisible(false); // F05: the window title carries the project name.
    #endif
     addAndMakeVisible(roll);
-    addAndMakeVisible(arrangement);
     // The strip scrolls inside its own column so every section stays reachable at the minimum size.
     inspectorViewport.setScrollBarsShown(true, false);
     inspectorViewport.setScrollBarThickness(8);
@@ -178,7 +180,16 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     addAndMakeVisible(racksButton);
     racksButton.setTitle("FX Racks");
     racksButton.setClickingTogglesState(false);
-    racksButton.onClick = [this] { commands.invoke(command::showFxRacks); };
+    racksButton.onClick = [this] { if (centreView() != CentreView::racks) commands.invoke(command::showFxRacks); };
+    for (auto* b : { &hybridMidiButton, &hybridAudioButton })
+    {
+        addChildComponent(*b);
+        b->setClickingTogglesState(false);
+    }
+    hybridMidiButton.setTitle("Show MIDI parts");
+    hybridAudioButton.setTitle("Show audio parts");
+    hybridMidiButton.onClick = [this] { commands.invoke(command::showMidiParts); };
+    hybridAudioButton.onClick = [this] { commands.invoke(command::showAudioParts); };
     addChildComponent(rackEditor);
     // D87: the ARA editor in the editor panel. The plugin's editor is the window Tracktion creates for it.
     addChildComponent(araPanel);
@@ -222,7 +233,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
         mixerSectionsMenu().showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&mixerSectionsButton),
             [safe = juce::Component::SafePointer<MainComponent>(this)](int id) { if (safe && id != 0) safe->commands.invoke(id); });
     };
-    arrangement.onChanged = [this] { roll.cancelGesture(); refresh(); };
+    arrangement.onChanged = [this] { roll.cancelGesture(); followTrackSelection(); refresh(); };
     // D44: both rulers open the same registry menu of timeline rows.
     arrangement.rulerRowsMenu = [this] { return rulerRowsMenu(); };
     arrangement.onCommand = [this](int id) { commands.invoke(id); };
@@ -243,24 +254,39 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     mixer.onInstrumentDropped = arrangement.onInstrumentDropped;
     roll.onRulerMenu = [this](juce::Point<int> screen) { showRulerRowsMenu(screen); };
     roll.onNoteMenu = [this](juce::Point<int> screen) { showNoteContextMenu(screen); };
+    // D121: in the Editor the roll follows the arrangement's ruler; its time-axis gestures move that view.
+    arrangement.onTimelineViewChanged = [this] { syncRollTimeline(); };
+    arrangement.onHeaderChanged = [this] { if (editorOpen) resized(); };
+    roll.onTimelineZoom = [this](double factor, int rollX) { arrangement.zoomAt(factor, rollX + roll.getX() - arrangement.getX()); };
+    roll.onTimelineScroll = [this](double pixels) { arrangement.scrollViewTo(arrangement.viewX() + pixels); };
+    roll.onTimelineScrollTo = [this](double x) { arrangement.scrollViewTo(x); };
+    roll.timelineAxis = [this] { return std::pair<double, double>(arrangement.axisWidth(), arrangement.viewX()); };
+    roll.onTimelineFit = [this](double start, double end, int leading) { arrangement.showBeats(start, end, leading, !instantTimelineFit); };
+    roll.onIdleEscape = [this] { if (!editorOpen) return false; commands.invoke(command::closeEditor); return true; };
     addAndMakeVisible(editorButton);
     addChildComponent(closeEditorButton);
-    closeEditorButton.onClick = [this] { setEditorOpen(false); };
+    closeEditorButton.onClick = [this] { setMixerOpen(false); };
     addChildComponent(editorDivider);
     editorButton.setTitle("Editor");
     editorButton.setClickingTogglesState(false);
-    editorButton.onClick = [this] { commands.invoke(command::toggleEditor); };
+    // D121: SEQUENCER | EDITOR | FX RACKS choose the arrangement area's view; MIXER opens the lower panel.
+    editorButton.onClick = [this] { if (centreView() != CentreView::editor) commands.invoke(command::showPianoRoll); };
+    addAndMakeVisible(sequencerButton);
+    sequencerButton.setTitle("Sequencer");
+    sequencerButton.setClickingTogglesState(false);
+    sequencerButton.onClick = [this] { if (centreView() != CentreView::sequencer) commands.invoke(command::closeEditor); };
     editorDivider.setMouseCursor(juce::MouseCursor::UpDownResizeCursor);
-    editorDivider.setTitle("Resize MIDI editor");
+    editorDivider.setTitle("Resize mixer");
     editorDivider.onDrag = [this](int delta)
     {
         if (delta == 0) dragStartHeight = lowerPanelHeight();
         const int height = std::clamp(dragStartHeight - delta, editorMinimum(), std::max(editorMinimum(), getHeight() - 394));
-        (session.racksShown() ? racksHeight : araShown() ? araHeight : editorHeight) = height;
+        editorHeight = height; // D121: the lower panel holds only the Mixer
+        lowerShown.jump(static_cast<float>(lowerPanelHeight())); // a drag stays one to one with the pointer
         resized();
         repaint();
     };
-    arrangement.onOpenEditor = [this] { session.setMixerShown(false); session.setRacksShown(false); setEditorOpen(true); };
+    arrangement.onOpenEditor = [this] { showView(CentreView::editor); };
     arrangement.onEditWithAra = [this](const juce::String& plugin) { editWithAra(plugin); };
     arrangement.onError = [this](auto text) { showStatus(text, true); };
     roll.onLocatorsChanged = [this] { refresh(); };
@@ -322,7 +348,14 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     rollHarmony.setColour(juce::Label::textColourId, palette::accent);
     rollHarmony.setColour(juce::Label::backgroundColourId, palette::canvas);
     rollHarmony.setJustificationType(juce::Justification::centred);
-    roll.onHarmonyChanged = [this] { if (const auto text = roll.harmonyReadout(); text != rollHarmony.getText()) rollHarmony.setText(text, juce::dontSendNotification); };
+    roll.onHarmonyChanged = [this]
+    {
+        if (const auto text = roll.harmonyReadout(); text != rollHarmony.getText()) rollHarmony.setText(text, juce::dontSendNotification);
+        // Composer, 2026-12-12: the Selection readout shows only while notes are selected.
+        const bool shown = roll.isVisible() && !roll.selectedNotes().empty();
+        rollHarmonyCaption.setVisible(shown);
+        rollHarmony.setVisible(shown);
+    };
     rollScaleButton.setClickingTogglesState(false);
     rollScaleButton.setColour(juce::TextButton::buttonOnColourId, palette::content);
     rollScaleButton.onClick = [this] { commands.invoke(command::toggleScaleRows); };
@@ -1306,7 +1339,7 @@ void MainComponent::openEffectEditor(int slot, const juce::ValueTree& channel)
         if (target != session.selectedTrackIdentity())
             for (int i = 0; i < session.trackNames().size(); ++i)
                 if (session.trackIdentity(i) == target) { session.selectTrack(i); refresh(); break; }
-        showLowerTab(LowerTab::racks);
+        showView(CentreView::racks);
         rackEditor.focusRack(rack);
         return;
     }
@@ -1700,8 +1733,7 @@ void MainComponent::showTakesNotice(const juce::String& message, bool offerFlatt
 // The mixer tab never gets shorter than its strips' fixed bottom (48: the tab row above it).
 int MainComponent::editorMinimum() const
 {
-    if (araShown()) return std::max(360, 12 + araPanel.minimumHeight()); // D87: never shorter than the plugin's editor
-    return session.mixerShown() ? std::max(360, 48 + mixer.minimumHeight()) : 360;
+    return std::max(360, 48 + mixer.minimumHeight());
 }
 juce::ValueTree MainComponent::araEditorPart() const
 {
@@ -1738,27 +1770,128 @@ std::vector<juce::ValueTree> MainComponent::audioEditorParts() const
 }
 bool MainComponent::audioEditorShown() const
 {
-    return editorOpen && !session.mixerShown() && !session.racksShown() && audioEditorPart().isValid();
+    return editorOpen && !session.racksShown() && audioEditorPart().isValid();
 }
 bool MainComponent::araShown() const
 {
-    return editorOpen && !session.mixerShown() && !session.racksShown() && araEditorPart().isValid();
+    return editorOpen && !session.racksShown() && araEditorPart().isValid();
 }
 
 int MainComponent::lowerPanelHeight() const
 {
-    // FX Racks keeps its own height, apart from the editor's and the mixer's; it opens at the tallest allowed.
+    // D121: the lower panel holds only the Mixer; the editors and FX Racks take the arrangement's place.
     const int tallest = std::max(editorMinimum(), getHeight() - 394);
-    const int own = araShown() && araHeight > 0 ? araHeight : editorHeight;
-    return std::clamp(session.racksShown() ? (racksHeight > 0 ? racksHeight : tallest) : own, editorMinimum(), tallest);
+    return std::clamp(editorHeight, editorMinimum(), tallest);
 }
 
-void MainComponent::showLowerTab(LowerTab tab)
+void MainComponent::showView(CentreView view)
 {
     roll.cancelGesture();
-    session.setMixerShown(tab == LowerTab::mixer);
-    session.setRacksShown(tab == LowerTab::racks);
-    setEditorOpen(true);
+    if (view == CentreView::sequencer) { setEditorOpen(false); return; }
+    // D121: the view shown now is read before FX Racks changes, so Editor <-> FX Racks is a view change too.
+    const auto shown = centreView();
+    session.setRacksShown(view == CentreView::racks);
+    setEditorOpen(true, shown);
+}
+void MainComponent::syncRollTimeline()
+{
+    // D121: Fold leaves the hidden ruler for the tool row, beside SCALE, while the roll is locked.
+    const bool locked = centreView() == CentreView::editor && !araShown() && !audioEditorShown();
+    if (locked && roll.foldButton.getParentComponent() != this) addAndMakeVisible(roll.foldButton);
+    if (!locked && roll.foldButton.getParentComponent() != &roll) roll.addAndMakeVisible(roll.foldButton);
+    if (!locked) { roll.lockTimeline(std::nullopt); return; }
+    const auto zero = arrangement.localXOfBeat(0.0), one = arrangement.localXOfBeat(1.0);
+    roll.lockTimeline(PianoRoll::TimelineLock { static_cast<double>(one - zero),
+                                                static_cast<double>(zero) + arrangement.getX() - roll.getX() });
+}
+std::vector<juce::ValueTree> MainComponent::editorTrackSelection() const
+{
+    auto tracks = session.selectedTrackIdentities();
+    if (session.selectedTrackIdentity().isValid() && std::find(tracks.begin(), tracks.end(), session.selectedTrackIdentity()) == tracks.end())
+        tracks.push_back(session.selectedTrackIdentity());
+    return tracks;
+}
+bool MainComponent::hybridTrack(const juce::ValueTree& track) const
+{
+    bool midi = false, audio = false;
+    for (const auto& part : session.parts())
+    {
+        if (session.trackIdentity(part.track) != track) continue;
+        if (!part.audio) midi = true;
+        else if (!session.isAudioTakePart(part.identity)) audio = true;
+        if (midi && audio) return true;
+    }
+    return false;
+}
+bool MainComponent::hybridSelected() const
+{
+    for (const auto& track : editorTrackSelection()) if (hybridTrack(track)) return true;
+    return false;
+}
+// The active track's choice when it is hybrid, else the first hybrid track's; MIDI otherwise.
+bool MainComponent::editorPrefersAudio() const
+{
+    const auto active = session.selectedTrackIdentity();
+    if (active.isValid() && hybridTrack(active)) return session.editorShowsAudio(active);
+    for (const auto& track : editorTrackSelection()) if (hybridTrack(track)) return session.editorShowsAudio(track);
+    return false;
+}
+void MainComponent::showEditorParts(bool audio)
+{
+    for (const auto& track : editorTrackSelection()) if (hybridTrack(track)) session.setEditorShowsAudio(track, audio);
+    followTrackSelection(true);
+    refresh();
+    resized();
+}
+void MainComponent::followTrackSelection(bool force)
+{
+    if (centreView() != CentreView::editor) { editorTracks.clear(); return; }
+    const auto tracks = editorTrackSelection();
+    if (tracks == editorTracks && !force) return;
+    editorTracks = tracks;
+    // A part selection that already covers every selected track (a click or double-click on parts
+    // moved the track selection with it) stays as it is.
+    const auto selection = session.selectedArrangementParts();
+    const auto covered = [&](const juce::ValueTree& track)
+    {
+        return std::any_of(selection.begin(), selection.end(), [&](const juce::ValueTree& part)
+        { for (const auto& p : session.parts()) if (p.identity == part) return session.trackIdentity(p.track) == track; return false; });
+    };
+    if (!force && !selection.empty() && std::all_of(tracks.begin(), tracks.end(), covered)) return;
+    // MIDI parts open in the roll; tracks with audio parts only open those in the audio editor (or the
+    // ARA editor, for an ARA part).
+    const auto beat = session.positionInBeats();
+    const auto gather = [&](bool audio)
+    {
+        std::vector<juce::ValueTree> found;
+        juce::ValueTree under;
+        for (const auto& part : session.parts())
+        {
+            if (part.audio != audio || std::find(tracks.begin(), tracks.end(), session.trackIdentity(part.track)) == tracks.end()) continue;
+            if (audio && session.isAudioTakePart(part.identity)) continue; // D76: takes are edited on their lanes
+            found.push_back(part.identity);
+            if (!under.isValid() && beat >= part.start && beat < part.start + part.length) under = part.identity;
+        }
+        return std::pair(found, under);
+    };
+    // A hybrid track opens what its MIDI | AUDIO choice says; the other kind is the fallback.
+    const bool audioFirst = editorPrefersAudio();
+    auto [open, underPlayhead] = gather(audioFirst);
+    if (open.empty()) std::tie(open, underPlayhead) = gather(!audioFirst);
+    if (open.empty()) return; // a track with no parts keeps the open set
+    // The active part stays when it is still open; else the one under the playhead, else the first.
+    const auto active = session.activeArrangementPart();
+    const bool keep = std::find(open.begin(), open.end(), active) != open.end();
+    session.selectParts(open, keep ? active : underPlayhead.isValid() ? underPlayhead : open.front());
+}
+MainComponent::CentreView MainComponent::centreView() const
+{
+    return !editorOpen ? CentreView::sequencer : session.racksShown() ? CentreView::racks : CentreView::editor;
+}
+void MainComponent::setMixerOpen(bool open)
+{
+    session.setMixerShown(open);
+    refresh();
 }
 juce::PopupMenu MainComponent::mixerSectionsMenu() const
 {
@@ -1779,16 +1912,54 @@ juce::PopupMenu MainComponent::mixerSectionsMenu() const
         }
     return menu;
 }
-void MainComponent::setEditorOpen(bool open)
+void MainComponent::setEditorOpen(bool open, std::optional<CentreView> shown)
 {
     roll.cancelGesture();
-    editorOpen = open && (session.mixerShown() || session.racksShown() || session.selectedPart().isValid() || araEditorPart().isValid()
-                          || audioEditorPart().isValid());
+    const auto before = shown.value_or(centreView());
+    const bool next = open && (session.racksShown() || session.selectedPart().isValid() || araEditorPart().isValid()
+                               || audioEditorPart().isValid());
+    const auto after = !next ? CentreView::sequencer : session.racksShown() ? CentreView::racks : CentreView::editor;
+    // D121: the view switch is one transition. The old picture is taken before the change; the new
+    // view is laid out at once underneath it, so the first switch costs what the later ones do.
+    // UI14: between the Sequencer and the piano roll the grid really glides (the ruler's zoom runs from the
+    // one view's to the other's under the fading picture); other views are taken as a picture, once.
+    const bool fromRoll = before == CentreView::editor && !araShown() && !audioEditorShown();
+    juce::Component* transition = nullptr;
+    if (after != before && arrangement.isShowing())
+    {
+        const auto area = arrangement.getBounds();
+        const auto parts = before == CentreView::sequencer && after == CentreView::editor
+                         ? arrangement.selectedPartsBounds() + arrangement.getPosition() : juce::Rectangle<int>();
+        transition = style::motion::reveal(*this, area, parts);
+    }
+    // D121: the Sequencer's zoom and view come back when the Editor closes.
+    if (after == CentreView::editor && before != CentreView::editor)
+        sequencerView = std::pair<double, double>(arrangement.viewScale(), arrangement.viewX());
+    editorOpen = next;
+    editorTracks.clear();
+    followTrackSelection();
     refresh();
+    resized();
+    const bool toRoll = after == CentreView::editor && before == CentreView::sequencer && !araShown() && !audioEditorShown();
+    const bool glide = transition != nullptr && (toRoll || (fromRoll && after == CentreView::sequencer));
+    if (glide) style::motion::showLive(transition);
+    const juce::ScopedValueSetter<int> glideLength(arrangement.glideMs, style::motion::slow);
+    if (before == CentreView::editor && after != CentreView::editor && sequencerView)
+    {
+        arrangement.restoreView(sequencerView->first, sequencerView->second, glide);
+        sequencerView.reset();
+    }
+    // On entry the time axis fits the open parts, after the keybed and the drawer.
+    if (after == CentreView::editor && before != CentreView::editor && !araShown() && !audioEditorShown())
+    {
+        // Under a picture transition the fit lands at once; with the live glide it runs as long as the switch.
+        const juce::ScopedValueSetter<bool> instant(instantTimelineFit, !glide);
+        roll.fitWidth();
+    }
     if (editorOpen && araShown()) return; // D87: the plugin's editor takes the keyboard when clicked
     if (editorOpen && audioEditorShown()) { audioPanel.grabKeyboardFocus(); return; }
     if (editorOpen) roll.focusEditor();
-    else editorButton.grabKeyboardFocus();
+    else arrangement.grabKeyboardFocus();
 }
 bool MainComponent::handlePluginKey(const juce::KeyPress& key)
 {
@@ -1826,41 +1997,54 @@ void MainComponent::refresh()
         }
     syncGridControls();
     const bool hasPart = session.selectedPart().isValid();
+    // D121: the Mixer is the lower panel; the Editor or the FX Racks take the arrangement's area.
     const bool mixerTab = session.mixerShown(), racksTab = session.racksShown();
     const auto araPart = araEditorPart(); // D87: an ARA audio part's editor takes the roll's place
     const auto audioPart = audioEditorPart(); // D73: and a plain audio part's, the audio editor
-    if (!hasPart && !araPart.isValid() && !audioPart.isValid() && !mixerTab && !racksTab) editorOpen = false;
+    if (!hasPart && !araPart.isValid() && !audioPart.isValid() && !racksTab) editorOpen = false;
     const bool visible = editorOpen;
-    const bool araTab = visible && !mixerTab && !racksTab && araPart.isValid();
-    const bool audioTab = visible && !mixerTab && !racksTab && audioPart.isValid();
-    const bool rollShown = visible && !mixerTab && !racksTab && !araTab && !audioTab;
+    const bool araTab = visible && !racksTab && araPart.isValid();
+    const bool audioTab = visible && !racksTab && audioPart.isValid();
+    const bool rollShown = visible && !racksTab && !araTab && !audioTab;
     editorButton.setEnabled(hasPart || araPart.isValid() || audioPart.isValid());
     inspectorButton.setToggleState(inspectorVisible, juce::dontSendNotification);
     editorButton.setToggleState(rollShown || araTab || audioTab, juce::dontSendNotification);
+    sequencerButton.setToggleState(!visible, juce::dontSendNotification);
+    arrangement.setToolRowShown(!rollShown); // the roll's tools take the row's place; the other views keep it
     audioPanel.setVisible(audioTab);
-    if (audioTab) { audioPanel.show(audioEditorParts(), session.activeArrangementPart()); closeEditorButton.toFront(false); }
+    if (audioTab) audioPanel.show(audioEditorParts(), session.activeArrangementPart());
     else if (!session.audioQuantisePreviewing()) audioPanel.release();
     araPanel.setVisible(araTab);
-    if (araTab) { araPanel.show(araPart); closeEditorButton.toFront(false); }
+    if (araTab) araPanel.show(araPart);
     else if (!araPanel.isDetached()) araPanel.release(); // a floating ARA editor stays open
-    mixerButton.setToggleState(visible && mixerTab, juce::dontSendNotification);
+    mixerButton.setToggleState(mixerTab, juce::dontSendNotification);
     racksButton.setToggleState(visible && racksTab, juce::dontSendNotification);
-    editorDivider.setVisible(visible);
+    {
+        const bool hybrid = centreView() == CentreView::editor && hybridSelected();
+        const bool audio = hybrid && editorPrefersAudio();
+        hybridMidiButton.setVisible(hybrid);
+        hybridAudioButton.setVisible(hybrid);
+        hybridMidiButton.setToggleState(hybrid && !audio, juce::dontSendNotification);
+        hybridAudioButton.setToggleState(audio, juce::dontSendNotification);
+    }
+    editorDivider.setVisible(mixerTab);
     for (auto* control : std::initializer_list<juce::Component*> {
             &roll, &functionsDrawer,
             &rollSelectButton, &rollDrawButton, &rollPaintButton, &rollEraseButton, &rollCutButton, &rollShapeButton, &rollShapeMenu,
             &snapLabel, &snapBox, &feelBox, &lengthLabel, &lengthBox,
             &rollFitWidthButton, &rollFitHeightButton,
-            &rollHarmonyCaption, &rollHarmony, &rollScaleButton, &stepButton })
+            &rollScaleButton, &stepButton })
         control->setVisible(rollShown);
+    for (auto* control : std::initializer_list<juce::Component*> { &rollHarmonyCaption, &rollHarmony })
+        control->setVisible(rollShown && !roll.selectedNotes().empty());
     for (auto* control : std::initializer_list<juce::Component*> { &stepLengthBox, &stepTriplet, &stepDotted, &stepVelocityButton })
         control->setVisible(rollShown && stepInput.active());
     for (auto* control : std::initializer_list<juce::Component*> { &lengthLabel, &lengthBox })
         control->setVisible(rollShown && !stepInput.active());
     syncStepControls();
-    closeEditorButton.setVisible(visible);
-    mixerSectionsButton.setVisible(visible && mixerTab);
-    mixer.setVisible(visible && mixerTab);
+    closeEditorButton.setVisible(mixerTab);
+    mixerSectionsButton.setVisible(mixerTab);
+    mixer.setVisible(mixerTab);
     if (mixer.isVisible()) mixer.refresh();
     rackEditor.setVisible(visible && racksTab);
     if (rackEditor.isVisible() || rackEditor.hasWindows()) rackEditor.refresh(); // a detached rack window follows edits with the tab hidden
@@ -1948,7 +2132,10 @@ bool MainComponent::keyPressed(const juce::KeyPress& key)
         { dismissCommandPalette(); return true; }
         return false;
     }
-    return dispatchCommandKey(key, commandContext());
+    if (dispatchCommandKey(key, commandContext())) return true;
+    // D121: Esc with nothing else to cancel returns to the Sequencer.
+    if (key.getKeyCode() == juce::KeyPress::escapeKey && editorOpen) return commands.invoke(command::closeEditor);
+    return false;
 }
 
 void MainComponent::updateMonitorFx()

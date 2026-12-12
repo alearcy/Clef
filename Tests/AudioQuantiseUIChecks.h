@@ -150,6 +150,44 @@ struct AudioQuantiseUIChecks
         main.importAudioFiles({ room }, roomTrack, 0);
         UI::settle(main);
         const auto roomPart = AudioEditingChecks::audioParts(session).back().identity;
+        {
+            // D121: in the Editor, selecting an audio-only track opens its parts in the audio editor.
+            const auto indexOf = [&](const juce::ValueTree& track)
+            { for (int i = 0; i < session.musicalTrackCount(); ++i) if (session.trackIdentity(i) == track) return i; return -1; };
+            for (const auto& [track, expected] : { std::pair(roomTrack, roomPart), std::pair(taikoTrack, part) })
+            {
+                require(session.selectTrack(indexOf(track)), "D121: select an audio track");
+                main.followTrackSelection();
+                main.refresh();
+                require(main.audioEditorShown() && main.audioPanel.shownParts() == std::vector<juce::ValueTree> { expected },
+                        "D121: the audio editor follows the selected track");
+            }
+            // D121: a hybrid track (MIDI and audio parts) opens its MIDI first; MIDI | AUDIO switches.
+            require(session.addTrack().wasOk(), "D121: a MIDI track");
+            const auto hybrid = session.selectedTrackIdentity();
+            const int hybridIndex = indexOf(hybrid);
+            require(session.addPart(hybridIndex, 12, 4).wasOk(), "D121: its MIDI part");
+            main.importAudioFiles({ room }, hybrid, 0);
+            UI::settle(main);
+            juce::ValueTree hybridAudio;
+            for (const auto& p : session.parts()) if (p.audio && session.trackIdentity(p.track) == hybrid) hybridAudio = p.identity;
+            require(hybridAudio.isValid(), "D121: an audio part on the MIDI track makes it hybrid");
+            require(session.selectTrack(hybridIndex), "D121: select the hybrid track");
+            main.followTrackSelection(true);
+            main.refresh();
+            require(main.hybridTrack(hybrid) && main.hybridMidiButton.isVisible() && main.hybridMidiButton.getToggleState()
+                    && session.selectedPart().isValid() && !main.audioEditorShown(), "D121: a hybrid track opens its MIDI, MIDI lit");
+            require(main.commands.invoke(command::showAudioParts) && main.audioEditorShown() && main.hybridAudioButton.getToggleState()
+                    && main.audioPanel.shownParts() == std::vector<juce::ValueTree> { hybridAudio } && session.editorShowsAudio(hybrid),
+                    "D121: AUDIO opens the hybrid track's audio parts and is remembered");
+            require(session.selectTrack(indexOf(taikoTrack)) && (main.followTrackSelection(), true) && session.selectTrack(hybridIndex)
+                    && (main.followTrackSelection(), true) && (main.refresh(), main.audioEditorShown()),
+                    "D121: coming back to the hybrid track keeps AUDIO");
+            require(main.commands.invoke(command::showMidiParts) && session.selectedPart().isValid() && !session.editorShowsAudio(hybrid),
+                    "D121: MIDI opens its MIDI parts again");
+            require(session.deleteTrack(hybrid).wasOk(), "D121: remove the hybrid track");
+            main.refresh();
+        }
         require(session.selectParts({ part, roomPart }, part), "D73 UI: both parts selected");
         main.refresh();
         AudioQuantiseChecks::pumpUntil([&] { return !session.detectingTransients(roomPart); }, "D73 UI: the second part is detected");

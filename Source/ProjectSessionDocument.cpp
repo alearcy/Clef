@@ -166,7 +166,7 @@ void ProjectSession::restoreDocumentViewState()
     tempoTrackCollapsedState = static_cast<bool>(edit->state["composerTempoTrackCollapsed"]);
     // D56: a document without the attributes opens on the piano roll with the default sections.
     mixerShownState = static_cast<bool>(edit->state["composerMixerShown"]);
-    racksShownState = !mixerShownState && static_cast<bool>(edit->state["composerRacksShown"]);
+    racksShownState = static_cast<bool>(edit->state["composerRacksShown"]);
     setMixerSections(edit->state.getProperty("composerMixerSections", mixerSectionsDefault));
     mixerCollapsedState.clear();
     for (const auto& id : juce::StringArray::fromTokens(edit->state["composerMixerCollapsed"].toString(), " ", {}))

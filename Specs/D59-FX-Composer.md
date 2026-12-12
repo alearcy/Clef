@@ -75,7 +75,8 @@ Interviewed 2026-11-02; mockups accepted the same day
     with units ("250 Hz", "3.20 kHz"; typing "3.2k" works). Every knob readout carries a unit.
   - Hosted plugins name their pins after their buses (Input, Sidechain…), labels never overlap the
     body, and the plugin's format (VST3 / AU) is a large centred badge.
-  - Each graph is an 1800 × 1000 canvas that scrolls both ways inside its box (wheel, trackpad,
+  - Each graph is a canvas without edges (its first screenful 1800 × 1000; stored positions outside
+    0..1 lie beyond it) that scrolls both ways inside its box (wheel, trackpad,
     middle button or Alt drag); In and Out follow the left and right of the nodes between them.
   - Duplicate (context menu and the shared Duplicate selection, ⌘D) copies nodes with their values
     and the cables among them; a marquee on empty canvas and Shift-click select several nodes,
@@ -146,8 +147,9 @@ a callout on the macro; one pin per macro shows it in both the header and the mi
   - Every macro view (rack strip, lane, mixer column, mapped node controls) follows a value moved
     anywhere (another view, a controller) at its timer rate, without a rebuild.
   - The In and Out rail labels sit on their pins.
-  - The graph's scroll range covers the nodes with room to drag further (240 px across, 160 px down,
-    inside the fixed canvas), so moving or deleting nodes shrinks it again; the view keeps its spot.
+  - The graph's scroll range covers the nodes with room to drag further (480 px across, 320 px down),
+    so moving or deleting nodes shrinks it again; the view keeps its spot. A dragged node goes anywhere:
+    the view auto-scrolls when the pointer nears its edge, and its cables stay on its pins.
   - Mixer: the column toggle is a "◆" beside M/S, never scrolled away (replacing the insert row);
     a short mixer wraps the column into more 72 px columns so no macro is hidden. 16 macros per rack
     stay: the lane and column wrap, and a track can pin from several racks anyway.

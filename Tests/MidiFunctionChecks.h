@@ -250,10 +250,11 @@ struct MidiFunctionChecks
                     "D102 actions are registered with no default key");
         }
 
-        // Layout: the drawer at the editor's left edge, the roll beside it.
+        // Layout (D121): the drawer at the editor's left edge under the roll's header rows; the keybed after it.
         auto& drawer = main.functionsDrawer;
-        require(drawer.isVisible() && drawer.getWidth() == MidiFunctionsDrawer::expandedWidth
-                    && main.roll.getX() == drawer.getRight() + 8 && drawer.getY() == main.roll.getY(), "Drawer left of the keybed");
+        require(drawer.isVisible() && drawer.getWidth() == MidiFunctionsDrawer::expandedWidth && drawer.getX() == main.roll.getX()
+                    && drawer.getY() == main.roll.getY() + main.roll.gridTop()
+                    && main.roll.leftInsetWidth() == drawer.getWidth() + 8, "Drawer left of the keybed");
         require(drawer.targetText == "All notes of 1 part" && drawer.targetAny, "Target readout: the selected part");
 
         // A parameter change previews; Apply on the drawer keeps one step.
@@ -310,7 +311,7 @@ struct MidiFunctionChecks
                 "A section header's chevron follows its click");
         // Collapse: the rail, the roll widens, the setting persists.
         require(main.commands.invoke(command::midiFunctions) && drawer.getWidth() == MidiFunctionsDrawer::railWidth
-                    && main.roll.getX() == drawer.getRight() + 8, "Collapse to the rail");
+                    && main.roll.leftInsetWidth() == drawer.getWidth() + 8, "Collapse to the rail");
         require(MidiFunctionsDrawer::fromJson(s.midiFunctionSettings()).collapsed, "Collapsed is an application setting");
         require(main.commands.invoke(command::midiFunctions) && drawer.getWidth() == MidiFunctionsDrawer::expandedWidth, "Expand again");
         s.setMidiFunctionSettings({});

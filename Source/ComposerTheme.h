@@ -23,6 +23,8 @@ inline const juce::Colour danger = style::colours::danger;
 inline const juce::Colour divider = style::colours::divider;
 inline const juce::Colour grid = style::colours::grid;
 inline const juce::Colour barLine = style::colours::barLine;
+inline const juce::Colour rollGrid = style::colours::rollGrid;
+inline const juce::Colour rollBarLine = style::colours::rollBarLine;
 inline const juce::Colour cap = style::colours::cap;
 // The global band: tempo, marker and arrangement lanes.
 inline const juce::Colour globalHeader = style::colours::globalHeader;

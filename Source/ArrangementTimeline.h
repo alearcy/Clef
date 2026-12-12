@@ -119,6 +119,8 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
         Controls(Timeline& t, juce::ValueTree identity) : timeline(t), target(identity)
         {
             setInterceptsMouseClicks(false, true);
+            // UI14: a header does not move relative to its own buttons; a horizontal scroll only blits its picture.
+            setBufferedToImage(true);
             addAndMakeVisible(meter);
             // D59.2: the macro-lane chip, left of the M/S block on tracks with pinned macros.
             addChildComponent(macrosToggle);
@@ -1024,16 +1026,25 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     // D50: bottom of the sticky top block (the body top when nothing is pinned).
     int topBlockBottom() const { return owner.viewport.getViewPositionY() + rowTops[static_cast<size_t>(topEnd)]; }
     // A scrolling row whose top slid under the sticky top block.
-    bool underTopBlock(int row) const { return row >= topEnd && row < pinnedStart && topEnd > 0 && top(row) < topBlockBottom(); }
+    // A scrolling row partly or wholly under the pinned top block or the sticky bottom block hides its controls.
+    bool underStickyBlock(int row) const
+    {
+        if (row < topEnd || row >= pinnedStart) return false;
+        if (topEnd > 0 && top(row) < topBlockBottom()) return true;
+        return pinnedStart < static_cast<int>(rows.size()) && top(row) + height(row) > pinnedTop();
+    }
     int pinnedHeight() const { return rowTops.back() - rowTops[static_cast<size_t>(pinnedStart)]; }
     // Bottom of the scrolling musical rows in content coordinates.
     int normalContentBottom() const { return rowTops[static_cast<size_t>(pinnedStart)]; }
-    // The pinned block hugs the bottom of the visible area, never above its own content.
+    // D29: the pinned block is sticky at the bottom of the visible area, over the music that scrolls
+    // under it (the content ends with room for the last row to clear it). In a view too short to leave
+    // the music as much room as the block, it follows the content instead, so the music stays reachable.
     int pinnedTop() const
     {
         if (pinnedStart >= static_cast<int>(rows.size())) return normalContentBottom();
         const int visibleBottom = owner.viewport.getViewPositionY() + owner.viewport.getMaximumVisibleHeight();
-        return std::max(normalContentBottom(), visibleBottom - pinnedHeight());
+        const int sticky = visibleBottom - pinnedHeight();
+        return sticky - topBlockBottom() >= pinnedHeight() ? sticky : std::max(normalContentBottom(), sticky);
     }
     // Scrollable content ends with the pinned block, so the last musical row can clear it.
     int contentHeight() const { return normalContentBottom() + pinnedHeight() + 38; }
@@ -1101,8 +1112,9 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     // arrangement fits); content x of a beat is labelWidth + beat × scale − axisOffset.
     static constexpr double axisWindow = 4194304.0;
     double axisOffset = 0;
+    double leadIn = 0; // D121: pixels before beat 0, where the Editor's keybed and drawer lie
     double axisEnd = 32; // the arrangement's end in beats, set by refresh(); the scroll bar spans to it
-    double xOfBeatExact(double beat) const { return labelWidth + beat * scale - axisOffset; }
+    double xOfBeatExact(double beat) const { return labelWidth + leadIn + beat * scale - axisOffset; }
     static constexpr double farEdge = 8192.0;
     // D105: sample depth, where one sample of the project clock is at least 2 px wide at `beat`. There audio edits
     // land on whole samples instead of a grid that is far coarser; MIDI keeps its grid.
@@ -1132,7 +1144,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     }
     // "sample 4 013 701": the project clock's sample at a beat, digits in groups of three.
     juce::String sampleText(double beat) const;
-    double beatOfX(double x) const { return (x - labelWidth + axisOffset) / scale; }
+    double beatOfX(double x) const { return (x - labelWidth - leadIn + axisOffset) / scale; }
     float xOfBeat(double beat) const { return static_cast<float>(xOfBeatExact(beat)); }
     // A whole-pixel x for lines, kept in int range for beats far outside the window (D105).
     int xPixel(double beat) const { return juce::roundToInt(std::clamp(xOfBeatExact(beat), -farEdge, getWidth() + farEdge)); }
@@ -1214,6 +1226,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     // Part captions, shaped once per font, text and box size: as Graphics::drawText, whose own cache keeps 128 and
     // so shapes again on every paint once a view shows more captions than that (a sliced drum kit shows hundreds).
     mutable std::unordered_map<juce::String, juce::GlyphArrangement> captionGlyphs;
+    mutable std::unordered_map<juce::String, float> captionWidths; // the unconstrained width of each "f" entry
     void drawCaption(juce::Graphics& g, const juce::String& text, juce::Rectangle<int> area, bool ellipsis = true) const;
     void paintRows(juce::Graphics& g);
     // The grid, the lanes and the parts: everything the fixed column is painted over.
@@ -1451,18 +1464,26 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     std::optional<PartInfo> partEndAt(juce::Point<float> position) const;
     // D81: the part under the pointer for every gesture. A frozen track's parts are locked, so they are not found
     // here; frozenPartAt finds them for the click that says so.
+    // A scrolling part under the sticky top or bottom block is hidden there: the block takes the click.
+    bool coveredBySticky(const PartInfo& p, float y) const
+    {
+        const int row = rowOfTrack(p.track);
+        if (row < topEnd || row >= pinnedStart) return false;
+        return (topEnd > 0 && y < static_cast<float>(topBlockBottom()))
+            || (pinnedStart < static_cast<int>(rows.size()) && y >= static_cast<float>(pinnedTop()));
+    }
     std::optional<PartInfo> partAt(juce::Point<float> position) const
     {
         const auto parts = owner.session.parts();
         for (auto it = parts.rbegin(); it != parts.rend(); ++it)
-            if (bounds(*it).contains(position)) return owner.session.partFrozen(it->identity) ? std::nullopt : std::optional<PartInfo>(*it);
+            if (bounds(*it).contains(position) && !coveredBySticky(*it, position.y)) return owner.session.partFrozen(it->identity) ? std::nullopt : std::optional<PartInfo>(*it);
         return {};
     }
     std::optional<PartInfo> frozenPartAt(juce::Point<float> position) const
     {
         const auto parts = owner.session.parts();
         for (auto it = parts.rbegin(); it != parts.rend(); ++it)
-            if (bounds(*it).contains(position) && owner.session.partFrozen(it->identity)) return *it;
+            if (bounds(*it).contains(position) && !coveredBySticky(*it, position.y) && owner.session.partFrozen(it->identity)) return *it;
         return {};
     }
     bool isEraseTarget(const juce::ValueTree& identity) const

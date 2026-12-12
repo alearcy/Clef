@@ -34,3 +34,4 @@ Row 30 high on `background`, `workspacePadding` at the sides, 2 between tabs. Ta
 ## Behaviour
 A click selects; the close glyph closes without selecting; `+` opens a new tab with the startup chooser on
 Recent. Every action is also a registry command (New project tab, Next, Previous, Go to tab 1–9, Close).
+- Motion (UI13): switching or adding a project cross-fades the window content (`base`).

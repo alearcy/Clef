@@ -35,6 +35,8 @@ It is a child of the content of the window the owner lives in, so it covers a do
 never a title bar, and follows the window's size. While it shows it takes the keyboard and swallows every key and
 click: nothing under it answers. The first text field has the focus with its text selected. A second box over the
 same window is refused: its callback runs at once as cancelled. Closing returns the keyboard to where it was.
+- Motion (UI13): the dialog and its dimmed backdrop fade in over `base` and fade out over `fast`.
+  The box does not scale: it is painted with the backdrop as one overlay.
 
 ## Code
 ```cpp

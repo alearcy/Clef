@@ -97,6 +97,10 @@ void Arrangement::Timeline::paintTimeline(juce::Graphics& g, juce::Rectangle<int
             part.length = end - trimPreview;
         }
         const auto rect = bounds(part);
+        // UI13: a part an edit just added fades in, all its layers together.
+        const float arrival = owner.partArrival(part);
+        struct Layer { juce::Graphics& g; bool on; ~Layer() { if (on) g.endTransparencyLayer(); } } layer { g, arrival < 1.0f };
+        if (layer.on) g.beginTransparencyLayer(arrival);
         // Selection keeps the track colour and adds an outline; the hue is never replaced.
         g.setColour(part.missing ? colour.withAlpha(0.20f) : part.muted ? colour.withAlpha(0.22f) : colour);
         g.fillRoundedRectangle(rect, 2);
@@ -157,6 +161,17 @@ void Arrangement::Timeline::paintTimeline(juce::Graphics& g, juce::Rectangle<int
         else paintStretchOrigin(g, *it, rect, foregroundOn(colour));
     }
     for (const auto& painted : audioPainted) paintOverlap(g, painted.part, painted.rect, painted.colour);
+    // UI13: parts an edit removed fade out where they were.
+    if (owner.partLeavingFade && owner.partLeavingFade->moving())
+        for (const auto& gone : owner.leavingParts)
+        {
+            PartInfo shape;
+            shape.track = gone.track; shape.start = gone.start; shape.length = gone.length;
+            const auto rect = bounds(shape);
+            if (!rect.intersects(area.toFloat())) continue;
+            g.setColour(trackColourAt(gone.track).withMultipliedAlpha(owner.partLeavingFade->value()));
+            g.fillRoundedRectangle(rect, 2);
+        }
     paintFolderThumbnails(g, parts, area);
     if (const auto recording = owner.session.recordingPreview())
     {
@@ -247,9 +262,17 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
     g.setColour(palette::surface);
     g.fillRect(left, 0, labelWidth, getHeight());
     g.setFont(13.0f);
+    // D29: a scrolling row's header never shows through the sticky bottom block.
+    const auto clipUnderPinned = [this, left](juce::Graphics& graphics, int r)
+    {
+        if (r >= topEnd && r < pinnedStart && pinnedStart < static_cast<int>(rows.size()))
+            graphics.excludeClipRegion({ left, pinnedTop(), labelWidth, pinnedHeight() + 2 });
+    };
     for (int r = 0; r < static_cast<int>(rows.size()); ++r)
     {
         if (paintingTopBlock && r >= topEnd) break;
+        const juce::Graphics::ScopedSaveState rowClip(g);
+        clipUnderPinned(g, r);
         const auto& row = rows[static_cast<size_t>(r)];
         const int y = top(r), rowHeight = height(r);
         if (y > area.getBottom() + 4 || y + rowHeight < area.getY() - 4) continue; // rows outside the clip
@@ -446,6 +469,8 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
         const auto& row = rows[static_cast<size_t>(r)];
         if (row.depth <= 0 || (paintingTopBlock && r >= topEnd)) continue;
         if (top(r) > area.getBottom() || top(r) + height(r) < area.getY()) continue;
+        const juce::Graphics::ScopedSaveState rowClip(g);
+        clipUnderPinned(g, r);
         auto folder = row.isFolder ? folderOf(row.folderID).parent
                                    : owner.session.trackFolder(owner.session.trackIdentity(row.owner()));
         for (int level = row.depth - 1; level >= 0 && folder.isNotEmpty(); --level, folder = folderOf(folder).parent)

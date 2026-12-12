@@ -12,7 +12,7 @@ snapshot: snapshots/audio-editor.png, snapshots/audio-editor-group.png, snapshot
 
 # Audio editor (D73)
 
-The lower panel's Editor content for a plain (non-ARA) audio part, where the piano roll is for MIDI and the
+The Editor view's content (D121: in the arrangement's area) for a plain (non-ARA) audio part, where the piano roll is for MIDI and the
 plugin's view is for ARA. Approved boards 1–6 of [Audio Quantise (D73)](https://claude.ai/artifact/8YZXAVuvF7p8Nz1atwwJSL)
 (board 5, 2026-11-16: Guide toggles on every lane and the threshold pair; board 6, 2026-11-16: markers first, then
 Quantize — the markers are the transients). Snapshots: `snapshots/audio-editor.png`
@@ -41,7 +41,9 @@ Quantise audio to the grid by warping or slicing at its transients, and edit tra
   fraction in `accent` and "Plays the previous audio until ready." A mode change applies at once, one undo step,
   not previewed. Snapshot `snapshots/audio-editor-stretch.png` (scrolled to the section).
 - **Timeline**: a 112-pixel label column, the Bars and Time rows (40), the transient band (16, `automationLane`),
-  then one lane per part (at least 96 high): a 14-pixel warp row and the waveform in the track colour over a 10 %
+  then one lane per part (at least 96 high) when the parts come from several tracks; parts of a single track share
+  one lane, each at its place on the timeline (the focused part draws the label and the row, the others their own
+  span, without Guide toggles). A lane has a 14-pixel warp row and the waveform in the track colour over a 10 %
   body, drawn through the part's warp map with the arrangement's smoothed filled outline (`Source/WaveformDrawing.h`:
   the file's own peaks below 256 samples per pixel, the overview above). A lane also draws the other pieces of the same file on its track (a
   Slice leaves several).
@@ -53,7 +55,7 @@ Quantise audio to the grid by warping or slicing at its transients, and edit tra
   `oxblood` with a `capLight` edge) and a dashed `accent` line at 65 % through the waveform. A lane that follows the
   guides shows them at the guides' markers. The header reads "Warp · N markers" for one part.
 - **Guide toggle**: a [text button](../components/text-button.md) "Guide" (60 × 22, on = `peacock`) under every lane's
-  names; hidden while scrolled under the rulers.
+  names when the parts come from several tracks; hidden while scrolled under the rulers.
 - **Threshold**: on each lane whose transients count, a dashed 1-px `accent` pair (5 on, 3 off) around the waveform's
   centre at the threshold's level, scaled like the waveform (D72's strip silence threshold); its level in an
   `accent` chip at the right ("−30 dB", 10 bold `background`); the candidates under it ticked `secondary` above

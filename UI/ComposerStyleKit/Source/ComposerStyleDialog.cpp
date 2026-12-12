@@ -123,6 +123,7 @@ Dialog* Dialog::open(Options options, std::function<void(const Answer&)> done, b
     dialog->setBounds(parent->getLocalBounds());
     dialog->setVisible(true);
     dialog->toFront(true);
+    motion::fadeIn(*dialog); // UI13: in over `base`; finish() fades it out over `fast`
     parent->addComponentListener(dialog);
     openDialogs().push_back(dialog);
     juce::MessageManager::callAsync([safe = juce::Component::SafePointer<Dialog>(dialog)]
@@ -188,6 +189,7 @@ void Dialog::finish(int result)
     if (host != nullptr)
     {
         host->removeComponentListener(this);
+        if (isShowing()) motion::crossFade(*host, getBounds(), motion::fast, motion::Curve::in);
         host->removeChildComponent(this);
         // Back to where the composer was typing, before the answer may open another dialog.
         if (previousFocus != nullptr && previousFocus->isShowing()) previousFocus->grabKeyboardFocus();

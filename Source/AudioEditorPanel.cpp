@@ -76,6 +76,7 @@ void AudioEditorPanel::reload()
                 if (auto piece = laneFor(info.identity, all)) lane->pieces.push_back(std::move(*piece));
         lanes.push_back(std::move(*lane));
     }
+    sharedRow = lanes.size() > 1 && std::all_of(lanes.begin(), lanes.end(), [this](const Lane& l) { return l.trackIndex == lanes.front().trackIndex; });
     // The pentagons: a lane's own markers, or for a lane that follows guides their hits where it plays them.
     for (size_t i = 0; i < lanes.size(); ++i)
         if (ownMarkers(i)) lanes[i].points = session.audioMarkers(lanes[i].part);
@@ -163,6 +164,7 @@ std::optional<AudioEditorPanel::Lane> AudioEditorPanel::laneFor(const juce::Valu
         if (info.identity == part)
         {
             const auto track = session.trackIdentity(info.track);
+            lane.trackIndex = info.track;
             lane.track = session.trackName(track);
             lane.colour = session.trackColour(track);
         }
@@ -262,9 +264,16 @@ juce::Rectangle<int> AudioEditorPanel::bandBounds() const
 juce::Rectangle<int> AudioEditorPanel::laneBounds(size_t lane) const
 {
     const auto area = lanesArea();
-    const auto count = std::max<size_t>(1, lanes.size());
+    const auto count = rowCount();
     const auto height = std::max(minimumLane, area.getHeight() / static_cast<int>(count));
-    return { area.getX(), area.getY() - laneScroll + static_cast<int>(lane) * height, area.getWidth(), height };
+    const auto row = sharedRow ? 0 : static_cast<int>(lane);
+    return { area.getX(), area.getY() - laneScroll + row * height, area.getWidth(), height };
+}
+juce::Rectangle<int> AudioEditorPanel::spanBounds(size_t lane) const
+{
+    const auto r = laneBounds(lane);
+    const auto x0 = juce::roundToInt(xOf(lanes[lane].start)), x1 = juce::roundToInt(xOf(lanes[lane].start + lanes[lane].length));
+    return r.withLeft(std::max(r.getX(), x0)).withRight(std::min(r.getRight(), std::max(x0, x1)));
 }
 juce::Rectangle<int> AudioEditorPanel::lanesArea() const
 {
@@ -273,7 +282,7 @@ juce::Rectangle<int> AudioEditorPanel::lanesArea() const
 }
 int AudioEditorPanel::lanesHeight() const
 {
-    const auto count = std::max<size_t>(1, lanes.size());
+    const auto count = rowCount();
     return std::max(minimumLane, lanesArea().getHeight() / static_cast<int>(count)) * static_cast<int>(count);
 }
 void AudioEditorPanel::clampLaneScroll()
@@ -293,7 +302,7 @@ void AudioEditorPanel::layoutGuideButtons()
     const auto visible = lanesArea().withLeft(lanesArea().getX() - labelWidth);
     for (size_t i = 0; i < guideButtons.size(); ++i)
     {
-        const bool shown = i < lanes.size();
+        const bool shown = i < lanes.size() && !sharedRow;
         juce::Rectangle<int> r;
         if (shown) { const auto lane = laneBounds(i); r = { lane.getX() - labelWidth + 10, lane.getY() + 46, 60, 22 }; }
         guideButtons[i]->setBounds(r);
@@ -302,7 +311,7 @@ void AudioEditorPanel::layoutGuideButtons()
     // D77 (composer, 2026-11-19): Gain lines at the foot of each lane's header, aligned with Guide.
     for (size_t i = 0; i < gainButtons.size(); ++i)
     {
-        const bool shown = i < lanes.size();
+        const bool shown = i < lanes.size() && (!sharedRow || i == 0);
         juce::Rectangle<int> r;
         if (shown) { const auto lane = laneBounds(i); r = { lane.getX() - labelWidth + 10, std::max(lane.getY() + 74, lane.getBottom() - 30), 92, 22 }; }
         gainButtons[i]->setBounds(r);
@@ -369,6 +378,20 @@ std::optional<size_t> AudioEditorPanel::thresholdAt(juce::Point<float> p) const
 int AudioEditorPanel::laneAt(juce::Point<float> p) const
 {
     if (!lanesArea().toFloat().contains(p)) return -1;
+    if (sharedRow)
+    {
+        // The part under the pointer, else the nearest one in the row.
+        if (lanes.empty() || !laneBounds(0).toFloat().contains(p)) return -1;
+        int best = 0;
+        float distance = std::numeric_limits<float>::max();
+        for (size_t i = 0; i < lanes.size(); ++i)
+        {
+            const auto x0 = xOf(lanes[i].start), x1 = xOf(lanes[i].start + lanes[i].length);
+            const auto d = p.x < x0 ? x0 - p.x : p.x > x1 ? p.x - x1 : 0.0f;
+            if (d < distance) { distance = d; best = static_cast<int>(i); }
+        }
+        return best;
+    }
     for (size_t i = 0; i < lanes.size(); ++i) if (laneBounds(i).toFloat().contains(p)) return static_cast<int>(i);
     return -1;
 }
@@ -485,7 +508,22 @@ void AudioEditorPanel::paint(juce::Graphics& g)
         // The lanes scroll under the rulers and the band; their label column scrolls with them.
         const juce::Graphics::ScopedSaveState keep(g);
         g.reduceClipRegion(lanesArea().withLeft(lanesArea().getX() - labelWidth));
-        for (size_t i = 0; i < lanes.size(); ++i) paintLane(g, lanes[i], laneBounds(i));
+        if (sharedRow)
+        {
+            // The row and its label from the focused part, then each other part inside its own span.
+            const auto* focused = focusLane();
+            const auto first = focused != nullptr ? static_cast<size_t>(focused - lanes.data()) : size_t { 0 };
+            paintLane(g, lanes[first], laneBounds(first));
+            for (size_t i = 0; i < lanes.size(); ++i)
+            {
+                if (i == first) continue;
+                const juce::Graphics::ScopedSaveState part(g);
+                g.reduceClipRegion(spanBounds(i));
+                paintLane(g, lanes[i], laneBounds(i));
+            }
+        }
+        else
+            for (size_t i = 0; i < lanes.size(); ++i) paintLane(g, lanes[i], laneBounds(i));
     }
     // The playhead.
     const auto playhead = xOf(playheadSeconds);

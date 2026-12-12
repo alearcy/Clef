@@ -203,7 +203,7 @@ static void runUi(const juce::File& directory)
     main.setEditorOpen(false);
     main.resized();
     require(main.browserButton.getToggleState() && main.browserButton.isVisible() && main.browserButton.getRight() == main.getWidth() - 18
-        && main.browserButton.getY() == main.racksButton.getY() && main.status.getRight() < main.browserButton.getX(),
+        && main.browserButton.getY() == main.assistantButton.getY() && main.status.getRight() < main.browserButton.getX(),
         "D94 UI: BROWSER closes the status row at the right and is lit while the Browser shows");
     RackEditorChecks::snapshot(main, "BrowserWindowOpen");
     require(main.commands.invoke(command::togglePlaylistPanel) && !main.browser.isVisible() && main.playlistPanel.isVisible(), "D94 UI: the playlist takes the dock");
@@ -224,9 +224,11 @@ static void runUi(const juce::File& directory)
     require(main.browser.isVisible() && main.browserButton.getToggleState(), "D89 UI: BROWSER takes the dock from a focused message field");
     require(main.commands.invoke(command::togglePlaylistPanel) && main.playlistPanel.isVisible()
         && main.commands.invoke(command::togglePlaylistPanel), "D89 UI: so does the playlist");
-    require(main.commands.invoke(command::showMixer) && main.editorOpen && session.mixerShown()
-        && main.commands.invoke(command::showFxRacks) && session.racksShown()
-        && main.commands.invoke(command::showFxRacks) && !main.editorOpen, "D89 UI: and the lower panel's MIXER and FX RACKS");
+    // D121: MIXER opens the lower panel on its own; FX RACKS is a view of the arrangement's area.
+    require(main.commands.invoke(command::showMixer) && session.mixerShown()
+        && main.commands.invoke(command::showFxRacks) && main.editorOpen && session.racksShown() && session.mixerShown()
+        && main.commands.invoke(command::showFxRacks) && !main.editorOpen
+        && main.commands.invoke(command::showMixer) && !session.mixerShown(), "D89 UI: and MIXER and FX RACKS");
     require(main.commands.invoke(command::browserAudio) && main.browser.isVisible()
         && main.commands.invoke(command::showBrowser), "D89 UI: Browser: Audio too");
     main.commandContextOverride.reset();

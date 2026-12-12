@@ -121,7 +121,8 @@ static void runModel(const juce::File& directory)
     require(node(rack, rackNode::gainType)->bypassed && node(rack, rackNode::mixType)->bypassed, "D59: both read back bypassed");
     require(session.undo() && !node(*session.rack(id), rackNode::gainType)->bypassed, "D59: one undo step re-enables both");
     require(session.redo(), "D59: bypass again for the save");
-    require(session.moveRackNode(id, encodeID, { 0.25f, 0.75f }).wasOk(), "D59: move a node");
+    require(session.moveRackNode(id, encodeID, { 1.6f, -0.4f }).wasOk(), "D59: move a node beyond the first canvas (it has no edge)");
+    require(session.moveRackNode(id, encodeID, { std::nanf(""), 0.0f }).failed(), "D59: a position that is not a number is refused");
     require(session.renameRack(id, "Multiband").wasOk() && session.renameRack(id, "  ").failed(), "D59: rename, never to blank");
     require(session.effectNames(track) == juce::StringArray { "Multiband" }, "D59: the insert shows the rack's name");
 
@@ -132,7 +133,7 @@ static void runModel(const juce::File& directory)
     require(reopened.size() == 1 && reopened.front().name == "Multiband" && reopened.front().nodes.size() == 7, "D59: the rack and its nodes return");
     const auto& back = reopened.front();
     const auto* moved = node(back, rackNode::msEncodeType);
-    require(moved && std::abs(moved->position.x - 0.25f) < 1e-4f && std::abs(moved->position.y - 0.75f) < 1e-4f, "D59: positions return");
+    require(moved && std::abs(moved->position.x - 1.6f) < 1e-4f && std::abs(moved->position.y + 0.4f) < 1e-4f, "D59: positions return, beyond 0..1 too");
     require(node(back, rackNode::gainType)->bypassed && back.cables.size() == 4, "D59: bypass and cables return");
     require(session.rackNodeValue(back.id, node(back, rackNode::gainType)->id, "gain") == 24
         && session.rackNodeValue(back.id, node(back, rackNode::gainType)->id, "invertLeft") == 1, "D59: node values return");
@@ -1060,7 +1061,8 @@ static void run(const juce::File& directory)
         "D59.2 UI: the chip's command hides the lane");
     require(main.commands.invoke(command::showPinnedMacros) && session.pinnedMacrosShown(session.selectedTrackIdentity()) && laneRows() == 1,
         "D59.2 UI: and shows it again");
-    require(main.commands.invoke(command::showMixer) && session.mixerShown(), "D59.2 UI: the mixer");
+    // D121: MIXER toggles the lower panel on its own.
+    require((session.mixerShown() || main.commands.invoke(command::showMixer)) && session.mixerShown(), "D59.2 UI: the mixer");
     main.refresh();
     const auto selected = session.selectedTrackIdentity();
     auto* column = main.mixer.macroColumnFor(selected);
@@ -1094,19 +1096,20 @@ static void run(const juce::File& directory)
 static void runFolding(const juce::File& directory)
 {
     MainComponent main(directory.getChildFile("FoldingUI"));
-    main.setSize(1600, 1000);
+    main.setSize(2000, 1000); // D121: the view shares the width with the track column; two open racks still fit
     auto& session = main.session;
     require(session.selectTrack(0), "D59.4 fold UI: select the first track");
     main.refresh();
     require(main.commands.invoke(command::showFxRacks), "D59.4 fold UI: the FX Racks tab");
-    require(main.lowerPanelHeight() == main.getHeight() - 394, "D59.4 fold UI: the tab opens at the tallest the window allows");
-    main.racksHeight = 500;
-    main.editorHeight = 420;
-    require(main.lowerPanelHeight() == 500, "D59.4 fold UI: the tab keeps its own height");
+    // D121: FX Racks takes the arrangement's area right of the track column, under the tool row and the
+    // timeline header; the Mixer opens below it on its own.
+    main.resized();
+    require(main.rackEditor.isVisible() && main.rackEditor.getY() == main.arrangement.getY() + main.arrangement.bodyTop()
+                && main.rackEditor.getX() == main.arrangement.getX() + main.arrangement.trackColumnWidth(),
+            "D59.4 fold UI: the view fills the arrangement's area");
     main.commands.invoke(command::showMixer);
-    require(main.lowerPanelHeight() == std::clamp(420, main.editorMinimum(), main.getHeight() - 394), "D59.4 fold UI: the mixer keeps the editor's height");
-    main.commands.invoke(command::showFxRacks);
-    require(main.lowerPanelHeight() == 500, "D59.4 fold UI: back on FX Racks, its height");
+    require(main.rackEditor.isVisible() && main.mixer.isVisible(), "D59.4 fold UI: the mixer opens below the racks");
+    main.commands.invoke(command::showMixer);
 
     // Three racks: the newest opens across the tab, the others fold to spines in chain order.
     for (int i = 0; i < 3; ++i) require(main.commands.invoke(command::newRack), "D59.4 fold UI: a new rack");

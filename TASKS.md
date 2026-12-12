@@ -37,6 +37,8 @@ Done.
 
 **10 Scale** — fluid at 100 tracks, usable up to Tracktion's 400. Done.
 
+**UI motion and in-place editors** — composer request 2026-12-11. Done.
+
 **11 Stems and notation**
 - [D86 — Score lane in the MIDI editor](Specs/D86-Score-Lane.md) — spec and mockup approved; ready (E06 accepted)
 - D116 — BWF timecode in rendered stems, so Digital Performer places them on import

@@ -186,7 +186,7 @@ struct PianoRoll::Articulations : juce::Component, juce::SettableTooltipClient, 
             g.drawText(rows[(size_t) i].name, std::max(4, owner.keyWidth - width - 8) - captionScroll, y, width, rowHeight, juce::Justification::centredLeft, false);
         }
         g.reduceClipRegion(owner.keyWidth, rowTop, getWidth() - owner.keyWidth, rowAreaHeight());
-        g.setColour(palette::grid);
+        g.setColour(palette::rollGrid);
         const auto start = owner.session.editorOriginInBeats() + owner.viewport->getViewPositionX() / owner.pixelsPerQuarter;
         const auto end = start + (getWidth() - owner.keyWidth) / owner.pixelsPerQuarter;
         if (owner.gridStep() * owner.pixelsPerQuarter >= 4)

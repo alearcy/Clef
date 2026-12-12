@@ -911,6 +911,15 @@ bool ProjectSession::setActivePart(const juce::ValueTree& identity)
 namespace
 {
 const juce::Identifier editorVisibilityId ("composerEditorVisibility");
+const juce::Identifier editorShowsAudioId ("composerEditorShowsAudio");
+}
+bool ProjectSession::editorShowsAudio(const juce::ValueTree& track) const { return track.isValid() && static_cast<bool>(track[editorShowsAudioId]); }
+void ProjectSession::setEditorShowsAudio(const juce::ValueTree& track, bool audio)
+{
+    if (!track.isValid() || editorShowsAudio(track) == audio) return;
+    auto state = track;
+    if (audio) state.setProperty(editorShowsAudioId, true, nullptr); else state.removeProperty(editorShowsAudioId, nullptr);
+    modified = true;
 }
 ProjectSession::PartVisibility ProjectSession::partVisibility(const juce::ValueTree& identity) const
 {
