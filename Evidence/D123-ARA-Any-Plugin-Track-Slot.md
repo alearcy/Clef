@@ -57,6 +57,12 @@ Spec: [Specs/D123-ARA-Any-Plugin-Track-Slot.md](../Specs/D123-ARA-Any-Plugin-Tra
    only when the clip's position, offset, speed, loop, name or colour changed. Three bass parts with RePitch: CPU
    109 / 132 / 83 % in the first 15 s, then 10 % and under 30 % (before: 140 % for 5+ minutes).
 
+## Feedback round 2 (2026-12-12, composer, release build with the RePitch patch)
+
+RePitch works. 1. A part with its own RePitch under a track slot of RePitch showed the badge and the slot together:
+setting the slot left parts already in that plugin "own". They now follow it (edits kept), as the spec says. 2. The ARA
+window was fixed-size: the plugin window never set itself resizable; now it does when the editor says it can resize.
+
 ## Pending
 
 - GUI and listening checks by the composer with Melodyne, VocAlign and RePitch (spec acceptance).

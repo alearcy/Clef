@@ -587,6 +587,12 @@ juce::Result ProjectSession::setTrackAra(const juce::ValueTree& identity, const 
             wave->state.removeProperty(trackAra::follows, &history);
     if (auto entered = enterAra(waves, *description); entered.failed()) return entered;
     for (auto* wave : waves) wave->state.setProperty(trackAra::follows, true, &history);
+    // A part already in this very plugin is not "own" any more: it follows the slot and keeps its edits, so the
+    // track and its parts never show the same plugin twice.
+    for (auto* item : track->getClips())
+        if (auto* wave = dynamic_cast<te::WaveAudioClip*>(item);
+            wave != nullptr && inAra(*wave) && !follows(*wave) && !rendered(*wave) && pluginId(*wave) == plugin)
+            wave->state.setProperty(trackAra::follows, true, &history);
     modified = true;
     return juce::Result::ok();
 }

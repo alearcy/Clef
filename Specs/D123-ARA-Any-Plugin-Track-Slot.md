@@ -45,7 +45,8 @@ without having to put every part in ARA by hand.
   audio, Remove ARA (track scope), plus D88's quarantine entries. No power (bypass) button: Remove and Render are the
   ways out, and the plugins offer their own A/B.
 - **Set track ARA plugin** (`audio.ara.track.set`): sets the selected audio track's plugin. Every audio part on
-  the track that has no plugin of its own enters ARA with it; parts with their own plugin keep it. One undo step.
+  the track that has no plugin of its own enters ARA with it; parts with their own plugin keep it, except those already
+  in this very plugin, which become followers and keep their edits (no badge: the slot already says it). One undo step.
 - From then on, every audio part that lands on the track enters ARA with the track's plugin: recordings and
   takes (D76), imports and drops, pastes, splits, bounces in place and parts moved or copied onto the track.
 - A part that follows the track has its own edits (its own ARA audio modification) in the track plugin's
@@ -174,6 +175,7 @@ the inserts; the slow open of ARA projects (still in `TECH_DEBT.md`).
 The ARA plugin's editor never replaces the arrangement or the sequencer, and is never docked: it is always the
 plugin's own window. Edit with, Set Track ARA Plugin, the slot's click, Open ARA Editor (`audio.ara.editor.open`, also
 the part menu) open it; closing the window closes the editor; selecting another ARA part moves the window to it.
+The window is resizable when the plugin's editor accepts a resize (Melodyne does; a fixed-size editor stays fixed).
 A part whose plugin is missing or quarantined has no window: its notice takes the lower panel. Supersedes D87's
 "editor in the editor panel".
 

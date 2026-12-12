@@ -105,11 +105,14 @@ int checkTrackAra()
             check(session.followTrackAraDiscards({ c }), "D123 following discards C's own plugin");
             check(session.followTrackAra({ c }).wasOk() && session.audioPart(c)->araFollowsTrack && session.audioPart(c)->araPlugin == name, "D123 C follows Melodyne");
             check(session.undo() && !session.audioPart(c)->araFollowsTrack && session.audioPart(c)->araPlugin == otherName, "D123 undo gives C its own plugin back");
-            // Changing the slot leaves C alone.
+            // Changing the slot to C's own plugin makes C a follower: the track and its part never show the same plugin twice.
             check(session.trackAraSwitchesPlugin(first, other) && session.setTrackAra(first, other).wasOk(), "D123 change the slot to the second plugin");
-            check(session.audioPart(a)->araPlugin == otherName && session.audioPart(a)->araFollowsTrack && !session.audioPart(c)->araFollowsTrack,
-                  "D123 followers switch; C keeps its own");
-            check(session.undo() && session.trackAra(first).id == plugin && session.audioPart(a)->araPlugin == name, "D123 undo the change");
+            check(session.audioPart(a)->araPlugin == otherName && session.audioPart(a)->araFollowsTrack && session.audioPart(c)->araFollowsTrack
+                      && session.audioPart(c)->araPlugin == otherName,
+                  "D123 followers switch; C, already in that plugin, follows the slot and keeps its edits");
+            check(session.undo() && session.trackAra(first).id == plugin && session.audioPart(a)->araPlugin == name
+                      && !session.audioPart(c)->araFollowsTrack && session.audioPart(c)->araPlugin == otherName,
+                  "D123 undo the change: C is its own again");
         }
 
         // ---- Save and reopen ----
