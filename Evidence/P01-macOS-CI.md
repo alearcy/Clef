@@ -34,3 +34,10 @@
 Composer: "vorrei che la CI giri solo quando bisogna mergiare su main, non a ogni PR altrimenti non finiamo più".
 Chosen: run by hand before the merge, keep the run on `main`. The `pull_request` trigger is replaced by
 `workflow_dispatch`. Not yet exercised: GitHub offers a manual run only once the workflow is on `main`.
+
+## 2026-12-12 main only builds
+
+The composer did not want a second 40-minute run for the same code after every merge. The run on `main` stays,
+because only `main`'s cache is readable by every branch (a branch cache is not), but it skips Test, the skipped-checks
+report and the log upload; they run only for `workflow_dispatch`. Not checkable before merging: the push path
+itself; the first merge to `main` after this shows the shorter run.
