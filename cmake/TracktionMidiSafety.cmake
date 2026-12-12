@@ -306,6 +306,22 @@ composer_replace_unique(plugins "#include \"plugins/external/tracktion_ExternalP
     "#include \"${CMAKE_SOURCE_DIR}/Source/TracktionMpeOwnership.h\"\n#include \"${_te_generated}/ComposerExternalPlugin.cpp\"")
 composer_replace_unique(plugins "#include \"plugins/tracktion_PluginManager.cpp\""
     "#include \"${_te_generated}/ComposerPluginManager.cpp\"")
+# D123: an ARA plugin telling the host its content changed (RePitch does it after every region update) made
+# Tracktion send the same playback region properties again, which made the plugin tell it again, for ever: RePitch
+# analysed without end. The regions are updated again only when what they carry (position, length, offset, speed,
+# loop, names, colours) changed since the last time.
+file(READ "${_te_module}/plugins/ARA/tracktion_ARAFileReader.cpp" araReader)
+composer_replace_unique(araReader "    std::unique_ptr<ContentUpdater> contentUpdater;"
+    "    std::unique_ptr<ContentUpdater> contentUpdater;\n    juce::String composerRegionKey;")
+composer_replace_unique(araReader "            bool regionsRecreated = false;\n"
+    "            bool regionsRecreated = false;\n            const auto composerKey = [this]\n            {\n                const auto pos = clip.getPosition();\n                auto* composerTrack = clip.getTrack();\n                return juce::String (pos.getStart().inSeconds(), 9) + \"|\" + juce::String (pos.getLength().inSeconds(), 9) + \"|\" + juce::String (pos.getOffset().inSeconds(), 9)\n                     + \"|\" + juce::String (clip.getSpeedRatio(), 9) + \"|\" + juce::String (clip.getLoopStart().inSeconds(), 9) + \"|\" + juce::String (clip.getLoopLength().inSeconds(), 9)\n                     + (clip.isLooping() ? \"L|\" : \"|\") + clip.getName() + \"|\" + clip.getColour().toString()\n                     + (composerTrack != nullptr ? \"|\" + composerTrack->getName() + \"|\" + composerTrack->getColour().toString() : juce::String());\n            }();\n            const bool composerRegionChanged = composerKey != composerRegionKey;\n            composerRegionKey = composerKey;\n")
+composer_replace_unique(araReader "                    else\n                    {\n                        const ScopedDocumentEditor sde (*this, true);\n\n                        for (auto& pr : playbackRegionAndSource->playbackRegions)\n                            pr->updateRange();\n                    }"
+    "                    else if (composerRegionChanged)\n                    {\n                        const ScopedDocumentEditor sde (*this, true);\n\n                        for (auto& pr : playbackRegionAndSource->playbackRegions)\n                            pr->updateRange();\n                    }")
+composer_absolute_includes(araReader "${_te_module}/plugins/ARA")
+composer_write_if_changed("${_te_generated}/ComposerARAFileReader.cpp" "${araReader}")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_te_module}/plugins/ARA/tracktion_ARAFileReader.cpp")
+composer_replace_unique(plugins "#include \"plugins/ARA/tracktion_ARAFileReader.cpp\""
+    "#include \"${_te_generated}/ComposerARAFileReader.cpp\"")
 file(WRITE "${_te_generated}/ComposerTracktionPlugins.cpp" "${plugins}")
 file(READ "${_te_module}/model/automation/tracktion_AutomatableParameter.cpp" parameter)
 # D59.4: COMPOSERMOD assignments (Source/Modulation.h) are modifier sources like Tracktion's own.
