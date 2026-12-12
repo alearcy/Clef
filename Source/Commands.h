@@ -231,6 +231,9 @@ enum ID
     scoreLayout, scoreExportPdf, scorePrint,
     // D121: what a hybrid track opens in the Editor.
     showMidiParts, showAudioParts,
+    // D123: the selected audio track's ARA slot, and Follow track ARA on the selected parts (the audio part menu
+    // dispatches it by id).
+    araTrackSet, araTrackRender, araTrackRemove, araFollowTrack,
 };
 }
 

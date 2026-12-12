@@ -107,7 +107,9 @@ struct AraUIChecks
             const auto& rows = main.commandPalette->matches();
             const auto& offers = main.commandPalette->offerMatches();
             require(std::find(rows.begin(), rows.end(), command::araEdit) == rows.end() && std::find(rows.begin(), rows.end(), command::araRender) != rows.end()
-                    && offers.size() == 1 && offers.front().name == "Edit with " + name, "D87 UI: Commands search lists one entry per ARA plugin");
+                    && std::count_if(offers.begin(), offers.end(), [](const auto& o) { return o.name.startsWith("Edit with "); }) == 1
+                    && std::any_of(offers.begin(), offers.end(), [&](const auto& o) { return o.name == "Edit with " + name; }),
+                    "D87 UI: Commands search lists one Edit with entry per ARA plugin (D123 adds the Set Track ARA Plugin ones)");
         }
         main.dismissCommandPalette();
         require(session.addTrack().wasOk() && session.addPart(UI::indexOf(session, session.selectedTrackIdentity()), 0, 4).wasOk(), "D87 UI: a MIDI part");

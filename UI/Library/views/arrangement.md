@@ -259,7 +259,8 @@ Approved board 1 and 4 of [ARA Support (D87)](https://claude.ai/artifact/348XW3K
 `snapshots/ara-parts.png`. The editor is the [ARA editor](ara-editor.md).
 - **Badge**: an audio part edited in an ARA plugin closes its name row with the plugin's name ("Melodyne") in the
   part's ink at 75 %, after the D71 and D72 badges; it is the first badge to drop on a narrow part. The waveform
-  stays the original file's.
+  stays the original file's. A part that follows its track's ARA slot (D123) shows no badge (the header's
+  `ARA:` chip names the plugin); its tooltip reads "· ARA: Melodyne (track)". A part with its own plugin keeps it.
 - **Plugin unavailable** (not scanned, or quarantined): the part plays its original file and the badge leads the
   row instead (it drops last): a 14-px `field` pill, 2-px corners, with the D88 1.5-px `danger` outline, the kit
   `warning` glyph (10 px) and the plugin's name at 10 px, both in `danger`.

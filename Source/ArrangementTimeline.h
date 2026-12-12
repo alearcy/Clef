@@ -57,10 +57,11 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     struct RouteButton : juce::TextButton
     {
         explicit RouteButton(const juce::String& text) : juce::TextButton(text) {}
+        bool problem = false; // D123: the ARA chip of a missing or quarantined plugin
         void paintButton(juce::Graphics& g, bool over, bool down) override
         {
             getLookAndFeel().drawButtonBackground(g, *this, palette::field, over, down);
-            g.setColour(isEnabled() ? palette::text : palette::disabled);
+            g.setColour(!isEnabled() ? palette::disabled : problem ? palette::danger : palette::text);
             g.setFont(11.0f);
             g.drawText(getButtonText(), getLocalBounds().reduced(4, 0), juce::Justification::centredLeft, true);
         }
@@ -144,7 +145,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
             modeChip.onClick = [this] { if (timeline.owner.onAutomationModeMenu) timeline.owner.onAutomationModeMenu(target, modeChip); };
             meter.setTitle("Track level");
             meter.setTooltip("Post-fader level. Click to clear the clip indicator.");
-            for (auto* button : std::initializer_list<juce::Button*> {&mute, &solo, &freeze, &power, &arm, &monitor, &notes, &input, &output, &fx, &mono})
+            for (auto* button : std::initializer_list<juce::Button*> {&mute, &solo, &freeze, &power, &arm, &monitor, &notes, &input, &output, &fx, &ara, &mono})
             {
                 addAndMakeVisible(button);
                 button->setWantsKeyboardFocus(true);
@@ -163,6 +164,8 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
             input.onClick = [this] { const menuAnchor::ScopedAnchor at(input); run(hybrid() ? command::trackInput : command::trackSends); };
             output.onClick = [this] { const menuAnchor::ScopedAnchor at(output); run(hybrid() || isMaster() ? command::trackOutput : command::trackBusOutput); };
             fx.onClick = [this] { const menuAnchor::ScopedAnchor at(fx); run(midi() ? command::instruments : command::trackEffect); };
+            // D123: the ARA chip opens the track's ARA slot (picker when empty, slot menu when loaded).
+            ara.onClick = [this] { if (timeline.owner.onAraMenu) timeline.owner.onAraMenu(target, ara); };
             // The master listens in mono from its own header row, exactly like mute sits there.
             mono.onClick = [this] { run(command::masterMono); };
         }
@@ -213,11 +216,12 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
             // Large rows: the route slots on the second line, from the name to the meter.
             const auto routes = layout.routes.withTrimmedLeft(6).withTrimmedRight(2);
             const bool showRoutes = !routes.isEmpty() && !folderHeader;
-            const int count = masterRow ? 2 : 3;
+            const int count = masterRow ? 2 : audio() ? 4 : 3; // D123: an audio track adds its ARA chip
             const int width = std::max(8, routes.getWidth() / count);
             input.setVisible(showRoutes && !masterRow);
             output.setVisible(showRoutes);
             fx.setVisible(showRoutes);
+            ara.setVisible(showRoutes && audio());
             if (masterRow)
             {
                 output.setBounds(routes.getX(), routes.getY(), width - 2, 20);
@@ -228,6 +232,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
                 input.setBounds(routes.getX(), routes.getY(), width - 2, 20);
                 output.setBounds(routes.getX() + width, routes.getY(), width - 2, 20);
                 fx.setBounds(routes.getX() + width * 2, routes.getY(), width - 2, 20);
+                ara.setBounds(routes.getX() + width * 3, routes.getY(), width - 2, 20);
             }
         }
         ProjectSession::TrackRole role() const { return timeline.owner.session.role(target); }
@@ -368,6 +373,12 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
                 const auto effects = s.effectNames(target);
                 fx.setButtonText(effects.isEmpty() ? juce::String("FX: none") : "FX: " + effects.joinIntoString(", "));
                 hint(fx, command::trackEffect, "Audio effects: " + (effects.isEmpty() ? juce::String("none") : effects.joinIntoString(", ")));
+                // D123: the ARA slot's chip; a missing or quarantined plugin reads in danger.
+                const auto slot = s.trackAra(target);
+                ara.setButtonText(slot.id.isEmpty() ? juce::String::fromUTF8("ARA: \xe2\x80\x94") : "ARA: " + slot.name);
+                ara.problem = slot.problem.isNotEmpty();
+                hint(ara, command::araTrackSet, slot.id.isEmpty() ? juce::String("ARA plugin for the whole track: none")
+                     : "ARA plugin for the whole track: " + slot.name + (slot.problem.isEmpty() ? juce::String() : " " + slot.problem));
             }
             else
             {
@@ -394,7 +405,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
         style::DisableButton power; // D83
         style::TrackStateButton arm { style::TrackStateButton::Kind::record }, monitor { style::TrackStateButton::Kind::monitor },
             notes { style::TrackStateButton::Kind::notes };
-        RouteButton input {"In"}, output {"Out"}, fx {"FX 1"};
+        RouteButton input {"In"}, output {"Out"}, fx {"FX 1"}, ara {"ARA"};
         juce::TextButton mono {"MONO"};
     };
     struct NameEditor : juce::TextEditor

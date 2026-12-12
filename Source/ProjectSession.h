@@ -5,6 +5,7 @@
 #include "RangeSelection.h"
 #include "MidiFileContent.h"
 #include "EngineHost.h"
+#include "TrackAra.h"
 
 namespace composer
 {
@@ -1506,6 +1507,26 @@ public:
     // Puts every ARA part in the state its plugin's availability asks for (live or dormant). After a document
     // opens, undo and redo, a quarantine change and a plugin scan.
     void reconcileAra();
+    // D123: an audio track's ARA slot. Set puts every plain part of the track (not excluded, rendered, with takes or
+    // missing) in the plugin and makes them follow it; parts following the previous plugin switch, losing its edits;
+    // parts with their own plugin stay. Parts added to the track later enter on their own. One undo step.
+    TrackAra trackAra(const juce::ValueTree& track) const;
+    bool canSetTrackAra(const juce::ValueTree& track, const juce::String& plugin) const;
+    bool trackAraSwitchesPlugin(const juce::ValueTree& track, const juce::String& plugin) const;
+    juce::Result setTrackAra(const juce::ValueTree& track, const juce::String& plugin);
+    // Remove: the slot empties; its followers are rendered (D87 render, blocking) or return to their original files.
+    // Parts with their own plugin stay. One undo step. Render alone renders the followers and keeps the slot.
+    bool canRemoveTrackAra(const juce::ValueTree& track) const;
+    bool canRenderTrackAra(const juce::ValueTree& track) const;
+    juce::Result removeTrackAra(const juce::ValueTree& track, bool render);
+    juce::Result renderTrackAra(const juce::ValueTree& track);
+    // Follow track ARA: parts on a track with a slot that do not follow it (own plugin, excluded, rendered) take the
+    // track's plugin; an own plugin's edits are discarded (undoable). One undo step.
+    bool canFollowTrackAra(const std::vector<juce::ValueTree>& parts) const;
+    bool followTrackAraDiscards(const std::vector<juce::ValueTree>& parts) const;
+    juce::Result followTrackAra(const std::vector<juce::ValueTree>& parts);
+    // The parts that landed on tracks since the last call enter their track's slot (inside the open undo step).
+    void settleTrackAra();
     // The application's settings file (never a document): the D72 call-outs' last values.
     juce::PropertiesFile& applicationSettings() const;
     // D70 Settings › Editing: a 5 ms fade on every audio part edge that has none, in playback and render.
@@ -2394,6 +2415,12 @@ private:
         bool active = false;
     };
     bool captureAraEdits(); // true when a part is live in ARA
+    // D123.
+    juce::Result enterAra(const std::vector<tracktion::WaveAudioClip*>&, const juce::PluginDescription&);
+    void prepareAraEntry(tracktion::WaveAudioClip&, const juce::PluginDescription&);
+    std::optional<juce::PluginDescription> araDescription(const juce::String& plugin) const;
+    std::vector<tracktion::WaveAudioClip*> trackAraFollowers(const juce::ValueTree& track) const;
+    trackAra::Watch trackAraWatch;
     static void prepareStretch(tracktion::WaveAudioClip&); // Tracktion's proxy render, started now (a dormant ARA part)
     // D70's fade writer: both fades fitted to the part, without Tracktion's proportional rescale.
     static void writeAudioFades(tracktion::AudioClipBase&, double in, double out);

@@ -139,6 +139,9 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
         else showEffectMenu(slot, menuAnchor::clicked());
     };
     strip.onInstrumentPick = [this] { showInstrumentPicker(menuAnchor::clicked()); };
+    // D123: the ARA slot: a loaded slot opens its editor on the track's parts; the menu is the picker when empty.
+    strip.onAraSlot = [this] { openTrackAraEditor(); };
+    strip.onAraMenu = [this] { showTrackAraMenu(menuAnchor::clicked()); };
     strip.onEffectBypass = [this](int slot) { toggleEffectBypass(slot); };
     strip.onEffectOpen = [this](int slot) { openEffectEditor(slot); };
     strip.onInstrumentBypass = [this] { toggleInstrumentBypass(); };
@@ -152,6 +155,8 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     mixer.onInputMenu = strip.onInputMenu;
     mixer.onInstrumentMenu = strip.onInstrumentMenu;
     mixer.onInstrumentPick = strip.onInstrumentPick;
+    mixer.onAraSlot = strip.onAraSlot;
+    mixer.onAraMenu = strip.onAraMenu;
     mixer.onOutputMenu = strip.onOutputMenu;
     mixer.onSendsMenu = strip.onSendsMenu;
     mixer.onEffectMenu = strip.onEffectMenu;
@@ -165,6 +170,12 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     // D62: every mode chip (header, strip, inspector) opens the same menu of registry commands.
     const auto modeMenu = [this](const juce::ValueTree& track, juce::Component& chip) { showAutomationModeMenu(track, chip); };
     arrangement.onAutomationModeMenu = mixer.onAutomationModeMenu = strip.onAutomationModeMenu = modeMenu;
+    arrangement.onAraMenu = [this](const juce::ValueTree& track, juce::Component& chip)
+    {
+        for (int i = 0; i < session.trackNames().size(); ++i)
+            if (session.trackIdentity(i) == track) { session.selectTrack(i); break; }
+        showTrackAraMenu(&chip);
+    };
     strip.onRecordModeMenu = [this](const juce::ValueTree& track, juce::Component& anchor) { showTrackRecordModeMenu(track, anchor); };
     session.onAutomationStatus = [this](const juce::String& text) { showStatus(text); };
     // D56: Editor and Mixer sit side by side in the status row; each toggles its own view.

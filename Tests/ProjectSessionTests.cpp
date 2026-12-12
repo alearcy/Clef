@@ -110,6 +110,7 @@ void require(bool condition, const char* message)
 #include "AudioProcessUIChecks.h"
 #include "GainCurveUIChecks.h"
 #include "AraUIChecks.h"
+#include "TrackAraUIChecks.h"
 #include "GlueUIChecks.h"
 #include "RenderUIChecks.h"
 #include "FreezeUIChecks.h"
@@ -346,6 +347,12 @@ int main(int argc, char** argv)
             composer::AudioProcessUIChecks::run(directory, argc > 2 ? juce::File(argv[2]) : juce::File());
             directory.deleteRecursively();
             return 0;
+        }
+        if (argc > 1 && (juce::String(argv[1]) == "--track-ara-ui" || juce::String(argv[1]) == "--track-ara-ui-melodyne"))
+        {
+            const int result = composer::TrackAraUIChecks::run(directory, argc > 2 ? juce::File(argv[2]) : juce::File(), juce::String(argv[1]).endsWith("melodyne"));
+            directory.deleteRecursively();
+            return result; // 77: Melodyne is not installed (the -melodyne half)
         }
         if (argc > 1 && juce::String(argv[1]) == "--ara-ui")
         {

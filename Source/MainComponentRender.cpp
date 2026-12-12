@@ -65,6 +65,225 @@ void MainComponent::editWithAra(juce::String plugin)
     // After the command's own focus move: Return and Escape belong to the question while it shows.
     juce::MessageManager::callAsync([safe] { if (safe && safe->araQuestion && safe->araQuestion->isShowing()) safe->araQuestion->grabKeyboardFocus(); });
 }
+// D123: a question over the window while the ARA editor hides (the plugin's native view would sit above it).
+void MainComponent::askAra(style::NoticeContent content, std::function<void()> primary, std::function<void()> secondary)
+{
+    juce::Component::SafePointer<MainComponent> safe(this);
+    content.question = true;
+    const auto close = [safe] { juce::MessageManager::callAsync([safe] { if (safe) { safe->araQuestion.reset(); safe->araPanel.setCovered(false); safe->focusEditor(); } }); };
+    araPanel.setCovered(true);
+    araQuestion = std::make_unique<style::NoticeBox>(content,
+        secondary ? std::function<void()>([close, secondary] { close(); juce::MessageManager::callAsync(secondary); }) : std::function<void()>(close),
+        [close, primary] { close(); juce::MessageManager::callAsync(primary); }, close);
+    addAndMakeVisible(*araQuestion);
+    araQuestion->setBounds(getLocalBounds());
+    araQuestion->toFront(true);
+    juce::MessageManager::callAsync([safe] { if (safe && safe->araQuestion && safe->araQuestion->isShowing()) safe->araQuestion->grabKeyboardFocus(); });
+}
+void MainComponent::showTrackAraPicker(juce::Component* clicked)
+{
+    const auto track = session.selectedTrackIdentity();
+    if (!trackKind::isAudio(track)) return;
+    juce::PopupMenu menu;
+    menu.setLookAndFeel(&look);
+    menu.addSectionHeader("ARA PLUGINS");
+    const auto plugins = session.araPlugins();
+    const auto current = session.trackAra(track).id;
+    if (plugins.empty()) menu.addSectionHeader("No ARA plugin scanned");
+    for (size_t i = 0; i < plugins.size(); ++i)
+    {
+        juce::PopupMenu::Item item(plugins[i].name);
+        item.itemID = 10 + static_cast<int>(i);
+        item.isTicked = plugins[i].id == current;
+        item.isEnabled = session.canSetTrackAra(track, plugins[i].id);
+        menu.addItem(std::move(item));
+    }
+    menu.addSeparator();
+    {
+        juce::PopupMenu::Item item(juce::String::fromUTF8("Discover plugins…"));
+        item.itemID = 1;
+        item.shortcutKeyDescription = commands.shortcut(command::discoverPlugins);
+        menu.addItem(std::move(item));
+    }
+    juce::Component::SafePointer<MainComponent> safe(this);
+    menu.showMenuAsync(menuOptions(clicked, { "ara" }), [safe, plugins](int id)
+    {
+        if (!safe || id == 0) return;
+        if (id == 1) { safe->showPluginSettings(); return; }
+        if (const auto index = static_cast<size_t>(id - 10); id >= 10 && index < plugins.size()) safe->setTrackAraPlugin(plugins[index].id);
+    });
+}
+void MainComponent::showTrackAraMenu(juce::Component* clicked)
+{
+    const auto track = session.selectedTrackIdentity();
+    const auto slot = session.trackAra(track);
+    if (slot.id.isEmpty()) { showTrackAraPicker(clicked); return; }
+    juce::PopupMenu menu, change;
+    menu.setLookAndFeel(&look);
+    const auto plugins = session.araPlugins();
+    for (size_t i = 0; i < plugins.size(); ++i)
+    {
+        juce::PopupMenu::Item item(plugins[i].name);
+        item.itemID = 10 + static_cast<int>(i);
+        item.isTicked = plugins[i].id == slot.id;
+        item.isEnabled = session.canSetTrackAra(track, plugins[i].id);
+        change.addItem(std::move(item));
+    }
+    const auto add = [&](int itemID, int commandID, const juce::String& text, bool enabled)
+    {
+        juce::PopupMenu::Item item(text);
+        item.itemID = itemID;
+        item.isEnabled = enabled;
+        if (commandID != 0) item.shortcutKeyDescription = commands.shortcut(commandID);
+        menu.addItem(std::move(item));
+    };
+    // D88 for the slot's plugin: the quarantine entries lead while it is held.
+    focusPlugin(slot.id);
+    if (session.quarantineReason(slot.id).isNotEmpty()) addQuarantineItems(menu, slot.id, 40);
+    menu.addSubMenu("Change ARA plugin", change, commands.enabled(command::araTrackSet));
+    add(2, 0, "Open ARA editor", slot.problem.isEmpty() && slot.followers > 0);
+    menu.addSeparator();
+    add(3, command::araTrackRender, "Render track ARA to audio", commands.enabled(command::araTrackRender));
+    add(4, command::araTrackRemove, juce::String::fromUTF8("Remove track ARA…"), commands.enabled(command::araTrackRemove));
+    if (session.quarantineReason(slot.id).isEmpty() && slot.problem.isEmpty())
+    {
+        menu.addSeparator();
+        addQuarantineItems(menu, slot.id, 40);
+    }
+    juce::Component::SafePointer<MainComponent> safe(this);
+    menu.showMenuAsync(menuOptions(clicked, { "ara" }), [safe, plugins](int id)
+    {
+        if (!safe || id == 0) return;
+        if (id == 2) safe->openTrackAraEditor();
+        else if (id == 3) safe->commands.invoke(command::araTrackRender);
+        else if (id == 4) safe->commands.invoke(command::araTrackRemove);
+        else if (id >= 40 && id <= 43)
+            safe->commands.invoke(id == 40 ? command::pluginRetryQuarantined : id == 41 ? command::pluginReleaseQuarantined
+                                  : id == 42 ? command::showQuarantinedPlugins : command::pluginQuarantine);
+        else if (const auto index = static_cast<size_t>(id - 10); id >= 10 && index < plugins.size()) safe->setTrackAraPlugin(plugins[index].id);
+    });
+}
+void MainComponent::setTrackAraPlugin(juce::String plugin)
+{
+    const auto track = session.selectedTrackIdentity();
+    if (plugin.isEmpty()) { showTrackAraPicker(); return; }
+    if (!session.canSetTrackAra(track, plugin)) { showStatus("Select an audio track and an available ARA plugin.", true); return; }
+    juce::String name;
+    for (const auto& candidate : session.araPlugins()) if (candidate.id == plugin) name = candidate.name;
+    juce::Component::SafePointer<MainComponent> safe(this);
+    const auto apply = [safe, track, plugin]
+    {
+        if (!safe) return;
+        safe->araPanel.release(); // followers switching plugin close the first one's editor
+        safe->showResult(safe->session.setTrackAra(track, plugin));
+        safe->refresh();
+    };
+    if (!session.trackAraSwitchesPlugin(track, plugin)) { apply(); return; }
+    const auto slot = session.trackAra(track);
+    style::NoticeContent content;
+    content.heading = juce::String::fromUTF8("Switch \u201c") + session.trackName(track) + juce::String::fromUTF8("\u201d from ") + slot.name + " to " + name + "?";
+    content.body = "The " + slot.name + " edits of " + juce::String(slot.followers) + (slot.followers == 1 ? " part are" : " parts are")
+                 + " discarded. You can undo this.";
+    content.secondary = "Cancel";
+    content.primary = juce::String::fromUTF8("Switch \xe2\x86\xa9");
+    askAra(content, apply);
+}
+void MainComponent::renderTrackAra()
+{
+    const auto track = session.selectedTrackIdentity();
+    if (!session.canRenderTrackAra(track)) return;
+    // The parts that follow the slot render through the D87 overlay; the slot stays.
+    araPanel.release();
+    juce::Result result = juce::Result::ok();
+    {
+        const juce::ScopedValueSetter<bool> busy(araRendering, true);
+        araRenderView = std::make_unique<AraRenderOverlay>(juce::StringArray { session.trackName(track) });
+        addAndMakeVisible(*araRenderView);
+        araRenderView->setBounds(getLocalBounds());
+        araRenderView->toFront(false);
+        setEnabled(false);
+        juce::MouseCursor::showWaitCursor();
+        showStatus(juce::String::fromUTF8("Rendering ARA to audio\xe2\x80\xa6"));
+        result = session.renderTrackAra(track);
+        juce::MouseCursor::hideWaitCursor();
+        setEnabled(true);
+        araRenderView.reset();
+    }
+    if (showResult(result)) showStatus("The track's ARA parts are rendered to audio.");
+    refresh();
+}
+void MainComponent::removeTrackAra()
+{
+    const auto track = session.selectedTrackIdentity();
+    if (!session.canRemoveTrackAra(track)) return;
+    const auto slot = session.trackAra(track);
+    juce::Component::SafePointer<MainComponent> safe(this);
+    const auto run = [safe, track](bool render)
+    {
+        if (!safe) return;
+        safe->araPanel.release();
+        juce::Result result = juce::Result::ok();
+        if (render)
+        {
+            const juce::ScopedValueSetter<bool> busy(safe->araRendering, true);
+            safe->araRenderView = std::make_unique<AraRenderOverlay>(juce::StringArray { safe->session.trackName(track) });
+            safe->addAndMakeVisible(*safe->araRenderView);
+            safe->araRenderView->setBounds(safe->getLocalBounds());
+            safe->araRenderView->toFront(false);
+            safe->setEnabled(false);
+            juce::MouseCursor::showWaitCursor();
+            result = safe->session.removeTrackAra(track, true);
+            juce::MouseCursor::hideWaitCursor();
+            safe->setEnabled(true);
+            safe->araRenderView.reset();
+        }
+        else result = safe->session.removeTrackAra(track, false);
+        safe->showResult(result);
+        safe->refresh();
+    };
+    if (slot.followers == 0) { run(false); return; }
+    style::NoticeContent content;
+    content.heading = "Remove " + slot.name + juce::String::fromUTF8(" from \u201c") + session.trackName(track) + juce::String::fromUTF8("\u201d?");
+    content.body = juce::String(slot.followers) + (slot.followers == 1 ? " part follows" : " parts follow")
+                 + " the track. Render keeps their edits in new files; Remove returns them to their original audio."
+                 + (slot.own > 0 ? " " + juce::String(slot.own) + (slot.own == 1 ? " part with its own plugin is" : " parts with their own plugin are") + " not affected." : juce::String());
+    content.cancel = "Cancel";
+    content.secondary = "Remove all";
+    content.primary = juce::String::fromUTF8("Render all \xe2\x86\xa9");
+    if (!session.canRenderTrackAra(track)) content.primary = {}; // a missing plugin cannot render: Remove only
+    askAra(content, [run] { run(true); }, [run] { run(false); });
+}
+void MainComponent::openTrackAraEditor()
+{
+    const int track = session.selectedTrackIndex();
+    std::vector<juce::ValueTree> parts;
+    for (const auto& part : session.parts())
+        if (part.track == track && session.isAraPart(part.identity)) parts.push_back(part.identity);
+    if (parts.empty()) return;
+    session.selectParts(parts, parts.front());
+    showView(CentreView::editor);
+    refresh();
+}
+void MainComponent::followTrackAra()
+{
+    const auto parts = session.selectedArrangementParts();
+    if (!session.canFollowTrackAra(parts)) return;
+    juce::Component::SafePointer<MainComponent> safe(this);
+    const auto apply = [safe, parts]
+    {
+        if (!safe) return;
+        safe->araPanel.release();
+        safe->showResult(safe->session.followTrackAra(parts));
+        safe->refresh();
+    };
+    if (!session.followTrackAraDiscards(parts)) { apply(); return; }
+    style::NoticeContent content;
+    content.heading = "Follow the track's ARA plugin?";
+    content.body = "Parts with their own ARA plugin lose its edits and take the track's. You can undo this.";
+    content.secondary = "Cancel";
+    content.primary = juce::String::fromUTF8("Follow track \xe2\x86\xa9");
+    askAra(content, apply);
+}
 // Render ARA to audio blocks while the plugin renders and runs the message loop for it: the window takes no
 // input and every command is suspended until it returns.
 bool MainComponent::renderAraParts(const std::vector<juce::ValueTree>& parts)

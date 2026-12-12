@@ -743,6 +743,7 @@ void checkTrackStatePlayback()
 #include "StretchModePlaybackChecks.h"
 #include "TranspositionPlaybackChecks.h"
 #include "AraPlaybackChecks.h"
+#include "TrackAraChecks.h"
 #include "AudioProcessPlaybackChecks.h"
 #include "GainCurvePlaybackChecks.h"
 #include "GluePlaybackChecks.h"

@@ -346,7 +346,7 @@ juce::String Arrangement::audioPartTooltip(const juce::ValueTree& identity) cons
     // D87: "… · ARA: Melodyne", or "… · ARA: VocAlign Ultra is not installed · Plays the original audio".
     if (view->araPlugin.isNotEmpty())
     {
-        text << juce::String::fromUTF8(" · ARA: ") << view->araPlugin;
+        text << juce::String::fromUTF8(" · ARA: ") << view->araPlugin << (view->araFollowsTrack ? " (track)" : "");
         if (view->araProblem.isNotEmpty()) text << " " << view->araProblem << juce::String::fromUTF8(" · Plays the original audio");
     }
     if (view->araRenderedFrom.isNotEmpty()) text << juce::String::fromUTF8(" · ARA: ") << view->araRenderedFrom << ", rendered";

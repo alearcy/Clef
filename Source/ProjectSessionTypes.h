@@ -407,6 +407,7 @@ struct ProjectSessionTypes
         // D87: the ARA plugin the part is edited in (empty outside ARA), and why it is not live ("is not
         // installed", "is quarantined"; empty when it is). A part with a problem plays its original file.
         juce::String araPlugin, araProblem;
+        bool araFollowsTrack = false; // D123: the part uses its track's ARA slot (no badge of its own)
         // The ARA plugin a rendered part came from, while Edit with that plugin can still bring its edits back.
         juce::String araRenderedFrom;
         // D73: the part has warp markers; warpPending: its copy (D75: warped or stretched) is being rendered while
@@ -445,6 +446,9 @@ struct ProjectSessionTypes
     // D87 ARA 2: audio parts edited in an ARA plugin (Melodyne) through Tracktion's ARA host. The plugin's edits
     // are project state but not undo steps; entering, leaving and every arrangement edit are, and keep them.
     struct AraPlugin { juce::String id, name; };
+    // D123: an audio track's ARA slot: its plugin (empty when the slot is empty), why it is not live ("is not
+    // installed", "is quarantined"; empty when it is), and how many of the track's parts follow it or have their own.
+    struct TrackAra { juce::String id, name, problem; int followers = 0, own = 0; };
     struct PendingImport
     {
         struct Item

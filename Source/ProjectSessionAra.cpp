@@ -40,6 +40,13 @@ juce::String pluginId(te::WaveAudioClip& wave) { return wave.araPluginDescriptio
 int plainMode() { return static_cast<int>(te::TimeStretcher::defaultMode); }
 
 using renderSupport::pumpUntil;
+// D123: the ARA slot of the part's track (empty without one).
+juce::String slotOf(const te::WaveAudioClip& wave)
+{
+    const auto* track = wave.getTrack();
+    return track != nullptr ? track->state[trackAra::plugin].toString() : juce::String();
+}
+bool follows(const te::WaveAudioClip& wave) { return wave.state[trackAra::follows]; }
 }
 
 ProjectSession::AraGraphRelease::AraGraphRelease(ProjectSession& owner) : session(owner)
@@ -81,6 +88,7 @@ void ProjectSession::describeAra(AudioPartView& view, te::WaveAudioClip& wave) c
     if (!inAra(wave)) return;
     const auto description = wave.araPluginDescription.get();
     view.araPlugin = description.name.isNotEmpty() ? description.name : juce::String("ARA plugin");
+    view.araFollowsTrack = follows(wave) && slotOf(wave) == pluginId(wave);
     if (dormant(wave))
         view.araProblem = quarantine->contains(description.createIdentifierString()) ? "is quarantined" : "is not installed";
 }
@@ -105,13 +113,18 @@ bool ProjectSession::araEditSwitchesPlugin(const std::vector<juce::ValueTree>& i
     });
 }
 
+std::optional<juce::PluginDescription> ProjectSession::araDescription(const juce::String& plugin) const
+{
+    for (const auto& candidate : engine->getPluginManager().getARACompatiblePlugDescriptions())
+        if (candidate.pluginFormatName == "VST3" && candidate.createIdentifierString() == plugin) return candidate;
+    return std::nullopt;
+}
+
 juce::Result ProjectSession::editWithAra(const std::vector<juce::ValueTree>& identities, const juce::String& plugin)
 {
     if (const auto refused = refuseAudioTakes(identities); refused.failed()) return refused; // D76
     if (!canEditWithAra(identities, plugin)) return juce::Result::fail("Select an audio part to edit with an ARA plugin.");
-    juce::PluginDescription description;
-    for (const auto& candidate : engine->getPluginManager().getARACompatiblePlugDescriptions())
-        if (candidate.pluginFormatName == "VST3" && candidate.createIdentifierString() == plugin) description = candidate;
+    const auto description = araDescription(plugin).value_or(juce::PluginDescription());
     std::vector<te::WaveAudioClip*> waves;
     for (const auto& identity : identities)
         if (auto* wave = findAudioPart(identity); wave && !mediaMissing(originalReferenceOf(*wave))
@@ -120,6 +133,24 @@ juce::Result ProjectSession::editWithAra(const std::vector<juce::ValueTree>& ide
     const AraGraphRelease release(*this); // a part switching plugin loses its first proxy here
     auto& history = edit->getUndoManager();
     history.beginNewTransaction("Edit with " + description.name);
+    if (auto entered = enterAra(waves, description); entered.failed()) return entered;
+    // D123: an explicit choice gives the part its own plugin, even on a track with an ARA slot.
+    for (auto* wave : waves)
+    {
+        wave->state.removeProperty(trackAra::follows, &history);
+        wave->state.removeProperty(trackAra::excluded, &history);
+    }
+    modified = true;
+    return juce::Result::ok();
+}
+
+// The parts enter the plugin inside the caller's transaction, with the playback graph released. A part of another
+// plugin leaves it first; a rendered part of this plugin returns to its original file and edits. When the plugin
+// cannot open a part the whole transaction is undone.
+juce::Result ProjectSession::enterAra(const std::vector<te::WaveAudioClip*>& waves, const juce::PluginDescription& description)
+{
+    auto& history = edit->getUndoManager();
+    const auto plugin = description.createIdentifierString();
     for (auto* wave : waves)
     {
         // A part of another plugin leaves it first; its edits there stay in the part's state for undo.
@@ -152,27 +183,13 @@ juce::Result ProjectSession::editWithAra(const std::vector<juce::ValueTree>& ide
             wave->setIsReversed(wasReversed);
             setStretchRatio(*wave, 1.0 / speed, &history);
             wave->setPosition({ position.time, offset });
+            for (const auto& id : renderedIds) wave->state.removeProperty(id, &history);
+            wave->setUsesProxy(false);
+            wave->araPluginDescription = description;
+            wave->setTimeStretchMode(te::TimeStretcher::ara);
+            applyStretchSpeed(*wave, &history);
         }
-        else
-        {
-            // Edits discarded by an earlier Remove ARA (or made in another plugin) never come back on entering.
-            for (const auto& id : archiveIds) wave->state.removeProperty(id, &history);
-            // D75: a plain part playing a prepared copy enters with its original file; its stretch moves to
-            // Tracktion's speed for the plugin, its warp markers wait unplayed until it leaves ARA.
-            if (const auto original = originalReferenceOf(*wave); original != wave->state[te::IDs::source].toString())
-            {
-                const auto position = wave->getPosition();
-                wave->state.setProperty(te::IDs::source, original, &history);
-                wave->sourceMediaChanged();
-                wave->setPosition(position);
-            }
-            forgetCopy(*wave);
-        }
-        for (const auto& id : renderedIds) wave->state.removeProperty(id, &history);
-        wave->setUsesProxy(false); // before the mode: an ARA clip with proxies on queues a stretch job that cannot run
-        wave->araPluginDescription = description;
-        wave->setTimeStretchMode(te::TimeStretcher::ara);
-        applyStretchSpeed(*wave, &history); // D75: the plugin stretches at Tracktion's speed, set before it opens
+        else prepareAraEntry(*wave, description);
         if (!wave->setupARA(true))
         {
             history.undoCurrentTransactionOnly();
@@ -182,8 +199,30 @@ juce::Result ProjectSession::editWithAra(const std::vector<juce::ValueTree>& ide
         }
     }
     quarantine->settle(); // D88: the load guard's marker goes once the instances exist
-    modified = true;
     return juce::Result::ok();
+}
+
+// A plain part (or one discarding a render) takes the plugin, in the open transaction; it is not set up here.
+void ProjectSession::prepareAraEntry(te::WaveAudioClip& wave, const juce::PluginDescription& description)
+{
+    auto& history = edit->getUndoManager();
+    // Edits discarded by an earlier Remove ARA (or made in another plugin) never come back on entering.
+    for (const auto& id : archiveIds) wave.state.removeProperty(id, &history);
+    // D75: a plain part playing a prepared copy enters with its original file; its stretch moves to
+    // Tracktion's speed for the plugin, its warp markers wait unplayed until it leaves ARA.
+    if (const auto original = originalReferenceOf(wave); original != wave.state[te::IDs::source].toString())
+    {
+        const auto position = wave.getPosition();
+        wave.state.setProperty(te::IDs::source, original, &history);
+        wave.sourceMediaChanged();
+        wave.setPosition(position);
+    }
+    forgetCopy(wave);
+    for (const auto& id : renderedIds) wave.state.removeProperty(id, &history);
+    wave.setUsesProxy(false); // before the mode: an ARA clip with proxies on queues a stretch job that cannot run
+    wave.araPluginDescription = description;
+    wave.setTimeStretchMode(te::TimeStretcher::ara);
+    applyStretchSpeed(wave, &history); // D75: the plugin stretches at Tracktion's speed, set before it opens
 }
 
 void ProjectSession::leaveAra(te::WaveAudioClip& wave, bool keepPlugin)
@@ -228,6 +267,10 @@ juce::Result ProjectSession::removeAra(const std::vector<juce::ValueTree>& ident
             leaveAra(*wave, false);
             prepareStretched(*wave);
         }
+        else continue;
+        // D123: on a track with an ARA slot the part stays out of it until Follow track ARA.
+        wave->state.removeProperty(trackAra::follows, &history);
+        if (slotOf(*wave).isNotEmpty()) wave->state.setProperty(trackAra::excluded, true, &history);
     }
     modified = true;
     return juce::Result::ok();
@@ -413,6 +456,10 @@ bool ProjectSession::captureAraEdits()
 void ProjectSession::reconcileAra()
 {
     if (!edit) return;
+    // D123: watch the edit for parts landing on tracks; those collected so far enter their slot first.
+    trackAraWatch.watch(edit->state, &edit->getUndoManager());
+    trackAraWatch.onPending = [this] { settleTrackAra(); };
+    settleTrackAra();
     juce::StringArray available;
     for (const auto& plugin : araPlugins()) available.add(plugin.id);
     std::optional<AraGraphRelease> release; // only when a live part has to sleep
@@ -464,5 +511,236 @@ void ProjectSession::reconcileAra()
                 if (!setUpAra(*wave)) sleep(*wave);
             }
         }
+}
+
+// ---- D123: the track's ARA slot ----------------------------------------------------------------------------------
+
+ProjectSession::TrackAra ProjectSession::trackAra(const juce::ValueTree& identity) const
+{
+    TrackAra result;
+    auto* track = edit ? channelOf(identity) : nullptr;
+    if (track == nullptr || !trackKind::isAudio(track->state)) return result;
+    result.id = track->state[trackAra::plugin].toString();
+    result.name = track->state[trackAra::pluginName].toString();
+    if (result.id.isNotEmpty())
+    {
+        const auto plugins = araPlugins();
+        if (std::none_of(plugins.begin(), plugins.end(), [&](const auto& p) { return p.id == result.id; }))
+            result.problem = quarantine->contains(result.id) ? "is quarantined" : "is not installed";
+    }
+    for (auto* item : track->getClips())
+        if (auto* wave = dynamic_cast<te::WaveAudioClip*>(item); wave != nullptr && inAra(*wave))
+            ++(follows(*wave) && result.id.isNotEmpty() && pluginId(*wave) == result.id ? result.followers : result.own);
+    return result;
+}
+
+std::vector<te::WaveAudioClip*> ProjectSession::trackAraFollowers(const juce::ValueTree& identity) const
+{
+    std::vector<te::WaveAudioClip*> result;
+    auto* track = edit ? channelOf(identity) : nullptr;
+    if (track == nullptr) return result;
+    const auto slot = track->state[trackAra::plugin].toString();
+    for (auto* item : track->getClips())
+        if (auto* wave = dynamic_cast<te::WaveAudioClip*>(item); wave != nullptr && follows(*wave) && inAra(*wave) && pluginId(*wave) == slot)
+            result.push_back(wave);
+    return result;
+}
+
+bool ProjectSession::canSetTrackAra(const juce::ValueTree& identity, const juce::String& plugin) const
+{
+    if (!edit || isRecording()) return false;
+    auto* track = channelOf(identity);
+    if (track == nullptr || !trackKind::isAudio(track->state) || track->state[trackAra::plugin].toString() == plugin) return false;
+    const auto plugins = araPlugins();
+    return std::any_of(plugins.begin(), plugins.end(), [&](const auto& p) { return p.id == plugin; });
+}
+bool ProjectSession::trackAraSwitchesPlugin(const juce::ValueTree& identity, const juce::String& plugin) const
+{
+    const auto followers = trackAraFollowers(identity);
+    return std::any_of(followers.begin(), followers.end(), [&](auto* wave) { return pluginId(*wave) != plugin; });
+}
+
+juce::Result ProjectSession::setTrackAra(const juce::ValueTree& identity, const juce::String& plugin)
+{
+    if (!canSetTrackAra(identity, plugin)) return juce::Result::fail("Choose an available ARA plugin for an audio track.");
+    const auto description = araDescription(plugin);
+    if (!description) return juce::Result::fail("The ARA plugin is not available.");
+    auto* track = channelOf(identity);
+    const auto previous = track->state[trackAra::plugin].toString();
+    // The followers of the previous plugin switch; plain parts that may enter join them; own plugins stay.
+    std::vector<te::WaveAudioClip*> waves;
+    for (auto* item : track->getClips())
+    {
+        auto* wave = dynamic_cast<te::WaveAudioClip*>(item);
+        if (wave == nullptr || mediaMissing(originalReferenceOf(*wave))) continue;
+        if (inAra(*wave)) { if (follows(*wave) && pluginId(*wave) == previous) waves.push_back(wave); continue; }
+        if (!wave->state[trackAra::excluded] && !rendered(*wave) && findAudioHost(wave->state) == nullptr) waves.push_back(wave);
+    }
+    const AraGraphRelease release(*this);
+    auto& history = edit->getUndoManager();
+    history.beginNewTransaction(previous.isEmpty() ? "Set Track ARA Plugin" : "Change Track ARA Plugin");
+    track->state.setProperty(trackAra::plugin, plugin, &history);
+    track->state.setProperty(trackAra::pluginName, description->name, &history);
+    // Rendered followers of the previous plugin lose their way back to it, as a part switching plugin does.
+    for (auto* item : track->getClips())
+        if (auto* wave = dynamic_cast<te::WaveAudioClip*>(item); wave != nullptr && rendered(*wave) && follows(*wave))
+            wave->state.removeProperty(trackAra::follows, &history);
+    if (auto entered = enterAra(waves, *description); entered.failed()) return entered;
+    for (auto* wave : waves) wave->state.setProperty(trackAra::follows, true, &history);
+    modified = true;
+    return juce::Result::ok();
+}
+
+bool ProjectSession::canRemoveTrackAra(const juce::ValueTree& identity) const
+{
+    return edit && !isRecording() && trackAra(identity).id.isNotEmpty();
+}
+bool ProjectSession::canRenderTrackAra(const juce::ValueTree& identity) const
+{
+    if (!edit || isRecording()) return false;
+    std::vector<juce::ValueTree> parts;
+    for (auto* wave : trackAraFollowers(identity)) parts.push_back(wave->state);
+    return canRenderAra(parts);
+}
+juce::Result ProjectSession::renderTrackAra(const juce::ValueTree& identity)
+{
+    std::vector<juce::ValueTree> parts;
+    for (auto* wave : trackAraFollowers(identity)) parts.push_back(wave->state);
+    return renderAra(parts);
+}
+juce::Result ProjectSession::removeTrackAra(const juce::ValueTree& identity, bool render)
+{
+    if (!canRemoveTrackAra(identity)) return juce::Result::fail("The track has no ARA plugin.");
+    auto* track = channelOf(identity);
+    auto& history = edit->getUndoManager();
+    const bool any = !trackAraFollowers(identity).empty();
+    if (render && any)
+    {
+        // Never a silent Remove in place of a Render: a plugin that cannot render keeps the slot as it is.
+        if (!canRenderTrackAra(identity)) return juce::Result::fail(trackAra(identity).name + " cannot render the track's parts now.");
+        // The render is its own transaction; emptying the slot joins it, so one undo restores both.
+        if (auto result = renderTrackAra(identity); result.failed()) return result;
+    }
+    else
+    {
+        const AraGraphRelease release(*this);
+        history.beginNewTransaction("Remove Track ARA");
+        for (auto* wave : trackAraFollowers(identity))
+        {
+            leaveAra(*wave, false);
+            prepareStretched(*wave);
+        }
+    }
+    for (auto* item : track->getClips())
+        if (auto* wave = dynamic_cast<te::WaveAudioClip*>(item))
+        {
+            wave->state.removeProperty(trackAra::excluded, &history);
+            if (!wave->isUsingARA() && !dormant(*wave)) wave->state.removeProperty(trackAra::follows, &history);
+        }
+    track->state.removeProperty(trackAra::plugin, &history);
+    track->state.removeProperty(trackAra::pluginName, &history);
+    modified = true;
+    return juce::Result::ok();
+}
+
+bool ProjectSession::canFollowTrackAra(const std::vector<juce::ValueTree>& identities) const
+{
+    if (!edit || isRecording()) return false;
+    const auto plugins = araPlugins();
+    return std::any_of(identities.begin(), identities.end(), [&](const juce::ValueTree& identity)
+    {
+        auto* wave = findAudioPart(identity);
+        if (wave == nullptr || findAudioHost(identity) != nullptr || mediaMissing(originalReferenceOf(*wave))) return false;
+        const auto slot = slotOf(*wave);
+        if (slot.isEmpty() || std::none_of(plugins.begin(), plugins.end(), [&](const auto& p) { return p.id == slot; })) return false;
+        return !(follows(*wave) && inAra(*wave) && pluginId(*wave) == slot);
+    });
+}
+bool ProjectSession::followTrackAraDiscards(const std::vector<juce::ValueTree>& identities) const
+{
+    return std::any_of(identities.begin(), identities.end(), [&](const juce::ValueTree& identity)
+    {
+        auto* wave = findAudioPart(identity);
+        return wave != nullptr && inAra(*wave) && !follows(*wave) && slotOf(*wave).isNotEmpty();
+    });
+}
+juce::Result ProjectSession::followTrackAra(const std::vector<juce::ValueTree>& identities)
+{
+    if (!canFollowTrackAra(identities)) return juce::Result::fail("Select parts on a track with an ARA plugin.");
+    // Grouped by the plugin of each part's track: parts of several tracks may follow different plugins.
+    std::map<juce::String, std::vector<te::WaveAudioClip*>> byPlugin;
+    for (const auto& identity : identities)
+        if (auto* wave = findAudioPart(identity); wave && canFollowTrackAra({ identity }))
+            byPlugin[slotOf(*wave)].push_back(wave);
+    const AraGraphRelease release(*this);
+    auto& history = edit->getUndoManager();
+    history.beginNewTransaction("Follow Track ARA");
+    for (const auto& [plugin, waves] : byPlugin)
+    {
+        const auto description = araDescription(plugin);
+        if (!description) { history.undoCurrentTransactionOnly(); return juce::Result::fail("The track's ARA plugin is not available."); }
+        // A part already in this plugin (its own instance) only starts following; the rest enter.
+        std::vector<te::WaveAudioClip*> entering;
+        for (auto* wave : waves) if (!(inAra(*wave) && pluginId(*wave) == plugin)) entering.push_back(wave);
+        if (auto entered = enterAra(entering, *description); entered.failed()) return entered;
+        for (auto* wave : waves)
+        {
+            wave->state.setProperty(trackAra::follows, true, &history);
+            wave->state.removeProperty(trackAra::excluded, &history);
+        }
+    }
+    modified = true;
+    return juce::Result::ok();
+}
+
+// Parts that landed on a track: a follower keeps following only a slot of its own plugin (else the plugin becomes
+// its own); a part with its own plugin follows a slot of that plugin; a plain part enters the slot. The writes join
+// the transaction that added the parts. A part whose plugin cannot open stays dormant (reconcileAra), so a failure
+// never undoes the edit that added it.
+void ProjectSession::settleTrackAra()
+{
+    auto pending = trackAraWatch.take();
+    if (!edit || pending.empty() || isRecording()) return;
+    auto& history = edit->getUndoManager();
+    // After an undo a write would end the redo history; parts restored by undo are as they were anyway.
+    if (history.isPerformingUndoRedo() || history.canRedo()) return;
+    std::vector<std::pair<te::WaveAudioClip*, juce::PluginDescription>> entering;
+    bool changed = false;
+    for (const auto& state : pending)
+    {
+        auto* wave = state.getParent().isValid() ? findAudioPart(state) : nullptr;
+        if (wave == nullptr) continue;
+        const auto slot = slotOf(*wave);
+        if (inAra(*wave))
+        {
+            const bool same = slot.isNotEmpty() && pluginId(*wave) == slot;
+            if (follows(*wave) != same)
+            {
+                if (same) wave->state.setProperty(trackAra::follows, true, &history);
+                else wave->state.removeProperty(trackAra::follows, &history);
+                changed = true;
+            }
+            continue;
+        }
+        if (slot.isEmpty() || wave->state[trackAra::excluded] || rendered(*wave) || findAudioHost(state) != nullptr
+            || mediaMissing(originalReferenceOf(*wave)))
+            continue;
+        if (const auto description = araDescription(slot)) entering.push_back({ wave, *description });
+    }
+    bool failed = false;
+    if (!entering.empty())
+    {
+        const AraGraphRelease release(*this);
+        for (auto& [wave, description] : entering)
+        {
+            prepareAraEntry(*wave, description);
+            wave->state.setProperty(trackAra::follows, true, &history);
+        }
+        // Live outside any undo step, after every write of the edit.
+        for (auto& [wave, description] : entering) failed |= !setUpAra(*wave);
+        changed = true;
+    }
+    if (changed) modified = true;
+    if (failed) reconcileAra(); // a part whose plugin did not open plays its original file, dormant
 }
 }

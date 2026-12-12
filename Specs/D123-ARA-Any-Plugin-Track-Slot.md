@@ -72,7 +72,7 @@ without having to put every part in ARA by hand.
   every part following the track (D87 render, reversible as D87's later decisions say); Remove all returns them to
   their original files, discarding their edits. Parts with their own plugin are untouched. The slot becomes empty.
   One undo step.
-- **Render ARA to audio** in the slot menu renders the parts following the track and leaves the slot loaded; new
+- **Render track ARA to audio** (`audio.ara.track.render`) in the slot menu renders the parts following the track and leaves the slot loaded; new
   parts still enter ARA.
 
 ### Moving parts between tracks
@@ -95,7 +95,7 @@ without having to put every part in ARA by hand.
 
 ### Commands
 
-New: `audio.ara.track.set`, `audio.ara.track.remove`, `audio.ara.part.follow`. Existing D87 commands keep their
+New: `audio.ara.track.set`, `audio.ara.track.render`, `audio.ara.track.remove`, `audio.ara.part.follow`. Existing D87 commands keep their
 ids. All go through the shared registry: Actions list, Commands search (one "Set track ARA plugin: <name>" entry
 per plugin), assignable keystrokes, the slot and part context menus and the native menu bar, with live bindings
 and context-aware availability. No default keystroke.
@@ -143,7 +143,7 @@ Automatic (app tests; each skipped, never passed, when its plugin is not install
   own-plugin parts.
 - With the slot's plugin unavailable the project opens, parts play the original files, the slot is flagged and a
   save keeps the state.
-- The three new commands are in the registry with correct availability.
+- The four new commands are in the registry with correct availability.
 
 GUI and listening (the user, with Melodyne and VocALign or RePitch):
 
@@ -171,4 +171,4 @@ the inserts; the slow open of ARA projects (still in `TECH_DEBT.md`).
 
 ## Evidence
 
-History and evidence will be kept in `Evidence/D123-ARA-Any-Plugin-Track-Slot.md`.
+History and evidence: [Evidence/D123-ARA-Any-Plugin-Track-Slot.md](../Evidence/D123-ARA-Any-Plugin-Track-Slot.md).

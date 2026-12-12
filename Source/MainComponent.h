@@ -106,6 +106,7 @@ friend struct TemplateUIChecks;
     friend struct SampleZoomChecks;
     friend struct AudioProcessUIChecks;
     friend struct AraUIChecks;
+    friend struct TrackAraUIChecks; // D123
     friend struct CommandChecks;
     friend struct QuarantineUIChecks;
     friend struct LibrarySnapshotChecks;
@@ -185,6 +186,17 @@ friend struct TemplateUIChecks;
     bool audioEditorShown() const;
     void editWithAra(juce::String plugin);
     bool renderAraParts(const std::vector<juce::ValueTree>& parts);
+    // D123: the selected audio track's ARA slot: the picker (an empty slot), the slot menu, Set (asks before followers
+    // switch plugin), Render, Remove (Render all / Remove all / Cancel), the editor on the track's ARA parts, and
+    // Follow track ARA on the selected parts (asks before own plugins' edits go).
+    void showTrackAraPicker(juce::Component* clicked = nullptr);
+    void showTrackAraMenu(juce::Component* clicked = nullptr);
+    void setTrackAraPlugin(juce::String plugin);
+    void renderTrackAra();
+    void removeTrackAra();
+    void openTrackAraEditor();
+    void followTrackAra();
+    void askAra(style::NoticeContent, std::function<void()> primary, std::function<void()> secondary = {});
     // D79: glue per track; MIDI with audio asks first; a render shows its status row and can be cancelled.
     void glueParts(const std::vector<juce::ValueTree>& parts);
     // D80: the Render dialog (File > Render…), Render Again and the render itself.

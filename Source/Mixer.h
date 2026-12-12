@@ -24,6 +24,7 @@ public:
     // The host acts on the selected channel; a strip selects its own channel before asking.
     std::function<void()> onInputMenu, onInstrumentMenu, onSendsMenu, onOutputMenu, onInstrumentBypass;
     std::function<void()> onInstrumentPick; // UI10.7: an empty instrument slot opens the picker
+    std::function<void()> onAraSlot, onAraMenu; // D123: an audio track's ARA slot (click, right click)
     std::function<void(int)> onEffectMenu, onEffectOpen, onEffectBypass;
     std::function<void(const juce::ValueTree&, juce::Point<int>)> onTrackMenu;
     // D62: a strip's mode chip was pressed; the host shows the mode menu there.

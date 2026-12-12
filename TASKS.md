@@ -32,7 +32,7 @@ Done.
 **7c Inspector.** Done.
 
 **8 Audio** — needs its own `UI/` pass before implementation
-- [D123 — ARA with any plugin, on a part or on a whole track](Specs/D123-ARA-Any-Plugin-Track-Slot.md) — spec and mockup approved; in progress
+- [D123 — ARA with any plugin, on a part or on a whole track](Specs/D123-ARA-Any-Plugin-Track-Slot.md) — implemented, automated checks green; awaiting GUI and listening checks
 
 **9 Render and resources.** Done.
 

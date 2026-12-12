@@ -783,8 +783,9 @@ void Arrangement::Timeline::paintAudioCaption(juce::Graphics& g, const juce::Str
         const auto text = gainText(view->gainDb);
         badges.push_back({ text, textWidth(font, text) + 2.0f });
     }
-    // D87: the ARA plugin's name closes the row, as plain as the other badges.
-    if (view && view->araPlugin.isNotEmpty() && view->araProblem.isEmpty())
+    // D87: the ARA plugin's name closes the row, as plain as the other badges; D123: a part that follows its
+    // track's ARA slot has none (the track header names the plugin).
+    if (view && view->araPlugin.isNotEmpty() && view->araProblem.isEmpty() && !view->araFollowsTrack)
         badges.push_back({ view->araPlugin, textWidth(font, view->araPlugin) + 2.0f });
     // A rendered part that can still return to the plugin's edits keeps the name, fainter.
     if (view && view->araRenderedFrom.isNotEmpty())
