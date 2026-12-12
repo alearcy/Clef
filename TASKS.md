@@ -33,7 +33,6 @@ Done.
 
 **8 Audio** — needs its own `UI/` pass before implementation
 - [D123 — ARA with any plugin, on a part or on a whole track](Specs/D123-ARA-Any-Plugin-Track-Slot.md) — implemented, automated checks green; awaiting GUI and listening checks
-- [D124 — ARA parts read their audio at the engine's sample rate](Specs/D124-ARA-Source-At-Engine-Rate.md) — implemented, automated checks green; awaiting the composer's check with RePitch on a 44.1 kHz project and a 48 kHz device
 
 **9 Render and resources.** Done.
 
