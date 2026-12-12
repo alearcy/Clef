@@ -102,3 +102,13 @@ following the transport, multi-track selection in the plugin, crash-guard behavi
 - Tracktion's ARA host is exercised here beyond the probe (copy/paste, split, stretch, undo of delete); a defect
   found there is reported, not patched.
 - Real-time: ARA model edits during playback rely on Tracktion's try-lock; listening checks are required.
+
+## RePitch analysed without end (2026-12-12)
+
+RePitch kept 70 % of a core for 5+ minutes with one part (140 % with three) while Melodyne settled. A `sample` of the
+process showed the loop: the plugin notifies content changed, Tracktion's `notifyARAContentChanged` calls
+`ARAClipPlayer::contentHasChanged`, `internalUpdateContent` sends every playback region's properties again
+(`updateRange`) even when nothing changed, and RePitch runs `UpdateAraDatabase` / `ExportVst3Region` and notifies
+again. `cmake/TracktionMidiSafety.cmake` now generates `ComposerARAFileReader.cpp` that sends them only when the
+clip's position, length, offset, speed, loop, name or colour changed. Three bass parts with RePitch: CPU 109 / 132 /
+83 % in the first 15 s, then about 10 % and under 30 % afterwards.
