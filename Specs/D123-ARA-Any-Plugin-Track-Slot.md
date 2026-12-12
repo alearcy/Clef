@@ -1,6 +1,6 @@
 # D123 — ARA with any plugin, on a part or on a whole track
 
-Status: DRAFT 2026-12-12, awaiting approval. Interviewed 2026-12-12. Mockup: to prepare after approval.
+Status: DRAFT 2026-12-12, awaiting approval. Interviewed 2026-12-12. Mockup (Claude Design, in review): https://claude.ai/artifact/J3GrSaABnEKpREQwiKMes7.
 
 Builds on [D87](D87-ARA-Support.md) (ARA parts, editor, render and remove, missing plugin; all of it stays true
 unless changed here), [D25](D25-Track-Inspector.md) and [D109](D109-Dual-Channel-Strip.md) (channel strip and its
@@ -59,7 +59,7 @@ without having to put every part in ARA by hand.
   a track with an ARA slot. The part then no longer follows the track: changing or removing the track's plugin
   leaves it alone. The part's badge shows its own plugin's name; parts following the track show no badge, the
   slot already says it.
-- **Follow track ARA** (`audio.ara.part.follow`): on parts with their own plugin on a track with an ARA slot,
+- **Follow track ARA** (`audio.ara.part.follow`; the menu item does not name the plugin): on parts with their own plugin on a track with an ARA slot,
   returns them to the track's plugin (confirmation: their own edits are discarded, undoable). Unavailable when the
   track has no ARA slot or the parts already follow it.
 - Remove ARA and Render ARA to audio on a part (D87) keep their meaning. On a track with an ARA slot, Remove ARA
@@ -88,6 +88,8 @@ without having to put every part in ARA by hand.
 
 ### Appearance
 
+- The track header shows an **ARA** chip beside In and Out with the slot's plugin name ("ARA —" when empty); it opens
+  the same picker and slot menu.
 - ARA slot in channel strip and mixer strip; ARA-only picker; part badge only for parts with their own plugin;
   excluded parts on an ARA track show no badge. Exact look from the approved mockup.
 
