@@ -4,7 +4,7 @@ Status: done (2026-11-29). Approved by the composer.
 
 ## Goal
 
-Every branch about to be merged into `main`, and every push to `main`, is built and tested on a macOS arm64
+Every branch about to be merged into `main` is built and tested, and every push to `main` is built, on a macOS arm64
 runner, so the composer no longer has to check by hand that the project builds and that the automated tests pass.
 
 ## Design
@@ -18,7 +18,9 @@ runner, so the composer no longer has to check by hand that the project builds a
   last code commit it can be merged without a new run. Nothing on GitHub enforces this.
 - To limit waiting, one branch normally carries 2–3 related tasks and gets one run before the merge (`AGENTS.md`
   says which changes go alone).
-- The run on `main` after the merge does not block anyone; it also saves the caches that branch runs restore.
+- The run on `main` after the merge does not block anyone: it only builds (the tests passed on the branch, the
+  code is the same) and saves the caches that branch runs restore. A run started by hand with
+  `gh workflow run CI --ref main` still tests.
 - `cmake/fetch-dependencies.sh` is the one place that pins and fetches `.dependencies/`:
   - Tracktion Engine `8032dfed601176ac3fbf25b4f08ca298c54835ce` with its JUCE submodule
     `7ff644f65d7daa1428c34b9738ebb5c449dc9172`;

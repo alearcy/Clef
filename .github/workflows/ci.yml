@@ -1,7 +1,7 @@
 name: CI
 
 # Not on pull requests: run by hand once, when a branch is ready to merge (gh workflow run CI --ref <branch>),
-# and again on main, which also keeps the caches every branch restores from (Specs/P01-macOS-CI.md).
+# and again on main, which only builds, to keep the caches every branch restores from (Specs/P01-macOS-CI.md).
 on:
   workflow_dispatch:
   push:
@@ -67,15 +67,17 @@ jobs:
           key: ccache-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}
 
       # needs-*: tests this runner cannot run (Specs/P01-macOS-CI.md). Local ctest still runs them.
+      # Only the run by hand on a branch tests; the push to main (same code, already tested) just builds.
       - name: Test
+        if: github.event_name == 'workflow_dispatch'
         run: ctest --test-dir build --output-on-failure -LE "needs-"
 
       - name: Report checks skipped inside tests
-        if: always()
+        if: github.event_name == 'workflow_dispatch' && always()
         run: grep -n "SKIP\|skipped:" build/Testing/Temporary/LastTest.log || echo "none"
 
       - name: Upload test log
-        if: failure()
+        if: github.event_name == 'workflow_dispatch' && failure()
         uses: actions/upload-artifact@v7
         with:
           name: ctest-log
