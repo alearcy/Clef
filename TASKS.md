@@ -37,10 +37,7 @@ Done.
 
 **10 Scale** — fluid at 100 tracks, usable up to Tracktion's 400. Done.
 
-**UI motion and in-place editors** — composer request 2026-12-11
-- [UI13 — Motion: transitions and softer state changes](Specs/UI13-Motion.md) — implemented; GUI check with Reduce Motion on/off and CI pending
-- [D121 — Editor and FX Racks in place of the arrangement](Specs/D121-Editor-In-Place.md) — implemented; first-switch smoothness, Reduce Motion, E08 fluidity, ARA, snapshot vs mockup and CI pending
-- [UI14 — Smooth rendering: scroll, view transitions](Specs/UI14-Smooth-Rendering.md) — spec approved; fixes D121's smoothness
+**UI motion and in-place editors** — composer request 2026-12-11. Done.
 
 **11 Stems and notation**
 - [D86 — Score lane in the MIDI editor](Specs/D86-Score-Lane.md) — spec and mockup approved; ready (E06 accepted)
