@@ -106,8 +106,25 @@ void ProjectSession::activate()
     host->front = this;
     composer::araSource::atEngineRate = [this](const juce::File& original)
     {
+        // Tracktion builds the playback graph (and sets a part up in its plugin) on its own, before the session
+        // gets to: the first ask for a file on the message thread makes its copy.
+        const bool onMessageThread = juce::MessageManager::existsAndIsCurrentThread();
+        const auto key = original.getFullPathName();
+        const auto rate = onMessageThread ? araTargetRate() : 0.0;
+        const auto root = onMessageThread ? mediaRoot().getFullPathName() : juce::String();
+        {
+            const std::scoped_lock hold(araRateLock);
+            if (onMessageThread && (araRateMemoRate != rate || araRateMemoRoot != root))
+            {
+                araRateCopies.clear();
+                araRateMemoRate = rate;
+                araRateMemoRoot = root;
+            }
+            if (const auto found = araRateCopies.find(key); found != araRateCopies.end()) return found->second;
+        }
+        if (onMessageThread) (void) makeAraRateCopy(original);
         const std::scoped_lock hold(araRateLock);
-        const auto found = araRateCopies.find(original.getFullPathName());
+        const auto found = araRateCopies.find(key);
         return found != araRateCopies.end() ? found->second : original;
     };
     auto& hooks = *host->hooks;

@@ -442,24 +442,33 @@ double ProjectSession::araTargetRate() const
 
 juce::Result ProjectSession::ensureAraRateCopy(te::WaveAudioClip& wave)
 {
-    const auto result = makeAraRateCopy(wave);
+    // Asked again on purpose: a file that failed before is tried afresh.
+    { const std::scoped_lock hold(araRateLock); araRateCopies.erase(wave.getAudioFile().getFile().getFullPathName()); }
+    const auto result = makeAraRateCopy(wave.getAudioFile().getFile());
     if (result.failed()) araRateFailures[wave.itemID.toString()] = juce::String(juce::roundToInt(araTargetRate())) + " Hz";
     else araRateFailures.erase(wave.itemID.toString());
     return result;
 }
 
-juce::Result ProjectSession::makeAraRateCopy(te::WaveAudioClip& wave)
+juce::Result ProjectSession::makeAraRateCopy(const juce::File& original)
 {
     const auto rate = araTargetRate();
-    const auto original = wave.getAudioFile().getFile();
-    if (rate <= 0 || !original.existsAsFile()) return juce::Result::ok();
     const auto key = original.getFullPathName();
-    const auto forget = [&] { const std::scoped_lock hold(araRateLock); araRateCopies.erase(key); };
+    const auto remember = [&](const juce::File& file)
+    {
+        const auto root = mediaRoot().getFullPathName();
+        const std::scoped_lock hold(araRateLock);
+        araRateCopies[key] = file;
+        araRateMemoRate = rate;
+        araRateMemoRoot = root;
+    };
+    remember(original); // a failure, or no need, leaves the file as it is
+    if (rate <= 0 || !original.existsAsFile()) return juce::Result::ok();
     juce::AudioFormatManager formats;
     formats.registerBasicFormats();
     std::unique_ptr<juce::AudioFormatReader> reader(formats.createReaderFor(original));
-    if (!reader || reader->sampleRate <= 0 || reader->numChannels < 1) { forget(); return juce::Result::ok(); } // Tracktion's own reader decides
-    if (std::abs(reader->sampleRate - rate) < 0.5) { forget(); return juce::Result::ok(); }
+    if (!reader || reader->sampleRate <= 0 || reader->numChannels < 1) return juce::Result::ok(); // Tracktion's own reader decides
+    if (std::abs(reader->sampleRate - rate) < 0.5) return juce::Result::ok();
 
     const auto folder = mediaRoot().getChildFile(projectPackage::audioFolder);
     const auto rateText = juce::String(juce::roundToInt(rate));
@@ -526,8 +535,7 @@ juce::Result ProjectSession::makeAraRateCopy(te::WaveAudioClip& wave)
         if (!ok) { temporary.deleteFile(); return juce::Result::fail("Could not convert the file to " + rateText + " Hz."); }
         if (!temporary.moveFileTo(target)) { temporary.deleteFile(); return juce::Result::fail("Could not save the copy at " + rateText + " Hz."); }
     }
-    const std::scoped_lock hold(araRateLock);
-    araRateCopies[key] = target;
+    remember(target);
     return juce::Result::ok();
 }
 

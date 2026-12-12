@@ -2412,11 +2412,13 @@ private:
     // rate differs (an ARA plugin may resample every source itself, on the message thread, and crash). Message
     // thread only; Tracktion's ARA host finds the copy through araSource::atEngineRate.
     juce::Result ensureAraRateCopy(tracktion::WaveAudioClip&);
-    juce::Result makeAraRateCopy(tracktion::WaveAudioClip&);
+    juce::Result makeAraRateCopy(const juce::File& original);
+    double araRateMemoRate = 0; // the rate and media folder araRateCopies was filled for (under araRateLock)
+    juce::String araRateMemoRoot;
     std::map<juce::String, juce::String> araRateFailures; // part -> the rate it could not be read at (D87 notice)
     double araTargetRate() const;
     std::mutex araRateLock;
-    std::map<juce::String, juce::File> araRateCopies; // original path -> copy at the engine's rate
+    std::map<juce::String, juce::File> araRateCopies; // original path -> its copy at the engine's rate, or itself
     // While it lives the Edit has no playback graph. Tracktion's graph keeps each ARA part's proxy alive; a part
     // leaving ARA must lose its proxy while it still names its plugin, or the plugin's objects are destroyed
     // later, outside an ARA editing scope.

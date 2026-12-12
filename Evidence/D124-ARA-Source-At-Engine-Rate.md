@@ -29,3 +29,12 @@ every frame inside RePitch: `juce::MessageQueue::runLoopCallback` of RePitch's o
   current configuration does not match archived sample rate": the same message a project saved at another rate
   would give. Now no device open means no conversion.
 - Not checked by me: RePitch on the 44.1 kHz example project on a 48 kHz device (the Mac session was locked).
+
+## 2026-12-12 first app check
+
+- With only the copy made when a part enters ARA (`ensureAraRateCopy`), Examples/Audio.composer still crashed at
+  launch ~33 s in: Tracktion builds the playback graph and sets parts up in their plugin on its own while the project
+  loads, before the session reconciles. The copy is now also made on the first ask for the file on the message
+  thread, from the hook itself (memo keyed by rate and media folder).
+- Release build, a clone of Examples/Audio.composer, 48 kHz device, 44.1 kHz files: the app stayed open for 2.5
+  minutes (process CPU ~39 % at the end, RePitch busy; not judged). Before: crash at ~30 s, every run.
