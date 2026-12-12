@@ -155,10 +155,26 @@ friend struct TemplateUIChecks;
     void changeGrid(const std::function<void(grid::Setting&)>&);
     bool keyPressed(const juce::KeyPress&, juce::Component*) override;
     void timerCallback() override;
-    void setEditorOpen(bool);
-    // D56: the lower panel's Piano Roll / Mixer tab; opening the mixer needs no selected part.
-    enum class LowerTab { roll, mixer, racks };
-    void showLowerTab(LowerTab);
+    // D121: the arrangement's area shows the Sequencer, the Editor (piano roll, audio or ARA editor) or
+    // the FX Racks; the lower panel holds only the Mixer, open or closed on its own.
+    enum class CentreView { sequencer, editor, racks };
+    void setEditorOpen(bool, std::optional<CentreView> shown = std::nullopt); // shown: the view before a change already made to FX Racks
+    void showView(CentreView);
+    CentreView centreView() const;
+    void setMixerOpen(bool);
+    // D121: in the Editor the track column chooses what is open: every MIDI part of the selected tracks.
+    // force: reopen even when the part selection already covers the selected tracks (MIDI | AUDIO).
+    void followTrackSelection(bool force = false);
+    // D121: hybrid tracks (MIDI and audio parts) choose what the Editor opens.
+    std::vector<juce::ValueTree> editorTrackSelection() const;
+    bool hybridTrack(const juce::ValueTree& track) const;
+    bool hybridSelected() const;
+    bool editorPrefersAudio() const;
+    void showEditorParts(bool audio);
+    void syncRollTimeline();
+    std::optional<std::pair<double, double>> sequencerView; // scale and view before the Editor opened
+    bool instantTimelineFit = false; // D121: the fit on entering the Editor lands under the transition
+    std::vector<juce::ValueTree> editorTracks;
     int editorMinimum() const;
     // D87: the ARA part the editor panel shows (the selected ARA audio part while no MIDI part is active), the
     // three ARA commands, and the "Render ARA edits first?" question before Reverse, Normalise and Strip Silence.
@@ -441,7 +457,8 @@ friend struct TemplateUIChecks;
     EditorDivider editorDivider;
     // UI10: the lower-panel switch is flat text in the status row, divided by short divider ticks.
     style::TextToggle editorButton { "EDITOR", palette::secondary, style::metrics::body };
-    style::ToolButton closeEditorButton { style::Icon::close, "Close MIDI editor" };
+    style::TextToggle sequencerButton { "SEQUENCER", palette::secondary, style::metrics::body };
+    style::ToolButton closeEditorButton { style::Icon::close, "Close mixer" }; // D121: the lower panel holds only the Mixer
     // D91: the editor's fits, lit while pressing again would return to the previous view.
     style::ToolButton rollFitWidthButton { style::Icon::fitWidth, "Fit piano roll width" },
         rollFitHeightButton { style::Icon::fitHeight, "Fit piano roll height" };
@@ -514,6 +531,9 @@ friend struct TemplateUIChecks;
     bool handleAraEditorKey(const juce::KeyPress&);
     AraKeyMonitor araKeys { *this, [this](const juce::KeyPress& key) { return handleAraEditorKey(key); } };
     style::TextToggle racksButton { "FX RACKS", palette::secondary, style::metrics::body };
+    // D121: MIDI | AUDIO at the right of the track band, for hybrid tracks in the Editor.
+    style::TextToggle hybridMidiButton { "MIDI", palette::secondary, style::metrics::body };
+    style::TextToggle hybridAudioButton { "AUDIO", palette::secondary, style::metrics::body };
     // D53: the playlist docked right of the arrangement; view state, not saved.
     PlaylistPanel playlistPanel { session };
     bool playlistVisible = false;

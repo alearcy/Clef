@@ -93,6 +93,7 @@ private:
     void buildCcRemap();
     std::vector<std::pair<juce::Label*, juce::Label*>> remapRows;
     std::vector<std::pair<NodeView*, juce::Point<int>>> moving;
+    juce::Point<int> movingScroll; // the viewport's position when the move began
     bool cableDrag = false;
     // D59.4 modulators: the LFO's shape editor, the Pump's note menu.
     LfoShapeDisplay* lfoShape = nullptr;
@@ -158,16 +159,17 @@ public:
                  canvasMargin + juce::roundToInt(node.position.y * static_cast<float>(canvasHeight - 2 * canvasMargin - h)), w, h };
     }
     // The part of the canvas worth scrolling: the nodes with room around them (clear of the rails)
-    // to drag further, so moving or deleting nodes shrinks the scroll range again.
+    // to drag further, so moving or deleting nodes shrinks the scroll range again. The canvas has no
+    // edge: a node may sit anywhere, and stored positions outside 0..1 lie beyond the first canvas.
     juce::Rectangle<int> extent() const
     {
         juce::Rectangle<int> all;
         for (auto& view : nodes)
             if (!isEnd(view->node)) all = all.isEmpty() ? placeOf(view->node) : all.getUnion(placeOf(view->node));
-        const juce::Rectangle<int> canvas(std::max(canvasWidth, all.getRight() + canvasMargin), canvasHeight);
-        if (all.isEmpty()) all = canvas.withSizeKeepingCentre(2, 2);
-        return all.expanded(240, 160).getIntersection(canvas);
+        if (all.isEmpty()) all = juce::Rectangle<int>(canvasWidth, canvasHeight).withSizeKeepingCentre(2, 2);
+        return all.expanded(roomX, roomY);
     }
+    static constexpr int roomX = 480, roomY = 320;
     // The graph covers the extent, grown to fill a larger viewport with the extent centred in it.
     void fit(int width, int height)
     {
@@ -245,18 +247,6 @@ public:
             const bool dim = bypassed(cable.source) || bypassed(cable.dest);
             const auto path = cablePath(from, to);
             g.setColour(selected ? palette::text : cableColour(cable).withAlpha(dim ? 0.35f : 1.0f));
-            const bool drawing = cableArrival && cableArrival->moving()
-                && std::find(arrivingCables.begin(), arrivingCables.end(), cable) != arrivingCables.end();
-            if (drawing)
-            {
-                // UI13: a new cable draws itself from the source pin to the destination.
-                const auto length = path.getLength();
-                const float dashes[] { length * cableArrival->value(), length + 1.0f };
-                juce::Path drawn;
-                juce::PathStrokeType(selected ? 3.0f : 2.0f).createDashedStroke(drawn, path, dashes, 2);
-                g.fillPath(drawn);
-                continue;
-            }
             g.strokePath(path, juce::PathStrokeType(selected ? 3.0f : 2.0f));
             if (playing && !dim)
             {
@@ -276,12 +266,6 @@ public:
     }
     void paintOverChildren(juce::Graphics& g) override
     {
-        if (cableLeaving && cableLeaving->moving())
-            for (const auto& gone : leavingCables)
-            {
-                g.setColour(gone.colour.withMultipliedAlpha(cableLeaving->value()));
-                g.strokePath(cablePath(gone.from, gone.to), juce::PathStrokeType(2.0f));
-            }
         // D59.4: mod cables run over the nodes, to the knob they move: dashed capDark, as on the board.
         for (const auto& m : mods)
         {
@@ -497,15 +481,15 @@ public:
         const auto o = origin();
         const int spanX = std::max(1, canvasWidth - 2 * canvasMargin - nodeWidth(view.node));
         const int spanY = std::max(1, canvasHeight - 2 * canvasMargin - nodeHeight(view.node));
-        return { juce::jlimit(0.0f, 1.0f, static_cast<float>(view.getX() - o.x - canvasMargin) / static_cast<float>(spanX)),
-                 juce::jlimit(0.0f, 1.0f, static_cast<float>(view.getY() - o.y - canvasMargin) / static_cast<float>(spanY)) };
+        return { static_cast<float>(view.getX() - o.x - canvasMargin) / static_cast<float>(spanX),
+                 static_cast<float>(view.getY() - o.y - canvasMargin) / static_cast<float>(spanY) };
     }
     // The stored position that puts a typical node's centre at point (graph coordinates).
     juce::Point<float> normalisedAt(juce::Point<int> point) const
     {
         const auto local = point - origin();
-        return { juce::jlimit(0.0f, 1.0f, static_cast<float>(local.x - canvasMargin - 80) / static_cast<float>(canvasWidth - 2 * canvasMargin - 160)),
-                 juce::jlimit(0.0f, 1.0f, static_cast<float>(local.y - canvasMargin - 50) / static_cast<float>(canvasHeight - 2 * canvasMargin - 100)) };
+        return { static_cast<float>(local.x - canvasMargin - 80) / static_cast<float>(canvasWidth - 2 * canvasMargin - 160),
+                 static_cast<float>(local.y - canvasMargin - 50) / static_cast<float>(canvasHeight - 2 * canvasMargin - 100) };
     }
     juce::Point<float> visibleCentre() const
     {
@@ -567,48 +551,6 @@ public:
         return nullptr;
     }
     juce::Rectangle<int> shown { canvasWidth, canvasHeight };
-    // UI13: cable motion. A dragged node's cables follow it with a short ease (`fast`); a new cable
-    // draws from its source to its destination (`base`); a removed one fades out (`fast`). The graph
-    // is rebuilt on every rack change, so the editor hands the change over (animateCables).
-    struct ShownCable { Cable cable; juce::Point<float> from, to; juce::Colour colour; };
-    std::vector<ShownCable> shownCables() const
-    {
-        std::vector<ShownCable> all;
-        for (const auto& cable : rack.cables)
-        {
-            const auto [from, to] = ends(cable);
-            if (!(from.isOrigin() && to.isOrigin())) all.push_back({ cable, from, to, cableColour(cable) });
-        }
-        return all;
-    }
-    void animateCables(std::vector<Cable> added, std::vector<ShownCable> removed)
-    {
-        arrivingCables = std::move(added);
-        leavingCables = std::move(removed);
-        const auto frame = [this] { repaint(); };
-        if (!cableArrival) cableArrival = std::make_unique<style::motion::Tween>(*this, frame, 1.0f);
-        if (!cableLeaving) cableLeaving = std::make_unique<style::motion::Tween>(*this, frame, 0.0f);
-        if (!arrivingCables.empty()) { cableArrival->jump(0.0f); cableArrival->set(1.0f, style::motion::base); }
-        if (!leavingCables.empty()) { cableLeaving->jump(1.0f); cableLeaving->set(0.0f, style::motion::fast, style::motion::Curve::in); }
-    }
-    void nodeMoved(const juce::String& id, juce::Point<float> delta)
-    {
-        auto& follow = lag[id];
-        const auto now = lagOf(id);
-        if (!follow.second) follow.second = std::make_unique<style::motion::Tween>(*this, [this] { repaint(); }, 1.0f);
-        follow.first = now - delta; // the cable end stays where it was drawn, then catches up
-        follow.second->jump(0.0f);
-        follow.second->set(1.0f, style::motion::fast);
-    }
-    juce::Point<float> lagOf(const juce::String& id) const
-    {
-        const auto it = lag.find(id);
-        return it == lag.end() || !it->second.second ? juce::Point<float>() : it->second.first * (1.0f - it->second.second->value());
-    }
-    std::vector<Cable> arrivingCables;
-    std::vector<ShownCable> leavingCables;
-    std::unique_ptr<style::motion::Tween> cableArrival, cableLeaving;
-    std::map<juce::String, std::pair<juce::Point<float>, std::unique_ptr<style::motion::Tween>>> lag;
     bool mapping() const { return editor.session.armedMacroRack() == rack.id && editor.session.armedMacro().isNotEmpty(); }
     std::pair<const ProjectSession::Macro*, const ProjectSession::MacroMapping*> mappingFor(const juce::String& node, const juce::String& parameter) const
     {
@@ -625,9 +567,9 @@ private:
         for (auto& view : nodes)
         {
             if (view->node.id == cable.source && cable.sourcePin < static_cast<int>(view->node.outputs.size()))
-                from = view->pinCentre(true, cable.sourcePin) + lagOf(view->node.id);
+                from = view->pinCentre(true, cable.sourcePin);
             if (view->node.id == cable.dest && cable.destPin < static_cast<int>(view->node.inputs.size()))
-                to = view->pinCentre(false, cable.destPin) + lagOf(view->node.id);
+                to = view->pinCentre(false, cable.destPin);
         }
         return { from, to };
     }

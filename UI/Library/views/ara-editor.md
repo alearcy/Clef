@@ -11,7 +11,7 @@ snapshot: snapshots/ara-editor-panel.png
 
 # ARA editor (D87)
 
-The lower panel's Editor content for an audio part edited in an ARA plugin (Melodyne). Approved boards 2–4 of
+The Editor view's content (D121: in the arrangement's area) for an audio part edited in an ARA plugin (Melodyne). Approved boards 2–4 of
 [ARA Support (D87)](https://claude.ai/artifact/348XW3KKYWjvwpLsSwXPtH). Snapshots: `snapshots/ara-editor-panel.png`
 (the plugin's own view is native and renders black in a component snapshot), `ara-unavailable-panel.png`,
 `ara-render-question.png`. The part's badge and menu rows are in [arrangement](arrangement.md).

@@ -26,13 +26,14 @@ int duration(int ms, Kind kind)
     return ms;
 }
 
+// Frames are stepped to the time they run, not to the vertical blank's timestamp: while the message
+// thread is busy (a view switch takes its pictures) macOS keeps the oldest vertical blank, and a
+// transition started then would take that stale time as its start and lose its first frames.
 Tween::Tween(juce::Component& h, std::function<void()> onFrame, float initial)
-    : host(h), frame(std::move(onFrame)), current(initial), goal(initial), updater(&h) {}
+    : host(h), frame(std::move(onFrame)), current(initial), goal(initial),
+      vblank(&h, [this] { updateAt(juce::Time::getMillisecondCounterHiRes()); }) {}
 Tween::~Tween() { stop(); }
-void Tween::stop()
-{
-    if (animator) { updater.removeAnimator(*animator); animator.reset(); }
-}
+void Tween::stop() { animator.reset(); }
 void Tween::jump(float v)
 {
     stop();
@@ -57,12 +58,15 @@ void Tween::set(float target, int ms, Curve curve, Kind kind)
             if (frame) frame();
         })
         .build();
-    updater.addAnimator(*animator, [this] { animator.reset(); });
     animator->start();
 }
 void Tween::updateAt(double timestampMs)
 {
-    if (animator && animator->update(timestampMs) == juce::Animator::Status::finished) animator.reset();
+    if (!animator) return;
+    const auto running = *animator; // a frame may start the next transition; this one stays alive until it returns
+    if (running.update(timestampMs) == juce::Animator::Status::finished && animator
+        && animator->makeWeak().getKey() == running.makeWeak().getKey())
+        animator.reset();
 }
 
 namespace
@@ -127,14 +131,51 @@ namespace
 class FadeOut final : public juce::Component
 {
 public:
-    FadeOut(juce::Image picture) : image(std::move(picture))
+    FadeOut(juce::Image picture, std::optional<juce::Rectangle<float>> opening = {})
+        : image(std::move(picture)), window(opening)
     {
         setInterceptsMouseClicks(false, false);
         setOpaque(false);
     }
-    void start(int ms, Curve curve) { opacity.set(0.0f, ms, curve); }
+    // The new picture is taken once, after the caller's change has been laid out; from then on the
+    // overlay is opaque and only blends two images, so heavy content underneath (waveforms, many
+    // tracks) is not repainted on every frame.
+    // The fade's clock starts once the after-picture exists: rendering a heavy view can take most of
+    // the duration, and the fade would otherwise end before its first frame.
+    void keepLive() { live = true; }
+    void start(int ms, Curve curve)
+    {
+        juce::MessageManager::callAsync([self = juce::Component::SafePointer<FadeOut>(this), ms, curve]
+        {
+            if (self == nullptr) return;
+            if (!self->live) self->takeAfter();
+            self->opacity.set(0.0f, ms, curve);
+        });
+    }
+    void takeAfter()
+    {
+        auto* parent = getParentComponent();
+        if (parent == nullptr) return;
+        setVisible(false);
+        after = parent->createComponentSnapshot(getBounds(), true);
+        setVisible(true);
+        setOpaque(true);
+        repaint();
+    }
     void paint(juce::Graphics& g) override
     {
+        if (after.isValid()) g.drawImage(after, getLocalBounds().toFloat());
+        if (window)
+        {
+            // The new content shows through a window that grows from `window` to the whole area.
+            const auto p = 1.0f - opacity.value();
+            const auto all = getLocalBounds().toFloat();
+            const auto hole = juce::Rectangle<float>(window->getX() + (all.getX() - window->getX()) * p,
+                                                     window->getY() + (all.getY() - window->getY()) * p,
+                                                     window->getWidth() + (all.getWidth() - window->getWidth()) * p,
+                                                     window->getHeight() + (all.getHeight() - window->getHeight()) * p);
+            g.excludeClipRegion(hole.getSmallestIntegerContainer());
+        }
         g.setOpacity(opacity.value());
         g.drawImage(image, getLocalBounds().toFloat());
     }
@@ -146,7 +187,9 @@ private:
         juce::MessageManager::callAsync([self = juce::Component::SafePointer<juce::Component>(this)]
         { if (self != nullptr) delete self.getComponent(); });
     }
-    juce::Image image;
+    juce::Image image, after;
+    bool live = false;
+    std::optional<juce::Rectangle<float>> window;
     Tween opacity { *this, [this] { step(); }, 1.0f };
 };
 }
@@ -159,6 +202,24 @@ void crossFade(juce::Component& host, juce::Rectangle<int> area, int ms, Curve c
     overlay->setBounds(area);
     host.addAndMakeVisible(overlay);
     overlay->start(ms, curve);
+}
+
+juce::Component* reveal(juce::Component& host, juce::Rectangle<int> area, juce::Rectangle<int> from, int ms)
+{
+    area = area.getIntersection(host.getLocalBounds());
+    if (area.isEmpty() || host.getPeer() == nullptr || duration(ms) == 0) return nullptr;
+    const auto opening = (from.getIntersection(area) - area.getPosition()).toFloat();
+    auto* overlay = new FadeOut(host.createComponentSnapshot(area, true),
+                                opening.isEmpty() ? std::nullopt : std::optional<juce::Rectangle<float>>(opening));
+    overlay->setBounds(area);
+    host.addAndMakeVisible(overlay);
+    overlay->start(ms, Curve::out);
+    return overlay;
+}
+
+void showLive(juce::Component* overlay)
+{
+    if (auto* fade = dynamic_cast<FadeOut*>(overlay)) fade->keepLive();
 }
 }
 

@@ -319,7 +319,7 @@ struct QuarantineUIChecks
         check(main.quarantineNotice == nullptr, "D88 UI: the notice closes");
         render(main, renders, "d88-channel-strip.png");
         main.setSize(1280, 1100);
-        main.showLowerTab(MainComponent::LowerTab::mixer);
+        main.setMixerOpen(true);
         main.editorHeight = 760; // room for the strip's scrolling sections
         main.resized();
         juce::MessageManager::getInstance()->runDispatchLoopUntil(50);
@@ -353,7 +353,7 @@ struct QuarantineUIChecks
         juce::MessageManager::getInstance()->runDispatchLoopUntil(50);
         check(session.slotQuarantine(1, track).isEmpty() && session.quarantinedPlugins().empty(), "D88 UI: the released plugin is back");
         slot = find<style::SlotButton>(main, "FX 3: Valhalla Room");
-        main.showLowerTab(MainComponent::LowerTab::roll);
+        main.showView(MainComponent::CentreView::editor);
         engine.getPluginManager().createPluginInstance = {};
     }
 };

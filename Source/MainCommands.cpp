@@ -285,7 +285,7 @@ void MainComponent::initialiseCommands()
         [this] { toggleStepInput(); },
         [this, editable]
         {
-            return stepInput.active() || (editable() && editorOpen && !session.mixerShown() && !session.racksShown()
+            return stepInput.active() || (editable() && editorOpen && !session.racksShown()
                                           && session.selectedPart().isValid() && !session.isPlaying() && !session.isRecording());
         });
     // D102: the MIDI functions drawer. A function applies its pending preview, else runs at once.
@@ -299,7 +299,7 @@ void MainComponent::initialiseCommands()
             syncFunctionsDrawer();
             resized();
         },
-        [this, editable] { return editable() && editorOpen && !session.mixerShown() && !session.racksShown(); });
+        [this, editable] { return editable() && editorOpen && !session.racksShown(); });
     const auto functionAvailable = [this, editable]
     { return editable() && !session.isRecording() && ((editorOpen && !roll.selectedNotes().empty()) || !session.selectedParts().empty()); };
     add(command::midiQuantize, "Quantize", "Piano Roll",
@@ -462,7 +462,7 @@ void MainComponent::initialiseCommands()
     add(command::articulationFold, "Articulations: fold or unfold rows", "Piano Roll", "Fold the Split group without changing directions", {},
         [this] { roll.articulationCommand(command::articulationFold); }, [this, hasPart] { return hasPart() && roll.articulationsShown(); });
     add(command::articulationFocus, "Articulations: focus lanes", "Piano Roll", "Show the lanes and focus the active part's articulation row", {},
-        [this] { showLowerTab(LowerTab::roll); roll.articulationCommand(command::articulationFocus); }, hasPart);
+        [this] { showView(CentreView::editor); roll.articulationCommand(command::articulationFocus); }, hasPart);
     const auto articulationAction = [&](int id, const char* name, const char* description, juce::Array<juce::KeyPress> keys)
     { add(id, name, "Piano Roll", description, keys, [this, id] { roll.articulationCommand(id); },
         [this, articulationReady] { return articulationReady() && roll.canEditArticulations(); }); };
@@ -966,7 +966,7 @@ void MainComponent::initialiseCommands()
         return hasRange() || rollAutomation() || laneAutomation()
         || (commandContext() == CommandContext::notes && roll.hasControllerSelection()); });
     add(command::openPart, "Open part in Piano Roll", "Arrangement", "Open the editor for the selected part: the piano roll, or an ARA part's plugin", {key(juce::KeyPress::returnKey)},
-        [this] { if (araEditorPart().isValid() || audioEditorPart().isValid()) { session.setMixerShown(false); session.setRacksShown(false); setEditorOpen(true); } else arrangement.performCommand(command::openPart); },
+        [this] { if (araEditorPart().isValid() || audioEditorPart().isValid()) showView(CentreView::editor); else arrangement.performCommand(command::openPart); },
         [this, hasPart, editable] { return (hasPart() || (editable() && (araEditorPart().isValid() || audioEditorPart().isValid()))) && commandContext() == CommandContext::parts; });
     add(command::duplicate, "Duplicate selection", "Edit", "Duplicate selected part, notes or controller points according to focus", {key('D', cmd)}, [this]
     {
@@ -1027,20 +1027,27 @@ void MainComponent::initialiseCommands()
         else if (commandContext() == CommandContext::notes && roll.controllerLaneType() >= 0) roll.selectAllControllerPoints();
         else roll.selectAll();
     }, notes);
-    add(command::toggleEditor, "Toggle editor", "View", "Show or hide the editor (piano roll) in the lower panel", {key('E', cmd)}, [this]
-    { if (editorOpen && !session.mixerShown() && !session.racksShown()) setEditorOpen(false); else showLowerTab(LowerTab::roll); },
+    // D121: the arrangement's area switches between the Sequencer, the Editor and the FX Racks.
+    add(command::toggleEditor, "Toggle Sequencer/Editor", "View", "Switch the arrangement's area between the Sequencer and the Editor", {key('E', cmd)}, [this]
+    { showView(centreView() == CentreView::editor ? CentreView::sequencer : CentreView::editor); },
         [this] { return session.selectedPart().isValid() || araEditorPart().isValid() || audioEditorPart().isValid(); });
-    add(command::closeEditor, "Close MIDI editor", "View", "Hide lower piano-roll panel", {key('E', cmd | shift)}, [this] { setEditorOpen(false); }, [this] { return editorOpen; });
-    // D56: the lower panel's two tabs, and the mixer bank's sections.
-    add(command::showPianoRoll, "Show piano roll", "View", "Show the piano roll in the lower panel", {},
-        [this] { showLowerTab(LowerTab::roll); }, hasPart);
+    add(command::closeEditor, "Show Sequencer", "View", "Show the arrangement timeline in the arrangement's area", {key('E', cmd | shift)},
+        [this] { showView(CentreView::sequencer); }, [this] { return editorOpen; });
+    add(command::showPianoRoll, "Show Editor", "View", "Show the selected tracks' parts in the editor, in the arrangement's area", {},
+        [this] { showView(CentreView::editor); }, [this] { return session.selectedPart().isValid() || araEditorPart().isValid() || audioEditorPart().isValid(); });
+    // D56: the mixer bank and its sections; D121: the lower panel holds only the Mixer.
     add(command::showMixer, "Toggle mixer", "View", "Show or hide the mixer bank in the lower panel", {key(juce::KeyPress::F3Key)},
-        [this] { if (editorOpen && session.mixerShown()) setEditorOpen(false); else showLowerTab(LowerTab::mixer); }, [] { return true; });
-    // D59: the FX Racks tab and its graph actions; the shared Delete removes rack nodes or cables.
-    add(command::showFxRacks, "Toggle FX racks", "View", "Show or hide the FX Racks tab: the selected track's racks and their graphs", {},
-        [this] { if (editorOpen && session.racksShown()) setEditorOpen(false); else showLowerTab(LowerTab::racks); }, [] { return true; });
+        [this] { setMixerOpen(!session.mixerShown()); }, [] { return true; });
+    // D59: the FX Racks view and its graph actions; the shared Delete removes rack nodes or cables.
+    add(command::showFxRacks, "Show FX Racks", "View", "Show or hide the selected track's racks and their graphs in the arrangement's area", {},
+        [this] { showView(centreView() == CentreView::racks ? CentreView::sequencer : CentreView::racks); }, [] { return true; });
+    // D121: a hybrid track's MIDI | AUDIO choice in the Editor.
+    add(command::showMidiParts, "Editor: Show MIDI parts", "View", "In the Editor, open the selected hybrid tracks' MIDI parts in the piano roll", {},
+        [this] { showEditorParts(false); }, [this] { return centreView() == CentreView::editor && hybridSelected(); });
+    add(command::showAudioParts, "Editor: Show audio parts", "View", "In the Editor, open the selected hybrid tracks' audio parts in the audio editor", {},
+        [this] { showEditorParts(true); }, [this] { return centreView() == CentreView::editor && hybridSelected(); });
     add(command::newRack, "FX Racks: New rack on selected track", "Mixer", "Append an empty rack as the last insert of the selected track", {},
-        [this] { showLowerTab(LowerTab::racks); rackEditor.addRack(); }, [this, editable] { return editable() && rackEditor.canAddRack(); });
+        [this] { showView(CentreView::racks); rackEditor.addRack(); }, [this, editable] { return editable() && rackEditor.canAddRack(); });
     add(command::rackBypassSelection, "FX Racks: Bypass selected nodes", "Mixer", "Bypass the selected rack nodes, or enable them when all are bypassed", {},
         [this] { rackEditor.bypassSelection(); }, [this] { return (rackEditor.isVisible() || rackEditor.hasWindows()) && rackEditor.canBypassSelection(); });
     add(command::rackAddNode, "FX Racks: Add node", "Mixer", "Add a plugin or a native node (Gain, M/S, Crossover, Mix) to the focused rack", {},
@@ -1233,7 +1240,7 @@ void MainComponent::initialiseCommands()
     for (const auto& [id, step] : { std::pair { command::rackFocusNext, 1 }, std::pair { command::rackFocusPrevious, -1 } })
         add(id, juce::String("FX Racks: Focus ") + (step > 0 ? "next" : "previous") + " rack", "Mixer",
             juce::String("Open the selected track's ") + (step > 0 ? "next" : "previous") + " rack in the FX Racks tab, folding the others to spines", {},
-            [this, step = step] { showLowerTab(LowerTab::racks); rackEditor.focusAdjacentRack(step); },
+            [this, step = step] { showView(CentreView::racks); rackEditor.focusAdjacentRack(step); },
             [this] { return rackEditor.canFocusAdjacentRack(); });
     // D59.5: rack presets and the missing plugin's Replace…. D94: the rack browser is the Browser's Racks
     // segment; the old command keeps its ID and binding and opens it there.
@@ -1497,7 +1504,7 @@ void MainComponent::initialiseCommands()
     add(command::quantizeAudio, "Quantize audio", "Arrangement", "Quantize the selected audio parts' transients to the grid (Warp or Slice), from the guide part",
         {key('Q', alt)},
         [this] { afterAraRender("Quantize", "Quantize audio works on the audio file.", "opens the audio editor", [this]
-                 { if (audioEditorShown()) audioPanel.quantize(); else { session.setMixerShown(false); session.setRacksShown(false); setEditorOpen(true); } }); },
+                 { if (audioEditorShown()) audioPanel.quantize(); else showView(CentreView::editor); }); },
         [this, audioEditable]
         {
             // D87: an ARA part is rendered first (the question), then edited as plain audio.
@@ -1855,7 +1862,8 @@ void MainComponent::updateCommandHints()
     refreshAudioSettingsHints();
     strip.setTimeOffsetHint(commands.shortcut(command::trackTimeOffset));
     hint(editorButton, command::toggleEditor); hint(closeEditorButton, command::closeEditor);
-    hint(mixerButton, command::showMixer); hint(racksButton, command::showFxRacks); hint(inspectorButton, command::trackInspector);
+    hint(mixerButton, command::showMixer); hint(racksButton, command::showFxRacks);
+    hint(hybridMidiButton, command::showMidiParts); hint(hybridAudioButton, command::showAudioParts); hint(inspectorButton, command::trackInspector);
     hint(rollSelectButton, command::noteSelect); hint(rollDrawButton, command::noteDraw);
     hint(rollPaintButton, command::notePaint); hint(rollEraseButton, command::noteErase); hint(rollCutButton, command::noteCut);
     hint(rollShapeButton, command::noteShape);

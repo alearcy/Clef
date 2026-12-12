@@ -229,6 +229,8 @@ enum ID
     toggleDynamicsLane,
     // D120: the printed score and parts.
     scoreLayout, scoreExportPdf, scorePrint,
+    // D121: what a hybrid track opens in the Editor.
+    showMidiParts, showAudioParts,
 };
 }
 

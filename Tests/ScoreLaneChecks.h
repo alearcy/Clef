@@ -15,7 +15,7 @@ struct ScoreLaneChecks
         // A played line: starts and releases off the grid.
         require(s.addNotes({ { 0.04, 0.93, 74, 80 }, { 1.03, 0.46, 76, 80 }, { 1.52, 0.44, 77, 80 }, { 2.05, 1.9, 81, 80 },
                              { 0.02, 1.9, 50, 70 }, { 2.01, 1.95, 45, 70 } }, added).wasOk(), "D86: notes");
-        main.showLowerTab(MainComponent::LowerTab::roll);
+        main.showView(MainComponent::CentreView::editor);
         roll.setSize(1440, 780);
         roll.refresh();
         require(!roll.scoreShown() && roll.canUseScore(), "D86: hidden until shown");
@@ -74,7 +74,7 @@ struct ScoreLaneChecks
         require(s.undo() && values(s) == before, "D86: apply is one undo step");
 
         // Notation dynamics: the editor's tools, one undo step each, never the MIDI.
-        main.showLowerTab(MainComponent::LowerTab::roll);
+        main.showView(MainComponent::CentreView::editor);
         roll.refresh();
         roll.setSize(1440, 780);
         const auto part = s.selectedPart();

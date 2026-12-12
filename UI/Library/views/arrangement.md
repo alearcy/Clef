@@ -25,7 +25,7 @@ snapshot: snapshots/arrangement.png
    `secondary` beside it, and an empty result reads "No tracks match "…"". Enclosing folders show open.
 3. **Pinned block**: pinned root tracks and folders, sticky under the band, ending in a 2-pixel seam.
 4. Track rows ([track header](track-header.md) + timeline) with their [lanes](track-lanes.md).
-5. Bottom block: buses, FX returns and master, pinned.
+5. Bottom block: buses, FX returns and master, sticky at the bottom of the view; the music scrolls under it (a view too short for both lets it follow the content).
 
 ## Timeline
 `canvas` with the project grid (`grid`, bar lines `barLine`, nothing closer than 8 pixels). Parts

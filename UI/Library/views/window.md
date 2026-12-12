@@ -18,15 +18,19 @@ snapshot: snapshots/window.png
 4. Body:
    - **Left drawer**: the [channel strip](channel-strip.md) at `inspectorWidth` 208, full height from
      below the transport to the status row. Hidden, it gives its width back.
-   - **Centre**: the [arrangement](arrangement.md) with its [tool row](tool-row.md) (28), and below a
-     6-pixel drag divider the **lower panel**: Editor (piano roll, the [ARA editor](ara-editor.md) for an ARA audio part, or the [audio editor](audio-editor.md) for a plain one), Mixer or FX Racks, one at a time,
-     chosen by the [tabs](../components/tabs.md) centred in the status row. The lower panel closes, maximises and keeps its working state;
-     Editor and Mixer share a height of at most 42 % of the body (never below 160); FX Racks keeps
-     its own height (the window minus 394 when opened), saved with the project.
+   - **Centre** (D121): the arrangement's area shows one of three views, chosen by the view switch in
+     the [transport bar](transport-bar.md): **Sequencer** (the [arrangement](arrangement.md) with its
+     [tool row](tool-row.md), 28), **Editor** (piano roll, the [ARA editor](ara-editor.md) for an ARA
+     audio part, or the [audio editor](audio-editor.md) for a plain one) or **FX Racks**. Editor and FX
+     Racks lie over the timeline right of the track column, which stays to choose tracks, always under
+     the tool row and the timeline header (ruler and global lanes). In the Editor the roll's tools take
+     the row and the roll follows the arrangement's ruler: one ruler, one tool row. A hybrid track (MIDI and
+     audio parts) shows MIDI | AUDIO (`TextToggle`, as the view switch) at the right end of the track band. Below a 6-pixel drag
+     divider the **lower panel** holds only the [mixer](mixer.md), open or closed on its own, at most
+     42 % of the body (never below 160).
    - **Right drawer**: Playlist, Monitor FX or Browser, one at a time, full height ([side drawers](side-drawers.md)).
-5. Status row, `statusHeight` 24: the channel-strip toggle glyph at the left, the lower-panel tabs
-   centred, the status message and the BROWSER toggle at the right (flat text: `text`, `accent`
-   while shown).
+5. Status row, `statusHeight` 24: the channel-strip toggle glyph at the left, the status message,
+   then ASSISTANT | BROWSER at the right (flat text: `text`, `accent` while shown).
 
 ## Metrics
 `workspacePadding` 12; minimum window 1024 × 640 below the project tabs. The left drawer appears from 1024 wide.
@@ -36,5 +40,8 @@ snapshot: snapshots/window.png
 - The project name lives in the window title on macOS.
 - Open issue: the app still keeps its own grid instead of `layoutWorkspace` (tracked since UI03).
 - Motion (UI13): the channel strip and the right dock slide in and out over `slow` and the centre
-  resizes with them; the lower panel opens, closes and changes height over `slow` (a divider drag
-  stays one to one); switching lower-panel tabs cross-fades over `base`. A window resize never animates.
+  resizes with them; the mixer panel opens, closes and changes height over `slow` (a divider drag
+  stays one to one). D121: a view switch takes `slow`; Sequencer to Editor opens the new view through a
+  window growing from the selected parts, other switches cross-fade. The new view is laid out before
+  the old picture fades, so the first switch is as smooth as the later ones. Between the Sequencer and the piano roll the
+  grid glides (UI14): the ruler's zoom runs from one view's to the other's over `slow`. A window resize never animates.

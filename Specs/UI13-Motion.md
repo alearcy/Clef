@@ -3,8 +3,8 @@
 ## Status
 
 Specified 2026-12-11 from the composer interview; spec approved 2026-12-11; motion prototype
-approved 2026-12-11. First of three: UI13 (motion), then D121 (editor in place of the arrangement) and D122
-(FX Racks in place of the arrangement), which use these motion tokens for their own transitions.
+approved 2026-12-11. First of two: UI13 (motion), then D121 (editor and FX Racks in place of the arrangement), which
+uses these motion tokens for its own transitions.
 
 ## Goal
 
@@ -39,8 +39,8 @@ motion everywhere a state changes, without ever slowing the composer down.
 4. **Menus and dialogs.** Menus, popovers, the command palette, tooltips and dialogs fade and scale
    from 0.97 on entry (`base`) and fade on exit (`fast`). Native macOS menus keep the system's own
    animation.
-5. **FX Racks cables.** Dragging a node moves its cables with a short eased follow (`fast`); a new
-   cable draws from source to destination (`base`); a removed cable fades out (`fast`).
+5. **FX Racks cables.** Not animated (composer, 2026-12-12: no added value): a dragged node's cables move with
+   it, one to one; a new cable appears and a removed one disappears at once.
 
 Not animated: the playhead, meters (they keep their own ballistics), audio-driven displays, scroll
 during playback, anything inside a plugin window.

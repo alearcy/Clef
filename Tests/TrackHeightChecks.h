@@ -97,15 +97,16 @@ static void checkTrackHeights(const juce::File& directory)
             "Each multi-track height change undoes in one step");
     arrangement.refresh();
     viewport->setViewPosition(80, 70);
-    timeline->mouseDown(event(100, 170 + tempoRow));
+    // D29: the sticky master block covers the view's bottom; the second track shows above it.
+    timeline->mouseDown(event(100, 120 + tempoRow));
     require(session.selectedTrackIndex() == 1, "Fixed header hit testing respects both scroll axes and variable heights");
     // The part starts at beat 8 behind the fixed track column, so the press lands on its bounds.
     const float partX = static_cast<float>(arrangement.trackColumnWidth() + 8 * 18 + 20);
-    timeline->mouseDown(event(partX, 170 + tempoRow));
-    timeline->mouseUp(event(partX, 170 + tempoRow));
+    timeline->mouseDown(event(partX, 120 + tempoRow));
+    timeline->mouseUp(event(partX, 120 + tempoRow));
     require(session.selectedPart().isValid() && session.parts().size() == 2, "Tall part is selectable below old fixed row");
     // Move that part back into the short first lane, keeping musical time independent of height.
-    timeline->mouseDown(event(partX, 170 + tempoRow));
+    timeline->mouseDown(event(partX, 120 + tempoRow));
     timeline->mouseDrag(event(partX + 18, 70 + tempoRow));
     timeline->mouseUp(event(partX + 18, 70 + tempoRow));
     bool moved = false;
@@ -115,7 +116,7 @@ static void checkTrackHeights(const juce::File& directory)
     arrangement.refresh();
     arrangement.performCommand(command::arrangementDraw);
     // Empty canvas to the right of every part, still in the tall lane.
-    timeline->mouseDown(event(static_cast<float>(arrangement.trackColumnWidth() + 40 * 18), 170 + tempoRow));
+    timeline->mouseDown(event(static_cast<float>(arrangement.trackColumnWidth() + 40 * 18), 120 + tempoRow));
     require(session.parts().size() == 3 && session.parts().back().track == 1, "Draw creates on the variable-height lane");
     require(session.undo(), "Undo variable-height creation");
     arrangement.refresh();

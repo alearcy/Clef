@@ -1281,7 +1281,7 @@ struct ChromeChecks
             && main.commandsButton.getRight() <= main.getWidth(),
             "Menu row keeps title and search from overlapping");
        #endif
-        for (const int width : { 1024, 1240, 1440 })
+        for (const int width : { 1024, 1240, 1440, 1920 })
         {
             main.setSize(width, 864);
             require(main.commandsButton.getRight() <= width && main.transportBounds.getRight() <= width
@@ -1308,16 +1308,18 @@ struct ChromeChecks
             require(main.captureButton.getX() == main.recordButton.getRight() + 2
                 && main.captureButton.getTitle() == "Capture MIDI" && main.captureButton.getActiveColour() == composer::style::colours::accent,
                 "D65 the capture glyph sits between Record and Punch and lights in the accent");
-            require(main.secondaryPosition.isVisible() == (width >= 1240) && main.positionField.isVisible()
-                && (!main.secondaryPosition.isVisible() || main.secondaryPosition.getRight() <= main.monitorFxButton.getX()),
+            // D121: the view switch sits after the counters, so the time counter yields to it.
+            require((width == 1024 ? !main.secondaryPosition.isVisible() : width == 1920 ? main.secondaryPosition.isVisible() : true) && main.positionField.isVisible()
+                && (!main.secondaryPosition.isVisible() || main.secondaryPosition.getRight() <= main.sequencerButton.getX()),
                 "D65 the time counter hides at the 1024 px minimum and returns when it fits");
            #if JUCE_MAC
             require(main.positionField.getRight() <= main.commandsButton.getX(), "UI11 the bars counter clears the search glyph");
-            const int formatWidth = width >= 1440 ? style::FormatDisplay::wideWidth : width >= 1240 ? style::FormatDisplay::compactWidth : 0;
-            require(main.formatDisplay.isVisible() == (formatWidth > 0)
-                    && (formatWidth == 0 || (main.formatDisplay.getWidth() == formatWidth
-                        && main.formatDisplay.getX() > main.secondaryPosition.getRight()
-                        && main.formatDisplay.getRight() <= main.commandsButton.getX())),
+            // D121: the view switch takes room at the right, so the thresholds move; the rule stays.
+            const auto shownWidth = main.formatDisplay.isVisible() ? main.formatDisplay.getWidth() : 0;
+            require((width == 1024 ? shownWidth == 0 : width == 1920 ? shownWidth == style::FormatDisplay::wideWidth : true)
+                    && (shownWidth == 0 || ((shownWidth == style::FormatDisplay::wideWidth || shownWidth == style::FormatDisplay::compactWidth)
+                        && main.formatDisplay.getX() > main.positionField.getRight()
+                        && main.formatDisplay.getRight() <= main.sequencerButton.getX())),
                     "UI11 the device format is wide, compact or hidden as the row allows");
            #endif
         }

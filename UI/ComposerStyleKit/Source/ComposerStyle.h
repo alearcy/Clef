@@ -42,6 +42,9 @@ inline const juce::Colour background { 0xff101a1c }, panel { 0xff172326 }, canva
 // The field control's hover edge (and the checkbox box), in the bar-line tone: 1.8:1 on panel.
 // UI10 Fix 7: at rest controls read by their raised or recessed depth instead.
 inline const juce::Colour controlEdge = barLine;
+// The piano roll's lines over its pitch rows, softer than the arrangement's: beat and subdivision lines at
+// 45 %, bar lines at 60 %, so the notes lead and the rows stay readable.
+inline const juce::Colour rollGrid = grid.withAlpha(0.45f), rollBarLine = barLine.withAlpha(0.6f);
 // Nine muted hues. Minimum pairwise CIELAB distance is 19.4 so adjacent tracks never merge;
 // every colour keeps a >= 4.9:1 label and stays visible against the canvas.
 inline const std::array<juce::Colour, 9> tracks {{

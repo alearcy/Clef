@@ -124,17 +124,33 @@ void Arrangement::Timeline::drawCaption(juce::Graphics& g, const juce::String& t
     if (text.isEmpty() || !g.clipRegionIntersects(area)) return;
     if (captionGlyphs.size() > 4096) captionGlyphs.clear();
     const auto font = g.getCurrentFont();
-    const auto key = font.toString() + "\n" + text + "\n" + juce::String(area.getWidth()) + "x" + juce::String(area.getHeight()) + (ellipsis ? "e" : "");
+    const auto height = static_cast<float>(area.getHeight());
+    // UI14: a caption that fits is shaped once per font, text and height, whatever its width: a sticky name
+    // changes the width of its area on every scroll step, and a key with the width shaped it again each time.
+    const auto fullKey = font.toString() + "\n" + text + "\n" + juce::String(area.getHeight()) + "f";
+    auto full = captionGlyphs.find(fullKey);
+    if (full == captionGlyphs.end())
+    {
+        juce::GlyphArrangement glyphs;
+        glyphs.addLineOfText(font, text, 0.0f, 0.0f);
+        const auto width = glyphs.getBoundingBox(0, glyphs.getNumGlyphs(), true).getWidth();
+        glyphs.justifyGlyphs(0, glyphs.getNumGlyphs(), 0.0f, 0.0f, width, height, juce::Justification::centredLeft);
+        full = captionGlyphs.emplace(fullKey, std::move(glyphs)).first;
+        captionWidths[fullKey] = width;
+    }
+    const auto place = juce::AffineTransform::translation(static_cast<float>(area.getX()), static_cast<float>(area.getY()));
+    if (captionWidths[fullKey] <= static_cast<float>(area.getWidth())) { full->second.draw(g, place); return; }
+    const auto key = fullKey + juce::String(area.getWidth()) + (ellipsis ? "e" : "");
     auto found = captionGlyphs.find(key);
     if (found == captionGlyphs.end())
     {
         juce::GlyphArrangement glyphs;
-        const auto w = static_cast<float>(area.getWidth()), h = static_cast<float>(area.getHeight());
+        const auto w = static_cast<float>(area.getWidth());
         glyphs.addCurtailedLineOfText(font, text, 0.0f, 0.0f, w, ellipsis);
-        glyphs.justifyGlyphs(0, glyphs.getNumGlyphs(), 0.0f, 0.0f, w, h, juce::Justification::centredLeft);
+        glyphs.justifyGlyphs(0, glyphs.getNumGlyphs(), 0.0f, 0.0f, w, height, juce::Justification::centredLeft);
         found = captionGlyphs.emplace(key, std::move(glyphs)).first;
     }
-    found->second.draw(g, juce::AffineTransform::translation(static_cast<float>(area.getX()), static_cast<float>(area.getY())));
+    found->second.draw(g, place);
 }
 
 void Arrangement::Timeline::paintRows(juce::Graphics& g)

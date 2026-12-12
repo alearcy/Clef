@@ -1243,25 +1243,8 @@ void RackEditor::refresh()
         }
     if (now != built)
     {
-        // UI13: cables are compared across the rebuild, so new ones draw in and removed ones fade out.
-        std::map<juce::String, std::vector<Graph::ShownCable>> before;
-        forEachBox([&before](Box& box) { if (box.graph.isShowing()) before[box.rack.id] = box.graph.shownCables(); });
         rebuild();
         for (auto& [id, window] : windows) window->rebuild();
-        forEachBox([&before](Box& box)
-        {
-            const auto old = before.find(box.rack.id);
-            if (old == before.end()) return;
-            std::vector<Cable> added;
-            std::vector<Graph::ShownCable> removed;
-            for (const auto& cable : box.rack.cables)
-                if (std::none_of(old->second.begin(), old->second.end(), [&](const auto& c) { return c.cable == cable; }))
-                    added.push_back(cable);
-            for (const auto& shown : old->second)
-                if (std::find(box.rack.cables.begin(), box.rack.cables.end(), shown.cable) == box.rack.cables.end())
-                    removed.push_back(shown);
-            if (!added.empty() || !removed.empty()) box.graph.animateCables(std::move(added), std::move(removed));
-        });
     }
     else syncValues();
     built = now;

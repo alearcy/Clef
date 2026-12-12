@@ -1766,6 +1766,8 @@ void RackEditor::NodeView::mouseDown(const juce::MouseEvent& event)
     moving.clear();
     for (auto& view : graph.nodes)
         if (editor.nodeSelection.contains(view->node.id)) moving.push_back({ view.get(), view->getPosition() });
+    if (auto* scroller = graph.viewport()) movingScroll = scroller->getViewPosition();
+    if (!moving.empty()) beginDragAutoRepeat(30); // the view keeps scrolling while the pointer rests at an edge
 }
 
 void RackEditor::NodeView::mouseDrag(const juce::MouseEvent& event)
@@ -1786,16 +1788,19 @@ void RackEditor::NodeView::mouseDrag(const juce::MouseEvent& event)
         return;
     }
     if (moving.empty()) return;
-    const auto offset = event.getOffsetFromDragStart();
-    const auto canvas = juce::Rectangle<int>(canvasWidth, canvasHeight).withPosition(graph.origin()).reduced(canvasMargin)
-                            .getIntersection(graph.getLocalBounds());
-    for (auto& [view, origin] : moving)
+    // Nodes go anywhere: the view scrolls when the pointer nears its edge, and the canvas grows
+    // around the nodes when they are dropped. Only the graph's own bounds hold them during the drag.
+    auto* scroller = graph.viewport();
+    if (scroller != nullptr)
     {
-        const auto before = view->getPosition();
-        view->setTopLeftPosition(juce::jlimit(canvas.getX(), canvas.getRight() - view->getWidth(), origin.x + offset.x),
-                                 juce::jlimit(canvas.getY(), canvas.getBottom() - view->getHeight(), origin.y + offset.y));
-        if (view->getPosition() != before) graph.nodeMoved(view->node.id, (view->getPosition() - before).toFloat());
+        const auto inView = event.getEventRelativeTo(scroller).getPosition();
+        scroller->autoScroll(inView.x, inView.y, 40, 24);
     }
+    const auto offset = event.getOffsetFromDragStart() + (scroller != nullptr ? scroller->getViewPosition() - movingScroll : juce::Point<int>());
+    const auto area = graph.getLocalBounds();
+    for (auto& [view, origin] : moving)
+        view->setTopLeftPosition(juce::jlimit(area.getX(), area.getRight() - view->getWidth(), origin.x + offset.x),
+                                 juce::jlimit(area.getY(), area.getBottom() - view->getHeight(), origin.y + offset.y));
     // D59.5: one plugin node held over an Empty node lights it; the release puts the plugin there.
     juce::String over;
     if (moving.size() == 1 && node.plugin && !node.missing)

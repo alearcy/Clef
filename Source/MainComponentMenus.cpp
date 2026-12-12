@@ -789,7 +789,7 @@ void MainComponent::putInstrumentRack(bool wrap)
     refresh();
     if (result.wasOk())
     {
-        showLowerTab(LowerTab::racks);
+        showView(CentreView::racks);
         rackEditor.focusRack(session.instrumentRack(target));
     }
 }
@@ -884,7 +884,8 @@ juce::PopupMenu MainComponent::AppMenuModel::getMenuForIndex(int index, const ju
         add(command::toggleAssistant, true);
         add(command::toggleMonitorFxPanel); add(command::bypassMonitorFx);
         add(command::showBrowser); add(command::browserTracks); add(command::browserRacks); add(command::browserPlugins);
-        add(command::showPianoRoll, true); add(command::showMixer); add(command::showFxRacks);
+        add(command::closeEditor, true); add(command::showPianoRoll); add(command::showFxRacks); add(command::toggleEditor); add(command::showMixer);
+        add(command::showMidiParts); add(command::showAudioParts);
     }
     else if (index == 4)
     {

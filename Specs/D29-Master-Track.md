@@ -18,7 +18,7 @@ Interview decisions (2026-10-27, all confirmed before implementation):
 1. The master is a real Tracktion channel with role `master`, not a plugin chain on Tracktion's master volume plugin, so identity, plugins, undo and persistence stay in the document (`1a`).
 2. A document without a master gains one when it opens, together with routes into it, in one step and marked modified until saved (`2a`).
 3. Channels with an explicit audio-interface output bypass the master; only routed channels are summed (`3a`).
-4. The pinned rows are a fixed block at the bottom of the sequencer, always visible while the music scrolls (`4a`). Pinned channels are outside folders.
+4. The pinned rows are a fixed block at the bottom of the sequencer, always visible while the music scrolls (`4a`): the music scrolls under it, its headers and parts hidden there, and the block takes the clicks. Only a view too short to leave the music as much room as the block lets the block follow the content instead. Pinned channels are outside folders.
 5. Bus channels are pinned before the FX returns; a folder's bus channel stays where its folder is; folders themselves keep their place (`5`).
 6. Master row keeps panic-free mute, pan/width/trim, fader, meter, effects and output, and the composer can colour it; its MASTER chip names it, so it shows no track name and cannot be renamed; no record, monitor, MIDI input, sends or instrument slot (`6`).
 7. MONO is an equal-gain fold `(L+R)/2`, applied after the master fader and before the master meter, saved with the document and undoable (`7a`).

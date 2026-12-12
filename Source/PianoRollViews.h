@@ -23,7 +23,19 @@ struct PianoRoll::ScrollingViewport : juce::Viewport
     explicit ScrollingViewport(PianoRoll& p) : owner(p) {}
     void visibleAreaChanged(const juce::Rectangle<int>&) override { owner.repaintAll(); if (owner.onViewChanged) owner.onViewChanged(); }
     void mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel) override
-    { if (!owner.scrollBars || !owner.scrollBars->wheel(e, wheel)) juce::Viewport::mouseWheelMove(e, wheel); }
+    {
+        if (owner.scrollBars && owner.scrollBars->wheel(e, wheel)) return;
+        if (owner.timelineLock && owner.onTimelineScroll && wheel.deltaX != 0.0f)
+        {
+            // D121: the time axis belongs to the arrangement; the pitch axis stays here.
+            owner.onTimelineScroll(-wheel.deltaX * 224.0);
+            auto vertical = wheel;
+            vertical.deltaX = 0.0f;
+            if (vertical.deltaY != 0.0f) juce::Viewport::mouseWheelMove(e, vertical);
+            return;
+        }
+        juce::Viewport::mouseWheelMove(e, wheel);
+    }
     PianoRoll& owner;
 };
 
@@ -91,7 +103,7 @@ struct PianoRoll::Canvas : juce::Component
         const auto step = owner.gridStep();
         if (step <= 0 || step * owner.pixelsPerQuarter >= 4)
         {
-            g.setColour(palette::grid);
+            g.setColour(palette::rollGrid);
             const auto lastBeat = std::min(owner.displayLengthInBeats(), clip.getRight() / owner.pixelsPerQuarter + 1.0);
             for (const auto beat : owner.session.gridLines(project(std::max(0.0, clip.getX() / owner.pixelsPerQuarter)),
                                                            project(lastBeat), owner.pixelsPerQuarter))
@@ -101,7 +113,7 @@ struct PianoRoll::Canvas : juce::Component
         const auto bars = meter::thinned(owner.session.barsInRange(project(clip.getX() / owner.pixelsPerQuarter) - 1.0,
                                                                    project(clip.getRight() / owner.pixelsPerQuarter) + 1.0),
                                          owner.pixelsPerQuarter, 8);
-        g.setColour(palette::barLine);
+        g.setColour(palette::rollBarLine);
         for (const auto& bar : bars)
             g.drawVerticalLine(juce::roundToInt(canvas(bar.start) * owner.pixelsPerQuarter),
                                static_cast<float>(clip.getY()), static_cast<float>(clip.getBottom()));

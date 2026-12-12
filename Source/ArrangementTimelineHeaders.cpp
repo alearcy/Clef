@@ -340,7 +340,7 @@ void Arrangement::Timeline::updateFolderPowers(bool contentChanged)
         const int indent = row.depth * indentStep;
         // On the folder's name line (its top 22 pixels), as a track row's controls.
         const auto slot = headerLayout(labelWidth - indent, std::min(height(r), 22), style::HeaderRowKind::folder).slot(style::HeaderSlot::power);
-        button->setVisible(!slot.isEmpty() && !underTopBlock(r));
+        button->setVisible(!slot.isEmpty() && !underStickyBlock(r));
         button->setBounds(slot.translated(owner.viewport.getViewPositionX() + indent, top(r)));
         if (!contentChanged && !created) continue;
         const auto by = s.folderDisablingParent(id);
@@ -409,7 +409,7 @@ void Arrangement::Timeline::updateControls(bool contentChanged)
     {
         // A hidden (collapsed) channel keeps its state but shows no controls.
         const int row = rowOfTrack(i);
-        controls[i]->setVisible(row >= 0 && !underTopBlock(row));
+        controls[i]->setVisible(row >= 0 && !underStickyBlock(row));
         if (row >= 0)
         {
             controls[i]->setFolderHeader(rows[static_cast<size_t>(row)].isFolder);
@@ -440,7 +440,7 @@ void Arrangement::Timeline::updateControls(bool contentChanged)
         grid->show(identity);
         const int indent = row.depth * indentStep;
         grid->setBounds(owner.viewport.getViewPositionX() + indent + 6, top(r) + laneCaption, labelWidth - indent - 12, height(r) - laneCaption - 2);
-        grid->setVisible(!underTopBlock(r));
+        grid->setVisible(!underStickyBlock(r));
     }
     for (auto it = laneGrids.begin(); it != laneGrids.end();)
         it = lanesShown.contains(it->first) ? std::next(it) : laneGrids.erase(it);
@@ -474,6 +474,7 @@ void Arrangement::Timeline::updateControls(bool contentChanged)
         addButton.setBounds(viewX + labelWidth - 24, y, 20, 20);
         search.setBounds(viewX, y, std::max(40, addButton.getX() - 6 - viewX), field);
     }
+    owner.noteHeaderHeight(headerHeight());
     divider.setBounds(owner.viewport.getViewPositionX() + labelWidth - 4, 0, 8, getHeight());
     if (const juce::Range<int> band(bodyTop() - style::trackBandHeight + 1, bodyTop()); band != divider.gap)
     { divider.gap = band; divider.repaint(); }

@@ -46,9 +46,9 @@
 ### Recognition
 
 8. **Live display.** A chord display (transport bar or chord-track header) always shows the name of
-   the chord played on the MIDI input, and in the piano roll the name of the selected notes, else of
-   the notes sounding under the playhead in the open part. Ambiguous sets show the most common name;
-   fewer than two pitch classes show nothing.
+   the chord played on the MIDI input, and in the piano roll the name of the selected notes; the piano
+   roll's Selection readout shows only while notes are selected (composer, 2026-12-12). Ambiguous sets
+   show the most common name; fewer than two pitch classes show nothing.
 9. **Insert from MIDI.** A played chord is inserted on the chord track only when the chord track is
    armed and recording (one event per chord change, quantised to the grid), or when the chord editor
    is open (rule 7). Otherwise it is display only.

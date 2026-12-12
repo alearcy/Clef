@@ -765,6 +765,14 @@ void Arrangement::Timeline::paintOverChildren(juce::Graphics& g)
         const int laneX = owner.viewport.getViewPositionX() + labelWidth;
         g.reduceClipRegion(laneX, 0, std::max(0, getWidth() - laneX), getHeight());
         paintTimeline(g); // D113
+        // D45: a marker's line runs unbroken from its marker lane through the chord, transpose and block lanes
+        // and the track band to the rows below, where paintContent draws it under the overlays.
+        if (markers.totalHeight() > 0)
+        {
+            const juce::Graphics::ScopedSaveState header(g);
+            g.reduceClipRegion(0, markers.getY(), getWidth(), std::max(0, bodyTop() - markers.getY()));
+            paintMarkerLines(g, static_cast<float>(markers.getY()), static_cast<float>(bodyTop()));
+        }
         drawPlayhead(g, static_cast<float>(xOfBeatExact(playheadBeat)), static_cast<float>(owner.viewport.getViewPositionY()),
                      static_cast<float>(getHeight()), palette::accent);
     }

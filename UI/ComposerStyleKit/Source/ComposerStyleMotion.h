@@ -50,7 +50,7 @@ private:
     juce::Component& host;
     std::function<void()> frame;
     float current, goal, from = 0.0f;
-    juce::VBlankAnimatorUpdater updater;
+    juce::VBlankAttachment vblank;
     std::optional<juce::Animator> animator;
 };
 
@@ -63,6 +63,13 @@ float shown(juce::Component&, State, bool on);
 // cross-fades (`base`, ease-out); a closing dialog fades out (`fast`, ease-in). Clicks go straight
 // through. Nothing happens off screen or with motion off.
 void crossFade(juce::Component& host, juce::Rectangle<int> area, int ms = base, Curve curve = Curve::out);
+// D121: a view switch. The old picture of `area` fades while the new content opens through a window
+// that grows from `from` (host coordinates) to the whole area. Call it before the change, like crossFade.
+// It returns the overlay (null when nothing is shown). UI14: `showLive` then makes the new content stay live
+// under it, for a view that glides while the switch runs (the editor's grid widening); without it the new picture
+// is taken once, so heavy content is not repainted on every frame.
+juce::Component* reveal(juce::Component& host, juce::Rectangle<int> area, juce::Rectangle<int> from, int ms = slow);
+void showLive(juce::Component* overlay);
 // Fades a component (a menu window, a dialog) in from transparent over `base`. Off screen or with
 // motion off it simply shows.
 void fadeIn(juce::Component&);

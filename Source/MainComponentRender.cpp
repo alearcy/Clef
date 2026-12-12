@@ -45,9 +45,7 @@ void MainComponent::editWithAra(juce::String plugin)
         safe->araPanel.release(); // a part that changes plugin closes the first one's editor
         if (safe->showResult(safe->session.editWithAra(parts, chosen.id)))
         {
-            safe->session.setMixerShown(false);
-            safe->session.setRacksShown(false);
-            safe->setEditorOpen(true);
+            safe->showView(CentreView::editor);
         }
         else safe->refresh();
     };

@@ -262,9 +262,17 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
     g.setColour(palette::surface);
     g.fillRect(left, 0, labelWidth, getHeight());
     g.setFont(13.0f);
+    // D29: a scrolling row's header never shows through the sticky bottom block.
+    const auto clipUnderPinned = [this, left](juce::Graphics& graphics, int r)
+    {
+        if (r >= topEnd && r < pinnedStart && pinnedStart < static_cast<int>(rows.size()))
+            graphics.excludeClipRegion({ left, pinnedTop(), labelWidth, pinnedHeight() + 2 });
+    };
     for (int r = 0; r < static_cast<int>(rows.size()); ++r)
     {
         if (paintingTopBlock && r >= topEnd) break;
+        const juce::Graphics::ScopedSaveState rowClip(g);
+        clipUnderPinned(g, r);
         const auto& row = rows[static_cast<size_t>(r)];
         const int y = top(r), rowHeight = height(r);
         if (y > area.getBottom() + 4 || y + rowHeight < area.getY() - 4) continue; // rows outside the clip
@@ -461,6 +469,8 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
         const auto& row = rows[static_cast<size_t>(r)];
         if (row.depth <= 0 || (paintingTopBlock && r >= topEnd)) continue;
         if (top(r) > area.getBottom() || top(r) + height(r) < area.getY()) continue;
+        const juce::Graphics::ScopedSaveState rowClip(g);
+        clipUnderPinned(g, r);
         auto folder = row.isFolder ? folderOf(row.folderID).parent
                                    : owner.session.trackFolder(owner.session.trackIdentity(row.owner()));
         for (int level = row.depth - 1; level >= 0 && folder.isNotEmpty(); --level, folder = folderOf(folder).parent)

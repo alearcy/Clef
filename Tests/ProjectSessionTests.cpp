@@ -588,26 +588,34 @@ int main(int argc, char** argv)
         checkMasterMonoCommand(directory, argc > 2 && juce::String(argv[1]) == "--render-commands" ? juce::File(argv[2]) : juce::File());
         {
             MainComponent main(directory.getChildFile("EditorUI"));
-            main.setSize(1240, 864);
+            main.setSize(1240, 1200); // D121: tall enough for the mixer to have room to resize
             PianoRoll* roll = nullptr;
             Arrangement* arrangement = nullptr;
             juce::Button* toggle = nullptr;
             juce::Button* close = nullptr;
+            juce::Button* sequencer = nullptr;
+            juce::Button* mixerToggle = nullptr;
             for (auto* child : main.getChildren())
             {
                 if (auto* r = dynamic_cast<PianoRoll*>(child)) roll = r;
                 if (auto* a = dynamic_cast<Arrangement*>(child)) arrangement = a;
                 if (auto* b = dynamic_cast<juce::Button*>(child); b && b->getTitle() == "Editor") toggle = b;
-                if (auto* b = dynamic_cast<juce::Button*>(child); b && b->getTitle() == "Close MIDI editor") close = b;
+                if (auto* b = dynamic_cast<juce::Button*>(child); b && b->getTitle() == "Close mixer") close = b;
+                if (auto* b = dynamic_cast<juce::Button*>(child); b && b->getTitle() == "Sequencer") sequencer = b;
+                if (auto* b = dynamic_cast<juce::Button*>(child); b && b->getTitle() == "Mixer") mixerToggle = b;
             }
             require(roll && arrangement && toggle && !roll->isVisible(), "Editor starts closed with bottom toggle");
             arrangement->onOpenEditor();
             require(roll->isVisible(), "Explicit open shows editor");
-            const auto y = roll->getY();
+            // D121: the divider resizes the Mixer, the lower panel's only content.
+            require(mixerToggle != nullptr, "MIXER sits in the transport bar");
+            mixerToggle->onClick();
+            require(mixerToggle->getToggleState() && roll->isVisible(), "The Mixer opens below the Editor");
             juce::Component* divider = nullptr;
             for (auto* child : main.getChildren())
-                if (child->getTitle() == "Resize MIDI editor") divider = child;
-            require(divider != nullptr, "Editor divider exists");
+                if (child->getTitle() == "Resize mixer") divider = child;
+            require(divider != nullptr && divider->isVisible(), "Mixer divider exists");
+            const auto y = divider->getY();
             const auto event = [&](float y)
             {
                 const juce::Point<float> point(20, y);
@@ -616,19 +624,20 @@ int main(int argc, char** argv)
                     divider, divider, juce::Time::getCurrentTime(), point, juce::Time::getCurrentTime(), 1, true);
             };
             divider->mouseDown(event(5));
-            divider->mouseDrag(event(65));
-            require(roll->getY() > y, "Dragging divider down reduces editor height");
-            toggle->setToggleState(false, juce::dontSendNotification);
-            toggle->onClick();
-            require(!roll->isVisible(), "Bottom toggle closes editor");
+            divider->mouseDrag(event(-45));
+            const auto raised = divider->getY();
+            divider->mouseDrag(event(65)); // relative to the raised divider: 10 below where the drag started
+            require(raised < y && divider->getY() > raised, "Dragging the divider resizes the mixer");
+            require(sequencer != nullptr, "SEQUENCER sits in the view switch");
+            sequencer->onClick();
+            require(!roll->isVisible() && !toggle->getToggleState() && sequencer->getToggleState(), "SEQUENCER closes the Editor");
             main.refresh();
             require(!roll->isVisible(), "Refresh does not reopen closed editor");
-            require(close && !close->isVisible(), "Close button hides with editor");
-            arrangement->onOpenEditor();
-            require(close->isVisible(), "Open editor shows close button");
+            require(close && close->isVisible(), "The close glyph belongs to the open mixer");
             close->onClick();
-            require(!roll->isVisible() && !close->isVisible() && !toggle->getToggleState(),
-                "X closes editor and synchronises bottom toggle");
+            require(!mixerToggle->getToggleState() && !close->isVisible() && !divider->isVisible(), "X closes the mixer");
+            toggle->onClick();
+            require(roll->isVisible() && toggle->getToggleState(), "EDITOR opens the Editor");
         }
         {
             ProjectSession session(directory);

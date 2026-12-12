@@ -10,7 +10,8 @@ snapshot: snapshots/fx-rack.png
 # FX rack (D59)
 
 ## Tab
-The lower panel's third tab. The focused rack is one `panel` box filling the width; the track's other
+D121: a view of the arrangement's area (FX RACKS in the transport bar), right of the track column; the
+last selected track's racks are shown. The focused rack is one `panel` box filling the width; the track's other
 racks fold to 32-pixel spines (power, name, slot) in chain order; a dashed "+ New rack" box stays at
 the end. Click a spine (or Focus next/previous rack) to swap; Shift-click opens beside (520 minimum
 each, then the row scrolls). Box header: power, slot label, name (double-click renames), latency in
@@ -22,7 +23,9 @@ unavailable, its menus and picker list audio effects only, and an instrument or 
 dragged over it shows no accent target (the drop reports "Audio tracks take audio effects only").
 
 ## Graph
-`canvas` with a 16-pixel dot grid, larger than its box, scrolling both ways. Nodes are `field` boxes
+`canvas` with a 16-pixel dot grid, larger than its box, scrolling both ways. The canvas has no edge:
+a node goes anywhere, the view scrolls while a dragged node nears its edge, and the scroll range grows
+around the nodes when they are dropped. Nodes are `field` boxes
 with a `divider` edge and 2-pixel corners: power glyph, bold name, `secondary` kind tag. Selected:
 the shared `accent` edge; bypassed 60 %, its cables 35 %. Pins straddle the edge: audio `accent`,
 MIDI `midi`, sidechain `sidechain`, modulation hollow (`field` fill, `capDark` ring). Cables are
@@ -33,8 +36,7 @@ Quarantined plugin nodes (D88): the slot's 1.5-pixel `danger` outline, name and 
 ("quarantined") in `danger`, the warning glyph in a `danger`-tinted badge in the format's place; pins
 and cables stay as saved. The glyph sits in the badge, not before the name as on the board, because
 the power glyph already leads the name. The node menu carries the same quarantine commands as a slot.
-- Motion (UI13): a dragged node's cables follow it with a short ease (`fast`); a new cable draws
-  from its source pin to its destination (`base`); a removed cable fades out (`fast`).
+- Motion: cables are not animated; a dragged node's cables stay attached to its pins, one to one.
 
 ## Node row grammar (board 9)
 Mode row (segments up to four, a prefixed menu beyond), the display, one knob row of

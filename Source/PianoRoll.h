@@ -90,6 +90,25 @@ public:
     // D61.2 check hooks: a Region lane's component and its curve frame, read only.
     juce::Component* regionLane(int index) const;
     automationLane::Frame regionLaneFrame(int index) const;
+    // D121: room kept at the left, under the ruler rows, for the host's MIDI functions drawer, so the
+    // roll's header stays joined to the track column's.
+    void setLeftInset(int);
+    int gridTop() const { return noteTop(); }
+    int keybedRight() const { return columnLeft() + keyWidth; }
+    int leftInsetWidth() const { return leftInset; }
+    // D121: in the Editor the arrangement's ruler is the only one. Locked, the roll hides its own ruler and
+    // draws absolute beat b at x = xOfZero + b × pixelsPerBeat (its own coordinates), as the ruler above
+    // does; its horizontal zoom, scroll and fit go to the host, which moves the arrangement's view.
+    struct TimelineLock { double pixelsPerBeat = 0, xOfZero = 0; };
+    void lockTimeline(std::optional<TimelineLock>);
+    bool timelineLocked() const { return timelineLock.has_value(); }
+    std::function<void(double factor, int rollX)> onTimelineZoom;
+    std::function<void(double pixels)> onTimelineScroll;
+    std::function<void(double startBeat, double endBeat, int leadingPixels)> onTimelineFit;
+    std::function<std::pair<double, double>()> timelineAxis; // the arrangement's whole width and view
+    std::function<void(double)> onTimelineScrollTo;
+    // D121: Esc with no gesture and no selection; true when the host used it.
+    std::function<bool()> onIdleEscape;
     explicit PianoRoll(ProjectSession&);
     ~PianoRoll() override;
     void paint(juce::Graphics&) override;
@@ -251,6 +270,10 @@ private:
     int partColumnPreferred = 160;
     bool partColumnHidden = false;
     int partColumnWidth() const;
+    int leftInset = 0;
+    std::optional<TimelineLock> timelineLock;
+    int gridPad = 0, lockedViewX = 0; // locked: the grid starts gridPad past the keybed, scrolled to lockedViewX
+    int columnLeft() const { return leftInset + partColumnWidth(); } // where the keybed starts
     void partsChanged();
     // The column plus the keybed: where the note grid starts.
     int leftWidth() const;
@@ -298,7 +321,7 @@ private:
     // articulations, while the project has a transposition (cached by refresh()) and the composer shows it.
     static constexpr int transposeRowHeight = 16;
     bool transposed = false;
-    int transposeRowExtent() const { return transposed && session.chordRollView().transposeRow ? transposeRowHeight : 0; }
+    int transposeRowExtent() const { return !timelineLock && transposed && session.chordRollView().transposeRow ? transposeRowHeight : 0; }
     std::vector<NoteEdit> visibleNotes() const;
     double displayLengthInBeats() const;
     // D37: while a preview moves notes left of the part, display them after the new boundary.

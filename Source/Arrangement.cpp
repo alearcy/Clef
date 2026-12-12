@@ -91,9 +91,10 @@ Arrangement::Arrangement(ProjectSession& s) : session(s), timeline(std::make_uni
         timeline->updateControls(false);
         timeline->repaint();
         updateFitButtons();
+        if (onTimelineViewChanged) onTimelineViewChanged();
     };
     scrollBars.horizontalAxis = [this]
-    { return std::pair<double, double>(std::max<double>(timeline->getWidth(), std::round(timeline->labelWidth + timeline->axisEnd * timeline->scale)), horizontalView()); };
+    { return std::pair<double, double>(std::max<double>(timeline->getWidth(), std::round(timeline->labelWidth + timeline->leadIn + timeline->axisEnd * timeline->scale)), horizontalView()); };
     scrollBars.onHorizontalScroll = [this](double x) { layoutAxis(x); };
     viewport.onWheel = [this](const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel)
     {
@@ -186,6 +187,52 @@ void Arrangement::addPartNow()
     apply(session.addPart(track, end));
 }
 int Arrangement::trackColumnWidth() const { return timeline->labelWidth; }
+float Arrangement::localXOfBeat(double beat) const
+{
+    return getLocalPoint(timeline.get(), juce::Point<float>(timeline->xOfBeat(beat), 0.0f)).x;
+}
+int Arrangement::bodyTop() const { return viewport.getY() + timeline->headerHeight(); }
+double Arrangement::axisWidth() const { return std::round(timeline->labelWidth + timeline->leadIn + timeline->axisEnd * timeline->scale); }
+void Arrangement::setLeadIn(int pixels)
+{
+    if (timeline->leadIn == pixels) return;
+    // The view keeps its pixel position, so the beats move with the keybed's right edge.
+    const auto view = horizontalView();
+    timeline->leadIn = pixels;
+    layoutAxis(view);
+    timeline->updateControls();
+    timeline->repaint();
+}
+void Arrangement::zoomAt(double factor, int localX) { zoom(factor, localX - viewport.getX()); }
+void Arrangement::showBeats(double start, double end, int leading, bool glide)
+{
+    if (!(end > start)) return;
+    const double width = viewport.getMaximumVisibleWidth() - timeline->labelWidth - leading - 16;
+    if (width <= 0) return;
+    const double scale = std::clamp(width / (end - start), ProjectSession::ViewZoom::minArrangement, ProjectSession::ViewZoom::maxArrangement);
+    setScale(scale, timeline->leadIn + start * scale - leading, glide);
+}
+void Arrangement::setToolRowShown(bool shown)
+{
+    if (toolRow == shown) return;
+    toolRow = shown;
+    for (auto* control : std::initializer_list<juce::Component*> { &selectButton, &rangeButton, &drawButton, &paintButton, &gainLinesButton,
+                                                                  &eraseButton, &cutButton, &glueButton, &shapeButton, &shapeMenu, &snapLabel,
+                                                                  &gridBox, &gridFeelBox, &tabTargetLabel, &tabTargetBox, &fitWidthButton, &fitHeightButton })
+        control->setVisible(shown);
+    refresh(false);
+}
+juce::Rectangle<int> Arrangement::selectedPartsBounds() const
+{
+    const auto selected = session.selectedParts();
+    juce::Rectangle<float> all;
+    for (const auto& part : displayed)
+        if (std::find(selected.begin(), selected.end(), part.identity) != selected.end())
+            all = all.isEmpty() ? timeline->bounds(part) : all.getUnion(timeline->bounds(part));
+    if (all.isEmpty()) return {};
+    const auto shown = getLocalArea(timeline.get(), all.getSmallestIntegerContainer());
+    return shown.getIntersection(viewport.getBounds().withTrimmedLeft(trackColumnWidth()));
+}
 void Arrangement::setTrackColumnWidth(int width)
 {
     // The column stops growing so that at least the documented minimum header width stays as
@@ -1241,7 +1288,7 @@ void Arrangement::refresh(bool trackControls)
 {
     bool inlineTrack = false;
     for (int i = 0; i < session.trackNames().size(); ++i) inlineTrack |= session.inlineEditing(session.trackIdentity(i));
-    noteLengthBox.setVisible(inlineTrack);
+    noteLengthBox.setVisible(inlineTrack && toolRow);
     if (!(scaleGlide && scaleGlide->moving())) timeline->setScale(session.viewZoom().arrangementPixelsPerBeat);
     updateWaveformZoomButton();
     gainLinesButton.setToggleState(session.showGainLines(), juce::dontSendNotification);
@@ -1309,7 +1356,7 @@ void Arrangement::setScale(double pixelsPerBeat, double view, bool glide)
     layoutAxis(view);
     glideToScale = timeline->scale;
     glideToView = horizontalView();
-    if (glide && style::motion::duration(style::motion::base) > 0 && getPeer() != nullptr
+    if (glide && style::motion::duration(glideMs) > 0 && getPeer() != nullptr
         && (fromScale != glideToScale || fromView != glideToView))
     {
         if (!scaleGlide)
@@ -1324,7 +1371,7 @@ void Arrangement::setScale(double pixelsPerBeat, double view, bool glide)
         glideFromScale = fromScale;
         glideFromView = fromView;
         scaleGlide->jump(0.0f);
-        scaleGlide->set(1.0f, style::motion::base);
+        scaleGlide->set(1.0f, glideMs);
     }
     else if (scaleGlide) scaleGlide->jump(1.0f);
 }
@@ -1334,7 +1381,7 @@ void Arrangement::layoutAxis(double wanted)
 {
     auto& t = *timeline;
     const double visible = viewport.getMaximumVisibleWidth();
-    const double total = std::max(visible, std::round(t.labelWidth + t.axisEnd * t.scale));
+    const double total = std::max(visible, std::round(t.labelWidth + t.leadIn + t.axisEnd * t.scale));
     const double view = std::clamp(std::round(wanted), 0.0, std::max(0.0, total - visible));
     // While the arrangement fits in the window, the window is the arrangement (offset 0), as before D105.
     double width = total, offset = 0;
@@ -1363,16 +1410,17 @@ void Arrangement::layoutAxis(double wanted)
         t.repaint();
     }
     scrollBars.update();
+    if (onTimelineViewChanged) onTimelineViewChanged();
 }
 void Arrangement::zoom(double factor, std::optional<int> anchorX)
 {
     // The track column is sticky, so viewport x maps to content x + scroll.
     const auto anchor = anchorX.value_or(timeline->labelWidth);
     const auto now = fitState(true); // mid-glide, the target
-    const auto beat = (now.view + anchor - timeline->labelWidth) / now.scale;
+    const auto beat = (now.view + anchor - timeline->labelWidth - timeline->leadIn) / now.scale;
     const auto scale = std::clamp(now.scale * factor, ProjectSession::ViewZoom::minArrangement,
                                   ProjectSession::ViewZoom::maxArrangement);
-    setScale(scale, timeline->labelWidth + beat * scale - anchor, !anchorX.has_value());
+    setScale(scale, timeline->labelWidth + timeline->leadIn + beat * scale - anchor, !anchorX.has_value());
 }
 void Arrangement::zoomTracks(bool in, std::optional<int> anchorY)
 {

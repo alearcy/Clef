@@ -15,7 +15,7 @@ struct ArticulationLaneChecks
         const auto track = s.selectedPart().getParent();
         require(s.addInstrumentRack(track).wasOk(), "Teardown: rack");
         require(s.addRackNode(s.instrumentRack(track), rackNode::articulationType, {}).wasOk(), "Teardown: Split");
-        main->showLowerTab(MainComponent::LowerTab::roll);
+        main->showView(MainComponent::CentreView::editor);
         main->roll.refresh();
         main->addToDesktop(0);
         main->setVisible(true);
@@ -29,7 +29,8 @@ struct ArticulationLaneChecks
     {
         checkTeardownWithFocus(directory);
         MainComponent main(directory.getChildFile("D63Lane"));
-        main.setSize(1024, 640);
+        // D121: the roll shares the arrangement's area with the track column and the MIDI functions drawer.
+        main.setSize(1280, 800);
         auto& s = main.session;
         auto& roll = main.roll;
         const auto part = s.selectedPart(), track = part.getParent();
@@ -39,7 +40,7 @@ struct ArticulationLaneChecks
         auto node = *RackMidiChecks::node(*s.rack(rack), rackNode::articulationType);
         require(s.setRackNodeText(rack, node.id, "name1", "Legato").wasOk()
             && s.setRackNodeText(rack, node.id, "name2", "Staccato").wasOk(), "D63 lane: row names");
-        main.showLowerTab(MainComponent::LowerTab::roll);
+        main.showView(MainComponent::CentreView::editor);
         roll.setSize(1024, 430);
         roll.refresh();
         const juce::ScopedValueSetter<std::optional<MainComponent::CommandContext>> context(main.commandContextOverride, MainComponent::CommandContext::notes);
