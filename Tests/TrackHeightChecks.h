@@ -66,7 +66,7 @@ static void checkTrackHeights(const juce::File& directory)
     timeline->mouseDrag(event(20, 138 + tempoRow));
     require(session.trackHeight(first) == 83 && !session.isModified() && !session.canUndo(),
             "Live preview does not dirty project or create history");
-    require(timeline->getHeight() == expectedContentHeight(114 + 152), "Fluid layout follows intermediate height");
+    require(timeline->getHeight() == expectedContentHeight(76 + 152), "The live preview snaps to the nearest preset");
     require(timeline->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)), "Escape cancels resize");
     timeline->mouseUp(event(20, 138 + tempoRow));
     require(session.trackHeight(first) == 83 && !session.canUndo() && timeline->getHeight() == expectedContentHeight(83 + 152),
@@ -74,19 +74,27 @@ static void checkTrackHeights(const juce::File& directory)
     timeline->mouseDown(event(20, 107 + tempoRow));
     for (int y : {110, 115, 120, 130}) timeline->mouseDrag(event(20, static_cast<float>(y + tempoRow)));
     timeline->mouseUp(event(20, 130 + tempoRow));
-    require(session.trackHeight(first) == 106 && session.isModified(), "Gesture commits custom height");
+    require(session.trackHeight(first) == 76 && session.isModified(), "Gesture commits the nearest preset height");
     require(session.undo() && session.trackHeight(first) == 83 && !session.canUndo(), "Whole resize undoes in one step");
-    require(session.redo() && session.trackHeight(first) == 106, "Resize redo");
+    require(session.redo() && session.trackHeight(first) == 76, "Resize redo");
     arrangement.refresh();
-    timeline->mouseDown(event(20, 130 + tempoRow));
+    timeline->mouseDown(event(20, 100 + tempoRow));
     timeline->mouseDrag(event(20, 2000 + tempoRow));
     timeline->mouseUp(event(20, 2000 + tempoRow));
-    require(session.trackHeight(first) == trackHeight::maximum, "Drag clamps at maximum");
-    timeline->mouseDown(event(20, 344 + tempoRow));
+    require(session.trackHeight(first) == trackHeight::presets.back(), "Drag stops at Jumbo");
+    timeline->mouseDown(event(20, 176 + tempoRow));
     timeline->mouseDrag(event(20, -1000 + tempoRow));
     timeline->mouseUp(event(20, -1000 + tempoRow));
     require(session.trackHeight(first) == trackHeight::minimum, "Drag clamps at minimum");
     require(session.setTrackHeight(first, 83).wasOk(), "Restore unequal heights");
+    // A height command acts on every selected track in one undo step, and Increase moves one preset.
+    require(session.selectTrack(0) && session.selectTrack(1, true), "Select both tracks");
+    arrangement.performCommand(command::trackBig);
+    require(session.trackHeight(first) == 76 && session.trackHeight(session.trackIdentity(1)) == 76, "A preset sizes every selected track");
+    arrangement.performCommand(command::trackHeightDecrease);
+    require(session.trackHeight(first) == 38 && session.trackHeight(session.trackIdentity(1)) == 38, "Decrease steps every selected track one preset");
+    require(session.undo() && session.undo() && session.trackHeight(first) == 83 && session.trackHeight(session.trackIdentity(1)) == 152,
+            "Each multi-track height change undoes in one step");
     arrangement.refresh();
     viewport->setViewPosition(80, 70);
     timeline->mouseDown(event(100, 170 + tempoRow));

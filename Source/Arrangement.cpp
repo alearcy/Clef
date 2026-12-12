@@ -605,7 +605,9 @@ void Arrangement::performCommand(int id)
     if (id >= command::trackMicro && id <= command::trackHeightDecrease)
     {
         timeline->cancel();
-        applyHeightCommand(id, session.selectedTrackIdentity());
+        auto targets = session.selectedTrackIdentities();
+        if (targets.empty()) targets = { session.selectedTrackIdentity() };
+        applyHeightCommand(id, targets);
         return;
     }
     if (id == command::takeRename || id == command::takeEdit)
@@ -1380,10 +1382,8 @@ void Arrangement::zoomTracks(bool in, std::optional<int> anchorY)
     {
         const auto track = session.trackIdentity(i);
         const auto height = session.trackHeight(track);
-        // Every step moves at least one pixel, so small tracks still grow and shrink.
-        const auto next = std::clamp(in ? std::max(height + 1, juce::roundToInt(height * 1.25))
-                                        : std::min(height - 1, juce::roundToInt(height / 1.25)),
-                                     trackHeight::minimum, trackHeight::maximum);
+        // Every track moves one preset, so the heights stay on the five steps.
+        const auto next = trackHeight::stepped(height, in);
         heights.emplace_back(track, next);
         if (next != height && ratio == 0) ratio = static_cast<double>(next) / height;
     }

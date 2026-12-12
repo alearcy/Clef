@@ -835,17 +835,17 @@ void MainComponent::initialiseCommands()
     for (int i = 0; i < static_cast<int>(trackHeight::presets.size()); ++i)
     {
         const int id = command::trackMicro + i;
-        add(id, "Track Height: " + juce::String(trackHeight::names[i]), "Track", "Set selected track height", {},
+        add(id, "Track Height: " + juce::String(trackHeight::names[i]), "Track", "Set the selected tracks' height", {},
             arrange(id), hasTrack);
     }
-    add(command::trackHeightIncrease, "Increase Track Height", "Track", "Grow selected track by four logical pixels", {},
+    add(command::trackHeightIncrease, "Increase Track Height", "Track", "Grow the selected tracks to the next preset height", {},
         arrange(command::trackHeightIncrease), [this, hasTrack]
         {
             // D66 addition: a take lane pressed last takes the height commands.
             if (const auto lane = arrangement.focusedTakeLane()) return session.takeLaneHeight(lane->first, lane->second) < trackHeight::maximum;
-            return hasTrack() && session.trackHeight(session.selectedTrackIdentity()) < trackHeight::maximum;
+            return hasTrack() && session.trackHeight(session.selectedTrackIdentity()) < trackHeight::presets.back();
         });
-    add(command::trackHeightDecrease, "Decrease Track Height", "Track", "Shrink selected track by four logical pixels", {},
+    add(command::trackHeightDecrease, "Decrease Track Height", "Track", "Shrink the selected tracks to the previous preset height", {},
         arrange(command::trackHeightDecrease), [this, hasTrack]
         {
             if (const auto lane = arrangement.focusedTakeLane()) return session.takeLaneHeight(lane->first, lane->second) > trackHeight::minimum;

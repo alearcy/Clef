@@ -855,8 +855,8 @@ void Arrangement::Timeline::mouseDrag(const juce::MouseEvent& e)
     }
     if (resizingTrack.isValid() || resizingFolder.isNotEmpty())
     {
-        resizePreview = std::clamp(resizeOriginal + juce::roundToInt(e.position.y - resizeDownY),
-            trackHeight::minimum, trackHeight::maximum);
+        // The edge snaps to the nearest preset height while it is dragged.
+        resizePreview = trackHeight::nearest(resizeOriginal + juce::roundToInt(e.position.y - resizeDownY));
         updateHeight();
         return;
     }

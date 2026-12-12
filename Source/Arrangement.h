@@ -345,7 +345,7 @@ private:
     void addTrackNow();
     void addPartNow();
     juce::PopupMenu heightMenu(const juce::ValueTree&) const;
-    void applyHeightCommand(int, const juce::ValueTree&);
+    void applyHeightCommand(int, const std::vector<juce::ValueTree>& targets);
     juce::PopupMenu trackMenu(const juce::ValueTree&) const;
     juce::PopupMenu folderMenu(const juce::String&) const;
     void showFolderMenu(const juce::String&, juce::Point<int>);

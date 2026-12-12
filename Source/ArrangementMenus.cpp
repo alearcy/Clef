@@ -333,14 +333,18 @@ juce::PopupMenu Arrangement::heightMenu(const juce::ValueTree& identity) const
     }
     return menu;
 }
-void Arrangement::applyHeightCommand(int id, const juce::ValueTree& target)
+void Arrangement::applyHeightCommand(int id, const std::vector<juce::ValueTree>& targets)
 {
-    const int height = session.trackHeight(target);
-    const int value = id >= command::trackMicro && id <= command::trackJumbo
-        ? trackHeight::presets[id - command::trackMicro]
-        : std::clamp(height + (id == command::trackHeightIncrease ? trackHeight::step : -trackHeight::step),
-                     trackHeight::minimum, trackHeight::maximum);
-    apply(session.setTrackHeight(target, value));
+    // Every target track, in one undo step: a preset, or the next preset up or down from its own height.
+    std::vector<std::pair<juce::ValueTree, int>> heights;
+    for (const auto& target : targets)
+    {
+        if (!target.isValid()) continue;
+        heights.emplace_back(target, id >= command::trackMicro && id <= command::trackJumbo
+            ? trackHeight::presets[static_cast<size_t>(id - command::trackMicro)]
+            : trackHeight::stepped(session.trackHeight(target), id == command::trackHeightIncrease));
+    }
+    if (!heights.empty()) apply(session.setTrackHeights(heights));
 }
 juce::PopupMenu Arrangement::trackMenu(const juce::ValueTree& identity) const
 {
@@ -531,7 +535,7 @@ void Arrangement::showTrackMenu(const juce::ValueTree& identity, juce::Point<int
                 safe->apply(safe->session.resetTrackColour(identity));
             if (result == command::randomTrackColours) safe->apply(safe->session.randomiseTrackColours(targets));
             if (result >= command::trackMicro && result <= command::trackJumbo)
-                safe->applyHeightCommand(result, identity);
+                safe->applyHeightCommand(result, targets);
             // Every other entry is a registry command on the clicked track.
             const bool local = result <= 2 || result == command::chooseTrackColour || result == command::resetTrackColour
                             || result == command::randomTrackColours || (result >= command::trackMicro && result <= command::trackJumbo);

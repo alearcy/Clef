@@ -720,8 +720,10 @@ struct CommandChecks
                 require(!it.getItem().isTicked, "Custom height does not falsely tick a preset");
             const auto heightKey = cmdKey('J', juce::ModifierKeys::altModifier);
             main.commands.manager.getKeyMappings()->addKeyPress(command::trackHeightIncrease, heightKey);
-            require(main.commands.dispatch(heightKey) && main.session.trackHeight(heightTrack) == 87,
-                "Remapped height command shares continuous height operation");
+            require(main.commands.dispatch(heightKey) && main.session.trackHeight(heightTrack) == trackHeight::presets[4],
+                "Remapped height command steps to the next preset");
+            require(main.commands.invoke(command::trackHeightDecrease) && main.session.trackHeight(heightTrack) == trackHeight::presets[3],
+                "Decrease steps to the previous preset");
             require(main.session.setTrackHeight(heightTrack, trackHeight::maximum).wasOk()
                 && !main.commands.enabled(command::trackHeightIncrease), "Grow disabled at maximum");
             require(main.session.setTrackHeight(heightTrack, trackHeight::minimum).wasOk()
