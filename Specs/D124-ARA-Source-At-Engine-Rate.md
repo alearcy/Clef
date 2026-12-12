@@ -1,6 +1,6 @@
 # D124 — ARA parts read their audio at the engine's sample rate
 
-Status: DRAFT 2026-12-12, awaiting approval. Interviewed 2026-12-12. History: [Evidence/D124-ARA-Source-At-Engine-Rate.md](../Evidence/D124-ARA-Source-At-Engine-Rate.md).
+Status: APPROVED 2026-12-12 ("Approvo"). Interviewed 2026-12-12. History: [Evidence/D124-ARA-Source-At-Engine-Rate.md](../Evidence/D124-ARA-Source-At-Engine-Rate.md).
 
 Builds on [D87](D87-ARA-Support.md) and [D123](D123-ARA-Any-Plugin-Track-Slot.md); both stay true unless changed here.
 
@@ -26,6 +26,9 @@ sources already at the engine's rate it does not resample and does not crash.
 - The copy is written on the message thread before the plugin opens, with a busy cursor; never on the audio
   thread. A file that cannot be converted (unreadable, no disk space) leaves the part out of ARA with the
   D87 notice and the reason; no crash, no half-written file (written to a temporary name, then renamed).
+- The engine's rate is the open audio device's; with no device open (headless checks) nothing is converted.
+- A part whose copy fails stays dormant (plays its original, D87 notice) with the reason "cannot read this file at
+  <rate> Hz".
 - A device that changes rate while the project is open is not followed live: the copies for the new rate are made
   the next time the project opens or the part is set up again.
 - Not changed: Melodyne and VocAlign handle other rates; they get the copy too when the rates differ, for one

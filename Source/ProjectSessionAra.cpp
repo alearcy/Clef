@@ -3,6 +3,8 @@
 #include "ProjectPackage.h"
 #include "PluginQuarantine.h"
 #include "AudioFades.h"
+#include "AraSourceRate.h"
+#include "AudioMedia.h"
 
 // D87 ARA 2: audio parts edited in an ARA plugin (Melodyne) through Tracktion's ARA host. A part is in ARA when
 // its clip's stretch mode is `ara` and it names the plugin (araPluginDescription); the plugin's edits live in the
@@ -90,7 +92,11 @@ void ProjectSession::describeAra(AudioPartView& view, te::WaveAudioClip& wave) c
     view.araPlugin = description.name.isNotEmpty() ? description.name : juce::String("ARA plugin");
     view.araFollowsTrack = follows(wave) && slotOf(wave) == pluginId(wave);
     if (dormant(wave))
-        view.araProblem = quarantine->contains(description.createIdentifierString()) ? "is quarantined" : "is not installed";
+    {
+        const auto failure = araRateFailures.find(wave.itemID.toString());
+        view.araProblem = failure != araRateFailures.end() ? "cannot read this file at " + failure->second
+                          : quarantine->contains(description.createIdentifierString()) ? "is quarantined" : "is not installed";
+    }
 }
 
 bool ProjectSession::canEditWithAra(const std::vector<juce::ValueTree>& identities, const juce::String& plugin) const
@@ -190,6 +196,13 @@ juce::Result ProjectSession::enterAra(const std::vector<te::WaveAudioClip*>& wav
             applyStretchSpeed(*wave, &history);
         }
         else prepareAraEntry(*wave, description);
+        if (const auto copied = ensureAraRateCopy(*wave); copied.failed())
+        {
+            history.undoCurrentTransactionOnly();
+            quarantine->settle();
+            reconcileAra();
+            return juce::Result::fail(wave->getName() + ": " + copied.getErrorMessage());
+        }
         if (!wave->setupARA(true))
         {
             history.undoCurrentTransactionOnly();
@@ -419,11 +432,118 @@ void ProjectSession::showAraSelection(const juce::ValueTree& identity)
 // Sets the part's ARA proxy up outside any undo step. Tracktion writes the new plugin instance's own state
 // through the Edit's undo manager; left there, those writes would be an empty undo step and would end the redo
 // history. They are taken back at once, which also gives the redo history back.
+double ProjectSession::araTargetRate() const
+{
+    if (araRateForTests > 0) return araRateForTests;
+    // Without an open device the engine plays at no rate of its own: nothing to match.
+    auto& devices = engine->getDeviceManager().deviceManager;
+    return devices.getCurrentAudioDevice() != nullptr ? devices.getCurrentAudioDevice()->getCurrentSampleRate() : 0.0;
+}
+
+juce::Result ProjectSession::ensureAraRateCopy(te::WaveAudioClip& wave)
+{
+    // Asked again on purpose: a file that failed before is tried afresh.
+    { const std::scoped_lock hold(araRateLock); araRateCopies.erase(wave.getAudioFile().getFile().getFullPathName()); }
+    const auto result = makeAraRateCopy(wave.getAudioFile().getFile());
+    if (result.failed()) araRateFailures[wave.itemID.toString()] = juce::String(juce::roundToInt(araTargetRate())) + " Hz";
+    else araRateFailures.erase(wave.itemID.toString());
+    return result;
+}
+
+juce::Result ProjectSession::makeAraRateCopy(const juce::File& original)
+{
+    const auto rate = araTargetRate();
+    const auto key = original.getFullPathName();
+    const auto remember = [&](const juce::File& file)
+    {
+        const auto root = mediaRoot().getFullPathName();
+        const std::scoped_lock hold(araRateLock);
+        araRateCopies[key] = file;
+        araRateMemoRate = rate;
+        araRateMemoRoot = root;
+    };
+    remember(original); // a failure, or no need, leaves the file as it is
+    if (rate <= 0 || !original.existsAsFile()) return juce::Result::ok();
+    juce::AudioFormatManager formats;
+    formats.registerBasicFormats();
+    std::unique_ptr<juce::AudioFormatReader> reader(formats.createReaderFor(original));
+    if (!reader || reader->sampleRate <= 0 || reader->numChannels < 1) return juce::Result::ok(); // Tracktion's own reader decides
+    if (std::abs(reader->sampleRate - rate) < 0.5) return juce::Result::ok();
+
+    const auto folder = mediaRoot().getChildFile(projectPackage::audioFolder);
+    const auto rateText = juce::String(juce::roundToInt(rate));
+    const auto stem = original.getFileNameWithoutExtension();
+    const auto target = folder.getChildFile(stem + " " + rateText + " Hz.wav");
+    const auto expected = static_cast<juce::int64>(std::llround(static_cast<double>(reader->lengthInSamples) * rate / reader->sampleRate));
+    const auto usable = [&](const juce::File& file)
+    {
+        std::unique_ptr<juce::AudioFormatReader> existing(file.existsAsFile() ? formats.createReaderFor(file) : nullptr);
+        return existing && std::abs(existing->sampleRate - rate) < 0.5 && std::abs(existing->lengthInSamples - expected) <= 2
+               && file.getLastModificationTime() >= original.getLastModificationTime();
+    };
+    if (!usable(target))
+    {
+        if (!folder.createDirectory()) return juce::Result::fail("Could not create the project's Audio folder for the copy at " + rateText + " Hz.");
+        const auto temporary = folder.getChildFile(stem + " " + rateText + " Hz.part");
+        temporary.deleteFile();
+        auto stream = std::make_unique<juce::FileOutputStream>(temporary);
+        if (!stream->openedOk()) return juce::Result::fail("Could not write the copy at " + rateText + " Hz (" + stream->getStatus().getErrorMessage() + ").");
+        std::unique_ptr<juce::OutputStream> output = std::move(stream);
+        juce::WavAudioFormat wav;
+        auto writer = wav.createWriterFor(output, juce::AudioFormatWriterOptions()
+            .withSampleRate(rate).withNumChannels(static_cast<int>(reader->numChannels))
+            .withBitsPerSample(32).withSampleFormat(juce::AudioFormatWriterOptions::SampleFormat::floatingPoint));
+        if (!writer) { temporary.deleteFile(); return juce::Result::fail("Could not write the copy at " + rateText + " Hz."); }
+        const int channels = static_cast<int>(reader->numChannels);
+        constexpr int block = 1 << 15;
+        const double ratio = reader->sampleRate / rate; // source samples per output sample
+        // The windowed-sinc interpolator delays by 100 input samples: its first outputs are dropped, and the
+        // input runs on in silence past the end, so the copy lines up with the original and has its length.
+        const auto skip = static_cast<juce::int64>(std::llround(100.0 / ratio));
+        const auto total = expected + skip;
+        const int need = static_cast<int>(std::ceil(block * ratio)) + 8;
+        std::vector<juce::WindowedSincInterpolator> resamplers(static_cast<size_t>(channels));
+        juce::AudioBuffer<float> in(channels, need * 2 + 256), out(channels, block), chunk(channels, need);
+        juce::int64 readAt = 0, produced = 0;
+        int have = 0, used = 0;
+        bool ok = true;
+        while (ok && produced < total)
+        {
+            if (have - used < need)
+            {
+                for (int c = 0; c < channels; ++c) std::memmove(in.getWritePointer(c), in.getReadPointer(c) + used, sizeof(float) * static_cast<size_t>(have - used));
+                have -= used; used = 0;
+                const int want = in.getNumSamples() - have;
+                const int real = static_cast<int>(std::max<juce::int64>(0, std::min<juce::int64>(want, reader->lengthInSamples - readAt)));
+                chunk.setSize(channels, std::max(1, want), false, false, true);
+                chunk.clear();
+                if (real > 0 && !reader->read(&chunk, 0, real, readAt, true, true)) { ok = false; break; }
+                for (int c = 0; c < channels; ++c) std::memcpy(in.getWritePointer(c) + have, chunk.getReadPointer(c), sizeof(float) * static_cast<size_t>(want));
+                have += want; readAt += real;
+            }
+            const auto count = static_cast<int>(std::min<juce::int64>(block, total - produced));
+            int consumed = 0;
+            for (int c = 0; c < channels; ++c)
+                consumed = resamplers[static_cast<size_t>(c)].process(ratio, in.getReadPointer(c) + used, out.getWritePointer(c), count, have - used, 0);
+            used += consumed;
+            const auto from = static_cast<int>(std::clamp<juce::int64>(skip - produced, 0, count));
+            if (count > from) ok = writer->writeFromAudioSampleBuffer(out, from, count - from);
+            produced += count;
+        }
+        ok = ok && writer->flush();
+        writer.reset();
+        if (!ok) { temporary.deleteFile(); return juce::Result::fail("Could not convert the file to " + rateText + " Hz."); }
+        if (!temporary.moveFileTo(target)) { temporary.deleteFile(); return juce::Result::fail("Could not save the copy at " + rateText + " Hz."); }
+    }
+    remember(target);
+    return juce::Result::ok();
+}
+
 bool ProjectSession::setUpAra(te::WaveAudioClip& wave)
 {
     auto& history = edit->getUndoManager();
     history.beginNewTransaction();
-    const bool ready = wave.setupARA(true);
+    const bool ready = ensureAraRateCopy(wave).wasOk() && wave.setupARA(true);
     // A proxy that did not open goes here: dropping it later stops playback, which writes to the history.
     if (!ready) wave.tearDownARA();
     history.undoCurrentTransactionOnly();

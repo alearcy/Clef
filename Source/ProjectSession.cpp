@@ -1,4 +1,5 @@
 #include "ProjectSession.h"
+#include "AraSourceRate.h"
 #include "TrackDisable.h"
 #include "AudioRecordQueue.h"
 #include "SessionRecovery.h"
@@ -103,6 +104,29 @@ void ProjectSession::activate()
     if (isFront()) return;
     if (host->front != nullptr) host->front->deactivate();
     host->front = this;
+    composer::araSource::atEngineRate = [this](const juce::File& original)
+    {
+        // Tracktion builds the playback graph (and sets a part up in its plugin) on its own, before the session
+        // gets to: the first ask for a file on the message thread makes its copy.
+        const bool onMessageThread = juce::MessageManager::existsAndIsCurrentThread();
+        const auto key = original.getFullPathName();
+        const auto rate = onMessageThread ? araTargetRate() : 0.0;
+        const auto root = onMessageThread ? mediaRoot().getFullPathName() : juce::String();
+        {
+            const std::scoped_lock hold(araRateLock);
+            if (onMessageThread && (araRateMemoRate != rate || araRateMemoRoot != root))
+            {
+                araRateCopies.clear();
+                araRateMemoRate = rate;
+                araRateMemoRoot = root;
+            }
+            if (const auto found = araRateCopies.find(key); found != araRateCopies.end()) return found->second;
+        }
+        if (onMessageThread) (void) makeAraRateCopy(original);
+        const std::scoped_lock hold(araRateLock);
+        const auto found = araRateCopies.find(key);
+        return found != araRateCopies.end() ? found->second : original;
+    };
     auto& hooks = *host->hooks;
     // F03: the windows Tracktion creates for plugin editors hand unconsumed keys to the project.
     hooks.key = [this](const juce::KeyPress& key) { return onPluginWindowKey && onPluginWindowKey(key); };
@@ -198,6 +222,7 @@ void ProjectSession::allocatePlayback()
 
 ProjectSession::~ProjectSession()
 {
+    composer::araSource::atEngineRate = nullptr;
     instrumentLoaded = nullptr; // D89: its listener is already gone
     // An async open's Edit not yet adopted goes while the engine exists; the owner released the loader
     // handle (joining its thread) before destroying the session.
