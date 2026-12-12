@@ -807,7 +807,12 @@ void ChannelStrip::rebuild()
             slot.setTooltip(ara.id.isEmpty() ? juce::String("ARA plugin for the whole track. Click to choose one")
                             : held ? ara.name + " " + ara.problem + ". Its parts play their original audio; their edits are kept. Right-click for the slot menu"
                             : ara.name + " edits every part of this track. Click to open it; right-click to change, render or remove it");
-            slot.onClick = [this, empty = ara.id.isEmpty()] { if (onAraSlot) onAraSlot(); else if (empty && onAraMenu) onAraMenu(); };
+            slot.onClick = [this, empty = ara.id.isEmpty()]
+            {
+                // An empty slot opens the picker; a loaded one opens the plugin's editor.
+                if (empty) { if (onAraMenu) onAraMenu(); }
+                else if (onAraSlot) onAraSlot();
+            };
             slot.onMenu = [this] { if (onAraMenu) onAraMenu(); };
             makePointerOnly(slot);
             menuAnchor::mark(slot, "ara");

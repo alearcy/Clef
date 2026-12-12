@@ -208,6 +208,8 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     araPanel.onRemoveAra = [this] { commands.invoke(command::araRemove); };
     araPanel.removeShortcut = [this] { return commands.shortcut(command::araRemove); };
     araPanel.onMinimumChanged = [this] { resized(); repaint(); };
+    araPanel.onToggleDock = [this] { setAraDocked(!araDocked); };
+    araPanel.onFloatingClosed = [this] { closeAraEditor(); };
     addChildComponent(audioPanel);
     audioPanel.onStatus = [this](const juce::String& text) { showStatus(text); };
     audioPanel.onDeleteKey = [this] { commands.invoke(command::deleteAudioMarkers); };
@@ -1744,7 +1746,7 @@ void MainComponent::showTakesNotice(const juce::String& message, bool offerFlatt
 // The mixer tab never gets shorter than its strips' fixed bottom (48: the tab row above it).
 int MainComponent::editorMinimum() const
 {
-    return std::max(360, 48 + mixer.minimumHeight());
+    return std::max({ 360, 48 + mixer.minimumHeight(), araShown() ? 48 + araPanel.minimumHeight() : 0 });
 }
 juce::ValueTree MainComponent::araEditorPart() const
 {
@@ -1785,7 +1787,39 @@ bool MainComponent::audioEditorShown() const
 }
 bool MainComponent::araShown() const
 {
-    return editorOpen && !session.racksShown() && araEditorPart().isValid();
+    // D123: only a docked editor takes the lower panel; an open one in its own window is not "shown" here.
+    return session.mixerShown() && araEditorOpen && araDocked && araEditorPart().isValid();
+}
+void MainComponent::openAraEditor()
+{
+    const auto part = araEditorPart();
+    if (!part.isValid()) return;
+    // A part whose plugin is missing or quarantined has no window: its notice lives in the docked panel.
+    if (const auto view = session.audioPart(part); view && view->araProblem.isNotEmpty()) araDocked = true;
+    araEditorOpen = true;
+    if (araDocked && !session.mixerShown()) { araOpenedLower = true; session.setMixerShown(true); }
+    refresh();
+    resized();
+}
+void MainComponent::closeAraEditor()
+{
+    araEditorOpen = false;
+    if (araOpenedLower) { araOpenedLower = false; session.setMixerShown(false); }
+    araPanel.release();
+    refresh();
+    resized();
+}
+void MainComponent::setAraDocked(bool docked)
+{
+    if (araDocked == docked) return;
+    araDocked = docked;
+    if (araEditorOpen)
+    {
+        if (docked && !session.mixerShown()) { araOpenedLower = true; session.setMixerShown(true); }
+        else if (!docked && araOpenedLower) { araOpenedLower = false; session.setMixerShown(false); }
+    }
+    refresh();
+    resized();
 }
 
 int MainComponent::lowerPanelHeight() const
@@ -1807,7 +1841,7 @@ void MainComponent::showView(CentreView view)
 void MainComponent::syncRollTimeline()
 {
     // D121: Fold leaves the hidden ruler for the tool row, beside SCALE, while the roll is locked.
-    const bool locked = centreView() == CentreView::editor && !araShown() && !audioEditorShown();
+    const bool locked = centreView() == CentreView::editor && !audioEditorShown();
     if (locked && roll.foldButton.getParentComponent() != this) addAndMakeVisible(roll.foldButton);
     if (!locked && roll.foldButton.getParentComponent() != &roll) roll.addAndMakeVisible(roll.foldButton);
     if (!locked) { roll.lockTimeline(std::nullopt); return; }
@@ -1901,6 +1935,8 @@ MainComponent::CentreView MainComponent::centreView() const
 }
 void MainComponent::setMixerOpen(bool open)
 {
+    // D123: closing the lower panel closes a docked ARA editor with it.
+    if (!open && araShown()) { araEditorOpen = false; araOpenedLower = false; araPanel.release(); }
     session.setMixerShown(open);
     refresh();
 }
@@ -1927,14 +1963,13 @@ void MainComponent::setEditorOpen(bool open, std::optional<CentreView> shown)
 {
     roll.cancelGesture();
     const auto before = shown.value_or(centreView());
-    const bool next = open && (session.racksShown() || session.selectedPart().isValid() || araEditorPart().isValid()
-                               || audioEditorPart().isValid());
+    const bool next = open && (session.racksShown() || session.selectedPart().isValid() || audioEditorPart().isValid());
     const auto after = !next ? CentreView::sequencer : session.racksShown() ? CentreView::racks : CentreView::editor;
     // D121: the view switch is one transition. The old picture is taken before the change; the new
     // view is laid out at once underneath it, so the first switch costs what the later ones do.
     // UI14: between the Sequencer and the piano roll the grid really glides (the ruler's zoom runs from the
     // one view's to the other's under the fading picture); other views are taken as a picture, once.
-    const bool fromRoll = before == CentreView::editor && !araShown() && !audioEditorShown();
+    const bool fromRoll = before == CentreView::editor && !audioEditorShown();
     juce::Component* transition = nullptr;
     if (after != before && arrangement.isShowing())
     {
@@ -1951,7 +1986,7 @@ void MainComponent::setEditorOpen(bool open, std::optional<CentreView> shown)
     followTrackSelection();
     refresh();
     resized();
-    const bool toRoll = after == CentreView::editor && before == CentreView::sequencer && !araShown() && !audioEditorShown();
+    const bool toRoll = after == CentreView::editor && before == CentreView::sequencer && !audioEditorShown();
     const bool glide = transition != nullptr && (toRoll || (fromRoll && after == CentreView::sequencer));
     if (glide) style::motion::showLive(transition);
     const juce::ScopedValueSetter<int> glideLength(arrangement.glideMs, style::motion::slow);
@@ -1961,13 +1996,12 @@ void MainComponent::setEditorOpen(bool open, std::optional<CentreView> shown)
         sequencerView.reset();
     }
     // On entry the time axis fits the open parts, after the keybed and the drawer.
-    if (after == CentreView::editor && before != CentreView::editor && !araShown() && !audioEditorShown())
+    if (after == CentreView::editor && before != CentreView::editor && !audioEditorShown())
     {
         // Under a picture transition the fit lands at once; with the live glide it runs as long as the switch.
         const juce::ScopedValueSetter<bool> instant(instantTimelineFit, !glide);
         roll.fitWidth();
     }
-    if (editorOpen && araShown()) return; // D87: the plugin's editor takes the keyboard when clicked
     if (editorOpen && audioEditorShown()) { audioPanel.grabKeyboardFocus(); return; }
     if (editorOpen) roll.focusEditor();
     else arrangement.grabKeyboardFocus();
@@ -2010,24 +2044,27 @@ void MainComponent::refresh()
     const bool hasPart = session.selectedPart().isValid();
     // D121: the Mixer is the lower panel; the Editor or the FX Racks take the arrangement's area.
     const bool mixerTab = session.mixerShown(), racksTab = session.racksShown();
-    const auto araPart = araEditorPart(); // D87: an ARA audio part's editor takes the roll's place
-    const auto audioPart = audioEditorPart(); // D73: and a plain audio part's, the audio editor
-    if (!hasPart && !araPart.isValid() && !audioPart.isValid() && !racksTab) editorOpen = false;
+    const auto araPart = araEditorPart(); // D87: an ARA audio part's plugin; D123: in its own window or docked below
+    const auto audioPart = audioEditorPart(); // D73: a plain audio part's editor takes the roll's place
+    if (!hasPart && !audioPart.isValid() && !racksTab) editorOpen = false;
     const bool visible = editorOpen;
-    const bool araTab = visible && !racksTab && araPart.isValid();
     const bool audioTab = visible && !racksTab && audioPart.isValid();
-    const bool rollShown = visible && !racksTab && !araTab && !audioTab;
-    editorButton.setEnabled(hasPart || araPart.isValid() || audioPart.isValid());
+    const bool rollShown = visible && !racksTab && !audioTab;
+    // D123: docked, the ARA editor takes the Mixer's place in the lower panel; otherwise it floats.
+    const bool araLower = mixerTab && araEditorOpen && araDocked && araPart.isValid();
+    const bool araFloating = araEditorOpen && !araDocked && araPart.isValid();
+    editorButton.setEnabled(hasPart || audioPart.isValid());
     inspectorButton.setToggleState(inspectorVisible, juce::dontSendNotification);
-    editorButton.setToggleState(rollShown || araTab || audioTab, juce::dontSendNotification);
+    editorButton.setToggleState(rollShown || audioTab, juce::dontSendNotification);
     sequencerButton.setToggleState(!visible, juce::dontSendNotification);
     arrangement.setToolRowShown(!rollShown); // the roll's tools take the row's place; the other views keep it
     audioPanel.setVisible(audioTab);
     if (audioTab) audioPanel.show(audioEditorParts(), session.activeArrangementPart());
     else if (!session.audioQuantisePreviewing()) audioPanel.release();
-    araPanel.setVisible(araTab);
-    if (araTab) araPanel.show(araPart);
-    else if (!araPanel.isDetached()) araPanel.release(); // a floating ARA editor stays open
+    araPanel.setVisible(araLower);
+    if (araLower) araPanel.show(araPart, false);
+    else if (araFloating) araPanel.show(araPart, true);
+    else if (!(araPanel.isDetached() && araEditorOpen)) araPanel.release(); // a floating ARA editor stays open
     mixerButton.setToggleState(mixerTab, juce::dontSendNotification);
     racksButton.setToggleState(visible && racksTab, juce::dontSendNotification);
     {
@@ -2054,8 +2091,8 @@ void MainComponent::refresh()
         control->setVisible(rollShown && !stepInput.active());
     syncStepControls();
     closeEditorButton.setVisible(mixerTab);
-    mixerSectionsButton.setVisible(mixerTab);
-    mixer.setVisible(mixerTab);
+    mixerSectionsButton.setVisible(mixerTab && !araLower);
+    mixer.setVisible(mixerTab && !araLower);
     if (mixer.isVisible()) mixer.refresh();
     rackEditor.setVisible(visible && racksTab);
     if (rackEditor.isVisible() || rackEditor.hasWindows()) rackEditor.refresh(); // a detached rack window follows edits with the tab hidden

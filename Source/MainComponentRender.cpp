@@ -43,10 +43,7 @@ void MainComponent::editWithAra(juce::String plugin)
     {
         if (!safe) return;
         safe->araPanel.release(); // a part that changes plugin closes the first one's editor
-        if (safe->showResult(safe->session.editWithAra(parts, chosen.id)))
-        {
-            safe->showView(CentreView::editor);
-        }
+        if (safe->showResult(safe->session.editWithAra(parts, chosen.id))) safe->openAraEditor();
         else safe->refresh();
     };
     if (!session.araEditSwitchesPlugin(parts, chosen.id)) { enter(); return; }
@@ -142,6 +139,7 @@ void MainComponent::showTrackAraMenu(juce::Component* clicked)
     if (session.quarantineReason(slot.id).isNotEmpty()) addQuarantineItems(menu, slot.id, 40);
     menu.addSubMenu("Change ARA plugin", change, commands.enabled(command::araTrackSet));
     add(2, 0, "Open ARA editor", slot.problem.isEmpty() && slot.followers > 0);
+    add(5, command::araToggleDock, araDocked ? "Open ARA editor in its own window" : "Dock ARA editor in the lower panel", true);
     menu.addSeparator();
     add(3, command::araTrackRender, "Render track ARA to audio", commands.enabled(command::araTrackRender));
     add(4, command::araTrackRemove, juce::String::fromUTF8("Remove track ARA…"), commands.enabled(command::araTrackRemove));
@@ -155,6 +153,7 @@ void MainComponent::showTrackAraMenu(juce::Component* clicked)
     {
         if (!safe || id == 0) return;
         if (id == 2) safe->openTrackAraEditor();
+        else if (id == 5) safe->commands.invoke(command::araToggleDock);
         else if (id == 3) safe->commands.invoke(command::araTrackRender);
         else if (id == 4) safe->commands.invoke(command::araTrackRemove);
         else if (id >= 40 && id <= 43)
@@ -175,8 +174,8 @@ void MainComponent::setTrackAraPlugin(juce::String plugin)
     {
         if (!safe) return;
         safe->araPanel.release(); // followers switching plugin close the first one's editor
-        safe->showResult(safe->session.setTrackAra(track, plugin));
-        safe->refresh();
+        if (safe->showResult(safe->session.setTrackAra(track, plugin))) { safe->refresh(); safe->openTrackAraEditor(); }
+        else safe->refresh();
     };
     if (!session.trackAraSwitchesPlugin(track, plugin)) { apply(); return; }
     const auto slot = session.trackAra(track);
@@ -261,7 +260,7 @@ void MainComponent::openTrackAraEditor()
         if (part.track == track && session.isAraPart(part.identity)) parts.push_back(part.identity);
     if (parts.empty()) return;
     session.selectParts(parts, parts.front());
-    showView(CentreView::editor);
+    openAraEditor();
     refresh();
 }
 void MainComponent::followTrackAra()

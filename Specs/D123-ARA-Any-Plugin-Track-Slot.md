@@ -169,6 +169,15 @@ the inserts; the slow open of ARA projects (still in `TECH_DEBT.md`).
 4. The slot has no bypass button.
 5. No default keystroke for the new commands.
 
+## ARA editor window (feedback 2026-12-12)
+
+The ARA plugin's editor never replaces the arrangement or the sequencer. Edit with, Set Track ARA Plugin, the
+slot's click, Open ARA Editor (`audio.ara.editor.open`, also Return on an ARA part and the part menu) open it in
+the plugin's own window. Dock/Undock ARA Editor (`audio.ara.editor.dock`) moves it into the lower panel, which
+behaves like the Mixer (opens and closes at the same height, resizable by the same divider; closing the panel closes
+the editor); the docked header's button sends it back to its own window. Closing the own window closes the editor.
+A part whose plugin is missing opens docked, to show its notice. Supersedes D87's "editor in the editor panel".
+
 ## Evidence
 
 History and evidence: [Evidence/D123-ARA-Any-Plugin-Track-Slot.md](../Evidence/D123-ARA-Any-Plugin-Track-Slot.md).

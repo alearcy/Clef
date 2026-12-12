@@ -966,7 +966,7 @@ void MainComponent::initialiseCommands()
         return hasRange() || rollAutomation() || laneAutomation()
         || (commandContext() == CommandContext::notes && roll.hasControllerSelection()); });
     add(command::openPart, "Open part in Piano Roll", "Arrangement", "Open the editor for the selected part: the piano roll, or an ARA part's plugin", {key(juce::KeyPress::returnKey)},
-        [this] { if (araEditorPart().isValid() || audioEditorPart().isValid()) showView(CentreView::editor); else arrangement.performCommand(command::openPart); },
+        [this] { if (araEditorPart().isValid()) openAraEditor(); else if (audioEditorPart().isValid()) showView(CentreView::editor); else arrangement.performCommand(command::openPart); },
         [this, hasPart, editable] { return (hasPart() || (editable() && (araEditorPart().isValid() || audioEditorPart().isValid()))) && commandContext() == CommandContext::parts; });
     add(command::duplicate, "Duplicate selection", "Edit", "Duplicate selected part, notes or controller points according to focus", {key('D', cmd)}, [this]
     {
@@ -1628,6 +1628,12 @@ void MainComponent::initialiseCommands()
     add(command::araTrackRemove, juce::String::fromUTF8("Remove Track ARA…"), "Track",
         "Empty the selected track's ARA slot: its parts are rendered or return to their original audio", {},
         [this] { removeTrackAra(); }, [this, araTrack] { return session.canRemoveTrackAra(araTrack()); });
+    add(command::araOpenEditor, "Open ARA Editor", "Arrangement",
+        "Open the selected ARA part's plugin in its own window, or in the lower panel when docked", {},
+        [this] { openAraEditor(); }, [this] { return araEditorPart().isValid(); });
+    add(command::araToggleDock, "Dock/Undock ARA Editor", "View",
+        "Move the ARA editor between its own window and the lower panel, where it opens and closes like the Mixer", {},
+        [this] { setAraDocked(!araDocked); }, [this] { return araEditorPart().isValid() || araEditorOpen; });
     add(command::araFollowTrack, "Follow Track ARA", "Arrangement",
         "Give the selected parts their track's ARA plugin; parts with their own plugin lose its edits", {},
         [this] { followTrackAra(); },

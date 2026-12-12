@@ -884,7 +884,7 @@ juce::PopupMenu MainComponent::AppMenuModel::getMenuForIndex(int index, const ju
         add(command::toggleAssistant, true);
         add(command::toggleMonitorFxPanel); add(command::bypassMonitorFx);
         add(command::showBrowser); add(command::browserTracks); add(command::browserRacks); add(command::browserPlugins);
-        add(command::closeEditor, true); add(command::showPianoRoll); add(command::showFxRacks); add(command::toggleEditor); add(command::showMixer);
+        add(command::closeEditor, true); add(command::showPianoRoll); add(command::showFxRacks); add(command::toggleEditor); add(command::showMixer); add(command::araToggleDock);
         add(command::showMidiParts); add(command::showAudioParts);
     }
     else if (index == 4)
@@ -902,7 +902,7 @@ juce::PopupMenu MainComponent::AppMenuModel::getMenuForIndex(int index, const ju
         add(command::bounceInPlace, true); add(command::bounceAgain); // D82
         add(command::legato, true);
         // D87: ARA on the selected audio parts.
-        add(command::araEdit, true); add(command::araRender); add(command::araRemove); add(command::araFollowTrack);
+        add(command::araEdit, true); add(command::araRender); add(command::araRemove); add(command::araFollowTrack); add(command::araOpenEditor);
         // D45: marker tracks are reachable from the menu bar, not only from Commands search.
         add(command::addMarkerTrack, true); add(command::addMarkerAtPlayhead); add(command::showMarkerList);
         // D06.1: the chord track.

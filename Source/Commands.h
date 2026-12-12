@@ -234,6 +234,8 @@ enum ID
     // D123: the selected audio track's ARA slot, and Follow track ARA on the selected parts (the audio part menu
     // dispatches it by id).
     araTrackSet, araTrackRender, araTrackRemove, araFollowTrack,
+    // D123: the ARA plugin's editor in its own window or docked in the lower panel.
+    araOpenEditor, araToggleDock,
 };
 }
 

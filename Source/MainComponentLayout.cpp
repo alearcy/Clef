@@ -311,9 +311,10 @@ void MainComponent::resized()
     const int areaWidth = std::max(0, seqX + centreWidth - columnRight);
     // D121: every view opened in the area stays below the tool row and the timeline header.
     const int rollY = arrangement.getY() + arrangement.bodyTop();
-    araPanel.setBounds(columnRight, rollY, areaWidth, std::max(0, panelTop - rollY));
-    audioPanel.setBounds(araPanel.getBounds()); // D73: the audio editor's header takes the same place
-    rackEditor.setBounds(araPanel.getBounds());
+    const juce::Rectangle<int> editorArea(columnRight, rollY, areaWidth, std::max(0, panelTop - rollY));
+    audioPanel.setBounds(editorArea); // D73: the audio editor's header takes the editor's place
+    rackEditor.setBounds(editorArea);
+    araPanel.setBounds(seqX, mixerY, centreWidth, panelBottom - mixerY); // D123: docked, the ARA editor takes the Mixer's place
     // D102: the drawer takes the editor's left edge, from below the tool row; the roll keeps the rest.
     // D121: it lies under the roll's ruler rows, so they stay joined to the track column's header.
     const int drawerWidth = functionsDrawer.preferredWidth();
@@ -322,7 +323,7 @@ void MainComponent::resized()
     const int drawerTop = rollY + roll.gridTop();
     functionsDrawer.setBounds(columnRight, drawerTop, drawerWidth, std::max(0, panelTop - drawerTop));
     // D121: in the Editor the timeline keeps room before beat 0 for the keybed and the drawer.
-    arrangement.setLeadIn(centreView() == CentreView::editor && !araShown() && !audioEditorShown() ? roll.keybedRight() : 0);
+    arrangement.setLeadIn(centreView() == CentreView::editor && !audioEditorShown() ? roll.keybedRight() : 0);
     syncRollTimeline();
 }
 }

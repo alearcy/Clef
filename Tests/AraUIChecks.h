@@ -120,7 +120,17 @@ struct AraUIChecks
         // ---- Edit with Melodyne through the registry: the part, the badge, the panel ----
         require(session.selectPart(verse) && main.commands.invoke(command::araEdit) && session.isAraPart(verse), "D87 UI: Edit with Melodyne through the registry");
         UI::pump(200);
-        require(main.editorOpen && main.araShown() && main.araPanel.isVisible() && !main.roll.isVisible(), "D87 UI: the editor panel shows the ARA editor in the roll's place");
+        // D123 feedback: the plugin opens in its own window; the sequencer stays; nothing docks until asked.
+        require(main.araEditorOpen && !main.araDocked && !main.araShown() && !main.araPanel.isVisible() && !main.editorOpen, "D123 UI: Edit with opens the ARA editor in its own window, over an untouched sequencer");
+        require(main.araPanel.isDetached() && main.araPanel.embeddedEditor() == nullptr && !session.mixerShown(), "D123 UI: no panel, no lower panel");
+        {
+            auto* floating = session.araEditorPlugin(verse);
+            require(floating != nullptr && floating->windowState != nullptr && floating->windowState->isWindowShowing(), "D123 UI: the plugin's own window is showing");
+        }
+        // The ARA editor docks into the lower panel, like the Mixer.
+        require(main.commands.enabled(command::araToggleDock) && main.commands.invoke(command::araToggleDock) && main.araDocked, "D123 UI: Dock ARA Editor through the registry");
+        UI::pump(200);
+        require(main.araShown() && main.araPanel.isVisible() && session.mixerShown() && !main.mixer.isVisible() && main.closeEditorButton.isVisible(), "D123 UI: the docked editor takes the Mixer's place in the lower panel");
         require(main.araPanel.embeddedEditor() != nullptr && !main.araPanel.unavailable() && !main.araPanel.isDetached(), "D87 UI: the plugin's editor is embedded");
         require(main.araPanel.context == juce::String::fromUTF8("Lead vocal · Verse take 3.wav") && main.araPanel.pluginName == name, "D87 UI: the header names the plugin, the track and the part");
         require(main.lowerPanelHeight() >= 12 + main.araPanel.minimumHeight(), "D87 UI: the panel is never shorter than the plugin's editor");
@@ -128,17 +138,18 @@ struct AraUIChecks
         require(main.arrangement.audioPartTooltip(verse) == session.partName(verse) + juce::String::fromUTF8(" · ARA: ") + name, "D87 UI: the tooltip names the ARA plugin");
         require(!main.commands.enabled(command::araEdit) && main.commands.enabled(command::araRender) && main.commands.enabled(command::araRemove),
                 "D87 UI: an ARA part can be rendered or removed, not entered again");
-        const int midiHeight = main.editorHeight;
-
-        // ---- Detach and re-attach ----
+        // ---- The header's button sends it to its own window, which closes the panel's lower half; docking again ----
         auto* instance = session.araEditorPlugin(verse);
-        main.araPanel.setDetached(true);
-        UI::pump(100);
-        require(main.araPanel.isDetached() && main.araPanel.embeddedEditor() == nullptr && instance->windowState->isWindowShowing(), "D87 UI: detach moves the editor to a plugin window");
-        require(main.araPanel.detachButton.getToggleState() && main.araPanel.detachButton.getTooltip().startsWith("Attach"), "D87 UI: the button shows it attaches now");
-        main.araPanel.setDetached(false);
-        UI::pump(100);
-        require(!main.araPanel.isDetached() && main.araPanel.embeddedEditor() != nullptr && !main.araPanel.detachButton.getToggleState(), "D87 UI: re-attach puts the editor back in the panel");
+        main.araPanel.detachButton.onClick();
+        UI::pump(200);
+        require(!main.araDocked && main.araPanel.isDetached() && main.araPanel.embeddedEditor() == nullptr && instance->windowState->isWindowShowing() && !session.mixerShown(),
+                "D123 UI: the header's button opens the editor in its own window and closes the lower panel it opened");
+        require(main.commands.invoke(command::araToggleDock) && main.araShown(), "D123 UI: dock again");
+        UI::pump(200);
+        require(main.araPanel.embeddedEditor() != nullptr, "D87 UI: docking again puts the editor back in the panel");
+        // Closing the lower panel closes the docked editor, as it closes the Mixer.
+        require(main.commands.invoke(command::showMixer) && !session.mixerShown() && !main.araEditorOpen && main.araPanel.embeddedEditor() == nullptr, "D123 UI: the lower panel's toggle closes the docked editor");
+        require(main.commands.invoke(command::araOpenEditor) && main.araShown() && main.araPanel.embeddedEditor() != nullptr, "D123 UI: Open ARA Editor opens it docked again (the choice is kept)");
 
         // ---- Another ARA part: the same editor follows the selection; a MIDI part gets the roll and its height back ----
         require(session.selectPart(chorus) && main.commands.invoke(command::araEdit) && session.isAraPart(chorus), "D87 UI: the chorus enters ARA");
@@ -146,8 +157,7 @@ struct AraUIChecks
         require(main.araShown() && main.araPanel.embeddedEditor() != nullptr && main.araPanel.context.contains("Chorus take 1.wav"), "D87 UI: the panel follows the selected ARA part");
         require(session.selectPart(midiPart), "D87 UI: select the MIDI part");
         main.setEditorOpen(true);
-        require(main.roll.isVisible() && !main.araPanel.isVisible() && main.editorHeight == midiHeight && main.lowerPanelHeight() == std::clamp(midiHeight, main.editorMinimum(), std::max(main.editorMinimum(), main.getHeight() - 394)),
-                "D87 UI: the MIDI editor returns with its own height");
+        require(main.roll.isVisible() && !main.araPanel.isVisible() && main.mixer.isVisible(), "D123 UI: a MIDI part gets the roll, and the lower panel its Mixer back");
 
         // ---- Badges: stretch and gain before the plugin's name ----
         require(session.stretchParts({ chorus }, 1.25, false).wasOk() && session.selectPart(take5) && main.commands.invoke(command::araEdit)

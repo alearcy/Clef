@@ -95,6 +95,16 @@ struct TrackAraUIChecks
             auto strip = slots(main, "ARA slot: empty");
             require(strip.size() == 1 && style::araTag(*strip[0]) == style::AraTag::empty && strip[0]->getButtonText() == "+"
                     && strip[0]->getTooltip().contains("Click to choose"), "D123 UI: the channel strip shows the empty ARA slot");
+            // The slot's click: an empty slot opens the picker (it once opened the editor of no part).
+            {
+                int picker = 0, editor = 0;
+                main.strip.onAraMenu = [&] { ++picker; };
+                main.strip.onAraSlot = [&] { ++editor; };
+                strip[0]->onClick();
+                require(picker == 1 && editor == 0, "D123 UI: clicking the empty ARA slot in the channel strip opens the picker");
+                main.strip.onAraMenu = [&main] { main.showTrackAraMenu(); };
+                main.strip.onAraSlot = [&main] { main.openTrackAraEditor(); };
+            }
             auto* header = chip(main, juce::String::fromUTF8("ARA: \xe2\x80\x94"));
             require(header != nullptr, "D123 UI: the audio track header shows its ARA chip");
             render(main, around(main, *strip[0], 8, 40), renders, "d123-strip-empty.png");
@@ -181,6 +191,8 @@ struct TrackAraUIChecks
         render(main, around(main, *chip(main, "ARA: " + name), 260, 30).withLeft(0).withRight(1000), renders, "d123-header-loaded.png");
         require(main.commands.invoke(command::araFollowTrack) && session.audioPart(chorus)->araFollowsTrack, "D123 UI: Follow Track ARA through the registry");
         UI::pump(200);
+        main.closeAraEditor();
+        UI::pump(100);
         std::cout << "PASS: D123 UI loaded slot\n";
         return 0;
     }

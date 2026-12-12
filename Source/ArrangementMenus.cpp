@@ -148,6 +148,7 @@ juce::PopupMenu Arrangement::partMenu(const juce::ValueTree& identity) const
             for (const auto& p : session.parts()) if (p.identity == identity) partTrack = p.track;
             if (partTrack >= 0 && session.trackAra(session.trackIdentity(partTrack)).id.isNotEmpty())
                 addCommand(menu, command::araFollowTrack, "Follow Track ARA");
+            if (session.isAraPart(identity)) addCommand(menu, command::araOpenEditor, "Open ARA Editor"); // D123
             addCommand(menu, command::araRender, "Render ARA to Audio");
             addCommand(menu, command::araRemove, "Remove ARA");
             // D88 for an ARA plugin, which lives in no slot: the part stands for it.
@@ -295,7 +296,7 @@ void Arrangement::performPartAction(int action, const juce::ValueTree& identity,
     if (action >= command::stretchModeAuto && action <= command::stretchModeTape && onCommand) { onCommand(action); return; } // D75
     if (action >= command::partGain && action <= command::resetGainCurve && onCommand) { onCommand(action); return; } // D77
     if ((action == command::pluginQuarantine || action == command::pluginReleaseQuarantined) && onCommand) { onCommand(action); return; }
-    if (action == command::araFollowTrack && onCommand) { onCommand(action); return; } // D123
+    if ((action == command::araFollowTrack || action == command::araOpenEditor) && onCommand) { onCommand(action); return; } // D123
     if ((action == command::splitAtPlayhead || action == command::glueParts) && onCommand) { onCommand(action); return; } // D79
     if ((action == command::bounceInPlace || action == command::bounceAgain) && onCommand) { onCommand(action); return; } // D82
     if (action >= araPluginAction && action < araPluginAction + 256) // D87: the submenu's plugin rows
