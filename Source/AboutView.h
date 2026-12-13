@@ -33,7 +33,7 @@ public:
 
     static juce::String version()
     {
-        const auto* app = juce::JUCEApplicationBase::getInstance();
+        auto* app = juce::JUCEApplicationBase::getInstance();
         return app != nullptr ? app->getApplicationVersion() : juce::String();
     }
 
