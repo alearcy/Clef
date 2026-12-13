@@ -1,6 +1,6 @@
 name: Diag
 
-# Temporary: a backtrace of the D63Lanes crash. Removed once understood.
+# Temporary (rerun): a backtrace of the D63Lanes crash. Removed once understood.
 on:
   push:
     branches: [codex/ui15-gui-refresh]
