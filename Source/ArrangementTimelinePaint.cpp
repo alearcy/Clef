@@ -378,9 +378,9 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
             g.fillRect(x0, y, 4, rowHeight);
         }
         if (rowSelected) style::paintSelectionEdge(g, { x0, y, width0, rowHeight });
-        int nameX = x0 + 6;
+        int nameX = x0 + 10;
         const auto role = owner.session.role(identity);
-        auto nameWidth = headerNameWidth(width0 - keybedWidthFor(row.track), rowHeight, role, row.isFolder);
+        auto nameWidth = headerNameWidth(width0 - keybedWidthFor(row.track), rowHeight, role, row.isFolder) - 4;
         if (const auto badge = trackRole::label(role); badge.isNotEmpty())
         {
             // The master badge carries a longer word, so its chip grows instead of clipping.
@@ -395,7 +395,7 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
             g.drawText(badge, chip, juce::Justification::centred);
             g.setFont(13.0f);
             nameX = chip.getRight() + 4;
-            nameWidth = std::max(20, nameWidth - (chipWidth + 4));
+            nameWidth = std::max(0, nameWidth - (chipWidth + 4));
         }
         // D66: a track whose record mode differs from Global says so at the end of its name line.
         if (const auto own = owner.session.trackRecordMode(identity); own && rowHeight >= 70 && trackRole::acceptsClips(role))
@@ -413,15 +413,15 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
             g.setFont(13.0f);
         }
         const int nameLine = rowHeight >= 70 ? 22 : rowHeight;
-        // D100: the kind glyph leads a MIDI or audio track's name, in secondary; 14 px, 12 px when compact.
+        // D100: the kind glyph leads a MIDI or audio track's name, in secondary.
         if (role == ProjectSession::TrackRole::hybrid)
         {
-            const float glyph = rowHeight >= 70 ? 14.0f : 12.0f;
+            const float glyph = rowHeight < 30 ? 14.0f : 16.0f;
             style::drawIcon(g, trackKind::isAudio(identity) ? style::Icon::trackAudio : style::Icon::trackMidi,
                             juce::Rectangle<float>(glyph, glyph).withPosition(static_cast<float>(nameX), y + (nameLine - glyph) * 0.5f),
                             palette::secondary);
             nameX += static_cast<int>(glyph) + 6;
-            nameWidth = std::max(20, nameWidth - static_cast<int>(glyph) - 6);
+            nameWidth = std::max(0, nameWidth - static_cast<int>(glyph) - 6);
         }
         // D101: a D54-hidden track shown by the search: the crossed-out eye, a dimmed name and HIDDEN.
         const bool hiddenMatch = owner.session.trackHidden(identity);
@@ -432,16 +432,24 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
             nameX += 18;
             g.setFont(9.0f);
             const int wordWidth = juce::roundToInt(juce::GlyphArrangement::getStringWidth(g.getCurrentFont(), "HIDDEN")) + 2;
-            nameWidth = std::max(20, nameWidth - 18 - wordWidth - 6);
-            g.setColour(palette::secondary);
-            g.drawText("HIDDEN", nameX + nameWidth + 6, y, wordWidth, nameLine, juce::Justification::centredLeft, false);
+            nameWidth = std::max(0, nameWidth - 18);
+            if (nameWidth >= wordWidth + 26)
+            {
+                nameWidth -= wordWidth + 6;
+                g.setColour(palette::secondary);
+                g.drawText("HIDDEN", nameX + nameWidth + 6, y, wordWidth, nameLine, juce::Justification::centredLeft, false);
+            }
             g.setFont(13.0f);
         }
         // The MASTER chip already names the master row, so it carries no track name.
         if (role != ProjectSession::TrackRole::master)
         {
             const auto name = owner.session.trackName(identity);
-            const juce::Rectangle<int> nameArea(nameX, y, nameWidth, nameLine);
+            const bool showTranspose = role == ProjectSession::TrackRole::hybrid && !owner.session.followsTransposition(identity)
+                                    && transpose::anyNonZero(owner.session.transpositions());
+            if (showTranspose) nameWidth -= 20;
+            g.setFont(style::font(rowHeight < 30 ? 12.0f : 14.0f).boldened());
+            const juce::Rectangle<int> nameArea(nameX, y, std::max(0, nameWidth), nameLine);
             style::paintMatchHighlight(g, g.getCurrentFont(), name, trackFilter::find(name, filter), filter.length(),
                                        nameArea.toFloat(), juce::Justification::centredLeft);
             // D83: a disabled track's name is drawn `disabled`.
@@ -449,10 +457,9 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
             g.drawText(name, nameArea, juce::Justification::centredLeft);
             // D78 board 1: a track that plays as written while the project is transposed shows the crossed glyph
             // after its name.
-            if (role == ProjectSession::TrackRole::hybrid && !owner.session.followsTransposition(identity)
-                && transpose::anyNonZero(owner.session.transpositions()))
+            if (showTranspose)
             {
-                const auto after = nameX + std::min(nameWidth - 16, juce::roundToInt(juce::GlyphArrangement::getStringWidth(g.getCurrentFont(), name)) + 6);
+                const auto after = nameX + std::min(nameArea.getWidth(), juce::GlyphArrangement::getStringWidthInt(g.getCurrentFont(), name)) + 6;
                 const auto mark = juce::Rectangle<float>(14.0f, 14.0f).withPosition(static_cast<float>(after), y + (nameLine - 14) * 0.5f);
                 style::drawIcon(g, style::Icon::transpose, mark, palette::secondary);
                 g.setColour(palette::danger);

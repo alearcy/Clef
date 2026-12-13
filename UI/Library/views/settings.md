@@ -10,10 +10,17 @@ snapshot: snapshots/settings.png
 # Settings (D96)
 
 One Settings… window. A `panel` sidebar (180) with the search field and categories (Audio, MIDI,
-Plugins, Editing, Automation, Keyboard shortcuts, Startup); the selected one a `field` row with the
-selection edge; a match count in 10-px `secondary` while searching. On `background`, the page under a
+Plugins, Editing, Automation, Keyboard shortcuts, Startup, Appearance, General, Render, Assistant); the selected one a `field` row with the
+selection edge; a match count in 11-px `secondary` while searching. On `background`, the page under a
 16-px heading, or "Results for …" grouped by 11-px `secondary` category names. Rows: a 160-pixel
-`secondary` label, the control, an optional 11-px caption under it. Spacing, never rules.
+`secondary` label, a control up to 400 px wide, an optional 12-px caption 4 px below it on one or two lines.
+The settings rows have 12 px between them. The 28 px sidebar rows use bold type for the selected category. Spacing, never rules.
+
+## Appearance page (UI16)
+One row, **Theme**: a three-way [segmented control](../components/segmented-control.md)
+(`Composer Dark`, `Composer Light`, `Composer Grey`) with a caption. Applying a choice updates all
+open Clef windows immediately, saves as an application preference independent of projects, and
+matches the three Appearance theme commands in the shared registry.
 
 ## Plugins › Quarantined plugins (D88)
 Between Preferred format and the scanned list: the 160-pixel `secondary` label with an 11-px caption,
@@ -30,7 +37,7 @@ segmented control wins because the library gives up to four exclusive choices to
 
 ## Editing page: anti-click fades (D70)
 Below Chord gestures, **Anti-click fades** is a [checkbox](../components/checkbox.md) labelled "On" with its
-11-px caption; it runs the Anti-click Fades command (its tooltip shows the live binding). Snapshot:
+12-px caption; it runs the Anti-click Fades command (its tooltip shows the live binding). Snapshot:
 `snapshots/settings-anti-click.png`.
 
 ## Editing page: part zones (D112)
@@ -39,7 +46,7 @@ application setting.
 
 ## Render page (D80)
 A **Render** category with one row, **MP3 encoder (LAME)**: a native text field for the executable's path (empty
-looks in /opt/homebrew/bin, /usr/local/bin and /usr/bin), committed on Return or focus loss, and an 11-px caption
+looks in /opt/homebrew/bin, /usr/local/bin and /usr/bin), committed on Return or focus loss, and a 12-px caption
 that reports the encoder in use or "No LAME encoder found: MP3 is unavailable." An application setting, never in
 the document.
 

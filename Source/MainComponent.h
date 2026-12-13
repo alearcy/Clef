@@ -338,8 +338,9 @@ friend struct TemplateUIChecks;
     void dawProjectDocument(bool exporting); // D85
     void showAudioSettings();
     // D96: the one Settings window, on a category; the legacy settings commands open their page.
-    enum SettingsCategory { settingsAudio, settingsMidi, settingsPlugins, settingsEditing, settingsAutomation, settingsKeys, settingsStartup, settingsGeneral, settingsRender, settingsAssistant };
+    enum SettingsCategory { settingsAudio, settingsMidi, settingsPlugins, settingsEditing, settingsAutomation, settingsKeys, settingsStartup, settingsAppearance, settingsGeneral, settingsRender, settingsAssistant };
     void showSettings(int category = -1);
+    void applyAppearanceTheme(style::Theme);
     std::unique_ptr<AudioSettingsPanel> makeAudioSettingsPanel();
     AudioSettingsPanel* audioSettingsPanel() const;
     // Settings glyph menu: one place for system-level surfaces, one owner for their commands.
@@ -472,8 +473,8 @@ friend struct TemplateUIChecks;
     };
     EditorDivider editorDivider;
     // UI10: the lower-panel switch is flat text in the status row, divided by short divider ticks.
-    style::TextToggle editorButton { "EDITOR", palette::secondary, style::metrics::body };
-    style::TextToggle sequencerButton { "SEQUENCER", palette::secondary, style::metrics::body };
+    style::TextToggle editorButton { "EDITOR", palette::secondary, style::metrics::body, style::Icon::editor };
+    style::TextToggle sequencerButton { "SEQUENCER", palette::secondary, style::metrics::body, style::Icon::sequencer };
     style::ToolButton closeEditorButton { style::Icon::close, "Close mixer" }; // D121: the lower panel holds only the Mixer
     // D91: the editor's fits, lit while pressing again would return to the previous view.
     style::ToolButton rollFitWidthButton { style::Icon::fitWidth, "Fit piano roll width" },
@@ -524,7 +525,7 @@ friend struct TemplateUIChecks;
     int secondSend = -1;
     juce::ValueTree secondOwner;
     Mixer mixer { session };
-    style::TextToggle mixerButton { "MIXER", palette::secondary, style::metrics::body };
+    style::TextToggle mixerButton { "MIXER", palette::secondary, style::metrics::body, style::Icon::mixer };
     juce::TextButton mixerSectionsButton { "Sections" };
     RackEditor rackEditor { session };
     AraEditorPanel araPanel { session };
@@ -546,7 +547,7 @@ friend struct TemplateUIChecks;
     // The plugin's native view takes the keyboard: the transport keys are picked up before it (macOS).
     bool handleAraEditorKey(const juce::KeyPress&);
     AraKeyMonitor araKeys { *this, [this](const juce::KeyPress& key) { return handleAraEditorKey(key); } };
-    style::TextToggle racksButton { "FX RACKS", palette::secondary, style::metrics::body };
+    style::TextToggle racksButton { "FX RACKS", palette::secondary, style::metrics::body, style::Icon::racks };
     // D121: MIDI | AUDIO at the right of the track band, for hybrid tracks in the Editor.
     style::TextToggle hybridMidiButton { "MIDI", palette::secondary, style::metrics::body };
     style::TextToggle hybridAudioButton { "AUDIO", palette::secondary, style::metrics::body };
@@ -560,7 +561,7 @@ friend struct TemplateUIChecks;
     Browser browser { session };
     bool browserVisible = false;
     // The status row's right end: flat text, accent while the Browser shows (UI10, as the panel switch).
-    style::TextToggle browserButton { "BROWSER", palette::text, style::metrics::body };
+    style::TextToggle browserButton { "BROWSER", palette::secondary, style::metrics::body, style::Icon::folder };
     PresetSaver trackSaver;
     style::ScopedDialog instrumentQuestion;
     style::ScopedDialog templateDialog; // D110: Save as Template, rename, new category and their questions
@@ -571,7 +572,6 @@ friend struct TemplateUIChecks;
     juce::Label rollHarmonyCaption, rollHarmony;
     juce::TextButton rollScaleButton { "SCALE" };
     // The divider between the editor's tools and the two harmony chips (painted).
-    juce::Rectangle<int> rollToolDivider;
     // Transport and tool glyphs come from the kit; no text labels and no toolbar tiles.
     style::ToolButton rewindButton { style::Icon::rewind, "Back to start" },
         playButton { style::Icon::play, "Play" },
@@ -636,6 +636,7 @@ friend struct TemplateUIChecks;
     std::unique_ptr<ScoreLayoutWindow> scoreLayoutWindow; // D120
     int scoreLayoutDocument = 0;
     int lastSettingsCategory = settingsAudio;
+    style::Theme appliedTheme = style::currentTheme();
     std::unique_ptr<juce::Component> loadingView; // D97
     // D97 revision: the async open in flight behind the loading screen; released first on destruction.
     std::shared_ptr<tracktion::EditLoader::Handle> loadHandle;
@@ -660,7 +661,7 @@ friend struct TemplateUIChecks;
     std::shared_ptr<McpServer> mcp;
     assistant::Assistant chat { toolLayer };
     AssistantPanel assistantPanel { chat };
-    style::TextToggle assistantButton { "ASSISTANT", palette::text, style::metrics::body };
+    style::TextToggle assistantButton { "ASSISTANT", palette::secondary, style::metrics::body, style::Icon::assistant };
     juce::Label mcpIndicator;
     std::deque<std::pair<ToolLayer::Question, ToolLayer::Answer>> questions;
     std::unique_ptr<AssistantQuestion> assistantQuestion;

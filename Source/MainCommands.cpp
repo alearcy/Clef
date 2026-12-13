@@ -391,6 +391,12 @@ void MainComponent::initialiseCommands()
             [this] { return !session.isPlaying() && !session.isRecording(); });
     add(command::toggleFollowPlayhead, "Follow playhead", "View", juce::String::fromUTF8("Arrangement and piano roll scroll to keep the playhead in view (Settings › General)"), {},
         [this] { showResult(session.setFollowPlayhead(!session.followPlayhead())); showStatus(session.followPlayhead() ? "Follow playhead on" : "Follow playhead off"); });
+    // UI16: application-wide appearance themes (Settings › Appearance).
+    for (const auto& [id, theme, label] : { std::tuple { command::themeComposerDark, style::Theme::dark, "Appearance: Composer Dark" },
+                                            std::tuple { command::themeComposerLight, style::Theme::light, "Appearance: Composer Light" },
+                                            std::tuple { command::themeComposerGrey, style::Theme::grey, "Appearance: Composer Grey" } })
+        add(id, label, "View", juce::String::fromUTF8("Switch the application appearance (Settings › Appearance)"), {},
+            [this, theme = theme] { applyAppearanceTheme(theme); });
     add(command::toggleOpenPluginOnLoad, "Open plugin window on load", "Track", juce::String::fromUTF8("A loaded instrument or effect opens its window at once (Settings › General)"), {},
         [this] { showResult(session.setOpenPluginOnLoad(!session.openPluginOnLoad()));
                  showStatus(session.openPluginOnLoad() ? "Plugin windows open on load" : "Plugin windows open on double-click only"); });
@@ -1892,6 +1898,8 @@ void MainComponent::updateCommandHints()
     }
     refreshAudioSettingsHints();
     strip.setTimeOffsetHint(commands.shortcut(command::trackTimeOffset));
+    sequencerButton.setTooltip(withShortcut("Sequencer", commands.shortcut(command::closeEditor)));
+    hint(assistantButton, command::toggleAssistant);
     hint(editorButton, command::toggleEditor); hint(closeEditorButton, command::closeEditor);
     hint(mixerButton, command::showMixer); hint(racksButton, command::showFxRacks);
     hint(hybridMidiButton, command::showMidiParts); hint(hybridAudioButton, command::showAudioParts); hint(inspectorButton, command::trackInspector);

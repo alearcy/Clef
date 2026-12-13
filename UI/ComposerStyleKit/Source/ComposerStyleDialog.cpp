@@ -52,7 +52,11 @@ Dialog::Dialog(Options options, std::function<void(const Answer&)> done) : confi
         auto button = std::make_unique<juce::TextButton>(b.label + (isPrimary ? returnGlyph() : juce::String()));
         button->setTitle(b.label);
         button->setWantsKeyboardFocus(false);
-        if (isPrimary) button->setColour(juce::TextButton::buttonColourId, colours::peacock);
+        if (isPrimary)
+        {
+            button->setColour(juce::TextButton::buttonColourId, colours::peacock);
+            button->setColour(juce::TextButton::textColourOffId, foregroundFor(colours::peacock));
+        }
         if (b.danger)
         {
             button->setColour(juce::TextButton::textColourOffId, colours::danger);
@@ -60,7 +64,7 @@ Dialog::Dialog(Options options, std::function<void(const Answer&)> done) : confi
         }
         button->onClick = [this, result = b.result] { finish(result); };
         addAndMakeVisible(*button);
-        buttons.push_back({ std::move(button), b.result });
+        buttons.push_back({ std::move(button), b.result, isPrimary, b.danger });
     }
     if (config.content != nullptr) addAndMakeVisible(*config.content);
     for (const auto& input : config.inputs)
@@ -307,6 +311,24 @@ void Dialog::resized()
         it->button->setBounds(row.removeFromRight(wide));
         row.removeFromRight(8);
     }
+}
+
+void Dialog::lookAndFeelChanged()
+{
+    for (auto& slot : buttons)
+    {
+        if (slot.isPrimary)
+        {
+            slot.button->setColour(juce::TextButton::buttonColourId, colours::peacock);
+            slot.button->setColour(juce::TextButton::textColourOffId, foregroundFor(colours::peacock));
+        }
+        if (slot.isDanger)
+        {
+            slot.button->setColour(juce::TextButton::textColourOffId, colours::danger);
+            slot.button->setColour(juce::TextButton::textColourOnId, colours::danger);
+        }
+    }
+    juce::Component::lookAndFeelChanged();
 }
 
 void Dialog::paint(juce::Graphics& g)

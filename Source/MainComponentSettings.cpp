@@ -77,6 +77,12 @@ void MainComponent::zoomWindow()
     else { unzoomedBounds = window->getBounds(); window->setBounds(area); }
 }
 void MainComponent::showAudioSettings() { showSettings(settingsAudio); }
+void MainComponent::applyAppearanceTheme(style::Theme theme)
+{
+    if (!showResult(saveAppearanceTheme(session.applicationSettings(), theme))) return;
+    showStatus("Appearance: " + style::themeName(theme));
+    commands.manager.commandStatusChanged();
+}
 std::unique_ptr<AudioSettingsPanel> MainComponent::makeAudioSettingsPanel()
 {
     auto panel = std::make_unique<AudioSettingsPanel>(session.createAudioSettings());
@@ -341,7 +347,16 @@ void MainComponent::showSettings(int category)
         [safe]() -> std::unique_ptr<juce::Component>
         {
             if (!safe) return nullptr;
-            auto editor = std::make_unique<juce::KeyMappingEditorComponent>(*safe->commands.manager.getKeyMappings(), true);
+            struct ThemedKeyMappingEditor final : juce::KeyMappingEditorComponent
+            {
+                using juce::KeyMappingEditorComponent::KeyMappingEditorComponent;
+                void lookAndFeelChanged() override
+                {
+                    setColours(palette::surface, palette::text);
+                    juce::KeyMappingEditorComponent::lookAndFeelChanged();
+                }
+            };
+            auto editor = std::make_unique<ThemedKeyMappingEditor>(*safe->commands.manager.getKeyMappings(), true);
             editor->setColours(palette::surface, palette::text);
             return editor;
         } });
@@ -358,6 +373,49 @@ void MainComponent::showSettings(int category)
             rows->add("On launch", std::move(choice),
                       last == juce::File() ? juce::String("No session opened or saved yet") : "Last: " + last.getFullPathName());
             return rows;
+        } });
+    categories.push_back({ "Appearance", {
+        Setting { "Theme", "Composer Dark, Composer Light or Composer Grey", "theme appearance dark light grey gray colour color" } },
+        [safe]() -> std::unique_ptr<juce::Component>
+        {
+            if (!safe) return nullptr;
+            struct AppearancePage final : juce::Component
+            {
+                AppearancePage(juce::Component::SafePointer<MainComponent> owner)
+                {
+                    auto control = std::make_unique<style::SegmentedControl>(juce::StringArray {
+                        style::themeName(style::Theme::dark), style::themeName(style::Theme::light), style::themeName(style::Theme::grey) });
+                    themes = control.get();
+                    themes->setTitle("Theme");
+                    themes->setSelected(static_cast<int>(style::currentTheme()));
+                    const auto tip = [owner](style::Theme theme, int id)
+                    {
+                        return owner ? withShortcut(style::themeName(theme), owner->commands.shortcut(id), "  (") : style::themeName(theme);
+                    };
+                    themes->segment(0).setTooltip(tip(style::Theme::dark, command::themeComposerDark));
+                    themes->segment(1).setTooltip(tip(style::Theme::light, command::themeComposerLight));
+                    themes->segment(2).setTooltip(tip(style::Theme::grey, command::themeComposerGrey));
+                    themes->onSelect = [owner](int index)
+                    {
+                        if (!owner) return;
+                        const int id = index == 1 ? command::themeComposerLight
+                                     : index == 2 ? command::themeComposerGrey : command::themeComposerDark;
+                        owner->commands.invoke(id);
+                    };
+                    rows.add("Theme", std::move(control),
+                             "Applies across open Clef windows immediately and is saved for this computer without affecting projects.");
+                    addAndMakeVisible(rows);
+                    style::addThemeListener(this, [this](style::Theme next)
+                    {
+                        if (themes != nullptr) themes->setSelected(static_cast<int>(next));
+                    });
+                }
+                ~AppearancePage() override { style::removeThemeListener(this); }
+                void resized() override { rows.setBounds(getLocalBounds()); }
+                SettingsRows rows;
+                style::SegmentedControl* themes = nullptr;
+            };
+            return std::make_unique<AppearancePage>(safe);
         } });
     categories.push_back({ "General", {
         Setting { "Follow playhead", "Arrangement and piano roll scroll with the playhead", "follow playhead scroll sync arrangement piano roll" },

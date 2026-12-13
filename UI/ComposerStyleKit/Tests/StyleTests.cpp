@@ -1,4 +1,5 @@
 #include "../Examples/StyleGallery.h"
+#include "../Source/ComposerStyleChannel.h"
 #include <cmath>
 #include <iostream>
 #include <limits>
@@ -339,6 +340,29 @@ int main(int argc, char** argv)
         // Antialiased accent text blends towards peacock on its edges; a tile would cover ~1600 pixels.
         check(count(lit, colours::accent) > 5 * juce::jmax(1, count(rest, colours::accent)) && count(lit, colours::peacock) < 100,
               "A text toggle lights its text accent and never paints a tile");
+        juce::Image stereo(juce::Image::ARGB, meterWidth + 2, 42, true);
+        {
+            juce::Graphics g(stereo);
+            paintStereoMeter(g, { 1, 1, meterWidth, 40 }, { 0.75f }, { 0.25f });
+        }
+        check(stereo.getPixelAt(0, 20) == colours::divider && stereo.getPixelAt(3, 20) == colours::accent
+              && stereo.getPixelAt(10, 20) == colours::background && stereo.getPixelAt(10, 36) == colours::accent,
+              "The common stereo meter frames two independent channels");
+        juce::TextButton fitX, fitY, snap, value, stepEntry;
+        ToolRow tools(10, 4, 378, fitX, fitY);
+        tools.group({ { snap, 36 }, { value, 112 } });
+        tools.group({ { stepEntry, 160 } });
+        check(snap.getY() == value.getY() && value.getRight() < fitX.getX() && fitX.getRight() < fitY.getX()
+              && stepEntry.getY() > snap.getBottom() && stepEntry.getX() == snap.getX() && stepEntry.getBottom() < 4 + tools.height(),
+              "A narrow tool row wraps whole groups and reserves the fits");
+        TextToggle view("SEQUENCER", colours::secondary, metrics::body, Icon::sequencer);
+        view.setToggleState(true, juce::dontSendNotification);
+        for (int w : { metrics::toolTarget, 110 })
+        {
+            const auto selected = render(view, w, 26);
+            check(count(selected, colours::peacock) > w * 12 && count(selected, colours::text) > 10,
+                  "Both compact and labelled navigation show a legible active view");
+        }
         juce::TextButton coloured("Replace");
         coloured.setColour(juce::TextButton::textColourOffId, colours::danger);
         check(count(render(coloured, 90, 24), colours::danger) > 5, "A button's own text colour is honoured");
@@ -404,7 +428,8 @@ int main(int argc, char** argv)
     }
     // Chrome glyphs: each icon paints inside its target and leaves the border untouched, so no
     // transport or settings control becomes a tile.
-    for (const auto icon : { Icon::rewind, Icon::loop, Icon::metronome, Icon::punch, Icon::minus, Icon::fitWidth, Icon::fitHeight, Icon::settings, Icon::play, Icon::stop, Icon::record, Icon::marker, Icon::arrangement, Icon::chain, Icon::chainBroken, Icon::sendPre, Icon::sendPost, Icon::shape, Icon::capture, Icon::search, Icon::warning, Icon::chord, Icon::triplet, Icon::dotted, Icon::trackMidi, Icon::trackAudio, Icon::reverse, Icon::muted, Icon::layers, Icon::glue })
+    for (const auto icon : { Icon::rewind, Icon::loop, Icon::metronome, Icon::punch, Icon::minus, Icon::fitWidth, Icon::fitHeight, Icon::settings, Icon::play, Icon::stop, Icon::record, Icon::marker, Icon::arrangement, Icon::chain, Icon::chainBroken, Icon::sendPre, Icon::sendPost, Icon::shape, Icon::capture, Icon::search, Icon::warning, Icon::chord, Icon::triplet, Icon::dotted, Icon::trackMidi, Icon::trackAudio, Icon::reverse, Icon::muted, Icon::layers, Icon::glue,
+                             Icon::sequencer, Icon::editor, Icon::racks, Icon::mixer, Icon::assistant, Icon::folder })
     {
         juce::Image glyphImage(juce::Image::ARGB, metrics::toolTarget, metrics::toolTarget, true);
         {
@@ -875,6 +900,26 @@ int main(int argc, char** argv)
     check(darker(regionImage.getPixelAt(30, 22), colours::panel) && regionImage.getPixelAt(30, 10) == colours::panel
               && regionImage.getPixelAt(30, 50) == colours::panel,
           "A region shadow falls only on its direction side, as a short falloff");
+    juce::Image roundedRegionImage(juce::Image::ARGB, 90, 60, true);
+    { juce::Graphics g(roundedRegionImage); g.fillAll(colours::panel); paintRegionShadow(g, { 15, 12, 60, 24 }, { 0, 1 }, 6.0f); }
+    check(darker(roundedRegionImage.getPixelAt(16, 35), colours::panel)
+              && darker(roundedRegionImage.getPixelAt(73, 35), colours::panel)
+              && roundedRegionImage.getPixelAt(45, 24) == colours::panel
+              && roundedRegionImage.getPixelAt(45, 8) == colours::panel,
+          "A rounded region shadow follows the bottom-left and bottom-right corner curvature without leaking above");
+    juce::Image straightRegionImage(juce::Image::ARGB, 60, 60, true);
+    {
+        juce::Graphics g(straightRegionImage);
+        g.fillAll(colours::panel);
+        paintRegionShadow(g, { 0, 10, 24, 40 }, { 1, 0 }, 0.0f);
+        paintRegionShadow(g, { 16, 20, 24, 25 }, { 1, 0 }, 0.0f);
+    }
+    check(darker(straightRegionImage.getPixelAt(26, 11), colours::panel)
+              && darker(straightRegionImage.getPixelAt(26, 48), colours::panel)
+              && darker(straightRegionImage.getPixelAt(42, 30), colours::panel)
+              && straightRegionImage.getPixelAt(12, 30) == colours::panel
+              && straightRegionImage.getPixelAt(58, 30) == colours::panel,
+          "A straight-edge region shadow casts a uniform falloff from top to bottom on its direction side");
 
     const std::array<FolderPart, 6> manyParts {{ { 0, 1, 0, colours::peacock }, { 2, 1, 1, colours::tracks[1] },
         { 4, 1, 2, colours::tracks[2] }, { 6, 1, 3, colours::tracks[3] }, { 1, 1, 4, colours::tracks[4] },
@@ -957,8 +1002,9 @@ int main(int argc, char** argv)
               "Reduce Motion stops moves and keeps fast colour fades");
         window.removeFromDesktop();
     }
-    for (const auto& [name, number] : std::array<std::pair<const char*, int>, 20> {{
+    for (const auto& [name, number] : std::array<std::pair<const char*, int>, 23> {{
         { "body", metrics::body }, { "small", metrics::small }, { "heading", metrics::heading },
+        { "toolGlyph", metrics::toolGlyph }, { "controlRadius", metrics::controlRadius }, { "sectionGap", metrics::sectionGap },
         { "toolTarget", metrics::toolTarget }, { "controlHeight", metrics::controlHeight },
         { "nesting", metrics::nesting }, { "stripe", metrics::stripe }, { "channelWidth", metrics::channelWidth },
         { "channelGap", metrics::channelGap }, { "minimumHeaderWidth", metrics::minimumHeaderWidth },
@@ -1004,7 +1050,8 @@ int main(int argc, char** argv)
                        == juce::String(value);
         return false;
     };
-    for (const auto& [name, value] : std::array<std::pair<const char*, int>, 17> {{
+    for (const auto& [name, value] : std::array<std::pair<const char*, int>, 20> {{
+        { "toolGlyph", metrics::toolGlyph }, { "controlRadius", metrics::controlRadius }, { "sectionGap", metrics::sectionGap },
         { "toolTarget", metrics::toolTarget }, { "controlHeight", metrics::controlHeight }, { "nesting", metrics::nesting },
         { "stripe", metrics::stripe }, { "channelWidth", metrics::channelWidth }, { "channelGap", metrics::channelGap },
         { "minimumHeaderWidth", metrics::minimumHeaderWidth }, { "folderHeight", metrics::folderHeight },
@@ -1158,6 +1205,98 @@ int main(int argc, char** argv)
         const auto menuFile = juce::File(juce::String::fromUTF8(argv[2])).getChildFile("context-menu.png");
         check(juce::PNGImageFormat().writeImageToStream(sheet, menuStream) && menuFile.replaceWithData(menuStream.getData(), menuStream.getDataSize()),
               "Render the context menu");
+    }
+    // UI16: appearance themes — parsing fallback, contrast floors, token parity, live switching and snapshots.
+    {
+        check(parseTheme({}) == Theme::dark && parseTheme("unknown") == Theme::dark
+              && parseTheme("dark") == Theme::dark && parseTheme("light") == Theme::light
+              && parseTheme("grey") == Theme::grey && parseTheme("gray") == Theme::grey,
+              "UI16: theme parser handles all choices and falls back to Composer Dark");
+        for (const auto theme : { Theme::dark, Theme::light, Theme::grey })
+        {
+            const auto& p = paletteFor(theme);
+            check(contrast(p.text, p.panel) >= 4.5 && contrast(p.text, p.background) >= 4.5 && contrast(p.text, p.field) >= 4.5,
+                  "UI16: primary text meets 4.5:1 on every surface");
+            check(contrast(p.secondary, p.background) >= 4.5 && contrast(p.secondary, p.panel) >= 4.5 && contrast(p.secondary, p.field) >= 4.5,
+                  "UI16: secondary text meets 4.5:1 on every surface");
+            check(contrast(p.accent, p.panel) >= 3.0 && contrast(p.accent, p.field) >= 3.0,
+                  "UI16: accent meets 3:1 contrast");
+            check(contrast(foregroundFor(p.peacock), p.peacock) >= 4.5,
+                  "UI16: foreground on peacock meets 4.5:1");
+            check(contrast(p.danger, p.field) >= 4.5 && contrast(p.danger, p.panel) >= 4.5,
+                  "UI16: danger meets 4.5:1 on panel and field");
+            check(contrast(p.disabled, p.field) >= 3.5 && contrast(p.secondary, p.field) > 1.5 * contrast(p.disabled, p.field),
+                  "UI16: disabled stays readable and clearly below secondary");
+            check(contrast(p.controlEdge, p.panel) >= 1.8 && contrast(p.controlEdge, p.field) >= 1.5,
+                  "UI16: control edge separates fields from their surface");
+        }
+        for (const auto& [key, theme] : { std::pair { "light", Theme::light }, std::pair { "grey", Theme::grey } })
+        {
+            const auto& p = paletteFor(theme);
+            const auto& t = tokens["themes"][key]["colours"];
+            const std::array<std::pair<const char*, juce::Colour>, 27> roles {{
+                { "background", p.background }, { "panel", p.panel }, { "canvas", p.canvas }, { "field", p.field },
+                { "text", p.text }, { "secondary", p.secondary }, { "disabled", p.disabled }, { "accent", p.accent },
+                { "peacock", p.peacock }, { "oxblood", p.oxblood }, { "danger", p.danger }, { "solo", p.solo },
+                { "divider", p.divider }, { "grid", p.grid }, { "barLine", p.barLine }, { "cap", p.cap },
+                { "capLight", p.capLight }, { "capDark", p.capDark }, { "globalHeader", p.globalHeader },
+                { "globalLane", p.globalLane }, { "automationHeader", p.automationHeader },
+                { "automationLane", p.automationLane }, { "automationOutside", p.automationOutside },
+                { "outOfScale", p.outOfScale }, { "sidechain", p.sidechain }, { "midi", p.midi }, { "create", p.create }
+            }};
+            for (const auto& [name, c] : roles)
+                check(juce::Colour::fromString("ff" + t[name].toString().substring(1)) == c, "UI16: portable theme tokens match C++");
+        }
+        LookAndFeel dynamicLook;
+        ToolButton tool(Icon::play, "Play");
+        tool.setActiveColour(colours::accent);
+        tool.setRestColour(colours::create);
+        MuteSoloButton mute(false);
+        SegmentedControl segments({ "Dark", "Light", "Grey" });
+        juce::TextEditor editor;
+        editor.setLookAndFeel(&dynamicLook);
+        editor.setText("Tempo", false);
+        editor.setTextToShowWhenEmpty("Search", colours::disabled);
+        setTheme(Theme::light);
+        check(currentTheme() == Theme::light && colours::background == paletteFor(Theme::light).background
+              && dynamicLook.findColour(juce::ResizableWindow::backgroundColourId) == paletteFor(Theme::light).background
+              && tool.getActiveColour() == paletteFor(Theme::light).accent,
+              "UI16: switching to Composer Light updates live palette, LookAndFeel and dynamic controls");
+        refreshComponentTheme(mute, Theme::dark, Theme::light);
+        refreshComponentTheme(segments, Theme::dark, Theme::light);
+        refreshComponentTheme(editor, Theme::dark, Theme::light);
+        check(mute.findColour(juce::TextButton::buttonOnColourId) == paletteFor(Theme::light).oxblood
+              && segments.segment(0).findColour(juce::TextButton::buttonOnColourId) == paletteFor(Theme::light).peacock
+              && segments.segment(0).findColour(juce::TextButton::textColourOnId) == foregroundFor(paletteFor(Theme::light).peacock),
+              "UI16: existing buttons and segmented controls refresh their stored colours on theme switch");
+        // Piano roll on Composer Light: black keys stay dark and white pitch rows stay lighter than black pitch rows.
+        {
+            juce::Image kb(juce::Image::ARGB, 56, 144, true);
+            { juce::Graphics g(kb); paintKeybed(g, kb.getBounds(), 60, 71, 12); }
+            const auto cs = keybedKeyBounds(kb.getBounds(), 61, 60, 71, 12);
+            check(cs && kb.getPixelAt(10, juce::roundToInt(cs->getCentreY())).getPerceivedBrightness() < 0.25f,
+                  "UI16: black piano keys stay dark on Composer Light");
+            juce::Image rows(juce::Image::ARGB, 80, 24, true);
+            { juce::Graphics g(rows); paintPitchRows(g, rows.getBounds(), 60, 61, 12); }
+            check(rows.getPixelAt(20, 18).getPerceivedBrightness() > rows.getPixelAt(20, 6).getPerceivedBrightness(),
+                  "UI16: white pitch rows stay lighter than black pitch rows on Composer Light");
+        }
+        // Render real-component gallery snapshots for Composer Light and Composer Grey.
+        for (const auto& [theme, filename] : { std::pair { Theme::light, "ComposerStylePreview-light.png" },
+                                               std::pair { Theme::grey, "ComposerStylePreview-grey.png" } })
+        {
+            setTheme(theme);
+            example::Gallery themedGallery;
+            const auto snap = themedGallery.createComponentSnapshot(themedGallery.getLocalBounds(), true, 1.0f);
+            juce::MemoryOutputStream out;
+            const auto dest = juce::File(juce::String::fromUTF8(argv[2])).getChildFile(filename);
+            check(juce::PNGImageFormat().writeImageToStream(snap, out) && dest.replaceWithData(out.getData(), out.getDataSize()),
+                  "UI16: themed gallery renders to PNG");
+        }
+        editor.setLookAndFeel(nullptr);
+        setTheme(Theme::dark);
+        check(currentTheme() == Theme::dark && colours::background == paletteFor(Theme::dark).background,
+              "UI16: switching back to Composer Dark restores default palette");
     }
     std::cout << (failures == 0 ? "PASS" : "FAIL") << ": geometry, preview mapping, contrast, tool state, token parity and native render\n";
     return failures == 0 ? 0 : 1;

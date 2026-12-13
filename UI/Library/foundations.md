@@ -7,11 +7,13 @@ tokens-file: UI/ComposerStyleKit/tokens.json
 
 # Foundations
 
-The look is called **Composer Dark**: minimal, calm and dense, with physical fader affordances giving
-it character. Near-black surfaces with a slight green undertone, soft-white text, one restrained
-peacock accent for active controls, oxblood as the counterpoint. Large areas stay quiet. No heavy
-bevels, glossy panels, decorative cards, neon, gradients for decoration or stock JUCE looks. It is a
-native desktop workstation, not a web page: no CSS, no HTML implementation, no web fonts.
+The default look is **Composer Dark**; UI16 adds **Composer Light** and **Composer Grey**, sharing the
+same layout, controls, typography and visual hierarchy with live switching across open Clef windows.
+Minimal, calm and dense, with physical fader affordances giving it character. Near-black petrol-tinted
+surfaces in Composer Dark, neutral light-grey surfaces with dark text in Composer Light, and neutral
+charcoal surfaces with grey accents in Composer Grey. Large areas stay quiet. No heavy bevels, glossy
+panels, decorative cards, neon, gradients for decoration or stock JUCE looks. It is a native desktop
+workstation, not a web page: no CSS, no HTML implementation, no web fonts.
 
 All sizes are JUCE logical pixels (the platform scales them). Values below are checked against the
 C++ by the kit tests; if they disagree, the C++ wins and this file must be fixed.
@@ -55,6 +57,34 @@ Use the role, never the hex. In `Source/` the roles are `composer::palette::<rol
 `roleColour(role)` in `ComposerTheme.h` gives routing channels their accent: FX oxblood, bus peacock,
 master accent, tracks secondary. Role accents tint only a name box, a fader cap and cables, at 10 %
 when used as a wash.
+
+### Appearance themes (UI16)
+
+`composer::style::Theme` (`dark`, `light`, `grey`) updates the live `colours::*` / `palette::*`
+references, refreshes registered `LookAndFeel` instances and open Clef windows immediately, and is
+stored as an application preference independent of projects.
+
+| Role | Composer Dark | Composer Light | Composer Grey |
+| --- | --- | --- | --- |
+| background | #101A1C | #E4E6E6 | #181A1B |
+| panel | #172326 | #F1F2F2 | #242627 |
+| canvas | #111C1F | #EAEBEB | #1C1E1F |
+| field | #1F2F32 | #D5DADA | #303334 |
+| text | #E3E8E5 | #202829 | #E5E7E7 |
+| secondary | #A4B5AE | #3D494B | #B6BABA |
+| disabled | #74847D | #667173 | #848888 |
+| accent | #78B5AA | #286C64 | #BCC4C3 |
+| peacock | #336A64 | #286C64 | #4F5757 |
+| oxblood | #882820 | #A33329 | #8E2E26 |
+| danger | #C7847C | #9B2C24 | #D48E86 |
+| divider | #2B3B3D | #C1C7C7 | #3E4244 |
+| grid | #243236 | #D3D7D7 | #2D3032 |
+| barLine | #3A4D50 | #A8B0B0 | #4F5456 |
+
+Text on filled `peacock` or `accent` controls uses `foregroundFor(fill)` so every theme meets at
+least 4.5:1 contrast. Piano-roll black keys stay dark on Composer Light, and white pitch rows stay
+lighter than black pitch rows. Native window chrome, native dialogs and third-party plugin editors
+keep their own appearance.
 
 ### Track colours
 
@@ -115,13 +145,16 @@ Window and chrome (`composer::style::metrics`):
 | body / small / heading (font) | 13 / 11 / 16 |
 | toolTarget | 28 |
 | controlHeight | 24 |
+| toolGlyph | 18 |
+| controlRadius | 4 |
+| sectionGap | 12 |
 | nesting | 16 |
 | stripe | 3 |
 | channelWidth | 92 |
 | channelGap | 1 |
 | minimumHeaderWidth | 160 |
 | folderHeight | 24 |
-| transportHeight | 40 |
+| transportHeight | 46 |
 | menuBarHeight | 28 |
 | inspectorWidth | 208 |
 | statusHeight | 24 |
@@ -149,7 +182,7 @@ Piano roll (`composer::style::roll`):
 | velocityBarWidth | 3 |
 | minimumGridPixels | 7 |
 
-Corners: 2 pixels on ordinary controls (`rounded.control`). Track heights step through the D18 presets
+Ordinary field controls use `controlRadius`. The two channel surfaces share `sectionGap`. Track heights step through the D18 presets
 (Micro 24, Mini 30, Normal 38, Big 76, Jumbo 152); a resize drag snaps to the nearest.
 
 ## Depth
@@ -244,7 +277,7 @@ UI13, `composer::style::motion` (`ComposerStyleMotion.h`, on `juce_animation`), 
 ## Pointer
 
 The armed tool is the cursor over editing surfaces (pencil, brush, eraser from `toolCursor`), drawn
-with a dark halo; Select keeps the platform arrow. Resize edges, the ruler hand and text fields keep
+dark with a white halo (matching macOS pointers and the stretch cursor); Select keeps the platform arrow. Resize edges, the ruler hand and text fields keep
 their own cursors; Control over a part's edge band shows the kit's stretch cursor (D71, [icons](components/icons.md)).
 
 ## Interaction conventions

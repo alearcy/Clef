@@ -5,7 +5,7 @@ kit: composer::style::LookAndFeel::drawScrollbar; app ZoomScrollBars (Source/Zoo
 status: mixed
 tokens: [field, secondary, text]
 used-in: [arrangement, piano-roll, mixer]
-snapshot: snapshots/window.png
+snapshot: snapshots/waveform-zoom.png
 ---
 
 # Scroll and zoom bars
@@ -18,6 +18,11 @@ Horizontal bar ending with `minus`/`plus` horizontal zoom glyphs at its right; v
 vertical `minus`/`plus` stacked at its bottom. The corner between them stays empty, except in the
 arrangement, where `setCorner` places the waveform zoom glyph (D05 refinement, see
 [arrangement](../views/arrangement.md)).
+
+## Metrics
+24 px strips and square zoom buttons, with a 4 px gap between targets
+including the corner. The actual thumb stays centred and at most 8 px
+thick. The waveform uses the 18 px audio glyph at the same size as the tools.
 
 ## Behaviour
 ⌘-wheel zooms horizontally and ⌘⇧-wheel vertically at the pointer. A horizontal wheel zoom follows each event's

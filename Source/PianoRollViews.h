@@ -265,11 +265,24 @@ struct PianoRoll::Canvas : juce::Component
         owner.paintBuild(g);
         if (notes.empty() && !owner.ghost)
         {
-            g.setColour(palette::secondary);
-            g.setFont(16.0f);
-            auto area = owner.viewport->getViewArea().reduced(24);
-            g.drawFittedText("Write the first note\nClick the grid to insert; drag to move or lengthen.",
-                             area, juce::Justification::centred, 3);
+            const auto area = owner.viewport->getViewArea().reduced(12);
+            const auto title = style::font(style::metrics::heading).boldened();
+            const juce::String hint = "Write the first note";
+            if (area.getWidth() >= juce::GlyphArrangement::getStringWidthInt(title, hint) && area.getHeight() >= 24)
+            {
+                const bool details = area.getWidth() >= 220 && area.getHeight() >= 64;
+                auto block = area.withSizeKeepingCentre(area.getWidth(), details ? 60 : 24);
+                g.setColour(palette::text);
+                g.setFont(title);
+                g.drawText(hint, block.removeFromTop(24), juce::Justification::centred);
+                if (details)
+                {
+                    g.setColour(palette::secondary);
+                    g.setFont(style::font());
+                    g.drawFittedText("Click the grid to insert a note. Drag to move or lengthen it.", block,
+                                     juce::Justification::centred, 2, 1.0f);
+                }
+            }
         }
         if (owner.tool == Tool::cut)
         {

@@ -187,6 +187,8 @@ EngineHost::EngineHost(const juce::File& settingsDirectory) : hooks(std::make_sh
     auto* installed = behaviour.get();
     engine = std::make_unique<te::Engine>(std::make_unique<EditorStorage>(settingsDirectory),
                                           std::make_unique<EditorUI>(hooks), std::move(behaviour));
+    // UI16: restore the saved appearance preference before any UI surface is built.
+    style::setTheme(style::parseTheme(engine->getPropertyStorage().getPropertiesFile().getValue("appearanceTheme", "dark")));
     // D88: in place before any Edit exists. A marker left by the last launch has just quarantined the
     // plugin it names, so the session that was loading may be reopened (D97).
     quarantine = std::make_shared<PluginQuarantine>(engine->getPropertyStorage().getPropertiesFile(),

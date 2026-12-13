@@ -14,7 +14,7 @@ snapshot: snapshots/settings.png
 A flat labelled button for actions that need words (Open…, Replace…, Store A, TAP, READ).
 
 ## Anatomy
-`juce::TextButton` under the kit `LookAndFeel`: `field` fill, 2-pixel corners, label in `text` at
+`juce::TextButton` under the kit `LookAndFeel`: `field` fill, 4-pixel corners, label in `text` at
 body or small size. **Primary** variant: `peacock` fill with `foregroundFor` label (one per surface,
 e.g. "Open ↩" in the chooser).
 

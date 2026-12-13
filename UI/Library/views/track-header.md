@@ -19,9 +19,9 @@ FX return and master rows. It stays fixed during horizontal scroll.
 - 4-pixel track-colour stripe at the left (3-pixel `stripe` on folders), then the hierarchy gutter
   with one [rail](../components/hierarchy-rail.md) per enclosing folder; nested rows step right
   12 pixels per depth as a whole.
-- Name ([inline rename](../components/text-field.md) on double-click), 13 px at full density,
-  11 px compact. D100: on MIDI and audio tracks the kind glyph (`trackMidi`, `trackAudio`, in
-  `secondary`, never a lamp) leads the name, 14 px on rows of 70 and taller, 12 px otherwise, 6 px
+- Name ([inline rename](../components/text-field.md) on double-click), bold 14 px at full density,
+  bold 12 px compact. D100: on MIDI and audio tracks the kind glyph (`trackMidi`, `trackAudio`, in
+  `secondary`, never a lamp) leads the name, 16 px on rows of 30 and taller, 14 px otherwise, 6 px
   before the name (`snapshots/track-kinds-headers.png`). Folder rows add a chevron and folder glyph, name on the top line, subtitle under it.
 - Controls, right to left before the meter: Solo, Mute (MONO on master), monitor, arm, the
   automation mode chip, A n, T n, ◆N, inline notes (see Layout). No overflow button: since UI10
@@ -37,10 +37,13 @@ FX return and master rows. It stays fixed during horizontal scroll.
   ([transpose lane](transpose-lane.md)).
 
 ## Density
-`HeaderDensity`: at 30 pixels and above, controls are 20-pixel targets with 13-px names; below 30,
-16-pixel targets with 11-px names. Below `minimumHeaderWidth` 160 the columns leave rather than overlap the name;
-their commands stay in the context menu. Folder rows use the track row heights (`folderHeight` 24
-is only the floor).
+Below 30 px the header uses compact names. The standard state controls
+are 22 × 20 with 2 px gaps. With at least 480 px available after the
+meter reserve, they get 28 px columns and 4 px gaps. They grow to 24 px
+high if the line permits. Multi-line headers keep 20 px controls.
+A search match on a hidden track keeps its crossed eye. The HIDDEN caption
+yields before it would crowd the name or overlap the controls.
+The crossed transposition glyph reserves its own space after the name.
 
 ## Rules
 - Controls occupy fixed columns, so they line up down the whole track list.

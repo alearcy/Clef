@@ -1531,12 +1531,14 @@ int main(int argc, char** argv)
                 && std::abs(single[0].getCentreY() - area.getCentreY()) < 0.001,
                 "Single long note is centred and legible");
         }
+        // Keep 250 px in the viewport for these gestures, clear of the sticky master and zoom strip.
+        constexpr int trackGestureHeight = 36 + 250 + ZoomScrollBars::thickness;
         {
             ProjectSession session(directory);
             for (int i = 0; i < 12; ++i) require(session.addTrack().wasOk(), "Scrollable track fixture");
             require(session.addPart(0, 80).wasOk(), "Far-away part enables horizontal scroll");
             Arrangement arrangement(session);
-            arrangement.setSize(1000, 300);
+            arrangement.setSize(1000, trackGestureHeight);
             arrangement.onChanged = [&] { arrangement.refresh(); };
             juce::Viewport* viewport = nullptr;
             for (auto* child : arrangement.getChildren())
@@ -1566,7 +1568,7 @@ int main(int argc, char** argv)
             const auto originalNames = session.trackNames();
             const auto originalParts = session.parts();
             Arrangement arrangement(session);
-            arrangement.setSize(1000, 300 + style::trackBandHeight); // D101: the track band moves the empty column down
+            arrangement.setSize(1000, trackGestureHeight + style::trackBandHeight); // D101: the track band moves the empty column down
             arrangement.onChanged = [&] { arrangement.refresh(); };
             juce::Viewport* viewport = nullptr;
             for (auto* child : arrangement.getChildren())
@@ -1693,7 +1695,7 @@ int main(int argc, char** argv)
             require(session.addTrack().wasOk(), "Range gesture empty track");
             const auto empty = session.selectedTrackIdentity();
             Arrangement arrangement(session);
-            arrangement.setSize(1000, 300);
+            arrangement.setSize(1000, trackGestureHeight);
             arrangement.onChanged = [&] { arrangement.refresh(); };
             juce::Viewport* viewport = nullptr;
             for (auto* child : arrangement.getChildren())

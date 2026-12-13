@@ -19,7 +19,8 @@ Small "M" and "S" buttons. Off: `field`/`panel` fill, `text` letter. On: mute `o
 light letter, solo `solo` yellow with a dark letter. The master has MONO (44 wide) instead of solo.
 
 ## Metrics
-Track header 22 × 20 (16-pixel targets below 30-pixel rows); mixer strip row 22; channel strip 28.
+Bold body type on all three surfaces. Track header targets start at 22 × 20 and expand
+in [wide headers](../views/track-header.md). Mixer strip rows are 22 px high.
 
 ## Behaviour
 Registry commands per track; mixer strips support a sweep gesture across strips. Never repeated

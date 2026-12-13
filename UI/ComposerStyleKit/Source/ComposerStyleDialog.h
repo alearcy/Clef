@@ -96,6 +96,7 @@ public:
 
     void paint(juce::Graphics&) override;
     void resized() override;
+    void lookAndFeelChanged() override;
     void mouseDown(const juce::MouseEvent&) override;
     bool keyPressed(const juce::KeyPress&) override;
 
@@ -120,7 +121,7 @@ private:
 
     Options config;
     std::function<void(const Answer&)> callback;
-    struct ButtonSlot { std::unique_ptr<juce::TextButton> button; int result; };
+    struct ButtonSlot { std::unique_ptr<juce::TextButton> button; int result; bool isPrimary = false; bool isDanger = false; };
     std::vector<ButtonSlot> buttons;
     std::vector<std::unique_ptr<juce::Component>> controls; // one per input, in order
     juce::Component::SafePointer<juce::Component> host, previousFocus;

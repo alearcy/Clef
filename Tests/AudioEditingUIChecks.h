@@ -310,7 +310,7 @@ struct AudioEditingUIChecks
             require(session.waveformZoom() == 1.0 && !glyph.getToggleState() && glyph.isVisible()
                     && glyph.getTooltip().startsWith(juce::String::fromUTF8("Waveform zoom ×1")), "D05 UI: the glyph rests in secondary at x1");
             const auto corner = glyph.getBounds();
-            require(corner.getWidth() == ZoomScrollBars::thickness && corner.getRight() == main.arrangement.getWidth()
+            require(corner.getWidth() >= 24 && corner.getHeight() >= 24 && corner.getWidth() == ZoomScrollBars::thickness && corner.getRight() == main.arrangement.getWidth()
                     && corner.getBottom() == main.arrangement.getHeight(), "D05 UI: the glyph fills the scroll bars' corner");
             require(main.commands.enabled(command::waveformZoomIn) && !main.commands.enabled(command::waveformZoomOut)
                     && !main.commands.enabled(command::waveformZoomReset) && main.commands.enabled(command::waveformZoom),

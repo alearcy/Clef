@@ -2,6 +2,7 @@
 #include <limits>
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "ComposerStyleMotion.h"
+#include "ComposerStyleTheme.h"
 #include <array>
 #include <cstdint>
 #include <optional>
@@ -13,38 +14,55 @@ namespace composer::style
 // Native logical pixels; these constants and tokens.json are checked together.
 namespace colours
 {
-inline const juce::Colour background { 0xff101a1c }, panel { 0xff172326 }, canvas { 0xff111c1f },
-    field { 0xff1f2f32 }, text { 0xffe3e8e5 }, secondary { 0xffa4b5ae }, disabled { 0xff74847d },
-    accent { 0xff78b5aa }, peacock { 0xff336a64 }, oxblood { 0xff882820 }, danger { 0xffc7847c },
-    // Solo is the one warm lamp in the palette: yellow reads as "solo" without competing with the
-    // accent (active) or the oxblood used for mute and the recording counterpoint.
-    solo { 0xffd8b23c },
-    divider { 0xff2b3b3d }, grid { 0xff243236 }, barLine { 0xff3a4d50 },
-    cap { 0xffccd3d1 }, capLight { 0xffedf1ef }, capDark { 0xff8c9994 },
-    // The global band (tempo, markers, arrangement): a recessed header and a faintly tinted lane,
-    // so document-wide lanes never read as tracks.
-    globalHeader { 0xff131e21 }, globalLane { 0xff14221f },
-    // D61: automation lanes sit recessed under their track, one step darker than a track row.
-    automationHeader { 0xff070d0f }, automationLane { 0xff0c1416 },
-    // D86: the score lane's staff lines, bar and ledger lines, and a selected note.
-    scoreStaff { 0xff6e8380 }, scoreBar { 0xff8fa39e }, scoreSelected { 0xffd9a066 },
-    // D61.2: a Region lane outside every part, where no Region point can live.
-    automationOutside { 0xff070d0f },
-    // D58: the outline of an insert whose plugin hears a sidechain; no role or lamp uses lavender.
-    sidechain { 0xffa98bd0 },
-    // D59: MIDI pins and cables in a rack graph; audio stays accent, so the two never mix.
-    midi { 0xffc08a4e },
-    // D06.3 (revised 2026-11-13): a piano-roll row outside the scale in force: a 3-pixel edge in this
-    // red at the visible left of the grid (and at each scale change), the row tinted with it at 5 %.
-    outOfScale { 0xffc75a50 },
-    // D101: the track band's "+" (create a track), orange so it never reads as a global lane's "+".
-    create { 0xffe0913a };
+inline const juce::Colour& background = activePalette().background;
+inline const juce::Colour& panel = activePalette().panel;
+inline const juce::Colour& canvas = activePalette().canvas;
+inline const juce::Colour& field = activePalette().field;
+inline const juce::Colour& text = activePalette().text;
+inline const juce::Colour& secondary = activePalette().secondary;
+inline const juce::Colour& disabled = activePalette().disabled;
+inline const juce::Colour& accent = activePalette().accent;
+inline const juce::Colour& peacock = activePalette().peacock;
+inline const juce::Colour& oxblood = activePalette().oxblood;
+inline const juce::Colour& danger = activePalette().danger;
+// Solo is the one warm lamp in the palette: yellow reads as "solo" without competing with the
+// accent (active) or the oxblood used for mute and the recording counterpoint.
+inline const juce::Colour& solo = activePalette().solo;
+inline const juce::Colour& divider = activePalette().divider;
+inline const juce::Colour& grid = activePalette().grid;
+inline const juce::Colour& barLine = activePalette().barLine;
+inline const juce::Colour& cap = activePalette().cap;
+inline const juce::Colour& capLight = activePalette().capLight;
+inline const juce::Colour& capDark = activePalette().capDark;
+// The global band (tempo, markers, arrangement): a recessed header and a faintly tinted lane,
+// so document-wide lanes never read as tracks.
+inline const juce::Colour& globalHeader = activePalette().globalHeader;
+inline const juce::Colour& globalLane = activePalette().globalLane;
+// D61: automation lanes sit recessed under their track, one step darker than a track row.
+inline const juce::Colour& automationHeader = activePalette().automationHeader;
+inline const juce::Colour& automationLane = activePalette().automationLane;
+// D86: the score lane's staff lines, bar and ledger lines, and a selected note.
+inline const juce::Colour& scoreStaff = activePalette().scoreStaff;
+inline const juce::Colour& scoreBar = activePalette().scoreBar;
+inline const juce::Colour& scoreSelected = activePalette().scoreSelected;
+// D61.2: a Region lane outside every part, where no Region point can live.
+inline const juce::Colour& automationOutside = activePalette().automationOutside;
+// D58: the outline of an insert whose plugin hears a sidechain; no role or lamp uses lavender.
+inline const juce::Colour& sidechain = activePalette().sidechain;
+// D59: MIDI pins and cables in a rack graph; audio stays accent, so the two never mix.
+inline const juce::Colour& midi = activePalette().midi;
+// D06.3 (revised 2026-11-13): a piano-roll row outside the scale in force: a 3-pixel edge in this
+// red at the visible left of the grid (and at each scale change), the row tinted with it at 5 %.
+inline const juce::Colour& outOfScale = activePalette().outOfScale;
+// D101: the track band's "+" (create a track), orange so it never reads as a global lane's "+".
+inline const juce::Colour& create = activePalette().create;
 // The field control's hover edge (and the checkbox box), in the bar-line tone: 1.8:1 on panel.
 // UI10 Fix 7: at rest controls read by their raised or recessed depth instead.
-inline const juce::Colour controlEdge = barLine;
+inline const juce::Colour& controlEdge = activePalette().controlEdge;
 // The piano roll's lines over its pitch rows, softer than the arrangement's: beat and subdivision lines at
 // 45 %, bar lines at 60 %, so the notes lead and the rows stay readable.
-inline const juce::Colour rollGrid = grid.withAlpha(0.45f), rollBarLine = barLine.withAlpha(0.6f);
+inline const juce::Colour& rollGrid = activePalette().rollGrid;
+inline const juce::Colour& rollBarLine = activePalette().rollBarLine;
 // Nine muted hues. Minimum pairwise CIELAB distance is 19.4 so adjacent tracks never merge;
 // every colour keeps a >= 4.9:1 label and stays visible against the canvas.
 inline const std::array<juce::Colour, 9> tracks {{
@@ -56,9 +74,9 @@ inline const std::array<juce::Colour, 9> tracks {{
 namespace metrics
 {
 inline constexpr int body = 13, small = 11, heading = 16, toolTarget = 28,
-    controlHeight = 24, nesting = 16, stripe = 3, channelWidth = 92,
+    controlHeight = 24, toolGlyph = 18, controlRadius = 4, sectionGap = 12, nesting = 16, stripe = 3, channelWidth = 92,
     channelGap = 1, minimumHeaderWidth = 160, folderHeight = 24,
-    transportHeight = 40, menuBarHeight = 28, inspectorWidth = 208, statusHeight = 24, tabHeight = 28,
+    transportHeight = 46, menuBarHeight = 28, inspectorWidth = 208, statusHeight = 24, tabHeight = 28,
     workspacePadding = 12, minimumWindowWidth = 1024, minimumWindowHeight = 640, railWidth = 2;
 }
 
@@ -79,7 +97,7 @@ juce::Colour foregroundFor(juce::Colour opaqueBackground);
 enum class Icon { select, draw, erase, paint, folder, chevronRight, chevronDown, plus, close, play, stop, record,
     rewind, loop, settings, metronome, punch, minus, fitWidth, fitHeight, marker, arrangement, chain, chainBroken,
     sendPre, sendPost, panelLeft, scissors, conductor, shape, capture, search, warning, chord, hidden, triplet, dotted,
-    trackMidi, trackAudio, reverse, muted, layers, gainLine, transpose, glue, freeze, range };
+    trackMidi, trackAudio, reverse, muted, layers, gainLine, transpose, glue, freeze, range, sequencer, editor, racks, mixer, assistant };
 void drawIcon(juce::Graphics&, Icon, juce::Rectangle<float>, juce::Colour);
 // The indeterminate progress bar (D97 loading screen, D87 ARA render): a `field` track with 2-px corners and a 30 %
 // `accent` highlight crossing it, eased at both ends. `phase` is 0…1 through one sweep (1.6 s).
@@ -169,6 +187,19 @@ void paintMatchHighlight(juce::Graphics&, const juce::Font&, const juce::String&
                          juce::Rectangle<float> area, juce::Justification);
 
 // The host's command registry owns state and invocation; no new action registry.
+// Keep related controls together when the editor loses width to a drawer.
+class ToolRow
+{
+public:
+    ToolRow(int left, int top, int right, juce::Button& fitWidth, juce::Button& fitHeight);
+    struct Item { juce::Component& control; int width = metrics::toolTarget; };
+    void group(std::initializer_list<Item> items, int gap = 6);
+    int height() const { return y - top + metrics::toolTarget + 8; }
+    int spaceBeforeFits() const { return y == top ? end - x : 0; }
+private:
+    int left, top, right, x, y, end;
+};
+
 class ToolButton final : public juce::Button
 {
 public:
@@ -176,15 +207,15 @@ public:
     // The active (toggled) glyph is the accent unless a lamp colour is supplied, so a transport
     // lamp (play green, record red) keeps its meaning without a second button class. A lit lamp
     // stays lit while its control is disabled, because the state, not the affordance, is the message.
-    void setActiveColour(juce::Colour);
-    juce::Colour getActiveColour() const { return activeColour; }
+    void setActiveColour(const juce::Colour&);
+    juce::Colour getActiveColour() const { return activeColour.resolve(); }
     // The glyph at rest (default `text`), for a glyph whose colour carries meaning (D101 create "+").
-    void setRestColour(juce::Colour);
+    void setRestColour(const juce::Colour&);
     void paintButton(juce::Graphics&, bool over, bool down) override;
 private:
     Icon icon;
-    juce::Colour activeColour { colours::accent };
-    juce::Colour restColour { colours::text };
+    DynamicColour activeColour { colours::accent };
+    DynamicColour restColour { colours::text };
 };
 
 // Startup surfaces (D97 loading, D98 chooser; UI10 startup revision, 2026-11-11): the canvas carries a
@@ -259,7 +290,7 @@ public:
     bool isCapturing() const { return capturing; }
     // A second state on the same glyph, as a small bold corner mark (the monitor's "A" for audio
     // input monitoring, danger "A!" when that input is missing). An empty text hides it.
-    void setBadge(const juce::String& text, juce::Colour colour);
+    void setBadge(const juce::String& text, const juce::Colour& colour);
     const juce::String& badgeText() const { return badge; }
     // D67: the monitor's mark after the speaker. On (toggle on) draws the wave, Off an X, Auto a bold A:
     // accent while it monitors (toggle on), secondary while it waits. Disabled draws the wave when on, else the X.
@@ -274,7 +305,7 @@ private:
     bool capturing = false;
     MonitorMark mark = MonitorMark::manual;
     juce::String badge;
-    juce::Colour badgeColour { colours::accent };
+    DynamicColour badgeColour { colours::accent };
 };
 
 // Mute and solo, the only filled lamps everywhere: mute oxblood, solo yellow with a dark label.
@@ -285,6 +316,7 @@ public:
     static juce::Colour onColour(bool forSolo) { return forSolo ? colours::solo : colours::oxblood; }
     bool isSolo() const { return solo; }
     void paintButton(juce::Graphics&, bool over, bool down) override;
+    void lookAndFeelChanged() override;
 private:
     bool solo;
 };
@@ -298,6 +330,7 @@ public:
     void setStale(bool);
     bool isStale() const { return stale; }
     void paintButton(juce::Graphics&, bool over, bool down) override;
+    void lookAndFeelChanged() override;
 private:
     bool stale = false;
 };
@@ -312,6 +345,7 @@ public:
     void setByFolder(bool);
     bool isByFolder() const { return byFolder; }
     void paintButton(juce::Graphics&, bool over, bool down) override;
+    void lookAndFeelChanged() override;
 private:
     bool byFolder = false;
 };
@@ -332,16 +366,16 @@ public:
     void paintButton(juce::Graphics&, bool over, bool down) override;
 };
 
-// A flat text toggle for the status row (BROWSER, the lower-panel switch): no tile, only the text
-// colour changes: the rest colour, text on hover, accent while on.
+// Navigation toggles show their glyph when the host gives them a compact target.
 class TextToggle : public juce::Button
 {
 public:
-    TextToggle(const juce::String& text, juce::Colour rest, float fontHeight);
+    TextToggle(const juce::String& text, const juce::Colour& rest, float fontHeight, std::optional<Icon> navigation = {});
     void paintButton(juce::Graphics&, bool over, bool down) override;
 private:
-    juce::Colour restColour;
+    DynamicColour restColour;
     float height;
+    std::optional<Icon> navigation;
 };
 
 // D102 (composer, mockup review 2026-11-13): a compact value slider for parameter rows — the recessed
@@ -376,6 +410,7 @@ public:
     int size() const { return static_cast<int>(segments.size()); }
     juce::TextButton& segment(int index) { return *segments[static_cast<size_t>(index)]; }
     void resized() override;
+    void lookAndFeelChanged() override;
     static constexpr int segmentGap = 4;
 private:
     std::vector<std::unique_ptr<juce::TextButton>> segments;
@@ -411,6 +446,7 @@ public:
     const NoticeContent& content() const { return notice; }
     void paint(juce::Graphics&) override;
     void resized() override;
+    void lookAndFeelChanged() override;
     void mouseDown(const juce::MouseEvent&) override;
     bool keyPressed(const juce::KeyPress&) override;
 private:
@@ -467,6 +503,7 @@ class LookAndFeel final : public juce::LookAndFeel_V4
 public:
     LookAndFeel();
     ~LookAndFeel() override;
+    void refreshColours();
     // The system UI typeface (SF Pro on macOS) for every default sans font, regular and bold, as UI/Library/foundations.md's system
     // sans asks; JUCE's own default would be Lucida Grande.
     juce::Typeface::Ptr getTypefaceForFont(const juce::Font&) override;
@@ -589,7 +626,7 @@ void paintRangeOverlay(juce::Graphics&, juce::Rectangle<float>, bool focused);
 // UI09: the shadow under notes or parts the composer is dragging; paint it, then the lifted shapes.
 void paintLiftShadow(juce::Graphics&, const juce::Path& lifted);
 // UI09: the short shadow a chrome region casts into the margin on its `direction` side only.
-void paintRegionShadow(juce::Graphics&, juce::Rectangle<int> casting, juce::Point<int> direction);
+void paintRegionShadow(juce::Graphics&, juce::Rectangle<int> casting, juce::Point<int> direction, float cornerRadius = 6.0f);
 // D62 automation mode chip: field fill, the mode's word and ▾ (Read secondary, Touch and Latch accent,
 // Write danger), a 6 px danger dot first while the channel writes; dimmed to disabled when global read
 // is off. Text colour only: mute and solo stay the only lamps.

@@ -28,7 +28,7 @@ snapshot: snapshots/arrangement.png
 5. Bottom block: buses, FX returns and master, sticky at the bottom of the view; the music scrolls under it (a view too short for both lets it follow the content).
 
 ## Timeline
-`canvas` with the project grid (`grid`, bar lines `barLine`, nothing closer than 8 pixels). Parts
+`canvas` with the project grid (`grid`, bar lines `barLine`, nothing closer than 8 pixels). The fixed track header column casts a rightward region [shadow](../components/shadows.md) onto the timeline from the ruler to the bottom of the view. Parts
 keep their track colour, selected parts add the selection outline and handles. A MIDI part resizes
 from a 6-pixel end band in whole beats (Alt free); a trim that would cut a note is refused with a
 status message. Folder stripes carry members' parts as dimmed miniatures (45 %), one band per
@@ -106,10 +106,10 @@ Approved boards: [Audio Editing (D05)](https://claude.ai/artifact/YAjpNzUt5aBSYY
 - **Waveform zoom** (D05 refinement, board 4, `snapshots/waveform-zoom.png`, `waveform-zoom-callout.png`): one
   drawing scale, ×1 to ×16, for every audio part's waveform (the trim preview too; never a gain, never missing
   parts). Each channel area clips its waveform, so peaks past it are flattened at the edge. The `trackAudio`
-  glyph fills the [scroll bars](../components/scroll-zoom-bars.md)' corner, `secondary` at ×1 and `accent`
+  glyph uses five bars in an 18 px box in the 24 px corner between the [scroll bars](../components/scroll-zoom-bars.md), `secondary` at ×1 and `accent`
   above; its tooltip gives the scale and the live binding of Waveform Zoom…. A click opens a
   [call-out](../components/callout.md) (`WaveformZoomView`, 112 × 236): bold "Waveform", a vertical kit
-  [fader](../components/fader.md) on a log₂ scale with ×1 … ×16 marks in 9-px `secondary`, and the ×-readout
+  [fader](../components/fader.md) on a log₂ scale with ×1 … ×16 marks in 12-px `secondary`, and the ×-readout
   (12 px). It follows the fader live; double-click or Option-click resets to ×1.
 
 ## Audio recording and muted parts (D106)

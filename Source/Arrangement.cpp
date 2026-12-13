@@ -50,9 +50,11 @@ Arrangement::Arrangement(ProjectSession& s) : session(s), timeline(std::make_uni
     addAndMakeVisible(snapLabel);
     snapLabel.setColour(juce::Label::textColourId, palette::secondary);
     snapLabel.setFont(style::font(12.0f));
+    snapLabel.setBorderSize({});
     addAndMakeVisible(tabTargetLabel);
     tabTargetLabel.setColour(juce::Label::textColourId, palette::secondary);
     tabTargetLabel.setFont(style::font(12.0f));
+    tabTargetLabel.setBorderSize({});
     addAndMakeVisible(tabTargetBox);
     tabTargetBox.setTitle("Tab target");
     tabTargetBox.setWantsKeyboardFocus(false);
@@ -220,6 +222,7 @@ void Arrangement::setToolRowShown(bool shown)
                                                                   &eraseButton, &cutButton, &glueButton, &shapeButton, &shapeMenu, &snapLabel,
                                                                   &gridBox, &gridFeelBox, &tabTargetLabel, &tabTargetBox, &fitWidthButton, &fitHeightButton })
         control->setVisible(shown);
+    layoutTools();
     refresh(false);
 }
 juce::Rectangle<int> Arrangement::selectedPartsBounds() const
@@ -235,16 +238,20 @@ juce::Rectangle<int> Arrangement::selectedPartsBounds() const
 }
 void Arrangement::setTrackColumnWidth(int width)
 {
-    // The column stops growing so that at least the documented minimum header width stays as
-    // musical canvas. D25's inspector column is outside this viewport, so the remainder is the
-    // design's minimum canvas, not a copy of the old window geometry.
-    const int canvasFloor = style::metrics::minimumHeaderWidth;
-    const int value = std::clamp(width, 130, std::max(130, std::min(600, viewport.getMaximumVisibleWidth() - canvasFloor)));
+    timeline->preferredLabelWidth = std::clamp(width, 130, 600);
+    layoutTrackColumn();
+}
+void Arrangement::layoutTrackColumn()
+{
+    // Reserve musical canvas past the drawer and keybed, without losing the user's column width.
+    const int available = viewport.getMaximumVisibleWidth() - editorLeadingWidth - style::metrics::minimumHeaderWidth;
+    const int value = std::min(timeline->preferredLabelWidth, std::max(130, available));
     const int delta = value - timeline->labelWidth;
     timeline->labelWidth = value;
     timeline->setSize(std::max(viewport.getMaximumVisibleWidth(), timeline->getWidth() + delta), timeline->getHeight());
     timeline->updateControls();
     timeline->repaint();
+    if (delta != 0 && onTrackColumnWidthChanged) onTrackColumnWidthChanged();
 }
 void Arrangement::updateTrackControls() { timeline->updateControls(); }
 void Arrangement::focusTrackSearch() { timeline->search.grabKeyboardFocus(); }
@@ -1288,7 +1295,11 @@ void Arrangement::refresh(bool trackControls)
 {
     bool inlineTrack = false;
     for (int i = 0; i < session.trackNames().size(); ++i) inlineTrack |= session.inlineEditing(session.trackIdentity(i));
-    noteLengthBox.setVisible(inlineTrack && toolRow);
+    if (noteLengthBox.isVisible() != (inlineTrack && toolRow))
+    {
+        noteLengthBox.setVisible(inlineTrack && toolRow);
+        layoutTools();
+    }
     if (!(scaleGlide && scaleGlide->moving())) timeline->setScale(session.viewZoom().arrangementPixelsPerBeat);
     updateWaveformZoomButton();
     gainLinesButton.setToggleState(session.showGainLines(), juce::dontSendNotification);
@@ -1566,32 +1577,34 @@ void Arrangement::fitHeight()
     fits.afterHeight.active = true;
     updateFitButtons();
 }
+void Arrangement::setEditorLayout(int height, int leadingWidth)
+{
+    if (editorLeadingWidth != leadingWidth)
+    {
+        editorLeadingWidth = leadingWidth;
+        layoutTrackColumn();
+    }
+    if (editorToolsHeight == height) return;
+    editorToolsHeight = height;
+    if (!toolRow) layoutTools();
+}
+void Arrangement::layoutTools()
+{
+    style::ToolRow tools(0, 0, getWidth(), fitWidthButton, fitHeightButton);
+    const bool compact = getWidth() < 990; // Natural width of the full row including both fits.
+    tools.group({ { selectButton }, { rangeButton }, { drawButton }, { paintButton }, { gainLinesButton },
+                  { eraseButton }, { cutButton }, { glueButton }, { shapeButton } }, compact ? 0 : 4);
+    tools.group({ { shapeMenu, compact ? 132 : 150 } });
+    tools.group({ { snapLabel, 32 }, { gridBox, compact ? 92 : 112 }, { gridFeelBox, compact ? 82 : 92 } }, compact ? 4 : 6);
+    tools.group({ { tabTargetLabel, 38 }, { tabTargetBox, compact ? 148 : 156 } }, compact ? 4 : 6);
+    if (noteLengthBox.isVisible()) tools.group({ { noteLengthBox, 96 } });
+    else noteLengthBox.setSize(96, style::metrics::controlHeight);
+    scrollBars.layout(getLocalBounds().withTrimmedTop(toolRow ? tools.height() : editorToolsHeight));
+}
 void Arrangement::resized()
 {
-    // One tool row above the timeline and nothing else: parts and tracks are chosen on the surface
-    // itself (click, context menu, inline rename), so no selector row duplicates the model.
-    auto row = getLocalBounds().removeFromTop(28);
-    int x = 0;
-    // D77: the Show Gain Lines toggle right after Paint (composer, 2026-11-19).
-    for (auto* button : std::initializer_list<juce::Button*> { &selectButton, &rangeButton, &drawButton, &paintButton, &gainLinesButton, &eraseButton, &cutButton, &glueButton, &shapeButton })
-    { button->setBounds(row.getX() + x, row.getY(), 28, 28); x += 32; }
-    // The board: the shape menu right beside the Shape tool, then the project grid.
-    shapeMenu.setBounds(row.getX() + x + 2, row.getY() + 2, 150, 24);
-    x += 162;
-    snapLabel.setBounds(row.getX() + x, row.getY() + 2, 40, 24);
-    x += 40;
-    gridBox.setBounds(row.getX() + x, row.getY() + 2, 112, 24);
-    gridFeelBox.setBounds(row.getX() + x + 118, row.getY() + 2, 92, 24);
-    x += 216;
-    tabTargetLabel.setBounds(row.getX() + x + 4, row.getY() + 2, 48, 24);
-    tabTargetBox.setBounds(row.getX() + x + 52, row.getY() + 2, 168, 24);
-    x += 224;
-    noteLengthBox.setBounds(row.getX() + x + 8, row.getY() + 2, 96, style::metrics::controlHeight);
-    fitHeightButton.setBounds(row.removeFromRight(28));
-    row.removeFromRight(4);
-    fitWidthButton.setBounds(row.removeFromRight(28));
-    scrollBars.layout({ 0, 36, getWidth(), getHeight() - 36 });
-    setTrackColumnWidth(trackColumnWidth());
+    layoutTools();
+    layoutTrackColumn();
     refresh();
 }
 }

@@ -36,9 +36,10 @@ struct PianoRoll::Articulations : juce::Component, juce::SettableTooltipClient, 
     {
         if (!shown()) return 0;
         if (folded()) return headerHeight;
+        if (rows.empty()) return headerHeight + style::metrics::controlHeight;
         const auto available = owner.getHeight() - owner.rulerHeight() - owner.laneStackHeight()
             - headerHeight - topPadding - bottomPadding - 80;
-        return rowTop + bottomPadding + std::min(std::max(rowHeight, (int) rows.size() * rowHeight), std::clamp(available, rowHeight, 80));
+        return rowTop + bottomPadding + std::min((int) rows.size() * rowHeight, std::clamp(available, rowHeight, 80));
     }
     int rowAt(float y) const
     {
@@ -171,6 +172,13 @@ struct PianoRoll::Articulations : juce::Component, juce::SettableTooltipClient, 
         g.setColour(palette::text); g.setFont(style::font(11));
         g.drawText(heading, 24, 0, std::max(0, getWidth() - 32), headerHeight, juce::Justification::centredLeft);
         if (folded()) return;
+        if (rows.empty())
+        {
+            g.setColour(palette::secondary); g.setFont(style::font(style::metrics::small));
+            g.drawText("No Articulation Split on this track", getLocalBounds().withTrimmedTop(headerHeight)
+                       .withTrimmedLeft(owner.keyWidth + 8), juce::Justification::centredLeft);
+            return;
+        }
         juce::Graphics::ScopedSaveState body(g);
         g.reduceClipRegion(0, rowTop, getWidth(), rowAreaHeight());
         g.setColour(palette::surface); g.fillRect(0, rowTop, owner.keyWidth, rowAreaHeight());
@@ -214,11 +222,6 @@ struct PianoRoll::Articulations : juce::Component, juce::SettableTooltipClient, 
                 if (period <= 0) break;
                 beat += period;
             }
-        }
-        if (rows.empty())
-        {
-            g.setColour(palette::secondary); g.setFont(style::font(style::metrics::small));
-            g.drawText("No Articulation Split on this track", owner.keyWidth + 8, rowTop, getWidth() - owner.keyWidth - 8, rowHeight, juce::Justification::centredLeft);
         }
     }
     void invoke(int id) { if (owner.onArticulationCommand) owner.onArticulationCommand(id); else command(id); }

@@ -19,7 +19,9 @@ Done.
 
 **5 Automation.** Done.
 
-**UI pass.** Done.
+**UI pass.**
+- [UI15 — Composer Dark refresh](Specs/UI15-Composer-Dark.md) — in progress
+- [UI16 — Appearance themes](Specs/UI16-Appearance-Themes.md) — implemented, automated checks green; awaiting GUI check and CI
 
 **Templates and presets.** Done.
 

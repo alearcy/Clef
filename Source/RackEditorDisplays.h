@@ -112,10 +112,13 @@ inline int foldedPins(const Node& node)
     return static_cast<int>(std::max(node.inputs.size(), node.outputs.size() + (node.modulator ? 1u : 0u)));
 }
 inline int foldedHeight(const Node& node) { return foldedPins(node) <= 1 ? 24 : 10 + foldedPinStep * foldedPins(node); }
+inline int foldedNameWidth(const Node& node)
+{
+    return juce::GlyphArrangement::getStringWidthInt(style::font(12.0f).boldened(), node.name) + 2;
+}
 inline int foldedWidth(const Node& node)
 {
-    const int name = juce::roundToInt(juce::TextLayout::getStringWidth(style::font(12.0f).boldened(), node.name));
-    return juce::jlimit(110, nodeWidth(node), 24 + name + 8 + 22 + 20);
+    return juce::jlimit(110, nodeWidth(node), 24 + foldedNameWidth(node) + 8 + 22 + 20);
 }
 
 // D59.4 review 3 (board 9): a synced rate is one knob stepping through the note values with their

@@ -1166,6 +1166,9 @@ static void runFolding(const juce::File& directory)
         && titled<juce::Button>(*gain, "Edit modulation of Gain")->isVisible() && titled<juce::TextButton>(*gain, "Unfold node")->isVisible()
         && std::abs(editor.viewPin(gain, false, 0).y - static_cast<float>(gain->getY() + 12)) < 0.5f,
         "D59.4 fold UI: a folded node is one line (power, name, ~, ▸) in its place, its pins on the edges");
+    const int nameRight = titled<juce::Button>(*gain, "Edit modulation of Gain")->getX() - 4;
+    require(nameRight - 24 >= juce::GlyphArrangement::getStringWidthInt(style::font(12.0f).boldened(), "Gain") + 2,
+            "The folded Gain label fits before its modulation chip");
     titled<juce::TextButton>(*gain, "Unfold node")->onClick();
     require(!folded(view("Gain")) && view("Gain")->getHeight() > 24, "D59.4 fold UI: ▸ opens it again");
     require(main.commands.invoke(command::rackFoldAll), "D59.4 fold UI: Fold all");

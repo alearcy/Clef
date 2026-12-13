@@ -17,7 +17,7 @@ Borderless glyph button for editing tools, transport controls, settings, fit and
 A JUCE `Button` that paints one [icon](icons.md). No text, tile, border, bevel, underline or fill.
 
 ## Metrics
-28 × 28 target, 16-pixel glyph.
+28 × 28 target, 18-pixel glyph. Small targets keep a 3 px inset.
 
 ## States
 - normal `text`; hover and down adjust the glyph tone; disabled `disabled`.

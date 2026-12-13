@@ -584,7 +584,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     // D90: the timeline rows, then the locator band at the ruler's bottom.
     int rowsHeight() const { return timecode::rulerHeight(owner.session.rulerRows(), rulerBase); }
     int rulerHeight() const { return rowsHeight() + locator::bandHeight; }
-    int labelWidth = 320; // UI10.5: the board's 320 px case, so the mode chip and A n keep their columns
+    int preferredLabelWidth = 320, labelWidth = preferredLabelWidth; // UI10.5: the board's 320 px case, so the mode chip and A n keep their columns
     TempoLane lane; // built from the constructor argument: `owner` is declared later
     MarkerLanes markers;
     ChordLane chords;

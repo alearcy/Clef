@@ -26,6 +26,11 @@ Always paired with the [level meter](level-meter.md) scale: 6, 0, −6, −12, �
 Vertical cap 22 × 40 (thumb radius 21); horizontal thumb radius 14. Channel strip fader at least 208
 high, mixer at least 210; mixer fader column 38 wide with a 14-pixel meter beside it.
 
+The mixer and inspector use the same 38 px fader column, the shared
+stereo meter and a centred 13 px bold dB value in primary ink.
+`ComposerStyleChannel.h` also supplies the 12 px secondary knob readouts
+and tinted name box with a bold channel name on both surfaces.
+
 ## States
 Dragging: cap follows; disabled: cap dims. Modulated: a 2-pixel `capDark` bar with a `text` dot at
 the live value under the fader. Mapped to a macro: an accent bar under it.

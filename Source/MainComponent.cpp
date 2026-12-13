@@ -269,6 +269,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     // D121: in the Editor the roll follows the arrangement's ruler; its time-axis gestures move that view.
     arrangement.onTimelineViewChanged = [this] { syncRollTimeline(); };
     arrangement.onHeaderChanged = [this] { if (editorOpen) resized(); };
+    arrangement.onTrackColumnWidthChanged = [this] { resized(); repaint(); };
     roll.onTimelineZoom = [this](double factor, int rollX) { arrangement.zoomAt(factor, rollX + roll.getX() - arrangement.getX()); };
     roll.onTimelineScroll = [this](double pixels) { arrangement.scrollViewTo(arrangement.viewX() + pixels); };
     roll.onTimelineScrollTo = [this](double x) { arrangement.scrollViewTo(x); };
@@ -318,6 +319,12 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     subtitle.setJustificationType(juce::Justification::centredRight);
     status.setFont(juce::Font(juce::FontOptions(13.0f)));
     status.setJustificationType(juce::Justification::centredRight);
+    for (auto* caption : { &snapLabel, &lengthLabel })
+    {
+        caption->setBorderSize({});
+        caption->setFont(style::font(12.0f));
+        caption->setColour(juce::Label::textColourId, palette::secondary);
+    }
     snapLabel.setText("Snap", juce::dontSendNotification);
     lengthLabel.setText("Length", juce::dontSendNotification);
     const auto changeSetting = [this](std::function<void(grid::Setting&)> change) { changeGrid(change); };
@@ -591,6 +598,23 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     session.pluginWindowHeader = [this](const juce::ValueTree& plugin) -> std::unique_ptr<juce::Component>
     { return std::make_unique<SidechainHeader>(session, plugin, [this] { refresh(); }); };
     initialiseCommands();
+    appliedTheme = style::currentTheme();
+    style::addThemeListener(this, [this](style::Theme next)
+    {
+        const auto previous = appliedTheme;
+        appliedTheme = next;
+        // Desktop top-level windows are refreshed by style::setTheme(); offscreen instances (such as tests) refresh here.
+        if (getTopLevelComponent() == nullptr || !getTopLevelComponent()->isOnDesktop())
+            style::refreshComponentTheme(*this, previous, next);
+        for (auto* w : { static_cast<juce::Component*>(settingsWindow.get()),
+                         static_cast<juce::Component*>(renderWindow.get()),
+                         static_cast<juce::Component*>(bounceWindow.get()),
+                         static_cast<juce::Component*>(markerListWindow.get()),
+                         static_cast<juce::Component*>(addTracksWindow.get()) })
+            if (w != nullptr && !w->isOnDesktop())
+                style::refreshComponentTheme(*w, previous, next);
+        repaint();
+    });
     setSize(1240, 864);
     refresh();
     showResult(session.initialisePlayback());
@@ -600,6 +624,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
 }
 MainComponent::~MainComponent()
 {
+    style::removeThemeListener(this);
     shutdownAssistant();
     loadHandle.reset(); // cancels an open in flight and joins its thread while the session still exists
     removeMouseListener(&pressWatcher);

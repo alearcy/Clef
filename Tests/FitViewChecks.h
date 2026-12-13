@@ -187,10 +187,10 @@ struct FitViewChecks
         auto* tallerOut = button(view, "Zoom arrangement vertically out");
         require(fitWidth && button(view, "Fit arrangement height") && zoomIn && zoomOut && tallerIn && tallerOut,
                 "The arrangement shows its fit and scroll-bar zoom buttons");
-        require(fitWidth->getRight() == view.getWidth() - 32 && zoomIn->getRight() == viewport.getRight() && zoomOut->getRight() + ZoomScrollBars::gap == zoomIn->getX()
-                    && zoomIn->getY() == viewport.getBottom() && tallerIn->getBottom() == viewport.getBottom()
+        require(fitWidth->getRight() == view.getWidth() - 32 && zoomIn->getRight() + ZoomScrollBars::gap == viewport.getRight() && zoomOut->getRight() + ZoomScrollBars::gap == zoomIn->getX()
+                    && zoomIn->getY() == viewport.getBottom() && tallerIn->getBottom() + ZoomScrollBars::gap == viewport.getBottom()
                     && tallerOut->getBottom() + ZoomScrollBars::gap == tallerIn->getY() && tallerIn->getX() == viewport.getRight(),
-                "Fit buttons close the tool row; zoom buttons end the scroll bars");
+                "Fit buttons close the tool row and both zoom pairs leave a gap before the waveform corner");
 
         fitWidth->onClick(); // synchronous: a posted click may miss a fixed wait on a loaded runner
         require(view.fitActive(command::fitArrangementWidth) && fitWidth->getToggleState(), "Fit width lights its button");

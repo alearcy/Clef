@@ -3,9 +3,9 @@ name: Transport bar
 kind: view
 kit: composer::style::paintTransportBar, ToolButton, paintSegmentDisplay, paintPerformance
 status: mixed
-source: [Source/MainComponent.cpp]
+source: [Source/MainComponent.cpp, Source/MainComponentLayout.cpp]
 components: [tool-button, segment-display, text-button, chip, performance-readout, menu-button]
-snapshot: snapshots/transport-bar.png
+snapshot: snapshots/transport-bar.png, snapshots/ui15-transport-wide.png
 ---
 
 # Transport bar
@@ -16,9 +16,13 @@ Record, Capture MIDI (back chevron + record dot: `disabled` when nothing is buff
 phrase is ready, never a second red lamp), the global record-mode chip "REC Merge ▾" (24 high, D66
 colours: Merge `secondary`, New take `accent`, Replace `danger`), Punch, Loop (`solo` yellow when on), Metronome, Click,
 READ (44 × 24 text button, `peacock` while automation read is on), BPM, TAP, the Conductor glyph,
-the bars and time [segment displays](../components/segment-display.md), the device format display, CPU/Disk,
-then (D121) the view switch SEQUENCER | EDITOR | FX RACKS and, after a wider gap, the MIXER toggle
-([tabs](../components/tabs.md) style), Commands… and the settings glyph.
+the bars and time [segment displays](../components/segment-display.md), the device format display, the [view switch and Mixer](../components/tabs.md),
+Commands… and Monitor FX with its power button on macOS.
+
+The bar is 46 pixels high. Its 6-pixel corners match the region shadow. Both
+position displays retain seven-segment digits. Navigation switches to icons
+when the labels would push out the time counter, then moves below if the
+primary position would be obscured.
 
 ## Lamps
 Play accent green while running; Record `danger` while recording; everything else `accent` when

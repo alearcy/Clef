@@ -32,28 +32,26 @@ void MainComponent::setInspectorVisible(bool visible)
 void MainComponent::paint(juce::Graphics& g)
 {
     g.fillAll(palette::background);
-    if (rollScaleButton.isVisible() && !rollToolDivider.isEmpty())
-    {
-        g.setColour(palette::divider);
-        g.fillRect(rollToolDivider);
-    }
     // UI09: the transport casts a soft edge into its margin instead of a rule.
     style::paintRegionShadow(g, transportBounds, { 0, 1 });
     // The transport is one drawn surface, not a row of stock controls.
     style::paintTransportBar(g, transportBounds);
-    // No section rules: the menu row, the transport bar and the channel strip are separated by
-    // margins and their own surfaces, never by a long thin line.
-    if (roll.isVisible()) g.drawVerticalLine(roll.getRight() + 14, static_cast<float>(roll.getY()), static_cast<float>(roll.getBottom()));
-    // UI10: a 1 × 12 divider tick between the panel switch's words: the control's own separator.
-    g.setColour(palette::divider);
-    for (const auto* left : { static_cast<const juce::Component*>(&sequencerButton), static_cast<const juce::Component*>(&editorButton),
-                              static_cast<const juce::Component*>(&racksButton), static_cast<const juce::Component*>(&assistantButton) })
-        if (left->isVisible())
-            g.fillRect(left->getRight() + 5, left->getBounds().getCentreY() - 6, 1, 12);
 }
 void MainComponent::paintOverChildren(juce::Graphics& g)
 {
     if (loadingView || chooserView) return; // D97/D98: the launch screens cover the whole window
+    // Keep the track column's rightward shadow continuous when Editor or FX Racks overlays the timeline.
+    const auto covering = [](const auto& p) { return p && p->isVisible(); };
+    if ((roll.isVisible() || audioPanel.isVisible() || rackEditor.isVisible())
+        && !covering(commandPalette) && !covering(quarantineNotice) && !covering(araQuestion) && !covering(araRenderView)
+        && !covering(missingAudioNotice) && !covering(recordingStoppedNotice) && !covering(freezeNotice) && !covering(assistantQuestion))
+    {
+        const int columnRight = arrangement.getX() + arrangement.trackColumnWidth();
+        const int top = arrangement.getY() + arrangement.bodyTop();
+        const int height = std::max(0, panelTop - top);
+        if (height > 0)
+            style::paintRegionShadow(g, { columnRight - 24, top, 24, height }, { 1, 0 }, 0.0f);
+    }
     // D57: both position slots read as one seven-segment counter, red only while recording; the
     // primary slot shows its plain editor while it is being typed into.
     const auto colour = session.isRecording() ? palette::danger : palette::text;
@@ -75,7 +73,7 @@ void MainComponent::resized()
     if (loadingView) { loadingView->setBounds(getLocalBounds()); loadingView->toFront(false); }
     // One chrome order for every surface: menu row, transport bar, then the editing area.
     const int pad = style::metrics::workspacePadding;
-    const int menuY = pad - 4;
+    const int menuY = pad;
    #if JUCE_MAC
     // F05: the system bar holds the menus; the transport bar is the first chrome row.
     transportBounds = { pad, menuY, getWidth() - pad * 2, style::metrics::transportHeight };
@@ -125,32 +123,35 @@ void MainComponent::resized()
     conductorButton.setBounds(x, ty, style::metrics::toolTarget, style::metrics::toolTarget);
     // 10 px before the counters keeps the row whole at the 1024 px minimum window with READ in it.
     x += style::metrics::toolTarget + 10;
-    // D121: SEQUENCER | EDITOR | FX RACKS, a wider gap, then MIXER, right of the counters and before the
-    // glyphs and MONITOR FX at the right end; the counters stop before them.
+    // Reserve the digital counter before deciding which view controls fit beside it.
     const auto textWidth = [](const juce::Button& b)
-    { return juce::roundToInt(juce::GlyphArrangement::getStringWidth(style::font(style::metrics::body), b.getButtonText())) + 20; };
-    const int viewGap = 11, mixerGap = 23;
-    const int viewWidth = textWidth(sequencerButton) + textWidth(editorButton) + textWidth(racksButton) + textWidth(mixerButton)
-                        + viewGap * 2 + mixerGap;
-    const int rightGroup = transportBounds.getRight() - 8 - 112 - 6
+    { return juce::GlyphArrangement::getStringWidthInt(style::font(style::metrics::body).boldened(), b.getButtonText()) + 20; };
+    const int transportEnd = transportBounds.getRight() - 8 - 112 - 6
    #if JUCE_MAC
         - style::metrics::toolTarget - 6
    #endif
-        - viewWidth - 12;
+        ;
+    const int available = transportEnd - x - 64 - 6 - 112 - style::metrics::sectionGap;
+    const int gap = 4, mixerGap = style::metrics::sectionGap;
+    const auto views = { &sequencerButton, &editorButton, &racksButton, &mixerButton };
+    int viewWidth = 2 * gap + mixerGap;
+    for (auto* b : views) viewWidth += textWidth(*b);
+    const bool icons = viewWidth + 6 + 112 > available;
+    if (icons) viewWidth = 4 * style::metrics::toolTarget + 2 * gap + mixerGap;
+    const auto targetWidth = [&](const juce::Button& b) { return icons ? style::metrics::toolTarget : textWidth(b); };
+    const bool viewsBelow = viewWidth > available;
+    const int rightGroup = viewsBelow ? transportEnd : transportEnd - viewWidth - style::metrics::sectionGap;
+    int vx = viewsBelow ? 54 : transportEnd - viewWidth;
+    for (auto* b : views)
     {
-        int vx = rightGroup + 6;
-        for (auto* b : { static_cast<juce::Button*>(&sequencerButton), static_cast<juce::Button*>(&editorButton),
-                         static_cast<juce::Button*>(&racksButton), static_cast<juce::Button*>(&mixerButton) })
-        {
-            b->setBounds(vx, ty + 1, textWidth(*b), style::metrics::toolTarget - 2);
-            vx = b->getRight() + (b == &racksButton ? mixerGap : viewGap);
-        }
+        b->setBounds(vx, viewsBelow ? getHeight() - 34 : ty + 1, targetWidth(*b), 26);
+        vx = b->getRight() + (b == &racksButton ? mixerGap : gap);
     }
     // At the minimum width the format word gives up what the bars counter needs.
     transport(positionFormatButton, juce::jlimit(44, 64, rightGroup - x - 6 - 112));
     transport(positionField, 112);
     // D65: the time counter yields to the transport glyphs when the right-hand group would overlap it.
-    secondaryPosition.setVisible(x + 112 <= rightGroup);
+    secondaryPosition.setVisible(!viewsBelow && x + 112 <= rightGroup);
     if (secondaryPosition.isVisible()) transport(secondaryPosition, 112);
     else secondaryPosition.setBounds({});
     // UI11: the device format follows the time counter, compact when the full form does not fit, and
@@ -197,58 +198,36 @@ void MainComponent::resized()
     // D121: the editor's tools take the arrangement's tool row, at the top of its area.
     const int toolbarY = transportBounds.getBottom() + 12;
     // The lower panels live between the side drawers, which take the whole height.
-    const int lowerLeft = 18 + juce::roundToInt((style::metrics::inspectorWidth + 12) * leftShown);
+    const int lowerLeft = pad + juce::roundToInt((style::metrics::inspectorWidth + pad) * leftShown);
     const int dockWidth = lastDockWidth;
-    const int lowerRight = getWidth() - 18 - juce::roundToInt((dockWidth + 12) * rightShown);
+    const int lowerRight = getWidth() - pad - juce::roundToInt((dockWidth + pad) * rightShown);
     // A closing drawer slides out past the window edge.
-    const int leftSlide = juce::roundToInt((1.0f - leftShown) * (style::metrics::inspectorWidth + 18));
-    const int rightSlide = juce::roundToInt((1.0f - rightShown) * (dockWidth + 18));
+    const int leftSlide = juce::roundToInt((1.0f - leftShown) * (style::metrics::inspectorWidth + pad));
+    const int rightSlide = juce::roundToInt((1.0f - rightShown) * (dockWidth + pad));
     const auto docked = [&](const juce::Component& panel)
     { return &panel == dock || (dock == nullptr && &panel == lastDock && rightShown > 0.0f); };
     mixerSectionsButton.setBounds(lowerLeft, lowerToolbarY + 2, 84, style::metrics::controlHeight);
-    x = lowerLeft;
-    for (auto* button : { &rollSelectButton, &rollDrawButton, &rollPaintButton, &rollEraseButton, &rollCutButton, &rollShapeButton })
-    {
-        button->setBounds(x, toolbarY, style::metrics::toolTarget, style::metrics::toolTarget);
-        x += style::metrics::toolTarget + 4;
-    }
-    // Every bodied control of a tool row is controlHeight tall, centred in the toolTarget row, as in
-    // the arrangement's row (composer, 2026-11-12); the tool glyphs keep their toolTarget square.
-    const int controlY = toolbarY + (style::metrics::toolTarget - style::metrics::controlHeight) / 2;
-    // The board: the shape menu beside the Shape tool, part of its drawing.
-    rollShapeMenu.setBounds(x, controlY, 150, style::metrics::controlHeight);
-    x += 150 + 8;
-    // D06.3: SCALE follows the tools, past a divider: they are view toggles, not tools.
-    rollToolDivider = { x, toolbarY + 4, 1, style::metrics::toolTarget - 8 };
-    x += 9;
-    rollScaleButton.setBounds(x, controlY, 60, style::metrics::controlHeight); x += 60 + 8;
-    if (roll.foldButton.getParentComponent() == this) { roll.foldButton.setBounds(x, controlY, 96, style::metrics::controlHeight); x += 96 + 8; }
-    auto place = [&](juce::Component& component, int width)
-    { component.setBounds(x, controlY, width, style::metrics::controlHeight); x += width + 8; };
-    place(snapLabel, 40); place(snapBox, 112); place(feelBox, 92);
-    // D103: STEP follows Length. While it is on, its length, feel and velocity take the place of Length,
-    // which step entry does not use, so the row still fits beside the fits. (Legato lives in the drawer.)
-    const bool stepping = stepInput.active();
-    if (!stepping) { place(lengthLabel, 52); place(lengthBox, 108); }
-    place(stepButton, 52);
-    if (stepping)
-    {
-        place(stepLengthBox, 64);
-        stepTriplet.setBounds(x - 4, controlY, 24, style::metrics::controlHeight); x += 24;
-        stepDotted.setBounds(x, controlY, 24, style::metrics::controlHeight); x += 24 + 8;
-        place(stepVelocityButton, 140);
-    }
-    const int toolRowEnd = x;
+    style::ToolRow tools(lowerLeft, toolbarY, lowerRight, rollFitWidthButton, rollFitHeightButton);
+    tools.group({ { rollSelectButton }, { rollDrawButton }, { rollPaintButton }, { rollEraseButton }, { rollCutButton }, { rollShapeButton } }, 4);
+    tools.group({ { rollShapeMenu, 150 } });
+    if (roll.foldButton.getParentComponent() == this)
+        tools.group({ { rollScaleButton, 60 }, { roll.foldButton, 96 } });
+    else tools.group({ { rollScaleButton, 60 } });
+    tools.group({ { snapLabel, 32 }, { snapBox, 112 }, { feelBox, 92 } });
+    if (stepInput.active())
+        tools.group({ { stepButton, 52 }, { stepLengthBox, 64 }, { stepTriplet, 24 }, { stepDotted, 24 }, { stepVelocityButton, 140 } });
+    else
+        tools.group({ { lengthLabel, 52 }, { lengthBox, 108 }, { stepButton, 52 } });
     closeEditorButton.setBounds(lowerRight - 28, lowerToolbarY, 28, 28);
-    rollFitHeightButton.setBounds(lowerRight - 28, toolbarY, 28, 28);
-    rollFitWidthButton.setBounds(rollFitHeightButton.getX() - 32, toolbarY, 28, 28);
-    {
-        // D06.3: the Selection readout sits right-aligned before the fits; on a short row it yields.
-        const int right = rollFitWidthButton.getX() - 12, floor = toolRowEnd + 4;
-        const bool room = right - 52 - 6 - 104 >= floor;
-        rollHarmony.setBounds(room ? juce::Rectangle<int>(right - 104, controlY, 104, style::metrics::controlHeight) : juce::Rectangle<int>());
-        rollHarmonyCaption.setBounds(room ? juce::Rectangle<int>(right - 104 - 6 - 52, controlY, 52, style::metrics::controlHeight) : juce::Rectangle<int>());
-    }
+    // Selection is optional when the tools need the whole row.
+    const int right = rollFitWidthButton.getX() - style::metrics::sectionGap;
+    const bool room = tools.spaceBeforeFits() >= 52 + 6 + 104;
+    rollHarmony.setBounds(room ? juce::Rectangle<int>(right - 104, toolbarY + 2, 104, style::metrics::controlHeight) : juce::Rectangle<int>());
+    rollHarmonyCaption.setBounds(room ? juce::Rectangle<int>(right - 104 - 6 - 52, toolbarY + 2, 52, style::metrics::controlHeight) : juce::Rectangle<int>());
+    const int drawerWidth = functionsDrawer.preferredWidth();
+    roll.setLeftInset(drawerWidth + 8);
+    const bool midiEditor = centreView() == CentreView::editor && !audioEditorShown();
+    arrangement.setEditorLayout(tools.height(), midiEditor ? roll.keybedRight() : 0);
     contentTop = transportBounds.getBottom() + 12;
     panelTop = getHeight() - 44 - shownLower;
     const int panelBottom = getHeight() - 44;
@@ -260,23 +239,23 @@ void MainComponent::resized()
     const int seqX = lowerLeft;
     const int sequenceHeight = panelTop - contentTop;
     inspectorViewport.setVisible(leftShown > 0.0f);
-    if (leftShown > 0.0f) layoutStrips(18 - leftSlide, contentTop, drawerHeight);
+    if (leftShown > 0.0f) layoutStrips(pad - leftSlide, contentTop, drawerHeight);
     // D53: the playlist docks right, the channel strip's mirror; the arrangement keeps the rest.
     // D60, D94: Monitor FX and the Browser take the same dock; the three panels are exclusive. The
     // Browser keeps its own width.
-    const int playlistWidth = getWidth() - 18 - lowerRight;
+    const int playlistWidth = getWidth() - pad - lowerRight;
     playlistPanel.setVisible(docked(playlistPanel));
-    playlistPanel.setBounds(getWidth() - 18 - style::metrics::inspectorWidth + rightSlide, contentTop, style::metrics::inspectorWidth, drawerHeight);
+    playlistPanel.setBounds(getWidth() - pad - style::metrics::inspectorWidth + rightSlide, contentTop, style::metrics::inspectorWidth, drawerHeight);
     monitorFxPanel.setVisible(docked(monitorFxPanel));
     monitorFxPanel.setBounds(playlistPanel.getBounds());
     browser.setVisible(docked(browser));
-    browser.setBounds(getWidth() - 18 - browser.preferredWidth() + rightSlide, contentTop, browser.preferredWidth(), drawerHeight);
+    browser.setBounds(getWidth() - pad - browser.preferredWidth() + rightSlide, contentTop, browser.preferredWidth(), drawerHeight);
     // D89: the Assistant shares the right dock; opening any other drawer closes it.
     if (playlistVisible || monitorFxVisible || browserVisible) assistantVisible = false;
     assistantPanel.setVisible(docked(assistantPanel));
-    assistantPanel.setBounds(getWidth() - 18 - AssistantPanel::width + rightSlide, contentTop, AssistantPanel::width, drawerHeight);
+    assistantPanel.setBounds(getWidth() - pad - AssistantPanel::width + rightSlide, contentTop, AssistantPanel::width, drawerHeight);
     assistantButton.setToggleState(assistantVisible, juce::dontSendNotification);
-    const int centreWidth = getWidth() - seqX - 18 - playlistWidth;
+    const int centreWidth = getWidth() - seqX - pad - playlistWidth;
     arrangement.setBounds(seqX, contentTop, centreWidth, sequenceHeight);
     {
         // D121: MIDI | AUDIO sits at the right end of the track band, above the Editor.
@@ -290,18 +269,14 @@ void MainComponent::resized()
         hybridMidiButton.setBounds(right - width(hybridMidiButton), y, width(hybridMidiButton), h);
     }
     editorDivider.setBounds(seqX, panelTop, centreWidth, 10);
-    // Editor and Mixer centred in the status row; messages sit right-aligned at its right end.
     inspectorButton.setBounds(18, getHeight() - 33, 24, 24);
-    // D94: BROWSER closes the status row at the right, lit while the Browser shows.
-    // ASSISTANT | BROWSER read like the centred tabs: text-sized targets, the same gap and tick.
-    const auto dockWidthOf = [](const juce::Button& b)
-    { return juce::roundToInt(juce::GlyphArrangement::getStringWidth(style::font(style::metrics::body), b.getButtonText())) + 20; };
-    browserButton.setBounds(getWidth() - 18 - dockWidthOf(browserButton), getHeight() - 34, dockWidthOf(browserButton), 26);
+    browserButton.setBounds(getWidth() - 18 - targetWidth(browserButton), getHeight() - 34, targetWidth(browserButton), 26);
     browserButton.setToggleState(browserVisible, juce::dontSendNotification);
-    assistantButton.setBounds(browserButton.getX() - 11 - dockWidthOf(assistantButton), getHeight() - 34, dockWidthOf(assistantButton), 26);
+    assistantButton.setBounds(browserButton.getX() - gap - targetWidth(assistantButton), getHeight() - 34, targetWidth(assistantButton), 26);
     mcpIndicator.setBounds(assistantButton.getX() - 56, getHeight() - 33, 52, 24);
     const int statusEnd = mcpIndicator.isVisible() ? mcpIndicator.getX() : assistantButton.getX();
-    status.setBounds(inspectorButton.getRight() + 12, getHeight() - 33, statusEnd - inspectorButton.getRight() - 24, 24);
+    const int statusLeft = (viewsBelow ? mixerButton.getRight() : inspectorButton.getRight()) + 12;
+    status.setBounds(statusLeft, getHeight() - 33, std::max(0, statusEnd - statusLeft - 12), 24);
     if (assistantQuestion) assistantQuestion->setBounds(getLocalBounds());
     // The mixer keeps its geometry while hidden, so commands that read it stay meaningful.
     mixer.setBounds(seqX, mixerY, centreWidth, panelBottom - mixerY);
@@ -317,13 +292,11 @@ void MainComponent::resized()
     araPanel.setBounds(seqX, mixerY, centreWidth, panelBottom - mixerY); // D123: docked, the ARA editor takes the Mixer's place
     // D102: the drawer takes the editor's left edge, from below the tool row; the roll keeps the rest.
     // D121: it lies under the roll's ruler rows, so they stay joined to the track column's header.
-    const int drawerWidth = functionsDrawer.preferredWidth();
     roll.setBounds(columnRight, rollY, areaWidth, std::max(0, panelTop - rollY));
-    roll.setLeftInset(drawerWidth + 8);
     const int drawerTop = rollY + roll.gridTop();
     functionsDrawer.setBounds(columnRight, drawerTop, drawerWidth, std::max(0, panelTop - drawerTop));
     // D121: in the Editor the timeline keeps room before beat 0 for the keybed and the drawer.
-    arrangement.setLeadIn(centreView() == CentreView::editor && !audioEditorShown() ? roll.keybedRight() : 0);
+    arrangement.setLeadIn(midiEditor ? roll.keybedRight() : 0);
     syncRollTimeline();
 }
 }

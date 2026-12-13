@@ -1009,8 +1009,7 @@ void RackEditor::NodeView::resized()
     foldButton.setBounds(getWidth() - 20, 3, 16, 16);
     if (foldedView)
     {
-        const int name = juce::roundToInt(juce::TextLayout::getStringWidth(style::font(12.0f).boldened(), node.name));
-        modulatedChip.setBounds(std::min(24 + name + 4, getWidth() - 42), 5, 18, 12);
+        modulatedChip.setBounds(std::min(24 + foldedNameWidth(node) + 4, getWidth() - 42), 5, 18, 12);
         return;
     }
     if (node.type == rackNode::gainType && sliders.size() == 3)

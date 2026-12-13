@@ -229,17 +229,17 @@ public:
     void paint(juce::Graphics& g) override
     {
         g.setColour(palette::text);
-        g.setFont(style::font(12.0f).boldened());
+        g.setFont(style::font().boldened());
         g.drawText("Waveform", getLocalBounds().reduced(12, 10).removeFromTop(16), juce::Justification::centredLeft, false);
         g.setColour(palette::secondary);
-        g.setFont(style::font(9.0f));
+        g.setFont(style::font(12.0f));
         for (int power = 0; power <= 4; ++power)
         {
             const auto y = fader.getY() + static_cast<int>(fader.getPositionOfValue(power));
-            g.drawText(text(std::pow(2.0, power)), fader.getRight() + 2, y - 6, 26, 12, juce::Justification::centredLeft, false);
+            g.drawText(text(std::pow(2.0, power)), fader.getRight() + 2, y - 8, 30, 16, juce::Justification::centredLeft, false);
         }
         g.setColour(palette::text);
-        g.setFont(style::font(12.0f));
+        g.setFont(style::font());
         g.drawText(text(factor()), getLocalBounds().reduced(12, 10).removeFromBottom(16), juce::Justification::centred, false);
     }
     void resized() override

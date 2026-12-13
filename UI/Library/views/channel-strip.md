@@ -27,7 +27,7 @@ inserts (20-pixel slot + 14 power; the slot shows the plugin name, "FX n: name" 
 latency line only when the plugin declares one; "+"), sends (tap, level knob, dB above; slot and power below;
 "+ <bus>" and "+ FX send"), automation mode chip, pan and width (master: pan), fader 38 wide with its dB
 scale and 14-pixel meter, dB readout, M / S (MONO on master), output, name box tinted like the mixer's.
-No written headings: sections are 10 px apart and start at the same height in both columns. The left send or
+No written headings: sections are 12 px apart and start at the same height in both columns. The left send or
 Output button that feeds the right column carries the [selection edge](../components/selection-edge.md).
 
 ## Rules

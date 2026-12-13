@@ -171,7 +171,7 @@ static void runUi(const juce::File& directory)
 
     // ---- The dock -----------------------------------------------------------------------------
     require(main.commands.invoke(command::browserTracks) && main.browser.isVisible() && main.browser.segment() == Browser::tracks
-        && main.browser.getWidth() == main.browser.preferredWidth() && main.browser.getRight() == main.getWidth() - 18,
+        && main.browser.getWidth() == main.browser.preferredWidth() && main.browser.getRight() == main.getWidth() - style::metrics::workspacePadding,
         "D94 UI: Browser: Tracks opens the Browser at the right edge");
     require(main.arrangement.getRight() < main.browser.getX(), "D94 UI: the arrangement narrows for it");
     // Side drawers take the whole height (review 2026-11-05): the Browser and the channel strip run from

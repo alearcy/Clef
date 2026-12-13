@@ -5,7 +5,7 @@ kit: composer::style::layoutWorkspace, WorkspaceRects
 status: mixed
 source: [Source/ProjectTabs.cpp, Source/MainComponent.cpp, Source/MainComponentLayout.cpp]
 components: [project-tabs, transport-bar, tool-row, tabs, chip, menus]
-snapshot: snapshots/window.png
+snapshot: snapshots/window.png, snapshots/ui15-compact.png
 ---
 
 # Window
@@ -14,7 +14,7 @@ snapshot: snapshots/window.png
 1. macOS system menu bar (File, Edit, View, Window; settings in the app menu). On Windows a flat
    in-window menu row (`menuBarHeight` 28) with the project name, Commands… and the settings glyph.
 2. [Project tabs](../components/project-tabs.md), 30, always shown (D111). Everything below belongs to the front tab's project.
-3. [Transport bar](transport-bar.md), `transportHeight` 40, recessed, casting a region shadow.
+3. [Transport bar](transport-bar.md), `transportHeight` 46, recessed, casting a region shadow.
 4. Body:
    - **Left drawer**: the [channel strip](channel-strip.md) at `inspectorWidth` 208, full height from
      below the transport to the status row. Hidden, it gives its width back.
@@ -28,12 +28,16 @@ snapshot: snapshots/window.png
      audio parts) shows MIDI | AUDIO (`TextToggle`, as the view switch) at the right end of the track band. Below a 6-pixel drag
      divider the **lower panel** holds only the [mixer](mixer.md), open or closed on its own, at most
      42 % of the body (never below 160).
-   - **Right drawer**: Playlist, Monitor FX or Browser, one at a time, full height ([side drawers](side-drawers.md)).
+   - **Right drawer**: Playlist, Monitor FX, Assistant or Browser, one at a time, full height ([side drawers](side-drawers.md)).
 5. Status row, `statusHeight` 24: the channel-strip toggle glyph at the left, the status message,
-   then ASSISTANT | BROWSER at the right (flat text: `text`, `accent` while shown).
+   then ASSISTANT and BROWSER at the right. [Navigation](../components/tabs.md) uses icons in narrow windows.
+   At minimum width the view switch and Mixer follow the channel-strip toggle.
 
 ## Metrics
-`workspacePadding` 12; minimum window 1024 × 640 below the project tabs. The left drawer appears from 1024 wide.
+The workspace uses 12 px padding and 12 px between the project tab row,
+transport, channel strip and track column; their left edges align at 12 px.
+The native window has a 1040 × 770 minimum,
+including the 30 px tab row. Tests also exercise the project content at 1024 px.
 
 ## Rules
 - Regions are separated by spacing and background roles only, never rules.

@@ -64,6 +64,7 @@ private:
             options.folderName = "ComposerDAW";
             options.osxLibrarySubFolder = "Application Support";
             auto* content = new ProjectTabs(options.getDefaultFile().getParentDirectory());
+            setBackgroundColour(palette::background);
             editor = content;
             setContentOwned(content, true);
             content->onTitleChanged = [this](const auto& title) { setName(title); };
