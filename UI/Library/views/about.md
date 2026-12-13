@@ -17,5 +17,5 @@ and a single **Close** button (a notice: no cancelling button, Escape closes). T
 menu. Height: 150 for About, 340 for Licenses; the box keeps the dialog's 480 width.
 
 ## Behaviour
-Opened by Window › About Clef (also in the application menu) and Window › Licenses. Both are registry commands.
+Opened by Window › About Clef and Window › Licenses. Both are registry commands.
 The text scrolls and can be selected and copied. Source of the text: `Source/LicenseNotices.h`.

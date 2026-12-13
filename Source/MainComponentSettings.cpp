@@ -35,7 +35,6 @@ juce::PopupMenu MainComponent::settingsMenu(bool header) const
     };
     juce::PopupMenu menu;
     if (header) menu.addSectionHeader("Settings");
-    add(menu, command::showAbout);
     add(menu, command::settings); // D96: every application setting lives in one window
     return menu;
 }

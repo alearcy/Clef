@@ -13,8 +13,7 @@ software requires.
 ## Behaviour
 
 1. **Window › About Clef** and **Window › Licenses** are registry commands (Actions list, Commands search,
-   assignable keystroke, no default binding). **About Clef** is also the first row of the application menu's
-   settings group (`settingsMenu`).
+   assignable keystroke, no default binding). The settings menu keeps holding only Settings….
 2. Each opens the kit [dialog](../UI/Library/components/dialog.md) over the window, with a read-only, scrollable text
    body and one **Close** button. See [About](../UI/Library/views/about.md).
 3. About: name, version (`CLEF_VERSION`, from the CMake project version), one-line description, copyright, the

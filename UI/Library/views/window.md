@@ -11,7 +11,7 @@ snapshot: snapshots/window.png
 # Window
 
 ## Anatomy, top to bottom
-1. macOS system menu bar (File, Edit, View, Window; settings and About in the app menu; the Window menu also holds [About and Licenses](about.md)). On Windows a flat
+1. macOS system menu bar (File, Edit, View, Window; settings in the app menu; the Window menu also holds [About and Licenses](about.md)). On Windows a flat
    in-window menu row (`menuBarHeight` 28) with the project name, Commands… and the settings glyph.
 2. [Project tabs](../components/project-tabs.md), 30, always shown (D111). Everything below belongs to the front tab's project.
 3. [Transport bar](transport-bar.md), `transportHeight` 40, recessed, casting a region shadow.
