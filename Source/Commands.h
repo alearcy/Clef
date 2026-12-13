@@ -236,6 +236,8 @@ enum ID
     araTrackSet, araTrackRender, araTrackRemove, araFollowTrack,
     // D123: the ARA plugin's editor in its own window or docked in the lower panel.
     araOpenEditor,
+    // D125: Window > About Clef and Window > Licenses.
+    showAbout, showLicenses,
 };
 }
 
