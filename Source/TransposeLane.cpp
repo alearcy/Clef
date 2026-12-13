@@ -207,7 +207,7 @@ void TransposeLane::paint(juce::Graphics& g)
     const int laneX = viewX + labelWidth, height = totalHeight();
     g.setColour(palette::globalLane);
     g.fillRect(laneX, 0, std::max(0, getWidth() - laneX), height);
-    for (const auto& bar : meter::thinned(session.barsInRange(beatOf(static_cast<float>(laneX)) - 1.0, beatOf(static_cast<float>(getWidth())) + 1.0), scale, 8))
+    for (const auto& bar : meter::thinned(session.barsInRange(beatOf(static_cast<float>(laneX)) - 1.0, beatOf(static_cast<float>(getWidth())) + 1.0), scale, 28))
     {
         g.setColour(palette::grid);
         g.drawVerticalLine(juce::roundToInt(xOf(bar.start)), 0.0f, static_cast<float>(height));

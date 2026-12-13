@@ -103,8 +103,8 @@ const Palette& greyPalette()
     juce::Colour(0xffe5e7e7), // text
     juce::Colour(0xffb6baba), // secondary
     juce::Colour(0xff848888), // disabled
-    juce::Colour(0xffbcc4c3), // accent
-    juce::Colour(0xff4f5757), // peacock
+    juce::Colour(0xff78b5aa), // accent
+    juce::Colour(0xff336a64), // peacock
     juce::Colour(0xff8e2e26), // oxblood
     juce::Colour(0xffd48e86), // danger
     juce::Colour(0xffd8b23c), // solo

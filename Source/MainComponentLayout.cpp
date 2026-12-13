@@ -20,7 +20,7 @@ void MainComponent::layoutStrips(int x, int y, int height)
     // Fill a taller panel: the columns sit on its bottom edge.
     const int content = std::max({ strip.preferredHeight(), secondStrip.preferredHeight() + header, height });
     strip.setSize(width, content);
-    secondStrip.setBounds(column + ChannelStrip::columnGapWidth, header, column, content - header);
+    secondStrip.setBounds(column + ChannelStrip::columnGapWidth, header, width - column - ChannelStrip::columnGapWidth, content - header);
 }
 void MainComponent::setInspectorVisible(bool visible)
 {
@@ -44,7 +44,7 @@ void MainComponent::paint(juce::Graphics& g)
 void MainComponent::paintOverChildren(juce::Graphics& g)
 {
     if (loadingView || chooserView) return; // D97/D98: the launch screens cover the whole window
-    for (auto* panel : std::initializer_list<juce::Component*> { &inspectorViewport, &playlistPanel, &monitorFxPanel,
+    for (auto* panel : std::initializer_list<juce::Component*> { &inspectorViewport, &statusInfoBox, &playlistPanel, &monitorFxPanel,
                                                                &browser, &assistantPanel, &mixer, &araPanel })
         if (panel->isVisible()) style::paintPanelCorners(g, panel->getBounds());
     if (roll.isVisible())
@@ -154,7 +154,7 @@ void MainComponent::resized()
     const auto targetWidth = [&](const juce::Button& b) { return icons ? style::metrics::toolTarget : textWidth(b); };
     const bool viewsBelow = viewWidth > available;
     const int rightGroup = viewsBelow ? transportEnd : transportEnd - viewWidth - style::metrics::sectionGap;
-    int vx = viewsBelow ? 54 : transportEnd - viewWidth;
+    int vx = viewsBelow ? 84 : transportEnd - viewWidth;
     for (auto* b : views)
     {
         b->setBounds(vx, viewsBelow ? getHeight() - 34 : ty + 1, targetWidth(*b), 26);
@@ -251,8 +251,19 @@ void MainComponent::resized()
     const int drawerHeight = getHeight() - contentTop - 44;
     const int seqX = lowerLeft;
     const int sequenceHeight = panelTop - contentTop;
+    constexpr int statusBoxHeight = 76;
+    const int inspectorHeight = statusInfoVisible ? std::max(0, drawerHeight - statusBoxHeight - 6) : drawerHeight;
     inspectorViewport.setVisible(leftShown > 0.0f);
-    if (leftShown > 0.0f) layoutStrips(pad - leftSlide, contentTop, drawerHeight);
+    if (leftShown > 0.0f) layoutStrips(pad - leftSlide, contentTop, inspectorHeight);
+    statusInfoBox.setVisible(statusInfoVisible);
+    if (statusInfoVisible)
+    {
+        if (leftShown > 0.0f)
+            statusInfoBox.setBounds(pad - leftSlide, contentTop + drawerHeight - statusBoxHeight, style::metrics::inspectorWidth, statusBoxHeight);
+        else
+            statusInfoBox.setBounds(pad, getHeight() - 44 - statusBoxHeight, 260, statusBoxHeight);
+        statusInfoBox.toFront(false);
+    }
     // D53: the playlist docks right, the channel strip's mirror; the arrangement keeps the rest.
     // D60, D94: Monitor FX and the Browser take the same dock; the three panels are exclusive. The
     // Browser keeps its own width.
@@ -283,13 +294,16 @@ void MainComponent::resized()
     }
     editorDivider.setBounds(seqX, panelTop, centreWidth, 10);
     inspectorButton.setBounds(18, getHeight() - 33, 24, 24);
+    infoButton.setBounds(inspectorButton.getRight() + 6, getHeight() - 33, 24, 24);
+    infoButton.setToggleState(statusInfoVisible, juce::dontSendNotification);
     browserButton.setBounds(getWidth() - 18 - targetWidth(browserButton), getHeight() - 34, targetWidth(browserButton), 26);
     browserButton.setToggleState(browserVisible, juce::dontSendNotification);
     assistantButton.setBounds(browserButton.getX() - gap - targetWidth(assistantButton), getHeight() - 34, targetWidth(assistantButton), 26);
     mcpIndicator.setBounds(assistantButton.getX() - 56, getHeight() - 33, 52, 24);
-    const int statusEnd = mcpIndicator.isVisible() ? mcpIndicator.getX() : assistantButton.getX();
-    const int statusLeft = (viewsBelow ? mixerButton.getRight() : inspectorButton.getRight()) + 12;
-    status.setBounds(statusLeft, getHeight() - 33, std::max(0, statusEnd - statusLeft - 12), 24);
+    const int overviewRight = (mcpIndicator.isVisible() ? mcpIndicator.getX() : assistantButton.getX()) - 12;
+    const int overviewLeft = (viewsBelow ? mixerButton.getRight() : infoButton.getRight()) + 12;
+    projectOverview.setBounds(overviewLeft, getHeight() - 34, std::max(0, overviewRight - overviewLeft), 26);
+    status.setBounds(0, 0, 0, 0);
     if (assistantQuestion) assistantQuestion->setBounds(getLocalBounds());
     // The mixer keeps its geometry while hidden, so commands that read it stay meaningful.
     mixer.setBounds(seqX, mixerY, centreWidth, panelBottom - mixerY);

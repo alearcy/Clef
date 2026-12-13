@@ -1,7 +1,7 @@
 ---
 name: Mixer
 kind: view
-kit: paintChannelBackground, ChannelRole, paintLevelMeter, channelWidth, channelGap
+kit: paintChannelBackground, ChannelRole, paintLevelMeter, paintChannelName, ChannelNameLabel, channelWidth, channelGap
 status: mixed
 source: [Source/Mixer.cpp, Source/Mixer.h, Source/ProjectSession.h (MixerSection)]
 components: [search-field, slot-button, power-button, tap-button, knob, width-knob, fader, level-meter, mute-solo, track-state-button, automation-mode-chip, chip, knob-cell, range-overlay, menus]

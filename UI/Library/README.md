@@ -130,6 +130,7 @@ Code. Omit a section only when it would be empty.
 | [sweep-bar](components/sweep-bar.md) | Indeterminate progress bar (loading screen, ARA render) | kit |
 | [hierarchy-rail](components/hierarchy-rail.md) | Folder rails in the header gutter | kit |
 | [caption-and-heading](components/caption-and-heading.md) | Section heading, caption, readout text | app-local |
+| [project-overview](components/project-overview.md) | Footer horizontal project overview minimap with playhead, loop and viewport drag/zoom | app-local |
 
 ### Views
 

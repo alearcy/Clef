@@ -58,7 +58,8 @@ inline void runModel(const juce::File& directory)
 
     // Width: the stage, its percent text.
     require(session.addAutomationLane(track, "channel/width").wasOk()
-        && session.automationValueText(track, "channel/width", 0.5) == "50 %", "D61: width reads in percent");
+        && session.automationValueText(track, "channel/width", 0.5) == "100 %"
+        && session.automationValueText(track, "channel/width", 1.0) == "200 %", "D61: width reads in percent (0-200%)");
 
     // Read: per lane, undoable; global.
     require(session.setAutomationLaneRead(track, "channel/volume", false).wasOk() && !session.automationLaneRead(track, "channel/volume"),
@@ -272,7 +273,7 @@ struct AutomationLaneChecks
         const float seam = static_cast<float>(arrangement.rowTop(row) + arrangement.rowHeight(row));
         require(arrangement.automationEdgeAt({ 400.0f, seam }) == row, "D61 UI: the lane's bottom seam is its resize handle");
         drag({ 400.0f, seam }, { 400.0f, seam + 30.0f });
-        require(session.automationLanes(track).front().height == ProjectSession::automationLaneDefault + 30, "D61 UI: dragging the seam resizes the lane");
+        require(session.automationLanes(track).front().height == trackHeight::nearest(ProjectSession::automationLaneDefault + 30), "D61 UI: dragging the seam snaps the lane to the nearest preset");
 
         // Height presets and steps, exactly as for tracks, on the lane pressed last.
         row = laneRow("channel/mute"); frame = arrangement.automationFrame(row);
@@ -280,7 +281,7 @@ struct AutomationLaneChecks
         arrangement.performCommand(command::trackJumbo);
         require(session.automationLanes(track).front().height == trackHeight::presets[4], "D61 UI: Track Height: Jumbo sizes the focused lane");
         arrangement.performCommand(command::trackHeightDecrease);
-        require(session.automationLanes(track).front().height == trackHeight::presets[4] - trackHeight::step, "D61 UI: Decrease steps the lane by 4 px");
+        require(session.automationLanes(track).front().height == trackHeight::stepped(trackHeight::presets[4], false), "D61 UI: Decrease steps the lane down one preset");
         arrangement.performCommand(command::trackMicro);
         arrangement.refresh();
         require(arrangement.rowHeight(laneRow("channel/mute")) == trackHeight::minimum + automationLane::gutter, "D61 UI: a lane goes down to Micro");
@@ -442,9 +443,14 @@ struct AutomationLaneChecks
             && session.setAutomationPoints(track, "channel/volume", { { 0.0, 0.6, 0.0 }, { 16.0, 0.6, 0.0 } }).wasOk()
             && session.setAutomationMode({ track }, tracktion::AutomationMode::touch).wasOk(), "D62 UI: a curve, Touch");
         main.refresh();
+        main.strip.refresh();
         main.arrangement.updateTrackControls();
-        auto* chip = dynamic_cast<AutomationModeChip*>(main.arrangement.automationModeChip(track));
-        require(chip != nullptr && chip->mode() == tracktion::AutomationMode::touch && !chip->writing(), "D62 UI: the header chip reads Touch, idle");
+        auto* headerChip = dynamic_cast<AutomationModeChip*>(main.arrangement.automationModeChip(track));
+        require(headerChip == nullptr || !headerChip->isVisible(), "D62 UI: track headers omit the automation mode chip");
+        AutomationModeChip* chip = nullptr;
+        for (auto* child : main.strip.getChildren())
+            if (auto* found = dynamic_cast<AutomationModeChip*>(child)) chip = found;
+        require(chip != nullptr && chip->mode() == tracktion::AutomationMode::touch && !chip->writing(), "D62 UI: the channel strip mode chip reads Touch, idle");
         require(session.play().wasOk(), "D62 UI: play");
         session.beginChannelGesture("Channel fader");
         for (int i = 0; i <= 64; ++i)
@@ -452,10 +458,11 @@ struct AutomationLaneChecks
             clock = secondsAt(2.0 + i / 16.0);
             require(session.setTrackGainDb(track, -2.0 - 10.0 * std::sin(i / 20.0)).wasOk(), "D62 UI: move the fader");
         }
-        main.arrangement.refresh(); // the window is not on screen, so its timers do not run
+        main.refresh(); // the window is not on screen, so its timers do not run
+        main.strip.refresh();
         main.arrangement.updateTrackControls();
         main.arrangement.setPlayhead(6.0);
-        require(chip->writing() && chip->getTitle().contains("writing"), "D62 UI: the chip shows the writing dot while the hand writes");
+        require(chip->writing(), "D62 UI: the channel strip mode chip shows the writing dot while the hand writes");
         auto* header = main.arrangement.automationHeader(track, "channel/volume");
         require(header != nullptr, "D62 UI: the lane header");
         bool writingText = false;
@@ -466,6 +473,7 @@ struct AutomationLaneChecks
         session.endChannelGesture();
         clock = secondsAt(8.0);
         session.stop();
+        main.strip.refresh();
         main.arrangement.updateTrackControls();
         require(!chip->writing() && session.automationPoints(track, "channel/volume").size() > 2, "D62 UI: the pass lands and the dot goes");
         main.commands.invoke(command::showMixer);

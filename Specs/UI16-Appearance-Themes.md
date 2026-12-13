@@ -8,7 +8,7 @@ application-wide appearance choices:
 - **Composer Dark**: the existing petrol-tinted appearance; the default for existing and new users.
 - **Composer Light**: neutral light-grey backgrounds and panels, dark text, and restrained petrol
 accents. Editing grids remain distinct from their surrounding surfaces.
-- **Composer Grey**: neutral charcoal backgrounds and panels, light text, and neutral grey accents.
+- **Composer Grey**: neutral charcoal backgrounds and panels, light text, and petrol accents so selected and active controls stay clearly distinct from disabled states.
 
 The three themes share the same layout, controls, typography and visual hierarchy. The following
 colour anchors communicate the approved proposal; refine the remaining roles for legibility and the existing
@@ -21,7 +21,7 @@ contrast requirements during implementation:
 | Editing canvas | `#EAEBEB` | `#1C1E1F` |
 | Control field | `#D5DADA` | `#303334` |
 | Primary text | `#202829` | `#E5E7E7` |
-| Accent | `#286C64` | `#BCC4C3` |
+| Accent | `#286C64` | `#78B5AA` |
 
 Retain distinct functional colours and meanings for recording, mute, solo, routing, track colours,
 notes and selection. Adapt their presentation where needed for readability on each background;

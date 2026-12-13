@@ -213,27 +213,12 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
             place(automationToggle, style::HeaderSlot::automation);
             place(takesToggle, style::HeaderSlot::takes, midi() && s.trackTakeCount(target) >= 2);
             place(macrosToggle, style::HeaderSlot::macros, s.hasPinnedMacros(target));
-            // Large rows: the route slots on the second line, from the name to the meter.
-            const auto routes = layout.routes.withTrimmedLeft(6).withTrimmedRight(2);
-            const bool showRoutes = !routes.isEmpty() && !folderHeader;
-            const int count = masterRow ? 2 : audio() ? 4 : 3; // D123: an audio track adds its ARA chip
-            const int width = std::max(8, routes.getWidth() / count);
-            input.setVisible(showRoutes && !masterRow);
-            output.setVisible(showRoutes);
-            fx.setVisible(showRoutes);
-            ara.setVisible(showRoutes && audio());
-            if (masterRow)
-            {
-                output.setBounds(routes.getX(), routes.getY(), width - 2, 20);
-                fx.setBounds(routes.getX() + width, routes.getY(), width - 2, 20);
-            }
-            else
-            {
-                input.setBounds(routes.getX(), routes.getY(), width - 2, 20);
-                output.setBounds(routes.getX() + width, routes.getY(), width - 2, 20);
-                fx.setBounds(routes.getX() + width * 2, routes.getY(), width - 2, 20);
-                ara.setBounds(routes.getX() + width * 3, routes.getY(), width - 2, 20);
-            }
+            // Track headers keep only transport/state controls (S, M, monitor, arm, inline edit, automation, takes);
+            // input, output, FX and ARA routing live in the left channel strip and context menu.
+            input.setVisible(false);
+            output.setVisible(false);
+            fx.setVisible(false);
+            ara.setVisible(false);
         }
         ProjectSession::TrackRole role() const { return timeline.owner.session.role(target); }
         bool hybrid() const { return trackRole::acceptsClips(role()); }
@@ -1015,7 +1000,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     }
     std::vector<Row> rows;
     // Pixels a nested row's whole header steps right per folder depth.
-    static constexpr int indentStep = 12;
+    static constexpr int indentStep = 14;
     std::vector<int> rowTops { rulerBase };
     // First pinned row; rows[pinnedStart..] are laid out in the sticky bottom block.
     int pinnedStart = 0;
@@ -1056,7 +1041,8 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
         if (pinnedStart >= static_cast<int>(rows.size())) return normalContentBottom();
         const int visibleBottom = owner.viewport.getViewPositionY() + owner.viewport.getMaximumVisibleHeight();
         const int sticky = visibleBottom - pinnedHeight();
-        return sticky - topBlockBottom() >= pinnedHeight() ? sticky : std::max(normalContentBottom(), sticky);
+        // Stay sticky at the bottom as long as at least one normal track row remains reachable between top-pinned and bottom-pinned blocks.
+        return sticky - topBlockBottom() >= std::min(pinnedHeight(), trackHeight::normal) ? sticky : std::max(normalContentBottom(), sticky);
     }
     // Scrollable content ends with the pinned block, so the last musical row can clear it.
     int contentHeight() const { return normalContentBottom() + pinnedHeight() + 38; }

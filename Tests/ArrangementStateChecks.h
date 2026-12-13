@@ -357,8 +357,8 @@ struct ArrangementStateChecks
         collect(view);
         const auto headerOf = [&](int track) { return headers.at(view.rowTop(view.rowOfTrackIndex(track))); };
         const auto rootX = headerOf(3)->getX();
-        require(headerOf(0)->getX() == rootX + 12 && headerOf(2)->getX() == rootX + 24,
-                "A nested header steps right as a whole, 12 px per level");
+        require(headerOf(0)->getX() == rootX + 14 && headerOf(2)->getX() == rootX + 28,
+                "A nested header steps right as a whole, 14 px per level");
         require(headerOf(2)->getRight() == headerOf(3)->getRight(), "Every header still ends at the column edge");
         render(view, renders, "folder-layout.png");
 

@@ -56,7 +56,7 @@ int main(int argc, char** argv)
         const auto micro = at(320, 24, HeaderRowKind::track), normal = at(320, 48, HeaderRowKind::track),
                    large = at(320, 80, HeaderRowKind::track), folder = at(320, 32, HeaderRowKind::folder),
                    master = at(320, 48, HeaderRowKind::master), bus = at(320, 48, HeaderRowKind::routing);
-        for (const auto s : { HeaderSlot::solo, HeaderSlot::mute, HeaderSlot::arm, HeaderSlot::monitor })
+        for (const auto s : { HeaderSlot::solo, HeaderSlot::mute, HeaderSlot::monitor, HeaderSlot::arm, HeaderSlot::notes })
             check(micro.slot(s).getCentreX() == normal.slot(s).getCentreX() && normal.slot(s).getCentreX() == large.slot(s).getCentreX(),
                   "Header columns keep their centres at every row height");
         check(folder.slot(HeaderSlot::mute) == normal.slot(HeaderSlot::mute).withY(folder.slot(HeaderSlot::mute).getY())
@@ -66,30 +66,30 @@ int main(int argc, char** argv)
         check(micro.density == HeaderDensity::compact && micro.slot(HeaderSlot::mute).getHeight() == 20
               && micro.slot(HeaderSlot::mute).getCentreY() == 12 && normal.slot(HeaderSlot::mute).getHeight() == 20,
               "Compact rows keep centred 20-pixel targets");
-        check(large.slot(HeaderSlot::mute).getBottom() <= 22 && large.routes.getY() >= 26 && normal.routes.isEmpty(),
-              "Large rows keep the controls on the name line and add the routes below");
-        check(!normal.slot(HeaderSlot::mode).isEmpty() && !normal.slot(HeaderSlot::automation).isEmpty()
-              && normal.slot(HeaderSlot::takes).isEmpty() && normal.nameRight - 6 >= 72,
-              "At 320 pixels the mode and A n stay, T n leaves, and the name keeps 72 pixels");
+        check(large.line.getY() == 8 && large.slot(HeaderSlot::mute).getY() >= large.line.getY()
+              && large.slot(HeaderSlot::mute).getBottom() <= large.line.getBottom()
+              && large.routes.isEmpty() && normal.routes.isEmpty(),
+              "Large rows pad the name line from the top divider, keep controls on it and omit route slots from headers");
+        check(!normal.slot(HeaderSlot::notes).isEmpty() && !normal.slot(HeaderSlot::automation).isEmpty()
+              && !normal.slot(HeaderSlot::takes).isEmpty() && normal.nameRight - 6 >= 72,
+              "At 320 pixels inline edit, A n and T n stay visible and the name keeps 72 pixels");
+        check(normal.slot(HeaderSlot::freeze).isEmpty() && normal.slot(HeaderSlot::power).isEmpty()
+              && normal.slot(HeaderSlot::mode).isEmpty() && normal.slot(HeaderSlot::macros).isEmpty(),
+              "Track headers omit freeze, disable, mode and macros");
         const auto narrow = at(220, 48, HeaderRowKind::track);
-        check(narrow.slot(HeaderSlot::mode).isEmpty() && narrow.slot(HeaderSlot::automation).isEmpty()
+        check(narrow.slot(HeaderSlot::automation).isEmpty() && !narrow.slot(HeaderSlot::notes).isEmpty()
               && narrow.slot(HeaderSlot::mute).getX() == normal.slot(HeaderSlot::mute).getX() - 100,
-              "A narrow header drops whole columns and keeps M/S/arm right-aligned");
+              "A narrow header drops optional chips and keeps M/S/monitor/arm/inline-edit right-aligned");
         const auto nested = layoutHeaderControls({ 0, 0, 296, 48 }, 6, HeaderRowKind::track, list, 320);
-        check(!nested.slot(HeaderSlot::mode).isEmpty() && nested.slot(HeaderSlot::mute).getRight() == 296 - (320 - normal.slot(HeaderSlot::mute).getRight()),
+        check(!nested.slot(HeaderSlot::automation).isEmpty() && nested.slot(HeaderSlot::mute).getRight() == 296 - (320 - normal.slot(HeaderSlot::mute).getRight()),
               "A nested row keeps the list's columns although its indent makes it narrower");
         const auto wide = at(480, 48, HeaderRowKind::track);
-        check(!wide.slot(HeaderSlot::takes).isEmpty() && !wide.slot(HeaderSlot::macros).isEmpty() && !wide.slot(HeaderSlot::notes).isEmpty(),
-              "A wide header shows every column");
+        check(!wide.slot(HeaderSlot::takes).isEmpty() && !wide.slot(HeaderSlot::notes).isEmpty(),
+              "A wide header shows inline edit and takes");
         check(!master.mono.isEmpty() && master.mono.getX() == normal.slot(HeaderSlot::arm).getX()
               && master.mono.getRight() == normal.slot(HeaderSlot::mute).getX() - 2 && master.slot(HeaderSlot::solo).isEmpty()
               && master.slot(HeaderSlot::mute) == normal.slot(HeaderSlot::mute),
-              "The master's MONO spans the arm, monitor, disable and freeze columns and M still lines up");
-        // D83: the disable column sits between monitor and freeze on every row kind but the master.
-        check(normal.slot(HeaderSlot::power).getRight() + 2 == normal.slot(HeaderSlot::freeze).getX()
-              && normal.slot(HeaderSlot::monitor).getRight() + 2 == normal.slot(HeaderSlot::power).getX()
-              && !folder.slot(HeaderSlot::power).isEmpty() && !bus.slot(HeaderSlot::power).isEmpty() && master.slot(HeaderSlot::power).isEmpty(),
-              "The disable column sits between monitor and freeze, on track, folder and routing rows, never on the master");
+              "The master's MONO spans the arm and monitor columns and M still lines up");
     }
     check(row.contains(layoutTrackHeader(row, std::numeric_limits<int>::max()).name), "Extreme nesting stays in the header");
     for (int width : { 1, 20, 90, 159, 160, 600 })
@@ -1358,6 +1358,44 @@ int main(int argc, char** argv)
         setTheme(Theme::dark);
         check(currentTheme() == Theme::dark && colours::background == paletteFor(Theme::dark).background,
               "UI16: switching back to Composer Dark restores default palette");
+    }
+    // ChannelNameLabel: text is optically centred vertically and horizontally inside both
+    // inspector (18 px controlBody) and mixer (22 px) name boxes.
+    {
+        struct Case { const char* text; int width; int labelH; int boxH; juce::BorderSize<int> border; };
+        const Case cases[] {
+            { "Traccia 2", 90, 20, 18, { 0, 4, 2, 4 } },
+            { "Master", 90, 20, 18, { 0, 4, 2, 4 } },
+            { "Piano", 78, 22, 22, { 0, 4, 0, 4 } },
+            { "Violini I", 78, 22, 22, { 0, 4, 0, 4 } },
+            { "Contrabbassi", 78, 22, 22, { 0, 4, 0, 4 } },
+        };
+        for (const auto& c : cases)
+        {
+            ChannelNameLabel label;
+            label.setText(c.text, juce::dontSendNotification);
+            label.setBorderSize(c.border);
+            label.setColour(juce::Label::textColourId, juce::Colours::black);
+            label.setSize(c.width, c.labelH);
+            juce::Image img(juce::Image::ARGB, c.width, c.labelH, true);
+            {
+                juce::Graphics g(img);
+                g.fillAll(juce::Colours::white);
+                label.paint(g);
+            }
+            int minY = c.boxH, maxY = -1, minX = c.width, maxX = -1;
+            for (int y = 0; y < c.boxH; ++y)
+                for (int x = 0; x < c.width; ++x)
+                    if (img.getPixelAt(x, y).getPerceivedBrightness() < 0.65f)
+                    {
+                        minY = juce::jmin(minY, y); maxY = juce::jmax(maxY, y);
+                        minX = juce::jmin(minX, x); maxX = juce::jmax(maxX, x);
+                    }
+            const int topGap = minY, botGap = (c.boxH - 1) - maxY;
+            const int leftGap = minX, rightGap = (c.width - 1) - maxX;
+            check(maxY >= minY && std::abs(topGap - botGap) <= 1 && std::abs(leftGap - rightGap) <= 1,
+                  "ChannelNameLabel: resting text is optically centred in the name box");
+        }
     }
     std::cout << (failures == 0 ? "PASS" : "FAIL") << ": geometry, preview mapping, contrast, tool state, token parity and native render\n";
     return failures == 0 ? 0 : 1;

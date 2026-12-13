@@ -21,6 +21,7 @@
 #include "Browser.h"
 #include "StartupChooser.h"
 #include "QuarantineViews.h"
+#include "ProjectOverview.h"
 
 namespace composer
 {
@@ -176,7 +177,9 @@ friend struct TemplateUIChecks;
     void syncRollTimeline();
     std::optional<std::pair<double, double>> sequencerView; // scale and view before the Editor opened
     bool instantTimelineFit = false; // D121: the fit on entering the Editor lands under the transition
-    bool fitActivePartOnEntry = false; // Double-clicking a part in the Sequencer zooms to that part on entry
+    bool fitActivePartOnEntry = false;
+    bool inFollowPlayhead = false, inEditorTransition = false, followPausedByUserScroll = false;
+    std::optional<std::pair<double, double>> editorFollowWaitRange; // Double-clicking a part in the Sequencer zooms to that part on entry
     std::vector<juce::ValueTree> editorTracks;
     int editorMinimum() const;
     // D87: the ARA part the editor panel shows (the selected ARA audio part while no MIDI part is active), the
@@ -342,6 +345,7 @@ friend struct TemplateUIChecks;
     // D96: the one Settings window, on a category; the legacy settings commands open their page.
     enum SettingsCategory { settingsAudio, settingsMidi, settingsPlugins, settingsEditing, settingsAutomation, settingsKeys, settingsStartup, settingsAppearance, settingsGeneral, settingsRender, settingsAssistant };
     void showSettings(int category = -1);
+    void rescanAllPlugins();
     void applyAppearanceTheme(style::Theme);
     std::unique_ptr<AudioSettingsPanel> makeAudioSettingsPanel();
     AudioSettingsPanel* audioSettingsPanel() const;
@@ -587,6 +591,7 @@ friend struct TemplateUIChecks;
         metronomeButton { style::Icon::metronome, "Metronome" },
         rollSelectButton { style::Icon::select, "Select tool" }, rollDrawButton { style::Icon::draw, "Draw tool" },
         inspectorButton { style::Icon::panelLeft, "Channel strip" },
+        infoButton { style::Icon::info, "Status info" },
         rollPaintButton { style::Icon::paint, "Paint tool" }, rollEraseButton { style::Icon::erase, "Erase tool" },
         rollCutButton { style::Icon::scissors, "Scissors tool" }, rollShapeButton { style::Icon::shape, "Shape tool" };
     ShapeMenuButton rollShapeMenu;
@@ -656,6 +661,53 @@ friend struct TemplateUIChecks;
     void showTakesNotice(const juce::String& message, bool offerFlatten);
     juce::Component::SafePointer<juce::CallOutBox> refusedCallout;
     juce::Component::SafePointer<QuarantineList> quarantineList;
+    std::function<void()> triggerRescanAllPlugins;
+    // D125: always-visible footer project overview minimap and toggleable status info box.
+    ProjectOverview projectOverview;
+    struct StatusInfoBox final : juce::Component
+    {
+        StatusInfoBox()
+        {
+            setTitle("Status info");
+            closeButton.setTitle("Close status info");
+            closeButton.onClick = [this] { if (onClose) onClose(); };
+            addAndMakeVisible(closeButton);
+            message.setFont(style::font(style::metrics::small));
+            message.setJustificationType(juce::Justification::topLeft);
+            message.setMinimumHorizontalScale(1.0f);
+            message.setColour(juce::Label::textColourId, palette::secondary);
+            message.setText("No status messages yet.", juce::dontSendNotification);
+            addAndMakeVisible(message);
+        }
+        void setMessage(const juce::String& text, bool error)
+        {
+            message.setColour(juce::Label::textColourId, error ? palette::danger : palette::text);
+            message.setText(text.isNotEmpty() ? text : juce::String("No status messages yet."), juce::dontSendNotification);
+            repaint();
+        }
+        void paint(juce::Graphics& g) override
+        {
+            const auto area = getLocalBounds();
+            g.setColour(palette::surface);
+            g.fillRoundedRectangle(area.toFloat(), style::metrics::panelRadius);
+            g.setColour(palette::secondary);
+            g.setFont(style::font(9.5f).boldened());
+            g.drawText("STATUS", 10, 6, area.getWidth() - 36, 16, juce::Justification::centredLeft, false);
+        }
+        void resized() override
+        {
+            auto area = getLocalBounds().reduced(6, 4);
+            auto top = area.removeFromTop(18);
+            closeButton.setBounds(top.removeFromRight(18));
+            area.removeFromTop(2);
+            message.setBounds(area);
+        }
+        std::function<void()> onClose;
+        style::ToolButton closeButton { style::Icon::close, "Close" };
+        juce::Label message;
+    } statusInfoBox;
+    bool statusInfoVisible = false;
+    void setStatusInfoVisible(bool visible);
     int statusTicks = 0;
     bool awaitingDecision = false;
     // D89 (MainComponentAssistant.cpp). The tool layer outlives the chat and the MCP server that call it.

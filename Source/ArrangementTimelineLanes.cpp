@@ -436,11 +436,26 @@ void Arrangement::Timeline::paintRegionLane(juce::Graphics& g, int r, juce::Rect
     const auto track = owner.session.trackIdentity(row.laneOf);
     const auto frame = frameFor(r);
     const auto colour = owner.session.trackColour(track);
-    const auto parts = partsOn(row.laneOf);
+    struct PreviewPart { PartInfo part; juce::ValueTree sourceTrack; };
+    std::vector<PreviewPart> parts;
+    const auto isMoving = [&](const PartInfo& p)
+    {
+        return dragging && (p.identity == moving.identity || (groupDrag && owner.session.isPartSelected(p.identity)));
+    };
+    for (auto part : partsNow())
+    {
+        const auto sourceTrack = owner.session.trackIdentity(part.track);
+        if (isMoving(part))
+        {
+            part.start += previewStart - moving.start;
+            part.track += previewTrack - moving.track;
+        }
+        if (part.track == row.laneOf) parts.push_back({ part, sourceTrack });
+    }
     juce::RectangleList<int> outside(laneArea), guide(laneArea);
-    std::vector<std::pair<PartInfo, juce::Rectangle<int>>> curved;
+    std::vector<std::tuple<PartInfo, juce::ValueTree, juce::Rectangle<int>>> curved;
     bool anyPoints = false;
-    for (const auto& part : parts)
+    for (const auto& [part, sourceTrack] : parts)
     {
         const auto left = juce::roundToInt(frame.x(part.start)), right = juce::roundToInt(frame.x(part.start + part.length));
         const auto band = laneArea.withLeft(std::max(laneArea.getX(), left)).withRight(std::min(laneArea.getRight(), right));
@@ -448,10 +463,10 @@ void Arrangement::Timeline::paintRegionLane(juce::Graphics& g, int r, juce::Rect
         outside.subtract(band);
         g.setColour(colour.withAlpha(0.10f));
         g.fillRect(band);
-        if (!automationEditor.pointsFor(owner.session, track, row.automation, part.identity).empty())
+        if (!automationEditor.pointsFor(owner.session, sourceTrack, row.automation, part.identity).empty())
         {
             guide.subtract(band);
-            curved.push_back({ part, band });
+            curved.push_back({ part, sourceTrack, band });
             anyPoints = true;
         }
     }
@@ -463,16 +478,16 @@ void Arrangement::Timeline::paintRegionLane(juce::Graphics& g, int r, juce::Rect
         automationLane::paintGuide(g, owner.session.automationPoints(track, row.automation), frame, laneSteps(track, row.automation));
     }
     auto look = laneLook(track, row.automation);
-    for (const auto& [part, band] : curved)
+    for (const auto& [part, sourceTrack, band] : curved)
     {
         const juce::Graphics::ScopedSaveState saved(g);
         g.reduceClipRegion(band);
         automationLane::Editor::Context context;
         context.frame = frame;
         regionFrame(context, part);
-        look.selected = automationEditor.selectionFor(track, row.automation, part.identity);
-        look.doomed = automationEditor.doomedFor(track, row.automation, part.identity);
-        automationLane::paint(g, automationEditor.pointsFor(owner.session, track, row.automation, part.identity), context.frame, look);
+        look.selected = automationEditor.selectionFor(sourceTrack, row.automation, part.identity);
+        look.doomed = automationEditor.doomedFor(sourceTrack, row.automation, part.identity);
+        automationLane::paint(g, automationEditor.pointsFor(owner.session, sourceTrack, row.automation, part.identity), context.frame, look);
     }
     if (!anyPoints && owner.session.automationPoints(track, row.automation).empty())
         automationLane::paintEmpty(g, frame.band.toNearestInt().getX() < laneArea.getX()
@@ -523,7 +538,9 @@ void Arrangement::Timeline::updateAutomationControls()
         const auto name = !target ? key : target->group == "Channel" ? target->name
                                             : target->group + juce::String::fromUTF8(" \xe2\x80\xba ") + target->name;
         const bool hasCurve = owner.session.hasAutomation(track, key);
-        header->show(track, key, name, owner.session.trackColour(track), owner.session.automationLaneRead(track, key), hasCurve,
+        const auto stripe = (owner.session.role(track) == ProjectSession::TrackRole::hybrid || owner.session.trackHasColour(track))
+                            ? owner.session.trackColour(track) : juce::Colour();
+        header->show(track, key, name, stripe, owner.session.automationLaneRead(track, key), hasCurve,
                      owner.session.automationLaneRegion(track, key),
                      owner.session.automationValueText(track, key, owner.session.automationCurrentValue(track, key)));
         showValue(*header);

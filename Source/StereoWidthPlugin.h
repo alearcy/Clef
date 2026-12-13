@@ -8,14 +8,14 @@
 // input trim and before the serial inserts, so inserts still receive a true stereo pair and the
 // channel meter stays post-fader.
 //
-// Width is a plain ratio the inspector shows as 0-100 %: 0 = mono (side removed), 1 = unchanged.
+// Width is a plain ratio the inspector shows as 0-200 %: 0 = mono (side removed), 1 = 100% unchanged stereo, 2 = 200% max width.
 // A shared 20 ms ramp keeps the change click-free and symmetric, and applyToBuffer performs no
 // allocation, lock or I/O on the audio thread.
 namespace composer::stereoWidth
 {
 inline constexpr const char* xmlTypeName = "composerStereoWidth";
 inline constexpr const char* stateProperty = "composerWidth";
-inline constexpr double minimumWidth = 0.0, maximumWidth = 1.0;
+inline constexpr double minimumWidth = 0.0, maximumWidth = 2.0;
 
 class StereoWidthPlugin final : public tracktion::Plugin
 {
@@ -71,7 +71,8 @@ public:
         auto* buffer = fc.destBuffer;
         if (buffer == nullptr || fc.bufferNumSamples <= 0 || buffer->getNumChannels() < 2) return;
         // The automated value, not the stored base, drives the stage.
-        ramp.setTargetValue(juce::jlimit(0.0f, 1.0f, widthParameter->getCurrentValue()));
+        ramp.setTargetValue(juce::jlimit(static_cast<float>(minimumWidth), static_cast<float>(maximumWidth),
+                                         widthParameter->getCurrentValue()));
         if (!ramp.isSmoothing() && juce::approximatelyEqual(ramp.getCurrentValue(), 1.0f)) return;
         const int start = fc.bufferStartSample, num = fc.bufferNumSamples;
         auto* left = buffer->getWritePointer(0);

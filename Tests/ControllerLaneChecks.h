@@ -197,16 +197,16 @@ static void checkControllerPointEditing (const juce::File& directory)
         headers->mouseDown (event (border, true, false));
         headers->mouseDrag (event (border.translated (0.0f, -20.0f), true, false));
         headers->mouseUp (event (border.translated (0.0f, -20.0f), false, true));
-        require (session.controllerLanes (part)[0].height == before + 20,
-                 "Dragging a lane's top border upwards makes the lane taller");
+        require (session.controllerLanes (part)[0].height == trackHeight::nearest (before + 20),
+                 "Dragging a lane's top border upwards snaps the lane taller");
         const auto taller = session.controllerLanes (part)[0].height;
         const auto lowered = juce::Point<float> (60.0f, static_cast<float> (
             roll.controllerLaneBounds (0).getY() - headers->getY()));
         headers->mouseDown (event (lowered, true, false));
         headers->mouseDrag (event (lowered.translated (0.0f, 20.0f), true, false));
         headers->mouseUp (event (lowered.translated (0.0f, 20.0f), false, true));
-        require (session.controllerLanes (part)[0].height == taller - 20,
-                 "Dragging the top border downwards makes the lane smaller");
+        require (session.controllerLanes (part)[0].height == trackHeight::nearest (taller - 20),
+                 "Dragging the top border downwards snaps the lane smaller");
 
         // Velocity is part of the same stack and resizes the same way.
         const auto velocityBefore = session.velocityLaneHeight (part);
@@ -214,8 +214,8 @@ static void checkControllerPointEditing (const juce::File& directory)
         headers->mouseDown (event (velocityBorder, true, false));
         headers->mouseDrag (event (velocityBorder.translated (0.0f, -20.0f), true, false));
         headers->mouseUp (event (velocityBorder.translated (0.0f, -20.0f), false, true));
-        require (session.velocityLaneHeight (part) == velocityBefore + 20,
-                 "The velocity lane is resized from its top border");
+        require (session.velocityLaneHeight (part) == trackHeight::nearest (velocityBefore + 20),
+                 "The velocity lane snaps to the nearest preset height from its top border");
 
         // The add affordance is the last strip of the stack, below the last lane.
         int addRequests = 0;

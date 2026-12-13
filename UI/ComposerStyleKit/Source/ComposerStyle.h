@@ -87,7 +87,7 @@ inline constexpr int keybedWidth = 56, rulerHeight = 24,
     pitchRowDefault = 12, pitchRowMinimum = 6, pitchRowMaximum = 24,
     noteRadius = 2, handleWidth = 3, playheadWidth = 1,
     velocityLaneHeight = 72, controllerLaneHeight = 64,
-    laneMinimumHeight = 40, laneMaximumHeight = 240, laneGutterHeight = 4,
+    laneMinimumHeight = 24, laneMaximumHeight = 240, laneGutterHeight = 4,
     laneHeaderButton = 14, velocityBarWidth = 3, minimumGridPixels = 7;
 }
 
@@ -97,7 +97,7 @@ juce::Colour foregroundFor(juce::Colour opaqueBackground);
 enum class Icon { select, draw, erase, paint, folder, chevronRight, chevronDown, plus, close, play, stop, record,
     rewind, loop, settings, metronome, punch, minus, fitWidth, fitHeight, marker, arrangement, chain, chainBroken,
     sendPre, sendPost, panelLeft, scissors, conductor, shape, capture, search, warning, chord, hidden, triplet, dotted,
-    trackMidi, trackAudio, reverse, muted, layers, gainLine, transpose, glue, freeze, range, sequencer, editor, racks, mixer, assistant };
+    trackMidi, trackAudio, reverse, muted, layers, gainLine, transpose, glue, freeze, range, sequencer, editor, racks, mixer, assistant, info, pin };
 void drawIcon(juce::Graphics&, Icon, juce::Rectangle<float>, juce::Colour);
 // The indeterminate progress bar (D97 loading screen, D87 ARA render): a `field` track with 2-px corners and a 30 %
 // `accent` highlight crossing it, eased at both ends. `phase` is 0…1 through one sweep (1.6 s).
@@ -119,7 +119,7 @@ AraTag araTag(const juce::Button&);
 void paintGlobalHeader(juce::Graphics&, juce::Rectangle<int>, Icon, const juce::String& caption);
 // D101: the sticky track band between the global band and the first track row: the
 // track search field and the "+" creation menu in the header column.
-inline constexpr int trackBandHeight = 36, timelineGap = 6;
+inline constexpr int trackBandHeight = 42, timelineGap = 12;
 // Flat transport surface: one drawn bar for the global transport and its readouts.
 void paintTransportBar(juce::Graphics&, juce::Rectangle<int>, bool joinedLeft = false);
 // Round only the outside of a composed panel, including its child surfaces.
@@ -483,7 +483,7 @@ public:
     WidthKnob();
     void paint(juce::Graphics&) override;
 private:
-    motion::Tween shown { *this, [this] { repaint(); }, 1.0f };
+    motion::Tween shown { *this, [this] { repaint(); }, 0.5f };
 };
 
 // UI10: the focus ring is for keyboard navigation only. True when `c` (or, with `orChild`, one of
@@ -554,6 +554,14 @@ public:
     // no translucency and no shadow, like every kit surface.
     void drawCallOutBoxBackground(juce::CallOutBox&, juce::Graphics&, const juce::Path&, juce::Image&) override;
     int getPopupMenuBorderSize() override;
+    // Restyle JUCE's own AlertWindow and ProgressBar (e.g. plugin scanner) to match Clef's Modern Studio surfaces.
+    void drawAlertBox(juce::Graphics&, juce::AlertWindow&, const juce::Rectangle<int>& textArea, juce::TextLayout&) override;
+    juce::Font getAlertWindowTitleFont() override;
+    juce::Font getAlertWindowMessageFont() override;
+    juce::Font getAlertWindowFont() override;
+    int getAlertWindowButtonHeight() override;
+    juce::Array<int> getWidthsForTextButtons(juce::AlertWindow&, const juce::Array<juce::TextButton*>&) override;
+    void drawProgressBar(juce::Graphics&, juce::ProgressBar&, int width, int height, double progress, const juce::String& textToShow) override;
 };
 // A menu entry that deletes, removes or clears something (its label starts with Delete, Remove or Clear):
 // the menu paints it in `danger` unless the entry sets a colour of its own.

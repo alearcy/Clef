@@ -23,6 +23,7 @@ Done.
 - [UI15 — Composer Dark refresh](Specs/UI15-Composer-Dark.md) — in progress
 - [UI16 — Appearance themes](Specs/UI16-Appearance-Themes.md) — implemented, automated checks green; awaiting GUI check and CI
 - [UI17 — Modern Studio](Specs/UI17-Modern-Studio.md) — revised, awaiting composer review and CI
+- [D125 — Project overview minimap and toggleable status info box](Specs/D125-Project-Overview-Footer.md) — implemented, automated checks green; awaiting GUI check and CI
 
 **Templates and presets.** Done.
 

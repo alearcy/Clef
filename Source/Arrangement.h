@@ -24,6 +24,8 @@ public:
     void setPlayhead(double projectBeat);
     // Follow playhead: scrolls by a page when the playhead leaves the visible time range.
     void revealPlayhead(double projectBeat);
+    bool isGliding() const;
+    bool isBeatVisible(double projectBeat) const;
     std::function<void()> onChanged, onSeek, onOpenEditor;
     std::function<void(juce::String)> onError;
     std::function<bool(const juce::KeyPress&, bool partTarget)> onCommandKey;
@@ -108,6 +110,9 @@ public:
     double viewScale() const { return timelineScale(); }
     double viewX() const { return horizontalView(); }
     void scrollViewTo(double x) { scrollHorizontally(x); }
+    std::pair<double, double> visibleBeatRange() const;
+    void scrollToBeat(double startBeat);
+    void showBeatRange(double startBeat, double endBeat);
     std::function<void()> onTimelineViewChanged;
     // D121: the sticky header (ruler, global lanes, track band) changed height, so views placed under it move.
     std::function<void()> onHeaderChanged;

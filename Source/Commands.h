@@ -238,6 +238,10 @@ enum ID
     araOpenEditor,
     // UI16: application-wide appearance themes (Settings › Appearance).
     themeComposerDark, themeComposerLight, themeComposerGrey,
+    // Plugins: rescan both AudioUnit and VST3 formats in sequence.
+    rescanAllPlugins,
+    // D125: toggle the compact status info box under the channel strip.
+    toggleStatusInfo,
 };
 }
 

@@ -375,14 +375,14 @@ struct ChannelStripChecks
     require(std::abs(main.session.inputTrimDb(uiBus) - 3.0) < 0.01, "The trim writes its stage");
     auto* widthKnob = stripChild<ChannelStrip::WidthKnob>(main.strip, "Stereo width");
     require(widthKnob != nullptr && widthKnob->getSliderStyle() == juce::Slider::RotaryHorizontalVerticalDrag
-        && std::abs(widthKnob->getMaximum() - 1.0) < 1.0e-6,
-        "Stereo width is its own knob next to pan, reading 0 to 100%");
-    require(std::abs(main.session.trackWidth(uiBus) - 1.0) < 0.001, "A channel starts at normal width");
+        && std::abs(widthKnob->getMaximum() - 2.0) < 1.0e-6,
+        "Stereo width is its own knob next to pan, reading 0 to 200%");
+    require(std::abs(main.session.trackWidth(uiBus) - 1.0) < 0.001, "A channel starts at normal 100% stereo width");
     widthKnob->setValue(0.0, juce::sendNotificationSync);
     require(std::abs(main.session.trackWidth(uiBus)) < 0.001 && main.session.hasWidthStage(uiBus),
         "Dragging the width knob to zero creates the mono stage");
-    require(main.session.setTrackWidth(uiBus, 1.5).failed() && main.session.setTrackWidth(uiBus, -1.0).failed(),
-        "Stereo width validates its 0 to 100% range");
+    require(main.session.setTrackWidth(uiBus, 2.5).failed() && main.session.setTrackWidth(uiBus, -1.0).failed(),
+        "Stereo width validates its 0 to 200% range");
     require(main.session.undo() && std::abs(main.session.trackWidth(uiBus) - 1.0) < 0.001,
         "One undo removes the width stage with its value");
     muteButton->setToggleState(true, juce::dontSendNotification);
@@ -473,6 +473,9 @@ struct ChannelStripChecks
     const auto half = renderWidth(0.5, 1.0f, -1.0f);
     require(std::abs(half.first - 0.5f) < 1.0e-3f && std::abs(half.second - 0.5f) < 1.0e-3f,
         "Half width halves the side signal");
+    const auto wide = renderWidth(2.0, 1.0f, -1.0f);
+    require(std::abs(wide.first - 2.0f) < 1.0e-3f && std::abs(wide.second - 2.0f) < 1.0e-3f,
+        "Width 2 (200%) doubles the side signal");
     const auto centre = renderWidth(0.0, 0.5f, 0.5f);
     require(std::abs(centre.first - 0.5f) < 1.0e-3f && std::abs(centre.second - 0.5f) < 1.0e-3f,
         "Width leaves a centred signal untouched");

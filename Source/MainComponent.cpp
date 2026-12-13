@@ -25,7 +25,7 @@ MainComponent::MainComponent(const juce::File& settingsDirectory)
     : MainComponent(std::make_shared<EngineHost>(settingsDirectory), settingsDirectory, nullptr) {}
 
 MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce::File& settingsDirectory, ProjectTabHost* tabHost)
-    : commands(settingsDirectory.getChildFile("keybindings.xml")), session(std::move(engineHost)), roll(session), arrangement(session), strip(session), secondStrip(session)
+    : commands(settingsDirectory.getChildFile("keybindings.xml")), session(std::move(engineHost)), roll(session), arrangement(session), strip(session), secondStrip(session), projectOverview(session)
 {
     tabs = tabHost;
     setLookAndFeel(&look);
@@ -183,6 +183,17 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     inspectorButton.setTitle("Channel strip");
     inspectorButton.setClickingTogglesState(false);
     inspectorButton.onClick = [this] { commands.invoke(command::trackInspector); };
+    addAndMakeVisible(infoButton);
+    infoButton.setTitle("Status info");
+    infoButton.setClickingTogglesState(false);
+    infoButton.onClick = [this] { commands.invoke(command::toggleStatusInfo); };
+    addAndMakeVisible(projectOverview);
+    projectOverview.visibleRange = [this] { return arrangement.visibleBeatRange(); };
+    projectOverview.onScrollToBeat = [this](double b) { arrangement.scrollToBeat(b); };
+    projectOverview.onZoomRange = [this](double a, double b) { arrangement.showBeatRange(a, b); };
+    projectOverview.onFitProject = [this] { arrangement.fitWidth(); };
+    addChildComponent(statusInfoBox);
+    statusInfoBox.onClose = [this] { setStatusInfoVisible(false); };
     addAndMakeVisible(mixerButton);
     mixerButton.setTitle("Mixer");
     mixerButton.setClickingTogglesState(false);
@@ -267,7 +278,16 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     roll.onRulerMenu = [this](juce::Point<int> screen) { showRulerRowsMenu(screen); };
     roll.onNoteMenu = [this](juce::Point<int> screen) { showNoteContextMenu(screen); };
     // D121: in the Editor the roll follows the arrangement's ruler; its time-axis gestures move that view.
-    arrangement.onTimelineViewChanged = [this] { syncRollTimeline(); };
+    arrangement.onTimelineViewChanged = [this]
+    {
+        syncRollTimeline();
+        projectOverview.repaint();
+        if ((session.isPlaying() || session.isRecording()) && !inFollowPlayhead && !inEditorTransition && !arrangement.isGliding())
+        {
+            const auto beat = session.displayPositionInBeats();
+            if (!arrangement.isBeatVisible(beat)) followPausedByUserScroll = true;
+        }
+    };
     arrangement.onHeaderChanged = [this] { if (editorOpen) resized(); };
     arrangement.onTrackColumnWidthChanged = [this] { resized(); repaint(); };
     roll.onTimelineZoom = [this](double factor, int rollX) { arrangement.zoomAt(factor, rollX + roll.getX() - arrangement.getX()); };
@@ -1494,6 +1514,22 @@ void MainComponent::followPlayhead(double beat)
 {
     // shortcut: reads the setting from the properties file each tick; cache it if profiling shows the cost.
     if (!session.followPlayhead()) return;
+    if (arrangement.isGliding()) return;
+    if (editorOpen && editorFollowWaitRange)
+    {
+        if (beat >= editorFollowWaitRange->first && beat <= editorFollowWaitRange->second)
+            editorFollowWaitRange.reset();
+        else
+            return;
+    }
+    if (followPausedByUserScroll)
+    {
+        if (arrangement.isBeatVisible(beat))
+            followPausedByUserScroll = false;
+        else
+            return;
+    }
+    const juce::ScopedValueSetter<bool> following(inFollowPlayhead, true);
     arrangement.revealPlayhead(beat);
     if (editorOpen) roll.revealPlayhead(beat);
 }
@@ -1537,7 +1573,9 @@ void MainComponent::timerCallback()
     const auto beat = session.displayPositionInBeats();
     roll.setPlayhead(beat);
     arrangement.setPlayhead(beat);
+    projectOverview.setPlayhead(beat);
     if (session.isPlaying() || session.isRecording()) followPlayhead(beat);
+    else { editorFollowWaitRange.reset(); followPausedByUserScroll = false; }
     if (++statusTicks < 6) return;
     statusTicks = 0;
     const auto status = session.instrumentLoadStatus();
@@ -1738,6 +1776,17 @@ void MainComponent::showStatus(juce::String text, bool error)
 {
     status.setColour(juce::Label::textColourId, error ? palette::danger : palette::text);
     status.setText(text, juce::dontSendNotification);
+    statusInfoBox.setMessage(text, error);
+    if (error && text.isNotEmpty() && isShowing() && style::Dialog::frontmost() == nullptr)
+        style::Dialog::notify(this, "Error", text);
+}
+void MainComponent::setStatusInfoVisible(bool visible)
+{
+    if (statusInfoVisible == visible) return;
+    statusInfoVisible = visible;
+    infoButton.setToggleState(statusInfoVisible, juce::dontSendNotification);
+    resized();
+    repaint();
 }
 bool MainComponent::showResult(const juce::Result& result)
 {
@@ -2009,21 +2058,37 @@ void MainComponent::setEditorOpen(bool open, std::optional<CentreView> shown)
     followTrackSelection();
     refresh();
     resized();
+    const juce::ScopedValueSetter<bool> transitioning(inEditorTransition, true);
+    const bool playing = session.isPlaying() || session.isRecording();
     const bool toRoll = after == CentreView::editor && before == CentreView::sequencer && !audioEditorShown();
-    const bool glide = transition != nullptr && (toRoll || (fromRoll && after == CentreView::sequencer));
+    const bool glide = transition != nullptr && !playing && (toRoll || (fromRoll && after == CentreView::sequencer));
     if (glide) style::motion::showLive(transition);
     const juce::ScopedValueSetter<int> glideLength(arrangement.glideMs, style::motion::slow);
     if (before == CentreView::editor && after != CentreView::editor && sequencerView)
     {
+        editorFollowWaitRange.reset();
         arrangement.restoreView(sequencerView->first, sequencerView->second, glide);
         sequencerView.reset();
     }
     // On entry the time axis fits the double-clicked part (or the open parts), after the keybed and the drawer.
     if (after == CentreView::editor && before != CentreView::editor && !audioEditorShown())
     {
-        // Under a picture transition the fit lands at once; with the live glide it runs as long as the switch.
+        editorFollowWaitRange.reset();
+        followPausedByUserScroll = false;
+        // Under a picture transition (or during PLAY to prevent zoom-vs-scroll artifacts) the fit lands at once.
         const juce::ScopedValueSetter<bool> instant(instantTimelineFit, !glide);
-        if (fitActivePartOnEntry) roll.fitActivePart();
+        if (fitActivePartOnEntry)
+        {
+            roll.fitActivePart();
+            if (playing)
+            {
+                const auto partStart = session.selectedPartStartInBeats();
+                const auto partLength = session.lengthInBeats();
+                const auto beat = session.displayPositionInBeats();
+                if (partLength > 0.0 && (beat < partStart || beat > partStart + partLength))
+                    editorFollowWaitRange = std::pair<double, double>(partStart, partStart + partLength);
+            }
+        }
         else roll.fitWidth();
     }
     if (editorOpen && audioEditorShown()) { audioPanel.grabKeyboardFocus(); return; }
@@ -2084,6 +2149,8 @@ void MainComponent::refresh()
     const bool araFloating = araEditorOpen && !araDocked && araPart.isValid();
     editorButton.setEnabled(hasPart || audioPart.isValid());
     inspectorButton.setToggleState(inspectorVisible, juce::dontSendNotification);
+    infoButton.setToggleState(statusInfoVisible, juce::dontSendNotification);
+    projectOverview.refresh();
     editorButton.setToggleState(rollShown || audioTab, juce::dontSendNotification);
     sequencerButton.setToggleState(!visible, juce::dontSendNotification);
     arrangement.setToolRowShown(!rollShown); // the roll's tools take the row's place; the other views keep it

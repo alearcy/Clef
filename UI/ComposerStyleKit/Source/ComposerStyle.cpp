@@ -196,6 +196,11 @@ void drawIcon(juce::Graphics& g, Icon icon, juce::Rectangle<float> r, juce::Colo
             p.startNewSubPath(9, 15); p.lineTo(5, 18); p.lineTo(5, 15);
             for (float x : { 5.0f, 9.0f, 13.0f }) solid.addEllipse(x, 7.5f, 2, 2);
             break;
+        case Icon::info:
+            p.addEllipse(2.5f, 2.5f, 15.0f, 15.0f);
+            solid.addEllipse(9.1f, 5.6f, 1.8f, 1.8f);
+            p.startNewSubPath(10.0f, 9.2f); p.lineTo(10.0f, 14.5f);
+            break;
         // D72: an arrow running back to a start bar: a reversed audio part's badge.
         case Icon::reverse:
             p.startNewSubPath(17.6f, 10); p.lineTo(4, 10);
@@ -243,6 +248,16 @@ void drawIcon(juce::Graphics& g, Icon icon, juce::Rectangle<float> r, juce::Colo
             p.startNewSubPath(13.5f, tap - 3); p.lineTo(17, tap); p.lineTo(13.5f, tap + 3);
             solid.addRoundedRectangle(2, 8.5f, 8, 3, 1); break;
         }
+        case Icon::pin:
+            // Slanted pushpin: head, flared collar and needle pointing down-left.
+            solid.startNewSubPath(12.0f, 2.5f); solid.lineTo(17.5f, 8.0f);
+            solid.lineTo(16.0f, 9.5f); solid.lineTo(14.5f, 8.2f);
+            solid.lineTo(11.3f, 11.4f); solid.lineTo(12.8f, 13.2f);
+            solid.lineTo(11.3f, 14.7f); solid.lineTo(5.3f, 8.7f);
+            solid.lineTo(6.8f, 7.2f); solid.lineTo(8.6f, 8.7f);
+            solid.lineTo(11.8f, 5.5f); solid.lineTo(10.5f, 4.0f);
+            solid.closeSubPath();
+            p.startNewSubPath(8.3f, 11.7f); p.lineTo(3.0f, 17.0f); break;
     }
     const auto t = juce::AffineTransform::scale(r.getWidth() / 20, r.getHeight() / 20).translated(r.getX(), r.getY());
     if (icon == Icon::range)
@@ -1293,7 +1308,7 @@ void WidthKnob::paint(juce::Graphics& g)
 {
     // UI13: the fan glides to a new value (reset, another track, undo), however the host set it; a
     // drag stays one to one with the pointer, and off screen the tween lands at once.
-    const auto target = static_cast<float>(getValue());
+    const auto target = static_cast<float>(valueToProportionOfLength(getValue()));
     if (shown.target() != target)
     {
         if (isMouseButtonDown()) shown.jump(target);
@@ -1387,6 +1402,11 @@ void LookAndFeel::refreshColours()
     setColour(juce::TooltipWindow::textColourId, colours::text);
     setColour(juce::TableHeaderComponent::backgroundColourId, colours::panel);
     setColour(juce::TableHeaderComponent::textColourId, colours::text);
+    setColour(juce::AlertWindow::backgroundColourId, colours::panel);
+    setColour(juce::AlertWindow::textColourId, colours::text);
+    setColour(juce::AlertWindow::outlineColourId, colours::divider);
+    setColour(juce::ProgressBar::backgroundColourId, colours::field);
+    setColour(juce::ProgressBar::foregroundColourId, colours::peacock);
 }
 juce::String TooltipWindow::getTipFor(juce::Component& component)
 {
@@ -1426,8 +1446,7 @@ juce::Rectangle<int> controlBody(juce::Rectangle<int> bounds)
 }
 juce::Rectangle<int> captionBody(juce::Rectangle<int> bounds)
 {
-    const auto body = controlBody(bounds);
-    return bounds.getHeight() > 8 ? body.translated(0, -1) : body;
+    return controlBody(bounds);
 }
 void paintControlBody(juce::Graphics& g, juce::Rectangle<int> bounds, juce::Colour fill, bool enabled, bool over, bool lit)
 {
@@ -1589,7 +1608,7 @@ void LookAndFeel::drawButtonText(juce::Graphics& g, juce::TextButton& b, bool, b
         return;
     }
     g.setColour(ink);
-    g.drawFittedText(b.getButtonText(), r.reduced(2, 0), juce::Justification::centred, 1);
+    g.drawFittedText(b.getButtonText(), r.reduced(4, 0), juce::Justification::centred, 1, 1.0f);
 }
 void LookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& b, bool over, bool)
 {
@@ -1809,6 +1828,74 @@ void LookAndFeel::drawCallOutBoxBackground(juce::CallOutBox&, juce::Graphics& g,
     g.strokePath(path, juce::PathStrokeType(1.0f));
 }
 int LookAndFeel::getPopupMenuBorderSize() { return 4; }
+void LookAndFeel::drawAlertBox(juce::Graphics& g, juce::AlertWindow& alert,
+                               const juce::Rectangle<int>& textArea, juce::TextLayout& textLayout)
+{
+    // Match style::Dialog: sharp panel fill, 1 px divider border, no JUCE info/warning circle icon.
+    const auto bounds = alert.getLocalBounds();
+    g.setColour(colours::panel);
+    g.fillRect(bounds);
+    g.setColour(colours::divider);
+    g.drawRect(bounds, 1);
+
+    g.setColour(colours::text);
+    textLayout.draw(g, textArea.toFloat());
+}
+juce::Font LookAndFeel::getAlertWindowTitleFont() { return font(metrics::heading).boldened(); }
+juce::Font LookAndFeel::getAlertWindowMessageFont() { return font(metrics::body); }
+juce::Font LookAndFeel::getAlertWindowFont() { return font(metrics::body); }
+int LookAndFeel::getAlertWindowButtonHeight() { return metrics::controlHeight + 2; }
+juce::Array<int> LookAndFeel::getWidthsForTextButtons(juce::AlertWindow&, const juce::Array<juce::TextButton*>& buttons)
+{
+    juce::Array<int> widths;
+    const auto f = font(metrics::body);
+    for (int i = 0; i < buttons.size(); ++i)
+    {
+        auto* b = buttons[i];
+        if (i == 0 && b != nullptr)
+        {
+            b->setColour(juce::TextButton::buttonColourId, colours::peacock);
+            b->setColour(juce::TextButton::textColourOffId, foregroundFor(colours::peacock));
+        }
+        const int w = b != nullptr ? juce::GlyphArrangement::getStringWidthInt(f, b->getButtonText()) + 24 : 76;
+        widths.add(std::max(76, w));
+    }
+    return widths;
+}
+void LookAndFeel::drawProgressBar(juce::Graphics& g, juce::ProgressBar&, int width, int height,
+                                  double progress, const juce::String& textToShow)
+{
+    const auto bounds = juce::Rectangle<int>(width, height).toFloat();
+    g.setColour(colours::field);
+    g.fillRoundedRectangle(bounds, metrics::controlRadius);
+    if (progress >= 0.0 && progress <= 1.0)
+    {
+        const auto fill = bounds.withWidth(bounds.getWidth() * static_cast<float>(progress));
+        if (fill.getWidth() > 0.5f)
+        {
+            g.setColour(colours::peacock);
+            g.fillRoundedRectangle(fill, metrics::controlRadius);
+        }
+    }
+    else
+    {
+        const float stripeW = std::max(36.0f, bounds.getWidth() * 0.28f);
+        const float phase = static_cast<float>(std::fmod(juce::Time::getMillisecondCounterHiRes() * 0.0008, 1.0));
+        const float x = -stripeW + phase * (bounds.getWidth() + stripeW);
+        const juce::Graphics::ScopedSaveState saved(g);
+        g.reduceClipRegion(bounds.toNearestInt());
+        g.setColour(colours::peacock);
+        g.fillRoundedRectangle({ x, bounds.getY(), stripeW, bounds.getHeight() }, metrics::controlRadius);
+    }
+    g.setColour(colours::divider);
+    g.drawRoundedRectangle(bounds.reduced(0.5f), metrics::controlRadius, 1.0f);
+    if (textToShow.isNotEmpty())
+    {
+        g.setColour(colours::text);
+        g.setFont(font(metrics::small));
+        g.drawText(textToShow, bounds.toNearestInt().reduced(6, 0), juce::Justification::centred, true);
+    }
+}
 void LookAndFeel::preparePopupMenuWindow(juce::Component& window) { motion::fadeIn(window); }
 void LookAndFeel::drawPopupMenuBackground(juce::Graphics& g, int width, int height)
 {
@@ -1967,69 +2054,75 @@ HeaderControls layoutHeaderControls(juce::Rectangle<int> row, int nameLeft, Head
     if (row.isEmpty()) return r;
     r.density = row.getHeight() < 30 ? HeaderDensity::compact : HeaderDensity::full;
     const bool large = row.getHeight() >= 70;
-    r.line = row.withHeight(large ? 22 : row.getHeight());
-    if (large) r.routes = row.withTrimmedTop(26).withHeight(20);
+    constexpr int largeTopPadding = 8;
+    r.line = large ? row.withTrimmedTop(largeTopPadding).withHeight(22) : row;
     const int decide = listWidth > 0 ? listWidth : row.getWidth();
     const bool roomy = decide >= 480;
     const int gap = roomy ? 4 : 2, pitch = roomy ? 28 : 22;
     struct Column { HeaderSlot slot; int width; bool present; int needs; };
     const std::array<Column, static_cast<size_t>(HeaderSlot::count)> order {{
-        { HeaderSlot::solo, pitch, true, 0 }, { HeaderSlot::mute, pitch, true, 0 },
-        { HeaderSlot::freeze, pitch, columns.arm, 0 }, // D81: beside M and S, on lists that hold a part track
-        { HeaderSlot::power, pitch, true, 0 },         // D83: the disable button, on every row but the master
-        { HeaderSlot::monitor, pitch, columns.arm, 0 }, { HeaderSlot::arm, pitch, columns.arm, 0 },
-        { HeaderSlot::mode, 58, columns.mode, 300 }, { HeaderSlot::automation, 32, columns.automation, 300 },
-        { HeaderSlot::takes, 30, columns.takes, 360 }, { HeaderSlot::macros, 30, columns.macros, 400 },
-        { HeaderSlot::notes, pitch, columns.notes && columns.arm, 440 } }};
+        { HeaderSlot::solo, pitch, true, 0 },
+        { HeaderSlot::mute, pitch, true, 0 },
+        { HeaderSlot::freeze, pitch, false, 0 },
+        { HeaderSlot::power, pitch, false, 0 },
+        { HeaderSlot::monitor, pitch, columns.arm, 0 },
+        { HeaderSlot::arm, pitch, columns.arm, 0 },
+        { HeaderSlot::notes, pitch, columns.notes && columns.arm, 0 },
+        { HeaderSlot::mode, 58, false, 300 },
+        { HeaderSlot::automation, 32, columns.automation, 240 },
+        { HeaderSlot::takes, 30, columns.takes, 280 },
+        { HeaderSlot::macros, 30, false, 400 } }};
     // Which columns the list keeps at this width: whole columns, from the end, until the name fits.
     std::array<int, static_cast<size_t>(HeaderSlot::count)> x {};
-    int kept = 0;
+    x.fill(-1);
     {
         int left = row.getRight(), budget = decide; // the name's room in the list's widest row
-        for (size_t i = 0; i < order.size(); ++i)
+        bool firstPlaced = true;
+        for (const auto& c : order)
         {
-            const auto& c = order[i];
-            if (!c.present) { x[i] = -1; continue; }
+            if (!c.present) continue;
             if (c.needs > 0 && decide < c.needs) break;
             if (budget - c.width - gap - nameLeft < 72 && c.needs > 0) break;
-            left -= c.width + (i > 0 ? gap : 0);
-            budget -= c.width + (i > 0 ? gap : 0);
-            x[i] = left;
-            kept = static_cast<int>(i) + 1;
+            left -= c.width + (firstPlaced ? 0 : gap);
+            budget -= c.width + (firstPlaced ? 0 : gap);
+            firstPlaced = false;
+            x[static_cast<size_t>(c.slot)] = left;
         }
-        for (size_t i = static_cast<size_t>(kept); i < order.size(); ++i) x[i] = -1;
         r.nameRight = juce::jmax(nameLeft, left - 4);
     }
     // Keep at least 20 px on every preset, with extra height on wide single-line headers.
     const int targetHeight = juce::jmin(roomy && !large ? metrics::controlHeight : 20, juce::jmax(0, row.getHeight() - 2));
-    const int y = r.line.getCentreY() - targetHeight / 2 + (large ? 1 : 0);
+    const int y = r.line.getCentreY() - targetHeight / 2;
     // What each row kind shows inside the shared columns; the others stay empty.
     const auto shows = [kind](HeaderSlot s)
     {
         switch (kind)
         {
-            case HeaderRowKind::track:   return true;
-            case HeaderRowKind::routing: return s != HeaderSlot::arm && s != HeaderSlot::monitor && s != HeaderSlot::notes && s != HeaderSlot::takes
-                                                && s != HeaderSlot::freeze;
-            case HeaderRowKind::folder:  return s == HeaderSlot::mute || s == HeaderSlot::solo || s == HeaderSlot::automation || s == HeaderSlot::power;
-            case HeaderRowKind::master:  return s == HeaderSlot::mute || s == HeaderSlot::mode || s == HeaderSlot::automation;
+            case HeaderRowKind::track:
+                return s == HeaderSlot::solo || s == HeaderSlot::mute || s == HeaderSlot::monitor
+                    || s == HeaderSlot::arm || s == HeaderSlot::notes || s == HeaderSlot::automation
+                    || s == HeaderSlot::takes;
+            case HeaderRowKind::routing:
+                return s == HeaderSlot::solo || s == HeaderSlot::mute || s == HeaderSlot::automation;
+            case HeaderRowKind::folder:
+                return s == HeaderSlot::solo || s == HeaderSlot::mute || s == HeaderSlot::automation;
+            case HeaderRowKind::master:
+                return s == HeaderSlot::mute || s == HeaderSlot::automation;
         }
         return false;
     };
-    for (size_t i = 0; i < order.size(); ++i)
+    for (const auto& c : order)
     {
-        if (x[i] < 0 || !shows(order[i].slot)) continue;
-        const int w = order[i].width;
-        r.slots[i] = juce::Rectangle<int>(x[i] + (order[i].width - w) / 2, y, w, targetHeight).getIntersection(row);
+        const auto idx = static_cast<size_t>(c.slot);
+        if (x[idx] < 0 || !shows(c.slot)) continue;
+        r.slots[idx] = juce::Rectangle<int>(x[idx], y, c.width, targetHeight).getIntersection(row);
     }
     if (kind == HeaderRowKind::master)
     {
-        // MONO spans the arm, monitor, disable and freeze columns (or sits beside M when the list has no arm column).
+        // MONO spans the arm and monitor columns (or sits beside M when the list has no arm column).
         const auto mute = r.slot(HeaderSlot::mute);
-        const auto monitorX = x[static_cast<size_t>(HeaderSlot::monitor)], armX = x[static_cast<size_t>(HeaderSlot::arm)];
-        // D81: the freeze column sits between monitor and M and is empty on the master, so MONO reaches M.
+        const auto armX = x[static_cast<size_t>(HeaderSlot::arm)];
         const int right = mute.getX() - gap;
-        juce::ignoreUnused(monitorX);
         const int left = (columns.arm && armX >= 0) ? armX : right - 44;
         r.mono = juce::Rectangle<int>(left, y, right - left, targetHeight).getIntersection(row);
         r.nameRight = juce::jmin(r.nameRight, r.mono.getX() - 4);

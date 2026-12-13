@@ -18,9 +18,9 @@ snapshot: snapshots/arrangement.png
    chain chip (welded/broken), LIST and "+" right-aligned in its header; marker headers carry "+".
    The rulers and global lanes share a continuous surface with 6 px outer corners.
    Their role colours match within each theme and contrast with the editing canvas.
-2a. **Track band** (D101): the sticky 36 px band includes a 6 px workspace gap and
+2a. **Track band** (D101): the sticky 42 px band includes a 12 px workspace gap and
    a 30 px `panel` strip with rounded upper corners. The vertical divider skips both.
-   The first track keeps its original position. In the
+   In the
    header column the [search field](../components/search-field.md) ("Find track", ⌘F right-aligned; 6 px inside the
    column), then a flat `plus` glyph in `create` orange (never confused with a lane's "+"), in the
    global lanes' "+" column, that opens the Tracks menu's creation commands (New MIDI, New Audio, FX, Bus, separator,

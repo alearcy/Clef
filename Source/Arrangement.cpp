@@ -638,8 +638,7 @@ void Arrangement::performCommand(int id)
             for (const auto& open : session.automationLanes(lane->first)) if (open.key == lane->second) height = open.height;
             const int value = id >= command::trackMicro && id <= command::trackJumbo
                 ? trackHeight::presets[static_cast<size_t>(id - command::trackMicro)]
-                : std::clamp(height + (id == command::trackHeightIncrease ? trackHeight::step : -trackHeight::step),
-                             trackHeight::minimum, trackHeight::maximum);
+                : trackHeight::stepped(height, id == command::trackHeightIncrease);
             apply(session.setAutomationLaneHeight(lane->first, lane->second, value));
             refresh();
             return;
@@ -651,8 +650,7 @@ void Arrangement::performCommand(int id)
             const int height = session.takeLaneHeight(lane->first, lane->second);
             const int value = id >= command::trackMicro && id <= command::trackJumbo
                 ? trackHeight::presets[static_cast<size_t>(id - command::trackMicro)]
-                : std::clamp(height + (id == command::trackHeightIncrease ? trackHeight::step : -trackHeight::step),
-                             trackHeight::minimum, trackHeight::maximum);
+                : trackHeight::stepped(height, id == command::trackHeightIncrease);
             timeline->cancel();
             apply(session.setTakeLaneHeight(lane->first, lane->second, value));
             refresh();
@@ -1286,6 +1284,28 @@ void Arrangement::revealPlayhead(double projectBeat)
     // Past the content the timeline grows by a page, as it does for a recording, so the view can follow.
     timeline->axisEnd = std::max(timeline->axisEnd, projectBeat + viewport.getMaximumVisibleWidth() / timeline->scale);
     layoutAxis(x + timeline->axisOffset - timeline->labelWidth - 24);
+}
+bool Arrangement::isGliding() const { return scaleGlide != nullptr && scaleGlide->moving(); }
+bool Arrangement::isBeatVisible(double projectBeat) const
+{
+    const auto x = timeline->xOfBeatExact(projectBeat);
+    const int viewX = viewport.getViewPositionX();
+    return x >= viewX + timeline->labelWidth && x < viewX + viewport.getMaximumVisibleWidth() - 8;
+}
+std::pair<double, double> Arrangement::visibleBeatRange() const
+{
+    const int viewX = viewport.getViewPositionX();
+    const double start = std::max(0.0, timeline->beatOfX(static_cast<float>(viewX + timeline->labelWidth)));
+    const double end = std::max(start, timeline->beatOfX(static_cast<float>(viewX + viewport.getMaximumVisibleWidth())));
+    return { start, end };
+}
+void Arrangement::scrollToBeat(double startBeat)
+{
+    layoutAxis(std::max(0.0, timeline->leadIn + std::max(0.0, startBeat) * timeline->scale));
+}
+void Arrangement::showBeatRange(double startBeat, double endBeat)
+{
+    showBeats(startBeat, endBeat, 0, false);
 }
 void Arrangement::showNoteLength(double beats)
 {

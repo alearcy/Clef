@@ -85,9 +85,13 @@ struct FreezeUIChecks
         main.refresh();
         UI::pump(50);
 
-        // Live: the button on every part track, none on the bus or the master; the commands follow the selection.
-        const int partTracks = count(main.arrangement, false);
-        require(partTracks >= 4 && count(main.arrangement, true) == 0, ("D81 UI: a live freeze button on every part track: " + juce::String(partTracks)).toRawUTF8());
+        // Live: track headers omit freeze buttons; mixer strips carry them on every part track.
+        require(shown(main.arrangement).empty(), "D81 UI: track headers omit freeze buttons");
+        main.setMixerOpen(true);
+        main.refresh();
+        UI::pump(50);
+        const int partTracks = count(main.mixer, false);
+        require(partTracks >= 4 && count(main.mixer, true) == 0, ("D81 UI: a live freeze button on every part track in mixer: " + juce::String(partTracks)).toRawUTF8());
         select({ violas });
         require(main.commands.enabled(command::freezeTrack) && main.commands.enabled(command::toggleFreeze) && !main.commands.enabled(command::unfreezeTrack)
                 && !main.commands.enabled(command::refreezeStale), "D81 UI: a live track can be frozen, not unfrozen");
@@ -141,7 +145,7 @@ struct FreezeUIChecks
         require(session.trackFrozen(violas) && session.trackFrozen(horns) && !session.trackFrozen(violins) && !session.trackFrozen(cello) && main.renderStatus == nullptr,
                 "D81 UI: the two selected tracks are frozen and the card is gone");
         require(session.undoDescription() == "Freeze tracks", "D81 UI: one undo step");
-        require(count(main.arrangement, true) == 2, ("D81 UI: two lit freeze buttons in the headers: " + juce::String(count(main.arrangement, true))).toRawUTF8());
+        require(count(main.mixer, true) == 2, ("D81 UI: two lit freeze buttons in the mixer: " + juce::String(count(main.mixer, true))).toRawUTF8());
         require(session.insertFrozen(violas, 0) && !session.insertFrozen(violas, 1) && !session.insertFrozen(violas, 2), "D81 UI: one insert is frozen, two stay live");
         select({ violas });
         require(!main.commands.enabled(command::freezeTrack) && main.commands.enabled(command::unfreezeTrack) && !main.commands.enabled(command::freezePointEarlier),
@@ -175,7 +179,7 @@ struct FreezeUIChecks
         require(main.freezeNotice == nullptr && session.trackFrozen(violas) && session.freezeStale(violas), "D81 UI: Later keeps the freeze, asked once");
         main.refresh();
         UI::pump(50);
-        require(count(main.arrangement, true, true) == 2, "D81 UI: both buttons show the out-of-date mark");
+        require(count(main.mixer, true, true) == 2, "D81 UI: both mixer freeze buttons show the out-of-date mark");
         require(main.commands.enabled(command::refreezeStale) && main.commands.invoke(command::refreezeStale), "D81 UI: Refreeze Stale Tracks runs");
         for (int i = 0; i < 1500 && main.rendering; ++i) UI::pump(20);
         UI::pump(50);

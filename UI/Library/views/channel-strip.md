@@ -1,7 +1,7 @@
 ---
 name: Channel strip
 kind: view
-kit: paintChannelBackground, paintLevelMeter, inspectorWidth
+kit: paintChannelBackground, paintLevelMeter, paintChannelName, ChannelNameLabel, inspectorWidth
 status: mixed
 source: [Source/ChannelStrip.cpp, Source/ChannelStrip.h]
 components: [slot-button, power-button, tap-button, knob, width-knob, fader, level-meter, mute-solo, track-state-button, automation-mode-chip, menu-button, text-field, caption-and-heading]

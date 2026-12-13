@@ -82,6 +82,8 @@ public:
     // Name of another track currently owning this external destination, if any.
     juce::String midiOutputOwner(const juce::String& deviceID, const juce::ValueTree& exceptTrack = {}) const;
     std::unique_ptr<juce::PluginListComponent> createPluginSettings();
+    juce::AudioPluginFormatManager& pluginFormatManager();
+    juce::KnownPluginList& knownPluginList();
     juce::Array<juce::PluginDescription> instruments() const;
     juce::Result loadInstrument(const juce::PluginDescription&);
     // D93: loads one instance per track, one after another, through the same asynchronous loader.
@@ -1097,7 +1099,7 @@ public:
     // Stereo width is the mid/side partner of pan, shown as 0-100 %: 0 % = mono,
     // 100 % = the untouched stereo image. Like the trim it is a lazily created channel stage
     // that persists with the track.
-    static constexpr double minimumWidth = 0.0, maximumWidth = 1.0;
+    static constexpr double minimumWidth = 0.0, maximumWidth = 2.0;
     double trackWidth(const juce::ValueTree&) const;
     bool hasWidthStage(const juce::ValueTree&) const;
     juce::Result setTrackWidth(const juce::ValueTree&, double width);

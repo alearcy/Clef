@@ -10,6 +10,8 @@ snapshot: snapshots/kit-gallery.png
 
 # Hierarchy rail
 
-In the header gutter, one continuous 3-pixel rail per enclosing folder, at that folder's indent and
-in its colour (accent when uncoloured). No other connector lines. Nested headers step right 12 pixels
-per folder depth as a whole, so no control crosses the gutter. The mixer uses no group rail.
+In the header gutter, each enclosing folder fills its indent band with a subtle tinted canvas
+recess, draws a continuous 3-pixel rail at that folder's indent in its colour (accent when
+uncoloured), and closes the last visible descendant with a 2-pixel bottom bracket foot. Nested
+headers step right 14 pixels per folder depth as a whole, so no control crosses the gutter. The
+mixer uses no group rail.

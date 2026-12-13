@@ -42,7 +42,7 @@ struct MixerChecks
         require(!channelColour(session, brassBus).has_value(), "An uncoloured bus folder keeps the bus accent");
         require(session.setFolderColour(brass, juce::Colour(0xffa8703a)).wasOk()
                 && channelColour(session, brassBus) == juce::Colour(0xffa8703a), "A bus folder's bus strip takes the folder colour");
-        require(!channelColour(session, a).has_value(), "An uncoloured track has no strip colour");
+        require(channelColour(session, a) == defaultTrackColour, "A default track's strip takes the default track colour");
         require(layout.dock.size() == 3, "Dock: FX return, bus, master");
         require(session.role(layout.dock[0]) == ProjectSession::TrackRole::fx
                 && session.role(layout.dock[1]) == ProjectSession::TrackRole::bus

@@ -114,7 +114,7 @@ struct PianoRoll::Canvas : juce::Component
         }
         const auto bars = meter::thinned(owner.session.barsInRange(project(clip.getX() / owner.pixelsPerQuarter) - 1.0,
                                                                    project(clip.getRight() / owner.pixelsPerQuarter) + 1.0),
-                                         owner.pixelsPerQuarter, 8);
+                                         owner.pixelsPerQuarter, 24);
         g.setColour(palette::rollBarLine);
         for (const auto& bar : bars)
             g.drawVerticalLine(juce::roundToInt(canvas(bar.start) * owner.pixelsPerQuarter),
@@ -1705,9 +1705,8 @@ struct PianoRoll::LaneHeaders : juce::Component
     void mouseDrag(const juce::MouseEvent& e) override
     {
         if (resizing == -3) return;
-        // The top boundary follows the pointer: up is taller, down is smaller.
-        const auto height = juce::jlimit (style::roll::laneMinimumHeight, style::roll::laneMaximumHeight,
-                                          resizeStartHeight + resizeDownY - e.getScreenY());
+        // The top boundary snaps to the five track height presets: up is taller, down is smaller.
+        const auto height = trackHeight::nearest (resizeStartHeight + resizeDownY - e.getScreenY());
         if (resizing == -2) owner.velocityLaneHeight = height;
         else owner.lanes[(size_t) resizing].height = height;
         owner.resized();

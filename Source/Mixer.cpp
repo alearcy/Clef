@@ -82,9 +82,7 @@ public:
         setTitle("Mixer strip " + session.trackName(track));
         addAndMakeVisible(sections);
         sections.setInterceptsMouseClicks(false, true);
-        name.setFont(style::font(style::metrics::heading).boldened());
-        name.setMinimumHorizontalScale(1.0f);
-        name.setJustificationType(juce::Justification::centred);
+        name.setBorderSize({ 0, 4, 0, 4 });
         name.setInterceptsMouseClicks(false, false);
         name.setTitle("Channel name");
         name.onEditorShow = [this] { if (auto* editor = name.getCurrentTextEditor()) editor->addKeyListener(&tabKeys); };
@@ -914,7 +912,7 @@ private:
     ProjectSession::TrackRole role = ProjectSession::TrackRole::hybrid;
     // Clips the scrolling sections between the name and the fixed bottom.
     juce::Component sections;
-    juce::Label name;
+    style::ChannelNameLabel name;
     // Tab commits the rename and edits the next strip's name (Shift-Tab the previous), as in the arrangement.
     struct TabKeys final : juce::KeyListener
     {

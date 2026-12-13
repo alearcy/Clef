@@ -833,6 +833,7 @@ void MainComponent::initialiseCommands()
     add(command::trackEffect, "Track audio effects", "Track", "Load, open or remove a VST3/AU audio effect on the selected channel", {},
         [this] { showEffectMenu(); }, hasTrack);
     add(command::trackInspector, "Toggle channel strip inspector", "View", "Show or hide the selected channel's full strip left of the sequencer", {key('Y', cmd | alt)}, [this] { setInspectorVisible(!inspectorVisible); }, editable);
+    add(command::toggleStatusInfo, "View: Toggle Status Info", "View", "Show or hide the status info box under the channel strip", {}, [this] { setStatusInfoVisible(!statusInfoVisible); }, editable);
     add(command::nextStripDestination, "Show next destination in second strip", "View",
         "The second channel strip steps through the selected channel's output and sends", {},
         [this] { showNextDestination(); }, [this] { return inspectorVisible && !sendDestinationCycle().empty(); });
@@ -1309,6 +1310,9 @@ void MainComponent::initialiseCommands()
     add(command::showQuarantinedPlugins, juce::String::fromUTF8("Plugins: Show quarantined plugins…"), "Mixer",
         "Open Settings on the list of plugins this computer refuses to load", {},
         [this] { showSettings(settingsPlugins); });
+    add(command::rescanAllPlugins, juce::String::fromUTF8("Plugins: Rescan AU & VST3…"), "Mixer",
+        "Open Plugins settings and scan both Audio Unit and VST3 plugin folders", {},
+        [this] { rescanAllPlugins(); });
     // D59.3a: the instrument rack in the Plugin slot.
     add(command::newInstrumentRack, "FX Racks: New instrument rack", "Instrument",
         "Put an empty instrument rack in the selected track's Plugin slot: MIDI nodes and several instruments in one graph", {},
@@ -1903,6 +1907,7 @@ void MainComponent::updateCommandHints()
     hint(editorButton, command::toggleEditor); hint(closeEditorButton, command::closeEditor);
     hint(mixerButton, command::showMixer); hint(racksButton, command::showFxRacks);
     hint(hybridMidiButton, command::showMidiParts); hint(hybridAudioButton, command::showAudioParts); hint(inspectorButton, command::trackInspector);
+    hint(infoButton, command::toggleStatusInfo);
     hint(rollSelectButton, command::noteSelect); hint(rollDrawButton, command::noteDraw);
     hint(rollPaintButton, command::notePaint); hint(rollEraseButton, command::noteErase); hint(rollCutButton, command::noteCut);
     hint(rollShapeButton, command::noteShape);

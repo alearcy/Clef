@@ -73,8 +73,8 @@ stored as an application preference independent of projects.
 | text | #E3E8E5 | #202829 | #E5E7E7 |
 | secondary | #A4B5AE | #3D494B | #B6BABA |
 | disabled | #74847D | #667173 | #848888 |
-| accent | #78B5AA | #286C64 | #BCC4C3 |
-| peacock | #336A64 | #286C64 | #4F5757 |
+| accent | #78B5AA | #286C64 | #78B5AA |
+| peacock | #336A64 | #286C64 | #336A64 |
 | oxblood | #882820 | #A33329 | #8E2E26 |
 | danger | #C7847C | #9B2C24 | #D48E86 |
 | divider | #2B3B3D | #C1C7C7 | #3E4244 |
@@ -177,7 +177,7 @@ Piano roll (`composer::style::roll`):
 | playheadWidth | 1 |
 | velocityLaneHeight | 72 |
 | controllerLaneHeight | 64 |
-| laneMinimumHeight / laneMaximumHeight | 40 / 240 |
+| laneMinimumHeight / laneMaximumHeight | 24 / 240 |
 | laneGutterHeight | 4 |
 | laneHeaderButton | 14 |
 | velocityBarWidth | 3 |
@@ -207,7 +207,7 @@ strip and the arrangement, or between rolled surfaces. Surfaces already differ: 
 background roles. A line is allowed only as a
 control's own edge (field or meter outline, fader travel slot, meter ticks, fader index), a menu
 separator, and a bounded hierarchy guide inside a track header. Sections inside a panel are grouped
-with spacing, never section rules. Leave a 6 px workspace gap after the global lanes.
+with spacing, never section rules. Leave a 12 px workspace gap after the global lanes.
 The pinned block retains its 2 px seam.
 
 ## States

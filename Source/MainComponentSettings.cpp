@@ -77,6 +77,11 @@ void MainComponent::zoomWindow()
     else { unzoomedBounds = window->getBounds(); window->setBounds(area); }
 }
 void MainComponent::showAudioSettings() { showSettings(settingsAudio); }
+void MainComponent::rescanAllPlugins()
+{
+    showSettings(settingsPlugins);
+    if (triggerRescanAllPlugins) triggerRescanAllPlugins();
+}
 void MainComponent::applyAppearanceTheme(style::Theme theme)
 {
     if (!showResult(saveAppearanceTheme(session.applicationSettings(), theme))) return;
@@ -200,18 +205,171 @@ void MainComponent::showSettings(int category)
         [safe]() -> std::unique_ptr<juce::Component>
         {
             if (!safe) return nullptr;
-            // UI10.7: the preferred format row above the scanned list.
-            struct PluginsPage final : juce::Component
+            // UI10.7 + Plugins search / Rescan AU & VST3: preferred format, quarantine, search + prominent Rescan/Options bar, filtered list.
+            struct FilteredPluginTableModel final : juce::TableListBoxModel
+            {
+                juce::KnownPluginList& known;
+                juce::PluginListComponent& ownerList;
+                juce::String query;
+                juce::Array<juce::PluginDescription> rows;
+                int sortColumn = 1;
+                bool sortForward = true;
+
+                FilteredPluginTableModel(juce::KnownPluginList& k, juce::PluginListComponent& o) : known(k), ownerList(o) { rebuild(); }
+                void setQuery(const juce::String& q)
+                {
+                    const auto trimmed = q.trim().toLowerCase();
+                    if (query == trimmed) return;
+                    query = trimmed;
+                    rebuild();
+                }
+                void rebuild()
+                {
+                    rows.clear();
+                    for (const auto& desc : known.getTypes())
+                    {
+                        if (query.isEmpty()
+                            || desc.name.toLowerCase().contains(query)
+                            || desc.manufacturerName.toLowerCase().contains(query)
+                            || desc.pluginFormatName.toLowerCase().contains(query)
+                            || desc.category.toLowerCase().contains(query))
+                            rows.add(desc);
+                    }
+                    std::stable_sort(rows.begin(), rows.end(), [this](const juce::PluginDescription& a, const juce::PluginDescription& b)
+                    {
+                        const auto field = [this](const juce::PluginDescription& d) -> const juce::String&
+                        {
+                            switch (sortColumn)
+                            {
+                                case 2: return d.pluginFormatName;
+                                case 3: return d.category;
+                                case 4: return d.manufacturerName;
+                                case 5: return d.descriptiveName;
+                                default: return d.name;
+                            }
+                        };
+                        const int cmp = field(a).compareNatural(field(b));
+                        return sortForward ? cmp < 0 : cmp > 0;
+                    });
+                    ownerList.getTableListBox().updateContent();
+                    ownerList.getTableListBox().repaint();
+                }
+                int getNumRows() override { return rows.size(); }
+                void paintRowBackground(juce::Graphics& g, int rowNumber, int, int, bool rowIsSelected) override
+                {
+                    if (rowIsSelected)
+                        g.fillAll(palette::surface.interpolatedWith(style::colours::peacock, style::isLightTheme() ? 0.22f : 0.45f));
+                    else if (rowNumber % 2 != 0)
+                        g.fillAll(palette::surface.withAlpha(0.35f));
+                }
+                void paintCell(juce::Graphics& g, int rowNumber, int columnId, int width, int height, bool) override
+                {
+                    if (!juce::isPositiveAndBelow(rowNumber, rows.size())) return;
+                    const auto& d = rows.getReference(rowNumber);
+                    juce::String text;
+                    switch (columnId)
+                    {
+                        case 1: text = d.name; break;
+                        case 2: text = d.pluginFormatName; break;
+                        case 3: text = d.category; break;
+                        case 4: text = d.manufacturerName; break;
+                        case 5: text = d.descriptiveName.isNotEmpty() ? d.descriptiveName : d.version; break;
+                        default: break;
+                    }
+                    g.setColour(columnId == 1 ? palette::text : palette::secondary);
+                    g.setFont(columnId == 1 ? style::font().boldened() : style::font(style::metrics::small));
+                    g.drawText(text, 6, 0, std::max(0, width - 12), height, juce::Justification::centredLeft, true);
+                }
+                void sortOrderChanged(int newSortColumnId, bool isForwards) override
+                {
+                    sortColumn = newSortColumnId;
+                    sortForward = isForwards;
+                    rebuild();
+                }
+                void cellClicked(int rowNumber, int, const juce::MouseEvent& e) override
+                {
+                    if (!e.mods.isPopupMenu() || !juce::isPositiveAndBelow(rowNumber, rows.size())) return;
+                    const auto& chosen = rows.getReference(rowNumber);
+                    const auto all = known.getTypes();
+                    int fullIndex = -1;
+                    for (int i = 0; i < all.size(); ++i)
+                        if (all.getReference(i).createIdentifierString() == chosen.createIdentifierString()) { fullIndex = i; break; }
+                    if (fullIndex < 0) return;
+                    auto menu = ownerList.createMenuForRow(fullIndex);
+                    menu.setLookAndFeel(&ownerList.getLookAndFeel());
+                    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&ownerList).withMousePosition());
+                }
+            };
+
+            struct PluginsPage final : juce::Component, public juce::ChangeListener, private juce::Timer
             {
                 SettingsRows rows;
                 std::unique_ptr<QuarantineList> quarantine; // D88
-                std::unique_ptr<juce::Component> list;
+                style::SearchField search;
+                juce::TextButton rescanAllButton { "Rescan AU & VST3" };
+                juce::TextButton optionsButton { juce::String::fromUTF8("Options \xe2\x96\xbe") };
+                std::unique_ptr<juce::PluginListComponent> list;
+                FilteredPluginTableModel* tableModel = nullptr;
+                juce::AudioPluginFormatManager* formatManager = nullptr;
+                juce::KnownPluginList* knownList = nullptr;
+                std::vector<juce::AudioPluginFormat*> pendingFormats;
+                std::function<void()> onScanFinished;
+
+                ~PluginsPage() override
+                {
+                    stopTimer();
+                    if (knownList != nullptr) knownList->removeChangeListener(this);
+                }
+                void changeListenerCallback(juce::ChangeBroadcaster*) override
+                {
+                    if (tableModel != nullptr) tableModel->rebuild();
+                }
+                void startRescanAll()
+                {
+                    if (list == nullptr || formatManager == nullptr) return;
+                    pendingFormats.clear();
+                    for (auto* format : formatManager->getFormats())
+                    {
+                        const auto name = format->getName();
+                        if (name == "AudioUnit" || name == "VST3") pendingFormats.push_back(format);
+                    }
+                    if (pendingFormats.empty()) return;
+                    if (!list->isScanning())
+                    {
+                        auto* first = pendingFormats.front();
+                        pendingFormats.erase(pendingFormats.begin());
+                        list->scanFor(*first);
+                    }
+                    startTimer(200);
+                }
+                void timerCallback() override
+                {
+                    if (list == nullptr) { stopTimer(); return; }
+                    if (list->isScanning()) return;
+                    if (!pendingFormats.empty())
+                    {
+                        auto* next = pendingFormats.front();
+                        pendingFormats.erase(pendingFormats.begin());
+                        list->scanFor(*next);
+                        return;
+                    }
+                    stopTimer();
+                    if (tableModel != nullptr) tableModel->rebuild();
+                    if (onScanFinished) onScanFinished();
+                }
                 void resized() override
                 {
                     auto area = getLocalBounds();
                     rows.setBounds(area.removeFromTop(52));
                     area.removeFromTop(8);
                     if (quarantine) { quarantine->setBounds(area.removeFromTop(quarantine->preferredHeight())); area.removeFromTop(12); }
+                    auto bar = area.removeFromTop(style::metrics::controlHeight + 2);
+                    optionsButton.setBounds(bar.removeFromRight(92));
+                    bar.removeFromRight(6);
+                    rescanAllButton.setBounds(bar.removeFromRight(138));
+                    bar.removeFromRight(8);
+                    search.setBounds(bar);
+                    area.removeFromTop(8);
                     if (list) list->setBounds(area);
                 }
             };
@@ -240,8 +398,64 @@ void MainComponent::showSettings(int category)
             page->quarantine = std::make_unique<QuarantineList>(std::move(actions));
             page->addAndMakeVisible(*page->quarantine);
             safe->quarantineList = page->quarantine.get();
+
+            page->formatManager = &safe->session.pluginFormatManager();
+            page->knownList = &safe->session.knownPluginList();
+            page->onScanFinished = [safe] { if (safe) safe->browser.rescan(); };
+
+            page->search.setTitle("Search scanned plugins");
+            page->search.setTextToShowWhenEmpty("Search plugins by name, maker or format", palette::disabled);
+            page->addAndMakeVisible(page->search);
+
+            page->rescanAllButton.setTitle("Rescan AU and VST3 plugins");
+            page->rescanAllButton.setTooltip(withShortcut("Scan both Audio Unit and VST3 plugin folders", safe->commands.shortcut(command::rescanAllPlugins), "  ("));
+            page->rescanAllButton.setColour(juce::TextButton::buttonColourId, style::colours::peacock);
+            page->rescanAllButton.setColour(juce::TextButton::textColourOffId, style::foregroundFor(style::colours::peacock));
+            page->addAndMakeVisible(page->rescanAllButton);
+
+            page->optionsButton.setTitle("Plugin scan options");
+            page->optionsButton.setTooltip("Scan individual formats, edit search paths, or remove missing plugins");
+            page->optionsButton.setColour(juce::TextButton::buttonColourId, palette::field);
+            page->optionsButton.setColour(juce::TextButton::textColourOffId, palette::text);
+            page->addAndMakeVisible(page->optionsButton);
+
             page->list = safe->session.createPluginSettings();
-            if (page->list) { page->list->setLookAndFeel(&safe->look); page->addAndMakeVisible(*page->list); }
+            if (page->list)
+            {
+                page->list->setLookAndFeel(&safe->look);
+                page->list->getOptionsButton().setVisible(false);
+                auto model = std::make_unique<FilteredPluginTableModel>(*page->knownList, *page->list);
+                page->tableModel = model.get();
+                page->list->setTableModel(model.release());
+                page->knownList->addChangeListener(page.get());
+                auto* pagePtr = page.get();
+                page->search.onTextChange = [pagePtr]
+                {
+                    if (pagePtr->tableModel != nullptr) pagePtr->tableModel->setQuery(pagePtr->search.getText());
+                };
+                page->rescanAllButton.onClick = [pagePtr] { pagePtr->startRescanAll(); };
+                page->optionsButton.onClick = [pagePtr, safe]
+                {
+                    if (!safe || pagePtr->list == nullptr) return;
+                    juce::PopupMenu menu;
+                    menu.setLookAndFeel(&safe->look);
+                    menu.addItem(10001, juce::String::fromUTF8("Rescan AU & VST3…"));
+                    menu.addSeparator();
+                    auto builtIn = pagePtr->list->createOptionsMenu();
+                    for (juce::PopupMenu::MenuItemIterator it(builtIn); it.next();)
+                        menu.addItem(it.getItem());
+                    juce::Component::SafePointer<PluginsPage> safePage(pagePtr);
+                    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&pagePtr->optionsButton),
+                        [safePage](int id)
+                        {
+                            if (!safePage) return;
+                            if (id == 10001) safePage->startRescanAll();
+                        });
+                };
+                page->addAndMakeVisible(*page->list);
+                juce::Component::SafePointer<PluginsPage> safePage(page.get());
+                safe->triggerRescanAllPlugins = [safePage] { if (safePage) safePage->startRescanAll(); };
+            }
             return page;
         } });
     categories.push_back({ "Editing", {

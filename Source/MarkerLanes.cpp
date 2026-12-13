@@ -188,7 +188,7 @@ void MarkerLanes::paint(juce::Graphics& g)
     {
         g.setColour(palette::globalLane);
         g.fillRect(laneX, row.top, std::max(0, getWidth() - laneX), row.height);
-        for (const auto& bar : meter::thinned(session.barsInRange(beatOf(static_cast<float>(laneX)) - 1.0, beatOf(static_cast<float>(getWidth())) + 1.0), scale, 8))
+        for (const auto& bar : meter::thinned(session.barsInRange(beatOf(static_cast<float>(laneX)) - 1.0, beatOf(static_cast<float>(getWidth())) + 1.0), scale, 28))
         {
             g.setColour(palette::grid);
             g.drawVerticalLine(juce::roundToInt(xOf(bar.start)), static_cast<float>(row.top), static_cast<float>(row.top + row.height));

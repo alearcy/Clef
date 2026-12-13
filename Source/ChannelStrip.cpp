@@ -71,7 +71,7 @@ ChannelStrip::WidthKnob::WidthKnob()
     setRange(ProjectSession::minimumWidth, ProjectSession::maximumWidth, 0.01);
     setDoubleClickReturnValue(true, 1.0);
     setTitle("Stereo width");
-    setDescription("Mid/side width for the selected channel: 0% mono, 100% unchanged stereo. "
+    setDescription("Mid/side width for the selected channel: 0% mono, 100% unchanged stereo, 200% max width. "
                    "Double-click resets to 100%. Drag is one undo step.");
     setTooltip(getDescription());
 }
@@ -109,9 +109,7 @@ ChannelStrip::ChannelStrip(ProjectSession& s) : session(s)
     faderValue.setTitle("Fader value");
 
     nameBox.setTitle("Channel name box");
-    nameBox.setJustificationType(juce::Justification::centred);
-    nameBox.setFont(style::font(style::metrics::heading).boldened());
-    nameBox.setMinimumHorizontalScale(1.0f);
+    nameBox.setBorderSize({ 0, 4, 2, 4 });
 
     // Trim and pan are knobs so the linear fader owns the only long throw on the strip.
     trimKnob.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
@@ -272,8 +270,7 @@ void ChannelStrip::paint(juce::Graphics& g)
     style::paintChannelBackground(g, getLocalBounds(), paintRole(role), juce::Colours::transparentBlack, false);
     for (const auto& [title, y] : headingRows)
         if (title == "Track") style::paintSectionHeading(g, { gutter, y, getWidth() - gutter * 2, headingHeight - 4 }, title);
-    // D109: the two columns stand apart on the window colour.
-    if (!columnOnly())
+    if (!columnOnly() && columnGapWidth > 0)
     {
         g.setColour(palette::background);
         g.fillRect(chainWidth(), columnTop, columnGapWidth, getHeight() - columnTop);
@@ -283,7 +280,7 @@ void ChannelStrip::paint(juce::Graphics& g)
         const auto colour = channelColour(session, target);
         const auto role2 = session.role(target);
         const auto tint = colour.value_or(role2 != ProjectSession::TrackRole::hybrid ? roleColour(role2) : palette::divider);
-        style::paintChannelName(g, nameBox.getBounds().toFloat(), tint);
+        style::paintChannelName(g, style::controlBody(nameBox.getBounds()).toFloat(), tint);
     }
     if (!meterArea.isEmpty())
     {
@@ -615,7 +612,11 @@ void ChannelStrip::pushFreezePoint(bool frozen)
 }
 void ChannelStrip::paintOverChildren(juce::Graphics& g)
 {
-    if (marked != nullptr) style::paintSelectionEdge(g, marked->getBounds());
+    if (marked != nullptr)
+    {
+        g.setColour(style::colours::accent.withAlpha(0.85f));
+        g.drawRoundedRectangle(style::controlBody(marked->getBounds()).toFloat().reduced(0.75f), style::metrics::controlRadius, 1.5f);
+    }
     if (freezePreview < 0 || freezeSlots.empty()) return;
     const auto count = static_cast<int>(freezeSlots.size());
     const auto* slot = freezeSlots[static_cast<size_t>(std::min(freezePreview, count - 1))];
@@ -1249,6 +1250,7 @@ void ChannelStrip::refresh()
     if (inControlCallback) { triggerAsyncUpdate(); return; }
     if (gestureActive()) return;
     if (modelSignature() != renderedSignature) rebuild();
+    else syncMode();
 }
 
 void ChannelStrip::notifyChanged()

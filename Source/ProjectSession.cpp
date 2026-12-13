@@ -297,6 +297,8 @@ std::unique_ptr<juce::PluginListComponent> ProjectSession::createPluginSettings(
         engine->getPropertyStorage().getAppCacheFolder().getChildFile("PluginScanDeadMansPedal"),
         &engine->getPropertyStorage().getPropertiesFile(), true);
 }
+juce::AudioPluginFormatManager& ProjectSession::pluginFormatManager() { return engine->getPluginManager().pluginFormatManager; }
+juce::KnownPluginList& ProjectSession::knownPluginList() { return engine->getPluginManager().knownPluginList; }
 juce::Array<juce::PluginDescription> ProjectSession::instruments() const
 {
     juce::Array<juce::PluginDescription> result;

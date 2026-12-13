@@ -1378,10 +1378,11 @@ struct ChromeChecks
                     && main.sequencerButton.getRight() < main.editorButton.getX()
                     && main.editorButton.getRight() < main.racksButton.getX()
                     && main.racksButton.getRight() < main.mixerButton.getX()
-                    && main.mixerButton.getRight() < (below ? main.status.getX() : main.commandsButton.getX())
-                    && main.status.getRight() < main.assistantButton.getX()
+                    && main.inspectorButton.getRight() < main.infoButton.getX()
+                    && main.mixerButton.getRight() < (below ? main.projectOverview.getX() : main.commandsButton.getX())
+                    && main.projectOverview.getRight() < main.assistantButton.getX()
                     && main.assistantButton.getRight() < main.browserButton.getX(),
-                    "UI15: the counter, view switch, messages and drawers never overlap");
+                    "UI15: the counter, view switch, overview and drawers never overlap");
             require((width != 1024 || below) && (width != 1240 || (!below && main.editorButton.getWidth() == style::metrics::toolTarget))
                     && (width != 1920 || (!below && main.editorButton.getWidth() > style::metrics::toolTarget)),
                     "UI15: navigation moves from status icons to transport icons to labels");

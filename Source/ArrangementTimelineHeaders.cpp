@@ -125,9 +125,11 @@ void Arrangement::Timeline::positionNameEditor()
     }
     const auto role = renameTarget.isValid() ? owner.session.role(renameTarget) : ProjectSession::TrackRole::hybrid;
     const int indent = rows[static_cast<size_t>(row)].depth * indentStep;
-    nameEditor.setBounds(owner.viewport.getViewPositionX() + 4 + indent, top(row) + 1,
-        headerNameWidth(labelWidth - indent, height(row), role, rows[static_cast<size_t>(row)].isFolder),
-        std::min(22, height(row) - 2));
+    const auto layout = headerLayout(labelWidth - indent, height(row), headerKind(role, rows[static_cast<size_t>(row)].isFolder));
+    const int editorHeight = std::min(22, std::max(16, layout.line.getHeight() - 2));
+    const int editorY = top(row) + layout.line.getCentreY() - editorHeight / 2;
+    nameEditor.setBounds(owner.viewport.getViewPositionX() + 4 + indent, editorY,
+        std::max(20, layout.nameRight - 6), editorHeight);
     keepInFront();
 }
 
@@ -338,8 +340,8 @@ void Arrangement::Timeline::updateFolderPowers(bool contentChanged)
             addAndMakeVisible(*button);
         }
         const int indent = row.depth * indentStep;
-        // On the folder's name line (its top 22 pixels), as a track row's controls.
-        const auto slot = headerLayout(labelWidth - indent, std::min(height(r), 22), style::HeaderRowKind::folder).slot(style::HeaderSlot::power);
+        // On the folder's name line, as a track row's controls.
+        const auto slot = headerLayout(labelWidth - indent, height(r), style::HeaderRowKind::folder).slot(style::HeaderSlot::power);
         button->setVisible(!slot.isEmpty() && !underStickyBlock(r));
         button->setBounds(slot.translated(owner.viewport.getViewPositionX() + indent, top(r)));
         if (!contentChanged && !created) continue;
