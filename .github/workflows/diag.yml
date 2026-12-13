@@ -1,0 +1,51 @@
+name: Diag
+
+# Temporary: a backtrace of the D63Lanes crash. Removed once understood.
+on:
+  push:
+    branches: [codex/ui15-gui-refresh]
+    paths: [.github/workflows/diag.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+    steps:
+      - uses: actions/checkout@v7
+      - name: Cache dependencies
+        uses: actions/cache@v6
+        with:
+          path: .dependencies
+          key: deps-${{ hashFiles('cmake/fetch-dependencies.sh') }}
+      - name: Restore compiled objects
+        uses: actions/cache/restore@v6
+        with:
+          path: .ccache
+          key: ccache-diag-${{ github.sha }}
+          restore-keys: ccache-${{ runner.os }}-${{ runner.arch }}-
+      - run: brew install ccache lame
+      - run: sh cmake/fetch-dependencies.sh
+      - name: Configure
+        run: >
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+          -DCMAKE_C_FLAGS_DEBUG="-O1 -gline-tables-only" -DCMAKE_CXX_FLAGS_DEBUG="-O1 -gline-tables-only"
+          -DCMAKE_OBJC_FLAGS_DEBUG="-O1 -gline-tables-only" -DCMAKE_OBJCXX_FLAGS_DEBUG="-O1 -gline-tables-only"
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          -DCMAKE_OBJC_COMPILER_LAUNCHER=ccache -DCMAKE_OBJCXX_COMPILER_LAUNCHER=ccache
+          -DJUCE_SOURCE_DIR="$PWD/.dependencies/tracktion_engine/modules/juce"
+          -DTRACKTION_ENGINE_SOURCE_DIR="$PWD/.dependencies/tracktion_engine"
+          -DARA_SDK_DIR="$PWD/.dependencies/ARA_SDK"
+          -DSCORE_PROBE=ON
+      - name: Build
+        run: cmake --build build --target ProjectSessionTests --parallel "$(sysctl -n hw.ncpu)"
+      - name: Backtrace
+        continue-on-error: true
+        run: |
+          exe="$(find build -name ProjectSessionTests -type f -perm -u+x | head -n 1)"
+          echo "$exe"
+          lldb -b -o run -o "bt 40" -o "thread list" -o quit -- "$exe" --d63-lanes 2>&1 | tail -80
