@@ -10,7 +10,7 @@ inline void configureChannelValue(juce::Label& label, bool level)
 {
     label.setBorderSize({});
     label.setJustificationType(juce::Justification::centred);
-    label.setFont(level ? font().boldened() : font(12.0f));
+    label.setFont(font());
     label.setColour(juce::Label::textColourId, level ? colours::text : colours::secondary);
 }
 

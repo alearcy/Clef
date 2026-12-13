@@ -562,7 +562,7 @@ void RenderDialog::paint(juce::Graphics& g)
 {
     g.fillAll(palette::surface);
     g.setColour(palette::text);
-    g.setFont(style::font(16.0f).boldened());
+    g.setFont(style::font(style::metrics::heading).boldened());
     g.drawText("Render", pad, 14, 200, rowH, juce::Justification::centredLeft, false);
     g.setColour(palette::secondary);
     g.setFont(style::font(11.0f));

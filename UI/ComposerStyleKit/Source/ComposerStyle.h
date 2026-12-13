@@ -57,7 +57,7 @@ inline const juce::Colour& outOfScale = activePalette().outOfScale;
 // D101: the track band's "+" (create a track), orange so it never reads as a global lane's "+".
 inline const juce::Colour& create = activePalette().create;
 // The field control's hover edge (and the checkbox box), in the bar-line tone: 1.8:1 on panel.
-// UI10 Fix 7: at rest controls read by their raised or recessed depth instead.
+// UI10 Fix 7: at rest controls read by their fill.
 inline const juce::Colour& controlEdge = activePalette().controlEdge;
 // The piano roll's lines over its pitch rows, softer than the arrangement's: beat and subdivision lines at
 // 45 %, bar lines at 60 %, so the notes lead and the rows stay readable.
@@ -73,8 +73,8 @@ inline const std::array<juce::Colour, 9> tracks {{
 }
 namespace metrics
 {
-inline constexpr int body = 13, small = 11, heading = 16, toolTarget = 28,
-    controlHeight = 24, toolGlyph = 18, controlRadius = 4, sectionGap = 12, nesting = 16, stripe = 3, channelWidth = 92,
+inline constexpr int body = 12, small = 11, heading = 13, caption = 10, tiny = 9, toolTarget = 28,
+    controlHeight = 24, toolGlyph = 18, controlRadius = 4, panelRadius = 6, sectionGap = 12, nesting = 16, stripe = 3, channelWidth = 92,
     channelGap = 1, minimumHeaderWidth = 160, folderHeight = 24,
     transportHeight = 46, menuBarHeight = 28, inspectorWidth = 208, statusHeight = 24, tabHeight = 28,
     workspacePadding = 12, minimumWindowWidth = 1024, minimumWindowHeight = 640, railWidth = 2;
@@ -117,17 +117,17 @@ AraTag araTag(const juce::Button&);
 // A global-band lane header: recessed surface, the lane's glyph and an uppercase caption starting
 // at `textX`. The host paints its own controls (chevron, values) over it.
 void paintGlobalHeader(juce::Graphics&, juce::Rectangle<int>, Icon, const juce::String& caption);
-// D101: the sticky track band between the global band and the first track row (no seam): the
+// D101: the sticky track band between the global band and the first track row: the
 // track search field and the "+" creation menu in the header column.
-inline constexpr int trackBandHeight = 36;
-// Recessed transport surface: one drawn bar for the global transport and its readouts.
-void paintTransportBar(juce::Graphics&, juce::Rectangle<int>);
-// D57: a seven-segment position counter. Bits 0-6 are segments a-g (top, upper right, lower right,
-// bottom, lower left, upper left, middle); 0x80 marks a narrow separator (`.`, `:`, `;`), 0 a gap.
+inline constexpr int trackBandHeight = 36, timelineGap = 6;
+// Flat transport surface: one drawn bar for the global transport and its readouts.
+void paintTransportBar(juce::Graphics&, juce::Rectangle<int>, bool joinedLeft = false);
+// Round only the outside of a composed panel, including its child surfaces.
+void paintPanelCorners(juce::Graphics&, juce::Rectangle<int>);
 std::uint8_t segmentsFor(char);
-// A dark recessed well with right-aligned digits in `colour` over faint unlit "8" ghosts.
+// D57: seven-segment counters in the current transport colour.
 void paintSegmentDisplay(juce::Graphics&, juce::Rectangle<int>, const juce::String&, juce::Colour);
-// UI11: the audio device's sample rate and bit depth in the counters' well. Wide, it names its units
+// UI11: the audio device's sample rate and bit depth beside the counters. Wide, it names its units
 // ("48 kHz 24 bit"); at compactWidth it shows the two numbers around a divider. 0 reads as unavailable.
 class FormatDisplay final : public juce::Button
 {
@@ -321,7 +321,7 @@ private:
     bool solo;
 };
 
-// D81: the freeze button of headers and strips, a raised button like mute and solo holding the snowflake. Frozen
+// D81: the freeze button of headers and strips, a flat button like mute and solo holding the snowflake. Frozen
 // fills it `accent` with a dark glyph; a freeze that is out of date adds a `danger` "!" in its lower right corner.
 class FreezeButton : public juce::Button
 {
@@ -335,7 +335,7 @@ private:
     bool stale = false;
 };
 
-// D83: the disable button of headers and strips, a raised button like mute and solo holding the power glyph.
+// D83: the disable button of headers and strips, a flat button like mute and solo holding the power glyph.
 // Enabled is quiet (`text` glyph); disabled (toggled on) fills it `secondary` with a dark glyph, the fourth lamp.
 // Disabled by a folder: unavailable (flat), `secondary` glyph and a folder mark in the lower right corner.
 class DisableButton : public juce::Button
@@ -378,15 +378,15 @@ private:
     std::optional<Icon> navigation;
 };
 
-// D102 (composer, mockup review 2026-11-13): a compact value slider for parameter rows — the recessed
-// field groove, a peacock fill from the minimum (or from zero when bipolar), a 12-pixel satin cap and the
+// D102 (composer, mockup review 2026-11-13): a compact value slider for parameter rows — the flat
+// field groove, a peacock fill from the minimum (or from zero when bipolar), a 12-pixel flat cap and the
 // value with its unit as plain text to the right. Drag sets it, ⇧-drag moves it finely, a double-click on the
 // travel returns to `defaultValue`, a double-click on the value types it (composer, 2026-11-13), the wheel
 // steps. The host sets the range and the value text.
 void makeValueSlider(juce::Slider&, double defaultValue, bool bipolar = false);
-inline constexpr int valueSliderTextWidth = 46;
+inline constexpr int valueSliderTextWidth = 60;
 
-// D102: a glyph-only toggle on a raised field body (the triplet and dotted feels): lit is a peacock
+// D102: a glyph-only toggle on a flat field body (the triplet and dotted feels): lit is a peacock
 // body with a `text` glyph, at rest a `secondary` glyph. The host owns the state and any exclusivity.
 class GlyphToggle : public juce::Button
 {
@@ -397,7 +397,7 @@ private:
     Icon icon;
 };
 
-// UI12: two to four exclusive choices as raised text buttons side by side (`segmentGap` apart, equal
+// UI12: two to four exclusive choices as flat text buttons side by side (`segmentGap` apart, equal
 // widths), the chosen one peacock. No recessed well. The host maps a click (onSelect) to its command or session edit and reports the
 // value back with setSelected; segments stay real TextButtons for titles, tooltips and focus.
 class SegmentedControl : public juce::Component
@@ -625,8 +625,6 @@ void paintGroupRail(juce::Graphics&, juce::Rectangle<int>, juce::Colour);
 void paintRangeOverlay(juce::Graphics&, juce::Rectangle<float>, bool focused);
 // UI09: the shadow under notes or parts the composer is dragging; paint it, then the lifted shapes.
 void paintLiftShadow(juce::Graphics&, const juce::Path& lifted);
-// UI09: the short shadow a chrome region casts into the margin on its `direction` side only.
-void paintRegionShadow(juce::Graphics&, juce::Rectangle<int> casting, juce::Point<int> direction, float cornerRadius = 6.0f);
 // D62 automation mode chip: field fill, the mode's word and ▾ (Read secondary, Touch and Latch accent,
 // Write danger), a 6 px danger dot first while the channel writes; dimmed to disabled when global read
 // is off. Text colour only: mute and solo stay the only lamps.
@@ -764,23 +762,15 @@ inline constexpr float trackWashAlpha = 0.24f;
 // The one selection cue for headers, strips and rows: 1.5 px accent at 80 % inside the bounds.
 void paintSelectionEdge(juce::Graphics&, juce::Rectangle<int>);
 // The field control's own 1 px edge (controlEdge; divider while disabled). UI10 Fix 7: shown on
-// hover and on checkboxes; at rest a control reads by its depth instead.
+// hover and on checkboxes; at rest a control reads by its fill instead.
 void paintControlEdge(juce::Graphics&, juce::Rectangle<int>, bool enabled = true);
-// UI10 Fix 7: soft depth for field controls. Raised and recessed share one body, 2 px shorter than
-// the bounds, so a button and a field line up in every state. Raised (things you press: buttons,
-// slots, combos, chips) has a 1 px top light and a 2 px shadow under the body; lit or pressed keeps
-// the shadow and drops the light. Recessed (things you type or read: text fields, value boxes,
-// segment tracks) has an inner top shadow and a 1 px bottom light. Hover adds the control edge;
-// disabled is flat.
-enum class ControlDepth { raised, recessed };
-juce::Rectangle<int> controlBody(juce::Rectangle<int> bounds, ControlDepth);
-// Where a button's words are centred: the body without its shadow, 1 px up because the system font's
+// Button and field roles share flat geometry and leave 2 px clear below the body.
+juce::Rectangle<int> controlBody(juce::Rectangle<int> bounds);
+// Where a button's words are centred: the visible body, 1 px up because the system font's
 // capitals sit below the middle of their line.
 juce::Rectangle<int> captionBody(juce::Rectangle<int> bounds);
-void paintControlBody(juce::Graphics&, juce::Rectangle<int> bounds, juce::Colour fill, ControlDepth,
+void paintControlBody(juce::Graphics&, juce::Rectangle<int> bounds, juce::Colour fill,
                       bool enabled = true, bool over = false, bool lit = false);
-// The recessed cues alone, over a fill something else painted (a JUCE label's background).
-void paintRecessedCues(juce::Graphics&, juce::Rectangle<int> bounds, bool enabled = true, bool over = false);
 void paintChannelBackground(juce::Graphics&, juce::Rectangle<int>, ChannelRole,
                             juce::Colour trackColour, bool selected);
 struct LevelMeterState

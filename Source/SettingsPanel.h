@@ -18,7 +18,7 @@ public:
         row.label.setColour(juce::Label::textColourId, palette::secondary);
         row.caption.setText(caption, juce::dontSendNotification);
         row.caption.setColour(juce::Label::textColourId, palette::secondary);
-        row.caption.setFont(style::font(12.0f));
+        row.caption.setFont(style::font(style::metrics::small));
         row.caption.setBorderSize({});
         row.caption.setMinimumHorizontalScale(1.0f);
         row.control = std::move(control);
@@ -89,7 +89,7 @@ public:
         list.setTitle("Settings categories");
         list.setColour(juce::ListBox::backgroundColourId, juce::Colours::transparentBlack);
         addAndMakeVisible(list);
-        heading.setFont(style::font(16.0f).boldened());
+        heading.setFont(style::font(style::metrics::heading).boldened());
         addAndMakeVisible(heading);
         results.setTitle("Search results");
         addChildComponent(results);

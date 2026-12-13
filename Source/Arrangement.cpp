@@ -49,11 +49,11 @@ Arrangement::Arrangement(ProjectSession& s) : session(s), timeline(std::make_uni
     // As in the MIDI editor: the boxes are the snap grid, not the Shape period.
     addAndMakeVisible(snapLabel);
     snapLabel.setColour(juce::Label::textColourId, palette::secondary);
-    snapLabel.setFont(style::font(12.0f));
+    snapLabel.setFont(style::font(style::metrics::small));
     snapLabel.setBorderSize({});
     addAndMakeVisible(tabTargetLabel);
     tabTargetLabel.setColour(juce::Label::textColourId, palette::secondary);
-    tabTargetLabel.setFont(style::font(12.0f));
+    tabTargetLabel.setFont(style::font(style::metrics::small));
     tabTargetLabel.setBorderSize({});
     addAndMakeVisible(tabTargetBox);
     tabTargetBox.setTitle("Tab target");

@@ -25,7 +25,7 @@ struct AraRenderOverlay final : juce::Component, private juce::Timer
         g.drawRect(frame, 1);
         auto area = frame.reduced(16);
         g.setColour(palette::text);
-        g.setFont(style::font(16.0f).boldened());
+        g.setFont(style::font(style::metrics::heading).boldened());
         g.drawText(juce::String::fromUTF8("Rendering ARA to audio\xe2\x80\xa6"), area.removeFromTop(24), juce::Justification::centredLeft, true);
         area.removeFromTop(6);
         g.setColour(palette::secondary);
@@ -185,7 +185,7 @@ public:
             auto top = box.removeFromTop(20);
             style::drawIcon(g, style::Icon::warning, top.removeFromLeft(16).toFloat().withSizeKeepingCentre(16, 16), palette::danger);
             top.removeFromLeft(8);
-            g.setFont(style::font(16.0f).boldened());
+            g.setFont(style::font(style::metrics::heading).boldened());
             g.setColour(palette::text);
             g.drawText(heading(), top, juce::Justification::centredLeft, true);
             box.removeFromTop(10);

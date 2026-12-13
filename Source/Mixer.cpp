@@ -82,7 +82,7 @@ public:
         setTitle("Mixer strip " + session.trackName(track));
         addAndMakeVisible(sections);
         sections.setInterceptsMouseClicks(false, true);
-        name.setFont(style::font().boldened());
+        name.setFont(style::font(style::metrics::heading).boldened());
         name.setMinimumHorizontalScale(1.0f);
         name.setJustificationType(juce::Justification::centred);
         name.setInterceptsMouseClicks(false, false);

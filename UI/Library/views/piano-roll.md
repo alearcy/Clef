@@ -6,12 +6,12 @@ status: mixed
 source: [Source/PianoRoll*, Source/PianoRoll.h]
 components: [note, range-overlay, shadows, scroll-zoom-bars]
 views: [timeline-rulers, controller-lanes, articulation-band, tool-row, midi-functions]
-snapshot: snapshots/piano-roll.png, snapshots/piano-roll-harmony.png, snapshots/piano-roll-build.png, snapshots/piano-roll-fold.png, snapshots/midi-functions.png, snapshots/step-input.png
+snapshot: snapshots/ui17-editor.png, snapshots/piano-roll.png, snapshots/piano-roll-harmony.png, snapshots/piano-roll-build.png, snapshots/piano-roll-fold.png, snapshots/midi-functions.png, snapshots/step-input.png
 ---
 
 # Piano roll
 
-The product's core surface. The track column contracts on narrow windows to
+The MIDI editor rounds its two lower outer corners at 6 px. The keyboard retains its existing key geometry and black key shadows. The track column contracts on narrow windows to
 reserve 160 px of grid beyond the MIDI drawer and keybed, down to the
 130 px column minimum. Widening restores the preferred column width.
 

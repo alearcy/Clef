@@ -12,8 +12,8 @@ snapshot: snapshots/settings.png
 One Settings… window. A `panel` sidebar (180) with the search field and categories (Audio, MIDI,
 Plugins, Editing, Automation, Keyboard shortcuts, Startup, Appearance, General, Render, Assistant); the selected one a `field` row with the
 selection edge; a match count in 11-px `secondary` while searching. On `background`, the page under a
-16-px heading, or "Results for …" grouped by 11-px `secondary` category names. Rows: a 160-pixel
-`secondary` label, a control up to 400 px wide, an optional 12-px caption 4 px below it on one or two lines.
+13-px bold heading, or "Results for …" grouped by 11-px `secondary` category names. Rows: a 160-pixel
+`secondary` label, a control up to 400 px wide, an optional 11-px caption 4 px below it on one or two lines.
 The settings rows have 12 px between them. The 28 px sidebar rows use bold type for the selected category. Spacing, never rules.
 
 ## Appearance page (UI16)

@@ -466,17 +466,16 @@ void Arrangement::Timeline::updateControls(bool contentChanged)
     {
         const int bandY = bodyTop() - style::trackBandHeight, viewX = owner.viewport.getViewPositionX();
         band.setBounds(viewX, bandY, owner.viewport.getMaximumVisibleWidth(), style::trackBandHeight);
-        // The field's edge is the header column's edge (the rows' and the selection outline's), so its
-        // glass lands on the names' inset; the "+" shares the global lanes' "+" column.
-        // The field's raised body is 20 px (its bounds keep a 2-px shadow strip below): 8 px above the
-        // body and 8 px below it, so the top and bottom margins mirror each other; the "+" centres on it.
-        const int field = 22, y = bandY + (style::trackBandHeight - 20) / 2;
+        // Inset the field within the panel. Keep "+" aligned with the global lane buttons.
+        const int searchLeft = viewX + 6;
+        // Centre the 20 px visible body within the strip below the timeline gap.
+        const int field = 22, y = bandY + (style::trackBandHeight + style::timelineGap - 20) / 2;
         addButton.setBounds(viewX + labelWidth - 24, y, 20, 20);
-        search.setBounds(viewX, y, std::max(40, addButton.getX() - 6 - viewX), field);
+        search.setBounds(searchLeft, y, std::max(40, addButton.getX() - 6 - searchLeft), field);
     }
     owner.noteHeaderHeight(headerHeight());
     divider.setBounds(owner.viewport.getViewPositionX() + labelWidth - 4, 0, 8, getHeight());
-    if (const juce::Range<int> band(bodyTop() - style::trackBandHeight + 1, bodyTop()); band != divider.gap)
+    if (const juce::Range<int> band(bodyTop() - style::trackBandHeight, bodyTop()); band != divider.gap)
     { divider.gap = band; divider.repaint(); }
     positionNameEditor();
     positionPartNameEditor();

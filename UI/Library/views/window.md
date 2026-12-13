@@ -5,7 +5,7 @@ kit: composer::style::layoutWorkspace, WorkspaceRects
 status: mixed
 source: [Source/ProjectTabs.cpp, Source/MainComponent.cpp, Source/MainComponentLayout.cpp]
 components: [project-tabs, transport-bar, tool-row, tabs, chip, menus]
-snapshot: snapshots/window.png, snapshots/ui15-compact.png
+snapshot: snapshots/ui17-light.png, snapshots/ui17-dark.png, snapshots/ui17-grey.png, snapshots/window.png, snapshots/ui15-compact.png
 ---
 
 # Window
@@ -14,7 +14,7 @@ snapshot: snapshots/window.png, snapshots/ui15-compact.png
 1. macOS system menu bar (File, Edit, View, Window; settings in the app menu). On Windows a flat
    in-window menu row (`menuBarHeight` 28) with the project name, Commands… and the settings glyph.
 2. [Project tabs](../components/project-tabs.md), 30, always shown (D111). Everything below belongs to the front tab's project.
-3. [Transport bar](transport-bar.md), `transportHeight` 46, recessed, casting a region shadow.
+3. [Transport bar](transport-bar.md), `transportHeight` 46, flat with 12 px of clear space below and between the left drawer and Sequencer.
 4. Body:
    - **Left drawer**: the [channel strip](channel-strip.md) at `inspectorWidth` 208, full height from
      below the transport to the status row. Hidden, it gives its width back.
@@ -34,8 +34,10 @@ snapshot: snapshots/window.png, snapshots/ui15-compact.png
    At minimum width the view switch and Mixer follow the channel-strip toggle.
 
 ## Metrics
-The workspace uses 12 px padding and 12 px between the project tab row,
-transport, channel strip and track column; their left edges align at 12 px.
+Use 12 px outer padding. On macOS the top inset sits above the project tabs.
+The active tab touches the transport. Leave 12 px below the transport and
+between the Inspector and track column. Use 6 px outer corners on the main
+panels, keeping internal joins square. The reserved scrollbar column uses the Inspector surface so the gap remains 12 px when the bar is hidden.
 The native window has a 1040 × 770 minimum,
 including the 30 px tab row. Tests also exercise the project content at 1024 px.
 

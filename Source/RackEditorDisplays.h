@@ -469,7 +469,7 @@ private:
                 g.fillRect(juce::Rectangle<float>(xFor(s - overlap * 0.5), 12, xFor(s + overlap * 0.5) - xFor(s - overlap * 0.5), area.getHeight() - 12));
             }
         g.setColour(palette::secondary);
-        g.setFont(style::font(8.0f));
+        g.setFont(style::font(style::metrics::tiny));
         for (int octave = 0; octave <= 8; octave += 2)
         {
             const int n = 24 + octave * 12;
@@ -526,7 +526,7 @@ public:
         g.drawLine(x(low), 0, x(low), area.getBottom(), 1.5f);
         g.drawLine(x(high + 1), 0, x(high + 1), area.getBottom(), 1.5f);
         g.setColour(palette::secondary);
-        g.setFont(style::font(8.0f));
+        g.setFont(style::font(style::metrics::tiny));
         for (int octave = 0; octave <= 8; octave += 2)
         {
             const int n = 24 + octave * 12;

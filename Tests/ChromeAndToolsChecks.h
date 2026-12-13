@@ -1228,7 +1228,7 @@ struct ChromeChecks
         require(!main.session.isLooping() && !main.loopButton.getToggleState(), "Loop glyph toggles back off");
         // The metronome glyph sits directly beside loop and lights in the accent while the click runs.
         require(main.metronomeButton.getTitle() == "Metronome"
-            && main.metronomeButton.getBounds().getX() == main.loopButton.getBounds().getRight() + 2,
+            && main.metronomeButton.getBounds().getX() == main.loopButton.getBounds().getRight() + 4,
             "Metronome glyph follows loop in the transport bar");
         require(!main.metronomeButton.getToggleState()
             && main.metronomeButton.getActiveColour() == composer::style::colours::accent,
@@ -1342,6 +1342,11 @@ struct ChromeChecks
                 && main.inspectorViewport.getY() - main.transportBounds.getBottom() == style::metrics::workspacePadding
                 && main.arrangement.getX() - main.inspectorViewport.getRight() == style::metrics::workspacePadding,
                 "UI15: the transport, inspector and track column share the workspace spacing");
+        const auto gapImage = main.createComponentSnapshot({ main.inspectorViewport.getX(), main.transportBounds.getBottom(),
+                                                              main.inspectorViewport.getWidth(), 12 });
+        for (int y = 0; y < 12; ++y)
+            for (int x = 0; x < gapImage.getWidth(); ++x)
+                require(gapImage.getPixelAt(x, y) == style::colours::background, "UI17: clear 12 px below transport");
         require(main.playButton.getBounds().getCentreY() == main.transportBounds.getCentreY(),
                 "Transport glyphs are vertically centred in the drawn bar");
        #if ! JUCE_MAC
@@ -1392,9 +1397,10 @@ struct ChromeChecks
             }
             // D65: Capture MIDI follows Record directly; the time counter yields only when it cannot fit.
             // D66: the record-mode chip follows Capture MIDI, before Punch, and the counters still fit at 1024 px.
-            require(main.recordModeButton.getX() == main.captureButton.getRight() + 2 && main.punchButton.getX() == main.recordModeButton.getRight() + 4
+            const int transportGap = width < 1040 ? 2 : 4;
+            require(main.recordModeButton.getX() == main.captureButton.getRight() + transportGap && main.punchButton.getX() == main.recordModeButton.getRight() + 4
                 && main.positionField.getRight() <= main.monitorFxButton.getX(), "D66 the REC chip sits between Capture MIDI and Punch");
-            require(main.captureButton.getX() == main.recordButton.getRight() + 2
+            require(main.captureButton.getX() == main.recordButton.getRight() + transportGap
                 && main.captureButton.getTitle() == "Capture MIDI" && main.captureButton.getActiveColour() == composer::style::colours::accent,
                 "D65 the capture glyph sits between Record and Punch and lights in the accent");
             // D121: the view switch sits after the counters, so the time counter yields to it.
@@ -1416,6 +1422,18 @@ struct ChromeChecks
         if (renders != juce::File())
         {
             require(renders.createDirectory().wasOk(), "Create chrome render directory");
+            main.setEditorOpen(false);
+            main.setSize(1920, 960);
+            for (const auto theme : { style::Theme::light, style::Theme::grey, style::Theme::dark })
+            {
+                style::setTheme(theme);
+                const auto name = style::themeKey(theme);
+                juce::MemoryOutputStream out;
+                require(juce::PNGImageFormat().writeImageToStream(main.createComponentSnapshot(main.getLocalBounds()), out)
+                        && renders.getChildFile(juce::String("ui17-") + name + ".png").replaceWithData(out.getData(), out.getDataSize()),
+                        "UI17: render the real workspace in each theme");
+            }
+            main.setEditorOpen(true);
             for (const int width : { 1024, 1240, 1440, 1920 })
             {
                 main.setSize(width, 864);
@@ -1616,13 +1634,16 @@ struct ChromeChecks
             int lit = 0;
             for (int y = 0; y < image.getHeight(); ++y)
                 for (int x = 0; x < image.getWidth(); ++x)
-                    lit += image.getPixelAt(x, y).getRed() > 150;
+                    lit += image.getPixelAt(x, y).getAlpha() > 100 && image.getPixelAt(x, y).getRed() > 150;
             return lit;
         };
         require(litPixels("8", style::colours::text) > litPixels("1", style::colours::text),
-                "Lit segments follow the digit; ghosts stay below the lit threshold");
+                "Counter glyphs are distinct");
+        for (auto c : { '.', ':', ';', '-' })
+            require(litPixels(juce::String::charToString(c), style::colours::text) > 0, "Counter punctuation is visible");
+        require(litPixels(" ", style::colours::text) == 0, "Empty counter has no LCD ghosts");
         require(litPixels("1", style::colours::danger) > 0, "The recording red is painted");
-        require(litPixels("0000000000", style::colours::text) > 0, "Ten-digit samples still paint inside the well");
+        require(litPixels("0000000000", style::colours::text) > 0, "Ten-digit samples still paint inside the counter");
     }
     static void run(const juce::File& directory, const juce::File& renders = {})
     {

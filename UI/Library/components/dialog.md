@@ -18,8 +18,8 @@ are. The [notice box](notice-box.md) stays the once-on-open list of problems; th
 
 ## Anatomy
 A dimmed window (`background` darkened, 62 %) with a solid `panel` box, 480 wide (or the window less 24) and
-centred, a 1-pixel `divider` edge, no shadow, padded 16. The heading at 16 bold in `text` (24 high), 8 below it the
-message in `secondary` 13 px, wrapped over as many lines as it needs. Each input follows 12 below, 24 high
+centred, a 1-pixel `divider` edge, no shadow, padded 16. The heading at 13 bold in `text` (24 high), 8 below it the
+message in `secondary` 12 px, wrapped over as many lines as it needs. Each input follows 12 below, 24 high
 (22 for the control): a text field, a password field (bullets) or a choice (the kit combo box). With more than one
 input each has an 11-px uppercase `secondary` caption above it. 20 below, the button row, 24 high, minimum 96 wide
 (text plus 40), 8 apart, right aligned (`snapshots/dialog-save.png`, `snapshots/dialog-two-inputs.png`).

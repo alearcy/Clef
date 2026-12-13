@@ -14,9 +14,9 @@ snapshot: snapshots/kit-gallery.png
 Rotary values: trim, pan, send level, node parameters, macros.
 
 ## Anatomy
-A `field` disc with a 1-pixel `divider` rim (`controlEdge` on hover) on a short contained cap shadow (`paintKnobBody`), and a
+A `field` disc with a 1-pixel `divider` rim (`controlEdge` on hover) on a flat body (`paintKnobBody`), and a
 1.5-pixel `text` pointer from the centre to 38 % of the diameter, swept −144° to +144° (JUCE's
-default rotary range). No value arc: the pointer is the value. Keyboard focus turns the rim `accent`.
+default rotary range). A 2 px accent arc runs from minimum (zero on bipolar controls) to the pointer. Keyboard focus turns the rim `accent`.
 On a node (a `field` surface) the disc takes the darker `panel` through the slider's fill colour.
 
 ## Metrics

@@ -9,7 +9,7 @@ namespace composer
 {
 namespace
 {
-constexpr int gutter = 10, headingHeight = 16, columnGap = 6;
+constexpr int gutter = 8, headingHeight = 16, columnGap = 6;
 constexpr int faderMinimumHeight = 208;
 constexpr int knobSize = 34, knobColumn = 36, iconSize = 22, captionColumn = 62;
 // D109: the narrow column's rows follow the mixer strip.
@@ -90,7 +90,7 @@ ChannelStrip::ChannelStrip(ProjectSession& s) : session(s)
     setDescription("Complete channel strip for the selected channel: input, trim, plugin, insert effects, "
                    "sends, output, pan, fader, level meter, mute and solo.");
     setWantsKeyboardFocus(false);
-    nameLabel.setFont(style::font(style::metrics::heading));
+    nameLabel.setFont(style::font(style::metrics::heading).boldened());
     // A long channel name truncates with an ellipsis instead of shrinking the type.
     nameLabel.setMinimumHorizontalScale(1.0f);
     emptyLabel.setFont(style::font(style::metrics::body));
@@ -110,7 +110,7 @@ ChannelStrip::ChannelStrip(ProjectSession& s) : session(s)
 
     nameBox.setTitle("Channel name box");
     nameBox.setJustificationType(juce::Justification::centred);
-    nameBox.setFont(style::font().boldened());
+    nameBox.setFont(style::font(style::metrics::heading).boldened());
     nameBox.setMinimumHorizontalScale(1.0f);
 
     // Trim and pan are knobs so the linear fader owns the only long throw on the strip.

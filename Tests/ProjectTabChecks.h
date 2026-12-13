@@ -132,10 +132,60 @@ struct ProjectTabChecks
             auto& commands = tabs.front().commands;
             check_(commands.enabled(command::nextProjectTab) && commands.enabled(command::goToProjectTab1 + 1)
                    && !commands.enabled(command::goToProjectTab1 + 2), "tab commands follow the tabs");
+           #if JUCE_MAC
+            const auto checkJoin = [&]
+            {
+                const auto* tab = tabs.row.tabButton(tabs.current);
+                const auto bar = tabs.front().transportBounds.translated(0, tabs.front().getY());
+                check_(tab && tabs.row.getBottom() == bar.getY(), "UI17 tab touches transport");
+                const auto join = tabs.createComponentSnapshot({ 0, bar.getY() - 1, tabs.getWidth(), 2 });
+                for (int x = tab->getX(); x < tab->getRight(); ++x)
+                    check_(join.getPixelAt(x, 0) == palette::surface && join.getPixelAt(x, 1) == palette::surface,
+                           "UI17 no seam between front tab and transport");
+                check_(join.getPixelAt(bar.getX(), 1) == (tabs.current == 0 ? palette::surface : palette::background),
+                       "UI17 only the leftmost tab flattens the transport corner");
+            };
+           #endif
             check_(commands.invoke(command::nextProjectTab) && tabs.current == 1, "Next tab");
+           #if JUCE_MAC
+            checkJoin();
+           #endif
             check_(tabs.front().commands.invoke(command::previousProjectTab) && tabs.current == 0, "Previous tab");
             tabs.updateRow();
             check_(tabs.row.tabButton(0) != nullptr && tabs.row.tabButton(1) != nullptr && !tabs.row.overflowing(), "the row shows both");
+           #if JUCE_MAC
+            checkJoin();
+            const auto originalTheme = style::currentTheme();
+            const auto originalSize = tabs.getBounds();
+            tabs.setSize(1920, 1002);
+            checkJoin();
+            for (auto theme : { style::Theme::light, style::Theme::dark, style::Theme::grey })
+            {
+                style::setTheme(theme);
+                auto& page = tabs.front();
+                page.setEditorOpen(false);
+                const auto workspace = tabs.createComponentSnapshot(tabs.getLocalBounds());
+                const auto inspector = page.inspectorViewport.getBounds().translated(0, page.getY());
+                check_(workspace.getPixelAt(inspector.getX(), inspector.getY()) == palette::background
+                       && workspace.getPixelAt(inspector.getX() + 8, inspector.getY()) == palette::surface,
+                       "UI17 inspector has rounded outside corners");
+                check_(page.formatDisplay.isVisible() && page.secondaryPosition.isVisible(),
+                       "UI17 wide capture includes both counters and device format");
+                const int tracks = page.getY() + page.arrangement.getY() + page.arrangement.bodyTop();
+                const int x = page.arrangement.getX() + 40;
+                const int gap = tracks - style::trackBandHeight;
+                for (int y = gap; y < gap + style::timelineGap; ++y)
+                    check_(workspace.getPixelAt(x, y) == palette::background, "UI17 clear gap before track search");
+                check_(workspace.getPixelAt(x, gap + style::timelineGap) == palette::surface,
+                       "UI17 search starts on the track surface");
+                juce::MemoryOutputStream capture;
+                check_(juce::PNGImageFormat().writeImageToStream(workspace, capture)
+                       && directory.getSiblingFile("clef-ui17-tabs-" + style::themeKey(theme) + ".png")
+                                   .replaceWithData(capture.getData(), capture.getDataSize()), "UI17 project window render");
+            }
+            tabs.setBounds(originalSize);
+            style::setTheme(originalTheme);
+           #endif
             const auto image = tabs.createComponentSnapshot(tabs.getLocalBounds());
             juce::MemoryOutputStream png;
             juce::PNGImageFormat().writeImageToStream(image, png);

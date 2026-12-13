@@ -94,10 +94,10 @@ Code. Omit a section only when it would be empty.
 | [checkbox](components/checkbox.md) | Toggle with label | kit |
 | [menu-button](components/menu-button.md) | Combo box and "Name: value ▾" prefixed menu button | kit |
 | [segmented-control](components/segmented-control.md) | Row of 2–4 exclusive segments | mixed |
-| [glyph-toggle](components/glyph-toggle.md) | Glyph-only raised toggle: triplet and dotted feels | kit |
+| [glyph-toggle](components/glyph-toggle.md) | Glyph-only flat toggle: triplet and dotted feels | kit |
 | [text-field](components/text-field.md) | Native text field, inline rename, typed value | mixed |
 | [search-field](components/search-field.md) | Filter field: search glyph, live hint, clear button, match wash | kit |
-| [fader](components/fader.md) | Linear slider with satin cap and recessed travel | kit |
+| [fader](components/fader.md) | Linear slider with flat cap and contrasting index | kit |
 | [knob](components/knob.md) | Rotary control | kit |
 | [knob-cell](components/knob-cell.md) | Knob with caption and value on two lines | app-local |
 | [width-knob](components/width-knob.md) | Stereo width fan | kit |
@@ -121,12 +121,12 @@ Code. Omit a section only when it would be empty.
 | [project-tabs](components/project-tabs.md) | Open-project tab row | kit |
 | [tabs](components/tabs.md) | Tab buttons | kit |
 | [level-meter](components/level-meter.md) | Peak / hold / clip meter | kit |
-| [segment-display](components/segment-display.md) | Seven-segment counter | kit |
+| [segment-display](components/segment-display.md) | Flat seven-segment counter | kit |
 | [performance-readout](components/performance-readout.md) | CPU / Disk | kit |
 | [note](components/note.md) | MIDI note, seven states | kit |
 | [range-overlay](components/range-overlay.md) | Marquee and range selection | kit |
 | [selection-edge](components/selection-edge.md) | The one selected-row/strip cue | kit |
-| [shadows](components/shadows.md) | Lift and region shadows | kit |
+| [shadows](components/shadows.md) | Lift shadows | kit |
 | [sweep-bar](components/sweep-bar.md) | Indeterminate progress bar (loading screen, ARA render) | kit |
 | [hierarchy-rail](components/hierarchy-rail.md) | Folder rails in the header gutter | kit |
 | [caption-and-heading](components/caption-and-heading.md) | Section heading, caption, readout text | app-local |

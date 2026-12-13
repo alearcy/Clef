@@ -134,13 +134,13 @@ struct AudioEditorPanel::Drawer final : juce::Component, private juce::ScrollBar
         g.fillRect(padX, 52, getWidth() - 2 * padX, 1);
         style::drawIcon(g, style::Icon::chevronDown, { static_cast<float>(padX), 60.0f, 12.0f, 12.0f }, palette::secondary);
         g.setColour(palette::text);
-        g.setFont(style::font(12.0f).boldened());
+        g.setFont(style::font(style::metrics::small).boldened());
         g.drawText("Markers", padX + 18, 52, 120, rowHeight, juce::Justification::centredLeft);
         g.setColour(palette::divider);
         g.fillRect(padX, quantizeY, getWidth() - 2 * padX, 1);
         style::drawIcon(g, style::Icon::chevronDown, { static_cast<float>(padX), quantizeY + 8.0f, 12.0f, 12.0f }, palette::secondary);
         g.setColour(hasMarkers ? palette::text : palette::secondary);
-        g.setFont(style::font(12.0f).boldened());
+        g.setFont(style::font(style::metrics::small).boldened());
         g.drawText("Quantize", padX + 18, quantizeY, 120, rowHeight, juce::Justification::centredLeft);
         if (previewing)
         {
@@ -167,7 +167,7 @@ struct AudioEditorPanel::Drawer final : juce::Component, private juce::ScrollBar
         g.fillRect(padX, stretchY, getWidth() - 2 * padX, 1);
         style::drawIcon(g, style::Icon::chevronDown, { static_cast<float>(padX), stretchY + 8.0f, 12.0f, 12.0f }, palette::secondary);
         g.setColour(stretchAvailable ? palette::text : palette::secondary);
-        g.setFont(style::font(12.0f).boldened());
+        g.setFont(style::font(style::metrics::small).boldened());
         g.drawText("Stretch", padX + 18, stretchY, 120, rowHeight, juce::Justification::centredLeft);
         g.setFont(style::font(12.0f));
         g.setColour(palette::text);

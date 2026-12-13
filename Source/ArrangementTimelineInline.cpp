@@ -758,16 +758,16 @@ juce::AudioThumbnailBase* Arrangement::Timeline::thumbnailFor(const juce::File& 
 
 void Arrangement::Timeline::paintOverChildren(juce::Graphics& g)
 {
+    const auto view = owner.viewport.getViewArea();
+    const int globalHeight = headerHeight() - style::trackBandHeight;
+    style::paintPanelCorners(g, view.withHeight(globalHeight));
+    style::paintPanelCorners(g, view.withTrimmedTop(globalHeight + style::timelineGap));
     // One playhead, over the sticky header lanes, the track band, the rows and the pinned block; it never
     // crosses the header column. The lanes draw none of their own.
     {
         const juce::Graphics::ScopedSaveState saved(g);
         const int laneX = owner.viewport.getViewPositionX() + labelWidth;
         g.reduceClipRegion(laneX, 0, std::max(0, getWidth() - laneX), getHeight());
-        // Cast a soft region shadow from the track header column onto the sequencer canvas.
-        const int viewY = owner.viewport.getViewPositionY();
-        const int viewHeight = std::max(0, owner.viewport.getMaximumVisibleHeight());
-        style::paintRegionShadow(g, { laneX - 24, viewY, 24, viewHeight }, { 1, 0 }, 0.0f);
         paintTimeline(g); // D113
         // D45: a marker's line runs unbroken from its marker lane through the chord, transpose and block lanes
         // and the track band to the rows below, where paintContent draws it under the overlays.

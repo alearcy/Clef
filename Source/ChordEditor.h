@@ -85,7 +85,7 @@ public:
     void paint(juce::Graphics& g) override
     {
         g.setColour(palette::text);
-        g.setFont(juce::Font(juce::FontOptions(16.0f, juce::Font::bold)));
+        g.setFont(style::font(style::metrics::heading).boldened());
         g.drawText(title, 16, 12, 400, 20, juce::Justification::centredLeft);
         g.setColour(palette::secondary);
         g.setFont(11.0f);

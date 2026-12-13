@@ -11,11 +11,11 @@ snapshot: snapshots/channel-strip.png
 # Channel strip
 
 ## Purpose
-The selected channel and the channel it feeds, in the left drawer (`inspectorWidth` 208), scrolling as one.
+The selected channel and the channel it feeds, in the left drawer (`inspectorWidth` 208), scrolling as one. The viewport has 6 px outside corners, independent of scrolling.
 Approved mockup (D109): https://claude.ai/artifact/MYusqMeeByToUCuBPGRSbx
 
 ## Anatomy (D109)
-**Header**, full width, selected channel only: name row with arm and monitor (audio monitoring on an audio
+**Header**, 8 px side insets, full width, selected channel only: name row with arm and monitor (audio monitoring on an audio
 track, whose arm is unavailable); TRACK (record mode "Global (Merge) ▾" for MIDI and audio tracks, D78's
 "Transpose" caption with a *Follow* [checkbox](../components/checkbox.md), the "Delay" field and − / +,
 Chain and PDC wait readouts, Lanes). Captions use a 62-pixel column.

@@ -19,7 +19,7 @@ public:
     TranspositionEditor(ProjectSession& s, transpose::Event e, int bar) : session(s), event(e)
     {
         title.setText("Transposition", juce::dontSendNotification);
-        title.setFont(juce::Font(juce::FontOptions(16.0f, juce::Font::bold)));
+        title.setFont(style::font(style::metrics::heading).boldened());
         title.setColour(juce::Label::textColourId, palette::text);
         where.setText("Bar " + juce::String(bar), juce::dontSendNotification);
         where.setFont(style::font(style::metrics::small));

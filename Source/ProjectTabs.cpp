@@ -39,6 +39,10 @@ ProjectTabs::~ProjectTabs()
 void ProjectTabs::resized()
 {
     auto area = getLocalBounds();
+   #if JUCE_MAC
+    // Move the existing inset above the tabs, keeping the transport at the same window Y.
+    area.removeFromTop(style::metrics::workspacePadding);
+   #endif
     row.setBounds(area.removeFromTop(style::ProjectTabRow::height));
     for (auto& page : pages)
         if (page) page->setBounds(area);
@@ -263,7 +267,9 @@ void ProjectTabs::updateRow()
         shown.push_back({ page.tabName(), i < 9 ? front().shortcutText(command::goToProjectTab1 + i) : juce::String(),
                           page.projectSession().isModified(), page.isRecordingNow(), page.isLoading() });
     }
+    const bool joined = frontTabAtLeft();
     row.setTabs(std::move(shown), current, front().isRecordingNow());
+    if (joined != frontTabAtLeft()) front().repaint(front().transportBounds);
     row.setNewTooltip("New project " + front().shortcutText(command::newDocument));
 }
 

@@ -16,7 +16,7 @@ ASSISTANT and BROWSER open the right drawer. The same buttons, accessible
 names, commands and live shortcut hints survive a change of width.
 
 ## Metrics
-Navigation uses 13 px bold labels with 10 px side padding, 26 px high. The
+Navigation uses 12 px bold labels with 10 px side padding, 26 px high. The
 gap is 4 px between neighbours and 12 px before Mixer. The active button
 has a peacock fill and light text. Inactive buttons use secondary ink.
 Hover adds a field fill and keyboard focus adds an accent outline.

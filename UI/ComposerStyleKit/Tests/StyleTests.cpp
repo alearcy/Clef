@@ -136,33 +136,34 @@ int main(int argc, char** argv)
             const auto rim = juce::jmax(image.getPixelAt(40, 0).getPerceivedBrightness(), image.getPixelAt(40, 1).getPerceivedBrightness());
             return rim - image.getPixelAt(40, 4).getPerceivedBrightness();
         };
-        check(edgeLift() > 0.02f, "An unlit field button is raised: a top light over its body");
+        check(std::abs(edgeLift()) < 0.001f, "An idle button has no bevel");
         {
             auto image = juce::Image(juce::Image::ARGB, 80, 20, true);
             { juce::Graphics g(image); g.fillAll(colours::panel); button.paintEntireComponent(g, false); }
-            check(image.getPixelAt(40, 18).getPerceivedBrightness() < colours::panel.getPerceivedBrightness() - 0.01f,
-                  "A raised button casts a soft shadow under its body");
+            check(image.getPixelAt(40, 18) == colours::panel,
+                  "A flat button leaves clear space below its body");
         }
         {
-            // UI10 Fix 7: the control edge appears on hover; recessed fields darken their top edge.
+            // UI17: the control edge appears on hover only.
             auto rest = juce::Image(juce::Image::ARGB, 80, 20, true), hover = juce::Image(juce::Image::ARGB, 80, 20, true),
-                 sunk = juce::Image(juce::Image::ARGB, 80, 20, true);
-            { juce::Graphics g(rest); g.fillAll(colours::panel); paintControlBody(g, { 80, 20 }, colours::field, ControlDepth::raised, true, false); }
-            { juce::Graphics g(hover); g.fillAll(colours::panel); paintControlBody(g, { 80, 20 }, colours::field, ControlDepth::raised, true, true); }
-            { juce::Graphics g(sunk); g.fillAll(colours::panel); paintControlBody(g, { 80, 20 }, colours::field, ControlDepth::recessed, true, false); }
+                 fieldImage = juce::Image(juce::Image::ARGB, 80, 20, true);
+            { juce::Graphics g(rest); g.fillAll(colours::panel); paintControlBody(g, { 80, 20 }, colours::field, true, false); }
+            { juce::Graphics g(hover); g.fillAll(colours::panel); paintControlBody(g, { 80, 20 }, colours::field, true, true); }
+            juce::TextEditor editor;
+            editor.setColour(juce::TextEditor::backgroundColourId, colours::field);
+            { juce::Graphics g(fieldImage); g.fillAll(colours::panel); look.fillTextEditorBackground(g, 80, 20, editor); }
             const auto side = [](const juce::Image& i) { return juce::jmax(i.getPixelAt(0, 9).getPerceivedBrightness(), i.getPixelAt(1, 9).getPerceivedBrightness()); };
 
             check(side(hover) > side(rest) + 0.01f,
-                  "Hover adds the control edge to a raised control");
-            check(sunk.getPixelAt(40, 0).getPerceivedBrightness() < sunk.getPixelAt(40, 8).getPerceivedBrightness()
-                  && sunk.getPixelAt(40, 17).getPerceivedBrightness() > sunk.getPixelAt(40, 8).getPerceivedBrightness(),
-                  "A recessed field has an inner top shadow and a bottom light");
-            check(controlBody({ 80, 20 }, ControlDepth::raised) == controlBody({ 80, 20 }, ControlDepth::recessed)
-                  && sunk.getPixelAt(40, 19) == colours::panel, "Raised and recessed controls share one body height");
+                  "Hover adds the control edge to a flat control");
+            check(fieldImage.getPixelAt(40, 0) == colours::field && fieldImage.getPixelAt(40, 17) == colours::field,
+                  "A field has uniform fill at both edges");
+            check(samePixels(rest, fieldImage)
+                  && fieldImage.getPixelAt(40, 19) == colours::panel, "Buttons and fields share one body height");
             auto lit = juce::Image(juce::Image::ARGB, 80, 20, true);
-            { juce::Graphics g(lit); g.fillAll(colours::panel); paintControlBody(g, { 80, 20 }, colours::peacock, ControlDepth::raised, true, false, true); }
-            check(lit.getPixelAt(40, 18).getPerceivedBrightness() < colours::panel.getPerceivedBrightness() - 0.01f
-                  && lit.getPixelAt(40, 0) == lit.getPixelAt(40, 8), "A lit button keeps its shadow and drops the top light");
+            { juce::Graphics g(lit); g.fillAll(colours::panel); paintControlBody(g, { 80, 20 }, colours::peacock, true, false, true); }
+            check(lit.getPixelAt(40, 18) == colours::panel
+                  && lit.getPixelAt(40, 0) == lit.getPixelAt(40, 8), "A lit button stays flat");
         }
         button.setToggleState(true, juce::dontSendNotification);
         check(edgeLift() < 0.01f, "A lit button sits flat, without top light or edge");
@@ -332,7 +333,7 @@ int main(int argc, char** argv)
         check(count(row, colours::peacock) > 500, "The lit segment is peacock");
         check(segments.segment(1).getX() - segments.segment(0).getRight() == SegmentedControl::segmentGap
               && count(row, colours::field) > 500 && row.getPixelAt(segments.segment(1).getX() - 2, 12) == colours::panel,
-              "Segments are raised field buttons with a gap, not a well");
+              "Segments are flat field buttons with a gap, not a well");
         TextToggle editor("EDITOR", colours::secondary, metrics::small);
         const auto rest = render(editor, 70, 24);
         editor.setToggleState(true, juce::dontSendNotification);
@@ -415,7 +416,7 @@ int main(int argc, char** argv)
               "Unipolar fills from the minimum; bipolar does not fill below zero");
         for (auto* s : { &unipolar, &bipolar }) s->setLookAndFeel(nullptr);
     }
-    // D102: the feel glyph toggles: a raised field body at rest, a peacock body while lit.
+    // D102: the feel glyph toggles: a flat field body at rest, a peacock body while lit.
     {
         GlyphToggle feel(Icon::triplet, "Triplet");
         feel.setSize(24, 22);
@@ -456,8 +457,8 @@ int main(int argc, char** argv)
             paintTransportBar(g, { 0, 0, 200, metrics::transportHeight });
         }
         check(bar.getPixelAt(100, metrics::transportHeight / 2) == colours::panel
-              && bar.getPixelAt(100, 1) != bar.getPixelAt(100, metrics::transportHeight / 2),
-              "Drawn transport bar is a flat panel with one recessed edge, not a gradient");
+              && bar.getPixelAt(100, 1) == bar.getPixelAt(100, metrics::transportHeight / 2),
+              "Transport panel is flat up to its edge");
         juce::Image none(juce::Image::ARGB, 8, 8, true);
         juce::Graphics emptyGraphics(none);
         paintTransportBar(emptyGraphics, {});
@@ -893,33 +894,74 @@ int main(int argc, char** argv)
     // A point up and to the right of the centre is inside the open fan and outside the mono ray.
     check(monoKnob.getPixelAt(26, 13) != wideKnob.getPixelAt(26, 13) && !samePixels(monoKnob, renderWidth(0.5f)),
           "The width fan opens with the stereo width");
-    check(darker(wideKnob.getPixelAt(20, 39), colours::panel) && wideKnob.getPixelAt(20, 43) == colours::panel,
-          "The knob shadow fades out inside the knob's own bounds");
-    juce::Image regionImage(juce::Image::ARGB, 60, 60, true);
-    { juce::Graphics g(regionImage); g.fillAll(colours::panel); paintRegionShadow(g, { 0, 0, 60, 20 }, { 0, 1 }); }
-    check(darker(regionImage.getPixelAt(30, 22), colours::panel) && regionImage.getPixelAt(30, 10) == colours::panel
-              && regionImage.getPixelAt(30, 50) == colours::panel,
-          "A region shadow falls only on its direction side, as a short falloff");
-    juce::Image roundedRegionImage(juce::Image::ARGB, 90, 60, true);
-    { juce::Graphics g(roundedRegionImage); g.fillAll(colours::panel); paintRegionShadow(g, { 15, 12, 60, 24 }, { 0, 1 }, 6.0f); }
-    check(darker(roundedRegionImage.getPixelAt(16, 35), colours::panel)
-              && darker(roundedRegionImage.getPixelAt(73, 35), colours::panel)
-              && roundedRegionImage.getPixelAt(45, 24) == colours::panel
-              && roundedRegionImage.getPixelAt(45, 8) == colours::panel,
-          "A rounded region shadow follows the bottom-left and bottom-right corner curvature without leaking above");
-    juce::Image straightRegionImage(juce::Image::ARGB, 60, 60, true);
+    check(wideKnob.getPixelAt(20, 42) == colours::panel && wideKnob.getPixelAt(20, 43) == colours::panel,
+          "The knob leaves a clean margin");
+    for (auto theme : { Theme::light, Theme::grey, Theme::dark })
     {
-        juce::Graphics g(straightRegionImage);
-        g.fillAll(colours::panel);
-        paintRegionShadow(g, { 0, 10, 24, 40 }, { 1, 0 }, 0.0f);
-        paintRegionShadow(g, { 16, 20, 24, 25 }, { 1, 0 }, 0.0f);
+        setTheme(theme);
+        juce::Image chrome(juce::Image::ARGB, 120, 80, true);
+        juce::Graphics g(chrome);
+        g.fillAll(colours::background);
+        paintTransportBar(g, { 10, 10, 100, 46 });
+        for (int y = 56; y < 68; ++y)
+            for (int x = 0; x < 120; ++x)
+                check(chrome.getPixelAt(x, y) == colours::background, "No transport shadow in the workspace gap");
+        LookAndFeel menuLook;
+        juce::Slider pan(juce::Slider::Rotary, juce::Slider::NoTextBox);
+        pan.setRange(-1, 1);
+        const auto arcPixels = [&](float proportion)
+        {
+            juce::Image dial(juce::Image::ARGB, 44, 44, true);
+            juce::Graphics dg(dial);
+            menuLook.drawRotarySlider(dg, 0, 0, 44, 44, proportion, 1.0f, 6.0f, pan);
+            int ink = 0;
+            for (int y = 0; y < dial.getHeight(); ++y)
+                for (int x = 0; x < dial.getWidth(); ++x)
+                    if (dial.getPixelAt(x, y) == colours::accent) ++ink;
+            return ink;
+        };
+        check(arcPixels(0.5f) == 0 && arcPixels(0.15f) > 10 && arcPixels(0.85f) > 10,
+              "Pan arcs start at centre in both directions");
+        const auto counter = [](const juce::String& value)
+        {
+            juce::Image image(juce::Image::ARGB, 112, 24, true);
+            juce::Graphics cg(image);
+            paintSegmentDisplay(cg, image.getBounds(), value, colours::text);
+            return image;
+        };
+        const auto ones = counter("8:11:11.111"), eights = counter("8:88:88.888");
+        // The leading digit must stay still as the lower positions change.
+        int leadingInk = 0;
+        for (int x = 0; x < 112; ++x)
+        {
+            bool hasInk = false;
+            for (int y = 0; y < 24; ++y)
+            {
+                if (ones.getPixelAt(x, y).getAlpha() == 0) continue;
+                hasInk = true;
+                ++leadingInk;
+                check(ones.getPixelAt(x, y) == eights.getPixelAt(x, y), "Digital transport digits do not jitter");
+            }
+            if (!hasInk && leadingInk > 0) break;
+        }
+        check(leadingInk > 10, "The leading digit is visible");
+        FormatDisplay device;
+        for (const int width : { FormatDisplay::wideWidth, FormatDisplay::compactWidth })
+        {
+            device.setFormat(44100, 16);
+            const auto first = render(device, width, 24);
+            device.setFormat(192000, 32);
+            const auto second = render(device, width, 24);
+            check(!samePixels(first, second) && count(second, colours::text) > 40,
+                  "Digital device readout updates in both layouts");
+        }
+        juce::Image popup(juce::Image::ARGB, 80, 60, true);
+        juce::Graphics pg(popup);
+        menuLook.drawPopupMenuBackground(pg, 80, 60);
+        check(popup.getPixelAt(40, 30) == colours::panel && popup.getPixelAt(40, 0) == colours::divider
+              && (!juce::Desktop::canUseSemiTransparentWindows() || popup.getPixelAt(0, 0).isTransparent()),
+              "Popup has a panel surface, fine edge and rounded transparent corners where supported");
     }
-    check(darker(straightRegionImage.getPixelAt(26, 11), colours::panel)
-              && darker(straightRegionImage.getPixelAt(26, 48), colours::panel)
-              && darker(straightRegionImage.getPixelAt(42, 30), colours::panel)
-              && straightRegionImage.getPixelAt(12, 30) == colours::panel
-              && straightRegionImage.getPixelAt(58, 30) == colours::panel,
-          "A straight-edge region shadow casts a uniform falloff from top to bottom on its direction side");
 
     const std::array<FolderPart, 6> manyParts {{ { 0, 1, 0, colours::peacock }, { 2, 1, 1, colours::tracks[1] },
         { 4, 1, 2, colours::tracks[2] }, { 6, 1, 3, colours::tracks[3] }, { 1, 1, 4, colours::tracks[4] },
@@ -1002,9 +1044,10 @@ int main(int argc, char** argv)
               "Reduce Motion stops moves and keeps fast colour fades");
         window.removeFromDesktop();
     }
-    for (const auto& [name, number] : std::array<std::pair<const char*, int>, 23> {{
+    for (const auto& [name, number] : std::array<std::pair<const char*, int>, 26> {{
+        { "caption", metrics::caption }, { "tiny", metrics::tiny },
         { "body", metrics::body }, { "small", metrics::small }, { "heading", metrics::heading },
-        { "toolGlyph", metrics::toolGlyph }, { "controlRadius", metrics::controlRadius }, { "sectionGap", metrics::sectionGap },
+        { "toolGlyph", metrics::toolGlyph }, { "controlRadius", metrics::controlRadius }, { "panelRadius", metrics::panelRadius }, { "sectionGap", metrics::sectionGap },
         { "toolTarget", metrics::toolTarget }, { "controlHeight", metrics::controlHeight },
         { "nesting", metrics::nesting }, { "stripe", metrics::stripe }, { "channelWidth", metrics::channelWidth },
         { "channelGap", metrics::channelGap }, { "minimumHeaderWidth", metrics::minimumHeaderWidth },
@@ -1050,8 +1093,8 @@ int main(int argc, char** argv)
                        == juce::String(value);
         return false;
     };
-    for (const auto& [name, value] : std::array<std::pair<const char*, int>, 20> {{
-        { "toolGlyph", metrics::toolGlyph }, { "controlRadius", metrics::controlRadius }, { "sectionGap", metrics::sectionGap },
+    for (const auto& [name, value] : std::array<std::pair<const char*, int>, 21> {{
+        { "toolGlyph", metrics::toolGlyph }, { "controlRadius", metrics::controlRadius }, { "panelRadius", metrics::panelRadius }, { "sectionGap", metrics::sectionGap },
         { "toolTarget", metrics::toolTarget }, { "controlHeight", metrics::controlHeight }, { "nesting", metrics::nesting },
         { "stripe", metrics::stripe }, { "channelWidth", metrics::channelWidth }, { "channelGap", metrics::channelGap },
         { "minimumHeaderWidth", metrics::minimumHeaderWidth }, { "folderHeight", metrics::folderHeight },
@@ -1107,7 +1150,9 @@ int main(int argc, char** argv)
     const auto horizontalOnPanel = travelImage(juce::Slider::LinearHorizontal, colours::panel, 240, 26);
     const auto verticalOnPanel = travelImage(juce::Slider::LinearVertical, colours::panel, 26, 180);
     check(travelReads(horizontalOnBackground) && travelReads(horizontalOnPanel) && travelReads(verticalOnPanel),
-          "Slider travel paints a recessed field groove with a divider rim on every surface");
+          "Slider travel paints a flat field groove with a divider rim on every surface");
+    check(count(verticalOnPanel, colours::peacock) > 700 && count(horizontalOnPanel, colours::peacock) > 400,
+          "Both fader orientations use a solid cap");
     example::Gallery gallery;
     const auto image = gallery.createComponentSnapshot(gallery.getLocalBounds(), true, 1.0f);
     const auto output = juce::File(juce::String::fromUTF8(argv[2])).getChildFile("ComposerStylePreview.png");
@@ -1164,6 +1209,20 @@ int main(int argc, char** argv)
     {
         // The part menu of the D66 board, painted by the kit's menu functions as PopupMenu lays it out.
         LookAndFeel look;
+        juce::LookAndFeel::setDefaultLookAndFeel(&look);
+        juce::Typeface::clearTypefaceCache();
+        check(look.getPopupMenuFont().getHeight() == 13.0f
+              && look.getPopupMenuFont().getTypefacePtr()->getName() == juce::Typeface::findSystemTypeface()->getName(),
+              "Popup rows use the 13 px system face in the rendered menu");
+        {
+            juce::Slider slider;
+            makeValueSlider(slider, 10.0, false);
+            std::unique_ptr<juce::Label> value(look.createSliderTextBox(slider));
+            const auto room = slider.getTextBoxWidth() - look.getLabelBorderSize(*value).getLeftAndRight();
+            check(value->getFont().getHeight() == 12.0f
+                  && juce::GlyphArrangement::getStringWidthInt(value->getFont(), juce::String::fromUTF8("± 100 ms")) <= room,
+                  "Humanize displays the full timing range with its unit");
+        }
         struct Row { juce::String text, key; bool separator = false, sub = false, tick = false, hot = false, enabled = true; };
         const std::vector<Row> rows { { juce::String::fromUTF8("Rename…"), juce::String::fromUTF8("⌘R") }, { juce::String::fromUTF8("Colour…") }, { "Split at playhead", "S" }, { "Duplicate", juce::String::fromUTF8("⌘D") },
             { {}, {}, true }, { "Takes", {}, false, true, false, true }, { {}, {}, true }, { "Show take lanes", {}, false, false, true },
@@ -1205,6 +1264,8 @@ int main(int argc, char** argv)
         const auto menuFile = juce::File(juce::String::fromUTF8(argv[2])).getChildFile("context-menu.png");
         check(juce::PNGImageFormat().writeImageToStream(sheet, menuStream) && menuFile.replaceWithData(menuStream.getData(), menuStream.getDataSize()),
               "Render the context menu");
+        juce::LookAndFeel::setDefaultLookAndFeel(nullptr);
+        juce::Typeface::clearTypefaceCache();
     }
     // UI16: appearance themes — parsing fallback, contrast floors, token parity, live switching and snapshots.
     {

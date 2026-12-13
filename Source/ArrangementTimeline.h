@@ -413,7 +413,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
         explicit NameEditor(Timeline& t) : timeline(t)
         {
             setTitle("Track name");
-            setFont(juce::Font(juce::FontOptions(13.0f)));
+            setFont(style::font(style::metrics::heading).boldened());
             setMultiLine(false);
             setSelectAllWhenFocused(true);
             setIndents(3, 1);
@@ -613,12 +613,13 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
         void paint(juce::Graphics& g) override
         {
             g.fillAll(palette::background);
-            g.setColour(palette::divider);
-            g.fillRect(0, 0, getWidth(), 1);
+            const auto tools = getLocalBounds().withTrimmedTop(style::timelineGap);
+            g.setColour(palette::surface);
+            g.fillRect(tools);
             if (timeline.filter.isEmpty()) return;
             g.setColour(palette::secondary);
             g.setFont(style::font(style::metrics::small));
-            g.drawText(timeline.filterCount(), timeline.labelWidth + 10, 0, 260, getHeight(), juce::Justification::centredLeft, true);
+            g.drawText(timeline.filterCount(), timeline.labelWidth + 10, tools.getY(), 260, tools.getHeight(), juce::Justification::centredLeft, true);
         }
         Timeline& timeline;
     };
@@ -745,7 +746,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
             void paintButton(juce::Graphics& g, bool over, bool down) override
             {
                 const bool lit = getToggleState();
-                style::paintControlBody(g, getLocalBounds(), lit ? palette::content : palette::field, style::ControlDepth::raised, isEnabled(), over, lit || down);
+                style::paintControlBody(g, getLocalBounds(), lit ? palette::content : palette::field, isEnabled(), over, lit || down);
                 g.setColour(lit || over ? palette::text : palette::secondary);
                 g.setFont(style::font(10.0f).boldened());
                 g.drawText("S", getLocalBounds(), juce::Justification::centred, false);

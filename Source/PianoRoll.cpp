@@ -321,6 +321,10 @@ void PianoRoll::itemDropped(const SourceDetails& details)
 
 void PianoRoll::paintOverChildren(juce::Graphics& g)
 {
+    // Use the existing resize gutters without changing the note or controller hit areas.
+    g.setColour(style::colours::background);
+    for (auto rect : laneRects)
+        g.fillRect(rect.withY(rect.getY() - style::roll::laneGutterHeight).withHeight(style::roll::laneGutterHeight));
     if (!chordDrop.empty())
     {
         // The ghost of a chord drag: the notes the drop would write, over the grid only.

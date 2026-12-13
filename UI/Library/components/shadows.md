@@ -1,17 +1,17 @@
 ---
 name: Shadows
 kind: component
-kit: composer::style::paintLiftShadow, paintRegionShadow; slider LookAndFeel
+kit: composer::style::paintLiftShadow
 status: kit
 tokens: [background]
-used-in: [piano-roll, arrangement, transport-bar, fader, knob]
+used-in: [piano-roll, arrangement]
 snapshot: snapshots/kit-gallery.png
 ---
 
 # Shadows
 
 - **Lift**: under notes or parts while a move drag displaces them; paint it, then the lifted shapes.
-- **Region**: the short falloff a chrome region casts into the margin or adjacent surface on one side (transport bar downward, following its 6-pixel rounded corners; track header column rightward onto the sequencer, Editor and FX Racks views).
-- **Contained**: caps and knobs carry a short shadow inside their own bounds; black keys on the deck.
+- **Keys** retain a faint local cue on the piano keyboard.
 
-Never on menus, popups or cards; never as a separator.
+Keep the transport, fixed columns, fields, faders and knobs flat. Native popup
+windows may use the platform shadow. Never use a shadow to separate panels.

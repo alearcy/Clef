@@ -4,7 +4,7 @@
 namespace composer::style
 {
 // D111: the row of open projects between the title bar and the transport. The front tab takes the panel fill
-// with a 2-pixel accent top edge (danger while recording); the others are flat text, `field` on hover, where
+// with a 2-pixel danger edge while recording; the others are flat text, `field` on hover, where
 // the unsaved dot becomes a close glyph. Tabs share the width between 120 and 240 pixels; past that, a ▾
 // lists every tab. "+" follows the last tab.
 class ProjectTabRow final : public juce::Component

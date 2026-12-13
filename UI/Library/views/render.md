@@ -14,7 +14,7 @@ settings of the project, else its first preset, else the defaults. Approved boar
 https://claude.ai/artifact/9cYmQzSQ6rYjV4nLYXUV7P (boards 1–3).
 
 ## Dialog (board 1)
-900 × 668 on `panel`. Header: "Render" at 16 bold; right, the 11-px `secondary` "Preset" caption, the preset
+900 × 668 on `panel`. Header: "Render" at 13 bold; right, the 11-px `secondary` "Preset" caption, the preset
 [menu button](../components/menu-button.md) (name of the matching preset or "Unsaved settings", ▾) and **Save**
 (asks a name; the same name replaces).
 
@@ -25,7 +25,7 @@ https://claude.ai/artifact/9cYmQzSQ6rYjV4nLYXUV7P (boards 1–3).
   channel: name and stripe dimmed, an oxblood **M** badge, kind "muted"; it starts unticked. Under the list:
   "N files per range · muted tracks start unticked · solo is ignored".
 - **Settings** (right): a 120-pixel `secondary` label per row, controls after 12, rows 13 apart.
-  Choices are raised [text buttons](../components/text-button.md) side by side, the chosen one `peacock` (never the
+  Choices are flat [text buttons](../components/text-button.md) side by side, the chosen one `peacock` (never the
   recessed well; composer preference). Numbers are [value sliders](../components/fader.md#value-slider).
   Range (Project · Loop · Selection · Markers, an unavailable one disabled with its tooltip, an 11-px caption with
   the time span or the cue names); Tail (0–30 s); Mode (Offline · Real time, caption); Format (WAV · AIFF · FLAC ·

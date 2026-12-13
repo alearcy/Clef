@@ -16,9 +16,13 @@ snapshot: snapshots/arrangement.png
 2. **Global band**: tempo, marker, [chord](chord-lane.md), [transpose](transpose-lane.md) (D78) and arrangement lanes. Headers painted by `paintGlobalHeader`
    (`globalHeader`, the lane glyph, uppercase caption), lanes on `globalLane`. The arrangement track is a 24-pixel lane of rounded blocks in their colour, with a
    chain chip (welded/broken), LIST and "+" right-aligned in its header; marker headers carry "+".
-2a. **Track band** (D101; a 1-pixel `divider` line at its top closes the global band, replacing the old 2-pixel seam; the track column's vertical divider skips the band): `trackBandHeight` (36) of `background`, sticky. In the
-   header column the [search field](../components/search-field.md) ("Find track", ⌘F right-aligned; its edge on the
-   column's edge), then a flat `plus` glyph in `create` orange (never confused with a lane's "+"), in the
+   The rulers and global lanes share a continuous surface with 6 px outer corners.
+   Their role colours match within each theme and contrast with the editing canvas.
+2a. **Track band** (D101): the sticky 36 px band includes a 6 px workspace gap and
+   a 30 px `panel` strip with rounded upper corners. The vertical divider skips both.
+   The first track keeps its original position. In the
+   header column the [search field](../components/search-field.md) ("Find track", ⌘F right-aligned; 6 px inside the
+   column), then a flat `plus` glyph in `create` orange (never confused with a lane's "+"), in the
    global lanes' "+" column, that opens the Tracks menu's creation commands (New MIDI, New Audio, FX, Bus, separator,
    Add Multiple Tracks…) with live bindings (`trackCreationMenu::build`, shared with the D100
    empty-space menu). While filtering, "N of M tracks · Esc clears" sits in
@@ -28,7 +32,7 @@ snapshot: snapshots/arrangement.png
 5. Bottom block: buses, FX returns and master, sticky at the bottom of the view; the music scrolls under it (a view too short for both lets it follow the content).
 
 ## Timeline
-`canvas` with the project grid (`grid`, bar lines `barLine`, nothing closer than 8 pixels). The fixed track header column casts a rightward region [shadow](../components/shadows.md) onto the timeline from the ruler to the bottom of the view. Parts
+`canvas` with the project grid (`grid`, bar lines `barLine`, nothing closer than 8 pixels). The fixed column meets the canvas without a shadow. Subdivisions use 45% grid ink, meter beats full grid ink. Parts
 keep their track colour, selected parts add the selection outline and handles. A MIDI part resizes
 from a 6-pixel end band in whole beats (Alt free); a trim that would cut a note is refused with a
 status message. Folder stripes carry members' parts as dimmed miniatures (45 %), one band per

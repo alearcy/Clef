@@ -141,7 +141,7 @@ CommandPalette::CommandPalette(Commands& registry) : commands(registry), results
     addAndMakeVisible(hint);
     searchField.setTitle("Search actions");
     searchField.setTextToShowWhenEmpty("Search actions...", palette::secondary);
-    searchField.setFont(juce::Font(juce::FontOptions(20.0f)));
+    searchField.setFont(style::font(style::metrics::heading).boldened());
     searchField.addKeyListener(this);
     searchField.onTextChange = [this] { updateSearch(); };
     searchField.onReturnKey = [this] { chooseSelected(); };
@@ -151,7 +151,7 @@ CommandPalette::CommandPalette(Commands& registry) : commands(registry), results
     results.setWantsKeyboardFocus(false);
     results.setColour(juce::ListBox::outlineColourId, juce::Colours::transparentBlack);
     hint.setColour(juce::Label::textColourId, palette::secondary);
-    hint.setFont(juce::Font(juce::FontOptions(13.0f)));
+    hint.setFont(style::font(style::metrics::small));
     updateSearch();
 }
 CommandPalette::~CommandPalette() { results.setModel(nullptr); }
@@ -231,9 +231,9 @@ void CommandPalette::paintListBoxItem(int row, juce::Graphics& g, int width, int
         const auto& offer = offered[static_cast<size_t>(row) - filtered.size()];
         if (selected) { g.setColour(palette::content); g.fillRect(0, 0, width, height); }
         g.setColour(selected ? foregroundOn(palette::content) : palette::text);
-        g.setFont(juce::Font(juce::FontOptions(15.0f)));
+        g.setFont(style::font(style::metrics::heading));
         g.drawText(offer.name, 12, 3, width - 24, 23, juce::Justification::centredLeft);
-        g.setFont(juce::Font(juce::FontOptions(12.0f)));
+        g.setFont(style::font(style::metrics::small));
         if (const auto* entry = commands.find(offer.command))
             g.drawText(entry->category + juce::String::fromUTF8(" \xc2\xb7 ") + entry->name, 12, 26, width - 24, 17, juce::Justification::centredLeft);
         return;
@@ -245,10 +245,10 @@ void CommandPalette::paintListBoxItem(int row, juce::Graphics& g, int width, int
     if (selected) { g.setColour(palette::content); g.fillRect(0, 0, width, height); }
     const auto ink = selected ? foregroundOn(palette::content) : palette::text;
     g.setColour(ink.withAlpha(available ? 1.0f : 0.55f));
-    g.setFont(juce::Font(juce::FontOptions(15.0f)));
+    g.setFont(style::font(style::metrics::heading));
     const int shortcutWidth = std::min(180, width / 3);
     g.drawText(entry->name, 12, 3, width - shortcutWidth - 24, 23, juce::Justification::centredLeft);
-    g.setFont(juce::Font(juce::FontOptions(12.0f)));
+    g.setFont(style::font(style::metrics::small));
     g.drawText(entry->category + (available ? "" : " — unavailable in this context"), 12, 26, width - 24, 17,
                juce::Justification::centredLeft);
     g.drawText(commands.shortcut(id), width - shortcutWidth - 12, 3, shortcutWidth, 23, juce::Justification::centredRight);

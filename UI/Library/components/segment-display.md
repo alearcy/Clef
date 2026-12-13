@@ -1,7 +1,7 @@
 ---
 name: Segment display
 kind: component
-kit: composer::style::paintSegmentDisplay, segmentsFor
+kit: composer::style::paintSegmentDisplay
 status: kit
 tokens: [text, danger]
 used-in: [transport-bar]
@@ -11,14 +11,16 @@ snapshot: snapshots/transport-bar.png
 # Segment display
 
 ## Purpose
-The transport's position counters, read as one hardware counter (D57).
+The transport's position counters, read as a pair (D57).
 
 ## Anatomy
-Soft-white seven-segment digits over faint unlit "8" ghosts in a dark recessed well, right-aligned;
-narrow separators for `.` `:` `;`.
+Right-aligned seven-segment numerals directly on the panel, 16 px tall in the
+standard position slots. Render only lit segments and narrow punctuation.
+Each digit retains its own shape as adjacent digits change. Long sample
+values fit the available width. No inset well, bevel, ghost segments or border.
 
 ## Format display (UI11)
-`composer::style::FormatDisplay`: the audio device's rate and bit depth in the same well, 112 px
+`composer::style::FormatDisplay`: the audio device's rate and bit depth in 14 px seven-segment digits, 112 px
 ("48 kHz 24 bit", units 10 px `secondary`) or 72 px (two numbers around a 1 × 12 `divider`). `disabled` "--"
 without a device, `controlEdge` edge on hover, never `danger`. A click runs Audio settings.
 

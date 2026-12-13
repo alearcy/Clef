@@ -1581,13 +1581,16 @@ struct PianoRoll::LaneHeaders : juce::Component
         g.fillAll(palette::canvas);
         g.setColour(style::colours::automationHeader); // the same dark header as the controller lanes
         g.fillRect(velocityRect());
-        g.setColour(palette::secondary);
-        g.setFont(11.0f);
+        g.setColour(style::colours::divider);
+        g.fillRect(velocityRect().removeFromRight(1));
+        g.setColour(palette::text);
+        g.setFont(style::font(style::metrics::small).boldened());
         g.drawText("Velocity", 6, 6, owner.keyWidth - 12, 16, juce::Justification::centredLeft);
         // D49: the lane's range, top to bottom, as on every controller lane header.
         if (owner.velocityLaneHeight >= 34)
         {
-            g.setFont(10.0f);
+            g.setColour(palette::secondary);
+            g.setFont(style::font(style::metrics::caption));
             g.drawText("127", 6, 22, owner.keyWidth - 12, 12, juce::Justification::centredRight);
             g.drawText("1", 6, owner.velocityLaneHeight - 14, owner.keyWidth - 12, 12, juce::Justification::centredRight);
             g.setFont(11.0f);

@@ -19,8 +19,10 @@ READ (44 × 24 text button, `peacock` while automation read is on), BPM, TAP, th
 the bars and time [segment displays](../components/segment-display.md), the device format display, the [view switch and Mixer](../components/tabs.md),
 Commands… and Monitor FX with its power button on macOS.
 
-The bar is 46 pixels high. Its 6-pixel corners match the region shadow. Both
-position displays retain seven-segment digits. Navigation switches to icons
+The flat bar is 46 px high with 6 px corners and 8 px side insets. Both
+positions and the audio format use flat seven-segment figures. The active
+project tab joins the bar on macOS. Allow 4 px between transport tools (2 px below
+1040 px window width), with Play and its caret joined. Navigation switches to icons
 when the labels would push out the time counter, then moves below if the
 primary position would be obscured.
 

@@ -17,7 +17,7 @@ Freezes and unfreezes a track that holds parts. Approved board 1 of
 button like M and S (2026-11-20).
 
 ## Anatomy
-A raised button with the body, depth and size of [mute and solo](mute-solo.md), holding the `freeze` icon (a
+A flat button with the body and size of [mute and solo](mute-solo.md), holding the `freeze` icon (a
 snowflake, 13 px) instead of a letter.
 
 | State | Rendering |

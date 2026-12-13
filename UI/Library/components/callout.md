@@ -57,7 +57,7 @@ audio part in time (a scrolled-out part leaves them over the timeline) and share
 title with "· N audio parts" in 11-px `secondary`, the parts measured off the message thread as the call-out opens
 (*Analysing… N %* over the D05 import groove, the primary flat and disabled), Cancel and the lit primary
 ("Normalise ↩", "Strip ↩") bottom right. Every number is a [value slider](fader.md#value-slider) with an 11-px
-`secondary` caption (never a typed field); choices are raised text buttons side by side, the chosen one `peacock`.
+`secondary` caption (never a typed field); choices are flat text buttons side by side, the chosen one `peacock`.
 - **Normalise** (248 wide): Peak | Loudness, Target (−1.0 dBFS / −23.0 LUFS), Each part | Together with more than one
   part, then the result: what was measured (11 px), the gain in 13-px `text` ("Gain +4.2 dB", a range for Each
   part, "… on every part" for Together), parts limited to +24 dB or silent by name, and in `danger` with the

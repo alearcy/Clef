@@ -32,33 +32,43 @@ void MainComponent::setInspectorVisible(bool visible)
 void MainComponent::paint(juce::Graphics& g)
 {
     g.fillAll(palette::background);
-    // UI09: the transport casts a soft edge into its margin instead of a rule.
-    style::paintRegionShadow(g, transportBounds, { 0, 1 });
+    // The reserved scrollbar column belongs to the inspector even when idle.
+    if (inspectorViewport.isVisible())
+    {
+        g.setColour(palette::surface);
+        g.fillRect(inspectorViewport.getBounds());
+    }
     // The transport is one drawn surface, not a row of stock controls.
-    style::paintTransportBar(g, transportBounds);
+    style::paintTransportBar(g, transportBounds, transportBounds.getY() == 0 && tabs && tabs->frontTabAtLeft());
 }
 void MainComponent::paintOverChildren(juce::Graphics& g)
 {
     if (loadingView || chooserView) return; // D97/D98: the launch screens cover the whole window
-    // Keep the track column's rightward shadow continuous when Editor or FX Racks overlays the timeline.
-    const auto covering = [](const auto& p) { return p && p->isVisible(); };
-    if ((roll.isVisible() || audioPanel.isVisible() || rackEditor.isVisible())
-        && !covering(commandPalette) && !covering(quarantineNotice) && !covering(araQuestion) && !covering(araRenderView)
-        && !covering(missingAudioNotice) && !covering(recordingStoppedNotice) && !covering(freezeNotice) && !covering(assistantQuestion))
+    for (auto* panel : std::initializer_list<juce::Component*> { &inspectorViewport, &playlistPanel, &monitorFxPanel,
+                                                               &browser, &assistantPanel, &mixer, &araPanel })
+        if (panel->isVisible()) style::paintPanelCorners(g, panel->getBounds());
+    if (roll.isVisible())
     {
-        const int columnRight = arrangement.getX() + arrangement.trackColumnWidth();
-        const int top = arrangement.getY() + arrangement.bodyTop();
-        const int height = std::max(0, panelTop - top);
-        if (height > 0)
-            style::paintRegionShadow(g, { columnRight - 24, top, 24, height }, { 1, 0 }, 0.0f);
+        const juce::Graphics::ScopedSaveState saved(g);
+        g.reduceClipRegion(roll.getBounds().removeFromBottom(style::metrics::panelRadius));
+        style::paintPanelCorners(g, roll.getBounds());
     }
-    // D57: both position slots read as one seven-segment counter, red only while recording; the
-    // primary slot shows its plain editor while it is being typed into.
-    const auto colour = session.isRecording() ? palette::danger : palette::text;
-    if (!positionField.hasKeyboardFocus(true))
-        style::paintSegmentDisplay(g, positionField.getBounds(), positionField.getText(), colour);
-    if (secondaryPosition.isVisible())
-        style::paintSegmentDisplay(g, secondaryPosition.getBounds(), secondaryPosition.getButtonText(), colour);
+    // Cover the underlying editor and button only when displaying their readouts.
+    const auto ink = session.isRecording() ? palette::danger : palette::text;
+    const auto counter = [&](juce::Component& target, const juce::String& text)
+    {
+        const auto bounds = target.getBounds();
+        g.setColour(palette::surface);
+        g.fillRect(bounds);
+        style::paintSegmentDisplay(g, bounds, text, ink);
+        if (style::showsFocusRing(target))
+        {
+            g.setColour(palette::accent);
+            g.drawRoundedRectangle(bounds.toFloat().reduced(0.5f), style::metrics::controlRadius, 1);
+        }
+    };
+    if (!positionField.hasKeyboardFocus(true)) counter(positionField, positionField.getText());
+    if (secondaryPosition.isVisible()) counter(secondaryPosition, secondaryPosition.getButtonText());
 }
 void MainComponent::resized()
 {
@@ -73,11 +83,12 @@ void MainComponent::resized()
     if (loadingView) { loadingView->setBounds(getLocalBounds()); loadingView->toFront(false); }
     // One chrome order for every surface: menu row, transport bar, then the editing area.
     const int pad = style::metrics::workspacePadding;
-    const int menuY = pad;
+
    #if JUCE_MAC
     // F05: the system bar holds the menus; the transport bar is the first chrome row.
-    transportBounds = { pad, menuY, getWidth() - pad * 2, style::metrics::transportHeight };
+    transportBounds = { pad, tabs ? 0 : pad, getWidth() - pad * 2, style::metrics::transportHeight };
    #else
+    const int menuY = pad;
     menuBar.setBounds(pad, menuY, 132, style::metrics::menuBarHeight);
     commandsButton.setBounds(getWidth() - pad - 28, menuY, 28, style::metrics::menuBarHeight);
     subtitle.setBounds(menuBar.getRight() + 12, menuY, commandsButton.getX() - menuBar.getRight() - 24,
@@ -88,17 +99,19 @@ void MainComponent::resized()
     const int ty = transportBounds.getY() + (style::metrics::transportHeight - style::metrics::toolTarget) / 2;
     // The play caret takes its own 16 pixels of the transport row instead of a second row.
     constexpr int caretWidth = 16;
+    // At minimum width reclaim 2 px per gap before narrowing any hit target.
+    const int toolGap = getWidth() < style::metrics::minimumWindowWidth + 16 ? 2 : 4;
     for (auto* button : { &rewindButton, &playButton })
     {
         button->setBounds(x, ty, style::metrics::toolTarget, style::metrics::toolTarget);
-        x += style::metrics::toolTarget + 2;
+        x += style::metrics::toolTarget + toolGap;
     }
     playModeButton.setBounds(playButton.getRight(), ty, caretWidth, style::metrics::toolTarget);
-    x = playModeButton.getRight() + 2;
+    x = playModeButton.getRight() + toolGap;
     for (auto* button : { &stopButton, &recordButton, &captureButton, &punchButton, &loopButton, &metronomeButton })
     {
         button->setBounds(x, ty, style::metrics::toolTarget, style::metrics::toolTarget);
-        x += style::metrics::toolTarget + 2;
+        x += style::metrics::toolTarget + toolGap;
         // D66: the record-mode chip follows Capture MIDI, before Punch.
         if (button == &captureButton)
         {
@@ -196,7 +209,7 @@ void MainComponent::resized()
     const int lowerTop = lowerShown.moving() ? getHeight() - 44 - shownLower : getHeight() - 44 - lowerPanelHeight();
     const int lowerToolbarY = lowerTop + 12;
     // D121: the editor's tools take the arrangement's tool row, at the top of its area.
-    const int toolbarY = transportBounds.getBottom() + 12;
+    const int toolbarY = transportBounds.getBottom() + pad;
     // The lower panels live between the side drawers, which take the whole height.
     const int lowerLeft = pad + juce::roundToInt((style::metrics::inspectorWidth + pad) * leftShown);
     const int dockWidth = lastDockWidth;
@@ -228,7 +241,7 @@ void MainComponent::resized()
     roll.setLeftInset(drawerWidth + 8);
     const bool midiEditor = centreView() == CentreView::editor && !audioEditorShown();
     arrangement.setEditorLayout(tools.height(), midiEditor ? roll.keybedRight() : 0);
-    contentTop = transportBounds.getBottom() + 12;
+    contentTop = toolbarY;
     panelTop = getHeight() - 44 - shownLower;
     const int panelBottom = getHeight() - 44;
     const int mixerY = lowerTop + 48;
@@ -262,7 +275,7 @@ void MainComponent::resized()
         const auto width = [](const juce::Button& b)
         { return juce::roundToInt(juce::GlyphArrangement::getStringWidth(style::font(style::metrics::body), b.getButtonText())) + 20; };
         const int bandY = arrangement.getY() + arrangement.bodyTop() - style::trackBandHeight;
-        const int h = style::metrics::toolTarget - 2, y = bandY + (style::trackBandHeight - h) / 2;
+        const int h = style::metrics::toolTarget - 2, y = bandY + (style::trackBandHeight + style::timelineGap - h) / 2;
         int right = arrangement.getRight() - 16;
         hybridAudioButton.setBounds(right - width(hybridAudioButton), y, width(hybridAudioButton), h);
         right = hybridAudioButton.getX() - 4;

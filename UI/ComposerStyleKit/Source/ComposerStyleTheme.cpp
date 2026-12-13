@@ -38,8 +38,8 @@ const Palette& darkPalette()
     juce::Colour(0xffccd3d1), // cap
     juce::Colour(0xffedf1ef), // capLight
     juce::Colour(0xff8c9994), // capDark
-    juce::Colour(0xff131e21), // globalHeader
-    juce::Colour(0xff14221f), // globalLane
+    juce::Colour(0xff203034), // globalHeader
+    juce::Colour(0xff203034), // globalLane
     juce::Colour(0xff070d0f), // automationHeader
     juce::Colour(0xff0c1416), // automationLane
     juce::Colour(0xff6e8380), // scoreStaff
@@ -76,8 +76,8 @@ const Palette& lightPalette()
     juce::Colour(0xffd8dede), // cap
     juce::Colour(0xfff5f7f7), // capLight
     juce::Colour(0xff8b9595), // capDark
-    juce::Colour(0xffe0e4e4), // globalHeader
-    juce::Colour(0xffe2e8e7), // globalLane
+    juce::Colour(0xffd2dbda), // globalHeader
+    juce::Colour(0xffd2dbda), // globalLane
     juce::Colour(0xffd6dada), // automationHeader
     juce::Colour(0xffdfe3e3), // automationLane
     juce::Colour(0xff6a7677), // scoreStaff
@@ -114,8 +114,8 @@ const Palette& greyPalette()
     juce::Colour(0xffced1d1), // cap
     juce::Colour(0xffeef0f0), // capLight
     juce::Colour(0xff8e9393), // capDark
-    juce::Colour(0xff1e2021), // globalHeader
-    juce::Colour(0xff212324), // globalLane
+    juce::Colour(0xff2b2e30), // globalHeader
+    juce::Colour(0xff2b2e30), // globalLane
     juce::Colour(0xff111314), // automationHeader
     juce::Colour(0xff17191a), // automationLane
     juce::Colour(0xff7b8080), // scoreStaff

@@ -272,7 +272,7 @@ void AssistantQuestion::paint(juce::Graphics& g)
     g.drawText(question.source, area.removeFromTop(16), juce::Justification::centredLeft);
     area.removeFromTop(8);
     g.setColour(palette::text);
-    g.setFont(style::font(16.0f).boldened());
+    g.setFont(style::font(style::metrics::heading).boldened());
     g.drawFittedText(question.heading, area.removeFromTop(22), juce::Justification::centredLeft, 1);
     area.removeFromTop(8);
     drawWrapped(g, question.body, 13.0f, palette::text, area.removeFromTop(52));

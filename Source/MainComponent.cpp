@@ -315,14 +315,14 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     addAndMakeVisible(snapBox);
     addAndMakeVisible(feelBox);
     addAndMakeVisible(lengthBox);
-    subtitle.setFont(juce::Font(juce::FontOptions(13.0f)));
+    subtitle.setFont(style::font(style::metrics::small));
     subtitle.setJustificationType(juce::Justification::centredRight);
-    status.setFont(juce::Font(juce::FontOptions(13.0f)));
+    status.setFont(style::font(style::metrics::small));
     status.setJustificationType(juce::Justification::centredRight);
     for (auto* caption : { &snapLabel, &lengthLabel })
     {
         caption->setBorderSize({});
-        caption->setFont(style::font(12.0f));
+        caption->setFont(style::font(style::metrics::small));
         caption->setColour(juce::Label::textColourId, palette::secondary);
     }
     snapLabel.setText("Snap", juce::dontSendNotification);
@@ -1548,7 +1548,7 @@ void MainComponent::RecordModeChip::paintButton(juce::Graphics& g, bool over, bo
 {
     const auto area = getLocalBounds().toFloat();
     style::paintControlBody(g, getLocalBounds(), (over || down) && isEnabled() ? palette::field.brighter(0.08f) : palette::field,
-                            style::ControlDepth::raised, isEnabled(), over);
+                            isEnabled(), over);
     const auto word = takes::name(mode);
     const auto wordColour = !isEnabled() ? palette::disabled : mode == takes::Mode::replace ? palette::danger
                           : mode == takes::Mode::newTake ? palette::accent : palette::secondary;

@@ -571,12 +571,12 @@ void paintLaneHeader(juce::Graphics& g, juce::Rectangle<int> area, const juce::S
         drawIcon(g, Icon::close, header.remove.toFloat().reduced(2.0f), colours::secondary);
     if (area.getHeight() >= 22 && !header.name.isEmpty())
     {
-        g.setColour(colours::text); g.setFont(font(metrics::small));
+        g.setColour(colours::text); g.setFont(font(metrics::small).boldened());
         g.drawFittedText(name, header.name, juce::Justification::centredLeft, 1);
     }
     if (area.getHeight() >= 34)
     {
-        g.setColour(colours::secondary); g.setFont(font(metrics::small));
+        g.setColour(colours::secondary); g.setFont(font(metrics::caption));
         auto values = area.withTrimmedLeft(6).withTrimmedRight(removable ? roll::laneHeaderButton + 8 : 4);
         g.drawText(topValue, values.withY(header.collapse.getBottom() + 3).withHeight(12),
                    juce::Justification::centredRight, false);

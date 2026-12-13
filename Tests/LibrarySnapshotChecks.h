@@ -226,6 +226,7 @@ struct LibrarySnapshotChecks
             const auto area = host.functionsDrawer.getBounds().withTop(host.rollScaleButton.getY() - 8)
                                   .withRight(host.closeEditorButton.getRight() + 8).withBottom(host.roll.getBottom());
             write(host.createComponentSnapshot(area), folder, "midi-functions.png");
+
             {
                 // D78 revision: the roll's Transpose row above the articulations, 0 then +3 from beat 2.
                 s.addTransposition(2, 3);
@@ -238,6 +239,7 @@ struct LibrarySnapshotChecks
             }
             host.cancelFunctionPreview();
             settings.open = { true, true, true, true, true, true, true };
+            settings.humanize.timingMs = 100;
             settings.noteOperator.curve = 60; settings.noteOperator.count = 6; settings.noteOperator.velocityEnd = 0.6;
             settings.transpose.inScale = true;
             {
@@ -266,6 +268,17 @@ struct LibrarySnapshotChecks
             host.resized();
             host.commands.invoke(command::midiFunctions);
             write(host.createComponentSnapshot(area.withWidth(500)), folder, "midi-functions-collapsed.png");
+            host.commands.invoke(command::midiFunctions);
+            const auto part = s.selectedPart();
+            if (s.addControllerLane(part, 1).failed()
+                || s.setControllerPoints(part, 1, { { 0.0, 40 }, { 1.0, 98 }, { 2.0, 55 }, { 3.0, 78 } }).failed())
+                throw std::runtime_error("MIDI editor controller fixture");
+            host.functionsDrawer.setSettings(settings);
+            host.setSize(1600, 1080);
+            host.refresh();
+            host.resized();
+            host.roll.fitHeight();
+            write(host.createComponentSnapshot(host.getLocalBounds()), folder, "ui17-editor.png");
             s.setMidiFunctionSettings({});
         }
         {

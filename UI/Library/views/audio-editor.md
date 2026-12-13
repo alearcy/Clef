@@ -26,10 +26,10 @@ Quantise audio to the grid by warping or slicing at its transients, and edit tra
 - **Header**, 28 px, `panel`, as the [ARA editor](ara-editor.md)'s: a 4-px strip in the first track's colour,
   "Audio" (13 bold), the track and the parts (11, `secondary`), "Warp · N markers" at the right for one part.
 - **Audio functions drawer**, 232 wide at the left, D102's anatomy (see [midi-functions](midi-functions.md)) with
-  two sections. **Markers**: Find (*Find markers* text button), Guides (with several parts: the guide tracks'
+  11 px bold section headings. **Markers**: Find (*Find markers* text button), Guides (with several parts: the guide tracks'
   names, `text`, or "None · each on its own", `secondary`; the lanes' toggles choose), Threshold (a value slider,
   −60…0 dB, the threshold lane's pair), the count ("14 markers · 3 below the threshold", 11 `secondary`) and Cut
-  (*Slice at markers*). **Quantize**: Method (Warp · Slice raised choices, the chosen `peacock`), Grid (menu and the
+  (*Slice at markers*). **Quantize**: Method (Warp · Slice flat choices, the chosen `peacock`), Grid (menu and the
   triplet/dotted [glyph toggles](../components/glyph-toggle.md)), Strength, Swing, Window, Dead zone and, for Slice,
   Crossfade: [value sliders](../components/fader.md#value-slider); a readout ("14 transients move · all parts move
   together"), Cancel and Apply; PREVIEW in its header while a preview runs, Cancel shown only then. Without markers

@@ -10,15 +10,23 @@ void Arrangement::Timeline::paintTimeline(juce::Graphics& g, juce::Rectangle<int
     // but still snaps.
     const auto fromBeat = std::max(0.0, beatOfX(area.getX()));
     const auto toBeat = beatOfX(area.getRight()) + 1.0;
+    auto visibleBars = owner.session.barsInRange(fromBeat - 1.0, toBeat);
     if (const auto step = owner.session.gridStep(fromBeat, scale); step <= 0 || step * scale >= 8)
     {
-        g.setColour(palette::grid);
+        // Grid positions arrive in time order. Reuse the ruler's meter walk.
+        auto bar = visibleBars.begin();
         for (const auto beat : owner.session.gridLines(fromBeat, toBeat, scale))
+        {
+            while (bar != visibleBars.end() && beat >= bar->start + bar->length) ++bar;
+            if (bar == visibleBars.end()) break;
+            const auto pulse = (beat - bar->start) * bar->denominator / 4.0;
+            g.setColour(palette::grid.withAlpha(std::abs(pulse - std::round(pulse)) < 1.0e-6 ? 1.0f : 0.45f));
             g.drawVerticalLine(xPixel(beat), static_cast<float>(headerHeight()), static_cast<float>(getHeight()));
+        }
     }
     // D43: bar lines follow the document's meter map; the ruler band itself is painted by the
     // sticky tempo lane through paintRuler.
-    const auto bars = meter::thinned(owner.session.barsInRange(fromBeat - 1.0, toBeat), scale, 8);
+    const auto bars = meter::thinned(std::move(visibleBars), scale, 8);
     for (const auto& bar : bars)
     {
         const int x = xPixel(bar.start);
@@ -211,7 +219,7 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
     if (tracks.isEmpty())
     {
         g.setColour(palette::text);
-        g.setFont(16.0f);
+        g.setFont(style::font(style::metrics::heading));
         g.drawFittedText("No tracks yet\nDouble-click the empty track column, add a track from the command search, or import MIDI.",
                          getLocalBounds().reduced(24), juce::Justification::centred, 2);
         return;
@@ -313,7 +321,7 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
             const bool folderOff = owner.session.folderDisabled(row.folderID) || owner.session.folderDisablingParent(row.folderID).isNotEmpty();
             g.setColour(folderOff ? palette::disabled : palette::text);
             g.fillPath(triangle);
-            g.setFont(13.0f);
+            g.setFont(style::font(style::metrics::heading).boldened());
             g.drawText(info.name, left + 20 + indent, y, std::max(20, std::min(labelWidth - 50 - indent, headerLayout(labelWidth - indent, rowHeight, style::HeaderRowKind::folder).nameRight - 20)),
                        nameLine, juce::Justification::centredLeft);
             if (row.track < 0 && rowHeight >= 34)
@@ -448,7 +456,7 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
             const bool showTranspose = role == ProjectSession::TrackRole::hybrid && !owner.session.followsTransposition(identity)
                                     && transpose::anyNonZero(owner.session.transpositions());
             if (showTranspose) nameWidth -= 20;
-            g.setFont(style::font(rowHeight < 30 ? 12.0f : 14.0f).boldened());
+            g.setFont(style::font(style::metrics::heading).boldened());
             const juce::Rectangle<int> nameArea(nameX, y, std::max(0, nameWidth), nameLine);
             style::paintMatchHighlight(g, g.getCurrentFont(), name, trackFilter::find(name, filter), filter.length(),
                                        nameArea.toFloat(), juce::Justification::centredLeft);
@@ -529,10 +537,8 @@ void Arrangement::Timeline::paintRuler(juce::Graphics& g)
 {
     const int left = owner.viewport.getViewPositionX();
     const int band = rulerHeight();
-    g.setColour(palette::canvas);
-    g.fillRect(left + labelWidth, 0, std::max(0, getWidth() - left - labelWidth), band);
-    g.setColour(palette::surface);
-    g.fillRect(left, 0, labelWidth, band);
+    g.setColour(palette::globalLane);
+    g.fillRect(left, 0, getWidth() - left, band);
     const auto fromBeat = std::max(0.0, beatOfX(left + labelWidth) - 1.0);
     const auto toBeat = beatOfX(left + owner.viewport.getMaximumVisibleWidth()) + 1.0;
     const auto changes = owner.session.timeSignatures();

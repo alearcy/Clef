@@ -34,6 +34,7 @@ public:
     virtual ~ProjectTabHost() = default;
     virtual bool canSwitch() const = 0; // false while recording, loading, rendering or asking
     virtual int tabCount() const = 0;
+    virtual bool frontTabAtLeft() const = 0;
     virtual void selectTab(int) = 0;
     virtual void stepTab(int delta) = 0;
     virtual MainComponent& addTab() = 0; // a new front tab with an empty session

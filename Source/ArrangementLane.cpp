@@ -118,14 +118,14 @@ void ArrangementLane::paint(juce::Graphics& g)
     style::paintGlobalHeader(g, { viewX, (height - 20) / 2, labelWidth - 88, 20 }, style::Icon::arrangement, "Arrangement");
     const auto chip = [&](juce::Rectangle<int> area, bool on)
     {
-        if (on) { g.setColour(palette::accent); g.fillRoundedRectangle(style::controlBody(area, style::ControlDepth::raised).toFloat(), 3); }
-        else style::paintControlBody(g, area, palette::field, style::ControlDepth::raised);
+        if (on) { g.setColour(palette::accent); g.fillRoundedRectangle(style::controlBody(area).toFloat(), 3); }
+        else style::paintControlBody(g, area, palette::field);
         return on ? foregroundOn(palette::accent) : palette::secondary;
     };
     const bool welded = session.arrangementWelded();
     const auto weldInk = chip(weldButton(), welded);
     style::drawIcon(g, welded ? style::Icon::chain : style::Icon::chainBroken,
-                    style::controlBody(weldButton(), style::ControlDepth::raised).toFloat().withSizeKeepingCentre(16, 16), weldInk);
+                    style::controlBody(weldButton()).toFloat().withSizeKeepingCentre(16, 16), weldInk);
     g.setColour(chip(playlistButton(), playlistShown));
     g.setFont(9.0f);
     g.drawText("LIST", style::captionBody(playlistButton()), juce::Justification::centred);

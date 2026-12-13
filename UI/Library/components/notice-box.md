@@ -17,7 +17,7 @@ general dialog: those are the [dialog](dialog.md).
 
 ## Anatomy
 A solid `panel` box, 560 wide and centred, with a 1-pixel `divider` edge and no shadow, padded 16: the
-`warning` glyph (16, `danger`) and the heading at 16 bold; two lines of `secondary` body text; 11-px uppercase
+`warning` glyph (16, `danger`) and the heading at 13 bold; two lines of `secondary` body text; 11-px uppercase
 column captions; one 22-pixel row per entry (first column `danger`, second `text`, third `secondary`), at most
 twelve, then "… and N more"; bottom right a secondary text button and the primary `peacock` button.
 
