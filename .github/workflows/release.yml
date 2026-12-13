@@ -1,7 +1,7 @@
 name: Release
 
 # Run by hand once a version is merged into main: gh workflow run Release -f tag=v0.1.0
-# It builds the macOS app in Release, zips it and publishes a GitHub release (the tag is created on the commit built).
+# It builds the macOS app in Release, packs it in a disk image and publishes a GitHub release (the tag is created on the commit built).
 on:
   workflow_dispatch:
     inputs:
@@ -46,22 +46,52 @@ jobs:
       - name: Build
         run: cmake --build build --target ClefApp --parallel "$(sysctl -n hw.ncpu)"
 
+      # Signing and notarisation need an Apple Developer ID. With these repository secrets set the app is signed with
+      # the hardened runtime and notarised; without them it gets an ad-hoc signature (Gatekeeper warns, see README).
+      #   MACOS_CERTIFICATE (base64 .p12 of "Developer ID Application"), MACOS_CERTIFICATE_PASSWORD,
+      #   MACOS_SIGN_IDENTITY (the certificate's name), NOTARY_APPLE_ID, NOTARY_TEAM_ID, NOTARY_PASSWORD (app-specific).
       - name: Package
+        env:
+          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+          NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+          NOTARY_TEAM_ID: ${{ secrets.NOTARY_TEAM_ID }}
+          NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
         run: |
           app="$(find build -name Clef.app -type d -prune | head -n 1)"
           test -n "$app"
-          mkdir dist
-          cp LICENSE.md dist/
-          cp -R "$app" dist/Clef.app
-          # Ad-hoc signature: the bundle is internally consistent but not notarised (see README).
-          codesign --force --deep --sign - dist/Clef.app
-          (cd dist && ditto -c -k --keepParent Clef.app "../Clef-${{ inputs.tag }}-macOS-arm64.zip")
-          ls -l Clef-*.zip
+          rm -rf dist && mkdir -p dist/dmg
+          cp -R "$app" dist/dmg/Clef.app
+          if [ -n "$MACOS_CERTIFICATE" ]; then
+              echo "$MACOS_CERTIFICATE" | base64 --decode > certificate.p12
+              security create-keychain -p ci build.keychain
+              security default-keychain -s build.keychain
+              security unlock-keychain -p ci build.keychain
+              security import certificate.p12 -k build.keychain -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+              security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k ci build.keychain
+              rm certificate.p12
+              # Libraries inside the bundle first, then the bundle, all with the hardened runtime.
+              find dist/dmg/Clef.app -type f \( -name "*.dylib" -o -perm -u+x \) -exec codesign --force --options runtime --timestamp --sign "$MACOS_SIGN_IDENTITY" {} \; || true
+              codesign --force --deep --options runtime --timestamp --sign "$MACOS_SIGN_IDENTITY" dist/dmg/Clef.app
+          else
+              codesign --force --deep --sign - dist/dmg/Clef.app
+          fi
+          cp LICENSE.md dist/dmg/
+          ln -s /Applications dist/dmg/Applications
+          dmg="Clef-${{ inputs.tag }}-macOS-arm64.dmg"
+          hdiutil create -volname "Clef ${{ inputs.tag }}" -srcfolder dist/dmg -ov -format UDZO "$dmg"
+          if [ -n "$MACOS_CERTIFICATE" ]; then
+              codesign --force --sign "$MACOS_SIGN_IDENTITY" --timestamp "$dmg"
+              xcrun notarytool submit "$dmg" --apple-id "$NOTARY_APPLE_ID" --team-id "$NOTARY_TEAM_ID" --password "$NOTARY_PASSWORD" --wait
+              xcrun stapler staple "$dmg"
+          fi
+          ls -l Clef-*.dmg
 
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: >
-          gh release create "${{ inputs.tag }}" "Clef-${{ inputs.tag }}-macOS-arm64.zip"
+          gh release create "${{ inputs.tag }}" "Clef-${{ inputs.tag }}-macOS-arm64.dmg"
           --target "${{ github.sha }}" --title "Clef ${{ inputs.tag }}" --generate-notes
-          --notes "macOS (Apple silicon) build, not notarised: on first launch right-click Clef.app and choose Open, or run xattr -dr com.apple.quarantine Clef.app. Licensed under AGPL-3.0; see LICENSE.md."
+          --notes "macOS (Apple silicon) disk image: open it and drag Clef to Applications. If the build is not notarised, macOS blocks the first launch: see the README. Licensed under AGPL-3.0; see LICENSE.md."

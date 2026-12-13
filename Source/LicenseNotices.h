@@ -13,7 +13,7 @@ Copyright (C) Alessandro Arcidiaco
 Licensed under the GNU Affero General Public License, version 3 (AGPL-3.0-or-later).
 This program comes with ABSOLUTELY NO WARRANTY. It is free software: you may redistribute it and modify it under
 the terms of the licence. The complete licence is in LICENSE.md and the source code is at
-https://github.com/alearcy/composer-daw
+https://github.com/alearcy/Clef
 
 Clef is built from the following open-source software.
 

@@ -42,7 +42,7 @@ public:
         return juce::String("Clef ") + version()
             + juce::String::fromUTF8("\nA macOS DAW for film, neo-classical and orchestral composers.\n\n"
                                      "Copyright \xc2\xa9 Alessandro Arcidiaco. Free software under the GNU Affero General Public License, version 3.\n"
-                                     "Built with JUCE and Tracktion Engine. Source code: https://github.com/alearcy/composer-daw\n\n"
+                                     "Built with JUCE and Tracktion Engine. Source code: https://github.com/alearcy/Clef\n\n"
                                      "The licences of Clef and of every library it uses are in Window \xe2\x80\xba Licenses.");
     }
 
