@@ -47,24 +47,17 @@ jobs:
         continue-on-error: true
         run: |
           exe="$(find build -name ProjectSessionTests -type f -perm -u+x | head -n 1)"
-          echo "$exe"
-          "$exe" --d63-lanes > run.log 2>&1 || echo "exit $?"
-          tail -5 run.log
-          sleep 15
-          ls -la ~/Library/Logs/DiagnosticReports/ || true
-          for f in ~/Library/Logs/DiagnosticReports/ProjectSessionTests*.ips; do
-            echo "== $f"
-            python3 - "$f" <<'PY'
-          import json, sys
-          text = open(sys.argv[1]).read()
-          head, _, body = text.partition("\n")
-          report = json.loads(body) if body.strip() else json.loads(head)
-          images = report.get("usedImages", [])
-          for t in report.get("threads", []):
-              if t.get("triggered"):
-                  print("exception:", report.get("exception"))
-                  for n, fr in enumerate(t["frames"][:45]):
-                      img = images[fr["imageIndex"]].get("name", "?") if "imageIndex" in fr else "?"
-                      print(n, img, fr.get("symbol", "?"), fr.get("sourceFile", ""), fr.get("sourceLine", ""))
+          cat > /tmp/loop.py <<'PY'
+          import lldb
+          p = lldb.debugger.GetSelectedTarget().GetProcess()
+          n = 0
+          while p.GetState() == lldb.eStateStopped and n < 500:
+              d = p.GetSelectedThread().GetStopDescription(300)
+              if "EXC_BAD_ACCESS" in d or "SIGSEGV" in d:
+                  print("STOPPED:", d)
+                  break
+              n += 1
+              p.Continue()
+          print("continues:", n, "state:", p.GetState())
           PY
-          done
+          lldb -b -o run -o "script exec(open('/tmp/loop.py').read())" -o "bt 45" -o quit -- "$exe" --d63-lanes 2>&1 | grep -v "AMCP\|carc\|logging-persist\|plugin\]" | tail -90
