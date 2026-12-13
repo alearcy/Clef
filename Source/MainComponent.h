@@ -463,6 +463,7 @@ friend struct TemplateUIChecks;
     void bindToRegistry(juce::PopupMenu&);
     void installMacMenu();
     void zoomWindow();
+    void showAboutDialog(bool licenses); // D125
     juce::Rectangle<int> unzoomedBounds;
 
     struct EditorDivider : juce::Component

@@ -1,4 +1,5 @@
 #include "MainComponent.h"
+#include "AboutView.h"
 #include "TrackDisable.h"
 #include "ProjectPackage.h"
 #include "AudioImportViews.h"
@@ -66,6 +67,14 @@ void MainComponent::installMacMenu()
     juce::MenuBarModel::setMacMainMenu(menuModel.get(), &settings);
     menuModel->menuItemsChanged();
    #endif
+}
+void MainComponent::showAboutDialog(bool licenses)
+{
+    auto view = std::make_shared<AboutView>(licenses ? AboutView::Page::licenses : AboutView::Page::about);
+    messageBox = style::Dialog::showScopedAsync(style::Dialog::Options().withTitle(licenses ? "Licenses" : "Clef")
+        .withMessage(licenses ? "Clef and the software it is built from." : "A DAW for composers.")
+        .withContent(view, licenses ? AboutView::licensesHeight : AboutView::aboutHeight).withAssociatedComponent(this)
+        .withButton("Close", 1), [view](int) {});
 }
 void MainComponent::zoomWindow()
 {

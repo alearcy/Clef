@@ -137,6 +137,7 @@ Code. Omit a section only when it would be empty.
 | File | What |
 | --- | --- |
 | [window](views/window.md) | Window grid, chrome rows, drawers, lower panel, status row |
+| [about](views/about.md) | About and Licenses dialogs (Window menu) |
 | [transport-bar](views/transport-bar.md) | Global transport |
 | [tool-row](views/tool-row.md) | Editing tools, snap, fit buttons |
 | [track-header](views/track-header.md) | Track, folder, bus, FX and master rows |
