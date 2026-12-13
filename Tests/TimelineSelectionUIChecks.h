@@ -46,7 +46,8 @@ struct TimelineSelectionUIChecks
         timeline.mouseMove(UI::event(timeline, onRuler(session.positionInBeats()).translated(3.0f, 0), {}));
         require(timeline.getMouseCursor() == juce::MouseCursor::PointingHandCursor, "D113 UI: a hand within 5 pixels of the playhead");
         arrangement.setTool(Arrangement::Tool::cut);
-        timeline.mouseMove(UI::event(timeline, { 40.0f, 200.0f }, {}));
+        // The middle of the first track row: a fixed y can land on a row seam once the header layout changes.
+        timeline.mouseMove(UI::event(timeline, { 40.0f, static_cast<float>(timeline.top(0) + timeline.height(0) / 2) }, {}));
         require(timeline.getMouseCursor() == juce::MouseCursor::NormalCursor, "The tool pointer is hidden over the track headers");
         arrangement.setTool(Arrangement::Tool::select);
 
