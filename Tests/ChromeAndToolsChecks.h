@@ -979,9 +979,11 @@ struct ChromeChecks
             require(tracks[i].first == trackIDs[i] && !tracks[i].second.text.containsIgnoreCase("hybrid")
                     && tracks[i].second.shortcutKeyDescription == main.commands.shortcut(trackIDs[i]),
                     "D93: Tracks menu rows are registry commands with live keys and no 'hybrid' label");
-        require(window.size() == 2 && window[0].first == command::minimiseWindow && window[1].first == command::zoomWindow
-                && !main.commands.search("Minimise window").empty() && !main.commands.search("Zoom window").empty(),
-                "F05: Window holds Minimise and Zoom, both searchable registry commands");
+        require(window.size() == 4 && window[0].first == command::minimiseWindow && window[1].first == command::zoomWindow
+                && window[2].first == command::showAbout && window[3].first == command::showLicenses
+                && !main.commands.search("Minimise window").empty() && !main.commands.search("Zoom window").empty()
+                && !main.commands.search("About Clef").empty() && !main.commands.search("Licenses").empty(),
+                "F05, D125: Window holds Minimise, Zoom, About Clef and Licenses, all searchable registry commands");
         // F05: the command manager invokes every row, so the macOS bar shows each live key equivalent.
         for (int index = 0; index < 5; ++index)
         {
