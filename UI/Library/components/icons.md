@@ -10,6 +10,14 @@ snapshot: snapshots/kit-gallery.png
 
 # Icons
 
+## Application identity
+
+The [Clef logo](../../Brand/Clef-Logo.svg) uses the B3 tenor clef and B5 horizontal lines.
+The [macOS icon](../../Brand/Clef-Dock.svg) keeps the Composer Dark colours `peacock`,
+`text` and `solo` in every theme. The yellow line is the fourth staff line from the bottom.
+Use the [small drawing](../../Brand/Clef-Dock-Small.svg) at 16 and 32 physical pixels.
+The [box](../../Brand/Clef-Installer.svg) is reserved for the installer.
+
 ## Purpose
 One vector glyph set for every glyph-only control. Glyphs carry no fill tile, border or label.
 
