@@ -48,4 +48,23 @@ jobs:
         run: |
           exe="$(find build -name ProjectSessionTests -type f -perm -u+x | head -n 1)"
           echo "$exe"
-          lldb -b -o run -o "bt 40" -o "thread list" -o quit -- "$exe" --d63-lanes 2>&1 | tail -80
+          "$exe" --d63-lanes > run.log 2>&1 || echo "exit $?"
+          tail -5 run.log
+          sleep 15
+          ls -la ~/Library/Logs/DiagnosticReports/ || true
+          for f in ~/Library/Logs/DiagnosticReports/ProjectSessionTests*.ips; do
+            echo "== $f"
+            python3 - "$f" <<'PY'
+          import json, sys
+          text = open(sys.argv[1]).read()
+          head, _, body = text.partition("\n")
+          report = json.loads(body) if body.strip() else json.loads(head)
+          images = report.get("usedImages", [])
+          for t in report.get("threads", []):
+              if t.get("triggered"):
+                  print("exception:", report.get("exception"))
+                  for n, fr in enumerate(t["frames"][:45]):
+                      img = images[fr["imageIndex"]].get("name", "?") if "imageIndex" in fr else "?"
+                      print(n, img, fr.get("symbol", "?"), fr.get("sourceFile", ""), fr.get("sourceLine", ""))
+          PY
+          done
