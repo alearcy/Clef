@@ -234,8 +234,18 @@ void Arrangement::Timeline::mouseDoubleClick(const juce::MouseEvent& e)
                 dragging = false;
                 // D46: double-clicking a selected part opens the whole selection with it active. Its first click
                 // collapsed the selection on release: the selection it had comes back.
+                // On a single track with several MIDI parts, open every MIDI part of that track with the clicked
+                // one active so the composer can scroll across them while entry zooms to the clicked part.
                 const bool recent = collapsedOn == part.identity && juce::Time::getMillisecondCounterHiRes() - collapsedAt < 1000;
                 if (recent && collapsedSelection.size() > 1) owner.session.selectParts(collapsedSelection, part.identity);
+                else if (!part.audio)
+                {
+                    std::vector<juce::ValueTree> trackParts;
+                    for (const auto& candidate : owner.session.parts())
+                        if (!candidate.audio && candidate.track == part.track) trackParts.push_back(candidate.identity);
+                    if (trackParts.size() > 1) owner.session.selectParts(trackParts, part.identity);
+                    else if (!owner.session.setActivePart(part.identity)) owner.session.selectPart(part.identity);
+                }
                 else if (!owner.session.setActivePart(part.identity)) owner.session.selectPart(part.identity);
                 collapsedSelection.clear();
                 collapsedOn = {};

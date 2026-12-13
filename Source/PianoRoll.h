@@ -170,6 +170,7 @@ public:
     // D48: the edited part fills the width; the selected (else visible) notes' pitch range fills the
     // height. Invoking a fit again with nothing changed in between returns to the view before it.
     void fitWidth();
+    void fitActivePart();
     void fitHeight();
     // Velocity of a keybed press at a pointer x across the keybed column: the column reads as a
     // velocity ramp, loudest on its left edge and softest on its right.

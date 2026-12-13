@@ -273,8 +273,13 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     roll.onTimelineZoom = [this](double factor, int rollX) { arrangement.zoomAt(factor, rollX + roll.getX() - arrangement.getX()); };
     roll.onTimelineScroll = [this](double pixels) { arrangement.scrollViewTo(arrangement.viewX() + pixels); };
     roll.onTimelineScrollTo = [this](double x) { arrangement.scrollViewTo(x); };
-    roll.timelineAxis = [this] { return std::pair<double, double>(arrangement.axisWidth(), arrangement.viewX()); };
-    roll.onTimelineFit = [this](double start, double end, int leading) { arrangement.showBeats(start, end, leading, !instantTimelineFit); };
+    roll.timelineAxis = [this]
+    {
+        const double rollView = std::max(1, roll.getWidth() - roll.keybedRight() - ZoomScrollBars::thickness);
+        return std::pair<double, double>(arrangement.maxViewX() + rollView, arrangement.viewX());
+    };
+    roll.onTimelineFit = [this](double start, double end, int leading)
+    { arrangement.showBeats(start, end, leading, !instantTimelineFit, ProjectSession::ViewZoom::maxRoll); };
     roll.onIdleEscape = [this] { if (!editorOpen) return false; commands.invoke(command::closeEditor); return true; };
     addAndMakeVisible(editorButton);
     addChildComponent(closeEditorButton);
@@ -299,7 +304,11 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
         resized();
         repaint();
     };
-    arrangement.onOpenEditor = [this] { showView(CentreView::editor); };
+    arrangement.onOpenEditor = [this]
+    {
+        const juce::ScopedValueSetter<bool> focusPart(fitActivePartOnEntry, true);
+        showView(CentreView::editor);
+    };
     arrangement.onEditWithAra = [this](const juce::String& plugin) { editWithAra(plugin); };
     arrangement.onError = [this](auto text) { showStatus(text, true); };
     roll.onLocatorsChanged = [this] { refresh(); };
@@ -2009,12 +2018,13 @@ void MainComponent::setEditorOpen(bool open, std::optional<CentreView> shown)
         arrangement.restoreView(sequencerView->first, sequencerView->second, glide);
         sequencerView.reset();
     }
-    // On entry the time axis fits the open parts, after the keybed and the drawer.
+    // On entry the time axis fits the double-clicked part (or the open parts), after the keybed and the drawer.
     if (after == CentreView::editor && before != CentreView::editor && !audioEditorShown())
     {
         // Under a picture transition the fit lands at once; with the live glide it runs as long as the switch.
         const juce::ScopedValueSetter<bool> instant(instantTimelineFit, !glide);
-        roll.fitWidth();
+        if (fitActivePartOnEntry) roll.fitActivePart();
+        else roll.fitWidth();
     }
     if (editorOpen && audioEditorShown()) { audioPanel.grabKeyboardFocus(); return; }
     if (editorOpen) roll.focusEditor();

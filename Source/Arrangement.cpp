@@ -195,6 +195,7 @@ float Arrangement::localXOfBeat(double beat) const
 }
 int Arrangement::bodyTop() const { return viewport.getY() + timeline->headerHeight(); }
 double Arrangement::axisWidth() const { return std::round(timeline->labelWidth + timeline->leadIn + timeline->axisEnd * timeline->scale); }
+double Arrangement::maxViewX() const { return std::max(0.0, axisWidth() - viewport.getMaximumVisibleWidth()); }
 void Arrangement::setLeadIn(int pixels)
 {
     if (timeline->leadIn == pixels) return;
@@ -206,12 +207,13 @@ void Arrangement::setLeadIn(int pixels)
     timeline->repaint();
 }
 void Arrangement::zoomAt(double factor, int localX) { zoom(factor, localX - viewport.getX()); }
-void Arrangement::showBeats(double start, double end, int leading, bool glide)
+void Arrangement::showBeats(double start, double end, int leading, bool glide, double maxScale)
 {
     if (!(end > start)) return;
     const double width = viewport.getMaximumVisibleWidth() - timeline->labelWidth - leading - 16;
     if (width <= 0) return;
-    const double scale = std::clamp(width / (end - start), ProjectSession::ViewZoom::minArrangement, ProjectSession::ViewZoom::maxArrangement);
+    const double scale = std::clamp(width / (end - start), ProjectSession::ViewZoom::minArrangement,
+                                    std::min(maxScale, ProjectSession::ViewZoom::maxArrangement));
     setScale(scale, timeline->leadIn + start * scale - leading, glide);
 }
 void Arrangement::setToolRowShown(bool shown)

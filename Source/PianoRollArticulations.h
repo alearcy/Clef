@@ -48,9 +48,9 @@ struct PianoRoll::Articulations : juce::Component, juce::SettableTooltipClient, 
         return juce::isPositiveAndBelow(row, (int) rows.size()) ? row : -1;
     }
     float x(double project) const
-    { return (float) (owner.keyWidth + (project - owner.session.editorOriginInBeats()) * owner.pixelsPerQuarter - owner.viewport->getViewPositionX()); }
+    { return (float) (owner.keyWidth + (project - owner.session.editorOriginInBeats() + owner.displayShiftInBeats()) * owner.pixelsPerQuarter - owner.viewport->getViewPositionX()); }
     double project(float position, bool alt) const
-    { return snap(owner.session.editorOriginInBeats() + (position - owner.keyWidth + owner.viewport->getViewPositionX()) / owner.pixelsPerQuarter, alt); }
+    { return snap(owner.session.editorOriginInBeats() - owner.displayShiftInBeats() + (position - owner.keyWidth + owner.viewport->getViewPositionX()) / owner.pixelsPerQuarter, alt); }
     double snap(double beat, bool bypass) const
     {
         if (bypass || !descriptor) return beat;
@@ -195,7 +195,7 @@ struct PianoRoll::Articulations : juce::Component, juce::SettableTooltipClient, 
         }
         g.reduceClipRegion(owner.keyWidth, rowTop, getWidth() - owner.keyWidth, rowAreaHeight());
         g.setColour(palette::rollGrid);
-        const auto start = owner.session.editorOriginInBeats() + owner.viewport->getViewPositionX() / owner.pixelsPerQuarter;
+        const auto start = owner.session.editorOriginInBeats() - owner.displayShiftInBeats() + owner.viewport->getViewPositionX() / owner.pixelsPerQuarter;
         const auto end = start + (getWidth() - owner.keyWidth) / owner.pixelsPerQuarter;
         if (owner.gridStep() * owner.pixelsPerQuarter >= 4)
             for (auto beat : owner.session.gridLines(start, end, owner.pixelsPerQuarter))

@@ -176,6 +176,7 @@ friend struct TemplateUIChecks;
     void syncRollTimeline();
     std::optional<std::pair<double, double>> sequencerView; // scale and view before the Editor opened
     bool instantTimelineFit = false; // D121: the fit on entering the Editor lands under the transition
+    bool fitActivePartOnEntry = false; // Double-clicking a part in the Sequencer zooms to that part on entry
     std::vector<juce::ValueTree> editorTracks;
     int editorMinimum() const;
     // D87: the ARA part the editor panel shows (the selected ARA audio part while no MIDI part is active), the

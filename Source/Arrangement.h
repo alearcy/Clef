@@ -99,8 +99,10 @@ public:
     float localXOfBeat(double beat) const;
     int bodyTop() const;
     double axisWidth() const;
+    double maxViewX() const;
     void zoomAt(double factor, int localX);
-    void showBeats(double start, double end, int leading, bool glide = true);
+    void showBeats(double start, double end, int leading, bool glide = true,
+                   double maxScale = ProjectSession::ViewZoom::maxArrangement);
     void setLeadIn(int pixels);
     void restoreView(double pixelsPerBeat, double view, bool glide = false) { setScale(pixelsPerBeat, view, glide); }
     double viewScale() const { return timelineScale(); }

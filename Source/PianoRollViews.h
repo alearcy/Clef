@@ -104,7 +104,9 @@ struct PianoRoll::Canvas : juce::Component
         if (step <= 0 || step * owner.pixelsPerQuarter >= 4)
         {
             g.setColour(palette::rollGrid);
-            const auto lastBeat = std::min(owner.displayLengthInBeats(), clip.getRight() / owner.pixelsPerQuarter + 1.0);
+            const auto lastBeat = owner.timelineLock
+                ? (clip.getRight() / owner.pixelsPerQuarter + 1.0)
+                : std::min(owner.displayLengthInBeats(), clip.getRight() / owner.pixelsPerQuarter + 1.0);
             for (const auto beat : owner.session.gridLines(project(std::max(0.0, clip.getX() / owner.pixelsPerQuarter)),
                                                            project(lastBeat), owner.pixelsPerQuarter))
                 g.drawVerticalLine(juce::roundToInt(canvas(beat) * owner.pixelsPerQuarter),
@@ -126,7 +128,7 @@ struct PianoRoll::Canvas : juce::Component
         }
         // D34: the part boundary stays visible beyond the last bar line, and turns accent while
         // the ruler handle is being dragged.
-        const auto partEndX = static_cast<float>(owner.partEndInBeats() * owner.pixelsPerQuarter);
+        const auto partEndX = static_cast<float>((owner.partEndInBeats() + shift) * owner.pixelsPerQuarter);
         if (partEndX >= static_cast<float>(clip.getX()) && partEndX <= static_cast<float>(clip.getRight()))
         {
             g.setColour(owner.isPartResizing() ? palette::accent : palette::barLine);
@@ -411,7 +413,7 @@ struct PianoRoll::Canvas : juce::Component
                 break;
             case Gesture::draw:
                 owner.preview.front().value.duration = std::clamp(
-                    owner.quantise(e.position.x / owner.pixelsPerQuarter, e.mods.isAltDown()) - owner.anchor.start,
+                    owner.quantise(e.position.x / owner.pixelsPerQuarter - owner.displayShiftInBeats(), e.mods.isAltDown()) - owner.anchor.start,
                     1.0 / 960.0, owner.session.editorLengthInBeats() - owner.anchor.start);
                 owner.refreshDrawnChords();
                 break;
@@ -576,7 +578,7 @@ struct PianoRoll::Ruler : juce::Component
     bool nearPartEnd(float x) const
     {
         if (owner.session.editorLengthInBeats() <= 0) return false;
-        const auto end = static_cast<float>(owner.partEndInBeats() * owner.pixelsPerQuarter
+        const auto end = static_cast<float>((owner.partEndInBeats() + owner.displayShiftInBeats()) * owner.pixelsPerQuarter
                                           - owner.viewport->getViewPositionX());
         return end >= -3.0f && end <= static_cast<float>(getWidth()) + 3.0f && std::abs(x - end) <= 6.0f;
     }
@@ -859,7 +861,7 @@ struct PianoRoll::Ruler : juce::Component
         // The part end is the only ruler object that is not the playhead: one line plus a grip.
         if (owner.session.editorLengthInBeats() > 0)
         {
-            const auto end = static_cast<float>(owner.partEndInBeats() * owner.pixelsPerQuarter - offset);
+            const auto end = static_cast<float>((owner.partEndInBeats() + owner.displayShiftInBeats()) * owner.pixelsPerQuarter - offset);
             if (end >= 0.0f && end <= static_cast<float>(getWidth()))
             {
                 g.setColour(owner.isPartResizing() ? palette::accent : palette::barLine);
@@ -887,7 +889,7 @@ struct PianoRoll::Velocity : juce::Component
         applyCursor();
     }
     void applyCursor() { setMouseCursor(style::toolCursor(owner.currentToolIcon())); }
-    float xOf(const NoteValue& n) const { return static_cast<float>(n.start * owner.pixelsPerQuarter - owner.viewport->getViewPositionX()); }
+    float xOf(const NoteValue& n) const { return static_cast<float>((n.start + owner.displayShiftInBeats()) * owner.pixelsPerQuarter - owner.viewport->getViewPositionX()); }
     float yOf(int value) const { return getHeight() - (getHeight() - 12.0f) * value / 127.0f; }
     void paint(juce::Graphics& g) override
     {
@@ -1030,10 +1032,10 @@ struct PianoRoll::Controller : juce::Component
     double scrollX() const { return owner.viewport ? static_cast<double>(owner.viewport->getViewPositionX()) : 0.0; }
     int maximum() const { return controller::maximumValue(lane.type); }
     // D46: points are in the active part's local time; the lane scrolls in the editor frame.
-    double offset() const { return owner.activeOffsetInBeats(); }
+    double offset() const { return owner.activeOffsetInBeats() + owner.displayShiftInBeats(); }
     double beatAt(float x) const { return (x + scrollX()) / std::max(1.0, owner.pixelsPerQuarter) - offset(); }
     float xForBeat(double beat) const { return static_cast<float>((beat + offset()) * owner.pixelsPerQuarter - scrollX()); }
-    double quantise(double beat, bool alt) const { return owner.quantise(beat + offset(), alt) - offset(); }
+    double quantise(double beat, bool alt) const { return owner.quantise(beat + owner.activeOffsetInBeats(), alt) - owner.activeOffsetInBeats(); }
     float yForValue(int value) const
     {
         const auto inset = 5.0f;
@@ -1433,7 +1435,7 @@ struct PianoRoll::RegionLane : juce::Component
     int index = 0;
     automationLane::Editor editor;
 
-    double offset() const { return owner.activeOffsetInBeats(); }
+    double offset() const { return owner.activeOffsetInBeats() + owner.displayShiftInBeats(); }
     double scrollX() const { return owner.viewport ? static_cast<double>(owner.viewport->getViewPositionX()) : 0.0; }
     bool steps() const { const auto target = owner.session.automationTarget(track, key); return target && target->discrete; }
     automationLane::Editor::Context context() const
@@ -1442,12 +1444,12 @@ struct PianoRoll::RegionLane : juce::Component
         automationLane::Frame frame { getLocalBounds().toFloat().reduced(0.0f, static_cast<float>(automationLane::padding)),
                                       static_cast<float>(offset() * ppq - scrollX()), ppq };
         automationLane::Editor::Context c { track, key, frame, steps(),
-            [this](double beat) { return owner.quantise(beat + offset()) - offset(); }, {} };
+            [this](double beat) { return owner.quantise(beat + owner.activeOffsetInBeats()) - owner.activeOffsetInBeats(); }, {} };
         if (const auto step = owner.gridStep(); step > 0)
             c.gridLines = [this, step](double from, double to)
             {
                 std::vector<double> lines;
-                auto line = owner.quantise(from + offset()) - offset();
+                auto line = owner.quantise(from + owner.activeOffsetInBeats()) - owner.activeOffsetInBeats();
                 if (line < from) line += step;
                 for (; line <= to + 1.0e-9 && lines.size() < 4096; line += step) lines.push_back(line);
                 return lines;
@@ -1853,7 +1855,8 @@ struct PianoRoll::PartColumn : juce::Component
         setDescription("Click a part to make it active. Click its visibility mark to cycle shown, ghost and hidden.");
     }
     static constexpr int rowHeight = 26, markWidth = 22, edge = 4;
-    int rowAt(float y) const { return y < owner.rulerHeight() ? -1 : static_cast<int>((y - owner.rulerHeight()) / rowHeight); }
+    int headerHeight() const { return std::max(owner.rulerHeight(), owner.rulerBase); }
+    int rowAt(float y) const { return y < headerHeight() ? -1 : static_cast<int>((y - headerHeight()) / rowHeight); }
     void paint(juce::Graphics& g) override
     {
         g.fillAll(palette::surface);
@@ -1865,7 +1868,7 @@ struct PianoRoll::PartColumn : juce::Component
         for (int i = 0; i < static_cast<int>(parts.size()); ++i)
         {
             const auto& part = parts[(size_t) i];
-            const juce::Rectangle<int> row(0, owner.rulerHeight() + i * rowHeight, getWidth() - edge, rowHeight);
+            const juce::Rectangle<int> row(0, headerHeight() + i * rowHeight, getWidth() - edge, rowHeight);
             const auto colour = owner.session.trackColour(part.getParent());
             const auto visibility = owner.session.partVisibility(part);
             if (part == active)
