@@ -62,7 +62,7 @@ private:
     juce::String rateKey() const { return node.type == rackNode::lfoType ? "rateIndex" : "rate"; } // a synced rate's setting
     // D59.4: "~" on a modulated control opens its modulation callout; a modulator's target rows.
     std::vector<std::pair<juce::Button*, juce::String>> modChips;
-    struct TargetRow { juce::Label* name; AmountField* amount; juce::TextButton* edit; juce::TextButton* remove; ProjectSession::Modulation modulation; };
+    struct TargetRow { juce::Label* name; AmountField* amount; juce::Button* edit; juce::TextButton* remove; ProjectSession::Modulation modulation; };
     std::vector<TargetRow> targetRows;
     void buildModulationControls();
     std::vector<Control> sliders;

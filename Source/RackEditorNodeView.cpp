@@ -1913,7 +1913,11 @@ void RackEditor::NodeView::buildModulationControls()
             next.amount = raw->getText().retainCharacters("0123456789.-").getDoubleValue() / 100.0;
             graph.editor.changed(graph.editor.session.setModulation(graph.rack.id, next));
         };
-        auto& edit = action(juce::String::fromUTF8("▸"), [this, m] { graph.editor.editModulation(graph.rack.id, m.node, m.parameter, getScreenBounds()); });
+        auto opener = std::make_unique<style::DisclosureGlyphButton>(); // closed chevron: it opens the callout
+        auto& edit = *opener;
+        edit.onClick = [this, m] { graph.editor.editModulation(graph.rack.id, m.node, m.parameter, getScreenBounds()); };
+        addAndMakeVisible(edit);
+        controls.push_back(std::move(opener));
         edit.setTitle("Edit modulation to " + m.label);
         edit.setTooltip("Curve, invert and amount of this mod cable");
         auto& remove = action(juce::String::fromUTF8("✕"), [this, m] { graph.editor.changed(graph.editor.session.unmodulate(graph.rack.id, m.source, m.node, m.parameter)); });
