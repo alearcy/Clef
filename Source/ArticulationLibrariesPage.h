@@ -11,6 +11,32 @@
 
 namespace composer
 {
+// A row opener: a 16-pixel chevron (the kit's chevronRight / chevronDown) and the row's name. The chevron is the
+// click target's visible hint, so it is drawn large enough to read as a control, not a dot.
+class DisclosureButton final : public juce::Button
+{
+public:
+    explicit DisclosureButton(const juce::String& name) : juce::Button(name)
+    {
+        setTitle(name);
+        setMouseCursor(juce::MouseCursor::PointingHandCursor);
+        setTooltip("Show or hide this articulation's settings");
+    }
+    void setOpen(bool shouldBeOpen) { open = shouldBeOpen; repaint(); }
+    void paintButton(juce::Graphics& g, bool highlighted, bool) override
+    {
+        auto area = getLocalBounds().toFloat();
+        const auto colour = !isEnabled() ? palette::disabled : highlighted ? palette::accent : palette::text;
+        style::drawIcon(g, open ? style::Icon::chevronDown : style::Icon::chevronRight, area.removeFromLeft(20.0f).withSizeKeepingCentre(16.0f, 16.0f), colour);
+        g.setColour(colour);
+        g.setFont(style::font(style::metrics::body).boldened());
+        g.drawText(getName(), area.withTrimmedLeft(4.0f), juce::Justification::centredLeft, true);
+    }
+
+private:
+    bool open = false;
+};
+
 class ArticulationLibrariesPage final : public juce::Component, public SettingsLeaveGuard, private juce::ListBoxModel, private juce::Timer
 {
 public:
@@ -591,11 +617,10 @@ private:
             juce::MessageManager::callAsync([safe] { if (safe != nullptr) safe->rebuild(); });
         };
         const bool open = def != nullptr && expanded.count(index) > 0;
-        auto toggle = std::make_unique<juce::TextButton>(juce::String::fromUTF8(open ? "\xe2\x96\xbe " : "\xe2\x96\xb8 ") + display);
+        auto toggle = std::make_unique<DisclosureButton>(display);
+        toggle->setOpen(open);
         toggle->setEnabled(def != nullptr);
-        toggle->setColour(juce::TextButton::buttonColourId, juce::Colours::transparentBlack);
-        toggle->setTooltip("Show or hide this articulation's settings");
-        auto& toggleRef = add(std::move(toggle), { 26, y, 110, style::metrics::controlHeight });
+        auto& toggleRef = add(std::move(toggle), { 26, y, 112, style::metrics::controlHeight });
         toggleRef.onClick = [safe, index]
         {
             if (safe == nullptr) return;
