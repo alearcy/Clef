@@ -83,11 +83,9 @@ struct RenderDialog::SourceList final : juce::Component
             line.removeFromLeft(7);
             if (r.source && r.source->kind == ProjectSession::RenderSource::Kind::folder)
             {
-                g.setColour(palette::secondary);
-                g.setFont(style::font(10.0f));
                 const auto id = r.id.fromFirstOccurrenceOf("folder:", false, false);
-                g.drawText(folded.count(id) ? juce::String::fromUTF8("\xe2\x96\xb8") : juce::String::fromUTF8("\xe2\x96\xbe"), line.removeFromLeft(10), juce::Justification::centred, false);
-                line.removeFromLeft(5);
+                style::drawDisclosure(g, line.removeFromLeft(16).toFloat(), folded.count(id) == 0, palette::text, 14.0f);
+                line.removeFromLeft(3);
             }
             const auto colour = r.source ? r.source->colour : palette::accent;
             g.setColour(muted ? colour.withMultipliedAlpha(0.5f) : colour);

@@ -27,7 +27,7 @@ public:
     {
         auto area = getLocalBounds().toFloat();
         const auto colour = !isEnabled() ? palette::disabled : highlighted ? palette::accent : palette::text;
-        style::drawIcon(g, open ? style::Icon::chevronDown : style::Icon::chevronRight, area.removeFromLeft(20.0f).withSizeKeepingCentre(16.0f, 16.0f), colour);
+        style::drawDisclosure(g, area.removeFromLeft(20.0f), open, colour);
         g.setColour(colour);
         g.setFont(style::font(style::metrics::body).boldened());
         g.drawText(getName(), area.withTrimmedLeft(4.0f), juce::Justification::centredLeft, true);

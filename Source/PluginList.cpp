@@ -83,10 +83,9 @@ public:
             }
             if (row.kind == Row::Kind::maker)
             {
+                style::drawDisclosure(g, text.removeFromLeft(18).toFloat(), browser.foldedMakers.count(row.group + "/" + row.name) == 0, palette::text);
                 g.setColour(palette::secondary);
                 g.setFont(style::font(10.0f));
-                g.drawText(browser.foldedMakers.count(row.group + "/" + row.name) ? juce::String::fromUTF8("▸") : juce::String::fromUTF8("▾"),
-                           text.removeFromLeft(14), juce::Justification::centredLeft, false);
                 g.drawText(juce::String(row.count), text.removeFromRight(24), juce::Justification::centredRight, false);
                 g.setColour(palette::text);
                 g.setFont(style::font(12.0f).boldened());

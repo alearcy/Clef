@@ -99,6 +99,25 @@ enum class Icon { select, draw, erase, paint, folder, chevronRight, chevronDown,
     sendPre, sendPost, panelLeft, scissors, conductor, shape, capture, search, warning, chord, hidden, triplet, dotted,
     trackMidi, trackAudio, reverse, muted, layers, gainLine, transpose, glue, freeze, range, sequencer, editor, racks, mixer, assistant, info, pin };
 void drawIcon(juce::Graphics&, Icon, juce::Rectangle<float>, juce::Colour);
+// UI19: the one expand/collapse arrow. A chevron (right = closed, down = open) of `size` pixels centred in `area`;
+// 14 px is the smallest that reads as a control, 16 px in list rows and headers.
+inline void drawDisclosure(juce::Graphics& g, juce::Rectangle<float> area, bool open, juce::Colour colour, float size = 16.0f)
+{ drawIcon(g, open ? Icon::chevronDown : Icon::chevronRight, area.withSizeKeepingCentre(size, size), colour); }
+// A glyph-only button that shows the disclosure chevron: `setOpen` follows the state it controls.
+class DisclosureGlyphButton : public juce::Button
+{
+public:
+    DisclosureGlyphButton() : juce::Button("Disclosure") { setMouseCursor(juce::MouseCursor::PointingHandCursor); }
+    void setOpen(bool shouldBeOpen) { open = shouldBeOpen; repaint(); }
+    bool isOpen() const { return open; }
+    void paintButton(juce::Graphics& g, bool highlighted, bool) override
+    {
+        const auto colour = !isEnabled() ? juce::Colour(activePalette().disabled) : highlighted ? juce::Colour(activePalette().accent) : juce::Colour(activePalette().text);
+        drawDisclosure(g, getLocalBounds().toFloat(), open, colour, 16.0f);
+    }
+private:
+    bool open = false;
+};
 // The indeterminate progress bar (D97 loading screen, D87 ARA render): a `field` track with 2-px corners and a 30 %
 // `accent` highlight crossing it, eased at both ends. `phase` is 0…1 through one sweep (1.6 s).
 inline constexpr double sweepSeconds = 1.6;

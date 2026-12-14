@@ -1604,7 +1604,7 @@ void MainComponent::RecordModeChip::paintButton(juce::Graphics& g, bool over, bo
     auto text = style::captionBody(getLocalBounds()).reduced(7, 0);
     g.setColour(ink);
     g.drawText("REC", text.removeFromLeft(24), juce::Justification::centredLeft, false);
-    g.drawText(juce::String::fromUTF8("\xe2\x96\xbe"), text.removeFromRight(8), juce::Justification::centredRight, false);
+    style::drawDisclosure(g, text.removeFromRight(12).toFloat(), true, ink, 12.0f);
     g.setColour(wordColour);
     g.drawText(word, text.withTrimmedLeft(2), juce::Justification::centredLeft, false);
     if (style::showsFocusRing(*this))

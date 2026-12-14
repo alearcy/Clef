@@ -74,9 +74,7 @@ public:
             auto text = area.withTrimmedLeft(indent + row.depth * depthStep).withTrimmedRight(indent);
             if (row.kind == Row::Kind::folder)
             {
-                g.setColour(palette::secondary);
-                g.setFont(style::font(10.0f));
-                g.drawText(row.open ? juce::String::fromUTF8("▾") : juce::String::fromUTF8("▸"), text.removeFromLeft(14), juce::Justification::centredLeft, false);
+                style::drawDisclosure(g, text.removeFromLeft(18).toFloat(), row.open, palette::text);
                 g.setColour(palette::text);
                 g.setFont(style::font(12.0f).boldened());
                 const auto name = row.file.getFileName();

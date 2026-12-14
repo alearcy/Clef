@@ -387,7 +387,7 @@ RackEditor::NodeView::NodeView(Graph& owner, const Node& data) : node(data), gra
 
 void RackEditor::NodeView::labelFoldButton()
 {
-    foldButton.setButtonText(juce::String::fromUTF8(foldedView ? "▸" : "▾"));
+    foldButton.setOpen(!foldedView);
     foldButton.setTitle(foldedView ? "Unfold node" : "Fold node");
     foldButton.setTooltip(foldedView ? "Open the node's controls" : "Fold the node to one line: power, name and its pins");
 }

@@ -48,7 +48,7 @@ private:
     Graph& graph;
     style::PowerButton power { "Node power" };
     bool foldedView = false;
-    juce::TextButton foldButton;          // ▾ folds an open node, ▸ opens a folded one
+    style::DisclosureGlyphButton foldButton; // the chevron folds an open node and opens a folded one
     style::ModChip modulatedChip; // on a folded node's header: it is modulated
     juce::TextButton params { juce::String::fromUTF8("Params ▾") };
     std::vector<std::unique_ptr<juce::Component>> controls;
