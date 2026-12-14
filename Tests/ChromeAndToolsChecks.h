@@ -1115,6 +1115,9 @@ struct ChromeChecks
             for (const int id : { command::openArticulationLibraries, command::importArticulationLibrary, command::newArticulationLibrary, command::duplicateArticulationLibrary,
                                   command::deleteArticulationLibrary, command::showArticulationLibrariesFolder, command::saveArticulationLibrary, command::revertArticulationLibrary })
                 require(main.commands.find(id) != nullptr && main.commands.find(id)->defaults.isEmpty(), "D127: every articulation library command is registered with no fixed key");
+            for (const int id : { command::clearArticulationLibrary, command::updateArticulationLibrary })
+                require(main.commands.find(id) != nullptr && main.commands.find(id)->defaults.isEmpty() && !main.commands.enabled(id),
+                        "D128: None and Update are registered and need a selected Articulation Split");
             require(main.articulationLibrariesPage() == nullptr, "D127: no articulation page while another category shows");
             require(!main.commands.enabled(command::saveArticulationLibrary) && !main.commands.enabled(command::revertArticulationLibrary), "D127: Save and Revert need an open page with edits");
             panel->setSearch("follow playhead");

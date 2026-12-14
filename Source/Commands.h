@@ -249,6 +249,8 @@ enum ID
     deleteArticulationLibrary, showArticulationLibrariesFolder, saveArticulationLibrary, revertArticulationLibrary,
     // D129: one "Apply Articulation" per abstract articulation (sustain … pizzicato), and the row link menu.
     applyArticulationSustain, applyArticulationPizzicato = applyArticulationSustain + 5, articulationLinkRow,
+    // D128: the selected Articulation Split's library: None, and reload from Settings.
+    clearArticulationLibrary, updateArticulationLibrary,
 };
 }
 

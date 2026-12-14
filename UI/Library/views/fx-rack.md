@@ -45,7 +45,8 @@ wraps. Every value says what it is; nothing is truncated — the node grows. A o
 in place in the mode row; a knob dims instead of jumping.
 
 An Articulation Split's footer: "+ Row", the Library menu with a gear [tool button](../components/tool-button.md)
-beside it (opens Settings › Articulation Libraries), the library status chip and the Active menu.
+beside it (opens Settings › Articulation Libraries), the library status chip and the Active menu. The menu's None
+item and the changed chip's tooltip show the live bindings of their commands.
 
 A row's name field opens the link menu on right-click (D129: None, then the six abstract articulations,
 the current one ticked); its tooltip states the link.

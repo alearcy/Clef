@@ -103,7 +103,6 @@ private:
     juce::TextButton* libraryChip = nullptr;
     enum class LibraryChip { none, changed, missing } libraryChipState = LibraryChip::none;
     void showLibraryMenu();
-    void chooseLibrary(const composer::articulationmap::Map& map);
     void libraryChipClicked();
     void syncLibrary();
     void buildCcRemap();

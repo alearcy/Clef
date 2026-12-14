@@ -803,13 +803,9 @@ void RackEditor::NodeView::syncLibrary()
     auto state = LibraryChip::none;
     if (link)
     {
-        const composer::articulationmap::ScanEntry* found = nullptr;
-        if (graph.editor.libraries)
-            if (auto* store = graph.editor.libraries())
-                for (const auto& entry : store->entries())
-                    if (entry.result.map && entry.result.map->library == link->name) { found = &entry; break; }
+        const auto* found = graph.editor.settingsLibrary(link->name);
         if (found == nullptr) state = LibraryChip::missing;
-        else if (link->embedded && !(*found->result.map == *link->embedded)) state = LibraryChip::changed;
+        else if (link->embedded && !(*found == *link->embedded)) state = LibraryChip::changed;
     }
     if (state == libraryChipState && libraryChip->isVisible() == (state != LibraryChip::none)) return;
     libraryChipState = state;
@@ -817,28 +813,11 @@ void RackEditor::NodeView::syncLibrary()
     libraryChip->setButtonText(state == LibraryChip::missing ? juce::String::fromUTF8("Library missing \xc2\xb7 Import\xe2\x80\xa6")
                              : state == LibraryChip::changed ? juce::String::fromUTF8("Library changed \xc2\xb7 Update") : juce::String());
     libraryChip->setColour(juce::TextButton::textColourOffId, state == LibraryChip::missing ? style::colours::danger : style::colours::accent);
-    libraryChip->setTooltip(state == LibraryChip::missing ? "No library with this name is in Settings; the rows keep working. Import it to follow it again"
-                                                          : "The library in Settings differs from the copy saved in this project. Update reloads the rows from it");
+    const auto update = graph.editor.shortcutFor ? graph.editor.shortcutFor(command::updateArticulationLibrary) : juce::String();
+    libraryChip->setTooltip(state == LibraryChip::missing ? juce::String("No library with this name is in Settings; the rows keep working. Import it to follow it again")
+                            : "The library in Settings differs from the copy saved in this project. Update reloads the rows from it"
+                                  + (update.isEmpty() ? juce::String() : " (" + update + ")"));
     layoutMidi();
-}
-
-void RackEditor::NodeView::chooseLibrary(const composer::articulationmap::Map& map)
-{
-    auto& editor = graph.editor;
-    const auto run = [safe = juce::Component::SafePointer<RackEditor>(&editor), rack = graph.rack.id, id = node.id, map]
-    {
-        if (safe == nullptr) return;
-        juce::StringArray warnings;
-        const auto result = safe->session.loadArticulationLibrary(rack, id, map, &warnings);
-        safe->changed(result);
-        if (result.wasOk() && !warnings.isEmpty())
-            style::Dialog::notify(safe.getComponent(), "Some rows are not complete", warnings.joinIntoString("\n"));
-    };
-    if (editor.session.articulationRowsReplaceable(graph.rack.id, node.id)) { run(); return; }
-    editor.libraryConfirmation = style::Dialog::showScopedAsync(style::Dialog::Options().withTitle("Replace the rows of this Articulation Split?")
-        .withMessage("\"" + map.library + "\" will replace the rows of this node, including the changes you made to them. You can undo it.")
-        .withAssociatedComponent(&editor).withButton("Replace", 1).withButton("Cancel", 0),
-        [run](int result) { if (result == 1) run(); });
 }
 
 void RackEditor::NodeView::showLibraryMenu()
@@ -848,7 +827,13 @@ void RackEditor::NodeView::showLibraryMenu()
     if (store != nullptr) store->refresh();
     const auto link = editor.session.articulationLibraryLink(graph.rack.id, node.id);
     juce::PopupMenu menu;
-    menu.addItem(1, "None", true, !link);
+    {
+        juce::PopupMenu::Item none("None");
+        none.itemID = 1;
+        none.isTicked = !link;
+        none.shortcutKeyDescription = editor.shortcutFor ? editor.shortcutFor(command::clearArticulationLibrary) : juce::String();
+        menu.addItem(std::move(none));
+    }
     menu.addSeparator();
     std::vector<composer::articulationmap::Map> maps;
     if (store != nullptr)
@@ -866,25 +851,21 @@ void RackEditor::NodeView::showLibraryMenu()
         menu.addItem(std::move(settings));
     }
     menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(libraryButton),
-        [safe = juce::Component::SafePointer<RackEditor>(&editor), rack = graph.rack.id, id = node.id, maps, self = juce::Component::SafePointer<NodeView>(this)](int choice)
+        [safe = juce::Component::SafePointer<RackEditor>(&editor), rack = graph.rack.id, id = node.id, maps](int choice)
         {
             if (safe == nullptr || choice == 0) return;
             if (choice == 1) safe->changed(safe->session.unloadArticulationLibrary(rack, id));
             else if (choice == 2 || choice == 3) { if (safe->invokeCommand) safe->invokeCommand(command::openArticulationLibraries); }
-            else if (self != nullptr && choice >= 100 && choice - 100 < static_cast<int>(maps.size())) self->chooseLibrary(maps[static_cast<size_t>(choice - 100)]);
+            else if (choice >= 100 && choice - 100 < static_cast<int>(maps.size())) safe->loadArticulationLibrary(rack, id, maps[static_cast<size_t>(choice - 100)]);
         });
 }
 
 void RackEditor::NodeView::libraryChipClicked()
 {
     auto& editor = graph.editor;
-    if (libraryChipState == LibraryChip::missing) { if (editor.invokeCommand) editor.invokeCommand(command::openArticulationLibraries); return; }
-    const auto link = editor.session.articulationLibraryLink(graph.rack.id, node.id);
-    auto* store = editor.libraries ? editor.libraries() : nullptr;
-    if (!link || store == nullptr) return;
-    store->refresh();
-    for (const auto& entry : store->entries())
-        if (entry.result.map && entry.result.map->library == link->name) { chooseLibrary(*entry.result.map); return; }
+    const auto command = libraryChipState == LibraryChip::missing ? command::openArticulationLibraries : command::updateArticulationLibrary;
+    editor.select(graph.rack.id, { node.id }, {});
+    if (editor.invokeCommand) editor.invokeCommand(command);
 }
 
 void RackEditor::NodeView::syncActive()

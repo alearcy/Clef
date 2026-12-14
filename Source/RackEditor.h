@@ -45,6 +45,15 @@ public:
     void bypassSelection();
     bool canEditArticulationRow(int row) const;
     void showArticulationLinkMenu(int row); // D129: -1 is the active row of the selected split
+    // D128: the selected split's library. Update needs a Settings library that differs from the project's copy.
+    bool canClearArticulationLibrary() const;
+    bool canUpdateArticulationLibrary() const;
+    void clearArticulationLibrary();
+    void updateArticulationLibrary();
+    // D128: loads a library into a split, asking first when that replaces edited rows.
+    void loadArticulationLibrary(const juce::String& rack, const juce::String& node, const composer::articulationmap::Map&);
+    // The Settings library of that name as last read from disk, or null.
+    const composer::articulationmap::Map* settingsLibrary(const juce::String& name) const;
     void toggleArticulationFirst(int row);
     void chooseArticulationColour(int row);
     void resetArticulationColour(int row);

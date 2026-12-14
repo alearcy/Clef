@@ -37,7 +37,7 @@ Part of the Suno stems → articulated MIDI feature ([D126](D126-Articulation-Ma
 
 ## Commands
 
-Import Library… and the settings button run the registry command "Settings: Articulation Libraries…". The library entries, None and Update are in the node's menu and chip (verified by hand by Arcy, 2026-12-14); they have no registry commands of their own yet. Native text editing is unchanged.
+Import Library… and the settings button run the registry command "Settings: Articulation Libraries…". None and Update are also the registry commands "Articulation Library: None" and "Articulation Library: Update" (Mixer category, no default key), acting on the selected Articulation Split; Update is available when the Settings library differs from the project's copy, as the chip shows. The library entries are chosen from the node's menu. Native text editing is unchanged.
 
 ## Acceptance
 
