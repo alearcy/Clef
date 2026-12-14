@@ -15,7 +15,7 @@ Part of the Suno stems → articulated MIDI feature ([D126](D126-Articulation-Ma
 
 ## Behaviour
 
-- **Library menu** in the node header (kit menu button): lists the libraries of the Settings folder by name, plus "Import Library…" (opens Settings › Articulation Libraries) and, when one is loaded, "Unload Library". Valid libraries only; broken files are not listed.
+- **Library menu** in the node header (kit menu button): lists the libraries of the Settings folder by name, with "None" first (no library: the rows stay as they are, the embedded copy and the chips are dropped) and "Import Library…" (opens Settings › Articulation Libraries) last. Valid libraries only; broken files are not listed.
 - **Loading** builds one row per enabled articulation, in the file's order (at most 16, the node's limit). If the node already has rows that differ from a fresh library load, an alert dialog asks Replace / Cancel first; a node still at its default rows, or at an earlier load of the same library unedited, loads without asking. The whole load is one undo step.
 - **Row mapping** (library field → node row):
   - name: the articulation name; Sends: the trigger (keyswitch note, CC and value, program change, channel) in the existing Sends grammar; `requires` appended as one more message; keyswitch velocity is the engine default (100, hidden).
@@ -36,7 +36,7 @@ Part of the Suno stems → articulated MIDI feature ([D126](D126-Articulation-Ma
 
 ## Commands
 
-Load Library submenu items, Import Library…, Unload Library and Update Library go through the shared command registry, Actions and Commands search, with assignable keys and context-aware availability (a focused Articulation Split node). Native text editing is unchanged.
+Load Library submenu items, Import Library…, None and Update Library go through the shared command registry, Actions and Commands search, with assignable keys and context-aware availability (a focused Articulation Split node). Native text editing is unchanged.
 
 ## Acceptance
 
