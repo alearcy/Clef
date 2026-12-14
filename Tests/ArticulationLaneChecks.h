@@ -52,6 +52,17 @@ struct ArticulationLaneChecks
             return result;
         };
         const auto a = split(first, { "sustain", "staccato" });
+        {
+            // Loading a library links its rows, also over an earlier load of the same library.
+            const auto map = articulationmap::parse(R"({"schema_version":1,"library":"Links","articulations":{
+                "sustain":{"trigger":{"type":"keyswitch","note":"C0"}},"staccato":{"trigger":{"type":"keyswitch","note":"D0"}}}})");
+            require(map.ok() && s.loadArticulationLibrary(a.first, a.second, *map.map).wasOk(), "D129: load a library");
+            for (int r = 0; r < 2; ++r) require(s.setArticulationRowLink(a.first, a.second, r, {}).wasOk(), "D129: unlink as an older node");
+            require(s.articulationRowsReplaceable(a.first, a.second), "D129: an unlinked earlier load reloads without asking");
+            require(s.loadArticulationLibrary(a.first, a.second, *map.map).wasOk()
+                && s.articulationRowLink(a.first, a.second, 0) == "sustain" && s.articulationRowLink(a.first, a.second, 1) == "staccato",
+                "D129: loading a library links its rows");
+        }
         std::vector<juce::ValueTree> notes;
         require(s.addNotes({ { 0, 0.5, 60, 90 }, { 1, 0.5, 62, 90 }, { 2, 0.5, 64, 90 } }, notes).wasOk(), "D129: notes");
         require(s.applyArticulation(part, { notes[1] }, "staccato").wasOk(), "D129: apply to a selection");
