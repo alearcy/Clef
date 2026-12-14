@@ -2,6 +2,7 @@
 #include "ProjectSession.h"
 #include "ComposerTheme.h"
 #include "PresetList.h"
+#include "ArticulationLibraries.h"
 
 namespace composer
 {
@@ -50,6 +51,9 @@ public:
     void randomiseArticulationColours();
     std::function<void(const juce::String&, juce::Colour, std::function<void(juce::Colour)>)> onChooseColour;
     std::function<bool(int)> invokeCommand;
+    // D128: the Settings libraries an Articulation Split can load (refreshed when its menu opens).
+    std::function<composer::articulationmap::LibraryStore*()> libraries;
+    style::ScopedDialog libraryConfirmation;
     // D88: a plugin node's menu was opened: its plugin is what the quarantine commands act on.
     std::function<void(const juce::String& pluginIdentifier)> onPluginFocused;
     bool canAddNode() const { return focused.isNotEmpty(); }

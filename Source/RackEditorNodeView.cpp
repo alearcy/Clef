@@ -236,6 +236,11 @@ RackEditor::NodeView::NodeView(Graph& owner, const Node& data) : node(data), gra
         action("+ Row", [this, next = rows + 1]
         { graph.editor.changed(graph.editor.session.setRackNodeValue(graph.rack.id, node.id, "rows", next)); }).setEnabled(rows < rackNode::maximumRows);
         controls.back()->setTitle("More rows");
+        libraryButton = &action("Library: None " + juce::String::fromUTF8("\xe2\x96\xbe"), [this] { showLibraryMenu(); });
+        libraryButton->setTitle("Articulation library");
+        libraryButton->setTooltip("Fill the rows from a library in Settings > Articulation Libraries. Edits you make here stay in this project");
+        libraryChip = &action({}, [this] { libraryChipClicked(); });
+        libraryChip->setVisible(false);
         activeButton = &action("Active", [this] { showArticulationMenu(); });
         activeButton->setTitle("Active articulation");
         activeButton->setTooltip("The articulation playing now; choose one to set it (automatable, so a macro can switch it)");
@@ -762,6 +767,95 @@ void RackEditor::NodeView::paintOverChildren(juce::Graphics& g)
     }
 }
 
+// D128: the Library button names what the node was loaded from; the chip says when that library is gone or has changed.
+void RackEditor::NodeView::syncLibrary()
+{
+    if (libraryButton == nullptr) return;
+    auto& session = graph.editor.session;
+    const auto link = session.articulationLibraryLink(graph.rack.id, node.id);
+    const auto arrow = juce::String::fromUTF8(" \xe2\x96\xbe");
+    const auto text = "Library: " + (link ? link->name : juce::String("None")) + arrow;
+    if (libraryButton->getButtonText() != text) libraryButton->setButtonText(text);
+    auto state = LibraryChip::none;
+    if (link)
+    {
+        const composer::articulationmap::ScanEntry* found = nullptr;
+        if (graph.editor.libraries)
+            if (auto* store = graph.editor.libraries())
+                for (const auto& entry : store->entries())
+                    if (entry.result.map && entry.result.map->library == link->name) { found = &entry; break; }
+        if (found == nullptr) state = LibraryChip::missing;
+        else if (link->embedded && !(*found->result.map == *link->embedded)) state = LibraryChip::changed;
+    }
+    if (state == libraryChipState && libraryChip->isVisible() == (state != LibraryChip::none)) return;
+    libraryChipState = state;
+    libraryChip->setVisible(state != LibraryChip::none);
+    libraryChip->setButtonText(state == LibraryChip::missing ? juce::String::fromUTF8("Library missing \xc2\xb7 Import\xe2\x80\xa6")
+                             : state == LibraryChip::changed ? juce::String::fromUTF8("Library changed \xc2\xb7 Update") : juce::String());
+    libraryChip->setColour(juce::TextButton::textColourOffId, state == LibraryChip::missing ? style::colours::danger : style::colours::accent);
+    libraryChip->setTooltip(state == LibraryChip::missing ? "No library with this name is in Settings; the rows keep working. Import it to follow it again"
+                                                          : "The library in Settings differs from the copy saved in this project. Update reloads the rows from it");
+    layoutMidi();
+}
+
+void RackEditor::NodeView::chooseLibrary(const composer::articulationmap::Map& map)
+{
+    auto& editor = graph.editor;
+    const auto run = [safe = juce::Component::SafePointer<RackEditor>(&editor), rack = graph.rack.id, id = node.id, map]
+    {
+        if (safe == nullptr) return;
+        juce::StringArray warnings;
+        const auto result = safe->session.loadArticulationLibrary(rack, id, map, &warnings);
+        safe->changed(result);
+        if (result.wasOk() && !warnings.isEmpty())
+            style::Dialog::notify(safe.getComponent(), "Some rows are not complete", warnings.joinIntoString("\n"));
+    };
+    if (editor.session.articulationRowsReplaceable(graph.rack.id, node.id)) { run(); return; }
+    editor.libraryConfirmation = style::Dialog::showScopedAsync(style::Dialog::Options().withTitle("Replace the rows of this Articulation Split?")
+        .withMessage("\"" + map.library + "\" will replace the rows of this node, including the changes you made to them. You can undo it.")
+        .withAssociatedComponent(&editor).withButton("Replace", 1).withButton("Cancel", 0),
+        [run](int result) { if (result == 1) run(); });
+}
+
+void RackEditor::NodeView::showLibraryMenu()
+{
+    auto& editor = graph.editor;
+    auto* store = editor.libraries ? editor.libraries() : nullptr;
+    if (store != nullptr) store->refresh();
+    const auto link = editor.session.articulationLibraryLink(graph.rack.id, node.id);
+    juce::PopupMenu menu;
+    menu.addItem(1, "None", true, !link);
+    menu.addSeparator();
+    std::vector<composer::articulationmap::Map> maps;
+    if (store != nullptr)
+        for (const auto& entry : store->entries())
+            if (entry.result.map) maps.push_back(*entry.result.map);
+    for (size_t i = 0; i < maps.size(); ++i)
+        menu.addItem(100 + static_cast<int>(i), maps[i].library, true, link && link->name == maps[i].library);
+    if (!maps.empty()) menu.addSeparator();
+    menu.addItem(2, juce::String::fromUTF8("Import Library\xe2\x80\xa6"));
+    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(libraryButton),
+        [safe = juce::Component::SafePointer<RackEditor>(&editor), rack = graph.rack.id, id = node.id, maps, self = juce::Component::SafePointer<NodeView>(this)](int choice)
+        {
+            if (safe == nullptr || choice == 0) return;
+            if (choice == 1) safe->changed(safe->session.unloadArticulationLibrary(rack, id));
+            else if (choice == 2) { if (safe->invokeCommand) safe->invokeCommand(command::openArticulationLibraries); }
+            else if (self != nullptr && choice >= 100 && choice - 100 < static_cast<int>(maps.size())) self->chooseLibrary(maps[static_cast<size_t>(choice - 100)]);
+        });
+}
+
+void RackEditor::NodeView::libraryChipClicked()
+{
+    auto& editor = graph.editor;
+    if (libraryChipState == LibraryChip::missing) { if (editor.invokeCommand) editor.invokeCommand(command::openArticulationLibraries); return; }
+    const auto link = editor.session.articulationLibraryLink(graph.rack.id, node.id);
+    auto* store = editor.libraries ? editor.libraries() : nullptr;
+    if (!link || store == nullptr) return;
+    store->refresh();
+    for (const auto& entry : store->entries())
+        if (entry.result.map && entry.result.map->library == link->name) { chooseLibrary(*entry.result.map); return; }
+}
+
 void RackEditor::NodeView::syncActive()
 {
     if (activeButton == nullptr) return;
@@ -824,6 +918,7 @@ void RackEditor::NodeView::sync()
         button.setTooltip(tip); button.setDescription(tip);
     }
     syncActive();
+    syncLibrary();
     if (display) display->repaint();
     if (midiDisplay) midiDisplay->repaint();
     syncSettings();
@@ -1191,6 +1286,12 @@ void RackEditor::NodeView::layoutMidi()
         auto lower = juce::Rectangle<int>(body.getX(), pinsTop(true) + static_cast<int>(splitFields.size()) * pinStep + 4, body.getWidth(), 20);
         controls[splitFields.size()]->setBounds(lower.removeFromLeft(56));
         lower.removeFromLeft(12);
+        if (libraryButton != nullptr)
+        {
+            libraryButton->setBounds(lower.removeFromLeft(std::min(200, lower.getWidth() / 2)));
+            lower.removeFromLeft(8);
+            if (libraryChip != nullptr && libraryChip->isVisible()) { libraryChip->setBounds(lower.removeFromLeft(std::min(170, lower.getWidth() / 2))); lower.removeFromLeft(8); }
+        }
         if (activeButton) activeButton->setBounds(lower);
     }
     else if (node.type == rackNode::rangeGuardType)

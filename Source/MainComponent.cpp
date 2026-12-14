@@ -236,6 +236,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     rackEditor.onPresetSaved = [this] { browser.rackPresets().rescan(); };
     rackEditor.onInstrumentDropped = [this](const juce::ValueTree& track, const juce::PluginDescription& plugin) { dropInstrument(track, plugin); };
     rackEditor.invokeCommand = [this](int id) { return commands.invoke(id); };
+    rackEditor.libraries = [this] { return &articulationLibraryStore; };
     rackEditor.onPluginFocused = [this](const juce::String& plugin) { focusPlugin(plugin); };
     session.onRecoveryWarning = [this](const juce::String& text) { showStatus(text, true); };
     session.onLowLatencyFailed = [this](const juce::String& text) { showStatus(text, true); refresh(); };
