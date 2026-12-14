@@ -18,3 +18,9 @@
 - The engine returns nothing for synthetic steady tones (sine, harmonics with vibrato); struck decaying notes give
   the right pitches and times. `TranscriptionWeights` uses them; it passed on this Mac with the Medium model.
 - `ProjectSession.h` was over 2,500 lines: nested types moved to `ProjectSessionTypes.h` first, in its own commit.
+
+## 2026-12-14 — composer's check in the app
+
+The audio part menu row did nothing: the menu forwards only the command ids it lists. Fixed with a regression check.
+After the fix the composer reported "ok funziona". The listening judgement on strings, brass and woodwind stems is
+not recorded yet; CI has not run.
