@@ -287,7 +287,13 @@ private:
         const auto* entry = selectedEntry();
         selectedFile = entry != nullptr ? entry->file : juce::File();
         form.reset();
-        if (entry != nullptr && entry->result.ok()) form = std::make_unique<articulationmap::Form>(*entry->result.map);
+        expanded.clear();
+        if (entry != nullptr && entry->result.ok())
+        {
+            form = std::make_unique<articulationmap::Form>(*entry->result.map);
+            for (int i = 0; i < articulationmap::articulationCount; ++i)
+                if (form->current().find(static_cast<Articulation>(i)) != nullptr) { expanded.insert(i); break; } // the first one open, to show what an articulation holds
+        }
         list.updateContent();
         list.selectRow(row, false, true);
         list.repaint();
@@ -503,19 +509,41 @@ private:
 
     void nextRow(int height = style::metrics::controlHeight + 10) { y += height; }
 
-    juce::String summary(const articulationmap::ArticulationDef& def) const
+    static juce::String ms(double v) { return juce::String(juce::roundToInt(v)) + " ms"; }
+
+    // "Keyswitch C0 + CC64 = 0": how the articulation is switched on, in words.
+    static juce::String switchSummary(const articulationmap::ArticulationDef& def)
     {
         using T = articulationmap::Trigger;
-        juce::String s;
-        const auto& t = def.trigger;
-        if (t.type == T::Type::keyswitch) s << "Keyswitch " << articulationmap::noteNameOf(t.note) << (t.velocity ? " · velocity " + juce::String(*t.velocity) : juce::String());
-        else if (t.type == T::Type::cc) s << "CC" << t.cc << " = " << t.value;
-        else if (t.type == T::Type::programChange) s << "Program " << t.program;
-        else s << "Channel " << t.channel;
-        if (def.requires_) s << " · also " << (def.requires_->type == T::Type::cc ? "CC" + juce::String(def.requires_->cc) + " = " + juce::String(def.requires_->value) : "program " + juce::String(def.requires_->program));
-        if (def.delay.mode == articulationmap::Delay::Mode::velocityZones) s << " · " << static_cast<int>(def.delay.zones.size()) << " velocity zones";
-        else s << " · " << (def.delay.ms ? "delay " + juce::String(*def.delay.ms, 0).trimCharactersAtEnd(".") + " ms" : juce::String("delay not measured"));
-        return s;
+        const auto describe = [](const T& t, bool withVelocity)
+        {
+            if (t.type == T::Type::keyswitch) return "Keyswitch " + articulationmap::noteNameOf(t.note) + (withVelocity && t.velocity ? " · velocity " + juce::String(*t.velocity) : juce::String());
+            if (t.type == T::Type::cc) return "CC" + juce::String(t.cc) + " = " + juce::String(t.value);
+            if (t.type == T::Type::programChange) return "Program " + juce::String(t.program);
+            return "Channel " + juce::String(t.channel);
+        };
+        auto text = describe(def.trigger, !def.requires_);
+        if (def.requires_) text << " + " << describe(*def.requires_, false);
+        return text;
+    }
+
+    // How early the notes are sent: one value, a range for velocity zones, or "Not measured".
+    static juce::String earlySummary(const articulationmap::ArticulationDef& def)
+    {
+        if (def.delay.mode == articulationmap::Delay::Mode::fixed) return def.delay.ms ? ms(-*def.delay.ms) : juce::String("Not measured");
+        std::optional<double> low, high;
+        for (const auto& zone : def.delay.zones)
+            if (zone.ms) { low = low ? std::min(*low, -*zone.ms) : -*zone.ms; high = high ? std::max(*high, -*zone.ms) : -*zone.ms; }
+        if (!low) return "Not measured";
+        return juce::String(juce::roundToInt(*low)) + juce::String::fromUTF8("\xe2\x80\x93") + ms(*high) + ", by velocity";
+    }
+
+    juce::String levelSummary(articulationmap::Articulation a) const
+    {
+        const auto& gain = form->current().gain;
+        if (gain.reference == a) return "Reference";
+        const auto& offset = gain.offsetsDb[static_cast<size_t>(a)];
+        return offset ? juce::String(*offset, 1) + " dB" : juce::String("Not measured");
     }
 
     void buildForm()
@@ -527,35 +555,16 @@ private:
         rowLabel("Name"); field("library", 158, 300); nextRow();
         rowLabel("Vendor"); field("vendor", 158, 300); nextRow();
         rowLabel("Applies to"); field("appliesTo", 158, 400); nextRow();
-        heading("Keyswitch defaults");
-        rowLabel("Lead time"); field("ks.leadTimeMs", 158, 70, true); text("ms before the note", 236, 130);
-        text("Velocity", 380, 60, false); field("ks.velocity", 440, 60, true);
-        text("Length", 520, 50, false); field("ks.lengthMs", 574, 70, true); nextRow();
         heading("Articulations");
+        text("Open an articulation with its arrow to edit how it is switched on and how early its notes start.", 0, 700);
+        nextRow(26);
+        text("NAME", 26, 110); text("SWITCH", 144, 200); text("PLAYS EARLY", 354, 170); text("LEVEL", 534, 100);
+        nextRow(22);
         for (int i = 0; i < articulationCount; ++i) buildArticulation(i);
-        heading("Gain compensation");
-        rowLabel("Reference");
-        {
-            std::vector<std::pair<juce::String, juce::String>> names;
-            for (int i = 0; i < articulationCount; ++i) names.push_back({ juce::String(nameOf(static_cast<Articulation>(i))), nameOf(static_cast<Articulation>(i)) });
-            choice("gain.reference", 158, 160, names);
-        }
-        nextRow();
-        for (int i = 0; i < articulationCount; ++i)
-        {
-            if (form->current().find(static_cast<Articulation>(i)) == nullptr) continue;
-            const juce::String name = nameOf(static_cast<Articulation>(i));
-            rowLabel(name.substring(0, 1).toUpperCase() + name.substring(1));
-            field("gain.offset." + name, 158, 70, true);
-            text("dB, empty = not measured", 236, 200);
-            nextRow();
-        }
-        heading("Classifier hints");
-        rowLabel("Spiccato up to"); field("hint.spiccatoMaxMs", 158, 70, true); text("ms", 236, 40); nextRow();
-        rowLabel("Staccato up to"); field("hint.staccatoMaxMs", 158, 70, true); text("ms", 236, 40); nextRow();
-        rowLabel("Legato overlap"); field("hint.legatoMinOverlapMs", 158, 70, true); text("ms at least", 236, 90); nextRow();
-        rowLabel("Marcato velocity"); field("hint.marcatoMinVelocity", 158, 70, true); text("or higher", 236, 90); nextRow();
-        rowLabel("Sustain from"); field("hint.sustainMinMs", 158, 70, true); text("ms", 236, 40); nextRow();
+        y += 6;
+        text("Levels are measured by Clef from the loaded instrument and applied on a CC7 lane, comparing articulations at the same dynamics. "
+             "Start the measure from the Articulation Split node.", 0, 760);
+        nextRow(30);
         content->setSize(std::max(300, viewport.getMaximumVisibleWidth()), y + 20);
     }
 
@@ -593,13 +602,19 @@ private:
             if (!safe->expanded.erase(index)) safe->expanded.insert(index);
             juce::MessageManager::callAsync([safe] { if (safe != nullptr) safe->rebuild(); });
         };
-        text(def != nullptr ? summary(*def) : juce::String("Left out: the classifier never assigns it"), 144, 520);
+        if (def != nullptr)
+        {
+            text(switchSummary(*def), 144, 200);
+            text(earlySummary(*def), 354, 170);
+            text(levelSummary(articulation), 534, 120);
+        }
+        else text("Left out: Clef never uses it", 144, 400);
         nextRow(style::metrics::controlHeight + (open ? 12 : 8));
         if (!open) return;
 
         const std::vector<std::pair<juce::String, juce::String>> triggers {
             { "Keyswitch", "keyswitch" }, { "CC", "cc" }, { "Program change", "program_change" }, { "Channel", "channel" } };
-        rowLabel("Trigger"); choice(prefix + "trigger.type", 158, 130, triggers);
+        rowLabel("Switch with"); choice(prefix + "trigger.type", 158, 130, triggers);
         const auto type = form->text(prefix + "trigger.type");
         if (type == "keyswitch")
         {
@@ -618,27 +633,29 @@ private:
         else if (extra == "program_change") { text("program", 296, 52); field(prefix + "requires.program", 352, 50, true); }
         nextRow();
 
-        rowLabel("Delay");
+        rowLabel("Plays early");
         choice(prefix + "delay.mode", 158, 150, { { "Fixed", "fixed" }, { "Velocity zones", "velocity_zones" } });
-        if (form->text(prefix + "delay.mode") == "fixed") { field(prefix + "delay.ms", 316, 70, true); text("ms, negative plays early; empty = not measured", 394, 320); }
-        nextRow();
+        if (form->text(prefix + "delay.mode") == "fixed") { field(prefix + "delay.early", 316, 70, true); text("ms; empty = Clef will measure it", 394, 300); }
+        nextRow(style::metrics::controlHeight + 4);
+        text("The sample takes this long to be heard. Clef sends the note that much sooner, at any tempo.", 158, 560);
+        nextRow(24);
         if (form->text(prefix + "delay.mode") == "velocity_zones")
         {
-            text("VELOCITY", 158, 120); text("SPEED", 258, 80); text("ADVANCE MS", 346, 90);
+            text("VELOCITY", 158, 120); text("SPEED", 274, 80); text("EARLY, MS", 354, 90);
             nextRow(20);
             const int zones = static_cast<int>(def->delay.zones.size());
             for (int z = 0; z < zones; ++z)
             {
                 const auto zp = prefix + "zone." + juce::String(z) + ".";
                 field(zp + "low", 158, 46, true); text("-", 208, 10, false); field(zp + "high", 220, 46, true);
-                field(zp + "speed", 274, 70); field(zp + "ms", 354, 70, true);
+                field(zp + "speed", 274, 70); field(zp + "early", 354, 70, true);
                 nextRow(style::metrics::controlHeight + 6);
             }
             addButton("Add zone", 158, 90, [safe, prefix] { zoneAction(safe, prefix + "zone.add"); });
             addButton("Remove zone", 256, 100, [safe, prefix] { zoneAction(safe, prefix + "zone.remove"); });
             nextRow();
         }
-        rowLabel(""); check(prefix + "delay.skipFirst", 158, "First note of a phrase is not advanced"); nextRow();
+        rowLabel(""); check(prefix + "delay.skipFirst", 158, "First note of a phrase is not sent early"); nextRow();
         if (articulation == Articulation::legato || def->velocityIsLegatoSpeed)
         { rowLabel(""); check(prefix + "velocityRole", 158, "Velocity sets the legato transition speed"); nextRow(); }
         nextRow(6);

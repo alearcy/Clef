@@ -59,7 +59,7 @@ struct Trigger
     enum class Type { keyswitch, cc, programChange, channel };
     Type type = Type::keyswitch;
     int note = 0;                    // keyswitch
-    std::optional<int> velocity;     // keyswitch; empty = keyswitch_defaults.velocity
+    std::optional<int> velocity;     // keyswitch; empty = the engine's default velocity
     int cc = 0, value = 0;           // cc
     int program = 1;                 // program_change, 1-128 as instruments list them
     int channel = 1;                 // channel, 1-16
@@ -92,13 +92,6 @@ struct ArticulationDef
     bool velocityIsLegatoSpeed = false;        // velocity_role: "legato_speed"
 };
 
-struct KeyswitchDefaults
-{
-    double leadTimeMs = 20.0;                  // how long before the note the keyswitch is sent
-    int velocity = 100;
-    double lengthMs = 10.0;                    // how long the keyswitch is held
-};
-
 struct GainCompensation
 {
     bool present = false;
@@ -107,21 +100,13 @@ struct GainCompensation
     juce::String source;
 };
 
-struct ClassifierHints
-{
-    double spiccatoMaxMs = 120.0, staccatoMaxMs = 300.0, legatoMinOverlapMs = 5.0, sustainMinMs = 800.0;
-    int marcatoMinVelocity = 110;
-};
-
 struct Map
 {
     int schemaVersion = supportedSchemaVersion;
     juce::String library, vendor, notes;
     juce::StringArray appliesTo;
-    KeyswitchDefaults keyswitchDefaults;
     GainCompensation gain;
     std::array<std::optional<ArticulationDef>, articulationCount> articulations {};
-    ClassifierHints hints;
 
     const ArticulationDef* find(Articulation a) const
     { const auto& slot = articulations[static_cast<size_t>(a)]; return slot ? &*slot : nullptr; }
@@ -343,19 +328,6 @@ inline bool readMap(Reader& r, const Object& root, Map& map)
     }
 
     Object* section = nullptr;
-    if (r.optionalObject(root, "keyswitch_defaults", "keyswitch_defaults", section))
-    {
-        if (section != nullptr)
-        {
-            auto& k = map.keyswitchDefaults;
-            ok = r.number(*section, "lead_time_ms", "keyswitch_defaults.lead_time_ms", 0.0, 500.0, k.leadTimeMs) && ok;
-            ok = r.integer(*section, "velocity", "keyswitch_defaults.velocity", 1, 127, k.velocity) && ok;
-            ok = r.number(*section, "length_ms", "keyswitch_defaults.length_ms", 1.0, 5000.0, k.lengthMs) && ok;
-            r.warnUnknown(*section, "keyswitch_defaults", { "lead_time_ms", "velocity", "length_ms" });
-        }
-    }
-    else ok = false;
-
     if (r.optionalObject(root, "gain_compensation", "gain_compensation", section))
     {
         if (section != nullptr)
@@ -429,25 +401,10 @@ inline bool readMap(Reader& r, const Object& root, Map& map)
         }
     }
 
-    if (r.optionalObject(root, "classifier_hints", "classifier_hints", section))
-    {
-        if (section != nullptr)
-        {
-            auto& h = map.hints;
-            ok = r.number(*section, "spiccato_max_ms", "classifier_hints.spiccato_max_ms", 1.0, 60000.0, h.spiccatoMaxMs) && ok;
-            ok = r.number(*section, "staccato_max_ms", "classifier_hints.staccato_max_ms", 1.0, 60000.0, h.staccatoMaxMs) && ok;
-            ok = r.number(*section, "legato_min_overlap_ms", "classifier_hints.legato_min_overlap_ms", 0.0, 60000.0, h.legatoMinOverlapMs) && ok;
-            ok = r.integer(*section, "marcato_min_velocity", "classifier_hints.marcato_min_velocity", 1, 127, h.marcatoMinVelocity) && ok;
-            ok = r.number(*section, "sustain_min_ms", "classifier_hints.sustain_min_ms", 1.0, 60000.0, h.sustainMinMs) && ok;
-            r.warnUnknown(*section, "classifier_hints", { "spiccato_max_ms", "staccato_max_ms", "legato_min_overlap_ms", "marcato_min_velocity", "sustain_min_ms" });
-        }
-        if (ok && !(map.hints.spiccatoMaxMs <= map.hints.staccatoMaxMs && map.hints.staccatoMaxMs <= map.hints.sustainMinMs))
-        { r.error("classifier_hints", "thresholds must satisfy spiccato_max_ms <= staccato_max_ms <= sustain_min_ms"); ok = false; }
-    }
-    else ok = false;
-
-    r.warnUnknown(root, "", { "schema_version", "library", "vendor", "applies_to", "notes", "keyswitch_defaults", "gain_compensation",
-                              "articulations", "classifier_hints" });
+    // keyswitch_defaults and classifier_hints belonged to the first draft: Clef's engine owns those values now, so
+    // a file that still has them loads and they are ignored, without a warning.
+    r.warnUnknown(root, "", { "schema_version", "library", "vendor", "applies_to", "notes", "gain_compensation", "articulations",
+                              "keyswitch_defaults", "classifier_hints" });
     return ok;
 }
 
@@ -506,12 +463,6 @@ inline juce::var toVar(const Map& m)
     if (m.appliesTo.size() > 0) { juce::Array<juce::var> a; for (const auto& s : m.appliesTo) a.add(s); root->setProperty("applies_to", a); }
     if (m.notes.isNotEmpty()) root->setProperty("notes", m.notes);
 
-    auto* k = new Object();
-    k->setProperty("lead_time_ms", m.keyswitchDefaults.leadTimeMs);
-    k->setProperty("velocity", m.keyswitchDefaults.velocity);
-    k->setProperty("length_ms", m.keyswitchDefaults.lengthMs);
-    root->setProperty("keyswitch_defaults", juce::var(k));
-
     if (m.gain.present)
     {
         auto* g = new Object();
@@ -559,13 +510,6 @@ inline juce::var toVar(const Map& m)
     }
     root->setProperty("articulations", juce::var(articulations));
 
-    auto* h = new Object();
-    h->setProperty("spiccato_max_ms", m.hints.spiccatoMaxMs);
-    h->setProperty("staccato_max_ms", m.hints.staccatoMaxMs);
-    h->setProperty("legato_min_overlap_ms", m.hints.legatoMinOverlapMs);
-    h->setProperty("marcato_min_velocity", m.hints.marcatoMinVelocity);
-    h->setProperty("sustain_min_ms", m.hints.sustainMinMs);
-    root->setProperty("classifier_hints", juce::var(h));
     return juce::var(root);
 }
 

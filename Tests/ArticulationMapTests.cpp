@@ -35,7 +35,6 @@ void cssFixture()
     require(r.warnings.isEmpty(), "The CSS fixture has no warnings: " + r.warnings.joinIntoString(" | "));
     const auto& m = *r.map;
     require(m.library == "Cinematic Studio Strings" && m.appliesTo.size() == 5 && m.schemaVersion == 1, "Header fields");
-    require(m.keyswitchDefaults.leadTimeMs == 20.0 && m.keyswitchDefaults.velocity == 100 && m.keyswitchDefaults.lengthMs == 10.0, "Keyswitch defaults");
     require(m.gain.present && m.gain.reference == Articulation::sustain && m.gain.offsetsDb[0] == 0.0 && !m.gain.offsetsDb[1], "Gain compensation keeps null");
     for (int i = 0; i < articulationCount; ++i) require(m.find(static_cast<Articulation>(i)) != nullptr, "Every CSS articulation is present");
     const auto& sustain = *m.find(Articulation::sustain);
@@ -47,7 +46,6 @@ void cssFixture()
     require(legato.delay.zones[0].ms == -333.0 && legato.delay.zones[2].lowVelocity == 101 && legato.delay.zones[1].speed == "medium", "Zone values");
     require(!legato.delay.firstNoteOfPhraseMs && legato.velocityIsLegatoSpeed, "first_note_of_phrase_ms null, velocity_role");
     require(m.find(Articulation::staccato)->delay.ms == -60.0 && m.find(Articulation::staccato)->trigger.note == 28, "Staccato is E0 at -60 ms");
-    require(m.hints.spiccatoMaxMs == 120.0 && m.hints.marcatoMinVelocity == 110 && m.hints.sustainMinMs == 800.0, "Classifier hints");
 }
 
 void roundTrip()
@@ -64,10 +62,7 @@ void defaults()
     const auto r = parse(minimal);
     require(r.ok(), "A minimal map loads: " + r.errors.joinIntoString(" | "));
     const auto& m = *r.map;
-    require(m.keyswitchDefaults.leadTimeMs == 20.0 && m.keyswitchDefaults.velocity == 100 && m.keyswitchDefaults.lengthMs == 10.0, "Keyswitch defaults fill in");
     require(!m.gain.present && m.gain.reference == Articulation::sustain, "Gain compensation is optional, the reference defaults to sustain");
-    require(m.hints.spiccatoMaxMs == 120.0 && m.hints.staccatoMaxMs == 300.0 && m.hints.legatoMinOverlapMs == 5.0
-            && m.hints.marcatoMinVelocity == 110 && m.hints.sustainMinMs == 800.0, "Classifier hints default to the CSS values");
     require(m.find(Articulation::legato) == nullptr, "An omitted articulation stays absent");
     const auto& d = m.find(Articulation::sustain)->delay;
     require(d.mode == Delay::Mode::fixed && !d.ms && !d.skipFirstNote && !m.find(Articulation::sustain)->velocityIsLegatoSpeed, "Delay and velocity_role default");
@@ -121,11 +116,6 @@ void delays()
 void sections()
 {
     const juce::String head = R"({ "schema_version": 1, "library": "T", "articulations": { "sustain": { "trigger": { "type": "keyswitch", "note": "C0" } } },)";
-    require(failsWith(head + R"( "classifier_hints": { "spiccato_max_ms": 400, "staccato_max_ms": 300 } })", "spiccato_max_ms <= staccato_max_ms"), "Inconsistent thresholds are refused");
-    require(failsWith(head + R"( "classifier_hints": { "staccato_max_ms": 900 } })", "staccato_max_ms <= sustain_min_ms"), "Staccato longer than sustain is refused");
-    require(failsWith(head + R"( "classifier_hints": { "marcato_min_velocity": 0 } })", "marcato_min_velocity"), "Marcato velocity 0 is refused");
-    require(failsWith(head + R"( "keyswitch_defaults": { "velocity": 200 } })", "keyswitch_defaults.velocity"), "Default keyswitch velocity above 127 is refused");
-    require(failsWith(head + R"( "keyswitch_defaults": { "length_ms": 0 } })", "keyswitch_defaults.length_ms"), "A zero-length keyswitch is refused");
     require(failsWith(head + R"( "gain_compensation": { "method": "post_fader" } })", "only \"cc7\""), "Only the cc7 gain method is accepted");
     require(failsWith(head + R"( "gain_compensation": { "reference": "tutti" } })", "not an articulation"), "An unknown gain reference is refused");
     require(failsWith(head + R"( "gain_compensation": { "offsets_db": { "tremolo": 1 } } })", "offsets_db.tremolo"), "An unknown offset key is refused");
@@ -156,6 +146,14 @@ void structure()
     // Several problems are all reported, with the file path of each.
     const auto many = parse(R"({ "schema_version": 1, "library": "T", "articulations": { "sustain": { "trigger": { "type": "keyswitch", "note": "Z" } }, "legato": { "trigger": { "type": "cc", "cc": 999, "value": 0 } } } })");
     require(!many.ok() && !many.map && many.errors.size() == 2, "Every independent problem is reported and no map is returned");
+}
+
+void legacyBlocks()
+{
+    const auto r = parse(R"({ "schema_version": 1, "library": "T", "keyswitch_defaults": { "velocity": 999 }, "classifier_hints": { "spiccato_max_ms": -4 },
+        "articulations": { "sustain": { "trigger": { "type": "keyswitch", "note": "C0" } } } })");
+    require(r.ok() && r.warnings.isEmpty(), "The first draft's keyswitch_defaults and classifier_hints are ignored without a warning, even invalid ones");
+    require(serialise(*r.map).indexOf("keyswitch_defaults") < 0 && serialise(*r.map).indexOf("classifier_hints") < 0, "...and never written back");
 }
 
 void warnings()
@@ -204,6 +202,7 @@ int main()
         sections();
         structure();
         warnings();
+        legacyBlocks();
         folder();
         std::cout << "Articulation map tests passed\n";
         return 0;

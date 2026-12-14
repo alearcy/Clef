@@ -18,12 +18,10 @@ void reading()
 {
     const auto f = css();
     require(f.text("library") == "Cinematic Studio Strings" && f.text("appliesTo") == "Violins 1, Violins 2, Violas, Celli, Basses", "Library fields read");
-    require(f.text("ks.leadTimeMs") == "20" && f.text("ks.velocity") == "100" && f.text("ks.lengthMs") == "10", "Keyswitch defaults read");
     require(f.text("art.legato.trigger.note") == "C0" && f.text("art.legato.trigger.velocity") == "30" && f.text("art.staccato.trigger.velocity").isEmpty(), "Triggers read");
     require(f.text("art.legato.requires.type") == "cc" && f.text("art.legato.requires.cc") == "64" && f.text("art.sustain.requires.type") == "none", "Requires reads");
     require(f.text("art.legato.delay.mode") == "velocity_zones" && f.text("art.legato.zone.0.ms") == "-333" && f.text("art.legato.zone.2.low") == "101", "Zones read");
-    require(f.text("art.sustain.delay.ms").isEmpty() && f.text("gain.offset.legato").isEmpty() && f.text("gain.offset.sustain") == "0", "Null reads as empty");
-    require(f.text("art.staccato.delay.ms") == "-60" && f.text("hint.spiccatoMaxMs") == "120" && f.text("art.legato.velocityRole") == "true", "Other fields read");
+    require(f.text("art.sustain.delay.ms").isEmpty() && f.text("art.staccato.delay.ms") == "-60" && f.text("art.legato.velocityRole") == "true", "Null reads as empty; other fields read");
     require(!f.dirty() && f.canSave(), "A fresh form is clean");
 }
 
@@ -33,7 +31,6 @@ void editing()
     require(f.set("library", "CSS Violins").isEmpty() && f.current().library == "CSS Violins" && f.dirty(), "Text edit applies and marks dirty");
     require(f.set("art.staccato.delay.ms", "-80").isEmpty() && f.current().find(Articulation::staccato)->delay.ms == -80.0, "Number edit");
     require(f.set("art.staccato.delay.ms", "").isEmpty() && !f.current().find(Articulation::staccato)->delay.ms, "Empty stays null, never made-up");
-    require(f.set("gain.offset.marcato", "-2.5").isEmpty() && f.text("gain.offset.marcato") == "-2.5", "Gain offset edit");
     require(f.set("art.sustain.trigger.note", "d#1").isEmpty() && f.current().find(Articulation::sustain)->trigger.note == 39, "Note name edit");
     require(f.set("art.legato.zone.1.speed", "normal").isEmpty() && f.text("art.legato.zone.1.speed") == "normal", "Zone speed edit");
     require(f.set("art.legato.trigger.type", "cc").isEmpty() && f.set("art.legato.trigger.cc", "32").isEmpty() && f.set("art.legato.trigger.value", "3").isEmpty(), "Trigger type switch");
@@ -67,23 +64,31 @@ void refusals()
     f.revert();
     refuse("art.legato.zone.2.high", "130", "0-127");
     f.revert();
-    refuse("ks.velocity", "0", "keyswitch_defaults.velocity");
     f.revert();
-    refuse("ks.velocity", "abc", "whole number");
     f.revert();
-    refuse("hint.spiccatoMaxMs", "900", "spiccato_max_ms <= staccato_max_ms");
     f.revert();
     refuse("library", "", "library");
     f.revert();
     refuse("art.legato.trigger.velocity", "200", "velocity");
     f.revert();
-    refuse("gain.reference", "tutti", "not an articulation");
     f.revert();
     refuse("art.nothing.enabled", "true", "unknown articulation");
     f.revert();
     // Every articulation switched off: a map needs at least one.
     for (const auto* n : { "legato", "staccato", "spiccato", "marcato", "pizzicato" }) require(f.set(juce::String("art.") + n + ".enabled", "false").isEmpty(), "Switch off");
     require(!f.set("art.sustain.enabled", "false").isEmpty() && f.current().find(Articulation::sustain) != nullptr, "The last articulation cannot be switched off");
+}
+
+void early()
+{
+    auto f = css();
+    require(f.text("art.staccato.delay.early") == "60" && f.text("art.legato.zone.0.early") == "333" && f.text("art.sustain.delay.early").isEmpty(), "Delays read as 'plays early by N ms', positive");
+    require(f.set("art.staccato.delay.early", "75").isEmpty() && f.current().find(Articulation::staccato)->delay.ms == -75.0, "Typing 75 stores -75");
+    require(f.set("art.legato.zone.1.early", "240").isEmpty() && f.current().find(Articulation::legato)->delay.zones[1].ms == -240.0, "Zone early value stores negative");
+    require(!f.set("art.staccato.delay.early", "-5").isEmpty() && f.current().find(Articulation::staccato)->delay.ms == -75.0, "A negative 'early' is refused and changes nothing");
+    require(f.set("art.staccato.delay.early", "").isEmpty() && !f.current().find(Articulation::staccato)->delay.ms, "Empty stays unmeasured");
+    require(f.set("art.legato.delay.firstEarly", "10").isEmpty() && f.current().find(Articulation::legato)->delay.firstNoteOfPhraseMs == -10.0, "First note of phrase early value");
+    require(f.set("art.staccato.delay.early", "600").contains("delay.ms"), "More than 500 ms early is refused by the schema");
 }
 
 void zones()
@@ -118,6 +123,7 @@ int main()
         reading();
         editing();
         refusals();
+        early();
         zones();
         saving();
         std::cout << "Articulation form tests passed\n";

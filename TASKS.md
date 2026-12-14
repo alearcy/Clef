@@ -64,9 +64,9 @@ Done.
 - D129 — Abstract articulations over D63 directions, editable in the piano roll
 - D130 — muscriptor.cpp and ggml pinned in `cmake/fetch-dependencies.sh` (its own pull request)
 - D131 — Audio-to-MIDI transcription behind `TranscriptionBackend`; weights downloaded on demand after showing the CC BY-NC license
-- D132 — Classifier: transcribed MIDI to abstract articulations, thresholds from the map
-- D133 — Gain compensation per articulation, CC7 sent with the trigger
-- D134 — Calibration from offline renders (onset delay, loudness), written back to the map — design only for now
+- D132 — Classifier: transcribed MIDI to abstract articulations; thresholds are musical values (note lengths) held in the engine, not in the library file
+- D133 — Level matching: Clef applies each articulation's measured offset on a CC7 lane that follows the dynamics lane, so a pp legato then an ff staccato still gets louder
+- D134 — Automatic measure from the Articulation Split node: offline renders of the same test note per articulation at several dynamics through the loaded instrument (onset delay, loudness), written back to the library
 
 **Nice to have** — not in the first release
 - D64 — MPE with per-note automation

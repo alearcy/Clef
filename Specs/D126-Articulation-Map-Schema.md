@@ -18,18 +18,16 @@ Reference input: the Cinematic Studio Strings map supplied by the composer (kept
 
 ## Schema, version 1
 
-Top level: `schema_version` (integer, required), `library` (string, required), `vendor`, `applies_to` (string list), `notes` (free text), `keyswitch_defaults`, `gain_compensation`, `articulations`, `classifier_hints`.
+Top level: `schema_version` (integer, required), `library` (string, required), `vendor`, `applies_to` (string list), `notes` (free text), `gain_compensation`, `articulations`. The file holds only what is specific to the library; Clef's own tuning values (keyswitch lead time, length and default velocity, the classifier thresholds) live in the engine, never in the file (decision 2026-12-14). A first-draft file that still has `keyswitch_defaults` or `classifier_hints` loads and those blocks are ignored without a warning.
 
 - `schema_version` is the file-format number. A file with a higher number than this build supports is refused with a clear error, so a future format never loads half-understood.
-- `keyswitch_defaults`: `lead_time_ms` (default 20; how long before the note the keyswitch is sent), `velocity` (default 100), `length_ms` (default 10; how long the keyswitch is held). Per-articulation `trigger.velocity` overrides `velocity`.
-- `gain_compensation`: `method` (only `cc7`), `reference` (default `sustain`), `offsets_db` per articulation (number or `null`), `source`.
+- `gain_compensation`: written by Clef's own measurement (D133/D134), never typed by the composer: `method` (only `cc7`), `reference` (default `sustain`), `offsets_db` per articulation (number or `null`), `source`. Offsets are measured at equal dynamics and applied on a CC7 lane, so an `ff` staccato after a `pp` legato still plays louder.
 - `articulations.<name>`:
   - `trigger` (required): `type` is `keyswitch` (`note`, optional `velocity`), `cc` (`cc`, `value`), `program_change` (`program`, 1–128 as instruments list them) or `channel` (`channel`, 1–16).
   - `requires`: optional extra event; only `cc` or `program_change`.
   - `delay`: `mode` `fixed` (`ms`) or `velocity_zones` (`zones`: `velocity` [min, max], `ms`, optional `speed`; ranges must be within 0–127, ordered and not overlapping); `skip_first_note` (default false); `first_note_of_phrase_ms`; `source`. Delays are ≤ 0 (the note plays early) and at most 500 ms early, the limit of the existing Advance field.
   - `velocity_role`: optional, `legato_speed`; absent means ordinary dynamics.
-- `classifier_hints`: `spiccato_max_ms`, `staccato_max_ms`, `legato_min_overlap_ms`, `marcato_min_velocity`, `sustain_min_ms`, each with the default in the CSS file; the thresholds must be consistent (`spiccato_max_ms` ≤ `staccato_max_ms` ≤ `sustain_min_ms`).
-- A map needs at least one articulation. `keyswitch_defaults.lead_time_ms` is 0–500 and `length_ms` 1–5000. `velocity_role` accepts only `legato_speed`; `gain_compensation.method` only `cc7`; offsets are −96…96 dB or `null`.
+- A map needs at least one articulation. `velocity_role` accepts only `legato_speed`; `gain_compensation.method` only `cc7`; offsets are −96…96 dB or `null`.
 - `null` means "not measured yet". It is accepted, kept as an empty optional, and later written back by the phase 2 calibration. Note names follow Clef (C3 is middle C), parsed with the existing trigger parser.
 - Unknown fields are ignored and reported as warnings; unknown articulation names are an error.
 

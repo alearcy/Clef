@@ -50,6 +50,9 @@ private:
         if (!text.containsOnly("0123456789.-") || text == "-" || text == ".") { ok = false; return std::nullopt; }
         return text.getDoubleValue();
     }
+    // The composer reads delays as "plays early by N ms" (positive); the file stores them negative.
+    static juce::String showEarly(const std::optional<double>& v) { return v ? show(-*v) : juce::String(); }
+    static juce::String show(double v) { return show(std::optional<double>(v)); }
     static juce::String show(const std::optional<double>& v) { return v ? juce::String(*v, 3).trimCharactersAtEnd("0").trimCharactersAtEnd(".") : juce::String(); }
 
     static juce::String read(const Map& m, const juce::String& path)
@@ -59,17 +62,6 @@ private:
         if (path == "vendor") return m.vendor;
         if (path == "notes") return m.notes;
         if (path == "appliesTo") return m.appliesTo.joinIntoString(", ");
-        if (path == "ks.leadTimeMs") return show(m.keyswitchDefaults.leadTimeMs);
-        if (path == "ks.velocity") return juce::String(m.keyswitchDefaults.velocity);
-        if (path == "ks.lengthMs") return show(m.keyswitchDefaults.lengthMs);
-        if (path == "hint.spiccatoMaxMs") return show(m.hints.spiccatoMaxMs);
-        if (path == "hint.staccatoMaxMs") return show(m.hints.staccatoMaxMs);
-        if (path == "hint.legatoMinOverlapMs") return show(m.hints.legatoMinOverlapMs);
-        if (path == "hint.marcatoMinVelocity") return juce::String(m.hints.marcatoMinVelocity);
-        if (path == "hint.sustainMinMs") return show(m.hints.sustainMinMs);
-        if (path == "gain.reference") return nameOf(m.gain.reference);
-        if (parts.size() == 3 && parts[0] == "gain" && parts[1] == "offset")
-            if (const auto a = articulationFromName(parts[2])) return show(m.gain.offsetsDb[static_cast<size_t>(*a)]);
         if (parts.size() >= 3 && parts[0] == "art")
         {
             const auto a = articulationFromName(parts[1]);
@@ -92,6 +84,8 @@ private:
             if (def->requires_ && field == "requires.program") return juce::String(def->requires_->program);
             if (field == "delay.mode") return def->delay.mode == Delay::Mode::fixed ? "fixed" : "velocity_zones";
             if (field == "delay.ms") return show(def->delay.ms);
+            if (field == "delay.early") return showEarly(def->delay.ms);
+            if (field == "delay.firstEarly") return showEarly(def->delay.firstNoteOfPhraseMs);
             if (field == "delay.skipFirst") return def->delay.skipFirstNote ? "true" : "false";
             if (field == "delay.firstNoteMs") return show(def->delay.firstNoteOfPhraseMs);
             if (field == "velocityRole") return def->velocityIsLegatoSpeed ? "true" : "false";
@@ -104,6 +98,7 @@ private:
                 if (parts[4] == "high") return juce::String(z.highVelocity);
                 if (parts[4] == "speed") return z.speed;
                 if (parts[4] == "ms") return show(z.ms);
+                if (parts[4] == "early") return showEarly(z.ms);
             }
         }
         return {};
@@ -114,8 +109,6 @@ private:
         const auto parts = juce::StringArray::fromTokens(path, ".", {});
         bool ok = true;
         const auto integer = [&](int& out) { if (!text.containsOnly("0123456789-") || text.isEmpty() || text == "-") return false; out = text.getIntValue(); return true; };
-        const auto required = [&](double& out)
-        { const auto n = number(text, ok); if (!ok) return juce::String("must be a number"); if (!n) return juce::String("is required"); out = *n; return juce::String(); };
         const auto badNumber = juce::String("must be a number");
 
         if (path == "library") { m.library = text; return {}; }
@@ -125,30 +118,6 @@ private:
         {
             m.appliesTo.clear();
             for (const auto& item : juce::StringArray::fromTokens(text, ",", {})) if (item.trim().isNotEmpty()) m.appliesTo.add(item.trim());
-            return {};
-        }
-        if (path == "ks.leadTimeMs") return required(m.keyswitchDefaults.leadTimeMs);
-        if (path == "ks.lengthMs") return required(m.keyswitchDefaults.lengthMs);
-        if (path == "ks.velocity") return integer(m.keyswitchDefaults.velocity) ? juce::String() : juce::String("must be a whole number");
-        if (path == "hint.spiccatoMaxMs") return required(m.hints.spiccatoMaxMs);
-        if (path == "hint.staccatoMaxMs") return required(m.hints.staccatoMaxMs);
-        if (path == "hint.legatoMinOverlapMs") return required(m.hints.legatoMinOverlapMs);
-        if (path == "hint.sustainMinMs") return required(m.hints.sustainMinMs);
-        if (path == "hint.marcatoMinVelocity") return integer(m.hints.marcatoMinVelocity) ? juce::String() : juce::String("must be a whole number");
-        if (path == "gain.reference")
-        {
-            const auto a = articulationFromName(text);
-            if (!a) return "\"" + text + "\" is not an articulation";
-            m.gain.present = true; m.gain.reference = *a; return {};
-        }
-        if (parts.size() == 3 && parts[0] == "gain" && parts[1] == "offset")
-        {
-            const auto a = articulationFromName(parts[2]);
-            if (!a) return "unknown articulation";
-            const auto n = number(text, ok);
-            if (!ok) return badNumber;
-            m.gain.present = true;
-            m.gain.offsetsDb[static_cast<size_t>(*a)] = n;
             return {};
         }
         if (parts.size() >= 3 && parts[0] == "art")
@@ -224,6 +193,15 @@ private:
                 if (def.delay.zones.empty()) def.delay.zones.push_back({});
                 return {};
             }
+            if (field == "delay.early" || field == "delay.firstEarly")
+            {
+                const auto n = number(text, ok);
+                if (!ok) return badNumber;
+                if (n && *n < 0.0) return "must be 0 or more: it is how early the note is sent";
+                const auto stored = n ? std::optional<double>(-*n) : std::nullopt;
+                (field == "delay.early" ? def.delay.ms : def.delay.firstNoteOfPhraseMs) = stored;
+                return {};
+            }
             if (field == "delay.ms") { const auto n = number(text, ok); if (!ok) return badNumber; def.delay.ms = n; return {}; }
             if (field == "delay.firstNoteMs") { const auto n = number(text, ok); if (!ok) return badNumber; def.delay.firstNoteOfPhraseMs = n; return {}; }
             if (field == "delay.skipFirst") { def.delay.skipFirstNote = text == "true"; return {}; }
@@ -250,6 +228,14 @@ private:
                 if (parts[4] == "high") return integer(z.highVelocity) ? juce::String() : juce::String("must be a whole number");
                 if (parts[4] == "speed") { z.speed = text; return {}; }
                 if (parts[4] == "ms") { const auto n = number(text, ok); if (!ok) return badNumber; z.ms = n; return {}; }
+                if (parts[4] == "early")
+                {
+                    const auto n = number(text, ok);
+                    if (!ok) return badNumber;
+                    if (n && *n < 0.0) return "must be 0 or more: it is how early the note is sent";
+                    z.ms = n ? std::optional<double>(-*n) : std::nullopt;
+                    return {};
+                }
             }
         }
         return "unknown field " + path;

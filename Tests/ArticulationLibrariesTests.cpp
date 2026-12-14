@@ -91,7 +91,7 @@ void duplicateAndSave()
     require(imported.file.loadFileAsString() == textBefore, "A failed save leaves other files untouched");
 
     auto broken = map;
-    broken.hints.spiccatoMaxMs = 900.0; // above staccato_max_ms: not a valid map
+    broken.articulations[static_cast<size_t>(Articulation::legato)]->delay.zones[1].lowVelocity = 10; // overlaps zone 0: not a valid map
     const auto refused = store.save(imported.file, broken);
     require(!refused.ok && imported.file.loadFileAsString() == textBefore, "An invalid map is never written; the old file stays");
 }

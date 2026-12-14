@@ -48,27 +48,25 @@ body{margin:0;background:#101A1C;font-family:-apple-system,"SF Pro Text",system-
         <div class="row"><span class="lab">Name</span><div class="fld" style="width:300px">Cinematic Studio Strings</div></div>
         <div class="row"><span class="lab">Vendor</span><div class="fld" style="width:300px">Cinematic Studio Series</div></div>
         <div class="row"><span class="lab">Applies to</span><div class="fld" style="width:400px">Violins 1, Violins 2, Violas, Celli, Basses</div></div>
-        <div class="h">Keyswitch defaults</div>
-        <div class="row"><span class="lab">Lead time</span><div class="fld" style="width:70px">20</div><span class="cap">ms before the note</span><span style="width:20px"></span><span class="lab" style="width:60px">Velocity</span><div class="fld" style="width:60px">100</div><span style="width:20px"></span><span class="lab" style="width:60px">Length</span><div class="fld" style="width:70px">10</div><span class="cap">ms</span></div>
         <div class="h">Articulations</div>
-        <div class="art"><div style="display:flex;align-items:center;gap:10px"><div class="cb on"></div><b style="width:90px">Sustain</b><span class="cap">Keyswitch C0 · velocity 30 · delay not measured</span></div></div>
+        <div class="cols" style="display:flex;gap:10px;padding:0 12px 6px"><span style="width:34px"></span><span style="width:80px">Name</span><span style="width:200px">Switch</span><span style="width:170px">Plays early</span><span>Level</span></div>
+        <div class="art"><div style="display:flex;align-items:center;gap:10px"><div class="cb on"></div><span class="cap" style="width:10px">▸</span><b style="width:80px">Sustain</b><span style="width:200px" class="cap">Keyswitch C0 · velocity 30</span><span style="width:170px" class="cap">Not measured</span><span class="cap">Reference</span></div></div>
         <div class="art">
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><div class="cb on"></div><b>Legato</b><span class="cap">Keyswitch C0 · velocity 30 · requires CC64 = 0 · 3 velocity zones</span></div>
-          <div class="row"><span class="lab">Trigger</span><div class="fld" style="width:120px">Keyswitch ▾</div><div class="fld" style="width:60px">C0</div><span class="cap">velocity</span><div class="fld" style="width:50px">30</div></div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><div class="cb on"></div><span class="cap" style="width:10px">▾</span><b style="width:80px">Legato</b><span style="width:200px" class="cap">Keyswitch C0 + CC64 = 0</span><span style="width:170px" class="cap">100–333 ms, by velocity</span><span class="cap">Not measured</span></div>
+          <div class="row"><span class="lab">Switch with</span><div class="fld" style="width:120px">Keyswitch ▾</div><div class="fld" style="width:60px">C0</div><span class="cap">velocity</span><div class="fld" style="width:50px">30</div></div>
           <div class="row"><span class="lab">Also send</span><div class="fld" style="width:120px">CC ▾</div><span class="cap">CC</span><div class="fld" style="width:50px">64</div><span class="cap">value</span><div class="fld" style="width:50px">0</div></div>
-          <div class="row"><span class="lab">Delay</span><div class="fld" style="width:160px;background:#336A64">Velocity zones</div><div class="cb on" style="margin-left:10px"></div><span>First note of a phrase is not advanced</span></div>
-          <div class="cols" style="display:flex;gap:12px;margin:0 0 4px 162px"><span style="width:90px">Velocity</span><span style="width:80px">Speed</span><span style="width:80px">Advance ms</span></div>
-          <div class="row" style="margin-left:162px;margin-bottom:6px"><div class="fld" style="width:90px">0 – 64</div><div class="fld" style="width:80px">slow</div><div class="fld" style="width:80px">−333</div></div>
-          <div class="row" style="margin-left:162px;margin-bottom:6px"><div class="fld" style="width:90px">65 – 100</div><div class="fld" style="width:80px">medium</div><div class="fld" style="width:80px">−250</div></div>
-          <div class="row" style="margin-left:162px;margin-bottom:6px"><div class="fld" style="width:90px">101 – 127</div><div class="fld" style="width:80px">fast</div><div class="fld" style="width:80px;box-shadow:inset 0 0 0 1px #C7847C">−600</div><span class="cap" style="color:#C7847C">Between −500 and 0</span></div>
+          <div class="row" style="margin-bottom:4px"><span class="lab">Plays early</span><div class="fld" style="width:160px">Velocity zones ▾</div></div>
+          <div class="cap" style="margin:0 0 10px 162px;white-space:normal">The sample takes this long to be heard. Clef sends the note that much sooner, at any tempo.</div>
+          <div class="cols" style="display:flex;gap:12px;margin:0 0 4px 162px"><span style="width:90px">Velocity</span><span style="width:80px">Speed</span><span style="width:80px">Early, ms</span></div>
+          <div class="row" style="margin-left:162px;margin-bottom:6px"><div class="fld" style="width:90px">0 – 64</div><div class="fld" style="width:80px">slow</div><div class="fld" style="width:80px">333</div></div>
+          <div class="row" style="margin-left:162px;margin-bottom:6px"><div class="fld" style="width:90px">65 – 100</div><div class="fld" style="width:80px">medium</div><div class="fld" style="width:80px">250</div></div>
+          <div class="row" style="margin-left:162px;margin-bottom:8px"><div class="fld" style="width:90px">101 – 127</div><div class="fld" style="width:80px">fast</div><div class="fld" style="width:80px">100</div></div>
           <div class="row" style="margin-left:162px"><div class="btn">Add zone</div><div class="btn">Remove zone</div></div>
-          <div class="row"><span class="lab"></span><div class="cb on"></div><span>Velocity sets the legato transition speed</span></div>
+          <div class="row"><span class="lab"></span><div class="cb on"></div><span>First note of a phrase is not sent early</span></div>
+          <div class="row" style="margin-bottom:0"><span class="lab"></span><div class="cb on"></div><span>Velocity sets the legato transition speed</span></div>
         </div>
-        <div class="art"><div style="display:flex;align-items:center;gap:10px"><div class="cb on"></div><b style="width:90px">Staccato</b><span class="cap">Keyswitch E0 · delay −60 ms</span></div></div>
-        <div class="art"><div style="display:flex;align-items:center;gap:10px"><div class="cb on"></div><b style="width:90px">Spiccato</b><span class="cap">Keyswitch D0 · delay −60 ms</span></div></div>
-        <div class="art"><div style="display:flex;align-items:center;gap:10px"><div class="cb on"></div><b style="width:90px">Marcato</b><span class="cap">Keyswitch C#1 · delay not measured</span></div></div>
-        <div class="art"><div style="display:flex;align-items:center;gap:10px"><div class="cb on"></div><b style="width:90px">Pizzicato</b><span class="cap">Keyswitch F#0 · delay −60 ms · manual only</span></div></div>
-        <div class="cap" style="margin-top:6px">Then Gain compensation (reference and one offset per articulation, empty = not measured) and Classifier hints (five thresholds). The form scrolls.</div>
+        <div class="art"><div style="display:flex;align-items:center;gap:10px"><div class="cb on"></div><span class="cap" style="width:10px">▸</span><b style="width:80px">Staccato</b><span style="width:200px" class="cap">Keyswitch E0</span><span style="width:170px" class="cap">60 ms</span><span class="cap">Not measured</span></div></div>
+        <div class="cap" style="margin-top:10px;white-space:normal">Levels are measured by Clef from the loaded instrument and applied on a CC7 lane, comparing articulations at the same dynamics. Start the measure from the Articulation Split node.</div>
         <div style="position:absolute;right:0;top:0;width:6px;height:200px;background:#2B3B3D;border-radius:3px"></div>
       </div>
     </div>
