@@ -262,12 +262,8 @@ void TransposeLane::paint(juce::Graphics& g)
     }
     // Header in the track column, painted last so events never show through it.
     style::paintGlobalHeader(g, { viewX, 0, labelWidth, height }, style::Icon::transpose, "Transpose");
-    juce::Path chevron;
     const float cx = static_cast<float>(viewX + 12), cy = std::min(height, 20) * 0.5f;
-    if (session.transposeLaneCollapsed()) chevron.addTriangle(cx - 3, cy - 4, cx + 4, cy, cx - 3, cy + 4);
-    else chevron.addTriangle(cx - 4, cy - 3, cx + 4, cy - 3, cx, cy + 4);
-    g.setColour(hasKeyboardFocus(true) ? palette::accent : palette::text);
-    g.fillPath(chevron);
+    style::drawDisclosure(g, juce::Rectangle<float>(16.0f, 16.0f).withCentre({ cx, cy }), !session.transposeLaneCollapsed(), hasKeyboardFocus(true) ? palette::accent : palette::text);
     countOutOfRange();
     if (outOfRange > 0)
     {

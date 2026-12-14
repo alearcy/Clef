@@ -168,7 +168,7 @@ struct PianoRoll::Articulations : juce::Component, juce::SettableTooltipClient, 
     {
         g.fillAll(palette::canvas);
         g.setColour(palette::surface); g.fillRect(0, 0, getWidth(), headerHeight);
-        style::drawIcon(g, folded() ? style::Icon::chevronRight : style::Icon::chevronDown, { 4, 6, 12, 12 }, palette::secondary);
+        style::drawDisclosure(g, juce::Rectangle<float>(16.0f, 16.0f).withCentre({ 10.0f, 12.0f }), !folded(), palette::secondary);
         g.setColour(palette::text); g.setFont(style::font(11));
         g.drawText(heading, 24, 0, std::max(0, getWidth() - 32), headerHeight, juce::Justification::centredLeft);
         if (folded()) return;

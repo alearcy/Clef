@@ -288,7 +288,7 @@ void Arrangement::Timeline::selectHeaderRow(juce::Point<float> position, bool ex
     {
         // The disclosure triangle toggles the folder; the rest of the row selects it.
         const int triangleX = left + 12 + rowData.depth * indentStep;
-        if (position.x <= triangleX + 4)
+        if (position.x <= triangleX + 9)
             owner.session.setFolderCollapsed(rowData.folderID, !owner.session.folderCollapsed(rowData.folderID));
         if (rowData.track >= 0) owner.session.selectTrack(rowData.track, extend);
         else owner.session.clearTrackSelection();

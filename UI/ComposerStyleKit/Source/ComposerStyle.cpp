@@ -2152,8 +2152,7 @@ void paintFolderHeader(juce::Graphics& g, juce::Rectangle<int> b, const juce::St
 {
     juce::Graphics::ScopedSaveState state(g); g.reduceClipRegion(b);
     g.setColour(colours::field); g.fillRect(b);
-    drawIcon(g, collapsed ? Icon::chevronRight : Icon::chevronDown,
-             { (float) b.getX() + 6, b.getCentreY() - 5.0f, 10, 10 }, colours::secondary);
+    drawDisclosure(g, { (float) b.getX() + 3, b.getCentreY() - 8.0f, 16, 16 }, !collapsed, colours::secondary);
     drawIcon(g, Icon::folder, { (float) b.getX() + 22, b.getCentreY() - 7.0f, 14, 14 }, colours::secondary);
     g.setColour(colours::text); g.setFont(font(metrics::heading).boldened());
     g.drawFittedText(name, b.withTrimmedLeft(44).withTrimmedRight(4), juce::Justification::centredLeft, 1);

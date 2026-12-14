@@ -400,12 +400,8 @@ void ChordLane::paint(juce::Graphics& g)
     }
     // Header in the track column, painted last so chords never show through it.
     style::paintGlobalHeader(g, { viewX, 0, labelWidth, height }, style::Icon::chord, "Chords");
-    juce::Path chevron;
     const float cx = static_cast<float>(viewX + 12), cy = std::min(height, 20) * 0.5f;
-    if (session.chordLaneCollapsed()) chevron.addTriangle(cx - 3, cy - 4, cx + 4, cy, cx - 3, cy + 4);
-    else chevron.addTriangle(cx - 4, cy - 3, cx + 4, cy - 3, cx, cy + 4);
-    g.setColour(hasKeyboardFocus(true) ? palette::accent : palette::text);
-    g.fillPath(chevron);
+    style::drawDisclosure(g, juce::Rectangle<float>(16.0f, 16.0f).withCentre({ cx, cy }), !session.chordLaneCollapsed(), hasKeyboardFocus(true) ? palette::accent : palette::text);
     // The Played display: the chord on any MIDI input, spelled by the scale at the playhead.
     const auto box = playedBox();
     g.setColour(palette::canvas);

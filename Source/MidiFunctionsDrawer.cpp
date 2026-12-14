@@ -19,7 +19,7 @@ struct Chevron final : juce::Button
     Chevron(const juce::String& name, bool l) : juce::Button(name), left(l) { setTitle(name); }
     void paintButton(juce::Graphics& g, bool over, bool down) override
     {
-        const auto r = getLocalBounds().toFloat().withSizeKeepingCentre(12, 12);
+        const auto r = getLocalBounds().toFloat().withSizeKeepingCentre(style::metrics::toolGlyph, style::metrics::toolGlyph);
         juce::Graphics::ScopedSaveState keep(g);
         if (left) g.addTransform(juce::AffineTransform::scale(-1.0f, 1.0f, r.getCentreX(), r.getCentreY()));
         style::drawIcon(g, style::Icon::chevronRight, r, over || down ? palette::text : palette::secondary);
@@ -101,8 +101,7 @@ struct MidiFunctionsDrawer::SectionHeader final : juce::Button
     explicit SectionHeader(const juce::String& name) : juce::Button(name) { setTitle(name); }
     void paintButton(juce::Graphics& g, bool over, bool) override
     {
-        style::drawIcon(g, open ? style::Icon::chevronDown : style::Icon::chevronRight, { 0.0f, 8.0f, 12.0f, 12.0f },
-                        over ? palette::text : palette::secondary);
+        style::drawDisclosure(g, juce::Rectangle<float>(16.0f, 16.0f).withCentre({ 6.0f, 14.0f }), open, over ? palette::text : palette::secondary);
         g.setColour(palette::text);
         g.setFont(style::font(style::metrics::small).boldened());
         g.drawText(getName(), 18, 0, getWidth() - 18, getHeight(), juce::Justification::centredLeft);
