@@ -8,6 +8,7 @@
 #include "MidiFileContent.h"
 #include "EngineHost.h"
 #include "TrackAra.h"
+#include "ArticulationMap.h"
 
 namespace composer
 {
@@ -824,6 +825,19 @@ public:
     // a CC Remap's "map" ("1>11 2>21"). Empty when the node has no such setting. One undo step each.
     juce::String rackNodeText(const juce::String& rackID, const juce::String& node, const juce::String& key) const;
     juce::Result setRackNodeText(const juce::String& rackID, const juce::String& node, const juce::String& key, const juce::String& text);
+    // D128: an Articulation Split follows a library; the project keeps its own copy of the library the node was loaded from.
+    struct ArticulationLibraryLink
+    {
+        juce::String name;
+        std::optional<composer::articulationmap::Map> embedded; // empty when the stored copy cannot be read
+        bool rowsEdited = false;                                // the rows differ from a fresh load of the embedded copy
+    };
+    std::optional<ArticulationLibraryLink> articulationLibraryLink(const juce::String& rackID, const juce::String& node) const;
+    // True when the node's rows are the node default or an unedited load, so loading a library may replace them without asking.
+    bool articulationRowsReplaceable(const juce::String& rackID, const juce::String& node) const;
+    // One undo step. `warnings` receives what the node cannot express.
+    juce::Result loadArticulationLibrary(const juce::String& rackID, const juce::String& node, const composer::articulationmap::Map& map, juce::StringArray* warnings = nullptr);
+    juce::Result unloadArticulationLibrary(const juce::String& rackID, const juce::String& node);
     // D59.3b: removes one Articulation Split row (0-based) with its output and cables; later rows move up.
     // A row is its stable outlet ID. Transparent resets to the owning track colour.
     juce::Colour articulationColour(const juce::String& rackID, const juce::String& node, const juce::String& row) const;

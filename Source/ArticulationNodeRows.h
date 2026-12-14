@@ -56,6 +56,40 @@ inline juce::String sendsToken(const Trigger& t)
 inline double advanceFrom(const std::optional<double>& ms)
 { return ms ? juce::jlimit(0.0, nodeMaximumAdvanceMs, std::abs(*ms)) : 0.0; }
 
+// The text a row keeps its velocity zones in: "0-50:333, 51-100:200" (low-high:advance ms), at most 8, ascending, no overlap.
+inline juce::String formatZones(const std::vector<NodeZone>& zones)
+{
+    juce::StringArray parts;
+    for (const auto& z : zones) parts.add(juce::String(z.low) + "-" + juce::String(z.high) + ":" + juce::String(z.advanceMs, 0));
+    return parts.joinIntoString(", ");
+}
+inline std::optional<std::vector<NodeZone>> parseZones(const juce::String& raw)
+{
+    std::vector<NodeZone> zones;
+    if (raw.length() > 512) return std::nullopt;
+    const auto text = raw.trim();
+    if (text.isEmpty()) return zones;
+    const auto number = [](const juce::String& s, int maximum) -> std::optional<int>
+    {
+        const auto t = s.trim();
+        if (t.isEmpty() || t.length() > 3 || !t.containsOnly("0123456789")) return std::nullopt;
+        const auto n = t.getIntValue();
+        return n <= maximum ? std::optional<int>(n) : std::nullopt;
+    };
+    int previousHigh = -1;
+    for (const auto& part : juce::StringArray::fromTokens(text, ",", {}))
+    {
+        const auto colon = part.indexOfChar(':'), dash = part.indexOfChar('-');
+        if (colon < 0 || dash < 0 || dash > colon) return std::nullopt;
+        const auto low = number(part.substring(0, dash), 127), high = number(part.substring(dash + 1, colon), 127);
+        const auto ms = number(part.substring(colon + 1), static_cast<int>(nodeMaximumAdvanceMs));
+        if (!low || !high || !ms || *low > *high || *low <= previousHigh || static_cast<int>(zones.size()) == nodeMaximumZones) return std::nullopt;
+        zones.push_back({ *low, *high, static_cast<double>(*ms) });
+        previousHigh = *high;
+    }
+    return zones;
+}
+
 inline NodeRows buildRows(const Map& map)
 {
     NodeRows result;

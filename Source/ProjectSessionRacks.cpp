@@ -873,6 +873,121 @@ juce::Result ProjectSession::setRackNodeText(const juce::String& rackID, const j
     return juce::Result::ok();
 }
 
+// D128: the rows of a split as the library mapping describes them, to tell an unedited load from edited rows.
+namespace
+{
+const juce::Identifier articulationLibraryID("composerLibrary"), articulationLibraryNameID("composerLibraryName");
+
+std::vector<articulationmap::NodeRow> currentArticulationRows(const rackNode::ArticulationSplitNode& split)
+{
+    std::vector<articulationmap::NodeRow> rows;
+    for (int r = 0; r < split.zones(); ++r)
+    {
+        const auto n = juce::String(r + 1);
+        articulationmap::NodeRow row;
+        row.name = split.rowName(r);
+        row.sends = split.text("out" + n).value_or(juce::String());
+        row.advanceMs = split.advances[static_cast<size_t>(r)].get();
+        row.skipFirst = split.setting("skipFirst" + n).value_or(0) != 0;
+        if (const auto zones = articulationmap::parseZones(split.text("velzones" + n).value_or(juce::String()))) row.zones = *zones;
+        if (const auto first = split.text("firstnote" + n).value_or(juce::String()); first.isNotEmpty()) row.firstNoteMs = first.getDoubleValue();
+        rows.push_back(std::move(row));
+    }
+    return rows;
+}
+// What a node holds before anyone touches it: two rows, default names, advances 0.
+bool isDefaultArticulationRows(const std::vector<articulationmap::NodeRow>& rows)
+{
+    if (rows.size() != 2) return false;
+    for (size_t r = 0; r < rows.size(); ++r)
+        if (rows[r].name != rackNode::ArticulationSplitNode::defaultName(static_cast<int>(r)) || rows[r].sends.isNotEmpty()
+            || rows[r].advanceMs != 0.0 || rows[r].skipFirst || !rows[r].zones.empty() || rows[r].firstNoteMs)
+            return false;
+    return true;
+}
+}
+
+std::optional<ProjectSession::ArticulationLibraryLink> ProjectSession::articulationLibraryLink(const juce::String& rackID, const juce::String& node) const
+{
+    auto type = edit ? findRack(*edit, rackID) : nullptr;
+    auto* plugin = type != nullptr ? findNode(*type, node) : nullptr;
+    auto* split = dynamic_cast<rackNode::ArticulationSplitNode*>(plugin);
+    if (split == nullptr || !plugin->state.hasProperty(articulationLibraryNameID)) return std::nullopt;
+    ArticulationLibraryLink link;
+    link.name = plugin->state[articulationLibraryNameID].toString();
+    if (auto loaded = articulationmap::parse(plugin->state[articulationLibraryID].toString()); loaded.ok())
+    {
+        link.embedded = *loaded.map;
+        link.rowsEdited = !articulationmap::matchesLibrary(currentArticulationRows(*split), *loaded.map);
+    }
+    return link;
+}
+
+bool ProjectSession::articulationRowsReplaceable(const juce::String& rackID, const juce::String& node) const
+{
+    auto type = edit ? findRack(*edit, rackID) : nullptr;
+    auto* split = type != nullptr ? dynamic_cast<rackNode::ArticulationSplitNode*>(findNode(*type, node)) : nullptr;
+    if (split == nullptr) return false;
+    if (const auto link = articulationLibraryLink(rackID, node)) return link->embedded && !link->rowsEdited;
+    return isDefaultArticulationRows(currentArticulationRows(*split));
+}
+
+juce::Result ProjectSession::loadArticulationLibrary(const juce::String& rackID, const juce::String& node, const articulationmap::Map& map, juce::StringArray* warnings)
+{
+    auto type = edit ? findRack(*edit, rackID) : nullptr;
+    auto* plugin = type != nullptr ? findNode(*type, node) : nullptr;
+    auto* split = dynamic_cast<rackNode::ArticulationSplitNode*>(plugin);
+    if (split == nullptr) return juce::Result::fail("The articulation split no longer exists.");
+    const auto built = articulationmap::buildRows(map);
+    if (built.rows.empty()) return juce::Result::fail("The library has no articulations to load.");
+    if (warnings != nullptr) *warnings = built.warnings;
+    auto& history = edit->getUndoManager();
+    // One undo step for the whole load: the per-setting calls below join the open transaction.
+    const bool wasGesture = channelGesture;
+    channelGesture = true;
+    history.beginNewTransaction("Load articulation library");
+    const auto fail = [&](const juce::Result& result)
+    {
+        history.undoCurrentTransactionOnly();
+        channelGesture = wasGesture;
+        return result;
+    };
+    const int count = static_cast<int>(built.rows.size());
+    if (auto result = setRackNodeValue(rackID, node, "rows", count); result.failed()) return fail(result);
+    for (int r = 0; r < count; ++r)
+    {
+        const auto& row = built.rows[static_cast<size_t>(r)];
+        const auto n = juce::String(r + 1);
+        if (auto result = split->setText("name" + n, row.name, &history); result.failed()) return fail(result);
+        if (auto result = split->setText("out" + n, row.sends, &history); result.failed()) return fail(result);
+        if (auto result = split->setText("velzones" + n, articulationmap::formatZones(row.zones), &history); result.failed()) return fail(result);
+        if (auto result = split->setText("firstnote" + n, row.firstNoteMs ? juce::String(juce::roundToInt(*row.firstNoteMs)) : juce::String(), &history); result.failed()) return fail(result);
+        if (auto result = setRackNodeValue(rackID, node, "advance" + n, row.advanceMs); result.failed()) return fail(result);
+        if (auto result = setRackNodeValue(rackID, node, "skipFirst" + n, row.skipFirst ? 1.0 : 0.0); result.failed()) return fail(result);
+    }
+    plugin->state.setProperty(articulationLibraryID, articulationmap::serialise(map), &history);
+    plugin->state.setProperty(articulationLibraryNameID, map.library, &history);
+    channelGesture = wasGesture;
+    history.beginNewTransaction();
+    modified = true;
+    return juce::Result::ok();
+}
+
+juce::Result ProjectSession::unloadArticulationLibrary(const juce::String& rackID, const juce::String& node)
+{
+    auto type = edit ? findRack(*edit, rackID) : nullptr;
+    auto* plugin = type != nullptr ? findNode(*type, node) : nullptr;
+    if (dynamic_cast<rackNode::ArticulationSplitNode*>(plugin) == nullptr) return juce::Result::fail("The articulation split no longer exists.");
+    if (!plugin->state.hasProperty(articulationLibraryNameID)) return juce::Result::ok();
+    auto& history = edit->getUndoManager();
+    history.beginNewTransaction("No articulation library");
+    plugin->state.removeProperty(articulationLibraryID, &history);
+    plugin->state.removeProperty(articulationLibraryNameID, &history);
+    history.beginNewTransaction();
+    modified = true;
+    return juce::Result::ok();
+}
+
 juce::Colour ProjectSession::articulationColour(const juce::String& rackID, const juce::String& node, const juce::String& row) const
 {
     auto rack = edit ? findRack(*edit, rackID) : nullptr;

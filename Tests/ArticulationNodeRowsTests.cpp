@@ -59,6 +59,17 @@ void limits()
     require(s->sends.isEmpty() && built.warnings.size() == 1, "A channel-only trigger warns and leaves Sends empty");
 }
 
+void zoneText()
+{
+    const auto z = parseZones("0-50:333, 51-100:200 ,101-127:0");
+    require(z && z->size() == 3 && (*z)[1].low == 51 && (*z)[0].advanceMs == 333.0, "Zones parse");
+    require(formatZones(*z) == "0-50:333, 51-100:200, 101-127:0" && parseZones(formatZones(*z)) == z, "Zones round-trip");
+    require(parseZones("") && parseZones("")->empty(), "Empty is no zones");
+    require(!parseZones("0-50:333,40-60:1") && !parseZones("60-50:1") && !parseZones("0-50:501") && !parseZones("0-128:1") && !parseZones("0:1") && !parseZones("a-b:c"), "Bad zones refused");
+    const auto row = buildRows(css()).rows[1];
+    require(parseZones(formatZones(row.zones)) == row.zones, "A library's zones survive the text");
+}
+
 void sameAsLoaded()
 {
     const auto m = css();
@@ -71,7 +82,7 @@ void sameAsLoaded()
 
 int main()
 {
-    try { mapping(); parsesInTheNode(); limits(); sameAsLoaded(); }
+    try { mapping(); parsesInTheNode(); limits(); zoneText(); sameAsLoaded(); }
     catch (const std::exception& e) { std::cerr << "FAILED: " << e.what() << "\n"; return 1; }
     std::cout << "ArticulationNodeRowsTests passed\n";
     return 0;
