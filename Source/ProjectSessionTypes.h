@@ -535,5 +535,32 @@ struct ProjectSessionTypes
     struct BounceProgress { int part = 0, parts = 0; float partProgress = 0, total = 0; juce::String name; bool preparing = false; };
     struct FreezeProgress { int track = 0, tracks = 0; float trackProgress = 0, total = 0; juce::String name; bool preparing = false; };
     struct MissingFreeze { juce::String track, file; };
+    // D128: an Articulation Split follows a library; the project keeps its own copy of the library the node was loaded from.
+    struct ArticulationLibraryLink
+    {
+        juce::String name;
+        std::optional<composer::articulationmap::Map> embedded; // empty when the stored copy cannot be read
+        bool rowsEdited = false;                                // the rows differ from a fresh load of the embedded copy
+    };
+protected:
+    // D79, D82: the parts of one track rendered by themselves in the live Edit (32-bit float WAV, written pitch,
+    // latency compensated). `plays` names the channel's plugins left on; every other one, mute and solo are out.
+    struct PartsRender
+    {
+        tracktion::AudioTrack* track = nullptr;
+        std::vector<tracktion::Clip*> parts;
+        double from = 0, to = 0;
+        std::function<bool(tracktion::Plugin&)> plays;
+        bool mono = false, liftOuterCrossfades = false;
+        juce::String verb;
+    };
+    // D70: a fade an outer edge of a range keeps as a crossfade with a part outside it.
+    struct OuterFade
+    {
+        tracktion::WaveAudioClip* part = nullptr;
+        double seconds = 0, remembered = 0;
+        tracktion::AudioFadeCurve::Type type = tracktion::AudioFadeCurve::linear;
+    };
+    struct OuterFades { OuterFade in, out; };
 };
 }

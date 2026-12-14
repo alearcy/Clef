@@ -825,13 +825,6 @@ public:
     // a CC Remap's "map" ("1>11 2>21"). Empty when the node has no such setting. One undo step each.
     juce::String rackNodeText(const juce::String& rackID, const juce::String& node, const juce::String& key) const;
     juce::Result setRackNodeText(const juce::String& rackID, const juce::String& node, const juce::String& key, const juce::String& text);
-    // D128: an Articulation Split follows a library; the project keeps its own copy of the library the node was loaded from.
-    struct ArticulationLibraryLink
-    {
-        juce::String name;
-        std::optional<composer::articulationmap::Map> embedded; // empty when the stored copy cannot be read
-        bool rowsEdited = false;                                // the rows differ from a fresh load of the embedded copy
-    };
     std::optional<ArticulationLibraryLink> articulationLibraryLink(const juce::String& rackID, const juce::String& node) const;
     // True when the node's rows are the node default or an unedited load, so loading a library may replace them without asking.
     bool articulationRowsReplaceable(const juce::String& rackID, const juce::String& node) const;
@@ -1884,26 +1877,7 @@ private:
     void mergeRegionAutomation(tracktion::Clip& source, tracktion::Clip& target, double delta, double from, double to, juce::UndoManager&);
     // D79: what a glue group plays, from its first start to its last end, rendered into `target`.
     juce::Result renderGlue(const GlueGroup&, const juce::File& target, const std::function<bool(float)>& progress);
-    // D79, D82: the parts of one track rendered by themselves in the live Edit (32-bit float WAV, written pitch,
-    // latency compensated). `plays` names the channel's plugins left on; every other one, mute and solo are out.
-    struct PartsRender
-    {
-        tracktion::AudioTrack* track = nullptr;
-        std::vector<tracktion::Clip*> parts;
-        double from = 0, to = 0;
-        std::function<bool(tracktion::Plugin&)> plays;
-        bool mono = false, liftOuterCrossfades = false;
-        juce::String verb;
-    };
     juce::Result renderParts(const PartsRender&, const juce::File& target, const std::function<bool(float)>& progress);
-    // D70: a fade an outer edge of a range keeps as a crossfade with a part outside it.
-    struct OuterFade
-    {
-        tracktion::WaveAudioClip* part = nullptr;
-        double seconds = 0, remembered = 0;
-        tracktion::AudioFadeCurve::Type type = tracktion::AudioFadeCurve::linear;
-    };
-    struct OuterFades { OuterFade in, out; };
     static OuterFades outerCrossfades(const std::vector<tracktion::Clip*>& parts, double from, double to);
     // D80: Tracktion stores a route into a channel as "track N" by position and writes it again only when it saves,
     // so after channels are inserted the stored name can point elsewhere than the route in force. A render that
