@@ -37,6 +37,14 @@ if(BUILD_TESTING)
     target_link_libraries(ArticulationMapTests PRIVATE ComposerEditing)
     target_compile_definitions(ArticulationMapTests PRIVATE CLEF_FIXTURE_DIR="${CMAKE_SOURCE_DIR}/Tests/Fixtures")
     add_test(NAME ArticulationMap COMMAND ArticulationMapTests) # D126
+    add_executable(ArticulationLibrariesTests Tests/ArticulationLibrariesTests.cpp)
+    target_link_libraries(ArticulationLibrariesTests PRIVATE ComposerEditing)
+    target_compile_definitions(ArticulationLibrariesTests PRIVATE CLEF_FIXTURE_DIR="${CMAKE_SOURCE_DIR}/Tests/Fixtures")
+    add_test(NAME ArticulationLibraries COMMAND ArticulationLibrariesTests) # D127
+    add_executable(ArticulationFormTests Tests/ArticulationFormTests.cpp)
+    target_link_libraries(ArticulationFormTests PRIVATE ComposerEditing)
+    target_compile_definitions(ArticulationFormTests PRIVATE CLEF_FIXTURE_DIR="${CMAKE_SOURCE_DIR}/Tests/Fixtures")
+    add_test(NAME ArticulationForm COMMAND ArticulationFormTests) # D127
 endif()
 
 # E06: the score probe (display quantisation and score rendering); needs Bravura from cmake/fetch-dependencies.sh.
