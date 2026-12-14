@@ -233,6 +233,7 @@ inline void checkMidiOverlaps(const juce::File& directory)
         note(60, 0, 2); note(60, 1, 3); // staggered
         note(62, 0, 4); note(62, 1, 2); // one inside the other
         note(64, 0, 1); note(64, 0, 2); // starting together
+        note(65, 3, 3); // no length, as Suno writes some
         juce::MidiFile midi;
         midi.setTicksPerQuarterNote(480);
         midi.addTrack(sequence);
@@ -241,12 +242,12 @@ inline void checkMidiOverlaps(const juce::File& directory)
     }
     ProjectSession session(directory.getChildFile("MidiOverlaps"));
     int overlaps = 0;
-    require(session.importMidi(file, &overlaps).wasOk() && overlaps == 3, "Overlapping notes import and are counted");
+    require(session.importMidi(file, &overlaps).wasOk() && overlaps == 4, "Overlapping and zero-length notes import and are counted");
     std::vector<std::array<double, 3>> notes;
     for (const auto& n : session.notes()) notes.push_back({ double(n.value.pitch), n.value.start, n.value.duration });
     std::sort(notes.begin(), notes.end());
     require(notes == std::vector<std::array<double, 3>> { { 60, 0, 1 }, { 60, 1, 2 }, { 62, 0, 1 }, { 62, 1, 3 }, { 64, 0, 2 } },
-            "A note ends where the next on its pitch starts, the last holds to the last note-off, a doubled start is one note");
+            "A note ends where the next on its pitch starts, the last holds to the last note-off, a doubled start is one note, an empty note is skipped");
 }
 
 inline void checkFileImports(const juce::File& directory)
