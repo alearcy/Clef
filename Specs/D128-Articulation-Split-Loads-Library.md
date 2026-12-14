@@ -1,6 +1,6 @@
 # D128 — Articulation Split loads a library
 
-Status: draft written 2026-12-14 from the composer's answers; awaiting his approval of this spec and of the UI mockup (not drawn yet). Not implemented.
+Status: spec approved by Arcy 2026-12-14 (both open points below accepted as proposed); mockup drawn, awaiting his approval. Not implemented.
 
 ## Purpose
 
@@ -49,9 +49,9 @@ Load Library submenu items, Import Library…, Unload Library and Update Library
 
 ## UI contract
 
-Authority `UI/Library/` and `UI/ComposerStyleKit`: menu button, alert dialog, status chip (reuse the existing chip look). A mockup of the node header (library menu, both chips, the replace dialog) is prepared with Claude Design and approved by the composer before implementation, then compared with a real-component snapshot; `UI/Library/views/rack.md` is updated in the same change.
+Authority `UI/Library/` and `UI/ComposerStyleKit`: menu button, alert dialog, status chip (reuse the existing chip look). Mockup (2026-12-14): [Claude Design canvas](https://claude.ai/artifact/TEV75X5n3T7SHZcD7Wrf82), sources in [UI/Mockups/D128/](../UI/Mockups/D128/); it shows the node header with the library menu, both chips and the two dialogs. It is approved by the composer before implementation, then compared with a real-component snapshot; `UI/Library/views/rack.md` is updated in the same change.
 
-## Open points
+## Resolved points
 
 - Whether the velocity-zone table and first-note advance are editable in the node or only come from the library (proposal: library only in D128, read-only summary in the row tooltip).
 - Meaning of `velocityIsLegatoSpeed` in the node: proposal is that it only changes how the zones are labelled, since the zone table already carries the advance.

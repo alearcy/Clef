@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Replace articulation rows</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#101A1C;font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;color:#E3E8E5;font-size:13px}
+.d{background:#172326;border:1px solid #2B3B3D;border-radius:8px;padding:20px;width:560px;box-sizing:border-box;margin-bottom:28px}
+.b{background:#1F2F32;border-radius:4px;height:26px;padding:0 14px;display:flex;align-items:center;color:#E3E8E5}
+.c{font-size:11px;color:#A4B5AE}
+</style>
+</helmet>
+<div style="width:720px;height:420px;padding:30px 80px;box-sizing:border-box;background:#101A1C">
+  <div class="c" style="margin-bottom:6px">Loading a library over edited rows</div>
+  <div class="d">
+    <b>Replace the rows of this Articulation Split?</b>
+    <div style="margin:10px 0 18px;line-height:20px" class="c">"Pacific Strings" will replace the 3 rows of this node, including the changes you made to them. You can undo it.</div>
+    <div style="display:flex;justify-content:flex-end;gap:8px"><div class="b">Cancel</div><div class="b" style="background:#336A64">Replace</div></div>
+  </div>
+  <div class="c" style="margin-bottom:6px">Update after the library changed</div>
+  <div class="d" style="margin-bottom:0">
+    <b>Update "Cinematic Studio Strings"?</b>
+    <div style="margin:10px 0 18px;line-height:20px" class="c">The library in Settings is different from the copy saved in this project. Updating replaces the rows of this node, including your changes to them.</div>
+    <div style="display:flex;justify-content:flex-end;gap:8px"><div class="b">Keep current rows</div><div class="b" style="background:#336A64">Update</div></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":720,"height":420}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
