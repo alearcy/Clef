@@ -1,0 +1,13 @@
+# D131 — history
+
+2026-12-14: probe before implementation (approved by Arcy), muscriptor medium f16 (SHA-256 checked) on Metal, against Suno's own MIDI for the strings and brass stems of one song of the composer's (about 3.7 minutes each).
+
+- Automatic instrument selection labelled the strings stem mostly as piano and guitar and the brass stem as organ. Restricted to the string or brass groups the labels are sections of that family.
+- Time, model load included: strings 55 s, brass 23 s.
+- Notes (muscriptor / Suno): strings 3028 / 2970, brass 2267 / 434.
+- Share of notes whose fundamental shows in the stem's spectrum (heuristic, not ground truth): strings 93% / 73%, brass 87% / 87%. Share of spectral peak energy explained: strings 85% / 87%, brass 82% / 65%. Suno figures with its MIDI moved 0.2 s later, which scores better than as exported.
+- Same pitch and onset (100 ms) in both: strings 33%; brass 13% of muscriptor's notes, 69% of Suno's.
+- Same pitch and onset on two instrument tracks of muscriptor's output: strings 1060 of 3028, brass 1237 of 2267.
+- Nobody had listened at this point.
+
+2026-12-14: Arcy tried both in Clef and judged the extraction good enough for now ("meglio di niente"); approved going on. The proposals on families and doubled notes were listed in the spec's open points and not objected to.
