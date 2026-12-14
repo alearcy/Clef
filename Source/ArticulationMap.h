@@ -1,7 +1,7 @@
 #pragma once
 // D126 — the articulation map: one JSON file per sample library or patch, the same schema for every library.
 // Pure model, schema version 1: parse + validate into an immutable value, serialise back, scan a folder.
-// Nothing here touches the audio thread, Tracktion or the UI; D127 connects a map to an Articulation Split.
+// Nothing here touches the audio thread, Tracktion or the UI; D128 connects a map to an Articulation Split.
 //
 // Notes follow Clef's convention (C3 is middle C, 60). Delays are in ms and never positive: the note plays early.
 #include <juce_core/juce_core.h>

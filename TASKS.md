@@ -59,13 +59,14 @@ Done.
 
 **14 Suno stems to articulated orchestral MIDI** — one JSON map per sample library; articulations are D63 directions
 - [D126 — Articulation map: schema and loader](Specs/D126-Articulation-Map-Schema.md) — implemented, automated checks green; awaiting CI
-- D127 — Load a map on an Articulation Split: keyswitch velocity, `requires` CC, velocity-zone advance, first-note link
-- D128 — Abstract articulations over D63 directions, editable in the piano roll
-- D129 — muscriptor.cpp and ggml pinned in `cmake/fetch-dependencies.sh` (its own pull request)
-- D130 — Audio-to-MIDI transcription behind `TranscriptionBackend`; weights downloaded on demand after showing the CC BY-NC license
-- D131 — Classifier: transcribed MIDI to abstract articulations, thresholds from the map
-- D132 — Gain compensation per articulation, CC7 sent with the trigger
-- D133 — Calibration from offline renders (onset delay, loudness), written back to the map — design only for now
+- [D127 — Settings › Articulation Libraries: import, view and edit maps in a form](Specs/D127-Articulation-Libraries-Settings.md) — spec drafted, mockup awaiting approval
+- D128 — Articulation Split loads a library from the Settings list: asks before replacing rows, keyswitch velocity, `requires` CC, velocity-zone advance, first-note link; a missing library opens Settings
+- D129 — Abstract articulations over D63 directions, editable in the piano roll
+- D130 — muscriptor.cpp and ggml pinned in `cmake/fetch-dependencies.sh` (its own pull request)
+- D131 — Audio-to-MIDI transcription behind `TranscriptionBackend`; weights downloaded on demand after showing the CC BY-NC license
+- D132 — Classifier: transcribed MIDI to abstract articulations, thresholds from the map
+- D133 — Gain compensation per articulation, CC7 sent with the trigger
+- D134 — Calibration from offline renders (onset delay, loudness), written back to the map — design only for now
 
 **Nice to have** — not in the first release
 - D64 — MPE with per-note automation

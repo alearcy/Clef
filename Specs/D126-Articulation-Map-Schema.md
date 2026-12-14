@@ -4,7 +4,7 @@ Status: approved 2026-12-14. Implemented in `Source/ArticulationMap.h` (pure, he
 
 ## Purpose
 
-First task of the Suno-stems → articulated orchestral MIDI feature (D126–D133 in `TASKS.md`). A library's articulations are described by one JSON file, the same schema for every library. This task defines the schema and loads it into an immutable, validated C++ value. It has no UI, no playback change and no connection to the Articulation Split yet (that is D127).
+First task of the Suno-stems → articulated orchestral MIDI feature (D126–D134 in `TASKS.md`). A library's articulations are described by one JSON file, the same schema for every library. This task defines the schema and loads it into an immutable, validated C++ value. It has no UI, no playback change and no connection to the Articulation Split yet (that is D128).
 
 Reference input: the Cinematic Studio Strings map supplied by the composer (kept as a test fixture).
 
@@ -36,7 +36,7 @@ Top level: `schema_version` (integer, required), `library` (string, required), `
 ## Behaviour
 
 - Loading uses `juce::JSON`. The result is an immutable value built off the audio thread and off the message thread's hot paths; nothing in this task reaches the audio thread.
-- A file that fails validation loads nothing and the error names the field path and the reason. `describeFailure` builds the text with the file name; the caller that loads a map (D127) shows it in an alert dialog, so this task shows no dialog itself. The previous state is untouched.
+- A file that fails validation loads nothing and the error names the field path and the reason. `describeFailure` builds the text with the file name; the caller that imports or loads a map (D127, D128) shows it in an alert dialog, so this task shows no dialog itself. The previous state is untouched.
 - A directory scan lists valid and invalid files separately, so one bad file never hides the others.
 - Saving a map back (phase 2) is out of scope, but parse then serialise must round-trip the CSS fixture, `null` values included.
 
