@@ -1,5 +1,6 @@
 #include "TransposeLane.h"
 #include "MainComponent.h"
+#include "ArticulationLibrariesPage.h"
 #include "AudioSettingsPanel.h"
 #include "SidechainHeader.h"
 #include "ChordLane.h"
@@ -694,6 +695,35 @@ void MainComponent::initialiseCommands()
     add(command::trackColumnReset, "Reset track column width", "View", "Restore compact track headers", {},
         [this] { arrangement.setTrackColumnWidth(130); }, editable);
     add(command::settings, juce::String::fromUTF8("Settings…"), "Application", "Every application setting by category, with a search", {key(',', cmd)}, [this] { showSettings(); });
+    // D127: articulation libraries. The page owns the work; each command opens Settings on it first.
+    const auto librariesPage = [this](bool open) -> ArticulationLibrariesPage*
+    {
+        if (articulationLibrariesPage() == nullptr && open) showSettings(settingsArticulationLibraries);
+        return articulationLibrariesPage();
+    };
+    add(command::openArticulationLibraries, juce::String::fromUTF8("Settings: Articulation Libraries…"), "Settings",
+        "Open Settings on the sample-library articulation maps: import, view and edit them", {},
+        [this] { showSettings(settingsArticulationLibraries); });
+    add(command::importArticulationLibrary, juce::String::fromUTF8("Articulation Libraries: Import…"), "Settings",
+        "Add an articulation library from a JSON file; it is validated before it is copied", {},
+        [librariesPage] { if (auto* page = librariesPage(true)) page->importLibrary(); });
+    add(command::newArticulationLibrary, juce::String::fromUTF8("Articulation Libraries: New…"), "Settings",
+        "Start a library from a template with the six articulations", {},
+        [librariesPage] { if (auto* page = librariesPage(true)) page->createNew(); });
+    add(command::duplicateArticulationLibrary, "Articulation Libraries: Duplicate", "Settings", "Copy the selected library", {},
+        [librariesPage] { if (auto* page = librariesPage(false)) page->duplicateSelected(); },
+        [this] { auto* page = articulationLibrariesPage(); return page != nullptr && page->selectionIsValid(); });
+    add(command::deleteArticulationLibrary, "Articulation Libraries: Delete", "Settings", "Move the selected library to the Trash", {},
+        [librariesPage] { if (auto* page = librariesPage(false)) page->deleteSelected(); },
+        [this] { auto* page = articulationLibrariesPage(); return page != nullptr && page->hasSelection(); });
+    add(command::showArticulationLibrariesFolder, "Articulation Libraries: Show Folder", "Settings", "Show the folder of articulation libraries in Finder", {},
+        [this] { articulationLibraryStore.directory().createDirectory(); articulationLibraryStore.directory().revealToUser(); });
+    add(command::saveArticulationLibrary, "Articulation Libraries: Save", "Settings", "Write the edits of the selected library to its file", {},
+        [librariesPage] { if (auto* page = librariesPage(false)) page->save(); },
+        [this] { auto* page = articulationLibrariesPage(); return page != nullptr && page->canSave(); });
+    add(command::revertArticulationLibrary, "Articulation Libraries: Revert", "Settings", "Discard the edits since the last save", {},
+        [librariesPage] { if (auto* page = librariesPage(false)) page->revert(); },
+        [this] { auto* page = articulationLibrariesPage(); return page != nullptr && page->dirty(); });
     add(command::audioSettings, "Audio settings", "Settings", "Audio device inputs, outputs, sample rate and buffer size", {key(',', cmd | alt)}, [this] { showAudioSettings(); });
     add(command::selectAllAudioInputs, "Select All Audio Inputs", "Settings", "Enable every input channel on the selected interface without enabling monitoring", {},
         [this] { selectAllAudioChannels(true); }, [this, editable] { return editable() && !session.isRecording(); });

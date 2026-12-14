@@ -70,7 +70,11 @@ public:
         return writeNew(*loaded.map, fileStem(loaded.map->library), outcome);
     }
 
-    Outcome createNew(const juce::String& libraryName) { return writeNew(newTemplate(libraryName), fileStem(libraryName), {}); }
+    Outcome createNew(const juce::String& libraryName)
+    {
+        const auto name = uniqueLibraryName(libraryName);
+        return writeNew(newTemplate(name), fileStem(name), {});
+    }
 
     Outcome duplicate(const juce::File& file)
     {
@@ -113,6 +117,13 @@ public:
         return outcome;
     }
 
+    juce::String uniqueLibraryName(const juce::String& wanted) const
+    {
+        auto name = wanted;
+        for (int n = 2; libraryNameTaken(name); ++n) name = wanted + " " + juce::String(n);
+        return name;
+    }
+
     bool libraryNameTaken(const juce::String& name) const
     {
         for (const auto& entry : list)
@@ -131,13 +142,6 @@ private:
         for (const auto& file : folder.findChildFiles(juce::File::findFiles, false, "*.json", juce::File::FollowSymlinks::no))
             text << file.getFileName() << '|' << file.getSize() << '|' << file.getLastModificationTime().toMilliseconds() << '\n';
         return text;
-    }
-
-    juce::String uniqueLibraryName(const juce::String& wanted) const
-    {
-        auto name = wanted;
-        for (int n = 2; libraryNameTaken(name); ++n) name = wanted + " " + juce::String(n);
-        return name;
     }
 
     juce::File freeFile(const juce::String& stem) const

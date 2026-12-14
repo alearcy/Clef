@@ -1110,8 +1110,13 @@ struct ChromeChecks
             auto* panel = main.settingsWindow ? dynamic_cast<SettingsPanel*>(main.settingsWindow->getContentComponent()) : nullptr;
             require(panel != nullptr && panel->category() == MainComponent::settingsEditing && panel->page() != nullptr,
                     "D96: Settings opens on the requested category with its page");
-            require(panel->visibleCategories() == juce::StringArray { "Audio", "MIDI", "Plugins", "Editing", "Automation", "Keyboard shortcuts", "Startup", "Appearance", "General", "Render", "Assistant" },
+            require(panel->visibleCategories() == juce::StringArray { "Audio", "MIDI", "Plugins", "Editing", "Automation", "Keyboard shortcuts", "Startup", "Appearance", "General", "Render", "Assistant", "Articulation Libraries" },
                     "D96: every category is listed without a query");
+            for (const int id : { command::openArticulationLibraries, command::importArticulationLibrary, command::newArticulationLibrary, command::duplicateArticulationLibrary,
+                                  command::deleteArticulationLibrary, command::showArticulationLibrariesFolder, command::saveArticulationLibrary, command::revertArticulationLibrary })
+                require(main.commands.find(id) != nullptr && main.commands.find(id)->defaults.isEmpty(), "D127: every articulation library command is registered with no fixed key");
+            require(main.articulationLibrariesPage() == nullptr, "D127: no articulation page while another category shows");
+            require(!main.commands.enabled(command::saveArticulationLibrary) && !main.commands.enabled(command::revertArticulationLibrary), "D127: Save and Revert need an open page with edits");
             panel->setSearch("follow playhead");
             require(panel->matches() == juce::StringArray { "General/Follow playhead" }, "D99: Follow playhead is found in General");
             panel->setSearch({});

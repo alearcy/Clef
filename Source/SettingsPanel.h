@@ -61,6 +61,14 @@ private:
     std::list<Row> rows; // stable addresses: the labels are child components
 };
 
+// D127: a page with edits that must not be lost silently. The panel asks before leaving it or closing.
+struct SettingsLeaveGuard
+{
+    virtual ~SettingsLeaveGuard() = default;
+    virtual bool hasUnsavedEdits() const = 0;
+    virtual void askBeforeLeaving(std::function<void()> proceed) = 0;
+};
+
 // D96: the one Settings window. Categories on the left under a search field; the selected category's page
 // on the right. Typing narrows the categories (with a match count) and lists the matching settings, each a
 // link to its page. The pages are the app's existing settings surfaces, created on demand.
@@ -100,10 +108,28 @@ public:
 
     std::function<void(int)> onCategoryShown;
     std::function<void()> onClose;
+    // Closes the window, after asking when the shown page has unsaved edits.
+    void requestClose()
+    {
+        if (auto* guard = dynamic_cast<SettingsLeaveGuard*>(current.get()); guard != nullptr && guard->hasUnsavedEdits())
+        {
+            juce::Component::SafePointer<SettingsPanel> safe(this);
+            guard->askBeforeLeaving([safe] { if (safe != nullptr && safe->onClose) safe->onClose(); });
+            return;
+        }
+        if (onClose) onClose();
+    }
 
     void showCategory(int index)
     {
         if (!juce::isPositiveAndBelow(index, static_cast<int>(categories.size()))) index = 0;
+        if (auto* guard = dynamic_cast<SettingsLeaveGuard*>(current.get()); guard != nullptr && index != shownCategory && guard->hasUnsavedEdits())
+        {
+            list.selectRow(visibleIndex(shownCategory), true); // stay until the composer answers
+            juce::Component::SafePointer<SettingsPanel> safe(this);
+            guard->askBeforeLeaving([safe, index] { if (safe != nullptr) safe->showCategory(index); });
+            return;
+        }
         if (search.getText().isNotEmpty()) { search.clear(); filter(); }
         shownCategory = index;
         current.reset();
@@ -163,7 +189,7 @@ public:
     {
         if (key == juce::KeyPress::escapeKey)
         {
-            if (search.getText().isEmpty()) { if (onClose) onClose(); return true; }
+            if (search.getText().isEmpty()) { requestClose(); return true; }
             search.clear();
             filter();
             search.grabKeyboardFocus(); // a page shown again may take the focus

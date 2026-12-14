@@ -1,6 +1,6 @@
 # D127 — Settings › Articulation Libraries
 
-Status: spec and mockup revision 1 approved by Arcy 2026-12-14. Implementation in progress.
+Status: spec and mockup revision 1 approved by Arcy 2026-12-14. Implemented: `Source/ArticulationLibraries.h` (store), `Source/ArticulationForm.h` (form model), `Source/ArticulationLibrariesPage.h` (page), commands in `MainCommands.cpp`. Pure parts tested on Linux; the page and commands compile-checked only as far as the page header, not yet built or run on macOS. Known gap: the title-bar close button of the Settings window does not ask about unsaved edits (Escape and category changes do). History: [Evidence/D127-Articulation-Libraries-Settings.md](../Evidence/D127-Articulation-Libraries-Settings.md).
 
 ## Purpose
 

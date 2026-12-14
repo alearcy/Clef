@@ -2,7 +2,7 @@
 name: Settings
 kind: view
 status: app-local
-source: [Source/SettingsPanel.h, Source/AudioSettingsPanel.h, Source/StartupChooser.h (StartupModeChoice)]
+source: [Source/SettingsPanel.h, Source/ArticulationLibrariesPage.h, Source/AudioSettingsPanel.h, Source/StartupChooser.h (StartupModeChoice)]
 components: [list-row, text-field, segmented-control, menu-button, checkbox, caption-and-heading]
 snapshot: snapshots/settings.png
 ---
@@ -10,11 +10,27 @@ snapshot: snapshots/settings.png
 # Settings (D96)
 
 One Settings… window. A `panel` sidebar (180) with the search field and categories (Audio, MIDI,
-Plugins, Editing, Automation, Keyboard shortcuts, Startup, Appearance, General, Render, Assistant); the selected one a `field` row with the
+Plugins, Editing, Automation, Keyboard shortcuts, Startup, Appearance, General, Render, Assistant, Articulation Libraries); the selected one a `field` row with the
 selection edge; a match count in 11-px `secondary` while searching. On `background`, the page under a
 13-px bold heading, or "Results for …" grouped by 11-px `secondary` category names. Rows: a 160-pixel
 `secondary` label, a control up to 400 px wide, an optional 11-px caption 4 px below it on one or two lines.
 The settings rows have 12 px between them. The 28 px sidebar rows use bold type for the selected category. Spacing, never rules.
+
+## Articulation Libraries page (D127)
+Two columns under the heading and a 11-px `secondary` caption naming the folder. Left, 270 wide: a list of the
+library files in 40-pixel rows (library name 13 px, articulation count right in `secondary`, vendor below in 11 px
+`secondary`; the selected row `field` with the selection edge; a file that fails validation shows its name in
+`disabled`, "Invalid" and its first error in `danger`), then **Import…** (primary), **New**, **Duplicate**,
+**Delete** and **Show Folder** [text buttons](../components/text-button.md). Right: the form of the selected library
+on `background`, scrolling, sections with a 13-px bold heading (Library, Keyswitch defaults, Articulations, Gain
+compensation, Classifier hints); label 150 px, controls from x = 158, controls 24 high, rows 34 apart. Each articulation
+is a row with a [checkbox](../components/checkbox.md) (on = in the map), a ▸/▾ name button and a one-line `secondary`
+summary; expanded it shows Trigger (menu, then its fields), Also send (menu, then its fields), Delay (menu, then the
+millisecond field, or the velocity-zone table with Add zone and Remove zone) and the first-note and legato-speed
+checkboxes. A refused value keeps its typed text, gets a `danger` edge and its reason in `danger` 11 px beside it; Save is
+disabled while any value is refused. Footer: **Save** (primary) and **Revert**, then "Unsaved changes" or the refusal notice
+in 11 px. Dialogs use the kit [dialog](../components/dialog.md): import error, Save / Discard / Cancel, delete confirmation.
+Approved mockup: `UI/Mockups/D127/`.
 
 ## Appearance page (UI16)
 One row, **Theme**: a three-way [segmented control](../components/segmented-control.md)

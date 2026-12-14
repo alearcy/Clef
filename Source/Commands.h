@@ -244,6 +244,9 @@ enum ID
     rescanAllPlugins,
     // D125: toggle the compact status info box under the channel strip.
     toggleStatusInfo,
+    // D127: Settings › Articulation Libraries.
+    openArticulationLibraries, importArticulationLibrary, newArticulationLibrary, duplicateArticulationLibrary,
+    deleteArticulationLibrary, showArticulationLibrariesFolder, saveArticulationLibrary, revertArticulationLibrary,
 };
 }
 
