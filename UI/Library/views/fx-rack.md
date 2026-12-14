@@ -44,6 +44,9 @@ Mode row (segments up to four, a prefixed menu beyond), the display, one knob ro
 wraps. Every value says what it is; nothing is truncated — the node grows. A one-mode setting swaps
 in place in the mode row; a knob dims instead of jumping.
 
+An Articulation Split's footer: "+ Row", the Library menu with a gear [tool button](../components/tool-button.md)
+beside it (opens Settings › Articulation Libraries), the library status chip and the Active menu.
+
 ## Folding
 Any node folds to one line (power, bold name, ▸) keeping every pin on its edge; the graph never
 reflows. The bold label reserves its measured width and 2 px of clearance

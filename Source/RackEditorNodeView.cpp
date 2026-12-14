@@ -239,6 +239,11 @@ RackEditor::NodeView::NodeView(Graph& owner, const Node& data) : node(data), gra
         libraryButton = &action("Library: None " + juce::String::fromUTF8("\xe2\x96\xbe"), [this] { showLibraryMenu(); });
         libraryButton->setTitle("Articulation library");
         libraryButton->setTooltip("Fill the rows from a library in Settings > Articulation Libraries. Edits you make here stay in this project");
+        auto gear = std::make_unique<style::ToolButton>(style::Icon::settings, "Articulation Libraries settings");
+        gear->onClick = [this] { if (graph.editor.invokeCommand) graph.editor.invokeCommand(command::openArticulationLibraries); };
+        librarySettings = gear.get();
+        addAndMakeVisible(*gear);
+        controls.push_back(std::move(gear));
         libraryChip = &action({}, [this] { libraryChipClicked(); });
         libraryChip->setVisible(false);
         activeButton = &action("Active", [this] { showArticulationMenu(); });
@@ -783,6 +788,9 @@ void RackEditor::NodeView::syncLibrary()
     const auto arrow = juce::String::fromUTF8(" \xe2\x96\xbe");
     const auto text = "Library: " + (link ? link->name : juce::String("None")) + arrow;
     if (libraryButton->getButtonText() != text) libraryButton->setButtonText(text);
+    const auto binding = graph.editor.shortcutFor ? graph.editor.shortcutFor(command::openArticulationLibraries) : juce::String();
+    librarySettings->setTooltip(juce::String::fromUTF8("Settings: Articulation Libraries\xe2\x80\xa6")
+                                + (binding.isEmpty() ? juce::String() : " (" + binding + ")"));
     auto state = LibraryChip::none;
     if (link)
     {
@@ -1305,6 +1313,8 @@ void RackEditor::NodeView::layoutMidi()
         if (libraryButton != nullptr)
         {
             libraryButton->setBounds(lower.removeFromLeft(std::min(200, lower.getWidth() / 2)));
+            lower.removeFromLeft(2);
+            librarySettings->setBounds(lower.removeFromLeft(24));
             lower.removeFromLeft(8);
             if (libraryChip != nullptr && libraryChip->isVisible()) { libraryChip->setBounds(lower.removeFromLeft(std::min(170, lower.getWidth() / 2))); lower.removeFromLeft(8); }
         }

@@ -1469,6 +1469,7 @@ static void runPerformance(const juce::File& directory)
         "D59.3b UI: a typed keyswitch out, the trigger unchanged");
     titled<juce::Label>(*art, "Advance 1")->setText("250", juce::sendNotificationSync);
     require(session.rackNodeValue(rack, artID, "advance1") == 250, "D59.3b UI: a typed advance");
+    require(titled<juce::Button>(*art, "Articulation Libraries settings") != nullptr, "D128 UI: the node opens the Articulation Libraries settings");
     titled<juce::Button>(*art, "More rows")->onClick();
     main.refresh();
     art = find("Articulation Split");

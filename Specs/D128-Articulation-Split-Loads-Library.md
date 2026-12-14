@@ -16,6 +16,7 @@ Part of the Suno stems → articulated MIDI feature ([D126](D126-Articulation-Ma
 ## Behaviour
 
 - **Library menu** in the node header (kit menu button): lists the libraries of the Settings folder by name, with "None" first (no library: the rows stay as they are, the embedded copy and the chips are dropped) and "Import Library…" (opens Settings › Articulation Libraries) last. Valid libraries only; broken files are not listed.
+- **Settings button**: a gear (kit tool button) beside the Library menu runs "Settings: Articulation Libraries…" (registry command, assignable key, in Actions and Commands search).
 - **Loading** builds one row per enabled articulation, in the file's order (at most 16, the node's limit). If the node already has rows that differ from a fresh library load, an alert dialog asks Replace / Cancel first; a node still at its default rows, or at an earlier load of the same library unedited, loads without asking. The whole load is one undo step.
 - **Row mapping** (library field → node row):
   - name: the articulation name; Sends: the trigger (keyswitch note, CC and value, program change, channel) in the existing Sends grammar; `requires` appended as one more message; keyswitch velocity is the engine default (100, hidden).

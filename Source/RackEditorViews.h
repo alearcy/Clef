@@ -92,6 +92,7 @@ private:
     void showArticulationMenu();
     // D128: the node's Library menu, its status chip, and loading a library into the rows.
     juce::TextButton* libraryButton = nullptr;
+    juce::Button* librarySettings = nullptr; // the gear beside it: Settings > Articulation Libraries
     juce::TextButton* libraryChip = nullptr;
     enum class LibraryChip { none, changed, missing } libraryChipState = LibraryChip::none;
     void showLibraryMenu();
