@@ -48,8 +48,9 @@ Every expand/collapse arrow is the kit chevron: `drawDisclosure(g, area, open, c
 chevronDown open) at 16 px in list rows, headers and node folds, 14 px in tight places (take-lane menu, Render
 folders, assistant call rows, the REC mode chip). `text` colour at rest, `accent` on hover, `disabled` when off. A
 glyph-only opener is `style::DisclosureGlyphButton` (`setOpen`); a row opener with a name is drawn by the row. Never a
-▸ or ▾ character: at 10 px it reads as a dot. The "▾" typed after the label of a menu button is a separate case and
-still text.
+▸ or ▾ character: at 10 px it reads as a dot. A menu button whose text ends in "▾" is drawn by
+`LookAndFeel::drawButtonText` as the label plus a 14-px chevron (the text stays the button's name); a combo box
+draws the same chevron at 14 px.
 
 ## Metrics
 18-pixel glyph inside a 28-pixel target (`toolTarget`) for tools and transport; 14-pixel glyphs in

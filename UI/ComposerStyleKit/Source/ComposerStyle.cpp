@@ -1608,7 +1608,24 @@ void LookAndFeel::drawButtonText(juce::Graphics& g, juce::TextButton& b, bool, b
         return;
     }
     g.setColour(ink);
-    g.drawFittedText(b.getButtonText(), r.reduced(4, 0), juce::Justification::centred, 1, 1.0f);
+    // UI19: a menu button's trailing "▾" is drawn as the kit chevron, which the glyph is too small to match.
+    const auto caption = b.getButtonText();
+    const auto arrow = juce::String::fromUTF8("\xe2\x96\xbe");
+    if (caption.trimEnd().endsWith(arrow))
+    {
+        const auto word = caption.trimEnd().dropLastCharacters(arrow.length()).trimEnd();
+        const float chevron = 14.0f, gap = 1.0f;
+        const auto area = r.reduced(4, 0);
+        const float room = (float) area.getWidth() - chevron - gap;
+        const float textWidth = juce::jmin(room, (float) juce::GlyphArrangement::getStringWidth(g.getCurrentFont(), word) + 1.0f);
+        const float total = textWidth + gap + chevron;
+        const float left = (float) area.getX() + juce::jmax(0.0f, ((float) area.getWidth() - total) * 0.5f);
+        g.drawFittedText(word, juce::Rectangle<int>(juce::roundToInt(left), area.getY(), juce::roundToInt(textWidth), area.getHeight()),
+                         juce::Justification::centredLeft, 1, 1.0f);
+        drawDisclosure(g, juce::Rectangle<float>(left + textWidth + gap, (float) area.getY(), chevron, (float) area.getHeight()), true, ink, chevron);
+        return;
+    }
+    g.drawFittedText(caption, r.reduced(4, 0), juce::Justification::centred, 1, 1.0f);
 }
 void LookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& b, bool over, bool)
 {
@@ -1631,7 +1648,7 @@ void LookAndFeel::drawComboBox(juce::Graphics& g, int w, int h, bool, int, int, 
     paintControlBody(g, { w, h }, b.findColour(juce::ComboBox::backgroundColourId), b.isEnabled(), b.isMouseOver(true));
     if (showsFocusRing(b, true)) { g.setColour(colours::accent); g.drawRoundedRectangle(controlBody({ w, h }).toFloat().reduced(0.5f), metrics::controlRadius, 1); }
     const auto body = controlBody({ w, h });
-    drawIcon(g, Icon::chevronDown, { (float) w - 19, body.getCentreY() - 5.0f, 10, 10 }, b.isEnabled() ? colours::secondary : colours::disabled);
+    drawIcon(g, Icon::chevronDown, { (float) w - 21, body.getCentreY() - 7.0f, 14, 14 }, b.isEnabled() ? colours::secondary : colours::disabled);
 }
 void LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int w, int h, float pos,
     float lo, float hi, juce::Slider::SliderStyle style, juce::Slider& s)
