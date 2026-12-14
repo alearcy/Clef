@@ -47,3 +47,8 @@ fetch "$root/bravura" https://github.com/steinbergmedia/bravura.git 37b194378b71
 
 # E10/D120: Verovio (LGPL-3.0), the engraving engine of the printed score (cmake/Verovio.cmake).
 fetch "$root/verovio" https://github.com/rism-digital/verovio.git fbe8f4695ab0a123cb096e0cf92354b44f7a2fb8 # version-6.4.1
+
+# D130: muscriptor.cpp (MIT), the audio-to-MIDI engine, and the ggml fork it pins in cpp/CMakeLists.txt.
+# Built against this checkout with -DFETCHCONTENT_SOURCE_DIR_GGML, so configuring needs no network. No model weights.
+fetch "$root/muscriptor.cpp" https://github.com/DamRsn/muscriptor.cpp.git 6edb16425d1d6b4c2a13f062659777066a2424c9
+fetch "$root/ggml" https://github.com/DamRsn/ggml.git b01bbb837ebb3a211e133566324fa7631ee723de

@@ -63,7 +63,7 @@ Done.
 - [D127 — Settings › Articulation Libraries: import, view and edit maps in a form](Specs/D127-Articulation-Libraries-Settings.md) — implemented; pure parts tested; awaiting macOS build, GUI check and CI
 - D128 — Articulation Split loads a library from the Settings list: asks before replacing rows, keyswitch velocity, `requires` CC, velocity-zone advance, first-note link; a missing library opens Settings; spec and mockup approved, node loading built and seen working on macOS (Cinematic Studio Strings fills the rows); listening check done. Open: CI
 - [D129 — Abstract articulations over D63 directions, editable in the piano roll](Specs/D129-Abstract-Articulations.md) — implemented, automated checks green, GUI check done; awaiting CI
-- D130 — muscriptor.cpp and ggml pinned in `cmake/fetch-dependencies.sh` (its own pull request)
+- [D130 — muscriptor.cpp and ggml pinned in `cmake/fetch-dependencies.sh`](Specs/D130-Muscriptor-Dependencies.md) — implemented, built locally; awaiting CI (own PR)
 - D131 — Audio-to-MIDI transcription behind `TranscriptionBackend`; weights downloaded on demand after showing the CC BY-NC license
 - D132 — Classifier: transcribed MIDI to abstract articulations; thresholds are musical values (note lengths) held in the engine, not in the library file
 - D133 — Level matching: Clef applies each articulation's measured offset on a CC7 lane that follows the dynamics lane, so a pp legato then an ff staccato still gets louder
