@@ -1538,6 +1538,29 @@ void RackEditor::resetArticulationColour(int row)
     { changed(session.setArticulationColour(focused, node.id, node.outputs[(size_t) row].via, {})); return; }
 }
 
+void RackEditor::showArticulationLinkMenu(int row)
+{
+    if (!canEditArticulationRow(std::max(0, row))) return;
+    const auto rack = focused, node = nodeSelection[0];
+    const int target = row >= 0 ? row : std::max(0, session.rackPlayingArticulation(rack, node));
+    const auto current = session.articulationRowLink(rack, node, target);
+    juce::PopupMenu menu;
+    menu.addSectionHeader(session.rackNodeText(rack, node, "name" + juce::String(target + 1)) + " stands for");
+    menu.addItem(1, "None", true, current.isEmpty());
+    menu.addSeparator();
+    for (int i = 0; i < composer::articulationmap::articulationCount; ++i)
+    {
+        const juce::String name = composer::articulationmap::articulationNames[static_cast<size_t>(i)];
+        menu.addItem(2 + i, name.substring(0, 1).toUpperCase() + name.substring(1), true, current == name);
+    }
+    menu.showMenuAsync({}, [safe = juce::Component::SafePointer<RackEditor>(this), rack, node, target](int choice)
+    {
+        if (safe == nullptr || choice == 0) return;
+        const juce::String name = choice == 1 ? juce::String() : juce::String(composer::articulationmap::articulationNames[static_cast<size_t>(choice - 2)]);
+        safe->changed(safe->session.setArticulationRowLink(rack, node, target, name));
+    });
+}
+
 void RackEditor::changed(const juce::Result& result)
 {
     if (result.failed() && onResult) onResult(result);

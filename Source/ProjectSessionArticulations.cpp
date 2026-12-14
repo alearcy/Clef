@@ -51,7 +51,7 @@ juce::Result ProjectSession::validateArticulationPlayback() const
         const bool used = std::any_of(parts.begin(), parts.end(), [&](const auto& part)
         {
             return part.track == target.track && std::any_of(part.changes.begin(), part.changes.end(), [&](const auto& d)
-            { return d.rack == target.rack && d.node == target.node && d.nodeToken == target.nodeToken; });
+            { return directions::resolve(d, target).has_value(); });
         });
         if (used) for (auto* track : tracktion::getAudioTracks(*edit))
             if (track->state == target.track && directions::unsupportedMidiPath(*track, target.node))
@@ -67,10 +67,13 @@ std::vector<directions::Direction> ProjectSession::articulationDirections(const 
     auto result = directions::describe(*part).changes;
     const auto targets = directions::targets(*edit);
     for (auto& d : result)
+    {
+        d.playsRow = d.row;
         for (const auto& target : targets)
-            if (target.track == part->getTrack()->state && target.nodeToken == d.nodeToken
-                && target.rack == d.rack && target.node == d.node)
-                d.available = target.rowTokens.count(d.row) != 0 && target.rowTokens.at(d.row) == d.rowToken;
+            if (target.track == part->getTrack()->state)
+                if (const auto plays = directions::resolve(d, target))
+                { d.playsRow = plays->row; d.available = plays->available; d.substituted = plays->substituted; }
+    }
     return result;
 }
 
@@ -131,10 +134,19 @@ juce::Result ProjectSession::editArticulationDirections(const juce::ValueTree& i
     {
         if (!std::isfinite(changed.beat) || changed.beat < from - directions::epsilon || changed.beat >= end - directions::epsilon)
             return juce::Result::fail("The articulation direction is outside the part.");
-        bool available = false;
+        // D129: a direction that keeps its row (moved in time, or carried from another split) stays as it was made.
+        const auto onTrack = [&](const auto& target) { return target.track == proposal.track; };
+        const bool keeps = changed.rowToken.isNotEmpty()
+            && (std::any_of(original.begin(), original.end(), [&](const auto& d)
+                    { return d.rack == changed.rack && d.node == changed.node && d.row == changed.row
+                             && d.rowToken == changed.rowToken && d.abstract == changed.abstract; })
+                || (changed.abstract.isNotEmpty() && std::none_of(targets.begin(), targets.end(), [&](const auto& target)
+                        { return onTrack(target) && directions::nativeTarget(changed, target); })));
+        bool available = keeps && std::any_of(targets.begin(), targets.end(), [&](const auto& target)
+            { return onTrack(target) && directions::resolve(changed, target); });
         for (auto& target : targets)
         {
-            if (target.track != proposal.track || target.rack != changed.rack || target.node != changed.node) continue;
+            if (available || target.track != proposal.track || target.rack != changed.rack || target.node != changed.node) continue;
             if (target.nodeToken.isEmpty())
             {
                 target.nodeToken = juce::Uuid().toString();
@@ -147,7 +159,12 @@ juce::Result ProjectSession::editArticulationDirections(const juce::ValueTree& i
                     tokenWrites.push_back({ ownerState(row), directions::rowTokenKey, target.rowTokens[row] });
                 }
             if (changed.nodeToken.isEmpty()) changed.nodeToken = target.nodeToken;
-            if (changed.rowToken.isEmpty() && target.rowTokens.count(changed.row)) changed.rowToken = target.rowTokens.at(changed.row);
+            if (changed.rowToken.isEmpty() && target.rowTokens.count(changed.row))
+            {
+                changed.rowToken = target.rowTokens.at(changed.row);
+                if (changed.abstract.isEmpty())
+                    for (const auto& [name, row] : target.links) if (row == changed.row) changed.abstract = name;
+            }
             available = changed.nodeToken == target.nodeToken && target.rowTokens.count(changed.row)
                 && changed.rowToken == target.rowTokens.at(changed.row);
         }
@@ -176,6 +193,114 @@ juce::Result ProjectSession::editArticulationDirections(const juce::ValueTree& i
     modified = true;
     if (written) *written = ids;
     return juce::Result::ok();
+}
+
+juce::Result ProjectSession::applyArticulation(const juce::ValueTree& identity, const std::vector<juce::ValueTree>& selection, const juce::String& abstract)
+{
+    auto* part = findPart(identity);
+    if (part == nullptr) return juce::Result::fail("Part no longer exists.");
+    if (!articulationmap::articulationFromName(abstract)) return juce::Result::fail("Unknown articulation.");
+    const auto proposal = directions::describe(*part);
+    const auto targets = directions::targets(*edit);
+    const auto target = std::find_if(targets.begin(), targets.end(), [&](const auto& t) { return t.track == proposal.track && !t.rows.empty(); });
+    if (target == targets.end()) return juce::Result::fail("No Articulation Split on this track.");
+    if (target->links.empty()) return juce::Result::fail("No row of the Articulation Split is linked to an articulation.");
+    const auto base = directions::origin(proposal, edit->tempoSequence);
+    const auto from = proposal.loopLength > 0 ? proposal.loopStart : std::max(0.0, proposal.start - base);
+    const auto end = proposal.loopLength > 0 ? proposal.loopStart + proposal.loopLength : proposal.end - base;
+    // One articulation at a time: an attack is selected when any note on it is.
+    std::map<double, bool> attacks;
+    for (const auto& note : notes(identity))
+    {
+        if (note.value.start < from - directions::epsilon || note.value.start >= end - directions::epsilon) continue;
+        attacks[note.value.start] = attacks[note.value.start]
+            || std::find(selection.begin(), selection.end(), note.identity) != selection.end();
+    }
+    const auto linked = target->links.count(abstract) ? target->links.at(abstract)
+        : target->links.count("sustain") ? target->links.at("sustain") : target->initialRow;
+    std::vector<directions::Direction> changes;
+    std::vector<juce::String> removed;
+    for (auto attack = attacks.begin(); attack != attacks.end();)
+    {
+        if (!attack->second) { ++attack; continue; }
+        const double start = attack->first;
+        double last = start;
+        for (; attack != attacks.end() && attack->second; ++attack) last = attack->first;
+        const bool restores = attack != attacks.end();
+        const double until = restores ? attack->first : last + directions::epsilon * 2;
+        const directions::Direction* previous = nullptr;
+        bool present = false;
+        for (const auto& d : proposal.changes)
+        {
+            if (!directions::resolve(d, *target)) continue;
+            if (d.beat >= start - directions::epsilon && d.beat < until - directions::epsilon) removed.push_back(d.id);
+            if (restores && std::abs(d.beat - until) < directions::epsilon) present = true;
+            if (d.beat <= until + directions::epsilon
+                && (previous == nullptr || d.beat > previous->beat || directions::nativeTarget(d, *target))) previous = &d;
+        }
+        changes.push_back({ {}, start, target->rack, target->node, linked });
+        changes.back().abstract = abstract;
+        if (restores && !present)
+        {
+            directions::Direction restored { {}, until, target->rack, target->node, target->initialRow };
+            if (previous != nullptr) { restored = *previous; restored.id.clear(); restored.beat = until; }
+            changes.push_back(std::move(restored));
+        }
+    }
+    if (changes.empty()) return juce::Result::fail("Select the notes of this part first.");
+    return editArticulationDirections(identity, std::move(changes), removed);
+}
+
+juce::String ProjectSession::articulationRowLink(const juce::String& rackID, const juce::String& node, int row) const
+{
+    if (!edit) return {};
+    for (const auto& target : directions::targets(*edit))
+        if (target.rack == rackID && target.node == node && juce::isPositiveAndBelow(row, static_cast<int>(target.rows.size())))
+            for (const auto& [name, id] : target.links)
+                if (id == target.rows[static_cast<size_t>(row)]) return name;
+    return {};
+}
+
+juce::Result ProjectSession::setArticulationRowLink(const juce::String& rackID, const juce::String& node, int row, const juce::String& abstract)
+{
+    if (!edit) return juce::Result::fail("No project is open.");
+    if (abstract.isNotEmpty() && !articulationmap::articulationFromName(abstract)) return juce::Result::fail("Unknown articulation.");
+    if (articulationRowLink(rackID, node, row) == abstract) return juce::Result::ok();
+    auto& history = edit->getUndoManager();
+    history.beginNewTransaction("Link articulation row");
+    if (const auto result = writeArticulationRowLink(rackID, node, row, abstract); result.failed())
+    { history.undoCurrentTransactionOnly(); return result; }
+    std::vector<directions::Span> spans;
+    if (const auto result = compiledArticulationSpans(spans); result.failed())
+    { history.undoCurrentTransactionOnly(); return result; }
+    history.beginNewTransaction();
+    modified = true;
+    return juce::Result::ok();
+}
+
+// Inside the caller's undo transaction. An articulation is linked to one row, so linking it moves it.
+juce::Result ProjectSession::writeArticulationRowLink(const juce::String& rackID, const juce::String& node, int row, const juce::String& abstract)
+{
+    for (const auto& target : directions::targets(*edit))
+    {
+        if (target.rack != rackID || target.node != node) continue;
+        if (!juce::isPositiveAndBelow(row, static_cast<int>(target.rows.size()))) break;
+        for (auto* plugin : tracktion::getAllPlugins(*edit, false))
+        {
+            const auto id = plugin->itemID.toString();
+            if (std::find(target.rows.begin(), target.rows.end(), id) == target.rows.end()) continue;
+            auto& undo = edit->getUndoManager();
+            if (id == target.rows[static_cast<size_t>(row)])
+            {
+                if (abstract.isEmpty()) plugin->state.removeProperty(directions::abstractKey, &undo);
+                else plugin->state.setProperty(directions::abstractKey, abstract, &undo);
+            }
+            else if (abstract.isNotEmpty() && plugin->state[directions::abstractKey].toString() == abstract)
+                plugin->state.removeProperty(directions::abstractKey, &undo);
+        }
+        return juce::Result::ok();
+    }
+    return juce::Result::fail("The articulation row is not on a track.");
 }
 
 juce::Result ProjectSession::deleteArticulationDirections(const juce::ValueTree& identity, const std::vector<juce::String>& ids)

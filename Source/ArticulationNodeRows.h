@@ -25,6 +25,7 @@ struct NodeRow
     bool skipFirst = false;
     std::vector<NodeZone> zones;        // velocity-zone advances; empty = use advanceMs
     std::optional<double> firstNoteMs;  // advance of the first note after a gap; empty = use the normal one
+    juce::String abstract;              // D129: the articulation the row is linked to; not part of "edited"
     bool operator==(const NodeRow& o) const
     { return name == o.name && sends == o.sends && advanceMs == o.advanceMs && skipFirst == o.skipFirst && zones == o.zones && firstNoteMs == o.firstNoteMs; }
 };
@@ -101,6 +102,7 @@ inline NodeRows buildRows(const Map& map)
         const auto& def = *slot;
         NodeRow row;
         row.name = titleCase(nameOf(def.articulation));
+        row.abstract = nameOf(def.articulation);
         juce::StringArray parts;
         if (const auto token = sendsToken(def.trigger); token.isNotEmpty()) parts.add(token);
         else result.warnings.add(row.name + ": switching by channel alone is not supported by the node yet; its Sends is empty.");

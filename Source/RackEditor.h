@@ -44,6 +44,7 @@ public:
     bool canBypassSelection() const;
     void bypassSelection();
     bool canEditArticulationRow(int row) const;
+    void showArticulationLinkMenu(int row); // D129: -1 is the active row of the selected split
     void toggleArticulationFirst(int row);
     void chooseArticulationColour(int row);
     void resetArticulationColour(int row);

@@ -493,6 +493,18 @@ void MainComponent::initialiseCommands()
             { key(code, horizontal ? 0 : shift) }, [this, id] { roll.articulationCommand(id); },
             [this, articulationReady] { return articulationReady() && roll.hasArticulationSelection(); });
     }
+    // D129
+    for (int i = 0; i < composer::articulationmap::articulationCount; ++i)
+    {
+        const juce::String name = composer::articulationmap::articulationNames[static_cast<size_t>(i)];
+        add(command::applyArticulationSustain + i, "Apply Articulation: " + name.substring(0, 1).toUpperCase() + name.substring(1), "Piano Roll",
+            "Play the selected notes with this articulation, then return to the previous one", {},
+            [this, name] { roll.applyArticulation(name); }, [this, notes] { return notes() && roll.canApplyArticulation(); });
+    }
+    add(command::articulationLinkRow, "Link Row to Articulation", "Mixer",
+        "Choose which articulation the active row of the selected Articulation Split stands for", {},
+        [this] { rackEditor.showArticulationLinkMenu(-1); },
+        [this, editable] { return editable() && (rackEditor.isVisible() || rackEditor.hasWindows()) && rackEditor.canEditArticulationRow(0); });
     roll.onArticulationCommand = [this](int id) { commands.invoke(id); };
     roll.articulationCommandHint = [this](int id)
     { const auto* entry = commands.find(id); const auto binding = commands.shortcut(id); return entry ? entry->name + (binding.isEmpty() ? juce::String() : juce::String::fromUTF8(" · ") + binding) : juce::String(); };

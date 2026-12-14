@@ -1585,6 +1585,11 @@ public:
     // Empty id inserts/replaces at the beat; an existing id moves that direction atomically.
     juce::Result setArticulationDirection(const juce::ValueTree& part, directions::Direction, juce::String* writtenID = nullptr);
     juce::Result deleteArticulationDirections(const juce::ValueTree& part, const std::vector<juce::String>& ids);
+    // D129: give the selected notes an articulation ("staccato"), restoring the previous one after them.
+    juce::Result applyArticulation(const juce::ValueTree& part, const std::vector<juce::ValueTree>& notes, const juce::String& abstract);
+    // D129: which abstract articulation a split row stands for; an empty string unlinks.
+    juce::String articulationRowLink(const juce::String& rackID, const juce::String& node, int row) const;
+    juce::Result setArticulationRowLink(const juce::String& rackID, const juce::String& node, int row, const juce::String& abstract);
     juce::Result compiledArticulationSpans(std::vector<directions::Span>&) const;
     juce::String partName(const juce::ValueTree&) const;
     juce::Result importMidi(const juce::File&, int* overlaps = nullptr);
@@ -1755,6 +1760,7 @@ public:
     unsigned documentNumber() const { return openedDocuments; }
 
 private:
+    juce::Result writeArticulationRowLink(const juce::String& rackID, const juce::String& node, int row, const juce::String& abstract);
     unsigned openedDocuments = 0;
     // D89: a named run of undo transactions, known by the time of the one on top of the stack it is in.
     struct UndoStep { juce::String name; juce::Time undoTop, redoTop; int depth = 0, transactions = 0; };

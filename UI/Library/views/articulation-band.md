@@ -14,6 +14,7 @@ articulation of the track's single Articulation Split, names 11-px `secondary` i
 column (grows up to half the roll width); 8 pixels before the note grid. With no articulations, a single 24-pixel message
 replaces the rows and their padding. Held spans in the track (or
 row) colour, configured defaults subdued, explicit starts with a grip, selection oxblood with an
-`accent` edge. Draw inserts, Select moves, Erase deletes; snaps to note attacks of the active part,
+`accent` edge. A direction whose abstract articulation the Split lacks (D129) plays Sustain and draws in
+`danger`, with a tooltip naming the missing articulation and the row that plays. Draw inserts, Select moves, Erase deletes; snaps to note attacks of the active part,
 Alt free, Escape cancels. Rows scroll within a bounded height. Visual reference:
 `UI/Mockups/D63-Articulation-Lanes.html`.

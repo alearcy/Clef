@@ -158,6 +158,7 @@ public:
         if (tree == state) mirror();
         if (tree == state && id == juce::Identifier("composerArticulation") && state.hasProperty("composerArticulationTargetID"))
             edit.restartPlayback();
+        if (tree == state && id == juce::Identifier("composerArticulationAbstract")) edit.restartPlayback(); // D129
     }
     void restorePluginStateFromValueTree(const juce::ValueTree&) override { mirror(); }
 

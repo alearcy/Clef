@@ -223,6 +223,21 @@ void MainComponent::showNoteContextMenu(juce::Point<int> screen)
             item.isEnabled = commands.enabled(id);
             menu.addItem(std::move(item));
         }
+    // D129
+    juce::PopupMenu articulations;
+    for (int i = 0; i < composer::articulationmap::articulationCount; ++i)
+        if (const auto* entry = commands.find(command::applyArticulationSustain + i))
+        {
+            const juce::String name = composer::articulationmap::articulationNames[static_cast<size_t>(i)];
+            juce::PopupMenu::Item item(entry->name.fromFirstOccurrenceOf(": ", false, false)
+                                       + (roll.articulationLinked(name) ? juce::String() : juce::String(" (not in this split)")));
+            item.itemID = entry->id;
+            item.shortcutKeyDescription = commands.shortcut(entry->id);
+            item.isEnabled = commands.enabled(entry->id);
+            articulations.addItem(std::move(item));
+        }
+    menu.addSeparator();
+    menu.addSubMenu("Apply Articulation", articulations, roll.canApplyArticulation());
     juce::Component::SafePointer<MainComponent> safe(this);
     menu.showMenuAsync(juce::PopupMenu::Options().withTargetScreenArea({ screen.x, screen.y, 1, 1 }),
                        [safe](int id) { if (safe && id) safe->commands.invoke(id); });

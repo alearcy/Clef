@@ -1,6 +1,6 @@
 # D129 — Abstract articulations over D63 directions
 
-Status: spec and mockup approved by Arcy 2026-12-14. Not implemented.
+Status: spec and mockup approved by Arcy 2026-12-14. Implemented, automated checks green; awaiting GUI check, comparison with the mockup and CI.
 
 ## Purpose
 
@@ -20,7 +20,8 @@ Part of the Suno stems → articulated MIDI feature ([D126](D126-Articulation-Ma
 
 - **Row link**: each row of an Articulation Split may carry one abstract articulation. Loading a library (D128) sets it from the library's articulation; typing or choosing it by hand is a menu on the row (None, then the six). Two rows of one node cannot hold the same one.
 - **Direction data**: a direction stores, besides its row reference, the abstract articulation it was made for (new optional field, absent in older projects). A direction made on a hand-named row with no link has none.
-- **Resolution** (per direction, when the track's Split is known): the row reference wins when it exists; otherwise the row linked to the direction's abstract articulation; otherwise Sustain's row; otherwise the node's default row. A direction resolved by the last two steps is drawn as unavailable in the lane (the existing D63 style) with a tooltip "No Staccato in <library>: playing Sustain". The stored data is not changed by resolution.
+- **Resolution** (per direction, when the track's Split is known): its own row wins when it exists and still stands for the same articulation (or for none); otherwise the row linked to the direction's abstract articulation; otherwise Sustain's row; otherwise the node's default row. A direction resolved by the last two steps is drawn as unavailable in the lane (the existing D63 style) with a tooltip "No Staccato in <library>: playing Sustain". The stored data is not changed by resolution. A direction drawn on this split hides one carried from another split at the same beat.
+- **Editing**: moving a direction in time keeps what it was made with; moving it to another row retargets it and takes that row's link.
 - **Apply to selection**: with notes selected in the piano roll, the command "Apply Articulation" with one entry per articulation (Sustain … Pizzicato) writes directions for the selection's time span: it starts at the first selected note, ends where the previous articulation was restored after the last selected note, and then returns to the one that was in force before. Overlaps are resolved by the D63 rule: one articulation in force at a time; a conflicting edit is refused with its reason and nothing changes.
 - One articulation is in force at a time (D63), so notes that start together with a selected note follow it.
 - All edits are one undo step. Lane drawing, chase, folding and part move/copy/loop work as in D63.

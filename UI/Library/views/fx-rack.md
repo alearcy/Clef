@@ -47,6 +47,9 @@ in place in the mode row; a knob dims instead of jumping.
 An Articulation Split's footer: "+ Row", the Library menu with a gear [tool button](../components/tool-button.md)
 beside it (opens Settings › Articulation Libraries), the library status chip and the Active menu.
 
+A row's name field opens the link menu on right-click (D129: None, then the six abstract articulations,
+the current one ticked); its tooltip states the link.
+
 ## Folding
 Any node folds to one line (power, bold name, ▸) keeping every pin on its edge; the graph never
 reflows. The bold label reserves its measured width and 2 px of clearance

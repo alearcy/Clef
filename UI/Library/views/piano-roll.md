@@ -80,6 +80,9 @@ Entries, each a registry command with its live binding and availability: Quantis
 Split chord into tracks…, Chord track from selection, then (D102, after a separator) Quantize, Humanize,
 Transpose, Note operator and Strum with the drawer's values. On macOS ⌃-click stays the chord gesture.
 
+The note menu ends with **Apply Articulation** (D129), a submenu of the six abstract articulations with
+live bindings; one the Split has no row for reads "(not in this split)" and can still be applied.
+
 ## Hidden notes (UI11)
 A note scrolled out of view leaves a 3-pixel tick on that edge of the grid, in its track colour, rounded 1:
 `snapshots/roll-hidden-note-ticks.png`. Above or below the view the tick sits at the note's x and length on the top

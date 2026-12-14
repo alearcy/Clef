@@ -177,7 +177,16 @@ RackEditor::NodeView::NodeView(Graph& owner, const Node& data) : node(data), gra
                       "V1-V127 sets only generated keyswitch velocity (default 100), never musical-note velocity. "
                       "CH1 sets only the Sends channel (1-16). PR is Bank MSB:Bank LSB:Program (banks 0-127, programs 1-128). "
                       "Empty sends none; follows the trigger until typed. Double-click to type");
-            textField("name" + row, "Row " + row + " name", "The articulation's name, also its output's; double-click to rename");
+            auto& name = textField("name" + row, "Row " + row + " name", "The articulation's name, also its output's; double-click to rename");
+            auto rowMenu = std::make_unique<RowMenu>();
+            rowMenu->open = [this, r]
+            {
+                auto& editor = graph.editor;
+                editor.select(graph.rack.id, { node.id }, {});
+                editor.showArticulationLinkMenu(r - 1);
+            };
+            name.addMouseListener(rowMenu.get(), false);
+            rowMenus.push_back(std::move(rowMenu));
             auto colour = std::make_unique<ArticulationColourButton>();
             colour->setTitle("Row " + row + " colour");
             colour->onClick = [this, r]
@@ -927,6 +936,14 @@ void RackEditor::NodeView::sync()
     for (size_t i = 0; i < textFields.size(); ++i)
         if (!textFields[i]->isBeingEdited())
             textFields[i]->setText(session.rackNodeText(graph.rack.id, node.id, textKeys[(int) i]), juce::dontSendNotification);
+    for (size_t r = 0; r < skipFirstButtons.size() && r * 3 + 2 < textFields.size(); ++r)
+    {
+        const auto link = session.articulationRowLink(graph.rack.id, node.id, static_cast<int>(r));
+        auto& name = *textFields[r * 3 + 2];
+        name.setTooltip((link.isEmpty() ? juce::String("Not linked to an articulation") : "Linked to " + link.substring(0, 1).toUpperCase() + link.substring(1))
+                        + ". Right-click to change the link; double-click to rename");
+        name.setDescription(name.getTooltip());
+    }
     for (size_t r = 0; r < skipFirstButtons.size(); ++r)
     {
         auto& button = *skipFirstButtons[r];

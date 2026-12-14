@@ -247,6 +247,8 @@ enum ID
     // D127: Settings › Articulation Libraries.
     openArticulationLibraries, importArticulationLibrary, newArticulationLibrary, duplicateArticulationLibrary,
     deleteArticulationLibrary, showArticulationLibrariesFolder, saveArticulationLibrary, revertArticulationLibrary,
+    // D129: one "Apply Articulation" per abstract articulation (sustain … pizzicato), and the row link menu.
+    applyArticulationSustain, applyArticulationPizzicato = applyArticulationSustain + 5, articulationLinkRow,
 };
 }
 

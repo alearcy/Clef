@@ -964,6 +964,7 @@ juce::Result ProjectSession::loadArticulationLibrary(const juce::String& rackID,
         if (auto result = split->setText("firstnote" + n, row.firstNoteMs ? juce::String(juce::roundToInt(*row.firstNoteMs)) : juce::String(), &history); result.failed()) return fail(result);
         if (auto result = setRackNodeValue(rackID, node, "advance" + n, row.advanceMs); result.failed()) return fail(result);
         if (auto result = setRackNodeValue(rackID, node, "skipFirst" + n, row.skipFirst ? 1.0 : 0.0); result.failed()) return fail(result);
+        writeArticulationRowLink(rackID, node, r, row.abstract);
     }
     plugin->state.setProperty(articulationLibraryID, articulationmap::serialise(map), &history);
     plugin->state.setProperty(articulationLibraryNameID, map.library, &history);

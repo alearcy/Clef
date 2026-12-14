@@ -84,6 +84,13 @@ private:
     juce::Label& field(const juce::String& key, const juce::String& title, const juce::String& tip);
     // D59.3b: a text setting (articulation name or trigger), committed as typed, refused when invalid.
     juce::Label& textField(const juce::String& key, const juce::String& title, const juce::String& tip);
+    // D129: right-click on a row's name links the row to an abstract articulation.
+    struct RowMenu final : juce::MouseListener
+    {
+        std::function<void()> open;
+        void mouseDown(const juce::MouseEvent& e) override { if (e.mods.isPopupMenu() && open) open(); }
+    };
+    std::vector<std::unique_ptr<RowMenu>> rowMenus; // declared before the fields that hold them
     std::vector<std::unique_ptr<juce::Label>> textFields;
     juce::StringArray textKeys; // aligned with textFields
     std::vector<std::unique_ptr<juce::ToggleButton>> skipFirstButtons;
