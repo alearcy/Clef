@@ -1,6 +1,6 @@
 # D129 — Abstract articulations over D63 directions
 
-Status: draft written 2026-12-14 from the composer's answers; awaiting his approval. Not implemented.
+Status: spec and mockup approved by Arcy 2026-12-14. Not implemented.
 
 ## Purpose
 
@@ -22,6 +22,7 @@ Part of the Suno stems → articulated MIDI feature ([D126](D126-Articulation-Ma
 - **Direction data**: a direction stores, besides its row reference, the abstract articulation it was made for (new optional field, absent in older projects). A direction made on a hand-named row with no link has none.
 - **Resolution** (per direction, when the track's Split is known): the row reference wins when it exists; otherwise the row linked to the direction's abstract articulation; otherwise Sustain's row; otherwise the node's default row. A direction resolved by the last two steps is drawn as unavailable in the lane (the existing D63 style) with a tooltip "No Staccato in <library>: playing Sustain". The stored data is not changed by resolution.
 - **Apply to selection**: with notes selected in the piano roll, the command "Apply Articulation" with one entry per articulation (Sustain … Pizzicato) writes directions for the selection's time span: it starts at the first selected note, ends where the previous articulation was restored after the last selected note, and then returns to the one that was in force before. Overlaps are resolved by the D63 rule: one articulation in force at a time; a conflicting edit is refused with its reason and nothing changes.
+- One articulation is in force at a time (D63), so notes that start together with a selected note follow it.
 - All edits are one undo step. Lane drawing, chase, folding and part move/copy/loop work as in D63.
 
 ## Commands
@@ -41,7 +42,7 @@ No audio-thread change: directions are resolved on the message thread into the e
 
 ## UI contract
 
-Authority `UI/Library/` and `UI/ComposerStyleKit`. No new component: a menu on the row, entries in the piano roll's note context menu and the Commands list, the existing unavailable style in the lane. A mockup of those three places is prepared and approved before implementation.
+Authority `UI/Library/` and `UI/ComposerStyleKit`. No new component: a menu on the row, entries in the piano roll's note context menu and the Commands list, the existing unavailable style in the lane. Mockup (2026-12-14, approved): [Claude Design canvas](https://claude.ai/artifact/8zFcA7PJ2Qwc8Ucj4dYx4y); the real components are compared with it before visual acceptance, and `UI/Library` is updated in the same change.
 
 ## Open points
 
