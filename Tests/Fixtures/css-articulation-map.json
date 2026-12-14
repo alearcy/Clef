@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "library": "Cinematic Studio Strings",
+  "vendor": "Cinematic Studio Series",
+  "applies_to": ["Violins 1", "Violins 2", "Violas", "Celli", "Basses"],
+  "notes": "Keyswitch da verificare sulla matrice articolazioni del tuo template (in CSS sono riassegnabili). Delay in ms, negativi = la nota viene anticipata.",
+
+  "keyswitch_defaults": {
+    "lead_time_ms": 20,
+    "velocity": 100,
+    "length_ms": 10
+  },
+
+  "gain_compensation": {
+    "method": "cc7",
+    "reference": "sustain",
+    "offsets_db": {
+      "sustain": 0,
+      "legato": null,
+      "staccato": null,
+      "spiccato": null,
+      "marcato": null,
+      "pizzicato": null
+    },
+    "source": "da misurare con render offline"
+  },
+
+  "articulations": {
+    "sustain": {
+      "trigger": { "type": "keyswitch", "note": "C0", "velocity": 30 },
+      "delay": { "mode": "fixed", "ms": null, "source": "da misurare" }
+    },
+
+    "legato": {
+      "trigger": { "type": "keyswitch", "note": "C0", "velocity": 30 },
+      "requires": { "type": "cc", "cc": 64, "value": 0 },
+      "delay": {
+        "mode": "velocity_zones",
+        "skip_first_note": true,
+        "first_note_of_phrase_ms": null,
+        "zones": [
+          { "velocity": [0, 64],    "speed": "slow",   "ms": -333 },
+          { "velocity": [65, 100],  "speed": "medium", "ms": -250 },
+          { "velocity": [101, 127], "speed": "fast",   "ms": -100 }
+        ],
+        "source": "manuale CSS, sezione legato"
+      },
+      "velocity_role": "legato_speed"
+    },
+
+    "staccato": {
+      "trigger": { "type": "keyswitch", "note": "E0" },
+      "delay": { "mode": "fixed", "ms": -60, "source": "manuale CSS, Short Note Delay" }
+    },
+
+    "spiccato": {
+      "trigger": { "type": "keyswitch", "note": "D0" },
+      "delay": { "mode": "fixed", "ms": -60, "source": "manuale CSS, Short Note Delay" }
+    },
+
+    "marcato": {
+      "trigger": { "type": "keyswitch", "note": "C#1" },
+      "delay": { "mode": "fixed", "ms": null, "source": "da misurare" }
+    },
+
+    "pizzicato": {
+      "trigger": { "type": "keyswitch", "note": "F#0" },
+      "delay": { "mode": "fixed", "ms": -60, "source": "manuale CSS, Short Note Delay" }
+    }
+  },
+
+  "classifier_hints": {
+    "spiccato_max_ms": 120,
+    "staccato_max_ms": 300,
+    "legato_min_overlap_ms": 5,
+    "marcato_min_velocity": 110,
+    "sustain_min_ms": 800
+  }
+}

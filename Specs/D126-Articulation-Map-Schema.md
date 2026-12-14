@@ -1,6 +1,6 @@
 # D126 — Articulation map: schema and loader
 
-Status: spec awaiting approval. No code yet.
+Status: approved 2026-12-14. Implemented in `Source/ArticulationMap.h` (pure, header-only); automated checks in `Tests/ArticulationMapTests.cpp` (CTest `ArticulationMap`, fixture `Tests/Fixtures/css-articulation-map.json`). Awaiting the CI run on macOS. History: [Evidence/D126-Articulation-Map-Schema.md](../Evidence/D126-Articulation-Map-Schema.md).
 
 ## Purpose
 
@@ -24,18 +24,19 @@ Top level: `schema_version` (integer, required), `library` (string, required), `
 - `keyswitch_defaults`: `lead_time_ms` (default 20; how long before the note the keyswitch is sent), `velocity` (default 100), `length_ms` (default 10; how long the keyswitch is held). Per-articulation `trigger.velocity` overrides `velocity`.
 - `gain_compensation`: `method` (only `cc7`), `reference` (default `sustain`), `offsets_db` per articulation (number or `null`), `source`.
 - `articulations.<name>`:
-  - `trigger`: `type` is `keyswitch` (`note`, optional `velocity`), `cc` (`cc`, `value`), `program_change` (`program`) or `channel` (`channel`).
-  - `requires`: optional extra event, same shape as a `cc` or `program_change` trigger.
+  - `trigger` (required): `type` is `keyswitch` (`note`, optional `velocity`), `cc` (`cc`, `value`), `program_change` (`program`, 1–128 as instruments list them) or `channel` (`channel`, 1–16).
+  - `requires`: optional extra event; only `cc` or `program_change`.
   - `delay`: `mode` `fixed` (`ms`) or `velocity_zones` (`zones`: `velocity` [min, max], `ms`, optional `speed`; ranges must be within 0–127, ordered and not overlapping); `skip_first_note` (default false); `first_note_of_phrase_ms`; `source`. Delays are ≤ 0 (the note plays early) and at most 500 ms early, the limit of the existing Advance field.
   - `velocity_role`: optional, `legato_speed`; absent means ordinary dynamics.
 - `classifier_hints`: `spiccato_max_ms`, `staccato_max_ms`, `legato_min_overlap_ms`, `marcato_min_velocity`, `sustain_min_ms`, each with the default in the CSS file; the thresholds must be consistent (`spiccato_max_ms` ≤ `staccato_max_ms` ≤ `sustain_min_ms`).
+- A map needs at least one articulation. `keyswitch_defaults.lead_time_ms` is 0–500 and `length_ms` 1–5000. `velocity_role` accepts only `legato_speed`; `gain_compensation.method` only `cc7`; offsets are −96…96 dB or `null`.
 - `null` means "not measured yet". It is accepted, kept as an empty optional, and later written back by the phase 2 calibration. Note names follow Clef (C3 is middle C), parsed with the existing trigger parser.
 - Unknown fields are ignored and reported as warnings; unknown articulation names are an error.
 
 ## Behaviour
 
 - Loading uses `juce::JSON`. The result is an immutable value built off the audio thread and off the message thread's hot paths; nothing in this task reaches the audio thread.
-- A file that fails validation loads nothing and the error names the file, the field path and the reason. The composer sees it in an alert dialog; the previous state is untouched.
+- A file that fails validation loads nothing and the error names the field path and the reason. `describeFailure` builds the text with the file name; the caller that loads a map (D127) shows it in an alert dialog, so this task shows no dialog itself. The previous state is untouched.
 - A directory scan lists valid and invalid files separately, so one bad file never hides the others.
 - Saving a map back (phase 2) is out of scope, but parse then serialise must round-trip the CSS fixture, `null` values included.
 

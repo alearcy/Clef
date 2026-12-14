@@ -33,6 +33,10 @@ if(BUILD_TESTING)
     add_executable(MidiFunctionsTests Tests/MidiFunctionsTests.cpp)
     target_link_libraries(MidiFunctionsTests PRIVATE ComposerEditing)
     add_test(NAME MidiFunctions COMMAND MidiFunctionsTests)
+    add_executable(ArticulationMapTests Tests/ArticulationMapTests.cpp)
+    target_link_libraries(ArticulationMapTests PRIVATE ComposerEditing)
+    target_compile_definitions(ArticulationMapTests PRIVATE CLEF_FIXTURE_DIR="${CMAKE_SOURCE_DIR}/Tests/Fixtures")
+    add_test(NAME ArticulationMap COMMAND ArticulationMapTests) # D126
 endif()
 
 # E06: the score probe (display quantisation and score rendering); needs Bravura from cmake/fetch-dependencies.sh.

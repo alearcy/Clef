@@ -58,7 +58,7 @@ Done.
 - [D09 — CLAP instruments](Specs/D09-CLAP-Instruments.md) — deferred until a hosting adapter exists
 
 **14 Suno stems to articulated orchestral MIDI** — one JSON map per sample library; articulations are D63 directions
-- [D126 — Articulation map: schema and loader](Specs/D126-Articulation-Map-Schema.md)
+- [D126 — Articulation map: schema and loader](Specs/D126-Articulation-Map-Schema.md) — implemented, automated checks green; awaiting CI
 - D127 — Load a map on an Articulation Split: keyswitch velocity, `requires` CC, velocity-zone advance, first-note link
 - D128 — Abstract articulations over D63 directions, editable in the piano roll
 - D129 — muscriptor.cpp and ggml pinned in `cmake/fetch-dependencies.sh` (its own pull request)
