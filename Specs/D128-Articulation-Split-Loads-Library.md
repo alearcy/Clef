@@ -37,13 +37,13 @@ Part of the Suno stems → articulated MIDI feature ([D126](D126-Articulation-Ma
 
 ## Commands
 
-Import Library… and the settings button run the registry command "Settings: Articulation Libraries…". The library entries, None and Update are in the node's menu and chip; they have no registry commands of their own yet. Native text editing is unchanged.
+Import Library… and the settings button run the registry command "Settings: Articulation Libraries…". The library entries, None and Update are in the node's menu and chip (verified by hand by Arcy, 2026-12-14); they have no registry commands of their own yet. Native text editing is unchanged.
 
 ## Acceptance
 
 - Loading the Cinematic Studio Strings fixture fills the rows with its triggers, advances, requires messages and skip-first flags; undo restores the previous rows in one step.
 - Replacing edited rows asks first; an unedited node loads silently.
-- Zone and first-note advances move notes at different velocities and after a gap earlier (verified by the composer, 2026-12-14; no automated offline test).
+- Zone and first-note advances move notes at different velocities and after a gap earlier (verified by hand by Arcy, 2026-12-14; no automated test covers the velocity zones or the first note).
 - Save/reopen keeps rows, edits and the embedded copy; a project with the library missing shows the chip and still plays.
 - Changing the library file shows the update chip and changes nothing until the composer accepts.
 - Automated checks and GUI checks reported separately; CI green on the merged commit.
