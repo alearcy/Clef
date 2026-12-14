@@ -1110,7 +1110,7 @@ struct ChromeChecks
             auto* panel = main.settingsWindow ? dynamic_cast<SettingsPanel*>(main.settingsWindow->getContentComponent()) : nullptr;
             require(panel != nullptr && panel->category() == MainComponent::settingsEditing && panel->page() != nullptr,
                     "D96: Settings opens on the requested category with its page");
-            require(panel->visibleCategories() == juce::StringArray { "Audio", "MIDI", "Plugins", "Editing", "Automation", "Keyboard shortcuts", "Startup", "General", "Render", "Assistant" },
+            require(panel->visibleCategories() == juce::StringArray { "Audio", "MIDI", "Plugins", "Editing", "Automation", "Keyboard shortcuts", "Startup", "Appearance", "General", "Render", "Assistant" },
                     "D96: every category is listed without a query");
             panel->setSearch("follow playhead");
             require(panel->matches() == juce::StringArray { "General/Follow playhead" }, "D99: Follow playhead is found in General");
@@ -1129,6 +1129,14 @@ struct ChromeChecks
                 snap("d96-settings-search.png");
                 panel->setSearch("");
                 panel->showCategory(MainComponent::settingsMidi);
+                for (auto* child : panel->page()->getChildren())
+                    if (auto* modes = dynamic_cast<style::SegmentedControl*>(child))
+                        for (int i = 0; i < modes->size(); ++i)
+                        {
+                            auto& option = modes->segment(i);
+                            require(option.getWidth() >= juce::GlyphArrangement::getStringWidthInt(style::font(), option.getButtonText()) + 4,
+                                    "MIDI monitoring choices fit without truncation");
+                        }
                 snap("d96-settings-midi.png");
                 panel->setSearch("latency");
             }
@@ -1140,6 +1148,63 @@ struct ChromeChecks
                     "D96: a result opens its category");
             require(main.commands.invoke(command::keybindings) && panel->category() == MainComponent::settingsKeys,
                     "D96: a legacy settings command opens its page in the same window");
+            // UI16: Appearance category in Settings, live theme switching, command discovery/bindings,
+            // preference persistence and fallback, without dirtying the project or changing track colours.
+            {
+                const bool wasClean = !main.session.isModified();
+                const auto track = main.session.selectedTrackIdentity();
+                const auto trackColourBefore = main.session.trackColour(track);
+                panel->setSearch("theme");
+                require(panel->matches() == juce::StringArray { "Appearance/Theme" },
+                        "UI16: Settings search finds Appearance/Theme");
+                panel->openMatch(0);
+                require(panel->category() == MainComponent::settingsAppearance && panel->page() != nullptr,
+                        "UI16: Appearance page opens in Settings");
+                require(main.commands.find(command::themeComposerDark) != nullptr
+                        && main.commands.find(command::themeComposerLight) != nullptr
+                        && main.commands.find(command::themeComposerGrey) != nullptr,
+                        "UI16: all three theme choices are registered commands");
+                const auto foundLight = main.commands.search("Composer Light");
+                require(std::find(foundLight.begin(), foundLight.end(), command::themeComposerLight) != foundLight.end(),
+                        "UI16: Commands search discovers theme commands");
+                // Assign a user shortcut to Composer Grey and invoke it live while Settings is open.
+                const juce::KeyPress greyKey('g', juce::ModifierKeys::ctrlModifier | juce::ModifierKeys::altModifier | juce::ModifierKeys::shiftModifier, 0);
+                main.commands.manager.getKeyMappings()->addKeyPress(command::themeComposerGrey, greyKey);
+                require(main.commands.shortcut(command::themeComposerGrey).isNotEmpty(),
+                        "UI16: theme commands support user-assignable shortcuts");
+                require(main.commands.invoke(command::themeComposerLight)
+                        && style::currentTheme() == style::Theme::light
+                        && palette::background == style::paletteFor(style::Theme::light).background
+                        && main.look.findColour(juce::ResizableWindow::backgroundColourId) == palette::background
+                        && main.settingsWindow->getBackgroundColour() == palette::background,
+                        "UI16: switching to Composer Light updates open main and Settings windows immediately");
+                require(main.commands.dispatch(greyKey)
+                        && style::currentTheme() == style::Theme::grey
+                        && palette::background == style::paletteFor(style::Theme::grey).background
+                        && main.settingsWindow->getBackgroundColour() == palette::background,
+                        "UI16: user-assigned shortcut switches to Composer Grey live");
+                require(loadAppearanceTheme(main.session.applicationSettings()) == style::Theme::grey,
+                        "UI16: theme choice is saved as an application preference");
+                require(main.session.isModified() == !wasClean
+                        && main.session.trackColour(track) == trackColourBefore,
+                        "UI16: changing theme does not dirty the project or alter track colours");
+                // Fallback on unknown stored value.
+                main.session.applicationSettings().setValue(appearanceThemeSettingKey, "nonexistent-theme");
+                require(loadAppearanceTheme(main.session.applicationSettings()) == style::Theme::dark,
+                        "UI16: unknown preference value falls back to Composer Dark");
+                // Persistence across relaunch: store Light, construct a fresh EngineHost on the same settings dir.
+                require(saveAppearanceTheme(main.session.applicationSettings(), style::Theme::light).wasOk(),
+                        "UI16: saving Light preference succeeds");
+                style::setTheme(style::Theme::dark);
+                {
+                    EngineHost relaunched(directory.getChildFile("Chrome"));
+                    require(style::currentTheme() == style::Theme::light,
+                            "UI16: saved appearance theme is restored on launch");
+                }
+                main.commands.manager.getKeyMappings()->removeKeyPress(command::themeComposerGrey, 0);
+                require(main.commands.invoke(command::themeComposerDark) && style::currentTheme() == style::Theme::dark,
+                        "UI16: switching back to Composer Dark succeeds");
+            }
             main.settingsWindow.reset();
         }
         // D93: the native menus own the settings; no glyph duplicates them in the chrome.
@@ -1165,7 +1230,7 @@ struct ChromeChecks
         require(!main.session.isLooping() && !main.loopButton.getToggleState(), "Loop glyph toggles back off");
         // The metronome glyph sits directly beside loop and lights in the accent while the click runs.
         require(main.metronomeButton.getTitle() == "Metronome"
-            && main.metronomeButton.getBounds().getX() == main.loopButton.getBounds().getRight() + 2,
+            && main.metronomeButton.getBounds().getX() == main.loopButton.getBounds().getRight() + 4,
             "Metronome glyph follows loop in the transport bar");
         require(!main.metronomeButton.getToggleState()
             && main.metronomeButton.getActiveColour() == composer::style::colours::accent,
@@ -1265,7 +1330,7 @@ struct ChromeChecks
 
         // The drawn chrome keeps one row order; nothing overlaps at the supported widths.
        #if JUCE_MAC
-        require(!main.menuBar.isVisible() && !main.subtitle.isVisible() && main.transportBounds.getY() < style::metrics::workspacePadding,
+        require(!main.menuBar.isVisible() && !main.subtitle.isVisible() && main.transportBounds.getY() == style::metrics::workspacePadding,
                 "F05: on macOS no drawn menu row; the transport bar is the first chrome row");
        #else
         auto* menuBar = findMenuBar(main);
@@ -1275,6 +1340,15 @@ struct ChromeChecks
        #endif
         require(main.transportBounds.getHeight() == style::metrics::transportHeight,
                 "Transport bar keeps the designed height");
+        require(main.inspectorViewport.getX() == main.transportBounds.getX()
+                && main.inspectorViewport.getY() - main.transportBounds.getBottom() == style::metrics::workspacePadding
+                && main.arrangement.getX() - main.inspectorViewport.getRight() == style::metrics::workspacePadding,
+                "UI15: the transport, inspector and track column share the workspace spacing");
+        const auto gapImage = main.createComponentSnapshot({ main.inspectorViewport.getX(), main.transportBounds.getBottom(),
+                                                              main.inspectorViewport.getWidth(), 12 });
+        for (int y = 0; y < 12; ++y)
+            for (int x = 0; x < gapImage.getWidth(); ++x)
+                require(gapImage.getPixelAt(x, y) == style::colours::background, "UI17: clear 12 px below transport");
         require(main.playButton.getBounds().getCentreY() == main.transportBounds.getCentreY(),
                 "Transport glyphs are vertically centred in the drawn bar");
        #if ! JUCE_MAC
@@ -1283,7 +1357,9 @@ struct ChromeChecks
             && main.commandsButton.getRight() <= main.getWidth(),
             "Menu row keeps title and search from overlapping");
        #endif
-        for (const int width : { 1024, 1240, 1440, 1920 })
+        main.setSize(1920, 864);
+        const int preferredColumn = main.arrangement.trackColumnWidth();
+        for (const int width : { 1024, 1040, 1152, 1180, 1240, 1280, 1366, 1440, 1536, 1920, 2560 })
         {
             main.setSize(width, 864);
             require(main.commandsButton.getRight() <= width && main.transportBounds.getRight() <= width
@@ -1295,6 +1371,25 @@ struct ChromeChecks
                 && main.transportBounds.contains(main.commandsButton.getBounds()),
                 "F05: the Commands search glyph sits just before MONITOR FX without overlap");
            #endif
+            require(main.roll.getWidth() - main.roll.keybedRight() - ZoomScrollBars::thickness >= style::metrics::minimumHeaderWidth,
+                    "UI15: the editor leaves room to scroll past the drawer and keybed");
+            if (width >= 1440)
+                require(main.arrangement.trackColumnWidth() == preferredColumn, "UI15: widening restores the track column");
+            const bool below = main.sequencerButton.getY() > main.transportBounds.getBottom();
+            require(main.positionField.getRight() + 6 <= (below ? main.commandsButton.getX() : main.sequencerButton.getX())
+                    && main.sequencerButton.getRight() < main.editorButton.getX()
+                    && main.editorButton.getRight() < main.racksButton.getX()
+                    && main.racksButton.getRight() < main.mixerButton.getX()
+                    && main.inspectorButton.getRight() < main.infoButton.getX()
+                    && main.mixerButton.getRight() < (below ? main.projectOverview.getX() : main.commandsButton.getX())
+                    && main.projectOverview.getRight() < main.assistantButton.getX()
+                    && main.assistantButton.getRight() < main.browserButton.getX(),
+                    "UI15: the counter, view switch, overview and drawers never overlap");
+            require((width != 1024 || below) && (width != 1240 || (!below && main.editorButton.getWidth() == style::metrics::toolTarget))
+                    && (width != 1920 || (!below && main.editorButton.getWidth() > style::metrics::toolTarget)),
+                    "UI15: navigation moves from status icons to transport icons to labels");
+            for (auto* b : { &main.sequencerButton, &main.editorButton, &main.racksButton, &main.mixerButton, &main.assistantButton, &main.browserButton })
+                require(b->getTitle().isNotEmpty() && b->getTooltip().isNotEmpty(), "UI15: compact navigation keeps its title and hint");
             // D99: the count-in chip follows the metronome and keeps clear of READ.
             require(main.countInButton.getX() > main.metronomeButton.getRight()
                     && main.countInButton.getRight() < main.automationReadButton.getX(), "D99: count-in chip after the metronome");
@@ -1305,9 +1400,10 @@ struct ChromeChecks
             }
             // D65: Capture MIDI follows Record directly; the time counter yields only when it cannot fit.
             // D66: the record-mode chip follows Capture MIDI, before Punch, and the counters still fit at 1024 px.
-            require(main.recordModeButton.getX() == main.captureButton.getRight() + 2 && main.punchButton.getX() == main.recordModeButton.getRight() + 4
+            const int transportGap = width < 1040 ? 2 : 4;
+            require(main.recordModeButton.getX() == main.captureButton.getRight() + transportGap && main.punchButton.getX() == main.recordModeButton.getRight() + 4
                 && main.positionField.getRight() <= main.monitorFxButton.getX(), "D66 the REC chip sits between Capture MIDI and Punch");
-            require(main.captureButton.getX() == main.recordButton.getRight() + 2
+            require(main.captureButton.getX() == main.recordButton.getRight() + transportGap
                 && main.captureButton.getTitle() == "Capture MIDI" && main.captureButton.getActiveColour() == composer::style::colours::accent,
                 "D65 the capture glyph sits between Record and Punch and lights in the accent");
             // D121: the view switch sits after the counters, so the time counter yields to it.
@@ -1329,7 +1425,19 @@ struct ChromeChecks
         if (renders != juce::File())
         {
             require(renders.createDirectory().wasOk(), "Create chrome render directory");
-            for (const int width : { 1024, 1240, 1440 })
+            main.setEditorOpen(false);
+            main.setSize(1920, 960);
+            for (const auto theme : { style::Theme::light, style::Theme::grey, style::Theme::dark })
+            {
+                style::setTheme(theme);
+                const auto name = style::themeKey(theme);
+                juce::MemoryOutputStream out;
+                require(juce::PNGImageFormat().writeImageToStream(main.createComponentSnapshot(main.getLocalBounds()), out)
+                        && renders.getChildFile(juce::String("ui17-") + name + ".png").replaceWithData(out.getData(), out.getDataSize()),
+                        "UI17: render the real workspace in each theme");
+            }
+            main.setEditorOpen(true);
+            for (const int width : { 1024, 1240, 1440, 1920 })
             {
                 main.setSize(width, 864);
                 auto image = main.createComponentSnapshot(main.getLocalBounds());
@@ -1529,13 +1637,16 @@ struct ChromeChecks
             int lit = 0;
             for (int y = 0; y < image.getHeight(); ++y)
                 for (int x = 0; x < image.getWidth(); ++x)
-                    lit += image.getPixelAt(x, y).getRed() > 150;
+                    lit += image.getPixelAt(x, y).getAlpha() > 100 && image.getPixelAt(x, y).getRed() > 150;
             return lit;
         };
         require(litPixels("8", style::colours::text) > litPixels("1", style::colours::text),
-                "Lit segments follow the digit; ghosts stay below the lit threshold");
+                "Counter glyphs are distinct");
+        for (auto c : { '.', ':', ';', '-' })
+            require(litPixels(juce::String::charToString(c), style::colours::text) > 0, "Counter punctuation is visible");
+        require(litPixels(" ", style::colours::text) == 0, "Empty counter has no LCD ghosts");
         require(litPixels("1", style::colours::danger) > 0, "The recording red is painted");
-        require(litPixels("0000000000", style::colours::text) > 0, "Ten-digit samples still paint inside the well");
+        require(litPixels("0000000000", style::colours::text) > 0, "Ten-digit samples still paint inside the counter");
     }
     static void run(const juce::File& directory, const juce::File& renders = {})
     {

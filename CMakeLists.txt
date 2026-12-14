@@ -104,8 +104,9 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
         BUNDLE_ID "com.arcidiaco.clef.juce" COMPANY_NAME "Alessandro Arcidiaco"
         MICROPHONE_PERMISSION_ENABLED TRUE
         MICROPHONE_PERMISSION_TEXT "Monitor explicitly selected audio-interface inputs on your tracks."
-        # D05: a project package appears in Finder as one file.
         PLIST_TO_MERGE [[<plist><dict>
+            <key>CFBundleIconFile</key><string>Clef-Dock.icns</string>
+            <!-- D05: a project package appears in Finder as one file. -->
             <key>CFBundleDocumentTypes</key><array><dict>
                 <key>CFBundleTypeName</key><string>Clef Project</string>
                 <key>CFBundleTypeRole</key><string>Editor</string>
@@ -135,6 +136,9 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
                 </dict>
             </dict></array>
         </dict></plist>]])
+    # Keep all ten macOS representations, including the small-size artwork.
+    set_source_files_properties(UI/Brand/Clef-Dock.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+    target_sources(ClefApp PRIVATE UI/Brand/Clef-Dock.icns)
     target_sources(ClefApp PRIVATE Source/App.cpp Source/MainComponent.cpp Source/MainComponentTimelineMenus.cpp Source/MainComponentDocument.cpp Source/MainComponentTemplates.cpp Source/MainComponentMenus.cpp Source/MainComponentLayout.cpp Source/MainComponentAddTracks.cpp Source/MainComponentTabs.cpp Source/ProjectTabs.cpp Source/MainComponentRender.cpp Source/MainComponentSettings.cpp Source/MainCommands.cpp Source/Commands.cpp Source/PianoRoll.cpp Source/MidiFunctionsDrawer.cpp Source/AudioEditorPanel.cpp Source/Arrangement.cpp Source/ArrangementMenus.cpp Source/ArrangementTimelineHeaders.cpp Source/ArrangementTimelineLanes.cpp Source/ArrangementTimelineMouse.cpp Source/ArrangementTimelinePaint.cpp Source/ArrangementTimelineInline.cpp Source/ArrangementTimelineAudio.cpp Source/ArrangementTimelineRange.cpp Source/TransposeLane.cpp Source/AutomationLane.cpp Source/AutomationControls.cpp Source/TempoLane.cpp Source/MarkerLanes.cpp Source/ChordLane.cpp Source/ArrangementLane.cpp Source/PlaylistPanel.cpp Source/MonitorFxPanel.cpp Source/MarkerList.cpp Source/ChannelStrip.cpp Source/Mixer.cpp Source/RackEditor.cpp Source/RackEditorNodeView.cpp Source/PresetList.cpp Source/PluginList.cpp Source/Browser.cpp Source/AudioFileList.cpp Source/RenderDialog.cpp Source/BounceDialog.cpp ${ASSISTANT_SOURCES} ${SCORE_PRINT_SOURCES})
     set_source_files_properties(Source/App.cpp PROPERTIES COMPILE_DEFINITIONS "CLEF_VERSION=\"${PROJECT_VERSION}\"")
     target_link_libraries(ClefApp PRIVATE ComposerSession Composer::Style ClefScoreData)

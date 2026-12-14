@@ -17,7 +17,7 @@ public:
         loopGlyph.setToggleState(true, juce::dontSendNotification);
         snap.addItem("1/16", 1); snap.addItem("1/8", 2); snap.setSelectedId(1);
         addAndMakeVisible(snap);
-        value.setText("98"); value.setTitle("Sample velocity"); addAndMakeVisible(value);
+        addAndMakeVisible(value); value.setText("98"); value.setTitle("Sample velocity");
         for (size_t i = 0; i < faders.size(); ++i)
         {
             auto& f = faders[i]; f.setSliderStyle(juce::Slider::LinearVertical);
@@ -115,6 +115,7 @@ public:
         g.drawText("Native JUCE rendering / sample values / no audio engine", 20, 39, 620, 18, juce::Justification::centredLeft);
         paintPerformance(g, { 1020, 22, 150, 36 }, 0.18f, 0.02f);
         paintTransportBar(g, { 422, 60, 170, 40 });
+        g.setColour(colours::secondary);
         g.drawText("Snap", 153, 68, 37, 24, juce::Justification::centredLeft);
         g.drawText("Velocity", 291, 68, 57, 24, juce::Justification::centredLeft);
         g.drawText("FOLDERS / FIXED CONTROL COLUMNS", 20, 112, 470, 20, juce::Justification::centredLeft);

@@ -38,7 +38,7 @@ Default height 34, 26–80 by its lower edge, 20 collapsed (`transpose::defaultH
 - Select clicks (Shift adds) and drags events on the grid (Alt free); Draw clicks to add an event carrying the
   offset in force; Erase removes what it crosses; a double-click on an event opens the call-out, on empty space
   adds one. An event moved onto another's bar replaces it. Escape cancels. Each gesture is one undo step.
-- **Call-out** (board 2, `TransposeLane::makeEditor`; snapshot `transpose-editor.png`): bold 16 px
+- **Call-out** (board 2, `TransposeLane::makeEditor`; snapshot `transpose-editor.png`): bold 13 px
   "Transposition", "Bar N" right; one bipolar [value slider](../components/fader.md#value-slider) −12…+12 ("+3 st"),
   range captions "−12 · 0 · +12" in 10 px `secondary`, then "Sounds in E♭ major (written C major)." It commits when a
   drag ends (a typed value or a wheel step commits at once): one undo step each. Return, Escape or a click outside

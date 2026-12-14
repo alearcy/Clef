@@ -357,8 +357,8 @@ struct ArrangementStateChecks
         collect(view);
         const auto headerOf = [&](int track) { return headers.at(view.rowTop(view.rowOfTrackIndex(track))); };
         const auto rootX = headerOf(3)->getX();
-        require(headerOf(0)->getX() == rootX + 12 && headerOf(2)->getX() == rootX + 24,
-                "A nested header steps right as a whole, 12 px per level");
+        require(headerOf(0)->getX() == rootX + 14 && headerOf(2)->getX() == rootX + 28,
+                "A nested header steps right as a whole, 14 px per level");
         require(headerOf(2)->getRight() == headerOf(3)->getRight(), "Every header still ends at the column edge");
         render(view, renders, "folder-layout.png");
 
@@ -383,7 +383,7 @@ struct ArrangementStateChecks
         require(!main.playlistPanel.isVisible() && main.commands.invoke(command::togglePlaylistPanel)
                 && main.playlistPanel.isVisible(), "The command shows the panel");
         require(main.arrangement.getWidth() == wide - style::metrics::inspectorWidth - 12
-                && main.playlistPanel.getRight() == main.getWidth() - 18, "The panel docks right and the arrangement gives way");
+                && main.playlistPanel.getRight() == main.getWidth() - style::metrics::workspacePadding, "The panel docks right and the arrangement gives way");
         auto& panel = main.playlistPanel;
         // The LIST chip is lit while the panel is open.
         ArrangementLane* lane = nullptr;
@@ -453,7 +453,7 @@ struct ArrangementStateChecks
         require(main.commands.invoke(command::togglePlaylistPanel) && main.commands.invoke(command::toggleMonitorFxPanel)
                 && main.monitorFxPanel.isVisible() && !main.playlistPanel.isVisible()
                 && main.arrangement.getWidth() == wide - style::metrics::inspectorWidth - 12
-                && main.monitorFxPanel.getRight() == main.getWidth() - 18, "Monitor FX replaces the playlist in the right dock");
+                && main.monitorFxPanel.getRight() == main.getWidth() - style::metrics::workspacePadding, "Monitor FX replaces the playlist in the right dock");
         auto& panel = main.monitorFxPanel;
         // Chains saved for another device list as unavailable, so this check needs no hardware.
         juce::PluginDescription effect;

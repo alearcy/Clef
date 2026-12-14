@@ -35,7 +35,7 @@ editor, edit, hear it in context.
   editor is in the floating [plugin window](plugin-window.md).
 - **Plugin unavailable** (not scanned, or quarantined): the header shows the kit `warning` glyph (14 px) and the
   plugin's name, both in `danger`, and no detach button. The body is `canvas` with a block 520 wide, centred:
-  the `warning` glyph (16) and "<Plugin> is not installed" or "<Plugin> is quarantined" at 16 px bold; two lines
+  the `warning` glyph (16) and "<Plugin> is not installed" or "<Plugin> is quarantined" at 13 px bold; two lines
   of 13-px `secondary` text saying the part plays its original audio and its ARA edits stay in the project;
   bottom right one [text button](../components/text-button.md), **Remove ARA**, its label in `danger`.
 
@@ -64,7 +64,7 @@ keeps a height of its own: the MIDI editor's height returns when a MIDI part is 
   instead. Switching parts from one ARA plugin to another asks the same way ("Edit with <plugin>?").
 - While Render ARA to Audio runs the window takes no input and every command is unavailable: the workspace is
   dimmed with `background` at 72 % and a `panel` box 440 wide with a `divider` edge shows "Rendering ARA to
-  audio…" (16 px bold), the parts' names (13 px, `secondary`) and the [sweep bar](../components/sweep-bar.md).
+  audio…" (13 px bold), the parts' names (13 px, `secondary`) and the [sweep bar](../components/sweep-bar.md).
 
 ## Do / Don't
 - Don't draw the plugin's content, analysed notes or a pitch editor of our own: the plugin's view is the editor.

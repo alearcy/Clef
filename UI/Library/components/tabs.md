@@ -5,26 +5,29 @@ kit: composer::style::TextToggle (since UI10.3; drawTabButton kept for JUCE tab 
 status: kit
 tokens: [panel, field, text, secondary, accent]
 used-in: [window]
-snapshot: snapshots/shared-controls.png
+snapshot: snapshots/transport-bar.png, snapshots/ui15-transport-wide.png, snapshots/ui15-compact.png
 ---
 
 # Tabs
 
 ## Purpose
-D121: switches the arrangement's area between Sequencer, Editor and FX Racks; MIXER, after a wider
-(23-pixel) gap, opens or closes the lower panel. They sit at the right of the transport bar, before
-Commands… and MONITOR FX.
+SEQUENCER, EDITOR and FX RACKS switch the main view. MIXER opens the lower panel.
+ASSISTANT and BROWSER open the right drawer. The same buttons, accessible
+names, commands and live shortcut hints survive a change of width.
 
 ## Metrics
-Text width plus 20 pixels × 26 each, 13-px (`body`) text.
+Navigation uses 12 px bold labels with 10 px side padding, 26 px high. The
+gap is 4 px between neighbours and 12 px before Mixer. The active button
+has a peacock fill and light text. Inactive buttons use secondary ink.
+Hover adds a field fill and keyboard focus adds an accent outline.
 
-## Current (UI10.3, 2026-11-11)
-The tabs become flat text like BROWSER: SEQUENCER · EDITOR · FX RACKS · MIXER in 13-px (`body`) uppercase, `secondary`
-off, `accent` for the shown view (and MIXER while the mixer is open), `text` on hover, a 1 × 12-pixel `divider` between items, 26-pixel
-hit targets with 10-pixel padding, keyboard focus an `accent` edge.
-
-ASSISTANT | BROWSER at the right of the status row use the same targets, gap and divider tick (UI11).
-- Motion (UI13): hover and the front tab fade (`fast`); a view switch animates over `slow` (D121).
+## Responsive layout
+The transport reserves the digital display first. Where the words would
+displace the time counter the six controls show 18 px glyphs on 28 × 26
+targets. If even the four view glyphs would cover the primary counter,
+they move together to the left of the status message. Assistant and
+Browser stay at its right. The MIDI / AUDIO pair in a hybrid track's band
+retains flat text, with accent ink for the current editor.
 
 ## Legacy tab painter (drawTabButton)
 Front tab `peacock` with `text`; others `panel` with `secondary`, `field` on hover; keyboard focus an

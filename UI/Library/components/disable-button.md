@@ -18,7 +18,7 @@ everything in it. Approved board 1 of [D83 Disable Track](https://claude.ai/arti
 (2026-11-20, "Approvo tutto").
 
 ## Anatomy
-A raised button with the body, depth and size of [mute and solo](mute-solo.md), holding the power glyph
+A flat button with the body and size of [mute and solo](mute-solo.md), holding the power glyph
 (`strokePowerGlyph`, 13 px).
 
 | State | Rendering |

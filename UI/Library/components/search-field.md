@@ -16,13 +16,12 @@ Filtering a list by name as you type: the D101 track search in the arrangement's
 mixer's own channel search.
 
 ## Anatomy
-A raised [text field](text-field.md) 22 high (kept over the recessed, pill and underline variants of
-mockup board 5, 2026-11-12):
+A flat [text field](text-field.md) 22 high with
 the `search` glyph in the left indent (`secondary`, `accent` while it filters), the hint text in
 `secondary` ("Find track"), the live binding right-aligned in 10-px `disabled` while it is empty
 ("⌘F", `setShortcutHint`), and while it holds text a 9-pixel `close` glyph
 at the right (`secondary`, `text` on hover, pointing-hand cursor), painted by the field: no button tile.
-In the arrangement its edge is the header column's edge (so the glass lands on the names' inset) and
+In the arrangement it starts 6 px inside the track panel and
 the band's "+" is a flat `plus` glyph in `create` orange, in the global lanes' "+" column; in the mixer it starts at the first strip's edge.
 
 ## Behaviour

@@ -5,7 +5,7 @@ kit: composer::style::ProjectTabRow (D111)
 status: kit
 tokens: [background, panel, field, text, secondary, disabled, accent, danger, peacock]
 used-in: [window]
-snapshot: snapshots/project-tabs.png
+snapshot: snapshots/ui17-light.png
 ---
 
 # Project tabs
@@ -16,11 +16,13 @@ shown. These are not the [lower-panel tabs](tabs.md).
 
 ## Metrics
 Row 30 high on `background`, `workspacePadding` at the sides, 2 between tabs. Tabs are 120–240 wide with
-4-pixel top corners; the front tab is the full 30 high, the others 26. 13-px (`body`) names. Trailing slot
+6-pixel top corners; the front tab is the full 30 high, the others 26. 13-px (`heading`) names. Trailing slot
 16 wide; the new-project and overflow glyphs are 12 pixels in a button of their own.
 
 ## States
-- Front: `panel`, a 2-pixel top edge in `accent` (`danger` while recording), name bold `text`.
+- Front: `panel` and bold `text`. On macOS, the tab joins the transport with
+  6 px concave shoulders. At the left edge, the bar continues the tab edge
+  without a notch. A 2 px `danger` stripe appears while recording.
 - Background: flat, name `secondary`; `field` and `text` on hover.
 - Unsaved: an 8-pixel `secondary` dot in the trailing slot; recording: a `danger` dot.
 - Loading: a short `peacock` bar in the trailing slot.

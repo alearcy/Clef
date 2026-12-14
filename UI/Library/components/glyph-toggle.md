@@ -11,12 +11,12 @@ snapshot: snapshots/midi-functions-sections.png
 # Glyph toggle
 
 ## Purpose
-A glyph-only toggle on a raised control body, where a word would waste room: the triplet and dotted
+A glyph-only toggle on a flat control body, where a word would waste room: the triplet and dotted
 feels (D102, D103). Two of them side by side replace a Straight · Triplet · Dotted choice: at most one
 lit, neither lit means straight (composer, 2026-11-12).
 
 ## Anatomy
-A raised `field` body (`paintControlBody`) with a 14-pixel [icon](icons.md) centred: `Icon::triplet`
+A flat `field` body (`paintControlBody`) with a 14-pixel [icon](icons.md) centred: `Icon::triplet`
 (a bracket over a 3) or `Icon::dotted` (a note with its dot).
 
 ## Metrics

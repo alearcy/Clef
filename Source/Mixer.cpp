@@ -1,4 +1,5 @@
 #include "Mixer.h"
+#include <ComposerStyleChannel.h>
 #include "TrackFilter.h"
 #include "PresetList.h"
 #include "PluginList.h"
@@ -18,12 +19,12 @@ using channelText::widthText;
 
 // UI10.4 spacing (approved board): 8 px above the first section, 5 px sides, 3 px between the rows of a
 // group and 12 px between groups; never a rule between them.
-constexpr int gutter = 5, row = 20, rowGap = 3, topGap = 8, sectionGap = 12, nameHeight = 24, barHeight = 20;
+constexpr int gutter = 5, row = 20, rowGap = 3, topGap = 8, sectionGap = style::metrics::sectionGap, nameHeight = 24, barHeight = 20;
 constexpr int knobHeight = 34, faderMinimum = 210, valueHeight = 16, panRowHeight = knobHeight + valueHeight + sectionGap,
     muteSoloHeight = 22, outputHeight = 24;
 // D62: the automation mode chip, under the inserts and sends, above pan; never scrolled away.
 constexpr int modeRowHeight = row + sectionGap;
-constexpr int powerWidth = 16, sendKnobWidth = 20, tapWidth = 12, sendPowerWidth = 14, faderWidth = 38, meterWidth = 14;
+constexpr int powerWidth = 16, sendKnobWidth = 20, tapWidth = 12, sendPowerWidth = 14;
 
 style::ChannelRole paintRole(ProjectSession::TrackRole role)
 {
@@ -81,9 +82,7 @@ public:
         setTitle("Mixer strip " + session.trackName(track));
         addAndMakeVisible(sections);
         sections.setInterceptsMouseClicks(false, true);
-        name.setFont(style::font(style::metrics::body));
-        name.setMinimumHorizontalScale(1.0f);
-        name.setJustificationType(juce::Justification::centred);
+        name.setBorderSize({ 0, 4, 0, 4 });
         name.setInterceptsMouseClicks(false, false);
         name.setTitle("Channel name");
         name.onEditorShow = [this] { if (auto* editor = name.getCurrentTextEditor()) editor->addKeyListener(&tabKeys); };
@@ -97,9 +96,7 @@ public:
         addAndMakeVisible(name);
         for (auto* label : { &faderValue, &panValue, &widthValue, &trimValue })
         {
-            label->setFont(style::font(style::metrics::small));
-            label->setColour(juce::Label::textColourId, palette::secondary);
-            label->setJustificationType(juce::Justification::centred);
+            style::configureChannelValue(*label, label == &faderValue);
             label->setInterceptsMouseClicks(false, false);
         }
         fader.setSliderStyle(juce::Slider::LinearVertical);
@@ -634,10 +631,10 @@ public:
         }
         faderValue.setBounds(bottom.removeFromBottom(valueHeight));
         bottom.removeFromBottom(2);
-        fader.setBounds(bottom.removeFromLeft(faderWidth));
+        fader.setBounds(bottom.removeFromLeft(style::faderWidth));
         // The meter spans exactly the fader's travel (the cap's inset), so one scale reads both.
         const int inset = getLookAndFeel().getSliderThumbRadius(fader);
-        meterArea = bottom.removeFromRight(meterWidth + 2).withTrimmedRight(2).withTrimmedTop(inset).withTrimmedBottom(inset);
+        meterArea = bottom.removeFromRight(style::meterWidth).withTrimmedTop(inset).withTrimmedBottom(inset);
     }
 
     void paint(juce::Graphics& g) override
@@ -658,10 +655,7 @@ public:
         // The name box carries the track colour (the arrangement's header stripe) or the role accent.
         const auto box = name.getBounds().toFloat();
         const auto boxColour = colour.value_or(role != ProjectSession::TrackRole::hybrid ? roleColour(role) : palette::divider);
-        g.setColour(boxColour.withAlpha(0.32f));
-        g.fillRoundedRectangle(box, 2.0f);
-        g.setColour(boxColour.withAlpha(0.85f));
-        g.drawRoundedRectangle(box.reduced(0.5f), 2.0f, 1.0f);
+        style::paintChannelName(g, box, boxColour);
         // D101: the search's match is washed behind the name; a D54-hidden channel shown by the search
         // carries the crossed-out eye and a dimmed name.
         const auto trackName = session.trackName(track);
@@ -673,10 +667,9 @@ public:
         // lines up with 0 on the meter.
         const auto law = [this](double db) { return ChannelStrip::faderFractionForDb(fader, db); };
         const auto toFader = [this](float fraction) { return ChannelStrip::faderFraction(fader, fraction); };
-        const auto bar = (meterArea.getWidth() - 2) / 2;
-        style::paintLevelMeter(g, meterArea.withWidth(bar).toFloat(), { toFader(ballistics.peakL), toFader(ballistics.holdL), clipTicks > 0 });
-        style::paintLevelMeter(g, meterArea.withTrimmedLeft(bar + 2).toFloat(),
-                               { toFader(ballistics.peakR), toFader(ballistics.holdR), clipTicks > 0 });
+        style::paintStereoMeter(g, meterArea,
+            { toFader(ballistics.peakL), toFader(ballistics.holdL), clipTicks > 0 },
+            { toFader(ballistics.peakR), toFader(ballistics.holdR), clipTicks > 0 });
         ChannelStrip::paintMeterScale(g, meterArea, true, law);
     }
 
@@ -919,7 +912,7 @@ private:
     ProjectSession::TrackRole role = ProjectSession::TrackRole::hybrid;
     // Clips the scrolling sections between the name and the fixed bottom.
     juce::Component sections;
-    juce::Label name;
+    style::ChannelNameLabel name;
     // Tab commits the rename and edits the next strip's name (Shift-Tab the previous), as in the arrangement.
     struct TabKeys final : juce::KeyListener
     {

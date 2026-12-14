@@ -10,6 +10,14 @@ snapshot: snapshots/kit-gallery.png
 
 # Icons
 
+## Application identity
+
+The [Clef logo](../../Brand/Clef-Logo.svg) uses the B3 tenor clef and B5 horizontal lines.
+The [macOS icon](../../Brand/Clef-Dock.svg) keeps the Composer Dark colours `peacock`,
+`text` and `solo` in every theme. The yellow line is the fourth staff line from the bottom.
+Use the [small drawing](../../Brand/Clef-Dock-Small.svg) at 16 and 32 physical pixels.
+The [box](../../Brand/Clef-Installer.svg) is reserved for the installer.
+
 ## Purpose
 One vector glyph set for every glyph-only control. Glyphs carry no fill tile, border or label.
 
@@ -21,7 +29,7 @@ search, warning (D88: a triangle with its mark, drawn in `danger` for a quaranti
 (D06: three stacked note heads on a stem, the chord lane's header glyph), hidden (D101: an eye
 crossed out, a view-preset-hidden track shown by a search), triplet and dotted (D102: a bracket over
 a 3, and a note with its dot — the feel toggles of the MIDI functions drawer and step input), trackMidi
-transpose (D78: an arrow up beside an arrow down, the Transpose lane and, crossed in `danger`, a track that plays as written), gainLine (D77: a line dipping between two ringed points, the Show Gain Lines toggle) and trackAudio (D100: a keyboard with two black keys and a waveform stroke, the track kind leading the
+transpose (D78: an arrow up beside an arrow down, the Transpose lane and, crossed in `danger`, a track that plays as written), gainLine (D77: a line dipping between two ringed points, the Show Gain Lines toggle) and trackAudio (D100: a keyboard with two black keys and a five-bar waveform, the track kind leading the
 name in a track header, drawn in `secondary`; never a lamp), and reverse (D72: an arrow running back to a start
 bar, the reversed audio part's name-row badge in the part's ink at 75 %, 11 px), muted (D106: a speaker
 crossed out, after a muted part's name), layers (D106: two stacked parts, the "N muted below" badge of a
@@ -30,8 +38,13 @@ arrangement's Glue tool, its cursor hotspot on the drop).
 range (D112: two upright bars with a double arrow between them over a 22 % fill, the Range tool).
 `drawIcon(g, icon, area, colour)` strokes the glyph into `area`.
 
+Compact navigation uses `sequencer` (three clip rows), `editor` (notes
+beside keys), `racks` (two rack units), `mixer` (three faders), `assistant`
+(speech bubble) and `folder` (Browser). [Navigation](tabs.md) supplies
+the active fill. Tools retain bare glyphs.
+
 ## Metrics
-16-pixel glyph inside a 28-pixel target (`toolTarget`) for tools and transport; 14-pixel glyphs in
+18-pixel glyph inside a 28-pixel target (`toolTarget`) for tools and transport; 14-pixel glyphs in
 lane headers (`laneHeaderButton`). Cursors are 26-pixel artwork with a dark halo.
 
 ## States

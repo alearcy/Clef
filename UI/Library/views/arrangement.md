@@ -16,9 +16,13 @@ snapshot: snapshots/arrangement.png
 2. **Global band**: tempo, marker, [chord](chord-lane.md), [transpose](transpose-lane.md) (D78) and arrangement lanes. Headers painted by `paintGlobalHeader`
    (`globalHeader`, the lane glyph, uppercase caption), lanes on `globalLane`. The arrangement track is a 24-pixel lane of rounded blocks in their colour, with a
    chain chip (welded/broken), LIST and "+" right-aligned in its header; marker headers carry "+".
-2a. **Track band** (D101; a 1-pixel `divider` line at its top closes the global band, replacing the old 2-pixel seam; the track column's vertical divider skips the band): `trackBandHeight` (36) of `background`, sticky. In the
-   header column the [search field](../components/search-field.md) ("Find track", ⌘F right-aligned; its edge on the
-   column's edge), then a flat `plus` glyph in `create` orange (never confused with a lane's "+"), in the
+   The rulers and global lanes share a continuous surface with 6 px outer corners.
+   Their role colours match within each theme and contrast with the editing canvas.
+2a. **Track band** (D101): the sticky 42 px band includes a 12 px workspace gap and
+   a 30 px `panel` strip with rounded upper corners. The vertical divider skips both.
+   In the
+   header column the [search field](../components/search-field.md) ("Find track", ⌘F right-aligned; 6 px inside the
+   column), then a flat `plus` glyph in `create` orange (never confused with a lane's "+"), in the
    global lanes' "+" column, that opens the Tracks menu's creation commands (New MIDI, New Audio, FX, Bus, separator,
    Add Multiple Tracks…) with live bindings (`trackCreationMenu::build`, shared with the D100
    empty-space menu). While filtering, "N of M tracks · Esc clears" sits in
@@ -28,7 +32,7 @@ snapshot: snapshots/arrangement.png
 5. Bottom block: buses, FX returns and master, sticky at the bottom of the view; the music scrolls under it (a view too short for both lets it follow the content).
 
 ## Timeline
-`canvas` with the project grid (`grid`, bar lines `barLine`, nothing closer than 8 pixels). Parts
+`canvas` with the project grid (`grid`, bar lines `barLine`, nothing closer than 8 pixels). The fixed column meets the canvas without a shadow. Subdivisions use 45% grid ink, meter beats full grid ink. Parts
 keep their track colour, selected parts add the selection outline and handles. A MIDI part resizes
 from a 6-pixel end band in whole beats (Alt free); a trim that would cut a note is refused with a
 status message. Folder stripes carry members' parts as dimmed miniatures (45 %), one band per
@@ -106,10 +110,10 @@ Approved boards: [Audio Editing (D05)](https://claude.ai/artifact/YAjpNzUt5aBSYY
 - **Waveform zoom** (D05 refinement, board 4, `snapshots/waveform-zoom.png`, `waveform-zoom-callout.png`): one
   drawing scale, ×1 to ×16, for every audio part's waveform (the trim preview too; never a gain, never missing
   parts). Each channel area clips its waveform, so peaks past it are flattened at the edge. The `trackAudio`
-  glyph fills the [scroll bars](../components/scroll-zoom-bars.md)' corner, `secondary` at ×1 and `accent`
+  glyph uses five bars in an 18 px box in the 24 px corner between the [scroll bars](../components/scroll-zoom-bars.md), `secondary` at ×1 and `accent`
   above; its tooltip gives the scale and the live binding of Waveform Zoom…. A click opens a
   [call-out](../components/callout.md) (`WaveformZoomView`, 112 × 236): bold "Waveform", a vertical kit
-  [fader](../components/fader.md) on a log₂ scale with ×1 … ×16 marks in 9-px `secondary`, and the ×-readout
+  [fader](../components/fader.md) on a log₂ scale with ×1 … ×16 marks in 12-px `secondary`, and the ×-readout
   (12 px). It follows the fader live; double-click or Option-click resets to ×1.
 
 ## Audio recording and muted parts (D106)

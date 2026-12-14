@@ -1056,7 +1056,7 @@ juce::Result ProjectSession::setTrackWidth(const juce::ValueTree& identity, doub
     auto* track = resolveTrack(identity);
     if (track == nullptr) return juce::Result::fail("Track no longer exists.");
     if (!std::isfinite(value) || value < minimumWidth || value > maximumWidth)
-        return juce::Result::fail("Stereo width must be between 0% (mono) and 100% (unchanged).");
+        return juce::Result::fail("Stereo width must be between 0% (mono) and 200%.");
     auto* stage = findWidthStage(*track);
     if (stage != nullptr && std::abs(stage->getWidth() - value) < 0.001) return juce::Result::ok();
     auto& history = edit->getUndoManager();

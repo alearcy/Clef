@@ -19,7 +19,8 @@ Small "M" and "S" buttons. Off: `field`/`panel` fill, `text` letter. On: mute `o
 light letter, solo `solo` yellow with a dark letter. The master has MONO (44 wide) instead of solo.
 
 ## Metrics
-Track header 22 × 20 (16-pixel targets below 30-pixel rows); mixer strip row 22; channel strip 28.
+Bold body type on all three surfaces. Track header targets start at 22 × 20 and expand
+in [wide headers](../views/track-header.md). Mixer strip rows are 22 px high.
 
 ## Behaviour
 Registry commands per track; mixer strips support a sweep gesture across strips. Never repeated
@@ -28,6 +29,6 @@ beside the track title when M/S are already shown below.
 ## Do / Don't
 - Don't use oxblood or yellow for anything else in a header or strip.
 
-Raised (UI10 Fix 7): a body 2 px shorter than its bounds with a 1-pixel top light and a soft 2-pixel shadow under it (`paintControlBody`, `ControlDepth::raised`); hover adds the `controlEdge` edge; lit or pressed keeps the body and shadow and drops the top light; disabled is flat `panel` with a `divider` edge. See control depth in [foundations](../foundations.md).
+Use the shared flat body and states from [foundations](../foundations.md#depth).
 
 D81: the [freeze button](freeze-button.md) sits beside M and S with the same body and is the third filled lamp.

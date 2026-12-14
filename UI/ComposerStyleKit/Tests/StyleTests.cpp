@@ -1,4 +1,5 @@
 #include "../Examples/StyleGallery.h"
+#include "../Source/ComposerStyleChannel.h"
 #include <cmath>
 #include <iostream>
 #include <limits>
@@ -55,7 +56,7 @@ int main(int argc, char** argv)
         const auto micro = at(320, 24, HeaderRowKind::track), normal = at(320, 48, HeaderRowKind::track),
                    large = at(320, 80, HeaderRowKind::track), folder = at(320, 32, HeaderRowKind::folder),
                    master = at(320, 48, HeaderRowKind::master), bus = at(320, 48, HeaderRowKind::routing);
-        for (const auto s : { HeaderSlot::solo, HeaderSlot::mute, HeaderSlot::arm, HeaderSlot::monitor })
+        for (const auto s : { HeaderSlot::solo, HeaderSlot::mute, HeaderSlot::monitor, HeaderSlot::arm, HeaderSlot::notes })
             check(micro.slot(s).getCentreX() == normal.slot(s).getCentreX() && normal.slot(s).getCentreX() == large.slot(s).getCentreX(),
                   "Header columns keep their centres at every row height");
         check(folder.slot(HeaderSlot::mute) == normal.slot(HeaderSlot::mute).withY(folder.slot(HeaderSlot::mute).getY())
@@ -65,30 +66,30 @@ int main(int argc, char** argv)
         check(micro.density == HeaderDensity::compact && micro.slot(HeaderSlot::mute).getHeight() == 20
               && micro.slot(HeaderSlot::mute).getCentreY() == 12 && normal.slot(HeaderSlot::mute).getHeight() == 20,
               "Compact rows keep centred 20-pixel targets");
-        check(large.slot(HeaderSlot::mute).getBottom() <= 22 && large.routes.getY() >= 26 && normal.routes.isEmpty(),
-              "Large rows keep the controls on the name line and add the routes below");
-        check(!normal.slot(HeaderSlot::mode).isEmpty() && !normal.slot(HeaderSlot::automation).isEmpty()
-              && normal.slot(HeaderSlot::takes).isEmpty() && normal.nameRight - 6 >= 72,
-              "At 320 pixels the mode and A n stay, T n leaves, and the name keeps 72 pixels");
+        check(large.line.getY() == 8 && large.slot(HeaderSlot::mute).getY() >= large.line.getY()
+              && large.slot(HeaderSlot::mute).getBottom() <= large.line.getBottom()
+              && large.routes.isEmpty() && normal.routes.isEmpty(),
+              "Large rows pad the name line from the top divider, keep controls on it and omit route slots from headers");
+        check(!normal.slot(HeaderSlot::notes).isEmpty() && !normal.slot(HeaderSlot::automation).isEmpty()
+              && !normal.slot(HeaderSlot::takes).isEmpty() && normal.nameRight - 6 >= 72,
+              "At 320 pixels inline edit, A n and T n stay visible and the name keeps 72 pixels");
+        check(normal.slot(HeaderSlot::freeze).isEmpty() && normal.slot(HeaderSlot::power).isEmpty()
+              && normal.slot(HeaderSlot::mode).isEmpty() && normal.slot(HeaderSlot::macros).isEmpty(),
+              "Track headers omit freeze, disable, mode and macros");
         const auto narrow = at(220, 48, HeaderRowKind::track);
-        check(narrow.slot(HeaderSlot::mode).isEmpty() && narrow.slot(HeaderSlot::automation).isEmpty()
+        check(narrow.slot(HeaderSlot::automation).isEmpty() && !narrow.slot(HeaderSlot::notes).isEmpty()
               && narrow.slot(HeaderSlot::mute).getX() == normal.slot(HeaderSlot::mute).getX() - 100,
-              "A narrow header drops whole columns and keeps M/S/arm right-aligned");
+              "A narrow header drops optional chips and keeps M/S/monitor/arm/inline-edit right-aligned");
         const auto nested = layoutHeaderControls({ 0, 0, 296, 48 }, 6, HeaderRowKind::track, list, 320);
-        check(!nested.slot(HeaderSlot::mode).isEmpty() && nested.slot(HeaderSlot::mute).getRight() == 296 - (320 - normal.slot(HeaderSlot::mute).getRight()),
+        check(!nested.slot(HeaderSlot::automation).isEmpty() && nested.slot(HeaderSlot::mute).getRight() == 296 - (320 - normal.slot(HeaderSlot::mute).getRight()),
               "A nested row keeps the list's columns although its indent makes it narrower");
         const auto wide = at(480, 48, HeaderRowKind::track);
-        check(!wide.slot(HeaderSlot::takes).isEmpty() && !wide.slot(HeaderSlot::macros).isEmpty() && !wide.slot(HeaderSlot::notes).isEmpty(),
-              "A wide header shows every column");
+        check(!wide.slot(HeaderSlot::takes).isEmpty() && !wide.slot(HeaderSlot::notes).isEmpty(),
+              "A wide header shows inline edit and takes");
         check(!master.mono.isEmpty() && master.mono.getX() == normal.slot(HeaderSlot::arm).getX()
               && master.mono.getRight() == normal.slot(HeaderSlot::mute).getX() - 2 && master.slot(HeaderSlot::solo).isEmpty()
               && master.slot(HeaderSlot::mute) == normal.slot(HeaderSlot::mute),
-              "The master's MONO spans the arm, monitor, disable and freeze columns and M still lines up");
-        // D83: the disable column sits between monitor and freeze on every row kind but the master.
-        check(normal.slot(HeaderSlot::power).getRight() + 2 == normal.slot(HeaderSlot::freeze).getX()
-              && normal.slot(HeaderSlot::monitor).getRight() + 2 == normal.slot(HeaderSlot::power).getX()
-              && !folder.slot(HeaderSlot::power).isEmpty() && !bus.slot(HeaderSlot::power).isEmpty() && master.slot(HeaderSlot::power).isEmpty(),
-              "The disable column sits between monitor and freeze, on track, folder and routing rows, never on the master");
+              "The master's MONO spans the arm and monitor columns and M still lines up");
     }
     check(row.contains(layoutTrackHeader(row, std::numeric_limits<int>::max()).name), "Extreme nesting stays in the header");
     for (int width : { 1, 20, 90, 159, 160, 600 })
@@ -135,33 +136,34 @@ int main(int argc, char** argv)
             const auto rim = juce::jmax(image.getPixelAt(40, 0).getPerceivedBrightness(), image.getPixelAt(40, 1).getPerceivedBrightness());
             return rim - image.getPixelAt(40, 4).getPerceivedBrightness();
         };
-        check(edgeLift() > 0.02f, "An unlit field button is raised: a top light over its body");
+        check(std::abs(edgeLift()) < 0.001f, "An idle button has no bevel");
         {
             auto image = juce::Image(juce::Image::ARGB, 80, 20, true);
             { juce::Graphics g(image); g.fillAll(colours::panel); button.paintEntireComponent(g, false); }
-            check(image.getPixelAt(40, 18).getPerceivedBrightness() < colours::panel.getPerceivedBrightness() - 0.01f,
-                  "A raised button casts a soft shadow under its body");
+            check(image.getPixelAt(40, 18) == colours::panel,
+                  "A flat button leaves clear space below its body");
         }
         {
-            // UI10 Fix 7: the control edge appears on hover; recessed fields darken their top edge.
+            // UI17: the control edge appears on hover only.
             auto rest = juce::Image(juce::Image::ARGB, 80, 20, true), hover = juce::Image(juce::Image::ARGB, 80, 20, true),
-                 sunk = juce::Image(juce::Image::ARGB, 80, 20, true);
-            { juce::Graphics g(rest); g.fillAll(colours::panel); paintControlBody(g, { 80, 20 }, colours::field, ControlDepth::raised, true, false); }
-            { juce::Graphics g(hover); g.fillAll(colours::panel); paintControlBody(g, { 80, 20 }, colours::field, ControlDepth::raised, true, true); }
-            { juce::Graphics g(sunk); g.fillAll(colours::panel); paintControlBody(g, { 80, 20 }, colours::field, ControlDepth::recessed, true, false); }
+                 fieldImage = juce::Image(juce::Image::ARGB, 80, 20, true);
+            { juce::Graphics g(rest); g.fillAll(colours::panel); paintControlBody(g, { 80, 20 }, colours::field, true, false); }
+            { juce::Graphics g(hover); g.fillAll(colours::panel); paintControlBody(g, { 80, 20 }, colours::field, true, true); }
+            juce::TextEditor editor;
+            editor.setColour(juce::TextEditor::backgroundColourId, colours::field);
+            { juce::Graphics g(fieldImage); g.fillAll(colours::panel); look.fillTextEditorBackground(g, 80, 20, editor); }
             const auto side = [](const juce::Image& i) { return juce::jmax(i.getPixelAt(0, 9).getPerceivedBrightness(), i.getPixelAt(1, 9).getPerceivedBrightness()); };
 
             check(side(hover) > side(rest) + 0.01f,
-                  "Hover adds the control edge to a raised control");
-            check(sunk.getPixelAt(40, 0).getPerceivedBrightness() < sunk.getPixelAt(40, 8).getPerceivedBrightness()
-                  && sunk.getPixelAt(40, 17).getPerceivedBrightness() > sunk.getPixelAt(40, 8).getPerceivedBrightness(),
-                  "A recessed field has an inner top shadow and a bottom light");
-            check(controlBody({ 80, 20 }, ControlDepth::raised) == controlBody({ 80, 20 }, ControlDepth::recessed)
-                  && sunk.getPixelAt(40, 19) == colours::panel, "Raised and recessed controls share one body height");
+                  "Hover adds the control edge to a flat control");
+            check(fieldImage.getPixelAt(40, 0) == colours::field && fieldImage.getPixelAt(40, 17) == colours::field,
+                  "A field has uniform fill at both edges");
+            check(samePixels(rest, fieldImage)
+                  && fieldImage.getPixelAt(40, 19) == colours::panel, "Buttons and fields share one body height");
             auto lit = juce::Image(juce::Image::ARGB, 80, 20, true);
-            { juce::Graphics g(lit); g.fillAll(colours::panel); paintControlBody(g, { 80, 20 }, colours::peacock, ControlDepth::raised, true, false, true); }
-            check(lit.getPixelAt(40, 18).getPerceivedBrightness() < colours::panel.getPerceivedBrightness() - 0.01f
-                  && lit.getPixelAt(40, 0) == lit.getPixelAt(40, 8), "A lit button keeps its shadow and drops the top light");
+            { juce::Graphics g(lit); g.fillAll(colours::panel); paintControlBody(g, { 80, 20 }, colours::peacock, true, false, true); }
+            check(lit.getPixelAt(40, 18) == colours::panel
+                  && lit.getPixelAt(40, 0) == lit.getPixelAt(40, 8), "A lit button stays flat");
         }
         button.setToggleState(true, juce::dontSendNotification);
         check(edgeLift() < 0.01f, "A lit button sits flat, without top light or edge");
@@ -331,7 +333,7 @@ int main(int argc, char** argv)
         check(count(row, colours::peacock) > 500, "The lit segment is peacock");
         check(segments.segment(1).getX() - segments.segment(0).getRight() == SegmentedControl::segmentGap
               && count(row, colours::field) > 500 && row.getPixelAt(segments.segment(1).getX() - 2, 12) == colours::panel,
-              "Segments are raised field buttons with a gap, not a well");
+              "Segments are flat field buttons with a gap, not a well");
         TextToggle editor("EDITOR", colours::secondary, metrics::small);
         const auto rest = render(editor, 70, 24);
         editor.setToggleState(true, juce::dontSendNotification);
@@ -339,6 +341,29 @@ int main(int argc, char** argv)
         // Antialiased accent text blends towards peacock on its edges; a tile would cover ~1600 pixels.
         check(count(lit, colours::accent) > 5 * juce::jmax(1, count(rest, colours::accent)) && count(lit, colours::peacock) < 100,
               "A text toggle lights its text accent and never paints a tile");
+        juce::Image stereo(juce::Image::ARGB, meterWidth + 2, 42, true);
+        {
+            juce::Graphics g(stereo);
+            paintStereoMeter(g, { 1, 1, meterWidth, 40 }, { 0.75f }, { 0.25f });
+        }
+        check(stereo.getPixelAt(0, 20) == colours::divider && stereo.getPixelAt(3, 20) == colours::accent
+              && stereo.getPixelAt(10, 20) == colours::background && stereo.getPixelAt(10, 36) == colours::accent,
+              "The common stereo meter frames two independent channels");
+        juce::TextButton fitX, fitY, snap, value, stepEntry;
+        ToolRow tools(10, 4, 378, fitX, fitY);
+        tools.group({ { snap, 36 }, { value, 112 } });
+        tools.group({ { stepEntry, 160 } });
+        check(snap.getY() == value.getY() && value.getRight() < fitX.getX() && fitX.getRight() < fitY.getX()
+              && stepEntry.getY() > snap.getBottom() && stepEntry.getX() == snap.getX() && stepEntry.getBottom() < 4 + tools.height(),
+              "A narrow tool row wraps whole groups and reserves the fits");
+        TextToggle view("SEQUENCER", colours::secondary, metrics::body, Icon::sequencer);
+        view.setToggleState(true, juce::dontSendNotification);
+        for (int w : { metrics::toolTarget, 110 })
+        {
+            const auto selected = render(view, w, 26);
+            check(count(selected, colours::peacock) > w * 12 && count(selected, colours::text) > 10,
+                  "Both compact and labelled navigation show a legible active view");
+        }
         juce::TextButton coloured("Replace");
         coloured.setColour(juce::TextButton::textColourOffId, colours::danger);
         check(count(render(coloured, 90, 24), colours::danger) > 5, "A button's own text colour is honoured");
@@ -391,7 +416,7 @@ int main(int argc, char** argv)
               "Unipolar fills from the minimum; bipolar does not fill below zero");
         for (auto* s : { &unipolar, &bipolar }) s->setLookAndFeel(nullptr);
     }
-    // D102: the feel glyph toggles: a raised field body at rest, a peacock body while lit.
+    // D102: the feel glyph toggles: a flat field body at rest, a peacock body while lit.
     {
         GlyphToggle feel(Icon::triplet, "Triplet");
         feel.setSize(24, 22);
@@ -404,7 +429,8 @@ int main(int argc, char** argv)
     }
     // Chrome glyphs: each icon paints inside its target and leaves the border untouched, so no
     // transport or settings control becomes a tile.
-    for (const auto icon : { Icon::rewind, Icon::loop, Icon::metronome, Icon::punch, Icon::minus, Icon::fitWidth, Icon::fitHeight, Icon::settings, Icon::play, Icon::stop, Icon::record, Icon::marker, Icon::arrangement, Icon::chain, Icon::chainBroken, Icon::sendPre, Icon::sendPost, Icon::shape, Icon::capture, Icon::search, Icon::warning, Icon::chord, Icon::triplet, Icon::dotted, Icon::trackMidi, Icon::trackAudio, Icon::reverse, Icon::muted, Icon::layers, Icon::glue })
+    for (const auto icon : { Icon::rewind, Icon::loop, Icon::metronome, Icon::punch, Icon::minus, Icon::fitWidth, Icon::fitHeight, Icon::settings, Icon::play, Icon::stop, Icon::record, Icon::marker, Icon::arrangement, Icon::chain, Icon::chainBroken, Icon::sendPre, Icon::sendPost, Icon::shape, Icon::capture, Icon::search, Icon::warning, Icon::chord, Icon::triplet, Icon::dotted, Icon::trackMidi, Icon::trackAudio, Icon::reverse, Icon::muted, Icon::layers, Icon::glue,
+                             Icon::sequencer, Icon::editor, Icon::racks, Icon::mixer, Icon::assistant, Icon::folder })
     {
         juce::Image glyphImage(juce::Image::ARGB, metrics::toolTarget, metrics::toolTarget, true);
         {
@@ -431,8 +457,8 @@ int main(int argc, char** argv)
             paintTransportBar(g, { 0, 0, 200, metrics::transportHeight });
         }
         check(bar.getPixelAt(100, metrics::transportHeight / 2) == colours::panel
-              && bar.getPixelAt(100, 1) != bar.getPixelAt(100, metrics::transportHeight / 2),
-              "Drawn transport bar is a flat panel with one recessed edge, not a gradient");
+              && bar.getPixelAt(100, 1) == bar.getPixelAt(100, metrics::transportHeight / 2),
+              "Transport panel is flat up to its edge");
         juce::Image none(juce::Image::ARGB, 8, 8, true);
         juce::Graphics emptyGraphics(none);
         paintTransportBar(emptyGraphics, {});
@@ -868,13 +894,74 @@ int main(int argc, char** argv)
     // A point up and to the right of the centre is inside the open fan and outside the mono ray.
     check(monoKnob.getPixelAt(26, 13) != wideKnob.getPixelAt(26, 13) && !samePixels(monoKnob, renderWidth(0.5f)),
           "The width fan opens with the stereo width");
-    check(darker(wideKnob.getPixelAt(20, 39), colours::panel) && wideKnob.getPixelAt(20, 43) == colours::panel,
-          "The knob shadow fades out inside the knob's own bounds");
-    juce::Image regionImage(juce::Image::ARGB, 60, 60, true);
-    { juce::Graphics g(regionImage); g.fillAll(colours::panel); paintRegionShadow(g, { 0, 0, 60, 20 }, { 0, 1 }); }
-    check(darker(regionImage.getPixelAt(30, 22), colours::panel) && regionImage.getPixelAt(30, 10) == colours::panel
-              && regionImage.getPixelAt(30, 50) == colours::panel,
-          "A region shadow falls only on its direction side, as a short falloff");
+    check(wideKnob.getPixelAt(20, 42) == colours::panel && wideKnob.getPixelAt(20, 43) == colours::panel,
+          "The knob leaves a clean margin");
+    for (auto theme : { Theme::light, Theme::grey, Theme::dark })
+    {
+        setTheme(theme);
+        juce::Image chrome(juce::Image::ARGB, 120, 80, true);
+        juce::Graphics g(chrome);
+        g.fillAll(colours::background);
+        paintTransportBar(g, { 10, 10, 100, 46 });
+        for (int y = 56; y < 68; ++y)
+            for (int x = 0; x < 120; ++x)
+                check(chrome.getPixelAt(x, y) == colours::background, "No transport shadow in the workspace gap");
+        LookAndFeel menuLook;
+        juce::Slider pan(juce::Slider::Rotary, juce::Slider::NoTextBox);
+        pan.setRange(-1, 1);
+        const auto arcPixels = [&](float proportion)
+        {
+            juce::Image dial(juce::Image::ARGB, 44, 44, true);
+            juce::Graphics dg(dial);
+            menuLook.drawRotarySlider(dg, 0, 0, 44, 44, proportion, 1.0f, 6.0f, pan);
+            int ink = 0;
+            for (int y = 0; y < dial.getHeight(); ++y)
+                for (int x = 0; x < dial.getWidth(); ++x)
+                    if (dial.getPixelAt(x, y) == colours::accent) ++ink;
+            return ink;
+        };
+        check(arcPixels(0.5f) == 0 && arcPixels(0.15f) > 10 && arcPixels(0.85f) > 10,
+              "Pan arcs start at centre in both directions");
+        const auto counter = [](const juce::String& value)
+        {
+            juce::Image image(juce::Image::ARGB, 112, 24, true);
+            juce::Graphics cg(image);
+            paintSegmentDisplay(cg, image.getBounds(), value, colours::text);
+            return image;
+        };
+        const auto ones = counter("8:11:11.111"), eights = counter("8:88:88.888");
+        // The leading digit must stay still as the lower positions change.
+        int leadingInk = 0;
+        for (int x = 0; x < 112; ++x)
+        {
+            bool hasInk = false;
+            for (int y = 0; y < 24; ++y)
+            {
+                if (ones.getPixelAt(x, y).getAlpha() == 0) continue;
+                hasInk = true;
+                ++leadingInk;
+                check(ones.getPixelAt(x, y) == eights.getPixelAt(x, y), "Digital transport digits do not jitter");
+            }
+            if (!hasInk && leadingInk > 0) break;
+        }
+        check(leadingInk > 10, "The leading digit is visible");
+        FormatDisplay device;
+        for (const int width : { FormatDisplay::wideWidth, FormatDisplay::compactWidth })
+        {
+            device.setFormat(44100, 16);
+            const auto first = render(device, width, 24);
+            device.setFormat(192000, 32);
+            const auto second = render(device, width, 24);
+            check(!samePixels(first, second) && count(second, colours::text) > 40,
+                  "Digital device readout updates in both layouts");
+        }
+        juce::Image popup(juce::Image::ARGB, 80, 60, true);
+        juce::Graphics pg(popup);
+        menuLook.drawPopupMenuBackground(pg, 80, 60);
+        check(popup.getPixelAt(40, 30) == colours::panel && popup.getPixelAt(40, 0) == colours::divider
+              && (!juce::Desktop::canUseSemiTransparentWindows() || popup.getPixelAt(0, 0).isTransparent()),
+              "Popup has a panel surface, fine edge and rounded transparent corners where supported");
+    }
 
     const std::array<FolderPart, 6> manyParts {{ { 0, 1, 0, colours::peacock }, { 2, 1, 1, colours::tracks[1] },
         { 4, 1, 2, colours::tracks[2] }, { 6, 1, 3, colours::tracks[3] }, { 1, 1, 4, colours::tracks[4] },
@@ -957,8 +1044,10 @@ int main(int argc, char** argv)
               "Reduce Motion stops moves and keeps fast colour fades");
         window.removeFromDesktop();
     }
-    for (const auto& [name, number] : std::array<std::pair<const char*, int>, 20> {{
+    for (const auto& [name, number] : std::array<std::pair<const char*, int>, 26> {{
+        { "caption", metrics::caption }, { "tiny", metrics::tiny },
         { "body", metrics::body }, { "small", metrics::small }, { "heading", metrics::heading },
+        { "toolGlyph", metrics::toolGlyph }, { "controlRadius", metrics::controlRadius }, { "panelRadius", metrics::panelRadius }, { "sectionGap", metrics::sectionGap },
         { "toolTarget", metrics::toolTarget }, { "controlHeight", metrics::controlHeight },
         { "nesting", metrics::nesting }, { "stripe", metrics::stripe }, { "channelWidth", metrics::channelWidth },
         { "channelGap", metrics::channelGap }, { "minimumHeaderWidth", metrics::minimumHeaderWidth },
@@ -1004,7 +1093,8 @@ int main(int argc, char** argv)
                        == juce::String(value);
         return false;
     };
-    for (const auto& [name, value] : std::array<std::pair<const char*, int>, 17> {{
+    for (const auto& [name, value] : std::array<std::pair<const char*, int>, 21> {{
+        { "toolGlyph", metrics::toolGlyph }, { "controlRadius", metrics::controlRadius }, { "panelRadius", metrics::panelRadius }, { "sectionGap", metrics::sectionGap },
         { "toolTarget", metrics::toolTarget }, { "controlHeight", metrics::controlHeight }, { "nesting", metrics::nesting },
         { "stripe", metrics::stripe }, { "channelWidth", metrics::channelWidth }, { "channelGap", metrics::channelGap },
         { "minimumHeaderWidth", metrics::minimumHeaderWidth }, { "folderHeight", metrics::folderHeight },
@@ -1060,7 +1150,9 @@ int main(int argc, char** argv)
     const auto horizontalOnPanel = travelImage(juce::Slider::LinearHorizontal, colours::panel, 240, 26);
     const auto verticalOnPanel = travelImage(juce::Slider::LinearVertical, colours::panel, 26, 180);
     check(travelReads(horizontalOnBackground) && travelReads(horizontalOnPanel) && travelReads(verticalOnPanel),
-          "Slider travel paints a recessed field groove with a divider rim on every surface");
+          "Slider travel paints a flat field groove with a divider rim on every surface");
+    check(count(verticalOnPanel, colours::peacock) > 700 && count(horizontalOnPanel, colours::peacock) > 400,
+          "Both fader orientations use a solid cap");
     example::Gallery gallery;
     const auto image = gallery.createComponentSnapshot(gallery.getLocalBounds(), true, 1.0f);
     const auto output = juce::File(juce::String::fromUTF8(argv[2])).getChildFile("ComposerStylePreview.png");
@@ -1117,6 +1209,20 @@ int main(int argc, char** argv)
     {
         // The part menu of the D66 board, painted by the kit's menu functions as PopupMenu lays it out.
         LookAndFeel look;
+        juce::LookAndFeel::setDefaultLookAndFeel(&look);
+        juce::Typeface::clearTypefaceCache();
+        check(look.getPopupMenuFont().getHeight() == 13.0f
+              && look.getPopupMenuFont().getTypefacePtr()->getName() == juce::Typeface::findSystemTypeface()->getName(),
+              "Popup rows use the 13 px system face in the rendered menu");
+        {
+            juce::Slider slider;
+            makeValueSlider(slider, 10.0, false);
+            std::unique_ptr<juce::Label> value(look.createSliderTextBox(slider));
+            const auto room = slider.getTextBoxWidth() - look.getLabelBorderSize(*value).getLeftAndRight();
+            check(value->getFont().getHeight() == 12.0f
+                  && juce::GlyphArrangement::getStringWidthInt(value->getFont(), juce::String::fromUTF8("± 100 ms")) <= room,
+                  "Humanize displays the full timing range with its unit");
+        }
         struct Row { juce::String text, key; bool separator = false, sub = false, tick = false, hot = false, enabled = true; };
         const std::vector<Row> rows { { juce::String::fromUTF8("Rename…"), juce::String::fromUTF8("⌘R") }, { juce::String::fromUTF8("Colour…") }, { "Split at playhead", "S" }, { "Duplicate", juce::String::fromUTF8("⌘D") },
             { {}, {}, true }, { "Takes", {}, false, true, false, true }, { {}, {}, true }, { "Show take lanes", {}, false, false, true },
@@ -1158,6 +1264,138 @@ int main(int argc, char** argv)
         const auto menuFile = juce::File(juce::String::fromUTF8(argv[2])).getChildFile("context-menu.png");
         check(juce::PNGImageFormat().writeImageToStream(sheet, menuStream) && menuFile.replaceWithData(menuStream.getData(), menuStream.getDataSize()),
               "Render the context menu");
+        juce::LookAndFeel::setDefaultLookAndFeel(nullptr);
+        juce::Typeface::clearTypefaceCache();
+    }
+    // UI16: appearance themes — parsing fallback, contrast floors, token parity, live switching and snapshots.
+    {
+        check(parseTheme({}) == Theme::dark && parseTheme("unknown") == Theme::dark
+              && parseTheme("dark") == Theme::dark && parseTheme("light") == Theme::light
+              && parseTheme("grey") == Theme::grey && parseTheme("gray") == Theme::grey,
+              "UI16: theme parser handles all choices and falls back to Composer Dark");
+        for (const auto theme : { Theme::dark, Theme::light, Theme::grey })
+        {
+            const auto& p = paletteFor(theme);
+            check(contrast(p.text, p.panel) >= 4.5 && contrast(p.text, p.background) >= 4.5 && contrast(p.text, p.field) >= 4.5,
+                  "UI16: primary text meets 4.5:1 on every surface");
+            check(contrast(p.secondary, p.background) >= 4.5 && contrast(p.secondary, p.panel) >= 4.5 && contrast(p.secondary, p.field) >= 4.5,
+                  "UI16: secondary text meets 4.5:1 on every surface");
+            check(contrast(p.accent, p.panel) >= 3.0 && contrast(p.accent, p.field) >= 3.0,
+                  "UI16: accent meets 3:1 contrast");
+            check(contrast(foregroundFor(p.peacock), p.peacock) >= 4.5,
+                  "UI16: foreground on peacock meets 4.5:1");
+            check(contrast(p.danger, p.field) >= 4.5 && contrast(p.danger, p.panel) >= 4.5,
+                  "UI16: danger meets 4.5:1 on panel and field");
+            check(contrast(p.disabled, p.field) >= 3.5 && contrast(p.secondary, p.field) > 1.5 * contrast(p.disabled, p.field),
+                  "UI16: disabled stays readable and clearly below secondary");
+            check(contrast(p.controlEdge, p.panel) >= 1.8 && contrast(p.controlEdge, p.field) >= 1.5,
+                  "UI16: control edge separates fields from their surface");
+        }
+        for (const auto& [key, theme] : { std::pair { "light", Theme::light }, std::pair { "grey", Theme::grey } })
+        {
+            const auto& p = paletteFor(theme);
+            const auto& t = tokens["themes"][key]["colours"];
+            const std::array<std::pair<const char*, juce::Colour>, 27> roles {{
+                { "background", p.background }, { "panel", p.panel }, { "canvas", p.canvas }, { "field", p.field },
+                { "text", p.text }, { "secondary", p.secondary }, { "disabled", p.disabled }, { "accent", p.accent },
+                { "peacock", p.peacock }, { "oxblood", p.oxblood }, { "danger", p.danger }, { "solo", p.solo },
+                { "divider", p.divider }, { "grid", p.grid }, { "barLine", p.barLine }, { "cap", p.cap },
+                { "capLight", p.capLight }, { "capDark", p.capDark }, { "globalHeader", p.globalHeader },
+                { "globalLane", p.globalLane }, { "automationHeader", p.automationHeader },
+                { "automationLane", p.automationLane }, { "automationOutside", p.automationOutside },
+                { "outOfScale", p.outOfScale }, { "sidechain", p.sidechain }, { "midi", p.midi }, { "create", p.create }
+            }};
+            for (const auto& [name, c] : roles)
+                check(juce::Colour::fromString("ff" + t[name].toString().substring(1)) == c, "UI16: portable theme tokens match C++");
+        }
+        LookAndFeel dynamicLook;
+        ToolButton tool(Icon::play, "Play");
+        tool.setActiveColour(colours::accent);
+        tool.setRestColour(colours::create);
+        MuteSoloButton mute(false);
+        SegmentedControl segments({ "Dark", "Light", "Grey" });
+        juce::TextEditor editor;
+        editor.setLookAndFeel(&dynamicLook);
+        editor.setText("Tempo", false);
+        editor.setTextToShowWhenEmpty("Search", colours::disabled);
+        setTheme(Theme::light);
+        check(currentTheme() == Theme::light && colours::background == paletteFor(Theme::light).background
+              && dynamicLook.findColour(juce::ResizableWindow::backgroundColourId) == paletteFor(Theme::light).background
+              && tool.getActiveColour() == paletteFor(Theme::light).accent,
+              "UI16: switching to Composer Light updates live palette, LookAndFeel and dynamic controls");
+        refreshComponentTheme(mute, Theme::dark, Theme::light);
+        refreshComponentTheme(segments, Theme::dark, Theme::light);
+        refreshComponentTheme(editor, Theme::dark, Theme::light);
+        check(mute.findColour(juce::TextButton::buttonOnColourId) == paletteFor(Theme::light).oxblood
+              && segments.segment(0).findColour(juce::TextButton::buttonOnColourId) == paletteFor(Theme::light).peacock
+              && segments.segment(0).findColour(juce::TextButton::textColourOnId) == foregroundFor(paletteFor(Theme::light).peacock),
+              "UI16: existing buttons and segmented controls refresh their stored colours on theme switch");
+        // Piano roll on Composer Light: black keys stay dark and white pitch rows stay lighter than black pitch rows.
+        {
+            juce::Image kb(juce::Image::ARGB, 56, 144, true);
+            { juce::Graphics g(kb); paintKeybed(g, kb.getBounds(), 60, 71, 12); }
+            const auto cs = keybedKeyBounds(kb.getBounds(), 61, 60, 71, 12);
+            check(cs && kb.getPixelAt(10, juce::roundToInt(cs->getCentreY())).getPerceivedBrightness() < 0.25f,
+                  "UI16: black piano keys stay dark on Composer Light");
+            juce::Image rows(juce::Image::ARGB, 80, 24, true);
+            { juce::Graphics g(rows); paintPitchRows(g, rows.getBounds(), 60, 61, 12); }
+            check(rows.getPixelAt(20, 18).getPerceivedBrightness() > rows.getPixelAt(20, 6).getPerceivedBrightness(),
+                  "UI16: white pitch rows stay lighter than black pitch rows on Composer Light");
+        }
+        // Render real-component gallery snapshots for Composer Light and Composer Grey.
+        for (const auto& [theme, filename] : { std::pair { Theme::light, "ComposerStylePreview-light.png" },
+                                               std::pair { Theme::grey, "ComposerStylePreview-grey.png" } })
+        {
+            setTheme(theme);
+            example::Gallery themedGallery;
+            const auto snap = themedGallery.createComponentSnapshot(themedGallery.getLocalBounds(), true, 1.0f);
+            juce::MemoryOutputStream out;
+            const auto dest = juce::File(juce::String::fromUTF8(argv[2])).getChildFile(filename);
+            check(juce::PNGImageFormat().writeImageToStream(snap, out) && dest.replaceWithData(out.getData(), out.getDataSize()),
+                  "UI16: themed gallery renders to PNG");
+        }
+        editor.setLookAndFeel(nullptr);
+        setTheme(Theme::dark);
+        check(currentTheme() == Theme::dark && colours::background == paletteFor(Theme::dark).background,
+              "UI16: switching back to Composer Dark restores default palette");
+    }
+    // ChannelNameLabel: text is optically centred vertically and horizontally inside both
+    // inspector (18 px controlBody) and mixer (22 px) name boxes.
+    {
+        struct Case { const char* text; int width; int labelH; int boxH; juce::BorderSize<int> border; };
+        const Case cases[] {
+            { "Traccia 2", 90, 20, 18, { 0, 4, 2, 4 } },
+            { "Master", 90, 20, 18, { 0, 4, 2, 4 } },
+            { "Piano", 78, 22, 22, { 0, 4, 0, 4 } },
+            { "Violini I", 78, 22, 22, { 0, 4, 0, 4 } },
+            { "Contrabbassi", 78, 22, 22, { 0, 4, 0, 4 } },
+        };
+        for (const auto& c : cases)
+        {
+            ChannelNameLabel label;
+            label.setText(c.text, juce::dontSendNotification);
+            label.setBorderSize(c.border);
+            label.setColour(juce::Label::textColourId, juce::Colours::black);
+            label.setSize(c.width, c.labelH);
+            juce::Image img(juce::Image::ARGB, c.width, c.labelH, true);
+            {
+                juce::Graphics g(img);
+                g.fillAll(juce::Colours::white);
+                label.paint(g);
+            }
+            int minY = c.boxH, maxY = -1, minX = c.width, maxX = -1;
+            for (int y = 0; y < c.boxH; ++y)
+                for (int x = 0; x < c.width; ++x)
+                    if (img.getPixelAt(x, y).getPerceivedBrightness() < 0.65f)
+                    {
+                        minY = juce::jmin(minY, y); maxY = juce::jmax(maxY, y);
+                        minX = juce::jmin(minX, x); maxX = juce::jmax(maxX, x);
+                    }
+            const int topGap = minY, botGap = (c.boxH - 1) - maxY;
+            const int leftGap = minX, rightGap = (c.width - 1) - maxX;
+            check(maxY >= minY && std::abs(topGap - botGap) <= 1 && std::abs(leftGap - rightGap) <= 1,
+                  "ChannelNameLabel: resting text is optically centred in the name box");
+        }
     }
     std::cout << (failures == 0 ? "PASS" : "FAIL") << ": geometry, preview mapping, contrast, tool state, token parity and native render\n";
     return failures == 0 ? 0 : 1;

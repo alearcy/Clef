@@ -7,11 +7,13 @@ tokens-file: UI/ComposerStyleKit/tokens.json
 
 # Foundations
 
-The look is called **Composer Dark**: minimal, calm and dense, with physical fader affordances giving
-it character. Near-black surfaces with a slight green undertone, soft-white text, one restrained
-peacock accent for active controls, oxblood as the counterpoint. Large areas stay quiet. No heavy
-bevels, glossy panels, decorative cards, neon, gradients for decoration or stock JUCE looks. It is a
-native desktop workstation, not a web page: no CSS, no HTML implementation, no web fonts.
+The default look is **Composer Dark**; UI16 adds **Composer Light** and **Composer Grey**, sharing the
+same layout, controls, typography and visual hierarchy with live switching across open Clef windows.
+Minimal, calm and dense, with flat faders and precise counters giving it character. Near-black petrol-tinted
+surfaces in Composer Dark, neutral light-grey surfaces with dark text in Composer Light, and neutral
+charcoal surfaces with grey accents in Composer Grey. Large areas stay quiet. No heavy bevels, glossy
+panels, decorative cards, neon, gradients for decoration or stock JUCE looks. It is a native desktop
+workstation, not a web page: no CSS, no HTML implementation, no web fonts.
 
 All sizes are JUCE logical pixels (the platform scales them). Values below are checked against the
 C++ by the kit tests; if they disagree, the C++ wins and this file must be fixed.
@@ -39,11 +41,11 @@ Use the role, never the hex. In `Source/` the roles are `composer::palette::<rol
 | grid | grid | #243236 | Beat and subdivision lines |
 | barLine | barLine, controlEdge | #3A4D50 | Bar lines, dashed empty-node edges; as `controlEdge` the hover edge of field controls and the checkbox box (1.8:1 on panel) |
 | rollGrid, rollBarLine | rollGrid, rollBarLine | grid at 45 %, barLine at 60 % | The piano roll's beat, subdivision and bar lines over the pitch rows (and the articulation lane's grid) |
-| cap | cap | #CCD3D1 | Fader cap and knob body satin |
-| capLight | — (kit) | #EDF1EF | Cap highlight |
-| capDark | modulation | #8C9994 | Cap shade, modulation cables and arcs, LFO curves |
-| globalHeader | globalHeader | #131E21 | Global band (tempo, markers, arrangement) headers |
-| globalLane | globalLane | #14221F | Global band lanes |
+| cap | cap | #CCD3D1 | Neutral cap colour |
+| capLight | — (kit) | #EDF1EF | Light detail ink |
+| capDark | modulation | #8C9994 | Modulation cables and arcs, LFO curves |
+| globalHeader | globalHeader | #203034 | Global band (tempo, markers, arrangement) headers |
+| globalLane | globalLane | #203034 | Global band lanes |
 | automationHeader | — (kit) | #070D0F | Recessed lane headers under a track (automation, takes, CC) |
 | automationLane | — (kit) | #0C1416 | Recessed lane bands |
 | automationOutside | — (kit) | #070D0F | Region lane outside every part |
@@ -55,6 +57,34 @@ Use the role, never the hex. In `Source/` the roles are `composer::palette::<rol
 `roleColour(role)` in `ComposerTheme.h` gives routing channels their accent: FX oxblood, bus peacock,
 master accent, tracks secondary. Role accents tint only a name box, a fader cap and cables, at 10 %
 when used as a wash.
+
+### Appearance themes (UI16)
+
+`composer::style::Theme` (`dark`, `light`, `grey`) updates the live `colours::*` / `palette::*`
+references, refreshes registered `LookAndFeel` instances and open Clef windows immediately, and is
+stored as an application preference independent of projects.
+
+| Role | Composer Dark | Composer Light | Composer Grey |
+| --- | --- | --- | --- |
+| background | #101A1C | #E4E6E6 | #181A1B |
+| panel | #172326 | #F1F2F2 | #242627 |
+| canvas | #111C1F | #EAEBEB | #1C1E1F |
+| field | #1F2F32 | #D5DADA | #303334 |
+| text | #E3E8E5 | #202829 | #E5E7E7 |
+| secondary | #A4B5AE | #3D494B | #B6BABA |
+| disabled | #74847D | #667173 | #848888 |
+| accent | #78B5AA | #286C64 | #78B5AA |
+| peacock | #336A64 | #286C64 | #336A64 |
+| oxblood | #882820 | #A33329 | #8E2E26 |
+| danger | #C7847C | #9B2C24 | #D48E86 |
+| divider | #2B3B3D | #C1C7C7 | #3E4244 |
+| grid | #243236 | #D3D7D7 | #2D3032 |
+| barLine | #3A4D50 | #A8B0B0 | #4F5456 |
+
+Text on filled `peacock` or `accent` controls uses `foregroundFor(fill)` so every theme meets at
+least 4.5:1 contrast. Piano-roll black keys stay dark on Composer Light, and white pitch rows stay
+lighter than black pitch rows. Native window chrome, native dialogs and third-party plugin editors
+keep their own appearance.
 
 ### Track colours
 
@@ -91,12 +121,12 @@ surface may fall back to Lucida Grande or ship a web font. `composer::style::fon
 
 | Token | Size | Use |
 | --- | --- | --- |
-| heading | 16 | Window and page headings |
-| body | 13 | Default control and row text, track names (full density) |
-| small | 11 | Captions, compact names, lane names, ruler row labels |
-| — | 10 | Chip words, knob values, column captions, footers |
-| — | 9 | Locator band labels, tiny captions |
-| — | 14 | Menu rows, startup lists |
+| heading | 13 | Bold panel titles and track names, regular popup rows and list names |
+| body | 12 | Buttons, editable values, shortcuts and control text |
+| small | 11 | Labels, ruler rows and bold section headings |
+| caption | 10 | Secondary details, scale values and footers |
+| tiny | 9 | Compact indicators and locator band labels |
+| — | 16 / 14 | Seven-segment position / device readouts |
 
 Numbers that the composer reads (dB, ms, samples, beats) always carry their unit and stay readable
 beside the control; nothing is truncated — a node or column grows instead, and an ellipsised name has
@@ -112,16 +142,20 @@ Window and chrome (`composer::style::metrics`):
 
 | Token | Value |
 | --- | --- |
-| body / small / heading (font) | 13 / 11 / 16 |
+| body / small / heading (font) | 12 / 11 / 13 |
 | toolTarget | 28 |
 | controlHeight | 24 |
+| toolGlyph | 18 |
+| controlRadius | 4 |
+| panelRadius | 6 |
+| sectionGap | 12 |
 | nesting | 16 |
 | stripe | 3 |
 | channelWidth | 92 |
 | channelGap | 1 |
 | minimumHeaderWidth | 160 |
 | folderHeight | 24 |
-| transportHeight | 40 |
+| transportHeight | 46 |
 | menuBarHeight | 28 |
 | inspectorWidth | 208 |
 | statusHeight | 24 |
@@ -143,63 +177,45 @@ Piano roll (`composer::style::roll`):
 | playheadWidth | 1 |
 | velocityLaneHeight | 72 |
 | controllerLaneHeight | 64 |
-| laneMinimumHeight / laneMaximumHeight | 40 / 240 |
+| laneMinimumHeight / laneMaximumHeight | 24 / 240 |
 | laneGutterHeight | 4 |
 | laneHeaderButton | 14 |
 | velocityBarWidth | 3 |
 | minimumGridPixels | 7 |
 
-Corners: 2 pixels on ordinary controls (`rounded.control`). Track heights step through the D18 presets
+Ordinary field controls use `controlRadius`. The two channel surfaces share `sectionGap`. Track heights step through the D18 presets
 (Micro 24, Mini 30, Normal 38, Big 76, Jumbo 152); a resize drag snaps to the nearest.
 
 ## Depth
 
-Depth belongs to the satin fader caps, knob bodies, recessed travel slots and (since UI10 Fix 7)
-the raised and recessed field controls described below, plus soft shadows
-drawn only by the kit ([shadows](components/shadows.md)): caps and knobs carry a short shadow kept
-inside their own bounds; black piano keys cast a faint shadow on the white deck; notes and parts lift
-while dragged; the transport bar casts a short falloff into its margin. The startup screens' panel and damask backdrop ([startup](views/startup.md)) are the one bounded
-container and the one texture in the app. Never a shadow on menus,
-popups or cards, never a shadow used as a rule. Every linear travel is a `field` groove with a
-`divider` rim and an inner shadow, because a bare fill disappears on one of the two dark surfaces.
+Modern Studio (UI17) uses flat surfaces across all themes. The transport and
+track headers cast no shadows. Keep the 12 px workspace margins clear. Use
+8 px panel insets and 4–6 px between related controls where space permits.
+Compact columns retain their own insets to preserve hit targets.
 
-**Control depth (UI10 Fix 7).** `field` is only 1.16:1 against `panel`, so a fill alone never
-carries a control's shape; soft depth does, painted by the kit (`paintControlBody`):
-- **Raised** — every field control you press or type into: text and slot buttons, mute/solo at
-  rest, combo boxes, menu buttons, mode chips, text fields, value boxes and editable values (the
-  user moved fields from recessed to raised, variant B, on 2026-11-11). A 1-pixel top light (white
-  9 %, 1.54:1 on panel) and a 2-pixel soft shadow under the body (black 18 % fading out; lightened from 55 % on 2026-12-02, variant B "Whisper").
-- **Recessed** — only travels and tracks other controls sit in: fader grooves.
-  An inner top shadow (black 50 % over 3 px) and a 1-pixel bottom light (white 7 %).
-- **One body height.** Raised and recessed controls share `controlBody`, 2 px shorter than the
-  bounds, in every state; the strip under a raised body holds its shadow and stays empty under a
-  recessed one, so buttons and fields side by side line up.
-- **Hover** adds the 1-pixel `controlEdge` edge (1.81:1); keyboard focus keeps its `accent` edge.
-- **Lit** fills (peacock, oxblood mute, solo, accent) and pressed buttons keep the body and its
-  shadow and drop the top light, so they read as pushed in without changing size. **Disabled** is flat `panel` with a `divider` edge.
-- Checkboxes keep their `controlEdge` box; knobs keep their cap shadow with a `divider` rim
-  (`controlEdge` on hover). Glyph-only buttons (tools, power, arm, monitor, tap) stay bare glyphs.
-
-Trade-off, accepted by the user: at rest the cues reach 1.54:1 (top light) and 1.38:1 (shadow
-against the body), below the always-on edge's 1.81:1; the label, the depth and the hover edge carry
-the target. Depth is a control's own, never a region rule or a card.
+- Buttons and fields share a 4 px radius. Both use a body 2 px shorter
+  than the hit target for baseline alignment. Leave the bottom strip clear.
+- Use fill for state, `controlEdge` for hover, `accent` for focus and
+  `panel` with a `divider` edge for disabled controls.
+- Sliders and knobs use flat colour and contrasting indicators. See
+  [shadows](components/shadows.md) for floating content.
 
 ## Separation
 
 **Never separate regions with a rule.** No long thin line between chrome rows, panels, the channel
 strip and the arrangement, or between rolled surfaces. Surfaces already differ: use margins and
-background roles, plus at most a region shadow inside the spacing. A line is allowed only as a
+background roles. A line is allowed only as a
 control's own edge (field or meter outline, fader travel slot, meter ticks, fader index), a menu
 separator, and a bounded hierarchy guide inside a track header. Sections inside a panel are grouped
-with spacing, never section rules. Two seams are deliberate exceptions: the 2-pixel global-band seam
-and the 2-pixel pinned-block seam.
+with spacing, never section rules. Leave a 12 px workspace gap after the global lanes.
+The pinned block retains its 2 px seam.
 
 ## States
 
 | State | Rendering |
 | --- | --- |
 | normal | Role colours as specified per component |
-| hover | Glyph or text tone lifts slightly; rows lift to `field`. Never a new border. Fades in and out (`fast`, [Motion](#motion)) |
+| hover | Glyph or text tone lifts slightly; rows lift to `field`. Field controls show their hover edge. Fades in and out (`fast`, [Motion](#motion)) |
 | down | Glyph tone deepens |
 | active / on | Glyph turns `accent` (or its lamp colour); filled controls use `peacock` |
 | selected (row, header, strip) | The [selection edge](components/selection-edge.md): 1.5-pixel `accent` at 80 % inside the bounds; headers and strips keep `panel`, text-only rows add `field` |
@@ -244,7 +260,7 @@ UI13, `composer::style::motion` (`ComposerStyleMotion.h`, on `juce_animation`), 
 ## Pointer
 
 The armed tool is the cursor over editing surfaces (pencil, brush, eraser from `toolCursor`), drawn
-with a dark halo; Select keeps the platform arrow. Resize edges, the ruler hand and text fields keep
+dark with a white halo (matching macOS pointers and the stretch cursor); Select keeps the platform arrow. Resize edges, the ruler hand and text fields keep
 their own cursors; Control over a part's edge band shows the kit's stretch cursor (D71, [icons](components/icons.md)).
 
 ## Interaction conventions

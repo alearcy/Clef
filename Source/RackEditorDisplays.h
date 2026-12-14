@@ -112,10 +112,13 @@ inline int foldedPins(const Node& node)
     return static_cast<int>(std::max(node.inputs.size(), node.outputs.size() + (node.modulator ? 1u : 0u)));
 }
 inline int foldedHeight(const Node& node) { return foldedPins(node) <= 1 ? 24 : 10 + foldedPinStep * foldedPins(node); }
+inline int foldedNameWidth(const Node& node)
+{
+    return juce::GlyphArrangement::getStringWidthInt(style::font(12.0f).boldened(), node.name) + 2;
+}
 inline int foldedWidth(const Node& node)
 {
-    const int name = juce::roundToInt(juce::TextLayout::getStringWidth(style::font(12.0f).boldened(), node.name));
-    return juce::jlimit(110, nodeWidth(node), 24 + name + 8 + 22 + 20);
+    return juce::jlimit(110, nodeWidth(node), 24 + foldedNameWidth(node) + 8 + 22 + 20);
 }
 
 // D59.4 review 3 (board 9): a synced rate is one knob stepping through the note values with their
@@ -466,7 +469,7 @@ private:
                 g.fillRect(juce::Rectangle<float>(xFor(s - overlap * 0.5), 12, xFor(s + overlap * 0.5) - xFor(s - overlap * 0.5), area.getHeight() - 12));
             }
         g.setColour(palette::secondary);
-        g.setFont(style::font(8.0f));
+        g.setFont(style::font(style::metrics::tiny));
         for (int octave = 0; octave <= 8; octave += 2)
         {
             const int n = 24 + octave * 12;
@@ -523,7 +526,7 @@ public:
         g.drawLine(x(low), 0, x(low), area.getBottom(), 1.5f);
         g.drawLine(x(high + 1), 0, x(high + 1), area.getBottom(), 1.5f);
         g.setColour(palette::secondary);
-        g.setFont(style::font(8.0f));
+        g.setFont(style::font(style::metrics::tiny));
         for (int octave = 0; octave <= 8; octave += 2)
         {
             const int n = 24 + octave * 12;

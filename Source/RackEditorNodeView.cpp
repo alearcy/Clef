@@ -1009,8 +1009,7 @@ void RackEditor::NodeView::resized()
     foldButton.setBounds(getWidth() - 20, 3, 16, 16);
     if (foldedView)
     {
-        const int name = juce::roundToInt(juce::TextLayout::getStringWidth(style::font(12.0f).boldened(), node.name));
-        modulatedChip.setBounds(std::min(24 + name + 4, getWidth() - 42), 5, 18, 12);
+        modulatedChip.setBounds(std::min(24 + foldedNameWidth(node) + 4, getWidth() - 42), 5, 18, 12);
         return;
     }
     if (node.type == rackNode::gainType && sliders.size() == 3)
@@ -1530,7 +1529,7 @@ void RackEditor::NodeView::paint(juce::Graphics& g)
         g.fillRoundedRectangle(badge, 2.0f);
         g.setColour(node.quarantined ? palette::danger : palette::secondary);
         g.drawRoundedRectangle(badge, 2.0f, 1.0f);
-        g.setFont(style::font(14.0f).boldened());
+        g.setFont(style::font(style::metrics::heading).boldened());
         // D88: the warning glyph takes the format's place; the node's tooltip gives the reason.
         if (node.quarantined) style::drawIcon(g, style::Icon::warning, badge.withSizeKeepingCentre(16.0f, 16.0f), palette::danger);
         else g.drawText(formatBadge(node.format), badge, juce::Justification::centred, false);

@@ -87,28 +87,19 @@ struct DisableUIChecks
         main.refresh();
         UI::pump(50);
 
-        // Every row but the master carries the button, all quiet.
-        {
-            const auto c = count(main.arrangement);
-            require(c.enabled >= 6 && c.disabled == 0 && c.byFolder == 0, ("D83 UI: a quiet disable button on every row but the master: " + juce::String(c.enabled)).toRawUTF8());
-        }
+        // Track headers omit disable buttons; the mixer strips carry them.
+        require(shown(main.arrangement).empty(), "D83 UI: track headers omit disable buttons");
         select({ horns });
         require(main.commands.enabled(command::disableTrack) && main.commands.enabled(command::toggleTrackEnabled) && !main.commands.enabled(command::enableTrack),
                 "D83 UI: an enabled track can be disabled, not enabled");
         require(label(main.arrangement.trackMenu(horns), command::toggleTrackEnabled) == "Disable Track", "D83 UI: the track menu reads Disable Track");
 
-        // The header button disables the clicked track.
-        {
-            style::DisableButton* hornsButton = nullptr;
-            for (auto* b : shown(main.arrangement)) if (b->getTitle().startsWith("Horns")) hornsButton = b;
-            require(hornsButton != nullptr, "D83 UI: Horns has a disable button");
-            hornsButton->triggerClick();
-            UI::pump(50);
-        }
-        require(session.trackDisabled(horns) && session.undoDescription() == "Disable track", "D83 UI: the header button disables the track, one undo step");
+        // The command disables the selected track.
+        require(main.commands.invoke(command::toggleTrackEnabled), "D83 UI: Toggle Track Enabled disables Horns");
+        UI::pump(50);
+        require(session.trackDisabled(horns) && session.undoDescription() == "Disable track", "D83 UI: disabling the track is one undo step");
         main.refresh();
         UI::pump(50);
-        require(count(main.arrangement).disabled == 1, "D83 UI: one lit disable button");
         require(main.commands.enabled(command::enableTrack) && label(main.arrangement.trackMenu(horns), command::toggleTrackEnabled) == "Enable Track",
                 "D83 UI: a disabled track can be enabled; the menu reads Enable Track");
         // Its plugin slots say off, and opening one is refused.
@@ -130,32 +121,21 @@ struct DisableUIChecks
         main.openEffectEditor(0);
         UI::pump(50);
 
-        // A folder: its row button disables its members; their buttons are then by folder.
+        // A folder: disabling it disables its members.
         require(label(main.arrangement.folderMenu(strings), 6) == "Disable Folder", "D83 UI: the folder menu reads Disable Folder");
-        {
-            style::DisableButton* folderButton = nullptr;
-            for (auto* b : shown(main.arrangement)) if (b->getTitle().startsWith("Strings")) folderButton = b;
-            require(folderButton != nullptr, "D83 UI: the visual folder row has a disable button");
-            folderButton->triggerClick();
-            UI::pump(50);
-        }
+        require(session.setTracksDisabled({}, { strings }, true).wasOk(), "D83 UI: disable the visual folder");
         main.refresh();
         UI::pump(50);
-        require(session.folderDisabled(strings) && session.trackDisabled(violins) && session.trackDisabled(violas), "D83 UI: the folder button disables its members");
-        {
-            const auto c = count(main.arrangement);
-            require(c.byFolder == 2 && c.disabled == 2, ("D83 UI: two members by folder, the folder and Horns lit: " + juce::String(c.byFolder) + ", " + juce::String(c.disabled)).toRawUTF8());
-        }
+        require(session.folderDisabled(strings) && session.trackDisabled(violins) && session.trackDisabled(violas), "D83 UI: disabling the folder disables its members");
         require(label(main.arrangement.folderMenu(strings), 6) == "Enable Folder", "D83 UI: the folder menu reads Enable Folder");
         require(label(main.arrangement.trackMenu(violins), command::toggleTrackEnabled).endsWith("(off)"), "D83 UI: a member's own row is unavailable");
-        // A frozen track's button is unavailable.
+        // A frozen track cannot be disabled.
         select({ cello });
         require(main.commands.invoke(command::freezeTrack), "D83 UI: freeze Solo Cello");
         for (int i = 0; i < 1500 && main.rendering; ++i) UI::pump(20);
         main.refresh();
         UI::pump(50);
         require(session.trackFrozen(cello) && !main.commands.enabled(command::disableTrack), "D83 UI: a frozen track cannot be disabled");
-        require(count(main.arrangement).unavailable >= 1, "D83 UI: its disable button is unavailable");
 
         // The mixer strips show the same four states.
         main.setMixerOpen(true);

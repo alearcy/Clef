@@ -26,7 +26,7 @@ if(NOT TARGET melatonin_blur)
     add_subdirectory("${COMPOSER_STYLE_MELATONIN_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/melatonin_blur" EXCLUDE_FROM_ALL)
 endif()
 
-add_library(ComposerStyle STATIC Source/ComposerStyle.cpp Source/ComposerStyleRoll.cpp Source/ComposerStyleDialog.cpp Source/ComposerStyleTabs.cpp
+add_library(ComposerStyle STATIC Source/ComposerStyle.cpp Source/ComposerStyleTheme.cpp Source/ComposerStyleRoll.cpp Source/ComposerStyleDialog.cpp Source/ComposerStyleTabs.cpp
                           Source/ComposerStyleMotion.cpp)
 if(APPLE)
     target_sources(ComposerStyle PRIVATE Source/ComposerStyleMotionMac.mm)

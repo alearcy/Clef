@@ -152,9 +152,9 @@ struct StartupLoadingView final : juce::Component, private juce::Timer
             g.setFont(bold ? style::font(size).boldened() : style::font(size));
             g.drawText(text, area.removeFromTop(h), juce::Justification::centredLeft, true);
         };
-        line(18, verb, 13.0f, palette::secondary);
-        line(26, (session == juce::File() ? juce::String("Untitled session") : session.getFileNameWithoutExtension()), 20.0f, palette::text, true);
-        line(18, session.getFullPathName(), 13.0f, palette::secondary);
+        line(18, verb, style::metrics::small, palette::secondary);
+        line(26, (session == juce::File() ? juce::String("Untitled session") : session.getFileNameWithoutExtension()), style::metrics::heading, palette::text, true);
+        line(18, session.getFullPathName(), style::metrics::small, palette::secondary);
         area.removeFromTop(6);
         auto bar = area.removeFromTop(4).toFloat();
         barArea = bar;
@@ -162,7 +162,7 @@ struct StartupLoadingView final : juce::Component, private juce::Timer
         area.removeFromTop(14);
         line(18, plugins.empty() ? juce::String("No plugins to load")
                                  : "Loading " + juce::String(plugins.size()) + (plugins.size() == 1 ? " active plugin" : " active plugins"),
-             13.0f, palette::secondary);
+             style::metrics::small, palette::secondary);
         for (int i = 0; i < std::min(static_cast<int>(plugins.size()), shown); ++i)
         {
             auto row = area.removeFromTop(26);
@@ -171,14 +171,14 @@ struct StartupLoadingView final : juce::Component, private juce::Timer
             g.setColour(palette::secondary);
             const int placeWidth = juce::roundToInt(juce::TextLayout::getStringWidth(style::font(12.0f), entry.place)) + 4;
             g.drawText(entry.place, row.removeFromRight(std::min(placeWidth, width / 2)), juce::Justification::centredRight, true);
-            g.setFont(style::font(14.0f));
+            g.setFont(style::font(style::metrics::heading));
             g.setColour(palette::text);
             g.drawText(entry.plugin, row.withTrimmedLeft(20), juce::Justification::centredLeft, true);
         }
         if (static_cast<int>(plugins.size()) > shown)
-            line(26, juce::String::fromUTF8("    … and ") + juce::String(static_cast<int>(plugins.size()) - shown) + " more", 14.0f, palette::secondary);
+            line(26, juce::String::fromUTF8("    … and ") + juce::String(static_cast<int>(plugins.size()) - shown) + " more", style::metrics::small, palette::secondary);
         area.removeFromTop(14);
-        line(18, "Large sample libraries can take a while.", 13.0f, palette::secondary);
+        line(18, "Large sample libraries can take a while.", style::metrics::small, palette::secondary);
     }
     juce::File session;
     juce::String verb;

@@ -64,7 +64,7 @@ void paintPitchRows(juce::Graphics& g, juce::Rectangle<int> area, int lowestPitc
     // A piano key cannot follow the semitone rows, so the rows carry the pitch class instead: a white
     // key's row is the lighter surface and a black key's row stays on the canvas. That is the only cue
     // that tells the composer which key a row belongs to, so it must read at a glance.
-    const auto whiteRow = colours::field.withAlpha(0.6f);
+    const auto whiteRow = isLightTheme() ? colours::panel : colours::field.withAlpha(0.6f);
     for (int pitch = lowestPitch; pitch <= highestPitch; ++pitch)
     {
         if (isBlackKey(pitch)) continue;
@@ -74,6 +74,7 @@ void paintPitchRows(juce::Graphics& g, juce::Rectangle<int> area, int lowestPitc
             g.fillRect(*row);
         }
     }
+    const auto octaveSeal = isLightTheme() ? colours::barLine : colours::background.darker(0.6f);
     for (int pitch = lowestPitch; pitch <= highestPitch; ++pitch)
     {
         const auto pitchClass = ((pitch % 12) + 12) % 12;
@@ -84,7 +85,7 @@ void paintPitchRows(juce::Graphics& g, juce::Rectangle<int> area, int lowestPitc
         if (pitchClass != 11 && pitchClass != 4) continue;
         if (const auto row = pitchRowBounds(area, pitch, lowestPitch, highestPitch, rowHeight))
         {
-            g.setColour(pitchClass == 11 ? colours::background.darker(0.6f) : colours::canvas);
+            g.setColour(pitchClass == 11 ? octaveSeal : colours::canvas);
             g.drawHorizontalLine(row->getY(), (float) area.getX(), (float) area.getRight());
         }
     }
@@ -95,7 +96,8 @@ void paintPitchRows(juce::Graphics& g, juce::Rectangle<int> area, const std::vec
     if (area.isEmpty() || rowHeight <= 0) return;
     juce::Graphics::ScopedSaveState state(g); g.reduceClipRegion(area);
     g.setColour(colours::canvas); g.fillRect(area);
-    const auto whiteRow = colours::field.withAlpha(0.6f);
+    const auto whiteRow = isLightTheme() ? colours::panel : colours::field.withAlpha(0.6f);
+    const auto octaveSeal = isLightTheme() ? colours::barLine : colours::background.darker(0.6f);
     for (size_t i = 0; i < pitches.size(); ++i)
     {
         const auto pitch = pitches[i];
@@ -107,7 +109,7 @@ void paintPitchRows(juce::Graphics& g, juce::Rectangle<int> area, const std::vec
         const auto pitchClass = ((pitch % 12) + 12) % 12;
         if (gap || (i > 0 && (pitchClass == 11 || pitchClass == 4)))
         {
-            g.setColour(gap || pitchClass == 11 ? colours::background.darker(0.6f) : colours::canvas);
+            g.setColour(gap || pitchClass == 11 ? octaveSeal : colours::canvas);
             g.drawHorizontalLine(row.getY(), (float) area.getX(), (float) area.getRight());
         }
     }
@@ -128,7 +130,8 @@ void paintKeyRows(juce::Graphics& g, juce::Rectangle<int> area, const std::vecto
         const bool active = pitch >= 0 && pitch < 128 && sounding[(size_t) pitch];
         const bool black = isBlackKey(pitch);
         auto key = black ? row.withWidth(juce::roundToInt(area.getWidth() * 0.57f)) : row;
-        const auto fill = active ? soundingColour : black ? colours::background : colours::capLight;
+        const auto blackFill = isLightTheme() ? juce::Colour(0xff232a2c) : colours::background;
+        const auto fill = active ? soundingColour : black ? blackFill : colours::capLight;
         g.setColour(fill); g.fillRect(key);
         g.setColour(active ? fill.darker(0.3f) : colours::capDark.withAlpha(0.55f));
         g.fillRect(row.getX(), row.getBottom() - 1, row.getWidth(), 1);
@@ -253,6 +256,7 @@ void paintKeybed (juce::Graphics& g, juce::Rectangle<int> area, int lowestPitch,
                     blackKeys.addRectangle (snapped (*bounds));
         if (! blackKeys.isEmpty()) blackKeyShadow.render (g, blackKeys);
     }
+    const auto blackKeyFill = isLightTheme() ? juce::Colour(0xff232a2c) : colours::background;
     for (int pitch = lowestPitch; pitch <= highestPitch; ++pitch)
     {
         if (! isBlackKey (pitch)) continue;
@@ -260,7 +264,7 @@ void paintKeybed (juce::Graphics& g, juce::Rectangle<int> area, int lowestPitch,
         if (!bounds) continue;
         const auto key = snapped (*bounds);
         const auto active = isSounding (pitch);
-        const auto fill = active ? soundingColour : colours::background;
+        const auto fill = active ? soundingColour : blackKeyFill;
         g.setColour (fill); g.fillRect (key);
         // The black key's own edge is the only separation it gets: no white key reaches behind it.
         g.setColour (active ? fill.darker (0.3f) : colours::capDark.withAlpha (0.45f));
@@ -567,12 +571,12 @@ void paintLaneHeader(juce::Graphics& g, juce::Rectangle<int> area, const juce::S
         drawIcon(g, Icon::close, header.remove.toFloat().reduced(2.0f), colours::secondary);
     if (area.getHeight() >= 22 && !header.name.isEmpty())
     {
-        g.setColour(colours::text); g.setFont(font(metrics::small));
+        g.setColour(colours::text); g.setFont(font(metrics::small).boldened());
         g.drawFittedText(name, header.name, juce::Justification::centredLeft, 1);
     }
     if (area.getHeight() >= 34)
     {
-        g.setColour(colours::secondary); g.setFont(font(metrics::small));
+        g.setColour(colours::secondary); g.setFont(font(metrics::caption));
         auto values = area.withTrimmedLeft(6).withTrimmedRight(removable ? roll::laneHeaderButton + 8 : 4);
         g.drawText(topValue, values.withY(header.collapse.getBottom() + 3).withHeight(12),
                    juce::Justification::centredRight, false);

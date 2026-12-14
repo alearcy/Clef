@@ -16,31 +16,32 @@ The fixed left column of every arrangement row: identity and the controls of tra
 FX return and master rows. It stays fixed during horizontal scroll.
 
 ## Anatomy
-- 4-pixel track-colour stripe at the left (3-pixel `stripe` on folders), then the hierarchy gutter
-  with one [rail](../components/hierarchy-rail.md) per enclosing folder; nested rows step right
-  12 pixels per depth as a whole.
-- Name ([inline rename](../components/text-field.md) on double-click), 13 px at full density,
-  11 px compact. D100: on MIDI and audio tracks the kind glyph (`trackMidi`, `trackAudio`, in
-  `secondary`, never a lamp) leads the name, 14 px on rows of 70 and taller, 12 px otherwise, 6 px
-  before the name (`snapshots/track-kinds-headers.png`). Folder rows add a chevron and folder glyph, name on the top line, subtitle under it.
-- Controls, right to left before the meter: Solo, Mute (MONO on master), monitor, arm, the
-  automation mode chip, A n, T n, ◆N, inline notes (see Layout). No overflow button: since UI10
-  Fix 6 the row's context menu holds every track action. Input, Output and FX route slots on large rows; their menus and pickers open beside the slot
-  itself (`menuAnchor::ScopedAnchor`), never beside the inspector's copy.
+- 4-pixel track-colour stripe at the left (4-pixel folder colour/accent stripe with a tinted folder surface and subtle top highlight on folders), then the hierarchy gutter
+  with one recessed tinted [rail](../components/hierarchy-rail.md) per enclosing folder and a bottom bracket foot on the last visible child; nested rows step right
+  14 pixels per depth as a whole.
+- Name ([inline rename](../components/text-field.md) on double-click), 13 px bold at both densities, including inline rename. D100: on MIDI and audio tracks the kind glyph (`trackMidi`, `trackAudio`, in
+  `secondary`, never a lamp) leads the name, 16 px on rows of 30 and taller, 14 px otherwise, 6 px
+  before the name (`snapshots/track-kinds-headers.png`). Folder rows add a chevron and `Icon::folder` glyph (in the folder's colour/accent), name on the top line, subtitle under it. User-pinned tracks and folders (D50) show a small `Icon::pin` glyph (11 px, `accent`) before the name.
+- Controls, right to left before the meter: Solo, Mute (MONO on master), monitor, arm, inline edit (`notes`),
+  A n (automation), T n (takes). Input, Output, FX, ARA, freeze, disable, automation mode and pinned macro slots are omitted from track headers (they live in the left channel strip, mixer and track context menu). No overflow button: since UI10
+  Fix 6 the row's context menu holds every track action.
 - A 9-pixel stereo [level meter](../components/level-meter.md) fixed at the right edge, full height,
   8 pixels clear of the last control, with no frame around its two bars.
 - The list always keeps the arm and monitor columns, since the master's MONO spans them; a list
   with only the master never lets MONO cover the mode chip.
-- Selected: `panel` with the [selection edge](../components/selection-edge.md); never a colour wash.
+- Selected: the full header fills with a `peacock`-tinted `panel` surface (no selection-edge border), keeping the left track-colour stripe and controls clearly legible.
 - D78: a MIDI or audio track that plays as written (its own Follow off, or a folder around it) while the project is
   transposed shows `Icon::transpose` in `secondary`, crossed by a 1.3-pixel `danger` diagonal, 6 px after its name
   ([transpose lane](transpose-lane.md)).
 
 ## Density
-`HeaderDensity`: at 30 pixels and above, controls are 20-pixel targets with 13-px names; below 30,
-16-pixel targets with 11-px names. Below `minimumHeaderWidth` 160 the columns leave rather than overlap the name;
-their commands stay in the context menu. Folder rows use the track row heights (`folderHeight` 24
-is only the floor).
+Below 30 px the header uses compact names. The standard state controls
+are 22 × 20 with 2 px gaps. With at least 480 px available after the
+meter reserve, they get 28 px columns and 4 px gaps. They grow to 24 px
+high if the line permits. Multi-line headers keep 20 px controls.
+A search match on a hidden track keeps its crossed eye. The HIDDEN caption
+yields before it would crowd the name or overlap the controls.
+The crossed transposition glyph reserves its own space after the name.
 
 ## Rules
 - Controls occupy fixed columns, so they line up down the whole track list.
@@ -49,23 +50,23 @@ is only the floor).
 
 ## Layout (UI10.5)
 `layoutHeaderControls` places every control on the name line in fixed right-aligned columns, right
-to left, ending 8 pixels before the meter: S, M (22 each), monitor, arm (22 each), automation mode (58), A n
-(32), T n (30), ◆N (30), inline notes (22), 2 pixels apart. The arrangement computes the list's
-`HeaderColumns` once (arm and notes if any track takes input, T n if any has two takes, ◆N if any pins
-macros) and every row keeps those columns, so a row without a control leaves its column empty.
-Columns leave whole from the end of the order as the list's header narrows (mode and A n from 300,
-T n 360, ◆N 400, notes 440) while the name keeps 72 pixels; nested rows use the list's width, so the
-indent never removes a column. Targets are 20 pixels on every D18 height, centred on the name line
-(the name line is 22 pixels on rows of 70 and taller, the whole row otherwise). Large rows add the
-route slots on a second line: a MIDI track's `In: MIDI <input>`, `Out:` and `Plugin: <instrument>`
-(the Plugin slot); an audio track's `In: <audio input>`, `Out:`, `FX: <inserts>` (D100) and `ARA: <plugin>` (`ARA: —` when empty, `danger` text when the plugin is missing or quarantined; it opens the ARA slot's picker or menu beside the chip, D123; `snapshots/ara-slot-header-empty.png`, `ara-slot-header-loaded.png`). Each track
-has one monitor button: MIDI monitoring on a MIDI track, audio monitoring on an audio track (lit while
-monitoring, `A!` badge when its input is unavailable). An audio track shows no notes glyph and no T n;
-its arm stays in its column and arms it for audio recording (D106): audio tracks arm independently, any number at
-once, while a MIDI arm replaces the previous MIDI arm only; a recording track squares its target. Folders show M, S and A n; routing rows no arm, monitor,
-notes or T n; the master shows MONO across the arm and monitor columns, M, the mode and A n. The
-default header column is 320 pixels (user decision, 2026-11-11). Hidden controls stay in the
-track context menu as the same commands.
+to left, ending 8 pixels before the meter: S, M (22 each), monitor, arm, inline notes (22 each), A n
+(32), T n (30), 2 pixels apart. The arrangement computes the list's
+`HeaderColumns` once (arm and notes if any track takes input, T n if any has two takes) and every
+row keeps those columns, so a row without a control leaves its column empty.
+Inline notes stays beside arm with `needs = 0` so it is always visible at the default 320-pixel
+header width; A n (240) and T n (280) leave whole from the end as the list's header narrows while
+the name keeps 72 pixels; nested rows use the list's width, so the indent never removes a column.
+Targets are 20 pixels on every D18 height, centred on the name line (the name line is 22 pixels
+with 8 pixels of top padding on rows of 70 and taller, the whole row otherwise). Track headers carry no second line of route/FX/ARA
+slots (those live in the left channel strip and context menu). Each track has one monitor button:
+MIDI monitoring on a MIDI track, audio monitoring on an audio track (lit while monitoring, `A!`
+badge when its input is unavailable). An audio track shows no notes glyph and no T n; its arm stays
+in its column and arms it for audio recording (D106): audio tracks arm independently, any number at
+once, while a MIDI arm replaces the previous MIDI arm only; a recording track squares its target.
+Folders show M, S and A n; routing rows show M, S and A n; the master shows MONO across the arm and
+monitor columns, M and A n. The default header column is 320 pixels (user decision, 2026-11-11).
+Hidden controls stay in the track context menu as the same commands.
 
 ## Context menu (UI10 Fix 6)
 Right-click on a header (or a mixer strip) opens one menu, `Arrangement::trackMenu`, in sections:

@@ -1,7 +1,7 @@
 ---
 name: Channel strip
 kind: view
-kit: paintChannelBackground, paintLevelMeter, inspectorWidth
+kit: paintChannelBackground, paintLevelMeter, paintChannelName, ChannelNameLabel, inspectorWidth
 status: mixed
 source: [Source/ChannelStrip.cpp, Source/ChannelStrip.h]
 components: [slot-button, power-button, tap-button, knob, width-knob, fader, level-meter, mute-solo, track-state-button, automation-mode-chip, menu-button, text-field, caption-and-heading]
@@ -11,11 +11,11 @@ snapshot: snapshots/channel-strip.png
 # Channel strip
 
 ## Purpose
-The selected channel and the channel it feeds, in the left drawer (`inspectorWidth` 208), scrolling as one.
+The selected channel and the channel it feeds, in the left drawer (`inspectorWidth` 208), scrolling as one. The viewport has 6 px outside corners, independent of scrolling.
 Approved mockup (D109): https://claude.ai/artifact/MYusqMeeByToUCuBPGRSbx
 
 ## Anatomy (D109)
-**Header**, full width, selected channel only: name row with arm and monitor (audio monitoring on an audio
+**Header**, 8 px side insets, full width, selected channel only: name row with arm and monitor (audio monitoring on an audio
 track, whose arm is unavailable); TRACK (record mode "Global (Merge) ▾" for MIDI and audio tracks, D78's
 "Transpose" caption with a *Follow* [checkbox](../components/checkbox.md), the "Delay" field and − / +,
 Chain and PDC wait readouts, Lanes). Captions use a 62-pixel column.
@@ -27,7 +27,7 @@ inserts (20-pixel slot + 14 power; the slot shows the plugin name, "FX n: name" 
 latency line only when the plugin declares one; "+"), sends (tap, level knob, dB above; slot and power below;
 "+ <bus>" and "+ FX send"), automation mode chip, pan and width (master: pan), fader 38 wide with its dB
 scale and 14-pixel meter, dB readout, M / S (MONO on master), output, name box tinted like the mixer's.
-No written headings: sections are 10 px apart and start at the same height in both columns. The left send or
+No written headings: sections are 12 px apart and start at the same height in both columns. The left send or
 Output button that feeds the right column carries the [selection edge](../components/selection-edge.md).
 
 ## Rules

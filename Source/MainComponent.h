@@ -21,6 +21,7 @@
 #include "Browser.h"
 #include "StartupChooser.h"
 #include "QuarantineViews.h"
+#include "ProjectOverview.h"
 
 namespace composer
 {
@@ -34,6 +35,7 @@ public:
     virtual ~ProjectTabHost() = default;
     virtual bool canSwitch() const = 0; // false while recording, loading, rendering or asking
     virtual int tabCount() const = 0;
+    virtual bool frontTabAtLeft() const = 0;
     virtual void selectTab(int) = 0;
     virtual void stepTab(int delta) = 0;
     virtual MainComponent& addTab() = 0; // a new front tab with an empty session
@@ -175,6 +177,9 @@ friend struct TemplateUIChecks;
     void syncRollTimeline();
     std::optional<std::pair<double, double>> sequencerView; // scale and view before the Editor opened
     bool instantTimelineFit = false; // D121: the fit on entering the Editor lands under the transition
+    bool fitActivePartOnEntry = false;
+    bool inFollowPlayhead = false, inEditorTransition = false, followPausedByUserScroll = false;
+    std::optional<std::pair<double, double>> editorFollowWaitRange; // Double-clicking a part in the Sequencer zooms to that part on entry
     std::vector<juce::ValueTree> editorTracks;
     int editorMinimum() const;
     // D87: the ARA part the editor panel shows (the selected ARA audio part while no MIDI part is active), the
@@ -338,8 +343,10 @@ friend struct TemplateUIChecks;
     void dawProjectDocument(bool exporting); // D85
     void showAudioSettings();
     // D96: the one Settings window, on a category; the legacy settings commands open their page.
-    enum SettingsCategory { settingsAudio, settingsMidi, settingsPlugins, settingsEditing, settingsAutomation, settingsKeys, settingsStartup, settingsGeneral, settingsRender, settingsAssistant };
+    enum SettingsCategory { settingsAudio, settingsMidi, settingsPlugins, settingsEditing, settingsAutomation, settingsKeys, settingsStartup, settingsAppearance, settingsGeneral, settingsRender, settingsAssistant };
     void showSettings(int category = -1);
+    void rescanAllPlugins();
+    void applyAppearanceTheme(style::Theme);
     std::unique_ptr<AudioSettingsPanel> makeAudioSettingsPanel();
     AudioSettingsPanel* audioSettingsPanel() const;
     // Settings glyph menu: one place for system-level surfaces, one owner for their commands.
@@ -473,8 +480,8 @@ friend struct TemplateUIChecks;
     };
     EditorDivider editorDivider;
     // UI10: the lower-panel switch is flat text in the status row, divided by short divider ticks.
-    style::TextToggle editorButton { "EDITOR", palette::secondary, style::metrics::body };
-    style::TextToggle sequencerButton { "SEQUENCER", palette::secondary, style::metrics::body };
+    style::TextToggle editorButton { "EDITOR", palette::secondary, style::metrics::body, style::Icon::editor };
+    style::TextToggle sequencerButton { "SEQUENCER", palette::secondary, style::metrics::body, style::Icon::sequencer };
     style::ToolButton closeEditorButton { style::Icon::close, "Close mixer" }; // D121: the lower panel holds only the Mixer
     // D91: the editor's fits, lit while pressing again would return to the previous view.
     style::ToolButton rollFitWidthButton { style::Icon::fitWidth, "Fit piano roll width" },
@@ -525,7 +532,7 @@ friend struct TemplateUIChecks;
     int secondSend = -1;
     juce::ValueTree secondOwner;
     Mixer mixer { session };
-    style::TextToggle mixerButton { "MIXER", palette::secondary, style::metrics::body };
+    style::TextToggle mixerButton { "MIXER", palette::secondary, style::metrics::body, style::Icon::mixer };
     juce::TextButton mixerSectionsButton { "Sections" };
     RackEditor rackEditor { session };
     AraEditorPanel araPanel { session };
@@ -547,7 +554,7 @@ friend struct TemplateUIChecks;
     // The plugin's native view takes the keyboard: the transport keys are picked up before it (macOS).
     bool handleAraEditorKey(const juce::KeyPress&);
     AraKeyMonitor araKeys { *this, [this](const juce::KeyPress& key) { return handleAraEditorKey(key); } };
-    style::TextToggle racksButton { "FX RACKS", palette::secondary, style::metrics::body };
+    style::TextToggle racksButton { "FX RACKS", palette::secondary, style::metrics::body, style::Icon::racks };
     // D121: MIDI | AUDIO at the right of the track band, for hybrid tracks in the Editor.
     style::TextToggle hybridMidiButton { "MIDI", palette::secondary, style::metrics::body };
     style::TextToggle hybridAudioButton { "AUDIO", palette::secondary, style::metrics::body };
@@ -561,7 +568,7 @@ friend struct TemplateUIChecks;
     Browser browser { session };
     bool browserVisible = false;
     // The status row's right end: flat text, accent while the Browser shows (UI10, as the panel switch).
-    style::TextToggle browserButton { "BROWSER", palette::text, style::metrics::body };
+    style::TextToggle browserButton { "BROWSER", palette::secondary, style::metrics::body, style::Icon::folder };
     PresetSaver trackSaver;
     style::ScopedDialog instrumentQuestion;
     style::ScopedDialog templateDialog; // D110: Save as Template, rename, new category and their questions
@@ -572,7 +579,6 @@ friend struct TemplateUIChecks;
     juce::Label rollHarmonyCaption, rollHarmony;
     juce::TextButton rollScaleButton { "SCALE" };
     // The divider between the editor's tools and the two harmony chips (painted).
-    juce::Rectangle<int> rollToolDivider;
     // Transport and tool glyphs come from the kit; no text labels and no toolbar tiles.
     style::ToolButton rewindButton { style::Icon::rewind, "Back to start" },
         playButton { style::Icon::play, "Play" },
@@ -586,6 +592,7 @@ friend struct TemplateUIChecks;
         metronomeButton { style::Icon::metronome, "Metronome" },
         rollSelectButton { style::Icon::select, "Select tool" }, rollDrawButton { style::Icon::draw, "Draw tool" },
         inspectorButton { style::Icon::panelLeft, "Channel strip" },
+        infoButton { style::Icon::info, "Status info" },
         rollPaintButton { style::Icon::paint, "Paint tool" }, rollEraseButton { style::Icon::erase, "Erase tool" },
         rollCutButton { style::Icon::scissors, "Scissors tool" }, rollShapeButton { style::Icon::shape, "Shape tool" };
     ShapeMenuButton rollShapeMenu;
@@ -637,6 +644,7 @@ friend struct TemplateUIChecks;
     std::unique_ptr<ScoreLayoutWindow> scoreLayoutWindow; // D120
     int scoreLayoutDocument = 0;
     int lastSettingsCategory = settingsAudio;
+    style::Theme appliedTheme = style::currentTheme();
     std::unique_ptr<juce::Component> loadingView; // D97
     // D97 revision: the async open in flight behind the loading screen; released first on destruction.
     std::shared_ptr<tracktion::EditLoader::Handle> loadHandle;
@@ -654,6 +662,53 @@ friend struct TemplateUIChecks;
     void showTakesNotice(const juce::String& message, bool offerFlatten);
     juce::Component::SafePointer<juce::CallOutBox> refusedCallout;
     juce::Component::SafePointer<QuarantineList> quarantineList;
+    std::function<void()> triggerRescanAllPlugins;
+    // D125: always-visible footer project overview minimap and toggleable status info box.
+    ProjectOverview projectOverview;
+    struct StatusInfoBox final : juce::Component
+    {
+        StatusInfoBox()
+        {
+            setTitle("Status info");
+            closeButton.setTitle("Close status info");
+            closeButton.onClick = [this] { if (onClose) onClose(); };
+            addAndMakeVisible(closeButton);
+            message.setFont(style::font(style::metrics::small));
+            message.setJustificationType(juce::Justification::topLeft);
+            message.setMinimumHorizontalScale(1.0f);
+            message.setColour(juce::Label::textColourId, palette::secondary);
+            message.setText("No status messages yet.", juce::dontSendNotification);
+            addAndMakeVisible(message);
+        }
+        void setMessage(const juce::String& text, bool error)
+        {
+            message.setColour(juce::Label::textColourId, error ? palette::danger : palette::text);
+            message.setText(text.isNotEmpty() ? text : juce::String("No status messages yet."), juce::dontSendNotification);
+            repaint();
+        }
+        void paint(juce::Graphics& g) override
+        {
+            const auto area = getLocalBounds();
+            g.setColour(palette::surface);
+            g.fillRoundedRectangle(area.toFloat(), style::metrics::panelRadius);
+            g.setColour(palette::secondary);
+            g.setFont(style::font(9.5f).boldened());
+            g.drawText("STATUS", 10, 6, area.getWidth() - 36, 16, juce::Justification::centredLeft, false);
+        }
+        void resized() override
+        {
+            auto area = getLocalBounds().reduced(6, 4);
+            auto top = area.removeFromTop(18);
+            closeButton.setBounds(top.removeFromRight(18));
+            area.removeFromTop(2);
+            message.setBounds(area);
+        }
+        std::function<void()> onClose;
+        style::ToolButton closeButton { style::Icon::close, "Close" };
+        juce::Label message;
+    } statusInfoBox;
+    bool statusInfoVisible = false;
+    void setStatusInfoVisible(bool visible);
     int statusTicks = 0;
     bool awaitingDecision = false;
     // D89 (MainComponentAssistant.cpp). The tool layer outlives the chat and the MCP server that call it.
@@ -661,7 +716,7 @@ friend struct TemplateUIChecks;
     std::shared_ptr<McpServer> mcp;
     assistant::Assistant chat { toolLayer };
     AssistantPanel assistantPanel { chat };
-    style::TextToggle assistantButton { "ASSISTANT", palette::text, style::metrics::body };
+    style::TextToggle assistantButton { "ASSISTANT", palette::secondary, style::metrics::body, style::Icon::assistant };
     juce::Label mcpIndicator;
     std::deque<std::pair<ToolLayer::Question, ToolLayer::Answer>> questions;
     std::unique_ptr<AssistantQuestion> assistantQuestion;

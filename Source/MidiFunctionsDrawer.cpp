@@ -104,7 +104,7 @@ struct MidiFunctionsDrawer::SectionHeader final : juce::Button
         style::drawIcon(g, open ? style::Icon::chevronDown : style::Icon::chevronRight, { 0.0f, 8.0f, 12.0f, 12.0f },
                         over ? palette::text : palette::secondary);
         g.setColour(palette::text);
-        g.setFont(style::font(12.0f).boldened());
+        g.setFont(style::font(style::metrics::small).boldened());
         g.drawText(getName(), 18, 0, getWidth() - 18, getHeight(), juce::Justification::centredLeft);
         if (previewing)
         {
@@ -401,8 +401,24 @@ struct MidiFunctionsDrawer::Body final : juce::Component
         const auto row = [&](const juce::String& caption) { captions.push_back({ { left, y, captionWidth, rowHeight }, caption }); const int top = y; y += rowHeight; return top + 3; };
         const auto spread = [&](juce::OwnedArray<juce::TextButton>& list, int top, int x, int w)
         {
-            const int each = (w - 4 * (list.size() - 1)) / list.size();
-            for (auto* b : list) { b->setBounds(x, top, each, 22); x += each + 4; }
+            // Keep equal widths when possible. Longer choices such as Nearest can borrow
+            // the unused space beside shorter labels without shrinking the type.
+            const auto required = [](juce::TextButton* b)
+            { return juce::GlyphArrangement::getStringWidthInt(style::font(), b->getButtonText()) + 6; };
+            int available = w - 4 * (list.size() - 1);
+            int spare = available;
+            for (auto* b : list) spare -= required(b);
+            const int each = available / list.size();
+            const bool equal = std::all_of(list.begin(), list.end(), [&](auto* b) { return required(b) <= each; });
+            for (int i = 0; i < list.size(); ++i)
+            {
+                auto* b = list[i];
+                const int width = equal ? each : required(b) + spare / list.size();
+                const int actual = i + 1 == list.size() ? available : width;
+                b->setBounds(x, top, actual, 22);
+                x += actual + 4;
+                available -= actual;
+            }
         };
         const auto stepper = [&](juce::Slider& s, int top) { s.setBounds(control - 4, top - 1, controlWidth + 4, 24); };
         const auto buttons = [&](size_t i)
@@ -538,7 +554,7 @@ struct MidiFunctionsDrawer::Body final : juce::Component
     void paint(juce::Graphics& g) override
     {
         g.setColour(palette::text);
-        g.setFont(style::font(13.0f).boldened());
+        g.setFont(style::font(style::metrics::heading).boldened());
         g.drawText("MIDI functions", padX, 10, getWidth() - 2 * padX - 24, 22, juce::Justification::centredLeft);
         g.setColour(owner.targetAny ? palette::accent : palette::secondary);
         g.setFont(style::font(11.0f));

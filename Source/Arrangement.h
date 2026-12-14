@@ -24,6 +24,8 @@ public:
     void setPlayhead(double projectBeat);
     // Follow playhead: scrolls by a page when the playhead leaves the visible time range.
     void revealPlayhead(double projectBeat);
+    bool isGliding() const;
+    bool isBeatVisible(double projectBeat) const;
     std::function<void()> onChanged, onSeek, onOpenEditor;
     std::function<void(juce::String)> onError;
     std::function<bool(const juce::KeyPress&, bool partTarget)> onCommandKey;
@@ -92,22 +94,30 @@ public:
     juce::Rectangle<int> selectedPartsBounds() const;
     // D121: the Editor and the FX Racks bring their own tools to the row; the arrangement's hide.
     void setToolRowShown(bool);
+    void setEditorLayout(int toolsHeight, int leadingWidth);
     // D121: the Editor locks the roll to the timeline. Where beat 0 is drawn (this component's x), the
     // top of the track rows under the header, the whole axis width, a zoom anchored at a local x, a view
     // showing [start, end) after `leading` pixels, and a call when the scale or the view changes.
     float localXOfBeat(double beat) const;
     int bodyTop() const;
     double axisWidth() const;
+    double maxViewX() const;
     void zoomAt(double factor, int localX);
-    void showBeats(double start, double end, int leading, bool glide = true);
+    void showBeats(double start, double end, int leading, bool glide = true,
+                   double maxScale = ProjectSession::ViewZoom::maxArrangement);
     void setLeadIn(int pixels);
     void restoreView(double pixelsPerBeat, double view, bool glide = false) { setScale(pixelsPerBeat, view, glide); }
     double viewScale() const { return timelineScale(); }
     double viewX() const { return horizontalView(); }
     void scrollViewTo(double x) { scrollHorizontally(x); }
+    std::pair<double, double> visibleBeatRange() const;
+    void scrollToBeat(double startBeat);
+    void showBeatRange(double startBeat, double endBeat);
     std::function<void()> onTimelineViewChanged;
     // D121: the sticky header (ruler, global lanes, track band) changed height, so views placed under it move.
     std::function<void()> onHeaderChanged;
+    // D121: the track column changed width, so views placed right of it follow.
+    std::function<void()> onTrackColumnWidthChanged;
     void noteHeaderHeight(int height)
     {
         if (height == lastHeaderHeight) return;
@@ -444,6 +454,9 @@ private:
     };
     ScrollingViewport viewport;
     std::unique_ptr<Timeline> timeline;
+    void layoutTools();
+    void layoutTrackColumn();
+    int editorToolsHeight = 36, editorLeadingWidth = 0;
     bool toolRow = true;
     // D05: the import call-out, above the timeline (and its ghost rows), hung from the first pending part.
     ImportProgressView importProgress;

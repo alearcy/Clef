@@ -17,9 +17,9 @@ Commands search).
 `Bounce in Place…` (⌃B) opens the dialog in its own window (native title bar "Bounce in Place"), 372 wide and as
 tall as what it shows, on `panel`, on the project's last choices (New track · Post-insert · 2.0 s the first time).
 
-- **Header**: "Bounce in Place" at 16 bold; right, the 11-px `secondary` count ("3 parts on 2 tracks"). Under it, only
+- **Header**: "Bounce in Place" at 13 bold; right, the 11-px `secondary` count ("3 parts on 2 tracks"). Under it, only
   when some targets are left out, an 11-px `danger` line: "Skipped: Harp (frozen) · Choir (no instrument)".
-- **Rows**: a 76-pixel `secondary` label, controls after 12, rows 14 apart. Choices are raised
+- **Rows**: a 76-pixel `secondary` label, controls after 12, rows 14 apart. Choices are flat
   [text buttons](../components/text-button.md) side by side, the chosen one `peacock`.
   - **Destination**: Replace part · New track.
   - **Signal**: Instrument · Post-insert · Post-fader, then an 11-px `secondary` caption (250 wide, wrapped) saying

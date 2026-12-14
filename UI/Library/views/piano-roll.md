@@ -6,12 +6,14 @@ status: mixed
 source: [Source/PianoRoll*, Source/PianoRoll.h]
 components: [note, range-overlay, shadows, scroll-zoom-bars]
 views: [timeline-rulers, controller-lanes, articulation-band, tool-row, midi-functions]
-snapshot: snapshots/piano-roll.png, snapshots/piano-roll-harmony.png, snapshots/piano-roll-build.png, snapshots/piano-roll-fold.png, snapshots/midi-functions.png, snapshots/step-input.png
+snapshot: snapshots/ui17-editor.png, snapshots/piano-roll.png, snapshots/piano-roll-harmony.png, snapshots/piano-roll-build.png, snapshots/piano-roll-fold.png, snapshots/midi-functions.png, snapshots/step-input.png
 ---
 
 # Piano roll
 
-The product's core surface.
+The MIDI editor rounds its two lower outer corners at 6 px. The keyboard retains its existing key geometry and black key shadows. The track column contracts on narrow windows to
+reserve 160 px of grid beyond the MIDI drawer and keybed, down to the
+130 px column minimum. Widening restores the preferred column width.
 
 ## Anatomy
 D121: the roll is the Editor view of the arrangement's area, under its tool row and timeline header:
@@ -48,10 +50,10 @@ Mockup: https://claude.ai/artifact/QCicLZHJHyQtvGv5TrqRWb, board 4.
 - **Selection readout**: caption "Selection" (10 px `secondary`) and a `canvas` well with the chord
   in bold 12 px `accent` ("Dm9 · ii9") of the selected notes; caption and well show only while notes
   are selected; empty under two pitch classes.
-- **Placement** (composer, 2026-11-12): Fold sits in the column beside the ruler's bars row, by the
-  keys, with the meter right-aligned after it; SCALE (controlHeight, 60 wide) follows the tool buttons past a
-  1-pixel `divider` line (a view toggle, not a tool; CHORD TONES and its out-of-chord marks were retired by the composer, 2026-11-13); the readout sits right-aligned before the
-  fits and yields on a short row. All only invoke registry commands.
+- **Placement**. In the linked editor SCALE and Fold follow Shape in the
+  [tool row](tool-row.md). The optional selection readout yields to the fits.
+  A narrow empty grid shows the first-note title only if it fits. The
+  instructions need at least 220 × 64 px inside the margins.
 - **Scale row** (2026-11-13, board 5): 16 px `globalLane` above the chord band, caption "Scale", while
   the project has chords or scale changes. Each scale in force from its change: a 2-pixel `accent` edge
   and the scale name (10 px `secondary`), as the chord lane's scale row. Read-only; edit scales in the lane.

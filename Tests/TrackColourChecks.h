@@ -113,7 +113,7 @@ static void checkTrackColours(const juce::File& directory)
     require(session.selectTrack(1), "Leave the reset row unselected for the default pan");
     arrangement.refresh();
     const auto resetHeader = headerStrip(0), resetPart = sample(row0);
-    require(colourCloseTo(resetHeader, palette::surface), "Reset header keeps the neutral panel surface");
+    require(colourCloseTo(resetHeader, defaultTrackColour), "Reset header shows the default track colour stripe");
     require(colourCloseTo(resetPart, defaultTrackColour), "Reset part uses default");
     require(session.undo() && session.trackColour(first) == blue, "Rendered reset undoes");
     const auto image = arrangement.createComponentSnapshot(arrangement.getLocalBounds());

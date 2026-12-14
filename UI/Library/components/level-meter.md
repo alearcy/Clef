@@ -1,7 +1,7 @@
 ---
 name: Level meter
 kind: component
-kit: composer::style::paintLevelMeter, LevelMeterState
+kit: composer::style::paintLevelMeter, paintStereoMeter, LevelMeterState
 status: kit
 tokens: [field, divider, accent, danger, secondary]
 used-in: [track-header, channel-strip, mixer]
@@ -24,8 +24,8 @@ the fader, on the fader's own law (0 dB on the cap meets 0 dB on the meter).
 Strips draw a dB scale beside the meter (`ChannelStrip::paintMeterScale`), on the fader's own law:
 6, 0, −6, −12, −24, −36, −48. The 0 dB tick is 6 pixels in `secondary`, the others 4 pixels in
 `divider`; labels are 11 px `secondary` and a label that would collide with another is dropped
-(ticks never are). In the inspector the scale sits between the fader and a wide stereo meter with
-L / R under it; in the mixer between the fader and the 14-pixel meter.
+(ticks never are). Both strips use `ComposerStyleChannel.h` for the
+14 px stereo pair, its outline and 2 px centre gap. The scale sits between fader and meter.
 
 ## Behaviour
 Smoothing, hold timing and dB conversion stay with the host on the message thread. A clip latches

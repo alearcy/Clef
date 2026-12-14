@@ -17,6 +17,7 @@ snapshot: snapshots/kit-gallery.png
   ("Modulation CC1"; a custom name replaces only the controller part), top/bottom values, collapse
   chevron, remove target when removable. Name click focuses, double-click renames, Tab moves on.
   Resize by the header's top border. Collapsed lanes keep a curve preview.
+- Use 11 px bold names and 10 px range values. Paint the existing 4 px resize gutters in the workspace background across both header and data.
 - Headers on `automationHeader` (`panel` while focused) over an `automationLane` band.
 - Shape carries meaning: continuous = filled curve with points and bend handles; switch (64–69) =
   held steps, no handles. Every lane uses the part's track colour; `accent` marks only focus and

@@ -4,6 +4,7 @@
 #include "ComposerTheme.h"
 #include "AutomationControls.h"
 #include <ComposerStyle.h>
+#include <ComposerStyleChannel.h>
 
 namespace composer
 {
@@ -25,12 +26,13 @@ inline juce::String panText(double pan)
 }
 }
 
-// A mixer strip's own colour (its background and name box): a track's colour, or a bus folder's
-// colour on its bus. Other channels have none and keep their role accent.
+// A mixer strip's own colour (its name box): a part track's effective colour (including the default
+// track colour), or a bus folder's colour on its bus. Other routing channels keep their role accent.
 inline std::optional<juce::Colour> channelColour(const ProjectSession& session, const juce::ValueTree& channel)
 {
+    if (!channel.isValid()) return std::nullopt;
     const auto role = session.role(channel);
-    if (role == ProjectSession::TrackRole::hybrid && session.trackHasColour(channel)) return session.trackColour(channel);
+    if (role == ProjectSession::TrackRole::hybrid) return session.trackColour(channel);
     if (role == ProjectSession::TrackRole::bus)
         for (const auto& folder : session.folders())
             if (folder.bus == channel && folder.colour.getAlpha() > 0) return folder.colour;
@@ -75,7 +77,7 @@ public:
     juce::Component* destinationMark() const { return marked; }
     // D109: name, Track, Input, Trim, Inserts, Sends, Automation, Pan (with fader and M/S), Output. The host
     // gives both strips the taller of each, so equal sections start at the same height.
-    static constexpr int columnGapWidth = 4;
+    static constexpr int columnGapWidth = 0;
     // The header sections' height: where the second column starts.
     int headerHeight() const { return headerRows; }
     static constexpr int sectionCount = 9;
@@ -157,7 +159,7 @@ private:
     int headerRows = 0, columnTop = 0, columnTarget = 0;
     bool columnOnly() const { return channelSource != nullptr; }
     int chainWidth() const { return columnOnly() ? getWidth() : (getWidth() - columnGapWidth) / 2; }
-    juce::Label nameBox; // the channel's name at the foot of its column, tinted like the mixer's
+    style::ChannelNameLabel nameBox; // the channel's name at the foot of its column, tinted like the mixer's
     void applyTrim();
     void pushPluginLatency(int slot);
     void applyPan();

@@ -1,11 +1,11 @@
 ---
 name: Mixer
 kind: view
-kit: paintChannelBackground, ChannelRole, paintLevelMeter, channelWidth, channelGap
+kit: paintChannelBackground, ChannelRole, paintLevelMeter, paintChannelName, ChannelNameLabel, channelWidth, channelGap
 status: mixed
 source: [Source/Mixer.cpp, Source/Mixer.h, Source/ProjectSession.h (MixerSection)]
 components: [search-field, slot-button, power-button, tap-button, knob, width-knob, fader, level-meter, mute-solo, track-state-button, automation-mode-chip, chip, knob-cell, range-overlay, menus]
-snapshot: snapshots/mixer.png
+snapshot: snapshots/mixer.png, snapshots/ui15-mixer.png
 ---
 
 # Mixer
@@ -32,7 +32,7 @@ Scrolling part, by the **Sections** toggles (saved view state, default Inserts +
 tall; one input of the track's kind, D100), Inserts start with the Plugin slot on a MIDI track and with the ARA slot on an audio track (D123, no power button; drops land after it), Trim (34 knob + value), Inserts (slot + power, 20-pixel rows), Sends
 (two rows each: tap glyph, level knob and dB above; slot and power below; the empty "+" keeps the
 upper row disabled). Fixed bottom, never scrolled: automation mode chip, Pan and Width (master: pan
-only), the fader 38 wide with its dB scale and a 14-pixel meter on its law, the dB readout, the D83 [disable button](../components/disable-button.md) then D81 freeze before M/S (MONO
+only), the fader 38 wide with its dB scale and a 14-pixel meter on its law, the shared bold dB readout, the D83 [disable button](../components/disable-button.md) then D81 freeze before M/S (MONO
 on master) and ◆, output, and the name box tinted by the track or role colour (UI10.4). A macro column (72 wide, 3-pixel cap,
 ◂ to close) can open right of a strip.
 

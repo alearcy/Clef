@@ -59,14 +59,18 @@ public:
         if (front || hovered)
         {
             juce::Path body;
-            body.addRoundedRectangle(area.getX(), area.getY(), area.getWidth(), area.getHeight(), 4.0f, 4.0f, true, true, false, false);
+            if (front)
+                body.addRoundedRectangle(area.getX(), area.getY(), area.getWidth(), area.getHeight(),
+                                         metrics::panelRadius, metrics::panelRadius, true, true, false, false);
+            else
+                body.addRoundedRectangle(area.reduced(0, 2), metrics::controlRadius);
             g.setColour(front ? colours::panel : colours::field);
             g.fillPath(body);
         }
-        if (front)
+        if (front && tab.recording)
         {
-            g.setColour(tab.recording ? juce::Colour(colours::danger) : colours::accent);
-            g.fillRect(area.withHeight(2.0f).reduced(2.0f, 0.0f));
+            g.setColour(colours::danger);
+            g.fillRect(area.withHeight(2.0f).reduced(metrics::panelRadius, 0.0f));
         }
         auto text = getLocalBounds().withTrimmedLeft(12).withTrimmedRight(8);
         const auto trailing = text.removeFromRight(16);
@@ -150,7 +154,7 @@ void ProjectTabRow::setTabs(std::vector<Tab> next, int nextFront, bool nextLocke
     }
     for (size_t i = 0; i < tabs.size(); ++i) buttons[i]->update(tabs[i], static_cast<int>(i) == front, locked);
     add->setEnabled(!locked);
-    if (layout) resized();
+    if (layout) { resized(); repaint(); }
 }
 
 void ProjectTabRow::resized()
@@ -181,7 +185,29 @@ void ProjectTabRow::resized()
     overflow->setBounds(area.getRight() - button, height - tabHeight, button, tabHeight);
 }
 
-void ProjectTabRow::paint(juce::Graphics& g) { g.fillAll(colours::background); }
+void ProjectTabRow::paint(juce::Graphics& g)
+{
+    g.fillAll(colours::background);
+   #if JUCE_MAC
+    if (const auto* active = tabButton(front))
+    {
+        // Concave shoulders flow into the bar. The first tab shares its left edge.
+        const float y = (float) getHeight(), r = metrics::panelRadius;
+        const auto shoulder = [&](float x, float side)
+        {
+            juce::Path join;
+            join.startNewSubPath(x, y - r);
+            join.quadraticTo(x, y, x + side * r, y);
+            join.lineTo(x, y);
+            join.closeSubPath();
+            g.setColour(colours::panel);
+            g.fillPath(join);
+        };
+        if (active->getX() > metrics::workspacePadding) shoulder((float) active->getX(), -1);
+        shoulder((float) active->getRight(), 1);
+    }
+   #endif
+}
 
 void ProjectTabRow::showAll()
 {

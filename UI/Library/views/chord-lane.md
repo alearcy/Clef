@@ -69,7 +69,7 @@ Default height 56, 40–160 by its lower edge, 20 collapsed (`chord::defaultHeig
   chords; with a MIDI track armed both record and the chords join the take's undo step.
 
 ## Chord editor (callout content)
-Snapshot: `snapshots/chord-editor.png`. A [callout](../components/callout.md) anchored to the chord: bold 16 px title, "Scale: …" right;
+Snapshot: `snapshots/chord-editor.png`. A [callout](../components/callout.md) anchored to the chord: bold 13 px title, "Scale: …" right;
 a `canvas` preview well with the name (26 px), numeral and tones (12 px `secondary`), the MIDI lamp
 (`accent` while a key is held on any input) and a two-octave keybed picture (`cap` / `background`
 keys, lit tones `accent`). Then rows of lit [text buttons](../components/text-button.md) (lit =
@@ -80,7 +80,7 @@ sevenths) with name and numeral. Cancel and the primary OK at the bottom right. 
 Escape or a click outside cancels. A chord played on any MIDI input fills the editor.
 
 ## Write chords to track (dialog)
-Snapshot: `snapshots/chord-write-dialog.png`. A 640 × 498 dialog window (not modal). Bold 16 px
+Snapshot: `snapshots/chord-write-dialog.png`. A 640 × 498 dialog window (not modal). Bold 13 px
 title; right, in 11 px `secondary`, "track · bars a–b · Dm9 → G7sus4 → G7". Three sections under
 [section headings](../components/caption-and-heading.md) with 10 px `secondary` row captions:
 - **Voicing** — INVERSION: a [segmented control](../components/segmented-control.md) Root | 1st |

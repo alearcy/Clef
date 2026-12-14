@@ -125,9 +125,11 @@ void Arrangement::Timeline::positionNameEditor()
     }
     const auto role = renameTarget.isValid() ? owner.session.role(renameTarget) : ProjectSession::TrackRole::hybrid;
     const int indent = rows[static_cast<size_t>(row)].depth * indentStep;
-    nameEditor.setBounds(owner.viewport.getViewPositionX() + 4 + indent, top(row) + 1,
-        headerNameWidth(labelWidth - indent, height(row), role, rows[static_cast<size_t>(row)].isFolder),
-        std::min(22, height(row) - 2));
+    const auto layout = headerLayout(labelWidth - indent, height(row), headerKind(role, rows[static_cast<size_t>(row)].isFolder));
+    const int editorHeight = std::min(22, std::max(16, layout.line.getHeight() - 2));
+    const int editorY = top(row) + layout.line.getCentreY() - editorHeight / 2;
+    nameEditor.setBounds(owner.viewport.getViewPositionX() + 4 + indent, editorY,
+        std::max(20, layout.nameRight - 6), editorHeight);
     keepInFront();
 }
 
@@ -338,8 +340,8 @@ void Arrangement::Timeline::updateFolderPowers(bool contentChanged)
             addAndMakeVisible(*button);
         }
         const int indent = row.depth * indentStep;
-        // On the folder's name line (its top 22 pixels), as a track row's controls.
-        const auto slot = headerLayout(labelWidth - indent, std::min(height(r), 22), style::HeaderRowKind::folder).slot(style::HeaderSlot::power);
+        // On the folder's name line, as a track row's controls.
+        const auto slot = headerLayout(labelWidth - indent, height(r), style::HeaderRowKind::folder).slot(style::HeaderSlot::power);
         button->setVisible(!slot.isEmpty() && !underStickyBlock(r));
         button->setBounds(slot.translated(owner.viewport.getViewPositionX() + indent, top(r)));
         if (!contentChanged && !created) continue;
@@ -466,17 +468,16 @@ void Arrangement::Timeline::updateControls(bool contentChanged)
     {
         const int bandY = bodyTop() - style::trackBandHeight, viewX = owner.viewport.getViewPositionX();
         band.setBounds(viewX, bandY, owner.viewport.getMaximumVisibleWidth(), style::trackBandHeight);
-        // The field's edge is the header column's edge (the rows' and the selection outline's), so its
-        // glass lands on the names' inset; the "+" shares the global lanes' "+" column.
-        // The field's raised body is 20 px (its bounds keep a 2-px shadow strip below): 8 px above the
-        // body and 8 px below it, so the top and bottom margins mirror each other; the "+" centres on it.
-        const int field = 22, y = bandY + (style::trackBandHeight - 20) / 2;
+        // Inset the field within the panel. Keep "+" aligned with the global lane buttons.
+        const int searchLeft = viewX + 6;
+        // Centre the 20 px visible body within the strip below the timeline gap.
+        const int field = 22, y = bandY + (style::trackBandHeight + style::timelineGap - 20) / 2;
         addButton.setBounds(viewX + labelWidth - 24, y, 20, 20);
-        search.setBounds(viewX, y, std::max(40, addButton.getX() - 6 - viewX), field);
+        search.setBounds(searchLeft, y, std::max(40, addButton.getX() - 6 - searchLeft), field);
     }
     owner.noteHeaderHeight(headerHeight());
     divider.setBounds(owner.viewport.getViewPositionX() + labelWidth - 4, 0, 8, getHeight());
-    if (const juce::Range<int> band(bodyTop() - style::trackBandHeight + 1, bodyTop()); band != divider.gap)
+    if (const juce::Range<int> band(bodyTop() - style::trackBandHeight, bodyTop()); band != divider.gap)
     { divider.gap = band; divider.repaint(); }
     positionNameEditor();
     positionPartNameEditor();

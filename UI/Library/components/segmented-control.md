@@ -16,7 +16,7 @@ An exclusive choice among two to four options shown at once: Tracks | Racks | Pl
 Track, Show chooser | Reopen last | Start empty, LFO shapes, Arpeggiator modes.
 
 ## Anatomy
-Raised [text buttons](text-button.md) side by side, no well: the chosen one `peacock` with a `foregroundFor`
+Flat [text buttons](text-button.md) side by side, no well: the chosen one `peacock` with a `foregroundFor`
 label, the others `field` with a `text` label. Segments may be glyphs (LFO shapes) with the name in the tooltip.
 
 ## Metrics
@@ -31,8 +31,7 @@ Each segment is a registry command or a session edit with undo, as its owner def
 
 ## Do / Don't
 - Don't use more than four segments; use a [menu button](menu-button.md).
-- Don't paint a recessed well: the composer decided on 2026-12-02 that choices are raised buttons side by
-  side, as in the [MIDI functions drawer](../views/midi-functions.md) ([UI12](../../../Specs/UI12-Raised-Segmented-Control.md)).
+- Keep the buttons separate with a clear gap between adjacent choices.
 
 ## Adoption
 The Browser segments and Settings › Startup use the kit control since UI10.3 (Startup used to light `field` instead of peacock). The automation lane's Region | Track pair and the rack node mode rows still lay out their own TextButtons, painted by the same kit LookAndFeel colours; they move with their surfaces.

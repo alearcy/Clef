@@ -1,16 +1,22 @@
 ---
 name: Tool row
 kind: view
-kit: ToolButton, Icon
+kit: ToolRow, ToolButton, Icon
 status: mixed
-source: [Source/MainComponent.cpp]
+source: [Source/MainComponentLayout.cpp, Source/Arrangement.cpp]
 components: [tool-button, menu-button, scroll-zoom-bars, glyph-toggle]
 snapshot: snapshots/tool-row.png, snapshots/step-input.png, snapshots/glue-tool-row.png
 ---
 
 # Tool row
 
-The 28-pixel row above the arrangement and above the piano roll. Left: Select, in the arrangement only Range (D112,
+The 28-pixel row above the arrangement and piano roll keeps the fits at
+the right of the first line. ToolRow lays out whole groups 12 px apart.
+The arrangement uses more compact fields below 990 px. Groups that
+would hit the fits wrap with a 4 px vertical gap. Leave 8 px above the
+ruler below the last line. Snap and Length use 12 px secondary text.
+
+Left: Select, in the arrangement only Range (D112,
 the `range` glyph, `X`), Draw, Paint, Erase,
 Scissors (D92), in the arrangement only Glue (D79, the `glue` glyph, `J`), Shape (sine glyph, `peacock` while armed) and the "Shape: Sine · Grid ▾" menu button. Then the snap
 controls: the arrangement shows the project grid after a `secondary` "Snap" label; the roll its value
@@ -23,7 +29,7 @@ states are independent; both rows keep the same order. After Snap the arrangemen
 **Heights** (composer, 2026-11-12): every bodied control of a tool row — menu buttons, combo boxes,
 toggle and text buttons, chips, fields, the readout well — is `metrics::controlHeight` (24) tall,
 centred in the 28-pixel row; only the tool, fit and close glyphs keep their 28-pixel `toolTarget`
-square. The piano roll's row: tools, the Shape menu, a 1-pixel `divider`, SCALE (CHORD TONES retired 2026-11-13), then
+square. The piano roll's row: tools, the Shape menu, SCALE and Fold (CHORD TONES retired 2026-11-13), then
 the snap and length controls (Legato moved into the MIDI functions drawer, D102, 2026-11-13); the
 Selection readout sits right before the fits.
 

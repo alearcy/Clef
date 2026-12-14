@@ -16,7 +16,13 @@ public:
     void requestQuit(std::function<void()>);
     std::function<void(juce::String)> onTitleChanged;
     MainComponent& front() const { return *pages[(size_t) current]; }
+    void paint(juce::Graphics& g) override { g.fillAll(palette::background); }
     void resized() override;
+    bool frontTabAtLeft() const override
+    {
+        const auto* active = row.tabButton(current);
+        return active && active->getX() == style::metrics::workspacePadding;
+    }
 
     bool canSwitch() const override { return !pages.empty() && front().canLeave(); } // empty while the first is built
     int tabCount() const override { return static_cast<int>(pages.size()); }

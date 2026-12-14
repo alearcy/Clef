@@ -1,4 +1,5 @@
 #include "ChannelStrip.h"
+#include <ComposerStyleChannel.h>
 #include "MenuAnchor.h"
 #include "MonitorButtonState.h"
 #include "TrackDisable.h"
@@ -8,12 +9,12 @@ namespace composer
 {
 namespace
 {
-constexpr int gutter = 10, headingHeight = 16, columnGap = 6;
+constexpr int gutter = 8, headingHeight = 16, columnGap = 6;
 constexpr int faderMinimumHeight = 208;
 constexpr int knobSize = 34, knobColumn = 36, iconSize = 22, captionColumn = 62;
 // D109: the narrow column's rows follow the mixer strip.
-constexpr int columnGutter = 5, groupGap = 10, rowHeight = 20, powerColumn = 14;
-constexpr int sendKnobColumn = 24, placementColumnSend = 12, faderWidth = 38, meterWidth = 14;
+constexpr int columnGutter = 5, groupGap = style::metrics::sectionGap, rowHeight = 20, powerColumn = 14;
+constexpr int sendKnobColumn = 24, placementColumnSend = 12;
 const juce::StringArray sectionNames { "Track", "Input", "Trim", "Inserts", "Sends", "Automation", "Pan", "Output" };
 size_t sectionOf(const juce::String& heading)
 {
@@ -70,7 +71,7 @@ ChannelStrip::WidthKnob::WidthKnob()
     setRange(ProjectSession::minimumWidth, ProjectSession::maximumWidth, 0.01);
     setDoubleClickReturnValue(true, 1.0);
     setTitle("Stereo width");
-    setDescription("Mid/side width for the selected channel: 0% mono, 100% unchanged stereo. "
+    setDescription("Mid/side width for the selected channel: 0% mono, 100% unchanged stereo, 200% max width. "
                    "Double-click resets to 100%. Drag is one undo step.");
     setTooltip(getDescription());
 }
@@ -89,7 +90,7 @@ ChannelStrip::ChannelStrip(ProjectSession& s) : session(s)
     setDescription("Complete channel strip for the selected channel: input, trim, plugin, insert effects, "
                    "sends, output, pan, fader, level meter, mute and solo.");
     setWantsKeyboardFocus(false);
-    nameLabel.setFont(style::font(style::metrics::heading));
+    nameLabel.setFont(style::font(style::metrics::heading).boldened());
     // A long channel name truncates with an ellipsis instead of shrinking the type.
     nameLabel.setMinimumHorizontalScale(1.0f);
     emptyLabel.setFont(style::font(style::metrics::body));
@@ -99,11 +100,7 @@ ChannelStrip::ChannelStrip(ProjectSession& s) : session(s)
                        "Use Actions > Toggle channel strip inspector to hide or show it.",
                        juce::dontSendNotification);
     for (auto* label : { &trimValue, &panValue, &widthValue, &faderValue })
-    {
-        label->setJustificationType(juce::Justification::centred);
-        label->setFont(style::font(style::metrics::small));
-        label->setColour(juce::Label::textColourId, palette::secondary);
-    }
+        style::configureChannelValue(*label, label == &faderValue);
     nameLabel.setTitle("Channel name");
     emptyLabel.setTitle("Channel strip empty state");
     trimValue.setTitle("Input trim value");
@@ -112,9 +109,7 @@ ChannelStrip::ChannelStrip(ProjectSession& s) : session(s)
     faderValue.setTitle("Fader value");
 
     nameBox.setTitle("Channel name box");
-    nameBox.setJustificationType(juce::Justification::centred);
-    nameBox.setFont(style::font(style::metrics::body));
-    nameBox.setMinimumHorizontalScale(1.0f);
+    nameBox.setBorderSize({ 0, 4, 2, 4 });
 
     // Trim and pan are knobs so the linear fader owns the only long throw on the strip.
     trimKnob.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
@@ -275,8 +270,7 @@ void ChannelStrip::paint(juce::Graphics& g)
     style::paintChannelBackground(g, getLocalBounds(), paintRole(role), juce::Colours::transparentBlack, false);
     for (const auto& [title, y] : headingRows)
         if (title == "Track") style::paintSectionHeading(g, { gutter, y, getWidth() - gutter * 2, headingHeight - 4 }, title);
-    // D109: the two columns stand apart on the window colour.
-    if (!columnOnly())
+    if (!columnOnly() && columnGapWidth > 0)
     {
         g.setColour(palette::background);
         g.fillRect(chainWidth(), columnTop, columnGapWidth, getHeight() - columnTop);
@@ -286,22 +280,14 @@ void ChannelStrip::paint(juce::Graphics& g)
         const auto colour = channelColour(session, target);
         const auto role2 = session.role(target);
         const auto tint = colour.value_or(role2 != ProjectSession::TrackRole::hybrid ? roleColour(role2) : palette::divider);
-        const auto box = nameBox.getBounds().toFloat();
-        g.setColour(tint.withAlpha(0.32f));
-        g.fillRoundedRectangle(box, 2.0f);
-        g.setColour(tint.withAlpha(0.85f));
-        g.drawRoundedRectangle(box.reduced(0.5f), 2.0f, 1.0f);
+        style::paintChannelName(g, style::controlBody(nameBox.getBounds()).toFloat(), tint);
     }
     if (!meterArea.isEmpty())
     {
-        g.setColour(palette::divider);
-        g.drawRect(meterArea.expanded(1, 1), 1);
-        const auto barWidth = (meterArea.getWidth() - 2) / 2;
         const auto onFader = [this](float fraction) { return faderFraction(faderSlider, fraction); };
-        style::paintLevelMeter(g, meterArea.withWidth(barWidth).toFloat(),
-                               style::LevelMeterState { onFader(ballistics.peakL), onFader(ballistics.holdL), clipTicks > 0 });
-        style::paintLevelMeter(g, meterArea.withTrimmedLeft(barWidth + 2).withWidth(barWidth).toFloat(),
-                               style::LevelMeterState { onFader(ballistics.peakR), onFader(ballistics.holdR), clipTicks > 0 });
+        style::paintStereoMeter(g, meterArea,
+            { onFader(ballistics.peakL), onFader(ballistics.holdL), clipTicks > 0 },
+            { onFader(ballistics.peakR), onFader(ballistics.holdR), clipTicks > 0 });
         paintMeterScale(g, meterArea, true, [this](double db) { return faderFractionForDb(faderSlider, db); });
     }
 }
@@ -516,12 +502,12 @@ void ChannelStrip::layoutContent()
             const int faderHeight = faderMinimumHeight + stretch;
             const auto& fader = block.columns[0];
             const auto& value = block.columns[1];
-            if (fader.component != nullptr) fader.component->setBounds(left, y, faderWidth, faderHeight);
+            if (fader.component != nullptr) fader.component->setBounds(left, y, style::faderWidth, faderHeight);
             if (auto* label = dynamic_cast<juce::Label*>(value.component)) label->setBorderSize({});
             if (value.component != nullptr) value.component->setBounds(left, y + faderHeight + 2, width, 16);
             // The meter spans exactly the fader's travel (inside the cap's inset), so one scale reads both.
             const int inset = getLookAndFeel().getSliderThumbRadius(faderSlider);
-            meterArea = { left + width - meterWidth, y + inset, meterWidth, juce::jmax(0, faderHeight - inset * 2) };
+            meterArea = { left + width - style::meterWidth, y + inset, style::meterWidth, juce::jmax(0, faderHeight - inset * 2) };
             y += faderHeight + 20 + block.gapAfter;
             continue;
         }
@@ -626,7 +612,11 @@ void ChannelStrip::pushFreezePoint(bool frozen)
 }
 void ChannelStrip::paintOverChildren(juce::Graphics& g)
 {
-    if (marked != nullptr) style::paintSelectionEdge(g, marked->getBounds());
+    if (marked != nullptr)
+    {
+        g.setColour(style::colours::accent.withAlpha(0.85f));
+        g.drawRoundedRectangle(style::controlBody(marked->getBounds()).toFloat().reduced(0.75f), style::metrics::controlRadius, 1.5f);
+    }
     if (freezePreview < 0 || freezeSlots.empty()) return;
     const auto count = static_cast<int>(freezeSlots.size());
     const auto* slot = freezeSlots[static_cast<size_t>(std::min(freezePreview, count - 1))];
@@ -1260,6 +1250,7 @@ void ChannelStrip::refresh()
     if (inControlCallback) { triggerAsyncUpdate(); return; }
     if (gestureActive()) return;
     if (modelSignature() != renderedSignature) rebuild();
+    else syncMode();
 }
 
 void ChannelStrip::notifyChanged()

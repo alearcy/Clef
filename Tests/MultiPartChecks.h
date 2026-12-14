@@ -181,7 +181,8 @@ struct MultiPartChecks
         require(s.selectParts({ a, c }, a), "Open both parts");
         main.setEditorOpen(true);
         main.refresh();
-        require(roll.isPartColumnShown() && roll.keybedBounds().getX() > 0, "Two open parts show the part column");
+        require(!roll.isPartColumnShown() && roll.keybedBounds().getX() == roll.leftInsetWidth(),
+                "Parts sharing the same track do not show the part column");
         require(roll.selectedNotes().empty() && near(note(s, noteC)->value.start, 32), "C's note in the editor frame");
 
         require(main.commands.invoke(command::nextActivePart) && s.selectedPart() == c, "Next active part");
@@ -193,21 +194,53 @@ struct MultiPartChecks
         require(main.commands.invoke(command::cyclePartVisibility) && s.selectedPart() == c && s.partVisibility(a) == V::ghost,
                 "Cycling the active part's visibility hands the active role on");
         require(main.commands.invoke(command::showAllParts), "Show all again");
-        require(main.commands.invoke(command::togglePartColumn) && !roll.isPartColumnShown() && roll.keybedBounds().getX() == roll.leftInsetWidth()
-                    && main.commands.invoke(command::togglePartColumn) && roll.isPartColumnShown(),
-                "The part column can be hidden and shown");
 
         // Clicking a note of the other part makes that part active.
         require(s.setActivePart(a), "A active");
         main.refresh();
         juce::Component* canvas = nullptr;
+        juce::Viewport* viewport = nullptr;
         for (auto* child : roll.getChildren())
-            if (auto* viewport = dynamic_cast<juce::Viewport*>(child)) canvas = viewport->getViewedComponent();
-        require(canvas != nullptr, "Piano-roll canvas");
+            if (auto* v = dynamic_cast<juce::Viewport*>(child)) { viewport = v; canvas = v->getViewedComponent(); }
+        require(canvas != nullptr && viewport != nullptr, "Piano-roll canvas");
         const auto bounds = roll.noteBounds(note(s, noteC)->value);
         click(*canvas, bounds.getCentre());
         require(s.selectedPart() == c && roll.selectedNotes().size() == 1 && roll.selectedNotes().front().identity == noteC,
                 "Clicking another part's note activates it and selects the note");
+
+        // Horizontal scroll stays anchored to the keybed even when scrolling left of the first open part.
+        require(s.movePart(a, 0, 16).wasOk() && s.movePart(c, 0, 48).wasOk(), "Move parts past bar 1");
+        require(s.selectParts({ a, c }, a), "Select moved parts");
+        main.refresh();
+        main.arrangement.scrollViewTo(0.0);
+        main.syncRollTimeline();
+        require(roll.gridPad == 0 && viewport->getX() == roll.keybedRight() && viewport->getWidth() > 200,
+                "Scrolling left of editorOriginInBeats keeps the grid anchored to the keybed with no gap");
+        const auto [axisWidth, axisX] = roll.timelineAxis();
+        require(near(axisX, 0.0) && axisWidth >= viewport->getViewWidth(),
+                "Locked timeline scrollbar range matches the arrangement scroll extent");
+
+        // Double-click entry on a single-track part opens every MIDI part on that track and fits the active part.
+        main.setEditorOpen(false);
+        require(s.selectParts({ a, c }, a), "Prepare active part on multi-part track");
+        const double activeScaleBefore = main.arrangement.viewScale();
+        main.arrangement.onOpenEditor();
+        require(main.centreView() == MainComponent::CentreView::editor && s.selectedParts().size() == 2 && s.selectedPart() == a,
+                "Opening a part keeps all MIDI parts of its track open with the clicked one active");
+        require(main.arrangement.viewScale() > activeScaleBefore || main.arrangement.viewX() > 0.0,
+                "Opening a part from the sequencer zooms to that part");
+
+        // Multi-track part selection shows the part column, which can be hidden and shown.
+        require(s.addTrack().wasOk(), "Second track");
+        require(s.addPart(1, 0).wasOk(), "Part on second track");
+        const auto d = s.selectedPart();
+        require(s.selectParts({ a, d }, a), "Open parts from two tracks");
+        main.refresh();
+        require(roll.isPartColumnShown() && roll.keybedBounds().getX() > roll.leftInsetWidth(),
+                "Parts from different tracks show the part column");
+        require(main.commands.invoke(command::togglePartColumn) && !roll.isPartColumnShown() && roll.keybedBounds().getX() == roll.leftInsetWidth()
+                    && main.commands.invoke(command::togglePartColumn) && roll.isPartColumnShown(),
+                "The part column can be hidden and shown");
     }
 
     // D47: legato per part, chords together, exact length, same-pitch walls, last attack unchanged.

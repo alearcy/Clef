@@ -18,7 +18,9 @@ public:
         row.label.setColour(juce::Label::textColourId, palette::secondary);
         row.caption.setText(caption, juce::dontSendNotification);
         row.caption.setColour(juce::Label::textColourId, palette::secondary);
-        row.caption.setFont(style::font(11.0f));
+        row.caption.setFont(style::font(style::metrics::small));
+        row.caption.setBorderSize({});
+        row.caption.setMinimumHorizontalScale(1.0f);
         row.control = std::move(control);
         addAndMakeVisible(row.label);
         addAndMakeVisible(*row.control);
@@ -40,11 +42,17 @@ public:
         int y = 0;
         for (auto& row : rows)
         {
-            row.label.setBounds(0, y, 160, 24);
-            row.control->setBounds(168, y, juce::jmin(320, getWidth() - 168), 24);
-            y += 28;
-            if (row.caption.getText().isNotEmpty()) { row.caption.setBounds(168, y - 4, getWidth() - 168, 18); y += 18; }
-            y += 6;
+            const int width = std::max(0, getWidth() - 168);
+            row.label.setBounds(0, y, 160, style::metrics::controlHeight);
+            row.control->setBounds(168, y, std::min(400, width), style::metrics::controlHeight);
+            y += style::metrics::controlHeight;
+            if (row.caption.getText().isNotEmpty())
+            {
+                const int lines = juce::GlyphArrangement::getStringWidthInt(row.caption.getFont(), row.caption.getText()) > width ? 2 : 1;
+                row.caption.setBounds(168, y + 4, width, lines * 16);
+                y += 4 + lines * 16;
+            }
+            y += style::metrics::sectionGap;
         }
     }
 
@@ -77,11 +85,11 @@ public:
         search.addKeyListener(this);
         addAndMakeVisible(search);
         list.setModel(this);
-        list.setRowHeight(24);
+        list.setRowHeight(style::metrics::toolTarget);
         list.setTitle("Settings categories");
         list.setColour(juce::ListBox::backgroundColourId, juce::Colours::transparentBlack);
         addAndMakeVisible(list);
-        heading.setFont(style::font(16.0f).boldened());
+        heading.setFont(style::font(style::metrics::heading).boldened());
         addAndMakeVisible(heading);
         results.setTitle("Search results");
         addChildComponent(results);
@@ -139,7 +147,7 @@ public:
         auto area = getLocalBounds();
         auto side = area.removeFromLeft(sidebarWidth).reduced(8, 12);
         search.setBounds(side.removeFromTop(24));
-        side.removeFromTop(10);
+        side.removeFromTop(style::metrics::sectionGap);
         list.setBounds(side);
         area.reduce(20, 16);
         heading.setBounds(area.removeFromTop(24));
@@ -233,18 +241,18 @@ private:
         if (selected)
         {
             g.setColour(palette::field);
-            g.fillRoundedRectangle(bounds.reduced(0.5f), 2.0f);
+            g.fillRoundedRectangle(bounds.reduced(0.5f), style::metrics::controlRadius);
             g.setColour(palette::accent.withAlpha(0.8f));
-            g.drawRoundedRectangle(bounds.reduced(0.75f), 2.0f, 1.5f);
+            g.drawRoundedRectangle(bounds.reduced(0.75f), style::metrics::controlRadius, 1.5f);
         }
-        g.setFont(style::font(12.0f));
+        g.setFont(selected ? style::font().boldened() : style::font());
         g.setColour(palette::text);
         g.drawText(categories[(size_t) index].name, 8, 0, width - 40, height, juce::Justification::centredLeft, true);
         if (search.getText().isNotEmpty())
         {
             int count = 0;
             for (const auto& hit : hits) count += hit.first == index;
-            g.setFont(style::font(10.0f));
+            g.setFont(style::font(style::metrics::small));
             g.setColour(palette::secondary);
             g.drawText(juce::String(count), width - 32, 0, 24, height, juce::Justification::centredRight, false);
         }

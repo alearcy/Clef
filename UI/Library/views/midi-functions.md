@@ -24,12 +24,12 @@ https://claude.ai/artifact/5BCECRPQKTsLA6D4ZeugKa (boards 1–2, revised after t
   ("Nothing to process").
 - Seven accordion sections (Quantize, Humanize, Transpose, Scale quantize — board 5 — Note operator,
   Strum, Legato — board 4, added 2026-11-13): a 28-pixel header with the
-  chevron (down open, right closed), the name in 12 bold and, while that section previews, PREVIEW in
+  chevron (down open, right closed), the name in 11 bold and, while that section previews, PREVIEW in
   10 bold `accent` at the right. Rows are 28 high: a 64-pixel `secondary` caption, then the control.
-- Choices are raised [text buttons](../components/text-button.md) side by side, the chosen one
+- Choices share space equally where possible. Longer labels such as Nearest borrow space from shorter ones. Choices are flat [text buttons](../components/text-button.md) side by side, the chosen one
   `peacock` (Keep · End · Fixed, Chromatic · In scale, Nearest · Up · Down, Count · Grid, Up · Down) — never the recessed segmented
   well (composer, 2026-11-12). Feels are a [glyph toggle](../components/glyph-toggle.md) pair.
-- Values are [value sliders](../components/fader.md#value-slider) (composer, 2026-11-13: sliders, not
+- Values use 12 px regular with space for the full ± 100 ms timing range. They are [value sliders](../components/fader.md#value-slider) (composer, 2026-11-13: sliders, not
   − + steppers), the unit in the value text ("80 %", "± 10 ms", "+2", "120 tick"); Semitones/Degrees,
   Octaves and Curve fill from zero.
 - Note operator draws its repeats for the current values on a nominal note: a 40-pixel `canvas` strip

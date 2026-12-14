@@ -14,7 +14,8 @@ Lanes recessed directly under their owner track. Each opens with a 4-pixel `pane
 crosses the header column; the seam under a lane resizes it within the track heights (24–320).
 
 ## Automation lane (D61, D62)
-Header on `automationHeader`, indented one step, track-colour stripe. Row 1: parameter name ▾
+Header on `automationHeader`, indented one step, continuing the owner track's 4-pixel track-colour
+stripe uninterrupted across the 4-pixel gutter whenever the track has a colour. Row 1: parameter name ▾
 (picker), R (lane read, `peacock` when on), ✕ (hide). Row 2: Region | Track
 [segments](../components/segmented-control.md) and the value at the playhead with units. A 40-pixel
 lane keeps one row. Band on `automationLane`: the curve in the track colour (or the lane's own
@@ -33,7 +34,7 @@ it. Comp by Select drag (range overlay with an `accent` readout chip), cuts drag
 The same lane for audio parts with takes (and for MIDI and audio takes together on a MIDI track). The band
 draws the take's waveform in the track colour brightened 35 %, at full strength where the comp plays it and
 at 35 % elsewhere; a take gain other than 0 dB repeats as a 10-px `field` chip at the lane's right edge. The
-header adds, right to left before ▾: S (Solo take, an 18 × 16 raised `field` body, lit `peacock` with a
+header adds, right to left before ▾: S (Solo take, an 18 × 16 flat `field` body, lit `peacock` with a
 `text` S) and, on two-line lanes, the take gain as the kit
 [value slider](../components/fader.md#value-slider) (bipolar, −30…+12 dB, text "−1.5 dB"); a take group shows the link
 glyph (two 6 × 4.6 rounded rings, `secondary`) and its size after the name. Cmd-drag on a lane slips the

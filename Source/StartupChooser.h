@@ -43,9 +43,9 @@ public:
         setTitle("Choose a session");
         setInterceptsMouseClicks(true, true); // nothing underneath takes a click while it shows
         title.setText("Clef", juce::dontSendNotification);
-        title.setFont(style::font(20.0f).boldened());
+        title.setFont(style::font(style::metrics::heading).boldened());
         listCaption.setText("Recent sessions", juce::dontSendNotification);
-        listCaption.setFont(style::font(13.0f));
+        listCaption.setFont(style::font(style::metrics::small));
         listCaption.setColour(juce::Label::textColourId, palette::secondary);
         for (auto* label : { &title, &listCaption }) addAndMakeVisible(*label);
         segmentControl.setTitle("Recent sessions or templates");
@@ -270,30 +270,30 @@ public:
         const auto file = selectedFile();
         if (file == juce::File())
         {
-            line(18, recents.empty() ? "Start a new session, or open one from disk." : "Select a session.", 14.0f, palette::secondary);
+            line(18, recents.empty() ? "Start a new session, or open one from disk." : "Select a session.", style::metrics::small, palette::secondary);
             return;
         }
         const auto& recent = recents[(size_t) list.getSelectedRow()];
         if (isRecovery())
         {
             const auto& entry = recoveryEntries[(size_t) list.getSelectedRow()];
-            line(26, entry.name(), 20.0f, palette::text, true);
-            if (entry.original != juce::File()) line(36, entry.original.getFullPathName(), 13.0f, palette::secondary, false, 2);
-            line(18, "Checkpoint " + when(entry.time, true), 13.0f, palette::secondary);
+            line(26, entry.name(), style::metrics::heading, palette::text, true);
+            if (entry.original != juce::File()) line(36, entry.original.getFullPathName(), style::metrics::small, palette::secondary, false, 2);
+            line(18, "Checkpoint " + when(entry.time, true), style::metrics::small, palette::secondary);
             if (file == crashed) line(36, "The app closed while loading this copy.", 13.0f, palette::danger, false, 2);
-            if (interruptedAudio) line(36, "Includes interrupted audio recording.", 13.0f, palette::secondary, false, 2);
+            if (interruptedAudio) line(36, "Includes interrupted audio recording.", style::metrics::small, palette::secondary, false, 2);
             if (!missingInputs.isEmpty()) line(52, "Audio unavailable: " + missingInputs.joinIntoString(", "), 13.0f, palette::danger, false, 3);
             return;
         }
-        line(26, file.getFileNameWithoutExtension(), 20.0f, palette::text, true);
-        line(36, file.getFullPathName(), 13.0f, palette::secondary, false, 2);
-        line(18, "Opened " + when(recent.opened, true), 13.0f, palette::secondary);
+        line(26, file.getFileNameWithoutExtension(), style::metrics::heading, palette::text, true);
+        line(36, file.getFullPathName(), style::metrics::small, palette::secondary, false, 2);
+        line(18, "Opened " + when(recent.opened, true), style::metrics::small, palette::secondary);
         text.removeFromTop(10);
         if (!projectPackage::exists(file)) { line(36, "Not found: the file was moved or deleted. It can only be removed from the list.", 13.0f, palette::danger, false, 2); return; }
         if (file == crashed) { line(36, "The app closed while loading this session last time.", 13.0f, palette::danger, false, 2); text.removeFromTop(4); }
         line(18, plugins.empty() ? juce::String("No plugins to load")
                                  : juce::String(plugins.size()) + (plugins.size() == 1 ? " active plugin" : " active plugins"),
-             13.0f, palette::secondary);
+             style::metrics::small, palette::secondary);
         constexpr int shown = 12;
         for (int i = 0; i < std::min(static_cast<int>(plugins.size()), shown); ++i)
         {
@@ -303,12 +303,12 @@ public:
             g.setColour(palette::secondary);
             const int placeWidth = juce::roundToInt(juce::TextLayout::getStringWidth(style::font(12.0f), entry.place)) + 4;
             g.drawText(entry.place, row.removeFromRight(std::min(placeWidth, row.getWidth() / 2)), juce::Justification::centredRight, true);
-            g.setFont(style::font(14.0f));
+            g.setFont(style::font(style::metrics::heading));
             g.setColour(palette::text);
             g.drawText(entry.plugin, row, juce::Justification::centredLeft, true);
         }
         if (static_cast<int>(plugins.size()) > shown)
-            line(26, juce::String::fromUTF8("… and ") + juce::String(static_cast<int>(plugins.size()) - shown) + " more", 14.0f, palette::secondary);
+            line(26, juce::String::fromUTF8("… and ") + juce::String(static_cast<int>(plugins.size()) - shown) + " more", style::metrics::small, palette::secondary);
     }
     void resized() override
     {
@@ -438,28 +438,28 @@ private:
     void paintTemplateDetails(juce::Graphics& g, juce::Rectangle<int>& text, Line& line)
     {
         const auto* row = selectedTemplate();
-        if (row == nullptr) { line(18, "Select a template.", 14.0f, palette::secondary); return; }
+        if (row == nullptr) { line(18, "Select a template.", style::metrics::small, palette::secondary); return; }
         if (row->kind == TemplateRow::Kind::empty)
         {
-            line(26, "Empty", 20.0f, palette::text, true);
-            line(18, "A session with no tracks.", 13.0f, palette::secondary);
-            if (defaultFile == juce::File()) line(18, "Default", 13.0f, palette::secondary);
+            line(26, "Empty", style::metrics::heading, palette::text, true);
+            line(18, "A session with no tracks.", style::metrics::small, palette::secondary);
+            if (defaultFile == juce::File()) line(18, "Default", style::metrics::small, palette::secondary);
             return;
         }
         if (row->kind == TemplateRow::Kind::category)
         {
-            line(26, row->name, 20.0f, palette::text, true);
-            line(18, juce::String(row->count) + (row->count == 1 ? " template" : " templates"), 13.0f, palette::secondary);
+            line(26, row->name, style::metrics::heading, palette::text, true);
+            line(18, juce::String(row->count) + (row->count == 1 ? " template" : " templates"), style::metrics::small, palette::secondary);
             return;
         }
-        line(26, row->name, 20.0f, palette::text, true);
-        line(18, row->category, 13.0f, palette::secondary);
-        line(18, row->parts ? "Includes parts" : "Structure only", 13.0f, palette::secondary);
-        if (row->file == defaultFile) line(18, "Default template", 13.0f, palette::secondary);
+        line(26, row->name, style::metrics::heading, palette::text, true);
+        line(18, row->category, style::metrics::small, palette::secondary);
+        line(18, row->parts ? "Includes parts" : "Structure only", style::metrics::small, palette::secondary);
+        if (row->file == defaultFile) line(18, "Default template", style::metrics::small, palette::secondary);
         text.removeFromTop(10);
         line(18, plugins.empty() ? juce::String("No plugins to load")
                                  : juce::String(plugins.size()) + (plugins.size() == 1 ? " active plugin" : " active plugins"),
-             13.0f, palette::secondary);
+             style::metrics::small, palette::secondary);
         constexpr int shown = 12;
         for (int i = 0; i < std::min(static_cast<int>(plugins.size()), shown); ++i)
         {
@@ -469,12 +469,12 @@ private:
             g.setColour(palette::secondary);
             const int placeWidth = juce::roundToInt(juce::TextLayout::getStringWidth(style::font(12.0f), plugin.place)) + 4;
             g.drawText(plugin.place, entry.removeFromRight(std::min(placeWidth, entry.getWidth() / 2)), juce::Justification::centredRight, true);
-            g.setFont(style::font(14.0f));
+            g.setFont(style::font(style::metrics::heading));
             g.setColour(palette::text);
             g.drawText(plugin.plugin, entry, juce::Justification::centredLeft, true);
         }
         if (static_cast<int>(plugins.size()) > shown)
-            line(26, juce::String::fromUTF8("… and ") + juce::String(static_cast<int>(plugins.size()) - shown) + " more", 14.0f, palette::secondary);
+            line(26, juce::String::fromUTF8("… and ") + juce::String(static_cast<int>(plugins.size()) - shown) + " more", style::metrics::small, palette::secondary);
     }
 
     struct Row final : juce::Component
@@ -522,7 +522,7 @@ private:
                 g.drawText(date, text.removeFromRight(width), juce::Justification::centredRight, false);
             }
             const auto name = owner.rowName(row) + (exists ? juce::String() : " (Not found)");
-            g.setFont(style::font(14.0f));
+            g.setFont(style::font(style::metrics::heading));
             g.setColour(exists ? palette::text : palette::disabled);
             g.drawText(name, text.removeFromTop(text.getHeight() / 2 + 1), juce::Justification::bottomLeft, true);
             g.setFont(style::font(12.0f));
@@ -564,7 +564,7 @@ private:
         if (row.kind == TemplateRow::Kind::category)
         {
             g.setColour(palette::secondary);
-            g.setFont(style::font(12.0f).boldened());
+            g.setFont(style::font(style::metrics::small).boldened());
             g.drawText(row.name.toUpperCase(), area.reduced(8, 0).withTrimmedTop(height / 3), juce::Justification::centredLeft, true);
             if (selected) { g.setColour(palette::accent.withAlpha(0.8f)); g.drawRoundedRectangle(area.toFloat().reduced(0.75f), 2.0f, 1.5f); }
             return;
@@ -584,7 +584,7 @@ private:
             g.setColour(palette::secondary);
             g.drawText("Default", text.removeFromRight(56), juce::Justification::centredRight, false);
         }
-        g.setFont(style::font(14.0f));
+        g.setFont(style::font(style::metrics::heading));
         g.setColour(palette::text);
         g.drawText(row.kind == TemplateRow::Kind::empty ? juce::String("Empty") : row.name, text.removeFromTop(text.getHeight() / 2 + 1), juce::Justification::bottomLeft, true);
         g.setFont(style::font(12.0f));
@@ -652,7 +652,7 @@ private:
     {
         if (segment_ == Segment::templates || !recents.empty()) return;
         g.setColour(palette::secondary);
-        g.setFont(style::font(14.0f));
+        g.setFont(style::font(style::metrics::heading));
         g.drawText("No recent sessions", list.getBounds().removeFromTop(rowHeight).withTrimmedLeft(8), juce::Justification::centredLeft, false);
     }
 

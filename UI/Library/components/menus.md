@@ -15,11 +15,11 @@ Context menus, pop-up menus (from menu buttons and chips) and the Windows in-win
 macOS the menus are the system menu bar (F05); settings entries live in the app menu.
 
 ## Anatomy
-- `field` surface, 1-pixel `divider` edge, 4 pixels padding, no shadow.
-- Rows 26 high, 14-px text; a 16-pixel tick column (stroked check in the row's ink); the live
-  shortcut right-aligned in 13-px `secondary`, omitted when unbound; a solid ▸ (4 × 6, `secondary`)
+- `panel` surface, 1-pixel `divider` edge, 4 pixels padding and 8 px corners on transparent windows. The platform owns the window shadow.
+- Rows 26 high, 13-px regular system text; a 16-pixel tick column (stroked check in the row's ink); the live
+  shortcut right-aligned in 12-px `secondary`, omitted when unbound; a solid ▸ (4 × 6, `secondary`)
   for a submenu.
-- Separators: a 1-pixel `divider` line in a 9-pixel row. Section headers: 12-px bold `secondary` in a
+- Separators: a 1-pixel `divider` line in a 9-pixel row. Section headers: 11-px bold `secondary` in a
   22-pixel caption row, sized by the kit (never JUCE's default 1.5 × row height and 1.25 × width).
 - Labels with non-ASCII characters (…, ▸, ·) are built with `juce::String::fromUTF8`, or they render as mojibake.
 - Highlighted row: `peacock` fill, 2-pixel corners, `text`.

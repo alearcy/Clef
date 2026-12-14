@@ -46,7 +46,8 @@ in place in the mode row; a knob dims instead of jumping.
 
 ## Folding
 Any node folds to one line (power, bold name, ▸) keeping every pin on its edge; the graph never
-reflows. Fold state is view state saved with the rack. Commands: fold/unfold selected, fold all,
+reflows. The bold label reserves its measured width and 2 px of clearance
+before the gap to the modulation chip, up to the open node width. Fold state is view state saved with the rack. Commands: fold/unfold selected, fold all,
 unfold all, fold rack, focus next/previous rack.
 
 ## Macros and modulators

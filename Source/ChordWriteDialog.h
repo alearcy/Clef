@@ -103,7 +103,7 @@ public:
     {
         const auto [from, to] = chord::span(events);
         g.setColour(palette::text);
-        g.setFont(juce::Font(juce::FontOptions(16.0f, juce::Font::bold)));
+        g.setFont(style::font(style::metrics::heading).boldened());
         g.drawText("Write chords to track", 16, 12, 220, 20, juce::Justification::centredLeft);
         juce::StringArray names;
         for (const auto& e : events) names.add(chord::name(e.chord, session.scaleAt(e.start)));

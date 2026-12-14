@@ -213,27 +213,12 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
             place(automationToggle, style::HeaderSlot::automation);
             place(takesToggle, style::HeaderSlot::takes, midi() && s.trackTakeCount(target) >= 2);
             place(macrosToggle, style::HeaderSlot::macros, s.hasPinnedMacros(target));
-            // Large rows: the route slots on the second line, from the name to the meter.
-            const auto routes = layout.routes.withTrimmedLeft(6).withTrimmedRight(2);
-            const bool showRoutes = !routes.isEmpty() && !folderHeader;
-            const int count = masterRow ? 2 : audio() ? 4 : 3; // D123: an audio track adds its ARA chip
-            const int width = std::max(8, routes.getWidth() / count);
-            input.setVisible(showRoutes && !masterRow);
-            output.setVisible(showRoutes);
-            fx.setVisible(showRoutes);
-            ara.setVisible(showRoutes && audio());
-            if (masterRow)
-            {
-                output.setBounds(routes.getX(), routes.getY(), width - 2, 20);
-                fx.setBounds(routes.getX() + width, routes.getY(), width - 2, 20);
-            }
-            else
-            {
-                input.setBounds(routes.getX(), routes.getY(), width - 2, 20);
-                output.setBounds(routes.getX() + width, routes.getY(), width - 2, 20);
-                fx.setBounds(routes.getX() + width * 2, routes.getY(), width - 2, 20);
-                ara.setBounds(routes.getX() + width * 3, routes.getY(), width - 2, 20);
-            }
+            // Track headers keep only transport/state controls (S, M, monitor, arm, inline edit, automation, takes);
+            // input, output, FX and ARA routing live in the left channel strip and context menu.
+            input.setVisible(false);
+            output.setVisible(false);
+            fx.setVisible(false);
+            ara.setVisible(false);
         }
         ProjectSession::TrackRole role() const { return timeline.owner.session.role(target); }
         bool hybrid() const { return trackRole::acceptsClips(role()); }
@@ -413,7 +398,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
         explicit NameEditor(Timeline& t) : timeline(t)
         {
             setTitle("Track name");
-            setFont(juce::Font(juce::FontOptions(13.0f)));
+            setFont(style::font(style::metrics::heading).boldened());
             setMultiLine(false);
             setSelectAllWhenFocused(true);
             setIndents(3, 1);
@@ -584,7 +569,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     // D90: the timeline rows, then the locator band at the ruler's bottom.
     int rowsHeight() const { return timecode::rulerHeight(owner.session.rulerRows(), rulerBase); }
     int rulerHeight() const { return rowsHeight() + locator::bandHeight; }
-    int labelWidth = 320; // UI10.5: the board's 320 px case, so the mode chip and A n keep their columns
+    int preferredLabelWidth = 320, labelWidth = preferredLabelWidth; // UI10.5: the board's 320 px case, so the mode chip and A n keep their columns
     TempoLane lane; // built from the constructor argument: `owner` is declared later
     MarkerLanes markers;
     ChordLane chords;
@@ -613,12 +598,13 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
         void paint(juce::Graphics& g) override
         {
             g.fillAll(palette::background);
-            g.setColour(palette::divider);
-            g.fillRect(0, 0, getWidth(), 1);
+            const auto tools = getLocalBounds().withTrimmedTop(style::timelineGap);
+            g.setColour(palette::surface);
+            g.fillRect(tools);
             if (timeline.filter.isEmpty()) return;
             g.setColour(palette::secondary);
             g.setFont(style::font(style::metrics::small));
-            g.drawText(timeline.filterCount(), timeline.labelWidth + 10, 0, 260, getHeight(), juce::Justification::centredLeft, true);
+            g.drawText(timeline.filterCount(), timeline.labelWidth + 10, tools.getY(), 260, tools.getHeight(), juce::Justification::centredLeft, true);
         }
         Timeline& timeline;
     };
@@ -745,7 +731,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
             void paintButton(juce::Graphics& g, bool over, bool down) override
             {
                 const bool lit = getToggleState();
-                style::paintControlBody(g, getLocalBounds(), lit ? palette::content : palette::field, style::ControlDepth::raised, isEnabled(), over, lit || down);
+                style::paintControlBody(g, getLocalBounds(), lit ? palette::content : palette::field, isEnabled(), over, lit || down);
                 g.setColour(lit || over ? palette::text : palette::secondary);
                 g.setFont(style::font(10.0f).boldened());
                 g.drawText("S", getLocalBounds(), juce::Justification::centred, false);
@@ -1014,7 +1000,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     }
     std::vector<Row> rows;
     // Pixels a nested row's whole header steps right per folder depth.
-    static constexpr int indentStep = 12;
+    static constexpr int indentStep = 14;
     std::vector<int> rowTops { rulerBase };
     // First pinned row; rows[pinnedStart..] are laid out in the sticky bottom block.
     int pinnedStart = 0;
@@ -1055,7 +1041,8 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
         if (pinnedStart >= static_cast<int>(rows.size())) return normalContentBottom();
         const int visibleBottom = owner.viewport.getViewPositionY() + owner.viewport.getMaximumVisibleHeight();
         const int sticky = visibleBottom - pinnedHeight();
-        return sticky - topBlockBottom() >= pinnedHeight() ? sticky : std::max(normalContentBottom(), sticky);
+        // Stay sticky at the bottom as long as at least one normal track row remains reachable between top-pinned and bottom-pinned blocks.
+        return sticky - topBlockBottom() >= std::min(pinnedHeight(), trackHeight::normal) ? sticky : std::max(normalContentBottom(), sticky);
     }
     // Scrollable content ends with the pinned block, so the last musical row can clear it.
     int contentHeight() const { return normalContentBottom() + pinnedHeight() + 38; }

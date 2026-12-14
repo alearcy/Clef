@@ -105,10 +105,8 @@ struct TrackAraUIChecks
                 main.strip.onAraMenu = [&main] { main.showTrackAraMenu(); };
                 main.strip.onAraSlot = [&main] { main.openTrackAraEditor(); };
             }
-            auto* header = chip(main, juce::String::fromUTF8("ARA: \xe2\x80\x94"));
-            require(header != nullptr, "D123 UI: the audio track header shows its ARA chip");
+            require(chip(main, juce::String::fromUTF8("ARA: \xe2\x80\x94")) == nullptr, "D123 UI: track headers omit ARA route chips");
             render(main, around(main, *strip[0], 8, 40), renders, "d123-strip-empty.png");
-            render(main, around(main, *header, 260, 30), renders, "d123-header-empty.png");
 
             // ---- A project naming a plugin that is not installed: the slot and chip in danger ----
             juce::ValueTree(lead).setProperty("composerAraTrack", "VST3-VocAlign Ultra-missing", nullptr);
@@ -120,7 +118,7 @@ struct TrackAraUIChecks
             strip = slots(main, "ARA slot: VocAlign Ultra");
             require(strip.size() == 1 && static_cast<bool>(strip[0]->getProperties()["composerQuarantine"]) && style::araTag(*strip[0]) == style::AraTag::loaded
                     && strip[0]->getTooltip().contains("is not installed"), "D123 UI: a missing plugin's slot carries the danger mark and says why");
-            require(chip(main, "ARA: VocAlign Ultra") != nullptr, "D123 UI: the header chip names the missing plugin");
+            require(chip(main, "ARA: VocAlign Ultra") == nullptr, "D123 UI: track headers omit ARA route chips");
             require(!main.commands.enabled(command::araTrackRender) && main.commands.enabled(command::araTrackRemove), "D123 UI: a missing plugin's slot can be removed, not rendered");
             render(main, around(main, *strip[0], 8, 40), renders, "d123-strip-missing.png");
             main.setSize(1400, 1100);
@@ -179,8 +177,7 @@ struct TrackAraUIChecks
         auto strip = slots(main, "ARA slot: " + name);
         require(strip.size() == 1 && style::araTag(*strip[0]) == style::AraTag::loaded && !static_cast<bool>(strip[0]->getProperties()["composerQuarantine"])
                 && strip[0]->getButtonText() == name, "D123 UI: the strip's slot shows the plugin");
-        auto* header = chip(main, "ARA: " + name);
-        require(header != nullptr, "D123 UI: the header chip names the plugin");
+        require(chip(main, "ARA: " + name) == nullptr, "D123 UI: track headers omit ARA route chips");
         // ---- Remove ARA on one part excludes it; the part menu offers Follow Track ARA ----
         require(session.selectPart(chorus) && session.removeAra({ chorus }).wasOk() && hasRow(main.arrangement.partMenu(chorus), command::araFollowTrack)
                 && main.commands.enabled(command::araFollowTrack), "D123 UI: an excluded part offers Follow Track ARA");
@@ -188,7 +185,6 @@ struct TrackAraUIChecks
         main.refresh();
         UI::pump(100);
         render(main, around(main, *slots(main, "ARA slot: " + name)[0], 8, 40), renders, "d123-strip-loaded.png");
-        render(main, around(main, *chip(main, "ARA: " + name), 260, 30).withLeft(0).withRight(1000), renders, "d123-header-loaded.png");
         require(main.commands.invoke(command::araFollowTrack) && session.audioPart(chorus)->araFollowsTrack, "D123 UI: Follow Track ARA through the registry");
         UI::pump(200);
         main.closeAraEditor();

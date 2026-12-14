@@ -21,7 +21,7 @@ D89: the AI drawer, its confirmations and Settings › Assistant. Approved mocku
 - **Conversation**: the composer's words in a `content` bubble at the right; answers as plain 13-px text; each
   tool call a 22-pixel row: ✓ `accent`, ● running, ✕ `danger`, then the title and a short result. A click
   expands it (▾, `content` wash) to its arguments and undo name. MCP calls follow a dot and the client's name.
-- **Confirmation**: a 460 × 240 solid `surface` box over a dimmed window: source in 11-px `secondary`, 16-px
+- **Confirmation**: a 460 × 240 solid `surface` box over a dimmed window: source in 11-px `secondary`, 13-px bold
   heading, what will happen, the path field (with Change… for a render folder), Refuse and Allow (`peacock`)
   or Delete in `danger`.
 - **Status row**: "● MCP" in `accent` while a client is connected; the running turn in the status text.

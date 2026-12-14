@@ -14,7 +14,7 @@ namespace composer
 class ZoomScrollBars final : private juce::ScrollBar::Listener, private juce::ComponentListener
 {
 public:
-    static constexpr int thickness = 14, gap = 3;
+    static constexpr int thickness = style::metrics::controlHeight, gap = 4;
     // vertical, signed steps (positive zooms in; whole except for a horizontal wheel), and the anchor in
     // viewport coordinates (the pointer for the wheel).
     std::function<void(bool vertical, double steps, std::optional<juce::Point<int>> anchor)> onZoom;
@@ -57,14 +57,14 @@ public:
     {
         viewport.setBounds(area.withTrimmedRight(thickness).withTrimmedBottom(thickness));
         if (corner != nullptr) corner->setBounds(area.getRight() - thickness, area.getBottom() - thickness, thickness, thickness);
-        auto bottom = area.removeFromBottom(thickness).withTrimmedRight(thickness);
+        auto bottom = area.removeFromBottom(thickness).withTrimmedRight(thickness + gap);
         // A gap keeps the buttons apart from each other and from the bar's end.
         horizontalIn.setBounds(bottom.removeFromRight(thickness));
         bottom.removeFromRight(gap);
         horizontalOut.setBounds(bottom.removeFromRight(thickness));
         bottom.removeFromRight(gap);
         horizontal.setBounds(bottom);
-        auto right = area.removeFromRight(thickness);
+        auto right = area.removeFromRight(thickness).withTrimmedBottom(gap);
         verticalIn.setBounds(right.removeFromBottom(thickness));
         right.removeFromBottom(gap);
         verticalOut.setBounds(right.removeFromBottom(thickness));

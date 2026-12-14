@@ -758,6 +758,10 @@ juce::AudioThumbnailBase* Arrangement::Timeline::thumbnailFor(const juce::File& 
 
 void Arrangement::Timeline::paintOverChildren(juce::Graphics& g)
 {
+    const auto view = owner.viewport.getViewArea();
+    const int globalHeight = headerHeight() - style::trackBandHeight;
+    style::paintPanelCorners(g, view.withHeight(globalHeight));
+    style::paintPanelCorners(g, view.withTrimmedTop(globalHeight + style::timelineGap));
     // One playhead, over the sticky header lanes, the track band, the rows and the pinned block; it never
     // crosses the header column. The lanes draw none of their own.
     {

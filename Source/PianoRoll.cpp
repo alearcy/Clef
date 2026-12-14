@@ -106,7 +106,8 @@ void PianoRoll::setPlayhead(double projectBeat)
     if (session.isRecording())
     {
         // The take's preview notes only widen the canvas and draw in the note and velocity areas.
-        if (std::max(viewport->getMaximumVisibleWidth(), juce::roundToInt(displayLengthInBeats() * pixelsPerQuarter)) != canvas->getWidth()) resized();
+        if (std::max(viewport->getMaximumVisibleWidth() + (timelineLock ? lockedViewX : 0),
+                     juce::roundToInt(displayLengthInBeats() * pixelsPerQuarter)) != canvas->getWidth()) resized();
         canvas->repaint();
         if (velocity) velocity->repaint();
     }
@@ -128,7 +129,7 @@ void PianoRoll::setPlayhead(double projectBeat)
     const auto invalidate = [this](double position)
     {
         const auto left = leftWidth();
-        const auto x = left + position * pixelsPerQuarter - viewport->getViewPositionX();
+        const auto x = left + (position + displayShiftInBeats()) * pixelsPerQuarter - viewport->getViewPositionX();
         if (x >= left - 4 && x <= left + viewport->getMaximumVisibleWidth() + 4)
             repaint(juce::Rectangle<float>(static_cast<float>(x - 5), 0, 10, static_cast<float>(getHeight())).getSmallestIntegerContainer());
     };
@@ -138,9 +139,10 @@ void PianoRoll::setPlayhead(double projectBeat)
 }
 void PianoRoll::revealPlayhead(double projectBeat)
 {
-    const int x = juce::roundToInt((projectBeat - session.editorOriginInBeats()) * pixelsPerQuarter);
+    const int x = juce::roundToInt((projectBeat - session.editorOriginInBeats() + displayShiftInBeats()) * pixelsPerQuarter);
     const int viewX = viewport->getViewPositionX();
     if (x >= viewX && x < viewX + viewport->getMaximumVisibleWidth() - 8) return;
+    if (timelineLock && onTimelineScrollTo) { onTimelineScrollTo(std::max(0, x - 24)); return; }
     viewport->setViewPosition(std::max(0, x - 24), viewport->getViewPositionY());
 }
 int PianoRoll::pitchAtRow(float canvasY) const
@@ -321,6 +323,10 @@ void PianoRoll::itemDropped(const SourceDetails& details)
 
 void PianoRoll::paintOverChildren(juce::Graphics& g)
 {
+    // Use the existing resize gutters without changing the note or controller hit areas.
+    g.setColour(style::colours::background);
+    for (auto rect : laneRects)
+        g.fillRect(rect.withY(rect.getY() - style::roll::laneGutterHeight).withHeight(style::roll::laneGutterHeight));
     if (!chordDrop.empty())
     {
         // The ghost of a chord drag: the notes the drop would write, over the grid only.
@@ -334,11 +340,12 @@ void PianoRoll::paintOverChildren(juce::Graphics& g)
                                                 static_cast<float>(noteTop() - viewport->getViewPositionY())),
                              colour, style::NoteState::ghost);
     }
-    if (playheadBeat < 0 || playheadBeat > displayLengthInBeats()) return;
+    const auto shiftedPlayhead = playheadBeat + displayShiftInBeats();
+    if (shiftedPlayhead < 0 || (!timelineLock && playheadBeat > displayLengthInBeats())) return;
     g.reduceClipRegion(ruler->getX(), 0, ruler->getWidth(), getHeight());
     g.excludeClipRegion(scrollBars->horizontalStrip());
     if (scoreShown()) g.excludeClipRegion(scoreLane->toolbarBounds().translated(scoreLane->getX(), scoreLane->getY()));
-    const auto x = static_cast<float>(leftWidth() + playheadBeat * pixelsPerQuarter - viewport->getViewPositionX());
+    const auto x = static_cast<float>(leftWidth() + shiftedPlayhead * pixelsPerQuarter - viewport->getViewPositionX());
     // D103: while step input is on, a translucent accent band one step wide follows the cursor.
     if (stepCursor)
     {
@@ -510,6 +517,9 @@ std::vector<NoteEdit> PianoRoll::visibleNotes() const
 }
 double PianoRoll::displayShiftInBeats() const
 {
+    // D121: locked to the arrangement's ruler, canvas beat 0 is project beat 0 so scrolling left of
+    // the first part keeps the viewport and scrollbar anchored to the keybed instead of padding right.
+    if (timelineLock) return session.editorOriginInBeats();
     if (preview.empty()) return 0;
     double minimum = 0;
     for (const auto& note : visibleNotes()) minimum = std::min(minimum, note.value.start);
@@ -996,8 +1006,9 @@ std::vector<juce::ValueTree> PianoRoll::cutTargetsAt(juce::Point<float> point) c
 }
 double PianoRoll::cutBeatAt(float x, bool alt) const
 {
-    return alt || session.gridSetting().mode == grid::Mode::free ? std::round(x / pixelsPerQuarter * 960.0) / 960.0
-                                                                  : quantise(x / pixelsPerQuarter, false);
+    const double beat = x / pixelsPerQuarter - displayShiftInBeats();
+    return alt || session.gridSetting().mode == grid::Mode::free ? std::round(beat * 960.0) / 960.0
+                                                                  : quantise(beat, false);
 }
 void PianoRoll::beginCut(const juce::MouseEvent& e)
 {
@@ -1039,7 +1050,7 @@ void PianoRoll::paintCuts(juce::Graphics& g, const std::vector<juce::ValueTree>&
             for (const auto beat : beats)
                 if (beat > note.value.start + 1.0e-6 && beat < note.value.start + note.value.duration - 1.0e-6)
                 {
-                    const auto x = static_cast<float>(beat * pixelsPerQuarter);
+                    const auto x = static_cast<float>((beat + displayShiftInBeats()) * pixelsPerQuarter);
                     g.drawLine(x, bounds.getY() - 2, x, bounds.getBottom() + 2, 1.5f);
                 }
         }
@@ -1056,7 +1067,7 @@ void PianoRoll::splitAtPlayhead()
 void PianoRoll::beginPaint(const juce::MouseEvent& e)
 {
     clearGhost();
-    const auto start = std::clamp(cellStart(e.position.x / pixelsPerQuarter, e.mods.isAltDown()),
+    const auto start = std::clamp(cellStart(e.position.x / pixelsPerQuarter - displayShiftInBeats(), e.mods.isAltDown()),
                                   0.0, session.editorLengthInBeats() - 1.0 / 960.0);
     const int pitch = pitchNear(e.position.y);
     const auto duration = proposedNoteLength();
@@ -1076,7 +1087,7 @@ void PianoRoll::extendPaint(const juce::MouseEvent& e)
     if (gesture != Gesture::paint) return;
     const auto duration = proposedNoteLength();
     if (duration <= 0) return;
-    const auto cell = cellStart(e.position.x / pixelsPerQuarter, e.mods.isAltDown());
+    const auto cell = cellStart(e.position.x / pixelsPerQuarter - displayShiftInBeats(), e.mods.isAltDown());
     const auto start = std::clamp(paintStepStart(anchor.start, cell, duration),
                                   0.0, session.editorLengthInBeats() - 1.0 / 960.0);
     // After a chord was shaped, the roots keep the pitch they had where the modifier was let go.
@@ -1127,7 +1138,7 @@ double PianoRoll::partEndInBeats() const
     for (const auto& note : visibleNotes())
         if (!note.identity.isValid() || session.partOfNote(note.identity) == active)
             end = std::max(end, note.value.start + note.value.duration);
-    return end + displayShiftInBeats();
+    return end;
 }
 void PianoRoll::beginPartResize(float rulerX)
 {
@@ -1223,7 +1234,7 @@ void PianoRoll::updateGhost(juce::Point<float> canvasPoint)
     if (pointerInside && insideNoteArea && gesture == Gesture::none
         && (tool == Tool::draw || tool == Tool::paint))
     {
-        const auto start = std::clamp(cellStart(canvasPoint.x / pixelsPerQuarter, pointerAlt),
+        const auto start = std::clamp(cellStart(canvasPoint.x / pixelsPerQuarter - displayShiftInBeats(), pointerAlt),
                                       0.0, std::max(0.0, session.editorLengthInBeats() - 1.0 / 960.0));
         const auto pitch = pitchNear(canvasPoint.y);
         // A click over a committed note selects or moves it, so no insertion is being proposed there.
@@ -1244,7 +1255,7 @@ void PianoRoll::updateGhost(juce::Point<float> canvasPoint)
 void PianoRoll::beginDraw(const juce::MouseEvent& e)
 {
     clearGhost();
-    const auto start = std::clamp(cellStart(e.position.x / pixelsPerQuarter, e.mods.isAltDown()),
+    const auto start = std::clamp(cellStart(e.position.x / pixelsPerQuarter - displayShiftInBeats(), e.mods.isAltDown()),
                                   0.0, session.editorLengthInBeats() - 1.0 / 960.0);
     anchor = { start, proposedNoteLength(),
                pitchNear(e.position.y), 80 };
@@ -1450,6 +1461,17 @@ void PianoRoll::fitWidth()
     afterFit = fitState();
     if (onViewChanged) onViewChanged();
 }
+void PianoRoll::fitActivePart()
+{
+    const auto start = session.selectedPartStartInBeats();
+    const auto length = session.lengthInBeats();
+    if (timelineLock && onTimelineFit && length > 0)
+    {
+        onTimelineFit(start, start + length, columnLeft() + keyWidth);
+        return;
+    }
+    fitWidth();
+}
 void PianoRoll::fitHeight()
 {
     if (restoreFit(false)) return;
@@ -1503,7 +1525,7 @@ void PianoRoll::addNote()
 {
     const auto length = proposedNoteLength();
     if (length <= 0) return;
-    const auto start = std::clamp(quantise(viewport->getViewPositionX() / pixelsPerQuarter),
+    const auto start = std::clamp(quantise(viewport->getViewPositionX() / pixelsPerQuarter - displayShiftInBeats()),
                                   0.0, std::max(0.0, session.editorLengthInBeats() - 1.0 / 960.0));
     report(session.addNotes({{ start, length, 60, 80 }}, selection));
     refresh();
@@ -1541,8 +1563,15 @@ bool PianoRoll::handleKey(const juce::KeyPress& key)
         index = (index + (key.getModifiers().isShiftDown() ? -1 : 1) + static_cast<int>(notes.size())) % static_cast<int>(notes.size());
         selection = { notes[static_cast<size_t>(index)].identity };
         const auto bounds = noteBounds(notes[static_cast<size_t>(index)].value);
-        viewport->setViewPosition(std::max(0, static_cast<int>(bounds.getX()) - 40),
-                                  std::max(0, static_cast<int>(bounds.getY()) - viewport->getHeight() / 2));
+        if (timelineLock && onTimelineScrollTo)
+        {
+            onTimelineScrollTo(std::max(0.0, static_cast<double>(bounds.getX()) - 40.0));
+            viewport->setViewPosition(viewport->getViewPositionX(),
+                                      std::max(0, static_cast<int>(bounds.getY()) - viewport->getHeight() / 2));
+        }
+        else
+            viewport->setViewPosition(std::max(0, static_cast<int>(bounds.getX()) - 40),
+                                      std::max(0, static_cast<int>(bounds.getY()) - viewport->getHeight() / 2));
         selectionChanged();
         return true;
     }
@@ -1571,8 +1600,16 @@ void PianoRoll::partsChanged()
 }
 int PianoRoll::partColumnWidth() const
 {
+    if (partColumnHidden) return 0;
     // D66 addition: editing a take, the column names it even for a single part.
-    return !partColumnHidden && (session.selectedParts().size() > 1 || session.editedTake()) ? partColumnPreferred : 0;
+    if (session.editedTake()) return partColumnPreferred;
+    const auto parts = session.selectedParts();
+    if (parts.size() < 2) return 0;
+    // Parts sharing the same track are navigated by scrolling the editor; only multi-track sets show the column.
+    const auto firstTrack = parts.front().getParent();
+    const bool multiTrack = std::any_of(parts.begin() + 1, parts.end(),
+        [&](const juce::ValueTree& p) { return p.getParent() != firstTrack; });
+    return multiTrack ? partColumnPreferred : 0;
 }
 int PianoRoll::leftWidth() const { return columnLeft() + keyWidth + gridPad; }
 void PianoRoll::lockTimeline(std::optional<TimelineLock> lock)

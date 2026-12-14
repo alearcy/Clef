@@ -87,8 +87,11 @@ void AutomationLaneHeader::setShortcuts(const juce::String& readKey, const juce:
 void AutomationLaneHeader::paint(juce::Graphics& g)
 {
     g.fillAll(style::colours::automationHeader);
-    g.setColour(stripe);
-    g.fillRect(0, 0, style::metrics::stripe, getHeight());
+    if (!stripe.isTransparent())
+    {
+        g.setColour(stripe);
+        g.fillRect(0, 0, 4, getHeight());
+    }
 }
 
 void AutomationLaneHeader::resized()

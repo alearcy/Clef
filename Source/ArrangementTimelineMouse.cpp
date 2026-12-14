@@ -216,15 +216,19 @@ void Arrangement::Timeline::mouseDoubleClick(const juce::MouseEvent& e)
     const int rowIndex = rowAt(e.position.y);
     const auto* rowData = rowIndex >= 0 ? &rows[static_cast<size_t>(rowIndex)] : nullptr;
     if (e.mods.isLeftButtonDown() && !e.mods.isPopupMenu() && rowData != nullptr && rowData->laneOf < 0
-        && e.position.x >= left + 4
-        && e.position.x < left + 4 + headerNameWidth(labelWidth - rowData->depth * indentStep, height(rowIndex),
-               rowData->track >= 0 ? owner.session.role(owner.session.trackIdentity(rowData->track))
-                                   : ProjectSession::TrackRole::hybrid, rowData->isFolder)
-        && e.position.y < top(rowIndex) + (height(rowIndex) >= 70 ? 22 : height(rowIndex)))
+        && e.position.x >= left + 4)
     {
-        if (rowData->isFolder) owner.renameFolder(rowData->folderID);
-        else if (rowData->track >= 0) owner.renameTrack(owner.session.trackIdentity(rowData->track));
-        return;
+        const auto role = rowData->track >= 0 ? owner.session.role(owner.session.trackIdentity(rowData->track))
+                                              : ProjectSession::TrackRole::hybrid;
+        const auto layout = headerLayout(labelWidth - rowData->depth * indentStep, height(rowIndex),
+                                         headerKind(role, rowData->isFolder));
+        if (e.position.x < left + 4 + std::max(20, layout.nameRight - 6)
+            && e.position.y < top(rowIndex) + layout.line.getBottom())
+        {
+            if (rowData->isFolder) owner.renameFolder(rowData->folderID);
+            else if (rowData->track >= 0) owner.renameTrack(owner.session.trackIdentity(rowData->track));
+            return;
+        }
     }
     if (e.mods.isLeftButtonDown() && !e.mods.isPopupMenu()
         && e.position.x >= left + labelWidth)
@@ -234,8 +238,18 @@ void Arrangement::Timeline::mouseDoubleClick(const juce::MouseEvent& e)
                 dragging = false;
                 // D46: double-clicking a selected part opens the whole selection with it active. Its first click
                 // collapsed the selection on release: the selection it had comes back.
+                // On a single track with several MIDI parts, open every MIDI part of that track with the clicked
+                // one active so the composer can scroll across them while entry zooms to the clicked part.
                 const bool recent = collapsedOn == part.identity && juce::Time::getMillisecondCounterHiRes() - collapsedAt < 1000;
                 if (recent && collapsedSelection.size() > 1) owner.session.selectParts(collapsedSelection, part.identity);
+                else if (!part.audio)
+                {
+                    std::vector<juce::ValueTree> trackParts;
+                    for (const auto& candidate : owner.session.parts())
+                        if (!candidate.audio && candidate.track == part.track) trackParts.push_back(candidate.identity);
+                    if (trackParts.size() > 1) owner.session.selectParts(trackParts, part.identity);
+                    else if (!owner.session.setActivePart(part.identity)) owner.session.selectPart(part.identity);
+                }
                 else if (!owner.session.setActivePart(part.identity)) owner.session.selectPart(part.identity);
                 collapsedSelection.clear();
                 collapsedOn = {};
@@ -660,6 +674,7 @@ void Arrangement::Timeline::mouseDown(const juce::MouseEvent& e)
             dragging = true;
             groupDrag = group;
             dragMoved = false;
+            beginDragAutoRepeat(30);
             return;
         }
     if (e.position.y >= bodyTop())
@@ -800,8 +815,7 @@ void Arrangement::Timeline::mouseDrag(const juce::MouseEvent& e)
     }
     if (resizingLaneTrack.isValid())
     {
-        resizePreview = std::clamp(resizeOriginal + juce::roundToInt(e.position.y - resizeDownY),
-            ProjectSession::automationLaneMinimum, ProjectSession::automationLaneMaximum);
+        resizePreview = trackHeight::nearest(resizeOriginal + juce::roundToInt(e.position.y - resizeDownY));
         updateHeight();
         return;
     }
@@ -898,6 +912,41 @@ void Arrangement::Timeline::mouseDrag(const juce::MouseEvent& e)
     previewTrack = e.position.y < bodyTop() ? 0 : trackAt(e.position.y);
     // A part can only land on a musical channel: the pinned block is not a clip lane.
     if (previewTrack < 0) previewTrack = std::max(0, owner.session.musicalTrackCount() - 1);
+    // Auto-scroll horizontally (and vertically) when dragging a part toward or past the viewport edges.
+    if (dragMoved)
+    {
+        const int viewX = owner.viewport.getViewPositionX();
+        const int viewY = owner.viewport.getViewPositionY();
+        const int visibleW = owner.viewport.getMaximumVisibleWidth();
+        const int visibleH = owner.viewport.getMaximumVisibleHeight();
+        const float relX = e.position.x - static_cast<float>(viewX);
+        const float relY = e.position.y - static_cast<float>(viewY);
+        constexpr float edgeMargin = 36.0f;
+        int nextX = viewX, nextY = viewY;
+        if (relX > static_cast<float>(visibleW) - edgeMargin)
+        {
+            const int step = std::clamp(juce::roundToInt((relX - (static_cast<float>(visibleW) - edgeMargin)) * 0.45f) + 6, 6, 48);
+            nextX = viewX + step;
+            const double needed = beatOfX(static_cast<float>(nextX + visibleW)) + 16.0 / scale;
+            if (needed > axisEnd)
+            {
+                axisEnd = needed;
+                owner.layoutAxis(static_cast<double>(nextX) + axisOffset);
+                nextX = owner.viewport.getViewPositionX();
+            }
+        }
+        else if (relX < static_cast<float>(labelWidth) + edgeMargin && viewX > 0)
+        {
+            const int step = std::clamp(juce::roundToInt((static_cast<float>(labelWidth) + edgeMargin - relX) * 0.45f) + 6, 6, 48);
+            nextX = std::max(0, viewX - step);
+        }
+        if (relY > static_cast<float>(visibleH) - 28.0f)
+            nextY = std::min(std::max(0, getHeight() - visibleH), viewY + 14);
+        else if (relY < static_cast<float>(headerHeight()) + 28.0f && viewY > 0)
+            nextY = std::max(0, viewY - 14);
+        if (nextX != owner.viewport.getViewPositionX() || nextY != owner.viewport.getViewPositionY())
+            owner.viewport.setViewPosition(nextX, nextY);
+    }
     repaint();
 }
 
@@ -1098,6 +1147,7 @@ void Arrangement::Timeline::mouseUp(const juce::MouseEvent& e)
     }
     if (!dragging) return;
     dragging = false;
+    beginDragAutoRepeat(0);
     if (groupDrag)
     {
         groupDrag = false;
@@ -1118,6 +1168,7 @@ void Arrangement::Timeline::mouseUp(const juce::MouseEvent& e)
 
 void Arrangement::Timeline::cancel()
 {
+    beginDragAutoRepeat(0);
     automationEditor.cancel();
     gainDrag.reset();
     if (rangeDrag) { rangeDrag.reset(); repaint(); } // D112
