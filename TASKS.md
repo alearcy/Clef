@@ -57,6 +57,16 @@ Done.
 - E03 — Probe: out-of-process plugin hosting
 - [D09 — CLAP instruments](Specs/D09-CLAP-Instruments.md) — deferred until a hosting adapter exists
 
+**14 Suno stems to articulated orchestral MIDI** — one JSON map per sample library; articulations are D63 directions
+- [D126 — Articulation map: schema and loader](Specs/D126-Articulation-Map-Schema.md)
+- D127 — Load a map on an Articulation Split: keyswitch velocity, `requires` CC, velocity-zone advance, first-note link
+- D128 — Abstract articulations over D63 directions, editable in the piano roll
+- D129 — muscriptor.cpp and ggml pinned in `cmake/fetch-dependencies.sh` (its own pull request)
+- D130 — Audio-to-MIDI transcription behind `TranscriptionBackend`; weights downloaded on demand after showing the CC BY-NC license
+- D131 — Classifier: transcribed MIDI to abstract articulations, thresholds from the map
+- D132 — Gain compensation per articulation, CC7 sent with the trigger
+- D133 — Calibration from offline renders (onset delay, loudness), written back to the map — design only for now
+
 **Nice to have** — not in the first release
 - D64 — MPE with per-note automation
 - D107 — Groove: extract from audio or MIDI, apply to MIDI and audio, a groove library across projects (split from D73)
