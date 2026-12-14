@@ -849,12 +849,19 @@ void RackEditor::NodeView::showLibraryMenu()
         menu.addItem(100 + static_cast<int>(i), maps[i].library, true, link && link->name == maps[i].library);
     if (!maps.empty()) menu.addSeparator();
     menu.addItem(2, juce::String::fromUTF8("Import Library\xe2\x80\xa6"));
+    {
+        // D128: the Settings page itself, one click from the node (the command is also in Actions and Commands search).
+        juce::PopupMenu::Item settings(juce::String::fromUTF8("Articulation Libraries Settings\xe2\x80\xa6"));
+        settings.itemID = 3;
+        settings.shortcutKeyDescription = editor.shortcutFor ? editor.shortcutFor(command::openArticulationLibraries) : juce::String();
+        menu.addItem(std::move(settings));
+    }
     menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(libraryButton),
         [safe = juce::Component::SafePointer<RackEditor>(&editor), rack = graph.rack.id, id = node.id, maps, self = juce::Component::SafePointer<NodeView>(this)](int choice)
         {
             if (safe == nullptr || choice == 0) return;
             if (choice == 1) safe->changed(safe->session.unloadArticulationLibrary(rack, id));
-            else if (choice == 2) { if (safe->invokeCommand) safe->invokeCommand(command::openArticulationLibraries); }
+            else if (choice == 2 || choice == 3) { if (safe->invokeCommand) safe->invokeCommand(command::openArticulationLibraries); }
             else if (self != nullptr && choice >= 100 && choice - 100 < static_cast<int>(maps.size())) self->chooseLibrary(maps[static_cast<size_t>(choice - 100)]);
         });
 }
