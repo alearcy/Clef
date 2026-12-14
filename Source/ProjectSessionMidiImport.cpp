@@ -107,19 +107,19 @@ juce::Result read(const juce::File& file, Content& content)
             juce::MidiMessageSequence separated;
             std::array<int, 128> held {};
             std::array<double, 128> since {};
-            // A zero-length note reads back as a note-off with nothing held, then a note on at the same time
-            // (JUCE orders offs first): both are skipped.
-            std::array<double, 128> strayOff;
-            strayOff.fill(-1.0);
+            // Zero-length notes are skipped. JUCE usually orders the note-off first at one time, so it arrives with
+            // nothing held, then the note on; where another note starts there it can leave the on first.
+            std::array<double, 128> strayAt {};
+            std::array<int, 128> strays {}; // offs at strayAt still waiting for their note on
             for (int e = 0; e < sequence.getNumEvents(); ++e)
             {
                 const auto& message = sequence.getEventPointer(e)->message;
                 if (message.isNoteOn())
                 {
                     const auto pitch = static_cast<size_t>(message.getNoteNumber());
-                    if (strayOff[pitch] == message.getTimeStamp())
+                    if (strays[pitch] > 0 && strayAt[pitch] == message.getTimeStamp())
                     {
-                        strayOff[pitch] = -1.0;
+                        --strays[pitch];
                         ++content.overlaps;
                         continue;
                     }
@@ -137,7 +137,13 @@ juce::Result read(const juce::File& file, Content& content)
                 {
                     const auto pitch = static_cast<size_t>(message.getNoteNumber());
                     auto& count = held[pitch];
-                    if (count == 0) { strayOff[pitch] = message.getTimeStamp(); continue; }
+                    if (count == 0)
+                    {
+                        if (strayAt[pitch] != message.getTimeStamp()) strays[pitch] = 0;
+                        strayAt[pitch] = message.getTimeStamp();
+                        ++strays[pitch];
+                        continue;
+                    }
                     if (--count > 0) continue;
                 }
                 separated.addEvent(message);
@@ -145,6 +151,15 @@ juce::Result read(const juce::File& file, Content& content)
             if (std::any_of(held.begin(), held.end(), [](int count) { return count > 0; }))
                 return juce::Result::fail("The MIDI file has notes without a note-off.");
             sequence.swapWith(separated);
+            sequence.updateMatchedPairs();
+            for (int e = sequence.getNumEvents(); --e >= 0;)
+            {
+                const auto* event = sequence.getEventPointer(e);
+                if (!event->message.isNoteOn() || !event->noteOffObject
+                    || event->noteOffObject->message.getTimeStamp() > event->message.getTimeStamp()) continue;
+                sequence.deleteEvent(e, true);
+                ++content.overlaps;
+            }
             if (sequence.getNumEvents() == 0) continue;
             sequence.updateMatchedPairs();
             for (int e = 0; e < sequence.getNumEvents(); ++e)
@@ -153,9 +168,8 @@ juce::Result read(const juce::File& file, Content& content)
                 const auto time = event->message.getTimeStamp() / ppq;
                 if (!std::isfinite(time) || time < 0 || time > 1000000)
                     return juce::Result::fail("MIDI position outside the project limits.");
-                if (event->message.isNoteOn()
-                    && (!event->noteOffObject || event->noteOffObject->message.getTimeStamp() <= event->message.getTimeStamp()))
-                    return juce::Result::fail("The MIDI file has notes without a note-off or with zero length.");
+                if (event->message.isNoteOn() && !event->noteOffObject)
+                    return juce::Result::fail("The MIDI file has notes without a note-off.");
                 event->message.setTimeStamp(time);
             }
             // Match again after converting all event timestamps to beats.
