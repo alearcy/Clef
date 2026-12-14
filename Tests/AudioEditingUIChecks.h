@@ -135,6 +135,13 @@ struct AudioEditingUIChecks
                                                 "Reverse", juce::String::fromUTF8("Normalise…"), "Reset Part Gain", juce::String::fromUTF8("Part Gain…"), "Reset Gain Curve", // D77
                                                 juce::String::fromUTF8("Strip Silence…"), juce::String::fromUTF8("Transcribe to MIDI…"), "Paste" }, // D131
                     "D05 UI: an audio part's menu: Copy, Rename, Duplicate, Delete, the D87 ARA rows, the D70 fade rows, the D71 Reset Stretch, the D73 rows, the D72 and D77 rows, D131 Transcribe to MIDI, Paste");
+            // D131: choosing the row reaches the command registry.
+            const auto previousCommand = main.arrangement.onCommand;
+            int invoked = 0;
+            main.arrangement.onCommand = [&invoked](int id) { invoked = id; };
+            main.arrangement.performPartAction(command::transcribeToMidi, bouncePart.identity, {}, bouncePart.start);
+            require(invoked == command::transcribeToMidi, "D131 UI: the part menu row runs Transcribe to MIDI");
+            main.arrangement.onCommand = previousCommand;
         }
         int opened = 0;
         const auto previousOpen = main.arrangement.onOpenEditor;
