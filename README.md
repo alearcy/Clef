@@ -31,9 +31,13 @@ Free software under the [AGPL-3.0](LICENSE.md). Version 0.1.0, macOS on Apple si
 
 ## Download
 
-Get the latest `Clef-vX.Y.Z-macOS-arm64.zip` from the [Releases](https://github.com/alearcy/composer-daw/releases)
-page, unzip it and move `Clef.app` to Applications. The build is not notarised: the first time, right-click the app
-and choose **Open**, or run `xattr -dr com.apple.quarantine /Applications/Clef.app`.
+Get the latest `Clef-vX.Y.Z-macOS-arm64.dmg` from the [Releases](https://github.com/alearcy/Clef/releases) page,
+open it and drag **Clef** onto **Applications**.
+
+Until the builds are notarised by Apple, macOS says the app "could not be verified" and blocks it. This is Gatekeeper
+checking for an Apple Developer ID, not a sign of malware: the source is in this repository and the release is built
+by GitHub Actions from it. To open it anyway, either go to **System Settings › Privacy & Security**, scroll down and
+press **Open Anyway** next to Clef, or run `xattr -dr com.apple.quarantine /Applications/Clef.app` once.
 
 ## Build from source
 
