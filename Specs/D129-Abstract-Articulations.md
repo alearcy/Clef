@@ -42,7 +42,7 @@ No audio-thread change: directions are resolved on the message thread into the e
 
 ## UI contract
 
-Authority `UI/Library/` and `UI/ComposerStyleKit`. No new component: a menu on the row, entries in the piano roll's note context menu and the Commands list, the existing unavailable style in the lane. Mockup (2026-12-14, approved): [Claude Design canvas](https://claude.ai/artifact/8zFcA7PJ2Qwc8Ucj4dYx4y), sources in `UI/Mockups/D129/`; the real components are compared with it before visual acceptance, and `UI/Library` is updated in the same change.
+Authority `UI/Library/` and `UI/ComposerStyleKit`. No new component: a menu on the row, entries in the piano roll's note context menu and the Commands list, the existing unavailable style in the lane. Mockup (2026-12-14, approved): [Claude Design canvas](https://claude.ai/artifact/8zFcA7PJ2Qwc8Ucj4dYx4y); the real components are compared with it before visual acceptance, and `UI/Library` is updated in the same change.
 
 ## Open points
 
