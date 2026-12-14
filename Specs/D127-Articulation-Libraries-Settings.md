@@ -37,7 +37,7 @@ Every new action goes through the shared command registry, Actions, Commands sea
 
 ## UI contract
 
-Authority: `UI/Library/` and `UI/ComposerStyleKit`. Reuse list rows, text fields, menu buttons, segmented controls, checkboxes, text buttons and caption/heading; no new components unless a second surface needs them. Mockup: to be linked here once approved; the approved mockup is compared with a real-component snapshot before visual acceptance, and the library file `views/settings.md` gains the page in the same change.
+Authority: `UI/Library/` and `UI/ComposerStyleKit`. Reuse list rows, text fields, menu buttons, segmented controls, checkboxes, text buttons and caption/heading; no new components unless a second surface needs them. Mockup (revision 1, awaiting approval): [Claude Design canvas](https://claude.ai/artifact/UzKZdNpHdDimpLcaFNjWc4), sources in [UI/Mockups/D127/](../UI/Mockups/D127/). It is a design preview, not a running component. Once approved it is the implementation reference; the approved mockup is compared with a real-component snapshot before visual acceptance, and the library file `views/settings.md` gains the page in the same change.
 
 ## Out of scope
 

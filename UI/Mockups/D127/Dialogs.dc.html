@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dialogs for articulation libraries</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#101A1C;font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;color:#E3E8E5;font-size:13px}
+.d{background:#172326;border:1px solid #2B3B3D;border-radius:8px;padding:20px;width:560px;box-sizing:border-box;margin-bottom:28px}
+.b{background:#1F2F32;border-radius:4px;height:26px;padding:0 14px;display:flex;align-items:center;color:#E3E8E5}
+.c{font-size:11px;color:#A4B5AE}
+</style>
+</helmet>
+<div style="width:720px;height:820px;padding:30px 80px;box-sizing:border-box;background:#101A1C">
+  <div class="c" style="margin-bottom:6px">Import fails</div>
+  <div class="d">
+    <b style="color:#C7847C">The articulation map "hollywood-brass.json" was not loaded</b>
+    <div style="margin:10px 0 18px;line-height:20px">schema_version: 2 is newer than this version of Clef supports (1)<br>articulations.legato.delay.zones[1].velocity: zones must be in ascending order and must not overlap</div>
+    <div style="display:flex;justify-content:flex-end"><div class="b" style="background:#336A64">OK</div></div>
+  </div>
+  <div class="c" style="margin-bottom:6px">Leaving with unsaved edits</div>
+  <div class="d">
+    <b>Save changes to "Cinematic Studio Strings"?</b>
+    <div style="margin:10px 0 18px" class="c">Your edits will be lost if you discard them.</div>
+    <div style="display:flex;justify-content:flex-end;gap:8px"><div class="b">Cancel</div><div class="b">Discard</div><div class="b" style="background:#336A64">Save</div></div>
+  </div>
+  <div class="c" style="margin-bottom:6px">Delete a library</div>
+  <div class="d">
+    <b>Delete "Pacific Strings"?</b>
+    <div style="margin:10px 0 18px" class="c">The file is moved to the Trash. Projects that already use this library keep their own copy.</div>
+    <div style="display:flex;justify-content:flex-end;gap:8px"><div class="b">Cancel</div><div class="b" style="background:#336A64">Delete</div></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":720,"height":820}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
