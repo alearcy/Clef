@@ -1,6 +1,6 @@
 # D128 — Articulation Split loads a library
 
-Status: spec and mockup approved by Arcy 2026-12-14. Implemented and seen working on macOS; awaiting the listening check and CI. History: [Evidence/D128-Articulation-Split-Loads-Library.md](../Evidence/D128-Articulation-Split-Loads-Library.md).
+Status: spec and mockup approved by Arcy 2026-12-14. Implemented and seen working on macOS; listening check done; awaiting CI. History: [Evidence/D128-Articulation-Split-Loads-Library.md](../Evidence/D128-Articulation-Split-Loads-Library.md).
 
 ## Purpose
 

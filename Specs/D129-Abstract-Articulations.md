@@ -1,6 +1,6 @@
 # D129 — Abstract articulations over D63 directions
 
-Status: spec and mockup approved by Arcy 2026-12-14. Implemented, automated checks green; awaiting GUI check, comparison with the mockup and CI.
+Status: spec and mockup approved by Arcy 2026-12-14. Implemented, automated checks green; GUI check done; awaiting comparison with the mockup and CI. History: [Evidence/D129-Abstract-Articulations.md](../Evidence/D129-Abstract-Articulations.md).
 
 ## Purpose
 
