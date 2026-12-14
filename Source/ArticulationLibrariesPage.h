@@ -56,7 +56,7 @@ public:
         status.setFont(style::font(style::metrics::small));
         status.setMinimumHorizontalScale(1.0f);
         addAndMakeVisible(status);
-        viewport.setScrollBarsShown(true, false);
+        viewport.setScrollBarsShown(true, true); // the form is wider than a narrow window
         addAndMakeVisible(viewport);
         select(services.store->entries().empty() ? -1 : 0);
         startTimer(2000);
@@ -189,7 +189,7 @@ public:
         revertButton.setBounds(footer.removeFromLeft(70).withSizeKeepingCentre(70, style::metrics::controlHeight));
         footer.removeFromLeft(12);
         status.setBounds(footer);
-        auto left = area.removeFromLeft(270);
+        auto left = area.removeFromLeft(240);
         area.removeFromLeft(16);
         auto buttons = left.removeFromBottom(60);
         list.setBounds(left);
@@ -387,7 +387,7 @@ private:
 
     void layoutContent()
     {
-        if (content != nullptr) content->setSize(std::max(300, viewport.getMaximumVisibleWidth()), content->getHeight());
+        if (content != nullptr) content->setSize(std::max(720, viewport.getMaximumVisibleWidth()), content->getHeight());
     }
 
     void buildMessage(const juce::String& text)
@@ -517,7 +517,7 @@ private:
         using T = articulationmap::Trigger;
         const auto describe = [](const T& t, bool withVelocity)
         {
-            if (t.type == T::Type::keyswitch) return "Keyswitch " + articulationmap::noteNameOf(t.note) + (withVelocity && t.velocity ? " · velocity " + juce::String(*t.velocity) : juce::String());
+            if (t.type == T::Type::keyswitch) return "Keyswitch " + articulationmap::noteNameOf(t.note) + (withVelocity && t.velocity ? juce::String::fromUTF8(" \xc2\xb7 velocity ") + juce::String(*t.velocity) : juce::String());
             if (t.type == T::Type::cc) return "CC" + juce::String(t.cc) + " = " + juce::String(t.value);
             if (t.type == T::Type::programChange) return "Program " + juce::String(t.program);
             return "Channel " + juce::String(t.channel);
@@ -558,14 +558,14 @@ private:
         heading("Articulations");
         text("Open an articulation with its arrow to edit how it is switched on and how early its notes start.", 0, 700);
         nextRow(26);
-        text("NAME", 26, 110); text("SWITCH", 144, 200); text("PLAYS EARLY", 354, 170); text("LEVEL", 534, 100);
+        text("NAME", 26, 110); text("SWITCH", 144, 190); text("PLAYS EARLY", 340, 120); text("LEVEL", 466, 90);
         nextRow(22);
         for (int i = 0; i < articulationCount; ++i) buildArticulation(i);
         y += 6;
         text("Levels are measured by Clef from the loaded instrument and applied on a CC7 lane, comparing articulations at the same dynamics. "
              "Start the measure from the Articulation Split node.", 0, 760);
         nextRow(30);
-        content->setSize(std::max(300, viewport.getMaximumVisibleWidth()), y + 20);
+        content->setSize(std::max(720, viewport.getMaximumVisibleWidth()), y + 20);
     }
 
     void buildArticulation(int index)
@@ -604,9 +604,9 @@ private:
         };
         if (def != nullptr)
         {
-            text(switchSummary(*def), 144, 200);
-            text(earlySummary(*def), 354, 170);
-            text(levelSummary(articulation), 534, 120);
+            text(switchSummary(*def), 144, 190);
+            text(earlySummary(*def), 340, 120);
+            text(levelSummary(articulation), 466, 90);
         }
         else text("Left out: Clef never uses it", 144, 400);
         nextRow(style::metrics::controlHeight + (open ? 12 : 8));
