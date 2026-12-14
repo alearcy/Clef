@@ -521,8 +521,15 @@ juce::Label& RackEditor::NodeView::field(const juce::String& key, const juce::St
     {
         auto& owner = graph.editor.session;
         const auto parsed = owner.parseRackParameter(graph.rack.id, node.id, key, raw->getText());
-        graph.editor.changed(parsed ? owner.setRackParameterNormalised(graph.rack.id, node.id, key, *parsed)
-                                    : juce::Result::fail("Type a value such as \"C3\" or \"64\"."));
+        auto result = parsed ? owner.setRackParameterNormalised(graph.rack.id, node.id, key, *parsed)
+                             : juce::Result::fail("Type a value such as \"C3\" or \"64\".");
+        // D128: a typed advance replaces the row's velocity zones.
+        if (result.wasOk() && node.type == rackNode::articulationType && key.startsWith("advance"))
+        {
+            const auto zonesKey = "velzones" + key.fromFirstOccurrenceOf("advance", false, false);
+            if (owner.rackNodeText(graph.rack.id, node.id, zonesKey).isNotEmpty()) result = owner.setRackNodeText(graph.rack.id, node.id, zonesKey, {});
+        }
+        graph.editor.changed(result);
     };
     addAndMakeVisible(*label);
     auto& raw = *label;
@@ -890,6 +897,15 @@ void RackEditor::NodeView::sync()
         {
             const auto key = fieldKeys[(int) i];
             const auto value = session.rackNodeValue(graph.rack.id, node.id, key);
+            // D128: a row that advances by velocity zone shows "by vel." and lists the zones in its tooltip.
+            const auto zones = node.type == rackNode::articulationType && key.startsWith("advance")
+                                   ? session.rackNodeText(graph.rack.id, node.id, "velzones" + key.fromFirstOccurrenceOf("advance", false, false)) : juce::String();
+            if (zones.isNotEmpty())
+            {
+                splitFields[i]->setText("by vel.", juce::dontSendNotification);
+                splitFields[i]->setTooltip("Advance by velocity (low-high:ms), from the library: " + zones + ". Type a value to use one advance for every velocity");
+                continue;
+            }
             splitFields[i]->setText(node.type == rackNode::crossoverType ? hertzText(value) : session.rackValueText(graph.rack.id, node.id, key, value),
                                     juce::dontSendNotification);
         }
