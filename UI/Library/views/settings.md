@@ -2,7 +2,7 @@
 name: Settings
 kind: view
 status: app-local
-source: [Source/SettingsPanel.h, Source/ArticulationLibrariesPage.h, Source/AudioSettingsPanel.h, Source/StartupChooser.h (StartupModeChoice)]
+source: [Source/SettingsPanel.h, Source/ArticulationLibrariesPage.h, Source/TranscriptionViews.h, Source/AudioSettingsPanel.h, Source/StartupChooser.h (StartupModeChoice)]
 components: [list-row, text-field, segmented-control, menu-button, checkbox, caption-and-heading]
 snapshot: snapshots/settings.png
 ---
@@ -10,7 +10,8 @@ snapshot: snapshots/settings.png
 # Settings (D96)
 
 One Settings… window. A `panel` sidebar (180) with the search field and categories (Audio, MIDI,
-Plugins, Editing, Automation, Keyboard shortcuts, Startup, Appearance, General, Render, Assistant, Articulation Libraries); the selected one a `field` row with the
+Plugins, Editing, Automation, Keyboard shortcuts, Startup, Appearance, General, Render, Assistant, Articulation Libraries,
+Transcription); the selected one a `field` row with the
 selection edge; a match count in 11-px `secondary` while searching. On `background`, the page under a
 13-px bold heading, or "Results for …" grouped by 11-px `secondary` category names. Rows: a 160-pixel
 `secondary` label, a control up to 400 px wide, an optional 11-px caption 4 px below it on one or two lines.
@@ -75,3 +76,14 @@ The Render category's second row, **Freeze tail**: a [value slider](../component
 Rows: Chat (On), Provider (two segments), API key (masked value, Add…/Replace…, Remove in `danger`),
 Endpoint (editable for OpenAI-compatible), Model, MCP server (On, with the connection state), Client
 configuration with Copy, Access token (New token).
+
+## Transcription page and audio-to-MIDI (D131)
+A `secondary` caption naming the model folder, then one 44-pixel row per model: its name as a radio
+[text button](../components/text-button.md) (on = in use, `peacock` fill), its size, its state, and **Download…**,
+**Remove** or **Cancel**; a `secondary` licence note below. Every download first asks with a
+[dialog](../components/dialog.md): the licence, its link, **Cancel** / **Accept and download**.
+
+**Transcribe to MIDI…** is a kit dialog: the message and model, the families as radio text buttons (the last
+answer preselected), "Or one instrument" with a menu, **Cancel** / **Transcribe**. While it runs, a 40-pixel
+`panel` bar lies over the window's bottom edge: the step and family, a 6-pixel groove with the `accent` fill,
+the percentage and **Cancel**; "Preparing the model…" without a groove until the model is loaded.

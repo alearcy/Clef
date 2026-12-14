@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings, Transcription</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#101A1C;font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;color:#E3E8E5;font-size:13px}
+.d{background:#172326;border:1px solid #2B3B3D;border-radius:8px;padding:20px;width:560px;box-sizing:border-box;margin-bottom:24px}
+.b{background:#1F2F32;border-radius:4px;height:26px;padding:0 14px;display:flex;align-items:center;color:#E3E8E5;box-sizing:border-box}
+.p{background:#336A64}
+.c{font-size:11px;color:#A4B5AE}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.end{display:flex;justify-content:flex-end;gap:8px}
+</style>
+</helmet>
+<div style="width:1120px;height:560px;display:flex;overflow:hidden">
+  <div style="width:180px;background:#172326;padding:12px 0;box-sizing:border-box;flex:none">
+    <div style="padding:0 12px;line-height:28px;color:#A4B5AE">Audio<br>MIDI<br>Plugins<br>Editing<br>Automation<br>Keyboard shortcuts<br>Startup<br>Appearance<br>General<br>Render<br>Assistant<br>Articulation Libraries<br></div>
+    <div style="line-height:28px;background:#1F2F32;font-weight:700;border-left:2px solid #78B5AA;padding-left:10px">Transcription</div>
+  </div>
+  <div style="flex:1;padding:16px 20px">
+    <div style="font-weight:700;margin-bottom:4px">Transcription</div>
+    <div class="c" style="margin-bottom:14px">Audio-to-MIDI runs on this Mac. Models are kept in ~/Library/Application Support/Clef/Models.</div>
+    <div style="width:620px;margin-bottom:14px">
+      <div style="border-left:2px solid transparent;height:44px;display:flex;align-items:center;gap:12px;padding:0 12px"><b style="width:90px">Small</b><span class="c" style="width:90px">200 MB</span><span class="c" style="flex:1">Not downloaded</span><div class="b">Download…</div></div>
+      <div style="border-left:2px solid #78B5AA;background:#1F2F32;height:44px;display:flex;align-items:center;gap:12px;padding:0 12px"><b style="width:90px">Medium</b><span class="c" style="width:90px">590 MB</span><span class="c" style="flex:1">Downloaded · in use</span><div class="b">Remove</div></div>
+      <div style="border-left:2px solid transparent;height:44px;display:flex;align-items:center;gap:12px;padding:0 12px"><b style="width:90px">Large</b><span class="c" style="width:90px">2.6 GB</span><span class="c" style="flex:1">Downloading 38%</span><div class="b">Cancel</div></div>
+    </div>
+    <div class="c" style="width:620px;line-height:18px">The models are by Kyutai and Mirelo, licensed CC BY-NC 4.0: non-commercial use only. The licence is shown before the first download.</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1120,"height":560}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1110,7 +1110,7 @@ struct ChromeChecks
             auto* panel = main.settingsWindow ? dynamic_cast<SettingsPanel*>(main.settingsWindow->getContentComponent()) : nullptr;
             require(panel != nullptr && panel->category() == MainComponent::settingsEditing && panel->page() != nullptr,
                     "D96: Settings opens on the requested category with its page");
-            require(panel->visibleCategories() == juce::StringArray { "Audio", "MIDI", "Plugins", "Editing", "Automation", "Keyboard shortcuts", "Startup", "Appearance", "General", "Render", "Assistant", "Articulation Libraries" },
+            require(panel->visibleCategories() == juce::StringArray { "Audio", "MIDI", "Plugins", "Editing", "Automation", "Keyboard shortcuts", "Startup", "Appearance", "General", "Render", "Assistant", "Articulation Libraries", "Transcription" },
                     "D96: every category is listed without a query");
             for (const int id : { command::openArticulationLibraries, command::importArticulationLibrary, command::newArticulationLibrary, command::duplicateArticulationLibrary,
                                   command::deleteArticulationLibrary, command::showArticulationLibrariesFolder, command::saveArticulationLibrary, command::revertArticulationLibrary })

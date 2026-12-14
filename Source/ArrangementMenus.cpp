@@ -198,6 +198,7 @@ juce::PopupMenu Arrangement::partMenu(const juce::ValueTree& identity) const
         addCommand(menu, command::partGain, juce::String::fromUTF8("Part Gain…")); // D77
         addCommand(menu, command::resetGainCurve, "Reset Gain Curve");
         addCommand(menu, command::stripSilence, juce::String::fromUTF8("Strip Silence…"));
+        addCommand(menu, command::transcribeToMidi, juce::String::fromUTF8("Transcribe to MIDI…")); // D131
         menu.addSeparator();
     }
     else if (identity.isValid())

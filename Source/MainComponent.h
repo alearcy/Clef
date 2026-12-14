@@ -28,6 +28,10 @@ namespace composer
 {
 class AudioSettingsPanel;
 class ArticulationLibrariesPage;
+class TranscriptionStrip;
+class ModelDownloads;
+class TranscriptionSettingsPage;
+namespace transcription { struct Model; }
 class MainComponent;
 
 // D111: what a project's window asks of the tab row that holds it.
@@ -345,7 +349,7 @@ friend struct TemplateUIChecks;
     void dawProjectDocument(bool exporting); // D85
     void showAudioSettings();
     // D96: the one Settings window, on a category; the legacy settings commands open their page.
-    enum SettingsCategory { settingsAudio, settingsMidi, settingsPlugins, settingsEditing, settingsAutomation, settingsKeys, settingsStartup, settingsAppearance, settingsGeneral, settingsRender, settingsAssistant, settingsArticulationLibraries };
+    enum SettingsCategory { settingsAudio, settingsMidi, settingsPlugins, settingsEditing, settingsAutomation, settingsKeys, settingsStartup, settingsAppearance, settingsGeneral, settingsRender, settingsAssistant, settingsArticulationLibraries, settingsTranscription };
     void showSettings(int category = -1);
     void rescanAllPlugins();
     void applyAppearanceTheme(style::Theme);
@@ -354,6 +358,17 @@ friend struct TemplateUIChecks;
     // D127: the open Settings page of articulation libraries, else null.
     ArticulationLibrariesPage* articulationLibrariesPage() const;
     std::unique_ptr<juce::Component> makeArticulationLibrariesPage();
+    // D131: Transcribe to MIDI (MainComponentTranscription.cpp).
+    void createTranscription();
+    bool canTranscribe() const;
+    void showTranscribe();
+    void cancelTranscription();
+    bool transcriptionRunning() const;
+    void askModelLicence(const transcription::Model&);
+    std::unique_ptr<juce::Component> makeTranscriptionSettings();
+    TranscriptionSettingsPage* transcriptionSettingsPage() const;
+    void cancelModelDownload();
+    bool modelDownloading() const;
     // Settings glyph menu: one place for system-level surfaces, one owner for their commands.
     juce::PopupMenu settingsMenu(bool header = true) const;
     // D93: the Add Multiple Tracks dialog.
@@ -644,6 +659,9 @@ friend struct TemplateUIChecks;
     bool wasRecording = false;
     juce::ComboBox snapBox, feelBox, lengthBox;
     std::unique_ptr<juce::FileChooser> chooser;
+    std::unique_ptr<TranscriptionStrip> transcriptionStrip; // D131
+    std::unique_ptr<ModelDownloads> modelDownloads;
+    style::ScopedDialog transcriptionDialog;
     articulationmap::LibraryStore articulationLibraryStore; // D127: ~/Library/Application Support/Clef/ArticulationMaps
     style::ScopedDialog messageBox;
     std::unique_ptr<juce::DialogWindow> settingsWindow, markerListWindow, addTracksWindow;

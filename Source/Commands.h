@@ -251,6 +251,9 @@ enum ID
     applyArticulationSustain, applyArticulationPizzicato = applyArticulationSustain + 5, articulationLinkRow,
     // D128: the selected Articulation Split's library: None, and reload from Settings.
     clearArticulationLibrary, updateArticulationLibrary,
+    // D131: audio-to-MIDI.
+    transcribeToMidi, cancelTranscription, openTranscriptionSettings, downloadTranscriptionModel,
+    removeTranscriptionModel, cancelModelDownload,
 };
 }
 

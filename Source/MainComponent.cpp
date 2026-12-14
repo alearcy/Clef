@@ -1,4 +1,5 @@
 #include "MainComponent.h"
+#include "TranscriptionViews.h"
 #include "TrackDisable.h"
 #include "ProjectPackage.h"
 #include "ProjectTemplates.h"
@@ -257,6 +258,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
         mixerSectionsMenu().showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&mixerSectionsButton),
             [safe = juce::Component::SafePointer<MainComponent>(this)](int id) { if (safe && id != 0) safe->commands.invoke(id); });
     };
+    createTranscription();
     arrangement.onChanged = [this] { roll.cancelGesture(); followTrackSelection(); refresh(); };
     // D44: both rulers open the same registry menu of timeline rows.
     arrangement.rulerRowsMenu = [this] { return rulerRowsMenu(); };

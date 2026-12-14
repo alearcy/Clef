@@ -9,6 +9,7 @@
 #include "AudioSettingsPanel.h"
 #include "SettingsPanel.h"
 #include "ArticulationLibrariesPage.h"
+#include "TranscriptionViews.h"
 #include "MarkerList.h"
 #include "MenuAnchor.h"
 #include "PluginPicker.h"
@@ -733,6 +734,9 @@ void MainComponent::showSettings(int category)
         Setting { "Classifier hints", "Thresholds that classify notes into articulations", "classifier thresholds staccato spiccato legato marcato sustain" },
         Setting { "Gain compensation", "Level offset per articulation", "gain compensation offset db level" } },
         [safe]() -> std::unique_ptr<juce::Component> { return safe ? safe->makeArticulationLibrariesPage() : nullptr; } });
+    categories.push_back({ "Transcription", {
+        Setting { "Model", "Which audio-to-MIDI model is used; download or remove models", "transcription audio midi model muscriptor download remove licence" } },
+        [safe]() -> std::unique_ptr<juce::Component> { return safe ? safe->makeTranscriptionSettings() : nullptr; } });
     auto panel = std::make_unique<SettingsPanel>(std::move(categories), category);
     panel->onCategoryShown = [safe](int shown)
     {

@@ -1,6 +1,6 @@
 # D131 — Audio-to-MIDI transcription
 
-Status: approved 2026-12-14. Mockup awaiting approval. History: [Evidence/D131-Audio-To-MIDI-Transcription.md](../Evidence/D131-Audio-To-MIDI-Transcription.md).
+Status: approved 2026-12-14; implemented, awaiting the composer's GUI and listening checks and CI. [Mockup](https://claude.ai/artifact/UqcsdcZcQKbet16pYx4mu5) approved (sources in `UI/Mockups/D131/`). History: [Evidence/D131-Audio-To-MIDI-Transcription.md](../Evidence/D131-Audio-To-MIDI-Transcription.md).
 
 Part of the Suno stems → articulated MIDI feature (D126–D134 in `TASKS.md`), on the engine pinned by [D130](D130-Muscriptor-Dependencies.md). The composer turns an instrument stem into editable MIDI notes with dynamics. Articulations are D132.
 
@@ -13,7 +13,7 @@ Part of the Suno stems → articulated MIDI feature (D126–D134 in `TASKS.md`),
 
 ## Behaviour
 
-- The input is the part's audio as it plays (trim, stretch and pitch applied), without track effects.
+- The input is the part's audio as it plays (trim, stretch and reverse applied), without track effects.
 - Notes stay where they sound, on the project tempo. No quantisation and no tempo detection.
 - **Velocity** comes from the audio level at each onset, relative to the loudest passage of that part.
 - **Level curve**: a CC1 lane on each new part follows the audio level over time while notes sound, thinned to editable points.

@@ -11,3 +11,10 @@
 - Nobody had listened at this point.
 
 2026-12-14: Arcy tried both in Clef and judged the extraction good enough for now ("meglio di niente"); approved going on. The proposals on families and doubled notes were listed in the spec's open points and not objected to.
+
+## 2026-12-14 — engine and tests
+
+- Audio parts have no pitch setting, so "pitch" in the input rule was replaced by "reverse".
+- The engine returns nothing for synthetic steady tones (sine, harmonics with vibrato); struck decaying notes give
+  the right pitches and times. `TranscriptionWeights` uses them; it passed on this Mac with the Medium model.
+- `ProjectSession.h` was over 2,500 lines: nested types moved to `ProjectSessionTypes.h` first, in its own commit.

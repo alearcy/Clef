@@ -1,6 +1,7 @@
 #include "TransposeLane.h"
 #include "MainComponent.h"
 #include "ArticulationLibrariesPage.h"
+#include "TranscriptionViews.h"
 #include "AudioSettingsPanel.h"
 #include "SidechainHeader.h"
 #include "ChordLane.h"
@@ -1619,6 +1620,23 @@ void MainComponent::initialiseCommands()
         "Set the gain of the selected audio parts so their peak or loudness reaches a target; the files are unchanged", {},
         [this] { afterAraRender("Normalise", "Normalise measures the audio file.", "opens Normalise", [this] { arrangement.showNormalise(); }); },
         [this, processable] { return processable() && !arrangement.audioProcessOpen(); });
+    // D131: audio-to-MIDI. No default keystrokes.
+    add(command::transcribeToMidi, juce::String::fromUTF8("Transcribe to MIDI…"), "Arrangement",
+        "Write the notes of the selected audio parts on new MIDI tracks below them", {},
+        [this] { showTranscribe(); }, [this] { return canTranscribe(); });
+    add(command::cancelTranscription, "Cancel Transcription", "Arrangement", "Stop the running transcription; nothing is added", {},
+        [this] { cancelTranscription(); }, [this] { return transcriptionRunning(); });
+    add(command::openTranscriptionSettings, juce::String::fromUTF8("Settings: Transcription…"), "Settings",
+        "Open Settings on the audio-to-MIDI models", {}, [this] { showSettings(settingsTranscription); });
+    add(command::downloadTranscriptionModel, juce::String::fromUTF8("Transcription Model: Download…"), "Settings",
+        "Download the chosen model after accepting its licence", {},
+        [this] { if (!transcriptionSettingsPage()) showSettings(settingsTranscription); if (auto* page = transcriptionSettingsPage()) page->download(); },
+        [this] { auto* page = transcriptionSettingsPage(); return !modelDownloading() && (page == nullptr || page->canDownload()); });
+    add(command::removeTranscriptionModel, "Transcription Model: Remove", "Settings", "Move the chosen model to the Trash", {},
+        [this] { if (auto* page = transcriptionSettingsPage()) page->remove(); },
+        [this] { auto* page = transcriptionSettingsPage(); return page != nullptr && page->canRemove(); });
+    add(command::cancelModelDownload, "Transcription Model: Cancel Download", "Settings", "Stop the download; nothing is kept", {},
+        [this] { cancelModelDownload(); }, [this] { return modelDownloading(); });
     add(command::resetPartGain, "Reset Part Gain", "Arrangement", "Return the selected audio parts to 0 dB", {},
         [this, fades] { fades(session.resetAudioPartGain(session.selectedArrangementParts())); },
         [this, audioEditable] { return audioEditable() && session.canResetAudioPartGain(session.selectedArrangementParts()); });

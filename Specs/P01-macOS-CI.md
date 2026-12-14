@@ -45,6 +45,7 @@ runner, so the composer no longer has to check by hand that the project builds a
 | Label | Tests | Reason |
 | --- | --- | --- |
 | `needs-melodyne` | `AraUI`, `AraPlayback`, `TracktionAra` | Melodyne (third party) is not installed |
+| `needs-weights` | `TranscriptionWeights` | D131: transcribes with the downloaded Medium model (590 MB, CC BY-NC 4.0), which the runner does not fetch. Without it it reports skipped (exit 77). |
 | `needs-plugins` | `LoadTemplate` | E08: the composer's own project with the real audio device and third-party instruments (Kontakt, Spitfire, SINE, Opus), none of which the runner has. Without `CLEF_LOAD_TEMPLATE` it reports skipped (exit 77). |
 | `needs-realtime` | `PlaylistTiming` | All playlist playback checks (D53): they need a message-thread timer close to wall time. The virtual runner failed "No block plays past its end" twice and "Adjacent entries play in order" twice (the second time stopped at beat 8.17); a CPU-throttled local run fails "Every entry plays in order". Not determined whether a loaded Mac can show the same in the app. Approved by the composer. |
 

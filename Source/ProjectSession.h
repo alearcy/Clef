@@ -2,6 +2,7 @@
 #include <map>
 #include <mutex>
 #include "ProjectSessionTypes.h"
+#include "Transcription.h"
 #include "DawProject.h"
 #include "AppClipboard.h"
 #include "RangeSelection.h"
@@ -1590,6 +1591,8 @@ public:
     // the others on new MIDI tracks below it; with no track every part gets a new track at the end. The choice says
     // which of the files' tempo, time signatures and markers come too.
     struct MidiImportChoice { bool tempo = false, meters = false, markers = false; };
+    // D131: the notes and CC1 curve of each audio part become MIDI tracks and parts below its track, one undo step.
+    juce::Result addTranscription(const std::vector<std::pair<juce::ValueTree, composer::transcription::Result>>&);
     juce::Result importMidiParts(const std::vector<midiFile::Content>&, const juce::ValueTree& track, double startBeat,
                                  const MidiImportChoice&);
     bool startsBar(double beat) const;

@@ -1,4 +1,5 @@
 #pragma once
+#include "ArticulationMap.h"
 #include "ControllerCurve.h"
 #include "MasterMonoPlugin.h"
 #include "Grid.h"
