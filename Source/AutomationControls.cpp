@@ -42,7 +42,7 @@ void AutomationLaneHeader::FlatButton::paintButton(juce::Graphics& g, bool over,
     }
     g.setColour(colour);
     g.setFont(style::font(12.0f));
-    g.drawText(getButtonText(), getLocalBounds(), juce::Justification::centredLeft, true);
+    style::drawMenuCaption(g, getButtonText(), getLocalBounds(), juce::Justification::centredLeft, colour);
     if (style::showsFocusRing(*this))
     {
         g.setColour(palette::accent);

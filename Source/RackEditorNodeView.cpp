@@ -1439,9 +1439,10 @@ void RackEditor::NodeView::paint(juce::Graphics& g)
         for (size_t i = 0; i < pins.size(); ++i)
         {
             g.setColour(pins[i].sidechain && !graph.sidechainLinked ? palette::disabled : palette::secondary);
-            g.drawText(pins[i].sidechain ? pins[i].name + juce::String::fromUTF8(" ▾") : pins[i].name, input ? 2 : 10,
-                       pinsTop(input) + static_cast<int>(i) * pinStep - 3, getWidth() - 12, 14,
-                       input ? juce::Justification::centredRight : juce::Justification::centredLeft, true);
+            style::drawMenuCaption(g, pins[i].sidechain ? pins[i].name + juce::String::fromUTF8(" ▾") : pins[i].name,
+                                   { input ? 2 : 10, pinsTop(input) + static_cast<int>(i) * pinStep - 3, getWidth() - 12, 14 },
+                                   input ? juce::Justification::centredRight : juce::Justification::centredLeft,
+                                   pins[i].sidechain && !graph.sidechainLinked ? palette::disabled : palette::secondary);
         }
         g.setFont(style::font(9.0f).boldened());
         g.drawText(input ? "IN" : "OUT", 0, 6, getWidth(), 12, juce::Justification::centred, false);

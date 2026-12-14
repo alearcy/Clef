@@ -1432,6 +1432,29 @@ juce::Typeface::Ptr LookAndFeel::getTypefaceForFont(const juce::Font& f)
     }();
     return bold;
 }
+namespace
+{
+constexpr int menuChevronSlot = 14, menuChevronGap = 1;
+juce::String menuMark() { return juce::String::fromUTF8("\xe2\x96\xbe"); }
+}
+int menuCaptionWidth(const juce::Font& font, const juce::String& text)
+{
+    const bool menu = text.endsWith(menuMark());
+    const auto body = menu ? text.dropLastCharacters(1).trimEnd() : text;
+    return juce::roundToInt(std::ceil(juce::GlyphArrangement::getStringWidth(font, body))) + (menu ? menuChevronSlot + menuChevronGap : 0);
+}
+void drawMenuCaption(juce::Graphics& g, const juce::String& text, juce::Rectangle<int> area, juce::Justification justification, juce::Colour colour)
+{
+    g.setColour(colour);
+    if (!text.endsWith(menuMark())) { g.drawFittedText(text, area, justification, 1, 1.0f); return; }
+    // A little slack: the fitted text must not round itself into an ellipsis.
+    const int width = juce::jmin(area.getWidth(), menuCaptionWidth(g.getCurrentFont(), text) + 2);
+    auto group = justification.appliedToRectangle(juce::Rectangle<int>(width, area.getHeight()), area);
+    const auto chevron = group.removeFromRight(menuChevronSlot);
+    group.removeFromRight(menuChevronGap);
+    g.drawFittedText(text.dropLastCharacters(1).trimEnd(), group, juce::Justification::centredLeft, 1, 1.0f);
+    drawDisclosure(g, chevron.toFloat(), true, colour);
+}
 juce::Font LookAndFeel::getTextButtonFont(juce::TextButton&, int) { return font(); }
 juce::Font LookAndFeel::getComboBoxFont(juce::ComboBox&) { return font(); }
 void paintControlEdge(juce::Graphics& g, juce::Rectangle<int> b, bool enabled)
@@ -1607,8 +1630,7 @@ void LookAndFeel::drawButtonText(juce::Graphics& g, juce::TextButton& b, bool, b
         g.drawFittedText(b.getButtonText(), group, juce::Justification::centredLeft, 1, 1.0f);
         return;
     }
-    g.setColour(ink);
-    g.drawFittedText(b.getButtonText(), r.reduced(4, 0), juce::Justification::centred, 1, 1.0f);
+    drawMenuCaption(g, b.getButtonText(), r.reduced(4, 0), juce::Justification::centred, ink);
 }
 void LookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& b, bool over, bool)
 {
@@ -1631,7 +1653,7 @@ void LookAndFeel::drawComboBox(juce::Graphics& g, int w, int h, bool, int, int, 
     paintControlBody(g, { w, h }, b.findColour(juce::ComboBox::backgroundColourId), b.isEnabled(), b.isMouseOver(true));
     if (showsFocusRing(b, true)) { g.setColour(colours::accent); g.drawRoundedRectangle(controlBody({ w, h }).toFloat().reduced(0.5f), metrics::controlRadius, 1); }
     const auto body = controlBody({ w, h });
-    drawIcon(g, Icon::chevronDown, { (float) w - 19, body.getCentreY() - 5.0f, 10, 10 }, b.isEnabled() ? colours::secondary : colours::disabled);
+    drawDisclosure(g, { (float) w - 22, body.getCentreY() - 8.0f, 16, 16 }, true, b.isEnabled() ? colours::secondary : colours::disabled);
 }
 void LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int w, int h, float pos,
     float lo, float hi, juce::Slider::SliderStyle style, juce::Slider& s)
@@ -1712,7 +1734,7 @@ void paintAutomationModeChip(juce::Graphics& g, juce::Rectangle<int> area, Autom
     // The mode word is ordinary small text (11 px), like every other chip caption.
     g.setFont(font(area.getHeight() >= 16 ? (float) metrics::small : 9.0f));
     const auto text = juce::String(word) + juce::String::fromUTF8(" \xe2\x96\xbe");
-    const int textWidth = juce::roundToInt(juce::GlyphArrangement::getStringWidth(g.getCurrentFont(), text));
+    const int textWidth = menuCaptionWidth(g.getCurrentFont(), text);
     const bool dot = writing && enabled;
     // A little slack: the fitted text must not round itself into an ellipsis.
     const int total = textWidth + 4 + (dot ? 10 : 0);
@@ -1723,8 +1745,7 @@ void paintAutomationModeChip(juce::Graphics& g, juce::Rectangle<int> area, Autom
         g.fillEllipse(r.removeFromLeft(6).withSizeKeepingCentre(6, 6).toFloat());
         r.removeFromLeft(4);
     }
-    g.setColour(tone);
-    g.drawFittedText(text, r, juce::Justification::centredLeft, 1, 1.0f);
+    drawMenuCaption(g, text, r, juce::Justification::centredLeft, tone);
 }
 void paintWidthKnob(juce::Graphics& g, juce::Rectangle<float> area, float width, bool enabled, bool hot, bool focused)
 {

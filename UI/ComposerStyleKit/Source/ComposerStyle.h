@@ -103,6 +103,11 @@ void drawIcon(juce::Graphics&, Icon, juce::Rectangle<float>, juce::Colour);
 // 14 px is the smallest that reads as a control, 16 px in list rows and headers.
 inline void drawDisclosure(juce::Graphics& g, juce::Rectangle<float> area, bool open, juce::Colour colour, float size = 16.0f)
 { drawIcon(g, open ? Icon::chevronDown : Icon::chevronRight, area.withSizeKeepingCentre(size, size), colour); }
+// A caption naming a menu: a trailing "▾" in `text` is drawn as the chevron (the typed character is too small to read).
+// Uses the current font; text without the mark is drawn as it is.
+void drawMenuCaption(juce::Graphics&, const juce::String& text, juce::Rectangle<int> area, juce::Justification, juce::Colour);
+// The width `drawMenuCaption` needs.
+int menuCaptionWidth(const juce::Font&, const juce::String& text);
 // A glyph-only button that shows the disclosure chevron: `setOpen` follows the state it controls.
 class DisclosureGlyphButton : public juce::Button
 {
