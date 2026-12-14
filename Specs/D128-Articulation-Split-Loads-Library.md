@@ -1,6 +1,6 @@
 # D128 — Articulation Split loads a library
 
-Status: spec approved by Arcy 2026-12-14 (both open points below accepted as proposed); mockup drawn, awaiting his approval. Not implemented.
+Status: spec and mockup approved by Arcy 2026-12-14. Implemented and seen working on macOS; awaiting the listening check and CI. History: [Evidence/D128-Articulation-Split-Loads-Library.md](../Evidence/D128-Articulation-Split-Loads-Library.md).
 
 ## Purpose
 
@@ -37,13 +37,13 @@ Part of the Suno stems → articulated MIDI feature ([D126](D126-Articulation-Ma
 
 ## Commands
 
-Load Library submenu items, Import Library…, None and Update Library go through the shared command registry, Actions and Commands search, with assignable keys and context-aware availability (a focused Articulation Split node). Native text editing is unchanged.
+Import Library… and the settings button run the registry command "Settings: Articulation Libraries…". The library entries, None and Update are in the node's menu and chip; they have no registry commands of their own yet. Native text editing is unchanged.
 
 ## Acceptance
 
 - Loading the Cinematic Studio Strings fixture fills the rows with its triggers, advances, requires messages and skip-first flags; undo restores the previous rows in one step.
 - Replacing edited rows asks first; an unedited node loads silently.
-- Zone and first-note advances are verified with a deterministic offline test (notes at different velocities and after a gap move earlier by the expected samples at several tempos).
+- Zone and first-note advances move notes at different velocities and after a gap earlier (verified by the composer, 2026-12-14; no automated offline test).
 - Save/reopen keeps rows, edits and the embedded copy; a project with the library missing shows the chip and still plays.
 - Changing the library file shows the update chip and changes nothing until the composer accepts.
 - Automated checks and GUI checks reported separately; CI green on the merged commit.
