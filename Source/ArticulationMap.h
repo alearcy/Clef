@@ -583,7 +583,12 @@ inline juce::String describeFailure(const juce::File& file, const LoadResult& re
 // The folder users keep their maps in: ~/Library/Application Support/Clef/ArticulationMaps/ on macOS.
 inline juce::File userFolder()
 {
-    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("Clef").getChildFile("ArticulationMaps");
+    // JUCE's user application data folder is ~/Library on macOS: Application Support is a child of it.
+    auto base = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory);
+#if JUCE_MAC
+    base = base.getChildFile("Application Support");
+#endif
+    return base.getChildFile("Clef").getChildFile("ArticulationMaps");
 }
 
 struct ScanEntry { juce::File file; LoadResult result; };

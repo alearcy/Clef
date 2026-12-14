@@ -185,7 +185,10 @@ void folder()
     require(scan(dir.getChildFile("missing")).empty(), "A missing folder scans as empty");
     require(!load(dir.getChildFile("missing.json")).ok(), "A missing file does not load");
     dir.deleteRecursively();
-    require(userFolder().getFullPathName().endsWith("ArticulationMaps"), "The user folder name");
+    require(userFolder().getFullPathName().endsWith("Clef/ArticulationMaps"), "The user folder name");
+#if JUCE_MAC
+    require(userFolder().getFullPathName().endsWith("Library/Application Support/Clef/ArticulationMaps"), "On macOS the folder is under Application Support");
+#endif
 }
 } // namespace
 
