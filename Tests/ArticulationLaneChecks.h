@@ -47,7 +47,11 @@ struct ArticulationLaneChecks
         auto* band = roll.articulationLane();
         require(band && band->getY() == roll.rulerHeight() && band->getBottom() == roll.noteTop()
             && roll.noteAreaHeight() >= 80, "D63 lane: band below locators, usable note space at minimum size");
-        const auto point = [&](double beat, int row) { return juce::Point<float>((float) (roll.keyWidth + beat * roll.pixelsPerQuarter), (float) (28 + row * 20 + 10)); };
+        // A beat of the active part, as the band draws it: the editor's time axis follows the arrangement's ruler (D121), so the
+        // canvas is shifted by the display shift and may be scrolled.
+        const auto point = [&](double beat, int row)
+        { return juce::Point<float>((float) (roll.keyWidth + (beat + roll.displayShiftInBeats()) * roll.pixelsPerQuarter - roll.viewport->getViewPositionX()),
+                                    (float) (28 + row * 20 + 10)); };
         const auto click = [&](double beat, int row) { band->mouseDown(LocatorChecks::event(*band, point(beat, row))); band->mouseUp(LocatorChecks::event(*band, point(beat, row))); };
         roll.setTool(PianoRoll::Tool::draw);
         band->mouseDown(LocatorChecks::event(*band, point(2.137, 0), juce::ModifierKeys::altModifier));
