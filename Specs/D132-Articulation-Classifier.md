@@ -33,7 +33,7 @@ Part of the Suno stems → articulated MIDI feature ([D126](D126-Articulation-Ma
 
 - Each articulation of a library declares what drives its dynamics: **Velocity**, **CC1** or **CC11** (new optional field `dynamics` in D126, never CC7). Default when absent: sustain and legato CC1; staccato, spiccato, marcato and pizzicato Velocity.
 - **Write Dynamics** (piano-roll editor, registry command; also offered at the end of Classify) acts on the selected MIDI parts in one undo step. For each moment it reads the articulation in force and the dynamic level from the Dynamics lane:
-  - a mark gives its level: ppp 16, pp 32, p 48, mp 64, mf 80, f 96, ff 112, fff 127; a hairpin moves linearly from the mark before it to the mark after it; before the first mark the level is mf;
+  - a mark gives its level: ppp 16, pp 32, p 48, mp 64, mf 80, f 96, ff 112, fff 127; a hairpin moves from the mark before it to the mark after it along a soft S curve, weighted towards the end for a crescendo (it opens late) and towards the start for a diminuendo (it drops early, then fades); one shape for every family, no option; before the first mark the level is mf;
   - in spans of a **Velocity** articulation each note's velocity is set to the level at its start;
   - in spans of a **CC1** or **CC11** articulation the controller follows the level, thinned to editable points, and note velocities are left as they are;
   - a controller lane keeps following the level outside its own spans, so it never jumps when its articulation returns.
