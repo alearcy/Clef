@@ -1620,6 +1620,13 @@ void MainComponent::initialiseCommands()
         "Set the gain of the selected audio parts so their peak or loudness reaches a target; the files are unchanged", {},
         [this] { afterAraRender("Normalise", "Normalise measures the audio file.", "opens Normalise", [this] { arrangement.showNormalise(); }); },
         [this, processable] { return processable() && !arrangement.audioProcessOpen(); });
+    // D132: on the parts the piano roll shows. No default keystrokes.
+    add(command::classifyArticulations, juce::String::fromUTF8("Classify Articulations…"), "Piano Roll",
+        "Write articulations from how the notes are played: overlaps legato, short runs spiccato, short detached notes staccato", {},
+        [this] { showClassify(); }, [this] { return canClassify(); });
+    add(command::writeDynamics, "Write Dynamics", "Piano Roll",
+        "Turn the Dynamics lane into velocity, CC1 or CC11, as each articulation of the track's library needs", {},
+        [this] { showWriteDynamics(); }, [this] { return canWriteDynamics(); });
     // D131: audio-to-MIDI. No default keystrokes.
     add(command::transcribeToMidi, juce::String::fromUTF8("Transcribe to MIDI…"), "Arrangement",
         "Write the notes of the selected audio parts on new MIDI tracks below them", {},

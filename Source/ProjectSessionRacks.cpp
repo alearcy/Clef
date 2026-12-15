@@ -379,7 +379,13 @@ bool addToInstrumentRack(te::RackType& rack, te::Plugin& plugin, juce::Point<flo
         if (!connection->sourceID.get().isValid() && !connection->destID.get().isValid())
             passthrough.push_back({ connection->sourcePin.get(), connection->destPin.get() });
     for (const auto& [from, to] : passthrough) rack.removeConnection({}, from, {}, to);
-    rack.addConnection({}, 0, plugin.itemID, 0);
+    // D132: an Articulation Split fed by MIDI In feeds the instrument instead, so its switches reach it.
+    te::EditItemID midiSource;
+    for (const auto* connection : rack.getConnections())
+        if (!connection->sourceID.get().isValid() && connection->sourcePin.get() == 0)
+            if (auto* node = rack.getPluginForID(connection->destID.get()); node != nullptr && node->getPluginType() == rackNode::articulationType)
+                midiSource = node->itemID;
+    rack.addConnection(midiSource, 0, plugin.itemID, 0);
     juce::StringArray ins, outs;
     plugin.getChannelNames(&ins, &outs);
     for (int channel = 0; channel < 2 && outs.size() > 0; ++channel)
@@ -529,13 +535,13 @@ juce::Result ProjectSession::addRackNode(const juce::String& rackID, const juce:
         return juce::Result::fail(articulation::occupiedMessage);
     stop();
     auto& history = edit->getUndoManager();
-    history.beginNewTransaction("Add rack node");
+    beginTransaction("Add rack node");
     auto plugin = edit->getPluginCache().createNewPlugin(te::createValueTree(te::IDs::PLUGIN, te::IDs::type, nativeType));
     if (plugin == nullptr || !type->addPlugin(plugin, position, false))
         return juce::Result::fail("The node could not be added.");
     if (auto* split = dynamic_cast<rackNode::SplitNode*>(plugin.get()))
         for (int zone = 0; zone < split->zones(); ++zone)
-            if (!addOutlet(*edit, *type, *plugin, zone)) { history.undoCurrentTransactionOnly(); return juce::Result::fail("The node could not be added."); }
+            if (!addOutlet(*edit, *type, *plugin, zone)) { rollBackTransaction(); return juce::Result::fail("The node could not be added."); }
     modified = true;
     return juce::Result::ok();
 }
@@ -945,10 +951,10 @@ juce::Result ProjectSession::loadArticulationLibrary(const juce::String& rackID,
     // One undo step for the whole load: the per-setting calls below join the open transaction.
     const bool wasGesture = channelGesture;
     channelGesture = true;
-    history.beginNewTransaction("Load articulation library");
+    beginTransaction("Load articulation library");
     const auto fail = [&](const juce::Result& result)
     {
-        history.undoCurrentTransactionOnly();
+        rollBackTransaction();
         channelGesture = wasGesture;
         return result;
     };
@@ -969,9 +975,41 @@ juce::Result ProjectSession::loadArticulationLibrary(const juce::String& rackID,
     plugin->state.setProperty(articulationLibraryID, articulationmap::serialise(map), &history);
     plugin->state.setProperty(articulationLibraryNameID, map.library, &history);
     channelGesture = wasGesture;
-    history.beginNewTransaction();
+    endTransaction();
     modified = true;
     return juce::Result::ok();
+}
+
+juce::Result ProjectSession::addArticulationSplit(const juce::ValueTree& identity, const articulationmap::Map& library)
+{
+    auto* track = resolveTrack(identity);
+    if (track == nullptr) return juce::Result::fail("Track no longer exists.");
+    auto rackID = instrumentRack(identity);
+    if (rackID.isEmpty())
+    {
+        const auto made = instrument(track) != nullptr ? wrapInstrumentInRack(identity) : addInstrumentRack(identity);
+        if (made.failed()) return made;
+        rackID = instrumentRack(identity);
+    }
+    if (auto result = addRackNode(rackID, rackNode::articulationType, { 0.25f, 0.5f }); result.failed()) return result;
+    auto type = findRack(*edit, rackID);
+    te::Plugin* split = nullptr;
+    for (auto* plugin : type->getPlugins())
+        if (plugin->getPluginType() == rackNode::articulationType) split = plugin;
+    if (split == nullptr) return juce::Result::fail("The node could not be added.");
+    // What MIDI In fed (the instruments) is fed by the split.
+    std::vector<std::pair<te::EditItemID, int>> fed;
+    for (const auto* connection : type->getConnections())
+        if (!connection->sourceID.get().isValid() && connection->sourcePin.get() == 0 && connection->destID.get().isValid()
+            && connection->destID.get() != split->itemID)
+            fed.emplace_back(connection->destID.get(), connection->destPin.get());
+    for (const auto& [node, pin] : fed)
+    {
+        type->removeConnection({}, 0, node, pin);
+        type->addConnection(split->itemID, 0, node, pin);
+    }
+    type->addConnection({}, 0, split->itemID, 0);
+    return loadArticulationLibrary(rackID, split->itemID.toString(), library);
 }
 
 juce::Result ProjectSession::unloadArticulationLibrary(const juce::String& rackID, const juce::String& node)
@@ -1162,7 +1200,7 @@ juce::Result ProjectSession::setRackNodeValue(const juce::String& rackID, const 
                 target.initialRow = target.rows[static_cast<size_t>(juce::jlimit(0, zones - 1, juce::roundToInt(articulations->active.parameter->getCurrentBaseValue())))];
             }); result.failed()) return result;
         stop();
-        history.beginNewTransaction(keys != nullptr ? "Key split zones" : "Articulation rows");
+        if (!channelGesture) history.beginNewTransaction(keys != nullptr ? "Key split zones" : "Articulation rows");
         auto outlets = outletsOf(*type, *plugin);
         // Zones that go take their cables with them; new zones start an octave above the last split.
         for (int z = static_cast<int>(outlets.size()) - 1; z >= zones; --z) outlets[(size_t) z]->deleteFromParent();
@@ -1183,7 +1221,11 @@ juce::Result ProjectSession::setRackNodeValue(const juce::String& rackID, const 
                 while (taken(trigger) && trigger.number < 127) ++trigger.number;
                 plugin->state.setProperty("composerMidi_trigger" + juce::String(z + 1), taken(trigger) ? rackNode::Trigger {}.pack() : trigger.pack(), &history);
             }
-            if (!addOutlet(*edit, *type, *plugin, z)) { history.undoCurrentTransactionOnly(); return juce::Result::fail("The zone could not be added."); }
+            if (!addOutlet(*edit, *type, *plugin, z))
+            {
+                if (!channelGesture) history.undoCurrentTransactionOnly(); // a gesture's owner rolls it back
+                return juce::Result::fail("The zone could not be added.");
+            }
         }
         if (articulations != nullptr && juce::roundToInt(articulations->active.value.get()) >= zones)
             articulations->active.value.setValue(static_cast<float>(zones - 1), &history);

@@ -46,7 +46,7 @@ void MainComponent::showTranscribe()
     transcriptionDialog = style::Dialog::showScopedAsync(
         style::Dialog::Options().withTitle("Transcribe to MIDI")
             .withMessage(message + juce::String::fromUTF8("\nModel: ") + model.name
-                         + juce::String::fromUTF8(" · notes, velocity and a CC1 level curve on new tracks below the audio."))
+                         + juce::String::fromUTF8(" · notes, velocity and dynamics on new tracks below the audio."))
             .withContent(chooser, InstrumentChooser::height).withButton("Cancel", 0).withButton("Transcribe", 1)
             .withAssociatedComponent(this),
         [safe, chooser, regions, &model](int result)

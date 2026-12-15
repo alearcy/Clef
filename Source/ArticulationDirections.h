@@ -15,7 +15,8 @@ namespace composer::directions
 inline const juce::Identifier listType { "COMPOSERARTICULATIONS" }, itemType { "DIRECTION" },
     idKey { "directionID" }, beatKey { "beat" }, rackKey { "rackID" }, nodeKey { "nodeID" }, rowKey { "rowID" },
     nodeTokenKey { "composerArticulationTargetID" }, rowTokenKey { "composerArticulationRowID" },
-    abstractKey { "composerArticulationAbstract" }; // D129: on a direction and on a row's outlet
+    abstractKey { "composerArticulationAbstract" }, // D129: on a direction and on a row's outlet
+    generatedKey { "composerArticulationGenerated" }; // D132: written by Classify Articulations, not by hand
 inline constexpr double epsilon = 1.0e-9;
 inline constexpr size_t maximumDirections = 4096, maximumSpans = 65536;
 inline constexpr const char* conflictMessage = "Articulation directions conflict on this track.";
@@ -28,6 +29,7 @@ struct Direction
     bool available = false;
     juce::String nodeToken, rowToken;
     juce::String abstract;      // D129: "staccato"; empty for a direction made on an unlinked row
+    bool generated = false;     // D132: written by Classify Articulations; an edit by hand clears it
     juce::String playsRow;      // view only: the row it resolves to on this track
     bool substituted = false;   // view only: the split has no such articulation
 };
@@ -126,6 +128,7 @@ inline juce::Result read(const juce::ValueTree& state, std::vector<Direction>& r
         Direction d { child[idKey].toString(), beat, child[rackKey].toString(), child[nodeKey].toString(), child[rowKey].toString() };
         d.nodeToken = child[nodeTokenKey].toString(); d.rowToken = child[rowTokenKey].toString();
         d.abstract = child[abstractKey].toString();
+        d.generated = child[generatedKey];
         if (!child.hasType(itemType) || child.getNumChildren() != 0
             || d.id.isEmpty() || juce::Uuid(d.id).isNull() || juce::Uuid(d.id).toString() != d.id || !ids.insert(d.id).second
             || !validBeat || d.beat < 0
@@ -152,6 +155,7 @@ inline juce::ValueTree tree(const std::vector<Direction>& changes, bool newIDs =
         item.setProperty(rowKey, d.row, nullptr);
         item.setProperty(nodeTokenKey, d.nodeToken, nullptr); item.setProperty(rowTokenKey, d.rowToken, nullptr);
         if (d.abstract.isNotEmpty()) item.setProperty(abstractKey, d.abstract, nullptr);
+        if (d.generated) item.setProperty(generatedKey, true, nullptr);
         list.appendChild(item, nullptr);
     }
     return list;

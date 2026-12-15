@@ -95,6 +95,7 @@ double ProjectSession::articulationSourceOrigin(const juce::ValueTree& identity)
 juce::Result ProjectSession::setArticulationDirection(const juce::ValueTree& identity, directions::Direction changed, juce::String* writtenID)
 {
     juce::StringArray written;
+    changed.generated = false; // D132: a direction set by hand is the composer's
     auto result = editArticulationDirections(identity, { std::move(changed) }, {}, &written);
     if (result.wasOk() && writtenID && !written.isEmpty()) *writtenID = written[0];
     return result;
@@ -186,10 +187,10 @@ juce::Result ProjectSession::editArticulationDirections(const juce::ValueTree& i
     if (directions::tree(proposal.changes).isEquivalentTo(part->state.getChildWithName(directions::listType)))
     { if (written) *written = ids; return juce::Result::ok(); }
     auto& undo = edit->getUndoManager();
-    undo.beginNewTransaction("Edit articulation directions");
+    beginTransaction("Edit articulation directions");
     for (auto& write : tokenWrites) write.state.setProperty(write.key, write.value, &undo);
     directions::write(part->state, proposal.changes, &undo);
-    undo.beginNewTransaction();
+    endTransaction();
     modified = true;
     if (written) *written = ids;
     return juce::Result::ok();
@@ -243,7 +244,7 @@ juce::Result ProjectSession::applyArticulation(const juce::ValueTree& identity, 
         if (restores && !present)
         {
             directions::Direction restored { {}, until, target->rack, target->node, target->initialRow };
-            if (previous != nullptr) { restored = *previous; restored.id.clear(); restored.beat = until; }
+            if (previous != nullptr) { restored = *previous; restored.id.clear(); restored.beat = until; restored.generated = false; }
             changes.push_back(std::move(restored));
         }
     }

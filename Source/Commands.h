@@ -254,6 +254,8 @@ enum ID
     // D131: audio-to-MIDI.
     transcribeToMidi, cancelTranscription, openTranscriptionSettings, downloadTranscriptionModel,
     removeTranscriptionModel, cancelModelDownload,
+    // D132: articulations and dynamics from how the notes are played.
+    classifyArticulations, writeDynamics,
 };
 }
 

@@ -1585,6 +1585,18 @@ public:
     juce::String articulationRowLink(const juce::String& rackID, const juce::String& node, int row) const;
     juce::Result setArticulationRowLink(const juce::String& rackID, const juce::String& node, int row, const juce::String& abstract);
     juce::Result compiledArticulationSpans(std::vector<directions::Span>&) const;
+    // D132: Classify Articulations on MIDI parts. The tracks without an Articulation Split need `library`, loaded
+    // into a new one before the instrument; each part's directions are replaced by generated ones; one undo step.
+    struct ClassifyPlan { std::vector<juce::ValueTree> needSplit; int handMadeParts = 0, midiParts = 0; };
+    ClassifyPlan classifyPlan(const std::vector<juce::ValueTree>& parts) const;
+    juce::Result classifyArticulations(const std::vector<juce::ValueTree>& parts, const articulationmap::Map* library,
+                                       std::array<int, articulationmap::articulationCount>* counts = nullptr);
+    // D132: Write Dynamics: each part's Dynamics lane as velocity, CC1 or CC11, per articulation as the track's
+    // library says (defaults without one); one undo step. Edited parts changed velocities or those CCs by hand since.
+    int dynamicsEditedParts(const std::vector<juce::ValueTree>& parts) const;
+    juce::Result writeDynamics(const std::vector<juce::ValueTree>& parts);
+    // D132: an Articulation Split loaded with `library` in the track's instrument rack, between MIDI In and what it fed.
+    juce::Result addArticulationSplit(const juce::ValueTree& track, const articulationmap::Map& library);
     juce::String partName(const juce::ValueTree&) const;
     juce::Result importMidi(const juce::File&, int* overlaps = nullptr);
     // D119: adds the files' parts at `startBeat` in one undo step. The first part goes on `track` (a MIDI track),
@@ -1783,6 +1795,11 @@ private:
     void resetMeterClient();
     std::unique_ptr<tracktion::Edit::UndoTransactionInhibitor> trackStateGesture;
     bool channelGesture = false;
+    // D132: while held, the edits that open their own undo step join the holder's, which rolls back a failure.
+    bool transactionHeld = false;
+    void beginTransaction(const juce::String& name) { if (!transactionHeld) edit->getUndoManager().beginNewTransaction(name); }
+    void endTransaction() { if (!transactionHeld) edit->getUndoManager().beginNewTransaction(); }
+    void rollBackTransaction() { if (!transactionHeld) edit->getUndoManager().undoCurrentTransactionOnly(); }
     std::optional<bool> gestureSolo;
     std::set<juce::String> unavailableArticulationsReported;
     struct LiveNote { NoteValue value; int channel; bool held; };

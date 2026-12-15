@@ -1,0 +1,71 @@
+#pragma once
+// D132: the notation dynamics of a part (D86 marks and hairpins) as a level over time, 0–127, for Write Dynamics.
+// Beats are part-local. A crescendo opens late and a diminuendo drops early, both with soft ends.
+#include "ScoreDynamics.h"
+#include "ControllerCurve.h"
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <vector>
+
+namespace composer::dynamicsWrite
+{
+inline constexpr std::array<int, dynamics::levels> levelValues { 16, 32, 48, 64, 80, 96, 112, 127 };
+inline constexpr int beforeFirstMark = 80; // mf
+inline constexpr double hairpinStep = 0.125, stepEdge = 1.0 / 64.0;
+
+// The share of a hairpin's change reached at `progress` (0–1): a smoothstep, delayed for a crescendo and mirrored
+// (early) for a diminuendo.
+inline double hairpinShape(double progress, bool crescendo)
+{
+    const auto smooth = [](double x) { return x * x * (3.0 - 2.0 * x); };
+    const auto p = juce::jlimit(0.0, 1.0, progress);
+    return crescendo ? smooth(std::pow(p, 1.4)) : 1.0 - smooth(std::pow(1.0 - p, 1.4));
+}
+
+// The level at `beat`: the last mark's; inside a hairpin, on its way from the level it starts at to the next mark
+// (one level further when there is none); after it, the level it reached until the next mark.
+inline double levelAt(const std::vector<dynamics::Mark>& marks, double beat)
+{
+    double level = beforeFirstMark;
+    for (size_t i = 0; i < marks.size() && marks[i].beat <= beat + 1.0e-9; ++i)
+    {
+        const auto& mark = marks[i];
+        if (!mark.hairpin()) { level = levelValues[static_cast<size_t>(mark.value)]; continue; }
+        const bool crescendo = mark.value == 0;
+        double target = juce::jlimit(1.0, 127.0, level + (crescendo ? 16.0 : -16.0));
+        for (size_t j = i + 1; j < marks.size(); ++j)
+            if (!marks[j].hairpin()) { target = levelValues[static_cast<size_t>(marks[j].value)]; break; }
+        const auto progress = (beat - mark.beat) / mark.length;
+        level = progress >= 1.0 ? target : level + (target - level) * hairpinShape(progress, crescendo);
+    }
+    return level;
+}
+
+// The level as controller points over [0, length): a point at the start, a step at each mark, samples along each
+// hairpin; points that repeat the value on both sides are dropped.
+inline std::vector<controller::Point> curve(const std::vector<dynamics::Mark>& marks, double length)
+{
+    std::vector<double> beats { 0.0 };
+    for (const auto& mark : marks)
+    {
+        if (mark.beat > stepEdge) beats.push_back(mark.beat - stepEdge);
+        beats.push_back(mark.beat);
+        if (mark.hairpin())
+            for (double b = mark.beat + hairpinStep; b < mark.beat + mark.length; b += hairpinStep) beats.push_back(b);
+        if (mark.hairpin()) beats.push_back(mark.beat + mark.length);
+    }
+    std::sort(beats.begin(), beats.end());
+    std::vector<controller::Point> points;
+    for (const auto beat : beats)
+    {
+        if (beat < 0 || beat >= length || (!points.empty() && beat - points.back().beat < 1.0e-6)) continue;
+        points.push_back({ beat, juce::jlimit(0, 127, static_cast<int>(std::lround(levelAt(marks, beat)))) });
+    }
+    std::vector<controller::Point> thinned;
+    for (size_t i = 0; i < points.size(); ++i)
+        if (i == 0 || i + 1 == points.size() || points[i].value != points[i - 1].value || points[i].value != points[i + 1].value)
+            thinned.push_back(points[i]);
+    return thinned;
+}
+}

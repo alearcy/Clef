@@ -369,6 +369,13 @@ friend struct TemplateUIChecks;
     TranscriptionSettingsPage* transcriptionSettingsPage() const;
     void cancelModelDownload();
     bool modelDownloading() const;
+    // D132: Classify Articulations and Write Dynamics (MainComponentClassify.cpp).
+    bool canClassify() const;
+    void showClassify();
+    void confirmClassify(const std::vector<juce::ValueTree>& parts, std::optional<articulationmap::Map> library);
+    void runClassify(const std::vector<juce::ValueTree>& parts, const std::optional<articulationmap::Map>& library);
+    bool canWriteDynamics() const;
+    void showWriteDynamics();
     // Settings glyph menu: one place for system-level surfaces, one owner for their commands.
     juce::PopupMenu settingsMenu(bool header = true) const;
     // D93: the Add Multiple Tracks dialog.
@@ -661,7 +668,7 @@ friend struct TemplateUIChecks;
     std::unique_ptr<juce::FileChooser> chooser;
     std::unique_ptr<TranscriptionStrip> transcriptionStrip; // D131
     std::unique_ptr<ModelDownloads> modelDownloads;
-    style::ScopedDialog transcriptionDialog;
+    style::ScopedDialog transcriptionDialog, classifyDialog;
     articulationmap::LibraryStore articulationLibraryStore; // D127: ~/Library/Application Support/Clef/ArticulationMaps
     style::ScopedDialog messageBox;
     std::unique_ptr<juce::DialogWindow> settingsWindow, markerListWindow, addTracksWindow;
