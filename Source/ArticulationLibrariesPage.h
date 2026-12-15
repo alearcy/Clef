@@ -585,11 +585,14 @@ private:
         text("Open an articulation with its arrow to edit how it is switched on and how early its notes start.", 0, 700);
         nextRow(26);
         text("NAME", 26, 110); text("SWITCH", 144, 190); text("PLAYS EARLY", 340, 120); text("LEVEL", 466, 90);
+        text("DYNAMICS", 562, 100);
         nextRow(22);
         for (int i = 0; i < articulationCount; ++i) buildArticulation(i);
         y += 6;
         text("Levels are measured by Clef from the loaded instrument and applied on a CC7 lane, comparing articulations at the same dynamics. "
              "Start the measure from the Articulation Split node.", 0, 760);
+        nextRow(30);
+        text("Dynamics: what makes the articulation louder in the instrument. Write Dynamics turns the Dynamics lane into it.", 0, 760);
         nextRow(30);
         content->setSize(std::max(720, viewport.getMaximumVisibleWidth()), y + 20);
     }
@@ -632,6 +635,7 @@ private:
             text(switchSummary(*def), 144, 190);
             text(earlySummary(*def), 340, 120);
             text(levelSummary(articulation), 466, 90);
+            choice(prefix + "dynamics", 562, 100, { { "Velocity", "velocity" }, { "CC1", "cc1" }, { "CC11", "cc11" } });
         }
         else text("Left out: Clef never uses it", 144, 400);
         nextRow(style::metrics::controlHeight + (open ? 12 : 8));

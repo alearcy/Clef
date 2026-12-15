@@ -89,6 +89,7 @@ private:
             if (field == "delay.skipFirst") return def->delay.skipFirstNote ? "true" : "false";
             if (field == "delay.firstNoteMs") return show(def->delay.firstNoteOfPhraseMs);
             if (field == "velocityRole") return def->velocityIsLegatoSpeed ? "true" : "false";
+            if (field == "dynamics") return dynamicsNames[static_cast<size_t>(def->dynamics())];
             if (parts.size() == 5 && parts[2] == "zone")
             {
                 const auto i = parts[3].getIntValue();
@@ -206,6 +207,17 @@ private:
             if (field == "delay.firstNoteMs") { const auto n = number(text, ok); if (!ok) return badNumber; def.delay.firstNoteOfPhraseMs = n; return {}; }
             if (field == "delay.skipFirst") { def.delay.skipFirstNote = text == "true"; return {}; }
             if (field == "velocityRole") { def.velocityIsLegatoSpeed = text == "true"; return {}; }
+            if (field == "dynamics")
+            {
+                for (size_t d = 0; d < dynamicsNames.size(); ++d)
+                    if (text == dynamicsNames[d])
+                    {
+                        const auto chosen = static_cast<Dynamics>(d);
+                        def.dynamics_ = chosen == defaultDynamics(def.articulation) ? std::nullopt : std::optional<Dynamics>(chosen);
+                        return {};
+                    }
+                return "must be velocity, cc1 or cc11";
+            }
             if (field == "zone.add")
             {
                 auto& zones = def.delay.zones;

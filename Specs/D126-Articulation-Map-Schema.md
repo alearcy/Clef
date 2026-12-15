@@ -27,6 +27,7 @@ Top level: `schema_version` (integer, required), `library` (string, required), `
   - `requires`: optional extra event; only `cc` or `program_change`.
   - `delay`: `mode` `fixed` (`ms`) or `velocity_zones` (`zones`: `velocity` [min, max], `ms`, optional `speed`; ranges must be within 0–127, ordered and not overlapping); `skip_first_note` (default false); `first_note_of_phrase_ms`; `source`. Delays are ≤ 0 (the note plays early) and at most 500 ms early, the limit of the existing Advance field.
   - `velocity_role`: optional, `legato_speed`; absent means ordinary dynamics.
+  - `dynamics` (D132): optional, `velocity`, `cc1` or `cc11`: what makes this articulation louder; never CC7. Absent means sustain and legato `cc1`, the others `velocity`; the default is not written back.
 - A map needs at least one articulation. `velocity_role` accepts only `legato_speed`; `gain_compensation.method` only `cc7`; offsets are −96…96 dB or `null`.
 - `null` means "not measured yet". It is accepted, kept as an empty optional, and later written back by the phase 2 calibration. Note names follow Clef (C3 is middle C), parsed with the existing trigger parser.
 - Unknown fields are ignored and reported as warnings; unknown articulation names are an error.

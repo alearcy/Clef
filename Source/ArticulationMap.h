@@ -83,6 +83,12 @@ struct Delay
     juce::String source;
 };
 
+// D132: what makes an articulation louder in the instrument. CC7 is never one: it is kept for level matching.
+enum class Dynamics { velocity, cc1, cc11 };
+inline constexpr std::array<const char*, 3> dynamicsNames { "velocity", "cc1", "cc11" };
+inline Dynamics defaultDynamics(Articulation a)
+{ return a == Articulation::sustain || a == Articulation::legato ? Dynamics::cc1 : Dynamics::velocity; }
+
 struct ArticulationDef
 {
     Articulation articulation = Articulation::sustain;
@@ -90,6 +96,8 @@ struct ArticulationDef
     std::optional<Trigger> requires_;          // an extra event sent with the trigger: cc or program_change
     Delay delay;
     bool velocityIsLegatoSpeed = false;        // velocity_role: "legato_speed"
+    std::optional<Dynamics> dynamics_;         // dynamics; empty = the articulation's default
+    Dynamics dynamics() const { return dynamics_.value_or(defaultDynamics(articulation)); }
 };
 
 struct GainCompensation
@@ -396,7 +404,12 @@ inline bool readMap(Reader& r, const Object& root, Map& map)
             defOk = r.text(*o, "velocity_role", path + ".velocity_role", role) && defOk;
             if (role == "legato_speed") def.velocityIsLegatoSpeed = true;
             else if (role.isNotEmpty()) { r.error(path + ".velocity_role", "only \"legato_speed\" is supported"); defOk = false; }
-            r.warnUnknown(*o, path, { "trigger", "requires", "delay", "velocity_role" });
+            juce::String driver;
+            defOk = r.text(*o, "dynamics", path + ".dynamics", driver) && defOk;
+            for (size_t d = 0; d < dynamicsNames.size(); ++d)
+                if (driver == dynamicsNames[d]) def.dynamics_ = static_cast<Dynamics>(d);
+            if (driver.isNotEmpty() && !def.dynamics_) { r.error(path + ".dynamics", "must be velocity, cc1 or cc11"); defOk = false; }
+            r.warnUnknown(*o, path, { "trigger", "requires", "delay", "velocity_role", "dynamics" });
             if (defOk) map.articulations[static_cast<size_t>(*articulation)] = def; else ok = false;
         }
     }
@@ -506,6 +519,7 @@ inline juce::var toVar(const Map& m)
         if (a.delay.source.isNotEmpty()) d->setProperty("source", a.delay.source);
         o->setProperty("delay", juce::var(d));
         if (a.velocityIsLegatoSpeed) o->setProperty("velocity_role", "legato_speed");
+        if (a.dynamics_) o->setProperty("dynamics", dynamicsNames[static_cast<size_t>(*a.dynamics_)]);
         articulations->setProperty(articulationNames[i], juce::var(o));
     }
     root->setProperty("articulations", juce::var(articulations));

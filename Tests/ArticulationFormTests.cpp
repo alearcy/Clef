@@ -33,6 +33,10 @@ void editing()
     require(f.set("art.staccato.delay.ms", "").isEmpty() && !f.current().find(Articulation::staccato)->delay.ms, "Empty stays null, never made-up");
     require(f.set("art.sustain.trigger.note", "d#1").isEmpty() && f.current().find(Articulation::sustain)->trigger.note == 39, "Note name edit");
     require(f.set("art.legato.zone.1.speed", "normal").isEmpty() && f.text("art.legato.zone.1.speed") == "normal", "Zone speed edit");
+    require(f.text("art.staccato.dynamics") == "velocity" && f.set("art.staccato.dynamics", "cc11").isEmpty()
+            && f.current().find(Articulation::staccato)->dynamics() == Dynamics::cc11 && f.set("art.staccato.dynamics", "cc7").isNotEmpty()
+            && f.set("art.staccato.dynamics", "velocity").isEmpty() && !f.current().find(Articulation::staccato)->dynamics_,
+            "D132 dynamics edit; the default is stored as absent");
     require(f.set("art.legato.trigger.type", "cc").isEmpty() && f.set("art.legato.trigger.cc", "32").isEmpty() && f.set("art.legato.trigger.value", "3").isEmpty(), "Trigger type switch");
     require(f.set("art.legato.requires.type", "none").isEmpty() && !f.current().find(Articulation::legato)->requires_, "Remove the extra event");
     require(f.set("art.pizzicato.enabled", "false").isEmpty() && f.current().find(Articulation::pizzicato) == nullptr, "An articulation can be left out");

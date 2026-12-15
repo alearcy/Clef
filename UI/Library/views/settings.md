@@ -26,12 +26,13 @@ library files in 40-pixel rows (library name 13 px, articulation count right in 
 on `background`, scrolling, sections with a 13-px bold heading (Library, Keyswitch defaults, Articulations, Gain
 compensation, Classifier hints); label 150 px, controls from x = 158, controls 24 high, rows 34 apart. Each articulation
 is a row with a [checkbox](../components/checkbox.md) (on = in the map), a disclosure button (the kit chevron, 16 px, with the name in bold) and a one-line `secondary`
-summary; expanded it shows Trigger (menu, then its fields), Also send (menu, then its fields), Delay (menu, then the
+summary (switch, plays early, level) and, at x = 562, a 100-wide **Dynamics** menu (Velocity, CC1, CC11; D132) with a
+`secondary` caption under the list saying what it does; expanded it shows Trigger (menu, then its fields), Also send (menu, then its fields), Delay (menu, then the
 millisecond field, or the velocity-zone table with Add zone and Remove zone) and the first-note and legato-speed
 checkboxes. A refused value keeps its typed text, gets a `danger` edge and its reason in `danger` 11 px beside it; Save is
 disabled while any value is refused. Footer: **Save** (primary) and **Revert**, then "Unsaved changes" or the refusal notice
 in 11 px. Dialogs use the kit [dialog](../components/dialog.md): import error, Save / Discard / Cancel, delete confirmation.
-Approved mockup: `UI/Mockups/D127/`.
+Approved mockups: `UI/Mockups/D127/`, Dynamics menu `UI/Mockups/D132/Library.dc.html`.
 
 ## Appearance page (UI16)
 One row, **Theme**: a three-way [segmented control](../components/segmented-control.md)

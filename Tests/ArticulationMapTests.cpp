@@ -67,6 +67,13 @@ void defaults()
     const auto& d = m.find(Articulation::sustain)->delay;
     require(d.mode == Delay::Mode::fixed && !d.ms && !d.skipFirstNote && !m.find(Articulation::sustain)->velocityIsLegatoSpeed, "Delay and velocity_role default");
     require(!m.find(Articulation::sustain)->trigger.velocity, "A keyswitch velocity stays empty without a value");
+    require(m.find(Articulation::sustain)->dynamics() == Dynamics::cc1 && !m.find(Articulation::sustain)->dynamics_
+            && defaultDynamics(Articulation::legato) == Dynamics::cc1 && defaultDynamics(Articulation::spiccato) == Dynamics::velocity,
+            "D132 dynamics default: sustain and legato CC1, short articulations velocity");
+    const auto chosen = parse(R"({ "schema_version": 1, "library": "T", "articulations": { "sustain": { "trigger": { "type": "keyswitch", "note": "C0" }, "dynamics": "cc11" } } })");
+    require(chosen.ok() && chosen.map->find(Articulation::sustain)->dynamics() == Dynamics::cc11
+            && serialise(*chosen.map).contains("\"dynamics\": \"cc11\""), "D132 a chosen dynamics loads and is saved");
+    require(!serialise(m).contains("dynamics"), "D132 a default dynamics is not written");
 }
 
 void triggers()
@@ -143,6 +150,8 @@ void structure()
             "applies_to is a list of strings");
     require(failsWith(R"({ "schema_version": 1, "library": "T", "articulations": { "sustain": { "trigger": { "type": "keyswitch", "note": "C0" }, "velocity_role": "dynamics" } } })", "velocity_role"),
             "Only legato_speed is a velocity role");
+    require(failsWith(R"({ "schema_version": 1, "library": "T", "articulations": { "sustain": { "trigger": { "type": "keyswitch", "note": "C0" }, "dynamics": "cc7" } } })", "sustain.dynamics"),
+            "D132 dynamics is velocity, cc1 or cc11, never CC7");
     // Several problems are all reported, with the file path of each.
     const auto many = parse(R"({ "schema_version": 1, "library": "T", "articulations": { "sustain": { "trigger": { "type": "keyswitch", "note": "Z" } }, "legato": { "trigger": { "type": "cc", "cc": 999, "value": 0 } } } })");
     require(!many.ok() && !many.map && many.errors.size() == 2, "Every independent problem is reported and no map is returned");
