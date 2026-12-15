@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Classify and write dynamics dialogs</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#101A1C;font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;color:#E3E8E5;font-size:13px}
+.d{background:#172326;border:1px solid #2B3B3D;border-radius:8px;padding:20px;width:480px;box-sizing:border-box;margin-bottom:24px}
+.b{background:#1F2F32;border-radius:4px;height:26px;padding:0 14px;display:flex;align-items:center;color:#E3E8E5;box-sizing:border-box}
+.p{background:#336A64}
+.c{font-size:11px;color:#A4B5AE}
+.end{display:flex;justify-content:flex-end;gap:8px}
+.lane{display:flex;border-top:1px solid #2B3B3D}
+.lh{width:120px;flex:none;padding:6px 10px;box-sizing:border-box;background:#172326}
+</style>
+</helmet>
+<div style="width:640px;height:1060px;padding:30px 80px;box-sizing:border-box">
+  <div class="c" style="margin-bottom:6px">Classify Articulations… on a track without an Articulation Split</div>
+  <div class="d">
+    <b>Classify Articulations</b>
+    <div class="c" style="margin:6px 0 14px;line-height:16px">Strings has no Articulation Split. Choose a library: Clef adds the node, loaded with it, before the instrument.</div>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px"><span class="c" style="width:60px">Library</span><div class="b" style="flex:1;justify-content:space-between">Cinematic Studio Strings<span>▾</span></div></div>
+    <div class="end"><div class="b">Cancel</div><div class="b p">Classify</div></div>
+  </div>
+  <div class="c" style="margin-bottom:6px">With no library installed</div>
+  <div class="d">
+    <b>No articulation library</b>
+    <div class="c" style="margin:6px 0 16px;line-height:16px">Import the library of your instrument first, in Settings › Articulation Libraries.</div>
+    <div class="end"><div class="b">Cancel</div><div class="b p">Open Settings</div></div>
+  </div>
+  <div class="c" style="margin-bottom:6px">Directions drawn by hand in the selected parts</div>
+  <div class="d">
+    <b>Replace your articulations?</b>
+    <div class="c" style="margin:6px 0 16px;line-height:16px">2 of the 3 selected parts have articulations you drew. Classify replaces them; Undo brings them back.</div>
+    <div class="end"><div class="b">Cancel</div><div class="b p" style="background:#7A3F3A">Replace</div></div>
+  </div>
+  <div class="c" style="margin-bottom:6px">After classifying</div>
+  <div class="d">
+    <b>Articulations classified</b>
+    <div class="c" style="margin:6px 0 16px;line-height:16px">Legato 12 · Spiccato 4 · Staccato 7 · Sustain 9. Write the dynamics as velocity and CC now?</div>
+    <div class="end"><div class="b">Not Now</div><div class="b p">Write Dynamics</div></div>
+  </div>
+  <div class="c" style="margin-bottom:6px">Write Dynamics after hand edits to velocity or CC1</div>
+  <div class="d">
+    <b>Replace edited dynamics?</b>
+    <div class="c" style="margin:6px 0 16px;line-height:16px">Velocities and CC1 in "Violins" were edited by hand since the last write. Writing replaces them.</div>
+    <div class="end"><div class="b">Cancel</div><div class="b p" style="background:#7A3F3A">Replace</div></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":640,"height":1060}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
