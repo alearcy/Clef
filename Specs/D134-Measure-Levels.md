@@ -1,6 +1,6 @@
 # D134 — Measure levels from the Articulation Split
 
-Status: draft 2026-12-15, awaiting approval. History: [Evidence/D134-Measure-Levels.md](../Evidence/D134-Measure-Levels.md).
+Status: spec approved by Arcy 2026-12-15; [mockup](https://claude.ai/artifact/G6QpuLmUak2w7E6RWEE915) (sources in `UI/Mockups/D134/`) awaiting approval. History: [Evidence/D134-Measure-Levels.md](../Evidence/D134-Measure-Levels.md).
 
 ## Purpose
 

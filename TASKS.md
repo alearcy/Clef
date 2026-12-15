@@ -67,7 +67,7 @@ Done.
 - [D131 — Audio-to-MIDI transcription](Specs/D131-Audio-To-MIDI-Transcription.md) behind `TranscriptionBackend`; weights downloaded on demand after showing the CC BY-NC license — implemented and checked in the app; CI pending
 - [D132 — Classify articulations and write dynamics](Specs/D132-Articulation-Classifier.md) — implemented and checked by hand by Arcy 2026-12-15; awaiting CI on the branch merge
 - [D133 — Level matching](Specs/D133-Level-Matching.md) — implemented and checked by hand by Arcy 2026-12-15; awaiting CI on the branch merge: Clef applies each articulation's measured offset on a CC7 lane that follows the dynamics lane, so a pp legato then an ff staccato still gets louder
-- [D134 — Measure levels](Specs/D134-Measure-Levels.md) — spec draft, awaiting approval: automatic measure from the Articulation Split node: offline renders of the same test note per articulation at several dynamics through the loaded instrument (onset delay, loudness), written back to the library
+- [D134 — Measure levels](Specs/D134-Measure-Levels.md) — spec approved, mockup awaiting approval: automatic measure from the Articulation Split node: offline renders of the same test note per articulation at several dynamics through the loaded instrument (onset delay, loudness), written back to the library
 
 **Nice to have** — not in the first release
 - D64 — MPE with per-note automation
