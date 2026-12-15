@@ -1,6 +1,6 @@
 # D133 — Level matching per articulation
 
-Status: draft 2026-12-15, awaiting approval. History: [Evidence/D133-Level-Matching.md](../Evidence/D133-Level-Matching.md).
+Status: spec approved by Arcy 2026-12-15; [mockup](https://claude.ai/artifact/JuDFjcEHUyWgpuBw7hcsgL) (sources in `UI/Mockups/D133/`) awaiting approval. History: [Evidence/D133-Level-Matching.md](../Evidence/D133-Level-Matching.md).
 
 ## Purpose
 
