@@ -210,6 +210,9 @@ juce::Result ProjectSession::writeDynamics(const std::vector<juce::ValueTree>& p
             const auto put = [&](double beat, int value)
             {
                 if (value == last) return;
+                // A step, as the lane draws it: the old value holds up to a hair before the new one (like the dynamics curve).
+                if (last >= 0 && beat > dynamicsWrite::stepEdge)
+                    sequence.addControllerEvent(te::BeatPosition::fromBeats(beat - dynamicsWrite::stepEdge), 7, controller::storedValue(7, last), &undo);
                 sequence.addControllerEvent(te::BeatPosition::fromBeats(beat), 7, controller::storedValue(7, value), &undo);
                 last = value;
             };

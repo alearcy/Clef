@@ -138,7 +138,8 @@ inline void checkSession(const juce::File& directory)
         matched.gain.offsetsDb[static_cast<size_t>(Articulation::spiccato)] = 6.0;
         require(session.loadArticulationLibrary(trackRack, splitId, matched).wasOk() && session.writeDynamics({ part }).wasOk(), "D133 write with offsets");
         const auto cc7 = session.controllerPoints(part, 7);
-        require(cc7.size() == 2 && cc7[0].beat == 0 && cc7[0].value == 127 && cc7[1].beat == 4 && cc7[1].value == 64, "D133 CC7 steps with the articulation");
+        require(cc7.size() == 3 && cc7[0].beat == 0 && cc7[0].value == 127 && cc7[1].value == 127 && cc7[1].beat > 3.9 && cc7[1].beat < 4
+                && cc7[2].beat == 4 && cc7[2].value == 64, "D133 CC7 steps with the articulation");
         require(session.undoDescription() == "Write Dynamics" && session.undo() && session.controllerPoints(part, 7).empty() && session.redo(), "D133 one undo step");
         require(session.dynamicsEditedParts({ part }) == 0, "D133 the CC7 is part of the written fingerprint");
     }
