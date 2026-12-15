@@ -564,14 +564,6 @@ private:
         return juce::String(juce::roundToInt(*low)) + juce::String::fromUTF8("\xe2\x80\x93") + ms(*high) + ", by velocity";
     }
 
-    juce::String levelSummary(articulationmap::Articulation a) const
-    {
-        const auto& gain = form->current().gain;
-        if (gain.reference == a) return "Reference";
-        const auto& offset = gain.offsetsDb[static_cast<size_t>(a)];
-        return offset ? juce::String(*offset, 1) + " dB" : juce::String("Not measured");
-    }
-
     void buildForm()
     {
         using namespace articulationmap;
@@ -589,8 +581,8 @@ private:
         nextRow(22);
         for (int i = 0; i < articulationCount; ++i) buildArticulation(i);
         y += 6;
-        text("Levels are measured by Clef from the loaded instrument and applied on a CC7 lane, comparing articulations at the same dynamics. "
-             "Start the measure from the Articulation Split node.", 0, 760);
+        text("Level: how many dB louder (+) or quieter (-) the articulation sounds than Sustain at the same dynamic, from -24 to 24. "
+             "Write Dynamics evens the articulations out on CC7. Clef will also measure it from the Articulation Split node.", 0, 760);
         nextRow(30);
         text("Dynamics: what makes the articulation louder in the instrument. Write Dynamics turns the Dynamics lane into it.", 0, 760);
         nextRow(30);
@@ -634,7 +626,8 @@ private:
         {
             text(switchSummary(*def), 144, 190);
             text(earlySummary(*def), 340, 120);
-            text(levelSummary(articulation), 466, 90);
+            if (form->current().gain.reference == articulation) text("Reference", 466, 90);
+            else field(prefix + "level", 466, 60, true), text("dB", 530, 26);
             choice(prefix + "dynamics", 562, 100, { { "Velocity", "velocity" }, { "CC1", "cc1" }, { "CC11", "cc11" } });
         }
         else text("Left out: Clef never uses it", 144, 400);

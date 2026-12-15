@@ -37,6 +37,11 @@ void editing()
             && f.current().find(Articulation::staccato)->dynamics() == Dynamics::cc11 && f.set("art.staccato.dynamics", "cc7").isNotEmpty()
             && f.set("art.staccato.dynamics", "velocity").isEmpty() && !f.current().find(Articulation::staccato)->dynamics_,
             "D132 dynamics edit; the default is stored as absent");
+    require(f.text("art.staccato.level").isEmpty() && f.set("art.staccato.level", "6.5").isEmpty() && f.text("art.staccato.level") == "6.5"
+            && f.current().gain.offsetsDb[static_cast<size_t>(Articulation::staccato)] == 6.5 && f.current().gain.source == "manual"
+            && f.set("art.staccato.level", "40").isNotEmpty() && f.set("art.staccato.level", "x").isNotEmpty()
+            && f.set("art.sustain.level", "3").isNotEmpty() && f.set("art.sustain.level", "").isEmpty() && f.set("art.staccato.level", "").isEmpty() && f.text("art.staccato.level").isEmpty(),
+            "D133 level edit: typed in dB, -24 to 24, empty is unset, the reference refuses one");
     require(f.set("art.legato.trigger.type", "cc").isEmpty() && f.set("art.legato.trigger.cc", "32").isEmpty() && f.set("art.legato.trigger.value", "3").isEmpty(), "Trigger type switch");
     require(f.set("art.legato.requires.type", "none").isEmpty() && !f.current().find(Articulation::legato)->requires_, "Remove the extra event");
     require(f.set("art.pizzicato.enabled", "false").isEmpty() && f.current().find(Articulation::pizzicato) == nullptr, "An articulation can be left out");

@@ -2,6 +2,7 @@
 // D132: the notation dynamics of a part (D86 marks and hairpins) as a level over time, 0–127, for Write Dynamics.
 // Beats are part-local. A crescendo opens late and a diminuendo drops early, both with soft ends.
 #include "ScoreDynamics.h"
+#include "ArticulationMap.h"
 #include "ControllerCurve.h"
 #include <algorithm>
 #include <array>
@@ -67,5 +68,28 @@ inline std::vector<controller::Point> curve(const std::vector<dynamics::Mark>& m
         if (i == 0 || i + 1 == points.size() || points[i].value != points[i - 1].value || points[i].value != points[i + 1].value)
             thinned.push_back(points[i]);
     return thinned;
+}
+
+// D133: the CC7 value that evens an articulation out: the quietest articulation of the library keeps 127 and each
+// louder one is pulled down by its offset above it. An unset offset counts as 0 dB.
+inline double offsetOf(const articulationmap::Map& map, articulationmap::Articulation a)
+{
+    if (map.gain.reference == a) return 0.0;
+    return map.gain.offsetsDb[static_cast<size_t>(a)].value_or(0.0);
+}
+
+inline bool levelsDiffer(const articulationmap::Map& map)
+{
+    for (size_t i = 0; i < articulationmap::articulationCount; ++i)
+        if (map.articulations[i] && offsetOf(map, static_cast<articulationmap::Articulation>(i)) != 0.0) return true;
+    return false;
+}
+
+inline int levelValue(const articulationmap::Map& map, articulationmap::Articulation a)
+{
+    double lowest = 0.0;
+    for (size_t i = 0; i < articulationmap::articulationCount; ++i)
+        if (map.articulations[i]) lowest = std::min(lowest, offsetOf(map, static_cast<articulationmap::Articulation>(i)));
+    return juce::jlimit(1, 127, static_cast<int>(std::lround(127.0 * std::pow(10.0, (lowest - offsetOf(map, a)) / 20.0))));
 }
 }

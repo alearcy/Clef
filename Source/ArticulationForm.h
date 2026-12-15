@@ -90,6 +90,7 @@ private:
             if (field == "delay.firstNoteMs") return show(def->delay.firstNoteOfPhraseMs);
             if (field == "velocityRole") return def->velocityIsLegatoSpeed ? "true" : "false";
             if (field == "dynamics") return dynamicsNames[static_cast<size_t>(def->dynamics())];
+            if (field == "level") return show(m.gain.offsetsDb[static_cast<size_t>(*a)]);
             if (parts.size() == 5 && parts[2] == "zone")
             {
                 const auto i = parts[3].getIntValue();
@@ -207,6 +208,18 @@ private:
             if (field == "delay.firstNoteMs") { const auto n = number(text, ok); if (!ok) return badNumber; def.delay.firstNoteOfPhraseMs = n; return {}; }
             if (field == "delay.skipFirst") { def.delay.skipFirstNote = text == "true"; return {}; }
             if (field == "velocityRole") { def.velocityIsLegatoSpeed = text == "true"; return {}; }
+            if (field == "level")
+            {
+                // D133: dB against the reference articulation, typed by the composer or measured later (D134).
+                const auto n = number(text, ok);
+                if (!ok) return badNumber;
+                if (m.gain.reference == *a && n) return "the reference articulation is always 0 dB";
+                if (n && (*n < -24.0 || *n > 24.0)) return "must be between -24 and 24 dB";
+                m.gain.present = true;
+                m.gain.offsetsDb[static_cast<size_t>(*a)] = n;
+                m.gain.source = "manual";
+                return {};
+            }
             if (field == "dynamics")
             {
                 for (size_t d = 0; d < dynamicsNames.size(); ++d)
