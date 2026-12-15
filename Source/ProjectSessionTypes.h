@@ -563,5 +563,43 @@ protected:
         tracktion::AudioFadeCurve::Type type = tracktion::AudioFadeCurve::linear;
     };
     struct OuterFades { OuterFade in, out; };
+    // The caches and preview states below belong to ProjectSession's private members.
+    struct ChannelIndex
+    {
+        std::uint64_t generation = ~std::uint64_t {};
+        std::vector<tracktion::SafeSelectable<tracktion::AudioTrack>> tracks;
+        std::unordered_map<std::uint64_t, size_t> byID;
+        // Every clip on those tracks by its item ID: a view asks for a part on every paint.
+        std::unordered_map<std::uint64_t, tracktion::SafeSelectable<tracktion::Clip>> clips;
+    };
+    struct MidiPreviewState
+    {
+        MidiFunction function = MidiFunction::quantize;
+        std::unique_ptr<tracktion::Edit::UndoTransactionInhibitor> inhibitor;
+        int depth = 0; // undo transactions once the preview has written
+        bool written = false;
+    };
+    struct MediaPresence
+    {
+        std::map<juce::String, std::pair<bool, double>> entries; // reference: missing, when it was checked
+        std::uint64_t epoch = 0; // bumps on clear: a list that applied presence applies it again
+        std::pair<bool, double>& operator[](const juce::String& reference) { return entries[reference]; }
+        void clear() { entries.clear(); ++epoch; }
+    };
+    struct AudioPreviewState
+    {
+        std::unique_ptr<tracktion::Edit::UndoTransactionInhibitor> inhibitor;
+        int depth = 0;
+        bool written = false;
+    };
+    struct EditorNotesKey
+    {
+        std::uint64_t generation = ~std::uint64_t {};
+        juce::ValueTree active;
+        std::vector<juce::ValueTree> selection;
+        juce::ValueTree takePart;
+        int take = -1;
+        bool operator==(const EditorNotesKey&) const = default;
+    };
 };
 }

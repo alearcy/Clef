@@ -2174,14 +2174,6 @@ private:
     // channelTracks() by position and by track id, read again only once the edit's state changed: headers, lanes and
     // paints ask resolveTrack and trackIdentity per track and per property. Each entry is weak; a missing or
     // deleted one falls back to a walk of the edit. Null off the message thread.
-    struct ChannelIndex
-    {
-        std::uint64_t generation = ~std::uint64_t {};
-        std::vector<tracktion::SafeSelectable<tracktion::AudioTrack>> tracks;
-        std::unordered_map<std::uint64_t, size_t> byID;
-        // Every clip on those tracks by its item ID: a view asks for a part on every paint.
-        std::unordered_map<std::uint64_t, tracktion::SafeSelectable<tracktion::Clip>> clips;
-    };
     mutable ChannelIndex channelIndexRead;
     mutable std::pair<std::uint64_t, double> contentEndRead { ~std::uint64_t {}, 0.0 }; // edit generation, last part end
     const ChannelIndex* channelIndex() const;
@@ -2214,13 +2206,6 @@ private:
     friend struct AudioTakesUIChecks; // D76: builds a part with takes as a New take pass leaves it
     tracktion::MidiClip* findPart(const juce::ValueTree&) const;
     // D102 preview state: the inhibitor keeps the preview's changes in one transaction.
-    struct MidiPreviewState
-    {
-        MidiFunction function = MidiFunction::quantize;
-        std::unique_ptr<tracktion::Edit::UndoTransactionInhibitor> inhibitor;
-        int depth = 0; // undo transactions once the preview has written
-        bool written = false;
-    };
     std::optional<MidiPreviewState> midiPreviewState;
     struct StepListener;
     std::vector<std::pair<tracktion::PhysicalMidiInputDevice*, std::unique_ptr<StepListener>>> stepListeners;
@@ -2269,13 +2254,6 @@ private:
     // parts() runs on every paint and pointer move: whether a stored reference has a file is checked at most
     // twice a second per reference, and at once after an import, a relink or a change of media root.
     bool mediaMissing(const juce::String& reference, double now = 0) const; // now: a list asks once (ms counter)
-    struct MediaPresence
-    {
-        std::map<juce::String, std::pair<bool, double>> entries; // reference: missing, when it was checked
-        std::uint64_t epoch = 0; // bumps on clear: a list that applied presence applies it again
-        std::pair<bool, double>& operator[](const juce::String& reference) { return entries[reference]; }
-        void clear() { entries.clear(); ++epoch; }
-    };
     mutable MediaPresence mediaPresence;
     std::unique_ptr<audioMedia::ImportJob> audioImportJob;
     // D73: warp renders and transient detections in flight; polled on the message thread.
@@ -2283,12 +2261,6 @@ private:
     struct AudioQuantiseJobsDeleter { void operator()(AudioQuantiseJobs*) const; }; // complete only in its own file
     std::unique_ptr<AudioQuantiseJobs, AudioQuantiseJobsDeleter> quantiseJobs;
     friend struct AudioQuantiseJobs;
-    struct AudioPreviewState
-    {
-        std::unique_ptr<tracktion::Edit::UndoTransactionInhibitor> inhibitor;
-        int depth = 0;
-        bool written = false;
-    };
     std::optional<AudioPreviewState> audioPreviewState;
     bool audioPreviewIsCurrent() const;
     juce::Result writeAudioQuantise(const AudioQuantiseRequest&, int& moved);
@@ -2363,15 +2335,6 @@ private:
     mutable std::unordered_map<juce::String, AudioPartRead> audioPartsRead;
     // The editor's notes (notes()), kept while the edit and what the editor shows are unchanged.
     std::vector<NoteEdit> readEditorNotes() const;
-    struct EditorNotesKey
-    {
-        std::uint64_t generation = ~std::uint64_t {};
-        juce::ValueTree active;
-        std::vector<juce::ValueTree> selection;
-        juce::ValueTree takePart;
-        int take = -1;
-        bool operator==(const EditorNotesKey&) const = default;
-    };
     mutable EditorNotesKey editorNotesKey;
     mutable std::vector<NoteEdit> editorNotesRead;
     // D70: each audio part's overlap at its start and its end, in seconds, as describeFades reads them.
