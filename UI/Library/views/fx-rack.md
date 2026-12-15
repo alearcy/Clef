@@ -47,7 +47,7 @@ in place in the mode row; a knob dims instead of jumping.
 An Articulation Split's footer: "+ Row", the Library menu with a gear [tool button](../components/tool-button.md)
 beside it (opens Settings › Articulation Libraries), the library status chip, a **Measure…** button (D134, at most 78 wide,
 disabled with the reason in its tooltip until a library and a linked row exist) and the Active menu. Measuring shows the render
-status view, then a [notice](../components/notice.md) with the Articulation / Now / Measured table and Apply / Cancel, then a
+status view, then a [notice](../components/notice-box.md) with the Articulation / Now / Measured table and Apply / Cancel, then a
 dialog asking Project only or Save to Library. Mockup: `UI/Mockups/D134/`. The menu's None
 item and the changed chip's tooltip show the live bindings of their commands.
 
