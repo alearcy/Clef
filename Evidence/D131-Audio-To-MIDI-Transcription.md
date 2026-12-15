@@ -24,3 +24,8 @@
 The audio part menu row did nothing: the menu forwards only the command ids it lists. Fixed with a regression check.
 After the fix the composer reported "ok funziona". The listening judgement on strings, brass and woodwind stems is
 not recorded yet; CI has not run.
+
+## 2026-12-15 — notation dynamics instead of CC1
+
+- The composer: no CC1 from the transcription; velocity plus the existing D86 Dynamics lane, which D132 turns into velocity, CC1 or CC11 per articulation.
+- `ctest -LE needs-`: 78/78 passed; `--transcription-weights` passed (4 notes, medium model).

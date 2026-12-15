@@ -68,16 +68,21 @@ juce::Result ProjectSession::addTranscription(const std::vector<std::pair<juce::
                     sequence.addNote(note.pitch, te::BeatPosition::fromBeats(from), te::BeatDuration::fromBeats(to - from),
                                      juce::jlimit(1, 127, note.velocity), 0, &undo);
                 }
-                // The audio's level as CC1: instruments of one part share it.
-                double last = -1;
-                for (const auto& point : result->level)
+                // The audio's level as notation dynamics, shared by the instruments of one part; marks closer than a beat
+                // are merged.
+                std::vector<transcription::Dynamic> inBeats;
+                for (const auto& dynamic : result->dynamics)
                 {
-                    const auto beat = local(point.time);
-                    if (beat >= length || beat - last < 1.0e-3) continue;
-                    sequence.addControllerEvent(te::BeatPosition::fromBeats(beat), 1,
-                                                controller::storedValue(1, juce::jlimit(0, 127, point.value)), &undo);
-                    last = beat;
+                    const auto from = local(dynamic.time);
+                    if (from >= length) continue;
+                    const auto span = dynamic.hairpin() ? local(dynamic.time + dynamic.length) - from : 0.0;
+                    if (dynamic.hairpin() && span < 1.0e-3) continue;
+                    inBeats.push_back({ from, span, dynamic.value });
                 }
+                std::vector<dynamics::Mark> marks;
+                for (const auto& dynamic : transcription::merged(inBeats, 1.0))
+                    marks.push_back({ dynamic.time, dynamic.length, dynamic.value });
+                dynamics::write(part->state, marks, &undo);
                 added.push_back(part->state);
             }
         }
@@ -89,7 +94,7 @@ juce::Result ProjectSession::addTranscription(const std::vector<std::pair<juce::
     modified = true;
     refreshMidiChase();
     updateLowLatency();
-    for (const auto& part : added) addControllerLane(part, 1); // view state, outside the history
+    scoreRollState.dynamicsShown = true; // view state, outside the history
     return juce::Result::ok();
 }
 }

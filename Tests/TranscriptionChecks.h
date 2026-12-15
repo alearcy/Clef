@@ -102,6 +102,32 @@ inline void checkDownload(const juce::File& directory)
             && folder.getNumberOfChildFiles(juce::File::findFiles) == 1, "D131 a checked download is kept");
 }
 
+// The level over time as marks and hairpins, on an envelope of 10 ms hops.
+inline void checkDynamics()
+{
+    const auto levels = [](std::initializer_list<std::pair<double, double>> segments)
+    {
+        std::vector<float> env;
+        for (const auto& [seconds, db] : segments)
+            for (int i = 0; i < static_cast<int>(seconds / envelopeHop); ++i) env.push_back(static_cast<float>(db));
+        return env;
+    };
+    const std::vector<Note> held { { 0.0, 4.0, 60, 9, 100 } };
+    auto ramp = levels({ { 1.0, -20 } });
+    for (int i = 0; i < 200; ++i) ramp.push_back(static_cast<float>(-20.0 + i * 0.1));
+    for (const auto db : levels({ { 1.0, 0 } })) ramp.push_back(db);
+    const auto crescendo = dynamicsOf(held, ramp);
+    require(crescendo.size() == 3 && crescendo[0].value == 2 && crescendo[1].hairpin() && crescendo[1].value == 0
+            && crescendo[1].length >= 1.0 && crescendo[2].value == 6, "D131 a slow rise is p, crescendo, ff");
+    const auto sudden = dynamicsOf(held, levels({ { 1.0, -20 }, { 3.0, 0 } }));
+    require(sudden.size() == 2 && sudden[0].value == 2 && sudden[1].value == 6 && std::abs(sudden[1].time - 1.0) < 0.4,
+            "D131 a sudden change is one mark");
+    const auto accent = dynamicsOf(held, levels({ { 1.5, -10 }, { 0.1, 0 }, { 2.4, -10 } }));
+    require(accent.size() == 1 && accent[0].value == 4, "D131 an accent makes no mark");
+    require(merged({ { 0, 0, 2 }, { 0.5, 0, 4 }, { 2, 0, 4 }, { 3, 1, 0 }, { 4, 0, 6 } }, 1.0)
+                == std::vector<Dynamic> { { 0.5, 0, 4 }, { 3, 1, 0 }, { 4, 0, 6 } }, "D131 close and repeated marks merged");
+}
+
 inline void checkAudio(const juce::File& directory)
 {
     const std::atomic<bool> go { false };
@@ -126,8 +152,9 @@ inline void checkAudio(const juce::File& directory)
     require(result.notes.size() == 2 && std::abs(result.notes[0].onset - 0.2) < 1.0e-9, "D131 times follow the part's stretch");
     require(std::abs(result.notes[1].velocity - 120) <= 3 && std::abs(result.notes[0].velocity - 65) <= 4,
             "D131 velocity follows the audio level (-20 dB is 55 steps)");
-    require(!result.level.empty() && result.level.size() <= 8 && result.level.back().value > result.level.front().value + 40,
-            "D131 a thinned level curve");
+    require(result.dynamics.size() == 2 && result.dynamics[0].value == 2 && result.dynamics[1].value == 6
+            && std::abs(result.dynamics[0].time - 0.2) < 1.0e-6 && std::abs(result.dynamics[1].time - 2.0) < 0.15,
+            "D131 the audio level as notation dynamics: p, then ff");
 
     auto failing = std::make_unique<FakeEngine>();
     failing->fail = true;
@@ -152,7 +179,7 @@ inline void checkDocument(const juce::File& directory)
             && session.parts().size() == parts, "D131 no notes changes nothing");
     transcription::Result found;
     found.notes = { { 0.5, 1.0, 60, 9, 100 }, { 0.5, 1.5, 48, 11, 60 }, { 1.9, 9.0, 62, 9, 90 } };
-    found.level = { { 0.0, 20 }, { 1.0, 100 } };
+    found.dynamics = { { 0.0, 0, 2 }, { 0.25, 0, 4 }, { 0.5, 1.0, 0 }, { 1.5, 0, 6 } };
     require(session.addTranscription({ { audio, found } }).wasOk(), "D131 the transcription is added");
     require(session.trackNames().size() == tracks + 2 && session.parts().size() == parts + 2, "D131 one track and part per instrument");
     const auto selected = session.selectedArrangementParts();
@@ -161,13 +188,18 @@ inline void checkDocument(const juce::File& directory)
     {
         if (std::find(selected.begin(), selected.end(), part.identity) == selected.end()) continue;
         require(std::abs(part.start - 4.0) < 1.0e-6 && std::abs(part.length - 4.0) < 1.0e-6, "D131 at the audio part's position and length");
-        const auto points = session.controllerPoints(part.identity, 1);
-        require(points.size() == 2 && points[1].value == 100 && std::abs(points[1].beat - 2.0) < 1.0e-6, "D131 the CC1 curve");
-        require(session.controllerPoints(part.identity, 7).empty(), "D131 CC7 is never written");
+        const std::vector<dynamics::Mark> expected { { 0.5, 0.0, 4 }, { 1.0, 2.0, 0 }, { 3.0, 0.0, 6 } };
+        const auto marks = session.scoreDynamics(part.identity);
+        require(marks.size() == 3 && std::equal(marks.begin(), marks.end(), expected.begin(), [](const auto& a, const auto& b)
+                { return std::abs(a.beat - b.beat) < 1.0e-6 && std::abs(a.length - b.length) < 1.0e-6 && a.value == b.value; }),
+                "D131 notation dynamics in beats, marks closer than a beat merged");
+        require(session.controllerPoints(part.identity, 1).empty() && session.controllerPoints(part.identity, 7).empty(),
+                "D131 no controller is written");
     }
     const auto violin = session.notes(selected.front());
     require(violin.size() == 2 && std::abs(violin[0].value.start - 1.0) < 1.0e-6 && violin[0].value.velocity == 100
             && violin[1].value.start + violin[1].value.duration <= 4.0 + 1.0e-6, "D131 notes in beats, kept inside the part");
+    require(session.scoreRollView().dynamicsShown, "D131 the Dynamics lane is shown");
     require(session.undo() && session.trackNames().size() == tracks && session.parts().size() == parts, "D131 one undo step");
 }
 // The interface: the question's answers, the strip adding the result, and the Settings page on an empty folder.
@@ -253,6 +285,7 @@ inline void checkTranscription(const juce::File& directory)
     directory.createDirectory();
     transcriptionChecks::checkNotes();
     transcriptionChecks::checkDownload(directory);
+    transcriptionChecks::checkDynamics();
     transcriptionChecks::checkAudio(directory);
     transcriptionChecks::checkDocument(directory);
     transcriptionChecks::checkViews(directory);

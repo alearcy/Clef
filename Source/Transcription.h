@@ -45,11 +45,13 @@ struct Note
     int pitch = 60, instrument = 0, velocity = 100;
     bool operator== (const Note&) const = default;
 };
-struct Point
+// A notation dynamic: a level mark (ppp 0 … fff 7) or, with a length, a hairpin (0 crescendo, 1 diminuendo).
+struct Dynamic
 {
-    double time = 0;
+    double time = 0, length = 0;
     int value = 0;
-    bool operator== (const Point&) const = default;
+    bool hairpin() const { return length > 0; }
+    bool operator== (const Dynamic&) const = default;
 };
 
 inline constexpr double doubledSeconds = 0.05, shortestNote = 0.05;
@@ -144,10 +146,16 @@ inline void applyVelocities(std::vector<Note>& notes, const std::vector<float>& 
         note.velocity = levelValue(peakLevel(env, note.onset, std::min(note.offset, note.onset + 0.08)), reference);
 }
 
-// The level over time while notes sound, sampled every 50 ms and thinned to within 3 controller steps.
-inline std::vector<Point> levelCurve(const std::vector<Note>& notes, const std::vector<float>& env)
+// The audio level as notation dynamics: the loudest passage is ff and each dynamicStep dB below is one level softer.
+// A mark where the level settles on a new step; a hairpin where it moves by two levels or more through short steps
+// in one direction, without a rest, over a second or more (a quicker move is a sudden change: one mark). The level is smoothed over about 0.4 s and holds until it passes a boundary by
+// 1.5 dB, so a single accent makes no mark.
+inline constexpr int loudestLevel = 6, softestLevel = 0, highestLevel = 7;
+inline constexpr double dynamicStep = 5.0;
+inline std::vector<Dynamic> dynamicsOf(const std::vector<Note>& notes, const std::vector<float>& env)
 {
-    constexpr double step = 0.05, tolerance = 3.0;
+    constexpr double step = 0.05, hysteresis = 1.5, settle = 1.0, joined = 0.2;
+    constexpr int halfWindow = 4;
     const auto reference = referenceLevel(env);
     std::vector<std::pair<double, double>> spans;
     for (const auto& note : notes) spans.emplace_back(note.onset, note.offset);
@@ -158,48 +166,69 @@ inline std::vector<Point> levelCurve(const std::vector<Note>& notes, const std::
             sounding.back().second = std::max(sounding.back().second, span.second);
         else sounding.push_back(span);
 
-    std::vector<Point> result;
+    struct Run { double start, end; int level; };
+    std::vector<Run> runs;
     for (const auto& [from, to] : sounding)
     {
-        std::vector<Point> dense;
+        std::vector<double> dense;
         for (int i = 0; from + i * step < to; ++i)
-        {
-            const auto time = from + i * step;
-            dense.push_back({ time, levelValue(peakLevel(env, time, std::min(to, time + step)), reference) });
-        }
-        if (dense.empty()) continue;
-        // Ramer-Douglas-Peucker, on the value distance from the straight segment.
-        std::vector<bool> keep(dense.size(), false);
-        keep.front() = keep.back() = true;
-        std::vector<std::pair<size_t, size_t>> pending { { 0, dense.size() - 1 } };
-        while (!pending.empty())
-        {
-            const auto [a, b] = pending.back();
-            pending.pop_back();
-            double worst = 0;
-            size_t at = a;
-            for (size_t i = a + 1; i < b; ++i)
-            {
-                const auto ratio = (dense[i].time - dense[a].time) / (dense[b].time - dense[a].time);
-                const auto error = std::abs(dense[i].value - (dense[a].value + ratio * (dense[b].value - dense[a].value)));
-                if (error > worst) { worst = error; at = i; }
-            }
-            if (worst <= tolerance) continue;
-            keep[at] = true;
-            pending.emplace_back(a, at);
-            pending.emplace_back(at, b);
-        }
+            dense.push_back(peakLevel(env, from + i * step, std::min(to, from + (i + 1) * step)));
+        int level = -1;
         for (size_t i = 0; i < dense.size(); ++i)
-            if (keep[i]) result.push_back(dense[i]);
+        {
+            const auto first = i < halfWindow ? 0 : i - halfWindow, last = std::min(dense.size() - 1, i + halfWindow);
+            double sum = 0;
+            for (auto j = first; j <= last; ++j) sum += dense[j];
+            const auto exact = loudestLevel + (sum / static_cast<double>(last - first + 1) - reference) / dynamicStep;
+            const auto nearest = juce::jlimit(softestLevel, highestLevel, static_cast<int>(std::lround(exact)));
+            if (level < 0 || (nearest != level && std::abs(exact - level) > 0.5 + hysteresis / dynamicStep)) level = nearest;
+            const auto time = from + static_cast<double>(i) * step, end = std::min(to, time + step);
+            if (!runs.empty() && runs.back().level == level) runs.back().end = end;
+            else runs.push_back({ time, end, level });
+        }
+    }
+
+    std::vector<Dynamic> result;
+    if (runs.empty()) return result;
+    result.push_back({ runs.front().start, 0, runs.front().level });
+    for (size_t i = 0; i + 1 < runs.size();)
+    {
+        const auto direction = runs[i + 1].level > runs[i].level ? 1 : -1;
+        auto k = i + 1;
+        if (runs[k].start - runs[i].end <= joined)
+            while (k + 1 < runs.size() && runs[k].end - runs[k].start < settle && runs[k + 1].start - runs[k].end <= joined
+                   && (runs[k + 1].level - runs[k].level) * direction > 0) ++k;
+        // Two or more steps one way: a hairpin when the move takes a second or more, else a sudden change.
+        if (k > i + 1 && runs[k].start - runs[i + 1].start >= settle)
+            result.push_back({ runs[i + 1].start, runs[k].start - runs[i + 1].start, direction > 0 ? 0 : 1 });
+        result.push_back({ runs[k].start, 0, runs[k].level });
+        i = k;
     }
     return result;
 }
 
-// What one audio part gave: notes and level curve in seconds from the part's start.
+// Marks closer than `gap` to the mark before them, with no hairpin between, replace it: the later, settled level
+// wins. A mark repeating the level in force is dropped. Times in any unit, ascending.
+inline std::vector<Dynamic> merged(const std::vector<Dynamic>& dynamics, double gap)
+{
+    std::vector<Dynamic> result;
+    for (const auto& dynamic : dynamics)
+    {
+        if (!dynamic.hairpin())
+        {
+            if (!result.empty() && !result.back().hairpin() && dynamic.time - result.back().time < gap) result.pop_back();
+            if (!result.empty() && !result.back().hairpin() && result.back().value == dynamic.value) continue;
+        }
+        result.push_back(dynamic);
+    }
+    return result;
+}
+
+// What one audio part gave: notes and notation dynamics in seconds from the part's start.
 struct Result
 {
     std::vector<Note> notes;
-    std::vector<Point> level;
+    std::vector<Dynamic> dynamics;
 };
 
 // From the model's notes and the audio it heard (in the file's time) to the part's time, which is `stretch` part
@@ -210,9 +239,9 @@ inline Result analyse(std::vector<Note> raw, const std::vector<float>& samples, 
     result.notes = cleaned(std::move(raw));
     const auto env = envelope(samples, sampleRate);
     applyVelocities(result.notes, env);
-    result.level = levelCurve(result.notes, env);
+    result.dynamics = dynamicsOf(result.notes, env);
     for (auto& note : result.notes) { note.onset *= stretch; note.offset *= stretch; }
-    for (auto& point : result.level) point.time *= stretch;
+    for (auto& dynamic : result.dynamics) { dynamic.time *= stretch; dynamic.length *= stretch; }
     return result;
 }
 }
