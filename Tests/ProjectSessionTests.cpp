@@ -122,6 +122,7 @@ void require(bool condition, const char* message)
 #include "TemplateChecks.h"
 #include "TranscriptionChecks.h"
 #include "ClassifyChecks.h"
+#include "MeasureChecks.h"
 #if ! JUCE_WINDOWS
  #include <sys/stat.h>
 #endif
@@ -498,6 +499,13 @@ int main(int argc, char** argv)
             composer::checkTranscription(directory);
             directory.deleteRecursively();
             std::cout << "D131 transcription checks passed\n";
+            return 0;
+        }
+        if (argc > 1 && juce::String(argv[1]) == "--measure")
+        {
+            composer::checkMeasure(directory);
+            directory.deleteRecursively();
+            std::cout << "D134 measure checks passed\n";
             return 0;
         }
         if (argc > 1 && juce::String(argv[1]) == "--classify")

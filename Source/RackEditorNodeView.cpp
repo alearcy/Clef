@@ -255,6 +255,12 @@ RackEditor::NodeView::NodeView(Graph& owner, const Node& data) : node(data), gra
         controls.push_back(std::move(gear));
         libraryChip = &action({}, [this] { libraryChipClicked(); });
         libraryChip->setVisible(false);
+        measureButton = &action(juce::String::fromUTF8("Measure\xe2\x80\xa6"), [this]
+        {
+            graph.editor.select(graph.rack.id, { node.id }, {});
+            if (graph.editor.invokeCommand) graph.editor.invokeCommand(command::measureArticulationLevels);
+        });
+        measureButton->setTitle("Measure levels");
         activeButton = &action("Active", [this] { showArticulationMenu(); });
         activeButton->setTitle("Active articulation");
         activeButton->setTooltip("The articulation playing now; choose one to set it (automatable, so a macro can switch it)");
@@ -800,6 +806,15 @@ void RackEditor::NodeView::syncLibrary()
     const auto binding = graph.editor.shortcutFor ? graph.editor.shortcutFor(command::openArticulationLibraries) : juce::String();
     librarySettings->setTooltip(juce::String::fromUTF8("Settings: Articulation Libraries\xe2\x80\xa6")
                                 + (binding.isEmpty() ? juce::String() : " (" + binding + ")"));
+    if (measureButton != nullptr)
+    {
+        juce::String reason;
+        const bool can = session.canMeasureLevels(graph.rack.id, node.id, &reason);
+        measureButton->setEnabled(can);
+        const auto binding = graph.editor.shortcutFor ? graph.editor.shortcutFor(command::measureArticulationLevels) : juce::String();
+        measureButton->setTooltip((can ? juce::String("Measure how loud each articulation plays through the instrument, to even them out (Write Dynamics)") : reason)
+                                  + (binding.isEmpty() ? juce::String() : " (" + binding + ")"));
+    }
     auto state = LibraryChip::none;
     if (link)
     {
@@ -1323,6 +1338,7 @@ void RackEditor::NodeView::layoutMidi()
             lower.removeFromLeft(8);
             if (libraryChip != nullptr && libraryChip->isVisible()) { libraryChip->setBounds(lower.removeFromLeft(std::min(170, lower.getWidth() / 2))); lower.removeFromLeft(8); }
         }
+        if (measureButton != nullptr) { measureButton->setBounds(lower.removeFromLeft(std::min(78, lower.getWidth() / 3))); lower.removeFromLeft(8); }
         if (activeButton) activeButton->setBounds(lower);
     }
     else if (node.type == rackNode::rangeGuardType)

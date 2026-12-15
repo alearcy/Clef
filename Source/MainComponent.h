@@ -376,6 +376,10 @@ friend struct TemplateUIChecks;
     void runClassify(const std::vector<juce::ValueTree>& parts, const std::optional<articulationmap::Map>& library);
     bool canWriteDynamics() const;
     void showWriteDynamics();
+    // D134: Measure Levels on the selected Articulation Split (MainComponentMeasure.cpp).
+    bool canMeasureLevels() const;
+    void showMeasureLevels();
+    void offerSavingMeasure(const juce::String& rack, const juce::String& node, const ProjectSession::LevelMeasurement&);
     // Settings glyph menu: one place for system-level surfaces, one owner for their commands.
     juce::PopupMenu settingsMenu(bool header = true) const;
     // D93: the Add Multiple Tracks dialog.
@@ -668,7 +672,8 @@ friend struct TemplateUIChecks;
     std::unique_ptr<juce::FileChooser> chooser;
     std::unique_ptr<TranscriptionStrip> transcriptionStrip; // D131
     std::unique_ptr<ModelDownloads> modelDownloads;
-    style::ScopedDialog transcriptionDialog, classifyDialog;
+    style::ScopedDialog transcriptionDialog, classifyDialog, measureDialog;
+    std::unique_ptr<style::NoticeBox> measureNotice; // D134: the measured offsets before they are applied
     articulationmap::LibraryStore articulationLibraryStore; // D127: ~/Library/Application Support/Clef/ArticulationMaps
     style::ScopedDialog messageBox;
     std::unique_ptr<juce::DialogWindow> settingsWindow, markerListWindow, addTracksWindow;

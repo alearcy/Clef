@@ -1,6 +1,6 @@
 # D134 — Measure levels from the Articulation Split
 
-Status: spec approved by Arcy 2026-12-15; [mockup](https://claude.ai/artifact/G6QpuLmUak2w7E6RWEE915) (sources in `UI/Mockups/D134/`) awaiting approval. History: [Evidence/D134-Measure-Levels.md](../Evidence/D134-Measure-Levels.md).
+Status: spec and mockup approved by Arcy 2026-12-15; implemented, automated checks green; awaiting the composer's GUI check with a real library and CI. [Mockup](https://claude.ai/artifact/G6QpuLmUak2w7E6RWEE915) (sources in `UI/Mockups/D134/`). History: [Evidence/D134-Measure-Levels.md](../Evidence/D134-Measure-Levels.md).
 
 ## Purpose
 
@@ -36,7 +36,7 @@ Message thread starts and polls a worker; the worker owns its own offline render
 
 ## UI contract
 
-Authority `UI/Library/` and `UI/ComposerStyleKit`: a kit button in the Split node header, a progress dialog and the result dialog (kit Dialog, a list in the library list style). A Claude Design mockup is approved before UI implementation.
+Authority `UI/Library/` and `UI/ComposerStyleKit`: a kit button in the Split node footer (beside the Library menu), the render status view, the kit notice with its table for the result and a kit Dialog for the save question. A Claude Design mockup is approved before UI implementation.
 
 ## Acceptance
 

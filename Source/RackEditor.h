@@ -50,6 +50,9 @@ public:
     bool canUpdateArticulationLibrary() const;
     void clearArticulationLibrary();
     void updateArticulationLibrary();
+    // D134: the selected split can be measured (library loaded, a row linked); its rack and node.
+    bool canMeasureLevels() const;
+    std::pair<juce::String, juce::String> articulationNode() const;
     // D128: loads a library into a split, asking first when that replaces edited rows.
     void loadArticulationLibrary(const juce::String& rack, const juce::String& node, const composer::articulationmap::Map&);
     // The Settings library of that name as last read from disk, or null.

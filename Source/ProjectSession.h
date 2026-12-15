@@ -1595,6 +1595,19 @@ public:
     // library says (defaults without one); one undo step. Edited parts changed velocities or those CCs by hand since.
     int dynamicsEditedParts(const std::vector<juce::ValueTree>& parts) const;
     juce::Result writeDynamics(const std::vector<juce::ValueTree>& parts);
+    // D134: the level of each articulation of the library loaded in an Articulation Split, measured by rendering a test
+    // note through the rack as playback would (the project is left as it was). `offsets` are dB against the library's
+    // reference articulation; `silent` ones produced no sound or have no row; `measured` ones were tried.
+    struct LevelMeasurement
+    {
+        std::array<std::optional<double>, composer::articulationmap::articulationCount> offsets, current;
+        std::array<bool, composer::articulationmap::articulationCount> measured {}, silent {};
+        composer::articulationmap::Articulation reference = composer::articulationmap::Articulation::sustain;
+    };
+    bool canMeasureLevels(const juce::String& rackID, const juce::String& node, juce::String* reason = nullptr) const;
+    juce::Result measureLevels(const juce::String& rackID, const juce::String& node, LevelMeasurement& out, const std::function<bool(float)>& progress);
+    // One undo step "Measure Levels": the offsets go into the node's embedded library copy with source "measured".
+    juce::Result applyMeasuredLevels(const juce::String& rackID, const juce::String& node, const LevelMeasurement&);
     // D132: an Articulation Split loaded with `library` in the track's instrument rack, between MIDI In and what it fed.
     juce::Result addArticulationSplit(const juce::ValueTree& track, const articulationmap::Map& library);
     juce::String partName(const juce::ValueTree&) const;

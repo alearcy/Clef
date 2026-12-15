@@ -514,6 +514,10 @@ void MainComponent::initialiseCommands()
         "Reload the selected Articulation Split's rows from its library in Settings", {},
         [this] { rackEditor.updateArticulationLibrary(); },
         [this, editable] { return editable() && (rackEditor.isVisible() || rackEditor.hasWindows()) && rackEditor.canUpdateArticulationLibrary(); });
+    add(command::measureArticulationLevels, juce::String::fromUTF8("Articulation Library: Measure Levels…"), "Mixer",
+        "Render test notes through the selected Articulation Split and measure how loud each articulation plays", {},
+        [this] { showMeasureLevels(); },
+        [this, editable] { return editable() && (rackEditor.isVisible() || rackEditor.hasWindows()) && canMeasureLevels(); });
     roll.onArticulationCommand = [this](int id) { commands.invoke(id); };
     roll.articulationCommandHint = [this](int id)
     { const auto* entry = commands.find(id); const auto binding = commands.shortcut(id); return entry ? entry->name + (binding.isEmpty() ? juce::String() : juce::String::fromUTF8(" · ") + binding) : juce::String(); };

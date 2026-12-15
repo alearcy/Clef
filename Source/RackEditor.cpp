@@ -1583,6 +1583,17 @@ bool RackEditor::canUpdateArticulationLibrary() const
     return map != nullptr && link->embedded && !(*map == *link->embedded);
 }
 
+bool RackEditor::canMeasureLevels() const
+{
+    return canClearArticulationLibrary() && session.canMeasureLevels(focused, nodeSelection[0]);
+}
+
+std::pair<juce::String, juce::String> RackEditor::articulationNode() const
+{
+    if (!canClearArticulationLibrary()) return {};
+    return { focused, nodeSelection[0] };
+}
+
 void RackEditor::clearArticulationLibrary()
 {
     if (canClearArticulationLibrary()) changed(session.unloadArticulationLibrary(focused, nodeSelection[0]));

@@ -256,6 +256,8 @@ enum ID
     removeTranscriptionModel, cancelModelDownload,
     // D132: articulations and dynamics from how the notes are played.
     classifyArticulations, writeDynamics,
+    // D134: measure the loaded instrument's level per articulation.
+    measureArticulationLevels,
 };
 }
 

@@ -101,6 +101,7 @@ private:
     juce::TextButton* libraryButton = nullptr;
     juce::Button* librarySettings = nullptr; // the gear beside it: Settings > Articulation Libraries
     juce::TextButton* libraryChip = nullptr;
+    juce::TextButton* measureButton = nullptr; // D134
     enum class LibraryChip { none, changed, missing } libraryChipState = LibraryChip::none;
     void showLibraryMenu();
     void libraryChipClicked();
