@@ -96,6 +96,8 @@ juce::Result ProjectSession::measureLevels(const juce::String& rackID, const juc
                 const int cc11 = driver == articulationmap::Dynamics::cc11 ? slot.level : dynamicsWrite::beforeFirstMark;
                 sequence.addControllerEvent(te::BeatPosition::fromBeats(from), 1, controller::storedValue(1, cc1), &undo);
                 sequence.addControllerEvent(te::BeatPosition::fromBeats(from), 11, controller::storedValue(11, cc11), &undo);
+                // CC7 at full: the instrument keeps the last volume it was sent (a CC7 lane written by D133 earlier).
+                sequence.addControllerEvent(te::BeatPosition::fromBeats(from), 7, controller::storedValue(7, 127), &undo);
                 const auto noteFrom = beatAt(slot.start + 0.25), noteTo = beatAt(slot.start + 0.25 + levelMeasure::noteSeconds);
                 sequence.addNote(levelMeasure::testPitch, te::BeatPosition::fromBeats(noteFrom), te::BeatDuration::fromBeats(noteTo - noteFrom),
                                  driver == articulationmap::Dynamics::velocity ? juce::jlimit(1, 127, slot.level) : 100, 0, &undo);
