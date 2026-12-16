@@ -70,8 +70,10 @@ inline std::vector<controller::Point> curve(const std::vector<dynamics::Mark>& m
     return thinned;
 }
 
-// D133: the CC7 value that evens an articulation out: the quietest articulation of the library keeps 127 and each
-// louder one is pulled down by its offset above it. An unset offset counts as 0 dB.
+// D133: the CC7 value that evens an articulation out. The reference articulation sits at 100, the MIDI default, so
+// a quieter articulation can be raised as well as a louder one lowered; CC7 follows the MIDI volume curve
+// (dB = 40 log10(value / 127)), so a 6 dB offset moves it by a factor of 10^(6/40). An unset offset counts as 0 dB.
+inline constexpr int referenceVolume = 100;
 inline double offsetOf(const articulationmap::Map& map, articulationmap::Articulation a)
 {
     if (map.gain.reference == a) return 0.0;
@@ -87,9 +89,6 @@ inline bool levelsDiffer(const articulationmap::Map& map)
 
 inline int levelValue(const articulationmap::Map& map, articulationmap::Articulation a)
 {
-    double lowest = 0.0;
-    for (size_t i = 0; i < articulationmap::articulationCount; ++i)
-        if (map.articulations[i]) lowest = std::min(lowest, offsetOf(map, static_cast<articulationmap::Articulation>(i)));
-    return juce::jlimit(1, 127, static_cast<int>(std::lround(127.0 * std::pow(10.0, (lowest - offsetOf(map, a)) / 20.0))));
+    return juce::jlimit(1, 127, static_cast<int>(std::lround(referenceVolume * std::pow(10.0, -offsetOf(map, a) / 40.0))));
 }
 }

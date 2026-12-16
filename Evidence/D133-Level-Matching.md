@@ -12,3 +12,7 @@
 - `ctest -LE needs-`: 79/79 passed.
 
 - Arcy's check: the CC7 lane drew a ramp from the part start to the first change (points are joined by lines). Fixed: a point with the old value 1/64 beat before each change. Also: the Split keeps an embedded library copy, so offsets reach it only after Library > Update (D128).
+
+## 2026-12-16 — CC7 too low in Kontakt
+
+- Arcy: after a real measure (CSS: staccato −24 dB, spiccato −9.4, marcato −13.3 against legato) CC7 sat near 0. The quietest-at-127 rule let one quiet articulation pull every other down 24 dB, and a 20·log curve under-read Kontakt's CC7. Now: reference at 100 and the MIDI 40·log volume curve.

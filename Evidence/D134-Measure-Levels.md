@@ -9,3 +9,7 @@
 - Spec and mockup approved. The test part is added to the track inside RenderWrites and taken back with the render's own writes, so the project, its undo history and its modified flag are as they were.
 - Controllers that do not drive an articulation are held at mf (80) while it is measured.
 - Test: two hosted tones (gain 1 and 0.5) behind the Split's first two rows measure 0 and -6 dB; an unconnected row is silent. `ctest -LE needs-`: 80/80.
+
+## 2026-12-16 — short notes
+
+- The 400 ms window averaged a staccato with the silence after it (−24 dB on CSS). The window is now 100 ms; measure again to replace the old values.

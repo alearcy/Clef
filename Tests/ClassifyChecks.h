@@ -64,9 +64,9 @@ inline void checkLevelMatching()
     map.gain.present = true;
     map.gain.offsetsDb[static_cast<size_t>(Articulation::legato)] = -6.0;
     map.gain.offsetsDb[static_cast<size_t>(Articulation::staccato)] = 6.0;
-    require(dynamicsWrite::levelsDiffer(map) && dynamicsWrite::levelValue(map, Articulation::legato) == 127
-            && dynamicsWrite::levelValue(map, Articulation::sustain) == 64 && dynamicsWrite::levelValue(map, Articulation::staccato) == 32,
-            "D133 the quietest articulation keeps 127, the others are pulled down by their difference");
+    require(dynamicsWrite::levelsDiffer(map) && dynamicsWrite::levelValue(map, Articulation::sustain) == 100
+            && dynamicsWrite::levelValue(map, Articulation::legato) == 127 && dynamicsWrite::levelValue(map, Articulation::staccato) == 71,
+            "D133 the reference at 100; 6 dB is a factor of 10^(6/40) on the MIDI volume curve, raised up to 127");
     map.gain.offsetsDb[static_cast<size_t>(Articulation::sustain)] = 12.0; // the reference is always 0
     require(dynamicsWrite::offsetOf(map, Articulation::sustain) == 0.0, "D133 the reference ignores its offset");
 }
@@ -128,7 +128,7 @@ inline void checkSession(const juce::File& directory)
     require(session.writeDynamics({ part }).wasOk() && velocities()[2] == 112 && session.dynamicsEditedParts({ part }) == 0,
             "D132 writing again replaces the edit");
 
-    // D133: level matching on CC7. Without offsets nothing is written; with legato 0 and spiccato +6 dB it steps 127 -> 64.
+    // D133: level matching on CC7. Without offsets nothing is written; with legato 0 and spiccato +6 dB it steps 100 -> 71.
     require(session.controllerPoints(part, 7).empty(), "D133 no offsets, no CC7");
     {
         const auto trackRack = session.instrumentRack(track);
@@ -138,8 +138,8 @@ inline void checkSession(const juce::File& directory)
         matched.gain.offsetsDb[static_cast<size_t>(Articulation::spiccato)] = 6.0;
         require(session.loadArticulationLibrary(trackRack, splitId, matched).wasOk() && session.writeDynamics({ part }).wasOk(), "D133 write with offsets");
         const auto cc7 = session.controllerPoints(part, 7);
-        require(cc7.size() == 3 && cc7[0].beat == 0 && cc7[0].value == 127 && cc7[1].value == 127 && cc7[1].beat > 3.9 && cc7[1].beat < 4
-                && cc7[2].beat == 4 && cc7[2].value == 64, "D133 CC7 steps with the articulation");
+        require(cc7.size() == 3 && cc7[0].beat == 0 && cc7[0].value == 100 && cc7[1].value == 100 && cc7[1].beat > 3.9 && cc7[1].beat < 4
+                && cc7[2].beat == 4 && cc7[2].value == 71, "D133 CC7 steps with the articulation");
         require(session.undoDescription() == "Write Dynamics" && session.undo() && session.controllerPoints(part, 7).empty() && session.redo(), "D133 one undo step");
         require(session.dynamicsEditedParts({ part }) == 0, "D133 the CC7 is part of the written fingerprint");
     }

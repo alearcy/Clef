@@ -19,8 +19,8 @@ Part of the Suno stems → articulated MIDI feature ([D126](D126-Articulation-Ma
 
 ## CC7 in Write Dynamics
 
-- CC7 value of an articulation = 127 × 10^((lowest offset in the library − its offset) / 20), rounded and limited to 1–127. The quietest articulation sits at 127, so nothing clips and the louder ones are pulled down.
-- Example: legato 0 dB, staccato +6 dB, spiccato +4 dB → legato 127, staccato 64, spiccato 80.
+- CC7 value of an articulation = 100 × 10^(−its offset / 40), rounded and limited to 1–127. The reference articulation sits at 100 (the MIDI default), so a quieter articulation can be raised (up to 127, about +4 dB) as well as a louder one lowered; the 40 is the MIDI volume curve (dB = 40 log10(value / 127)) that instruments such as Kontakt follow.
+- Example: legato 0 dB, staccato +6 dB, spiccato −4 dB → legato 100, staccato 71, spiccato 126.
 - Per part, Write Dynamics rewrites the part's CC7 points: one point at the start of the part and one at each change of the articulation in force (the generated and hand-made directions of D129), thinned so consecutive equal values collapse. A step is drawn as a step: the old value holds up to 1/64 beat before the change, so the lane shows no ramp. A part with a single articulation gets one point.
 - If every offset is 0 or unset, no CC7 is written and the existing CC7 points of the part are left alone.
 - The lane of CC7 opens. The hand-edit warning of D132 (Replace / Cancel) also covers CC7; its fingerprint includes it.

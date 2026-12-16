@@ -1,7 +1,7 @@
 #pragma once
 // D134: the level of each articulation of a library as the loaded instrument plays it. Pure maths; the render is
 // the session's (ProjectSessionMeasure.cpp). Each articulation plays one test note at three dynamics, one slot of
-// slotSeconds after another in a single render; its level is the loudest 400 ms of each slot, averaged in dB.
+// slotSeconds after another in a single render; its level is the loudest 100 ms of each slot (a short note is measured at its body, not averaged with silence), averaged in dB.
 #include "ArticulationMap.h"
 #include <algorithm>
 #include <array>
@@ -12,7 +12,7 @@
 namespace composer::levelMeasure
 {
 inline constexpr std::array<int, 3> dynamicLevels { 48, 80, 112 }; // p, mf, f
-inline constexpr double noteSeconds = 2.0, slotSeconds = 3.0, windowSeconds = 0.4, silenceDb = -80.0;
+inline constexpr double noteSeconds = 2.0, slotSeconds = 3.0, windowSeconds = 0.1, silenceDb = -80.0;
 inline constexpr int testPitch = 60;
 
 struct Slot { articulationmap::Articulation articulation; int level; double start; };
@@ -25,7 +25,7 @@ inline std::vector<Slot> layout(const std::vector<articulationmap::Articulation>
     return slots;
 }
 
-// The loudest `windowSeconds` of the samples in dB (RMS, mono mix already done); a floor value for silence.
+// The loudest `windowSeconds` (100 ms) of the samples in dB (RMS, mono mix already done); a floor value for silence.
 inline double loudestWindowDb(const std::vector<float>& samples, double rate)
 {
     const auto window = static_cast<size_t>(std::max(1.0, windowSeconds * rate));
