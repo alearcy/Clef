@@ -399,6 +399,9 @@ juce::PopupMenu Arrangement::trackMenu(const juce::ValueTree& identity) const
         const bool bounceable = !recording && session.trackHasParts(identity);
         add(command::bounceInPlace, juce::String::fromUTF8("Bounce in Place\xe2\x80\xa6"), bounceable);
         add(command::bounceAgain, "Bounce in Place Again", bounceable && (!commandEnabled || commandEnabled(command::bounceAgain)));
+        // D127: on two selected audio tracks.
+        if (audioTrack) add(command::mergeMonoTracks, juce::String::fromUTF8("Merge Mono Tracks to Stereo\xe2\x80\xa6"),
+                            !commandEnabled || commandEnabled(command::mergeMonoTracks));
     }
     // D83: on every channel but the master; the clicked track, or every selected one when it is among them.
     if (!master)

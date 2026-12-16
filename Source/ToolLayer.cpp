@@ -464,7 +464,7 @@ bool ToolLayer::commandWritesFiles(int id)
     using namespace command;
     static const std::set<int> files { save, saveAs, importMidi, importMidiIntoProject, exportMidi, importAudio, relinkMissingAudio, renderDialog, renderAgain,
         bounceInPlace, bounceAgain, rackSavePreset, saveTrackPreset, browserAddAudioFolder, glueParts, freezeTrack, toggleFreeze,
-        refreezeStale, openRecoveryCopy, saveAsTemplate, importDawProject, exportDawProject };
+        refreezeStale, openRecoveryCopy, saveAsTemplate, importDawProject, exportDawProject, mergeMonoTracks };
     return files.count(id) > 0;
 }
 bool ToolLayer::commandDestroys(int id, const juce::String& name)

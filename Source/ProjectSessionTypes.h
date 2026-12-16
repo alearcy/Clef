@@ -532,6 +532,9 @@ struct ProjectSessionTypes
     // tracks or parts left out with the reason ("Harp (frozen)"); `refusal` is the call-out when nothing is left.
     struct BounceSource { std::vector<juce::ValueTree> parts, tracks; };
     struct BouncePlan { std::vector<BounceTarget> targets; juce::StringArray skipped; juce::String refusal; int tracks = 0; };
+    // D127: the two selected mono audio tracks a merge takes (the upper one in the arrangement is L), why it cannot run,
+    // and whether their parts line up.
+    struct MergePlan { juce::ValueTree upper, lower; juce::String upperName, lowerName, refusal; bool aligned = true; };
     struct BounceProgress { int part = 0, parts = 0; float partProgress = 0, total = 0; juce::String name; bool preparing = false; };
     struct FreezeProgress { int track = 0, tracks = 0; float trackProgress = 0, total = 0; juce::String name; bool preparing = false; };
     struct MissingFreeze { juce::String track, file; };

@@ -901,6 +901,7 @@ juce::PopupMenu MainComponent::AppMenuModel::getMenuForIndex(int index, const ju
         add(command::splitAtPlayhead, true); add(command::glueParts); // D79
         add(command::arrangementRange); add(command::tabTargetNext);
         add(command::bounceInPlace, true); add(command::bounceAgain); // D82
+        add(command::mergeMonoTracks); // D127
         add(command::legato, true);
         // D87: ARA on the selected audio parts.
         add(command::araEdit, true); add(command::araRender); add(command::araRemove); add(command::araFollowTrack); add(command::araOpenEditor);

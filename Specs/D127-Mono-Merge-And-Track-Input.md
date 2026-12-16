@@ -1,6 +1,6 @@
 # D127 — Merge mono tracks to stereo, and tracks as audio input
 
-Status: APPROVED 2026-12-16 ("approvo le proposte"), including the open-point defaults (offline resample, no pan law). No UI mockup yet (needed before implementation: merge entry in the track menu, the "In" menu with track sources, and the resample dialog).
+Status: APPROVED 2026-12-16 ("approvo le proposte"), including the open-point defaults (offline resample, no pan law). [Mockup](https://claude.ai/artifact/FUmwBXaqi8d6JxzGhsZf5j) approved 2026-12-16. History: [Evidence](../Evidence/D127-Mono-Merge-And-Track-Input.md).
 Builds on [D24](D24-Audio-Input.md) (audio input choice, monitoring), [D58](D58-Sidechain-Routing.md) (hidden summing bus, Pre/Post taps, cycle rule),
 [D26](D26-FX-And-Bus-Tracks.md), [D82](D82-Bounce-In-Place.md) (offline render, new track), [D106](D106-Audio-Recording.md) (audio recording) and [D17](D17-Commands-And-Keybindings.md) (commands).
 
@@ -17,10 +17,10 @@ Motivation: a cello recorded with two microphones in an X pair, stored as two mo
 ## Behaviour
 
 ### 1. Merge Mono Tracks to Stereo
-1. Available with exactly two selected audio tracks, both mono. Otherwise unavailable, with a reason in the tooltip.
+1. Available with exactly two selected audio tracks; otherwise unavailable. Both must be mono (every unmuted part plays a mono file) and have a part; a track that is not mono, is frozen or disabled, or has ARA or missing audio opens no dialog and says why in a call-out.
 2. Creates one new stereo audio track directly below the lower source, named "<upper name> + <lower name>", colour and folder of the upper one.
 3. For each pair of overlapping clips (same timeline position after alignment) one stereo file is written to the package's `Audio/` folder: L = upper track clip, R = lower track clip, project sample rate, 32-bit float. Clip gain, fades, stretch and reverse are printed (as D82). Non-overlapping portions of one clip with no partner are written with silence on the missing side and the dialog warns: "Clips do not line up on both tracks."
-4. Both source tracks are muted (clips untouched); the new track has 0 dB, centre, no inserts. Undo removes the track and files in one step.
+4. Both source tracks are muted (clips untouched); the new track has 0 dB, centre, no inserts. Undo removes the track in one step (the files stay in `Audio/`, as for Glue and Bounce, so redo works). The new track keeps the upper track's output; it goes below the upper track instead when the two are in different folders.
 5. Swap L/R is an option in the confirmation dialog. Dialog remembers the last choice.
 6. Commands (registry, Commands search, assignable keystroke, track context menu): "Merge Mono Tracks to Stereo".
 
@@ -35,5 +35,4 @@ Motivation: a cello recorded with two microphones in an X pair, stored as two mo
 
 ## Open points
 - Offline vs online recording for Resample: the composer chooses in the dialog (mockup comment 2026-12-16); default offline, implemented after checking the D80 render path.
-- Whether a stereo-aware pan law is applied when merging (default none: pure L/R).
-- Mockup approval, then implementation order: part 1 first, part 2 second.
+- Implementation order: part 1 first (done), part 2 second.

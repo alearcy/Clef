@@ -1014,6 +1014,7 @@ struct ChromeChecks
                                         command::splitAtPlayhead, command::glueParts, // D79
                                         command::arrangementRange, command::tabTargetNext,
                                         command::bounceInPlace, command::bounceAgain, // D82
+                                        command::mergeMonoTracks, // D127
                                         command::legato, // D47
                                         command::araEdit, command::araRender, command::araRemove, command::araFollowTrack, command::araOpenEditor, // D87, D123
                                         command::addMarkerTrack, command::addMarkerAtPlayhead, command::showMarkerList, // D45

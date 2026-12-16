@@ -6,6 +6,7 @@
 #include "RenderDialog.h"
 #include "ScoreLayoutWindow.h"
 #include "BounceDialog.h"
+#include "MergeDialog.h"
 #include "RenderStatusView.h"
 #include "AudioEditorPanel.h"
 #include "AraKeyMonitor.h"
@@ -142,6 +143,7 @@ friend struct TemplateUIChecks;
     friend struct FreezeUIChecks; // D81
     friend struct DisableUIChecks; // D83
     friend struct BounceUIChecks; // D82
+    friend struct MergeUIChecks; // D127
     friend struct ProjectTabChecks; // D111
     friend class ProjectTabs;
     // inlineNotes: the arrangement's inline parts (D49) edit the shared note selection.
@@ -232,6 +234,10 @@ friend struct TemplateUIChecks;
     ProjectSession::BounceSource bounceSource() const;
     bool bounceHasSource() const;
     void openBounceDialog();
+    // D127: exactly two audio tracks selected; the dialog, then the merge behind the render card.
+    bool canMergeSelection() const;
+    void openMergeDialog();
+    void runMerge(const std::vector<juce::ValueTree>& tracks, bool swap);
     void bounceAgain();
     void runBounce(const ProjectSession::BounceSettings&, const ProjectSession::BounceSource&);
     BounceDialog* bounceDialogContent() const;
@@ -545,6 +551,7 @@ friend struct TemplateUIChecks;
     // D80: the Render window, the overwrite question and the card shown while a render runs and after it.
     std::unique_ptr<juce::DocumentWindow> renderWindow;
     std::unique_ptr<juce::DocumentWindow> bounceWindow; // D82
+    std::unique_ptr<juce::DocumentWindow> mergeWindow; // D127
     std::unique_ptr<style::NoticeBox> renderQuestion;
     std::unique_ptr<style::NoticeBox> freezeNotice; // D81: the out-of-date question or the missing-file notice
     std::unique_ptr<RenderStatusView> renderStatus;

@@ -1682,6 +1682,14 @@ public:
     std::optional<BounceSettings> lastBounceSettings() const;
     void setLastBounceSettings(const BounceSettings&);
 
+    // D127: two mono audio tracks become one new stereo track below the lower one; the sources are muted.
+    // One undo step; cancel or a failure leaves no file and no history.
+    MergePlan mergePlan(const std::vector<juce::ValueTree>& tracks) const;
+    juce::Result mergeMonoTracks(const std::vector<juce::ValueTree>& tracks, bool swapSides, const std::function<bool(float)>& progress = {});
+    // The last Swap L/R choice, saved in the document outside the undo history.
+    bool lastMergeSwap() const;
+    void setLastMergeSwap(bool);
+
     // D81 freeze. A frozen track plays one file in place of its parts and of every plugin before its freeze point;
     // those plugins are unloaded and the parts and frozen slots are locked until the track is unfrozen. Fader, pan,
     // sends, the inserts after the freeze point, mute, solo and routing stay live.

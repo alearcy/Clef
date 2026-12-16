@@ -165,6 +165,7 @@ Code. Omit a section only when it would be empty.
 | [render](views/render.md) | D80 Render dialog, progress and summary card, overwrite question |
 | [freeze](views/freeze.md) | D81 frozen tracks: locked parts and slots, the freeze point, progress, the out-of-date question, the missing-file notice |
 | [bounce](views/bounce.md) | D82 Bounce in Place: the dialog, the result in the arrangement, progress and menus |
+| [merge-and-track-inputs](views/merge-and-track-inputs.md) | D127 Merge Mono Tracks to Stereo and tracks as audio input |
 | [startup](views/startup.md) | Session chooser and loading screen |
 | [command-palette](views/command-palette.md) | Commands search |
 | [quarantine-notice](views/quarantine-notice.md) | Quarantined plugins on project open (D88) |
