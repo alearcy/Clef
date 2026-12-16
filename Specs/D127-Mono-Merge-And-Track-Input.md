@@ -1,0 +1,39 @@
+# D127 — Merge mono tracks to stereo, and tracks as audio input
+
+Status: DRAFT 2026-12-16, awaiting composer approval. No UI mockup yet (needed before implementation: merge entry in the track menu, the "In" menu with track sources, and the resample dialog).
+Builds on [D24](D24-Audio-Input.md) (audio input choice, monitoring), [D58](D58-Sidechain-Routing.md) (hidden summing bus, Pre/Post taps, cycle rule),
+[D26](D26-FX-And-Bus-Tracks.md), [D82](D82-Bounce-In-Place.md) (offline render, new track), [D106](D106-Audio-Recording.md) (audio recording) and [D17](D17-Commands-And-Keybindings.md) (commands).
+
+## Interview (2026-12-16)
+
+Motivation: a cello recorded with two microphones in an X pair, stored as two mono tracks.
+
+- **Merge**: result is a new stereo file on a new track; the two mono tracks stay, muted. Non-destructive.
+- **Left/Right**: top track = L, bottom track = R (arrangement order); a Swap option exists.
+- **Clips**: merged clip by clip, aligned in time; if the two tracks' clips do not line up, a warning is shown.
+- **Track as input**: audio tracks can take other tracks' output as their input, for both live monitoring and recording (resampling). Goal: resampling and generating stems from one or more selected tracks.
+- **Tap point**: Pre or Post fader, chosen per source, default Post. **Several sources** on one track are summed. **Cycles** are refused. Every change is one undo step.
+
+## Behaviour
+
+### 1. Merge Mono Tracks to Stereo
+1. Available with exactly two selected audio tracks, both mono. Otherwise unavailable, with a reason in the tooltip.
+2. Creates one new stereo audio track directly below the lower source, named "<upper name> + <lower name>", colour and folder of the upper one.
+3. For each pair of overlapping clips (same timeline position after alignment) one stereo file is written to the package's `Audio/` folder: L = upper track clip, R = lower track clip, project sample rate, 32-bit float. Clip gain, fades, stretch and reverse are printed (as D82). Non-overlapping portions of one clip with no partner are written with silence on the missing side and the dialog warns: "Clips do not line up on both tracks."
+4. Both source tracks are muted (clips untouched); the new track has 0 dB, centre, no inserts. Undo removes the track and files in one step.
+5. Swap L/R is an option in the confirmation dialog. Dialog remembers the last choice.
+6. Commands (registry, Commands search, assignable keystroke, track context menu): "Merge Mono Tracks to Stereo".
+
+### 2. Track outputs as audio input
+1. In the audio track's **In** menu, a new section "Tracks" lists eligible sources: audio, instrument, bus and FX tracks (not master, folders, hidden-summing buses, the track itself, or any track that would form a cycle).
+2. Each linked source has Pre/Post toggle (default Post) and on/off, as D58. Several sources are summed on a hidden summing bus (reuse the D58 mechanism, tagged for the receiving track's input).
+3. The signal behaves as an interface input: it can be monitored (D24 monitoring, default off) and recorded (D106) on that track. Recording while the transport plays captures the source tracks as heard, with latency compensated so the file lines up with the timeline.
+4. Mute/solo of a source do not change what it feeds (as D58).
+5. **Resample / stems**: command "Resample Selected Tracks" with tracks selected creates, for each selected track, a new audio track with that track as its input (Post), arms it, and records the project range (loop, or first to last part) in one pass, offline when possible. Option "One stem per track" (default) or "Sum to one track". Result is plain audio parts; the sources are left unchanged.
+6. Commands: "Track Input: Sources…" (opens the menu for the selected audio track), "Resample Selected Tracks". Both in the registry with assignable keystrokes.
+7. Saved in the project; deleting a source removes its link in the same undo step.
+
+## Open points
+- Online (real-time) vs offline recording for Resample: default offline, decided in implementation after checking the D80 render path.
+- Whether a stereo-aware pan law is applied when merging (default none: pure L/R).
+- Mockup approval, then implementation order: part 1 first, part 2 second.
