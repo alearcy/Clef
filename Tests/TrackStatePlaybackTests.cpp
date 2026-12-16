@@ -752,5 +752,6 @@ void checkTrackStatePlayback()
 #include "RackUndoPlaybackChecks.h"
 #include "BouncePlaybackChecks.h"
 #include "MergePlaybackChecks.h"
+#include "TrackInputChecks.h"
 #include "TrackDisable.h"
 #include "DisablePlaybackChecks.h"

@@ -54,6 +54,7 @@ void checkDisablePlayback(); // D83
 void checkRackUndoPlayback(); // D59
 void checkBouncePlayback();
 void checkMergePlayback();
+void checkTrackInputPlayback();
 void checkPlaybackStartup();
 #include "TapTempoChecks.h"
 #include "ConductorChecks.h"
@@ -628,6 +629,11 @@ int main(int argc, char** argv)
         if (argc > 1 && juce::String(argv[1]) == "--merge")
         {
             checkMergePlayback();
+            return 0;
+        }
+        if (argc > 1 && juce::String(argv[1]) == "--track-input")
+        {
+            checkTrackInputPlayback();
             return 0;
         }
         if (argc > 1 && juce::String(argv[1]) == "--track-kinds")

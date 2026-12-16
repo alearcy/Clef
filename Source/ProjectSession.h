@@ -1682,6 +1682,14 @@ public:
     std::optional<BounceSettings> lastBounceSettings() const;
     void setLastBounceSettings(const BounceSettings&);
 
+    // D127 part 2: other tracks as an audio track's input, summed, each Pre or Post fader. Linking the first replaces
+    // the interface input; choosing an interface input removes them. Each change is one undo step.
+    std::vector<SidechainSource> trackInputSources(const juce::ValueTree& track) const;
+    juce::Result setTrackInputSource(const juce::ValueTree& track, const juce::ValueTree& source, bool linked,
+                                     bool preFader = false, bool enabled = true);
+    juce::Result clearTrackInputSources(const juce::ValueTree& track);
+    int trackInputCount(const juce::ValueTree& track) const;
+
     // D127: two mono audio tracks become one new stereo track below the lower one; the sources are muted.
     // One undo step; cancel or a failure leaves no file and no history.
     MergePlan mergePlan(const std::vector<juce::ValueTree>& tracks) const;
@@ -2015,6 +2023,11 @@ private:
     tracktion::AudioTrack* sidechainBus(const tracktion::Plugin&) const;
     // Drops links whose plugin, sources or bus are gone, inside the caller's transaction.
     void pruneSidechains();
+    juce::Result placeSidechainSend(tracktion::AudioTrack& source, tracktion::AudioTrack& bus, const juce::String& tag, bool preFader, bool enabled);
+    tracktion::AudioTrack* insertSummingBus(const juce::String& name, const juce::String& tag);
+    tracktion::AudioTrack* trackInputBus(const tracktion::Track& receiver) const;
+    void removeTrackInputSources(tracktion::AudioTrack& receiver);
+    void updateTrackInputs();
     // Opens a just-loaded plugin's window when openPluginOnLoad is on.
     void showOnLoad(tracktion::Plugin&);
     // D53 helpers (ArrangementTrack.cpp).

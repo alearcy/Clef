@@ -326,6 +326,8 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
         # D127: mono merge and track inputs; fails on any assertion.
         add_test(NAME MergePlayback COMMAND TransportTests --merge)
         set_tests_properties(MergePlayback PROPERTIES TIMEOUT 300 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
+        add_test(NAME TrackInput COMMAND TransportTests --track-input)
+        set_tests_properties(TrackInput PROPERTIES TIMEOUT 300 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
         # D106: audio recording to disk through the hosted software device; fails on any assertion.
         add_test(NAME AudioRecording COMMAND TransportTests --audio-recording)
         add_test(NAME SessionRecovery COMMAND TransportTests --session-recovery)
