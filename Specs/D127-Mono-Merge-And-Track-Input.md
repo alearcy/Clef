@@ -1,6 +1,6 @@
 # D127 — Merge mono tracks to stereo, and tracks as audio input
 
-Status: DRAFT 2026-12-16, awaiting composer approval. No UI mockup yet (needed before implementation: merge entry in the track menu, the "In" menu with track sources, and the resample dialog).
+Status: APPROVED 2026-12-16 ("approvo le proposte"), including the open-point defaults (offline resample, no pan law). No UI mockup yet (needed before implementation: merge entry in the track menu, the "In" menu with track sources, and the resample dialog).
 Builds on [D24](D24-Audio-Input.md) (audio input choice, monitoring), [D58](D58-Sidechain-Routing.md) (hidden summing bus, Pre/Post taps, cycle rule),
 [D26](D26-FX-And-Bus-Tracks.md), [D82](D82-Bounce-In-Place.md) (offline render, new track), [D106](D106-Audio-Recording.md) (audio recording) and [D17](D17-Commands-And-Keybindings.md) (commands).
 
