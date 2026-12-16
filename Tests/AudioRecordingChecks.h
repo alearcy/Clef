@@ -330,6 +330,21 @@ inline void checkAudioRecording(const juce::File& directory, bool crashFixture =
     const auto full = session.checkAudioRecording();
     check(full && full->cause.startsWith("The disk is full"), "A full disk stops the take with its own cause");
     check(!session.checkAudioRecording(), "Nothing more to report");
+    // D127: track inputs are captured by several graph threads at once; no block may be lost or counted full.
+    queue.reserve(4, 48000.0, 64);
+    queue.beginTake();
+    {
+        std::vector<std::thread> producers;
+        for (int t = 0; t < 4; ++t)
+            producers.emplace_back([&queue]
+            {
+                for (int i = 0; i < 4000; ++i) queue.push(nullptr, nullptr, nullptr, 2, 0, 64);
+            });
+        for (auto& producer : producers) producer.join();
+    }
+    queue.drain();
+    check(queue.stopReason() == recording::Stop::none, "D127 parallel capture: nothing overflows while the pool has room");
+    queue.endTake();
     devices.deviceManager.closeAudioDevice();
 }
 }

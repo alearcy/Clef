@@ -109,5 +109,39 @@ void checkTrackInputPlayback()
     check(session.undo() && session.trackInputCount(session.trackIdentity(3)) == 2, "D127 and undo restores it");
     check(session.clearTrackInputSources(session.trackIdentity(3)).wasOk() && session.trackInputCount(session.trackIdentity(3)) == 0
           && session.audioInputName(session.trackIdentity(3)) == "None", "D127 clear");
+    // Resample: offline and online give the same files, one undo step, the sources unchanged.
+    const auto one = session.trackIdentity(1), two = session.trackIdentity(2);
+    const auto count = session.trackNames().size();
+    const auto level = [&](int index)
+    {
+        auto* track = dynamic_cast<te::AudioTrack*>(te::findTrackForState(freezeEdit(), session.trackIdentity(index)));
+        check(track != nullptr && track->getClips().size() == 1, "D127 one resampled part");
+        const auto view = session.audioPart(track->getClips()[0]->state);
+        juce::AudioFormatManager formats;
+        formats.registerBasicFormats();
+        std::unique_ptr<juce::AudioFormatReader> reader(formats.createReaderFor(view->file));
+        juce::AudioBuffer<float> samples(2, 1);
+        reader->read(&samples, 0, 1, static_cast<juce::int64>((view->offsetSeconds + 0.5) * reader->sampleRate), true, true);
+        return samples.getSample(0, 0);
+    };
+    for (const bool online : { false, true })
+    {
+        const juce::String kind = online ? "online" : "offline";
+        const auto drive = [&](const composer::ProjectSession::RenderProgress&) { if (online) run(0.05); return true; };
+        composer::ProjectSession::ResampleSettings settings;
+        settings.online = online;
+        settings.tailSeconds = 0.0;
+        const auto stems = session.resample({ one, two }, settings, drive);
+        check(stems.wasOk(), (kind + " resample: " + stems.getErrorMessage()).toRawUTF8());
+        check(session.trackNames().size() == count + 2 && session.undoDescription() == "Resample", (kind + " two new tracks, one step").toRawUTF8());
+        const auto a = level(2), b = level(4);
+        check(std::abs(a - 0.25f) < 1.0e-3f && std::abs(b - 0.125f) < 1.0e-3f, (kind + " each stem holds its source: " + juce::String(a) + " " + juce::String(b)).toRawUTF8());
+        check(session.undo() && session.trackNames().size() == count, (kind + " one undo removes both").toRawUTF8());
+        settings.sum = true;
+        check(session.resample({ one, two }, settings, drive).wasOk() && session.trackNames().size() == count + 1, (kind + " summed").toRawUTF8());
+        const auto sum = level(3);
+        check(std::abs(sum - 0.375f) < 1.0e-3f, (kind + " the sum: " + juce::String(sum)).toRawUTF8());
+        check(session.undo() && session.trackNames().size() == count && !session.recordArmed(one), (kind + " undone").toRawUTF8());
+    }
     folder.deleteRecursively();
 }

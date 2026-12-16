@@ -535,6 +535,15 @@ struct ProjectSessionTypes
     // D127: the two selected mono audio tracks a merge takes (the upper one in the arrangement is L), why it cannot run,
     // and whether their parts line up.
     struct MergePlan { juce::ValueTree upper, lower; juce::String upperName, lowerName, refusal; bool aligned = true; };
+    // D127 part 2: Resample Selected Tracks. One stem per track or their sum, rendered offline or recorded in real time.
+    struct ResampleSettings { bool sum = false, online = false; double tailSeconds = 2.0; };
+    struct ResamplePlan
+    {
+        std::vector<juce::ValueTree> tracks;
+        juce::String refusal;
+        double startBeat = 0, endBeat = 0;
+        bool loop = false;
+    };
     struct BounceProgress { int part = 0, parts = 0; float partProgress = 0, total = 0; juce::String name; bool preparing = false; };
     struct FreezeProgress { int track = 0, tracks = 0; float trackProgress = 0, total = 0; juce::String name; bool preparing = false; };
     struct MissingFreeze { juce::String track, file; };

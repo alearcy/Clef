@@ -149,6 +149,21 @@ ProjectSession::MergePlan ProjectSession::mergePlan(const std::vector<juce::Valu
     return plan;
 }
 
+te::AudioTrack* ProjectSession::insertAudioTrackBelow(te::AudioTrack& above, const juce::String& name, const juce::var& folder)
+{
+    juce::ValueTree state(te::IDs::TRACK);
+    state.setProperty(te::IDs::name, name, nullptr);
+    state.setProperty(trackKind::property, trackKind::toString(TrackKind::audio), nullptr);
+    if (folder.toString().isNotEmpty()) state.setProperty(trackFolder::trackProperty, folder, nullptr);
+    auto inserted = edit->insertTrack(te::TrackInsertPoint(above, false), state, nullptr);
+    auto* track = dynamic_cast<te::AudioTrack*>(inserted.get());
+    if (track == nullptr) return nullptr;
+    track->pluginList.addDefaultTrackPlugins(false);
+    routeToMainOutput(*track);
+    reconcileRouting();
+    return track;
+}
+
 juce::Result ProjectSession::mergeMonoTracks(const std::vector<juce::ValueTree>& tracks, bool swapSides, const std::function<bool(float)>& progress)
 {
     if (!edit) return juce::Result::fail("No project.");
@@ -229,20 +244,12 @@ juce::Result ProjectSession::mergeMonoTracks(const std::vector<juce::ValueTree>&
         modified = wasModified;
         return juce::Result::fail(message);
     };
-    juce::ValueTree state(te::IDs::TRACK);
-    state.setProperty(te::IDs::name, name, nullptr);
-    state.setProperty(trackKind::property, trackKind::toString(TrackKind::audio), nullptr);
-    for (const auto& property : { juce::Identifier(trackFolder::trackProperty), juce::Identifier(transpose::excludedID) })
-        if (upper->state.hasProperty(property)) state.setProperty(property, upper->state[property], nullptr);
     // Below the lower source; below the upper one when the lower is in another folder, so the folder stays together.
     auto* above = upper->state[trackFolder::trackProperty] == lower->state[trackFolder::trackProperty] ? lower : upper;
-    auto inserted = edit->insertTrack(te::TrackInsertPoint(*above, false), state, nullptr);
-    auto* track = dynamic_cast<te::AudioTrack*>(inserted.get());
+    auto* track = insertAudioTrackBelow(*above, name, upper->state[trackFolder::trackProperty]);
     if (track == nullptr) return fail("Unable to create the merged track.");
-    track->pluginList.addDefaultTrackPlugins(false);
+    if (upper->state.hasProperty(transpose::excludedID)) track->state.setProperty(transpose::excludedID, upper->state[transpose::excludedID], &history);
     if (const auto colour = upper->getColour(); colour.getAlpha() > 0) track->setColour(colour);
-    routeToMainOutput(*track);
-    reconcileRouting();
     if (auto* destination = upper->getOutput().getDestinationTrack())
         if (auto* target = dynamic_cast<te::AudioTrack*>(destination)) routeOutputTo(*track, *target);
 

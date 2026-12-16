@@ -1690,6 +1690,15 @@ public:
     juce::Result clearTrackInputSources(const juce::ValueTree& track);
     int trackInputCount(const juce::ValueTree& track) const;
 
+    // D127 part 2: the selected tracks as heard (post-fader, before any bus they feed) over the loop, or first to last
+    // part, on new audio tracks below them; the sources are unchanged. One undo step "Resample".
+    ResamplePlan resamplePlan(const std::vector<juce::ValueTree>& tracks) const;
+    juce::Result resample(const std::vector<juce::ValueTree>& tracks, const ResampleSettings&,
+                          const std::function<bool(const RenderProgress&)>& progress = {});
+    // The last choices, saved in the document outside the undo history.
+    ResampleSettings lastResampleSettings() const;
+    void setLastResampleSettings(const ResampleSettings&);
+
     // D127: two mono audio tracks become one new stereo track below the lower one; the sources are muted.
     // One undo step; cancel or a failure leaves no file and no history.
     MergePlan mergePlan(const std::vector<juce::ValueTree>& tracks) const;
@@ -2028,6 +2037,11 @@ private:
     tracktion::AudioTrack* trackInputBus(const tracktion::Track& receiver) const;
     void removeTrackInputSources(tracktion::AudioTrack& receiver);
     void updateTrackInputs();
+    // A new audio track directly below `above`, in the given folder, with its default plugins and master output.
+    tracktion::AudioTrack* insertAudioTrackBelow(tracktion::AudioTrack& above, const juce::String& name, const juce::var& folder);
+    struct ResampledFile { juce::File file; double start = 0, length = 0, offset = 0; };
+    juce::Result renderResample(const ResamplePlan&, const ResampleSettings&, const std::function<bool(const RenderProgress&)>&, std::vector<ResampledFile>&);
+    juce::Result recordResample(const ResamplePlan&, const ResampleSettings&, const std::function<bool(const RenderProgress&)>&, std::vector<ResampledFile>&);
     // Opens a just-loaded plugin's window when openPluginOnLoad is on.
     void showOnLoad(tracktion::Plugin&);
     // D53 helpers (ArrangementTrack.cpp).
