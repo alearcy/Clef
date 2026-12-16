@@ -29,11 +29,11 @@ Motivation: a cello recorded with two microphones in an X pair, stored as two mo
 2. Each linked source has Pre/Post toggle (default Post) and on/off, as D58. Several sources are summed on a hidden summing bus (reuse the D58 mechanism, tagged for the receiving track's input).
 3. The signal behaves as an interface input: it can be monitored (D24 monitoring, default off) and recorded (D106) on that track. Recording while the transport plays captures the source tracks as heard, with latency compensated so the file lines up with the timeline.
 4. Mute/solo of a source do not change what it feeds (as D58).
-5. **Resample / stems**: command "Resample Selected Tracks" with tracks selected creates, for each selected track, a new audio track with that track as its input (Post), arms it, and records the project range (loop, or first to last part) in one pass, offline when possible. Option "One stem per track" (default) or "Sum to one track". Result is plain audio parts; the sources are left unchanged.
+5. **Resample / stems**: command "Resample Selected Tracks" with tracks selected creates, for each selected track, a new audio track with that track as its input (Post), arms it, and records the project range (loop, or first to last part) in one pass. The dialog lets the composer choose **Offline** (faster than real time, default) or **Online** (real time, needed for live hardware or plugins that cannot render offline); the choice is remembered. Option "One stem per track" (default) or "Sum to one track". Result is plain audio parts; the sources are left unchanged.
 6. Commands: "Track Input: Sources…" (opens the menu for the selected audio track), "Resample Selected Tracks". Both in the registry with assignable keystrokes.
 7. Saved in the project; deleting a source removes its link in the same undo step.
 
 ## Open points
-- Online (real-time) vs offline recording for Resample: default offline, decided in implementation after checking the D80 render path.
+- Offline vs online recording for Resample: the composer chooses in the dialog (mockup comment 2026-12-16); default offline, implemented after checking the D80 render path.
 - Whether a stereo-aware pan law is applied when merging (default none: pure L/R).
 - Mockup approval, then implementation order: part 1 first, part 2 second.
