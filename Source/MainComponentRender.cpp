@@ -769,6 +769,64 @@ void MainComponent::runMerge(const std::vector<juce::ValueTree>& tracks, bool sw
     refresh();
     focusEditor();
 }
+bool MainComponent::canResampleSelection() const
+{
+    const auto master = session.masterTrackIdentity();
+    const auto& tracks = session.selectedTrackIdentities();
+    return std::any_of(tracks.begin(), tracks.end(), [&](const auto& track) { return track != master; });
+}
+void MainComponent::openResampleDialog()
+{
+    if (rendering) return;
+    if (resampleWindow) { resampleWindow->toFront(true); return; }
+    const auto tracks = session.selectedTrackIdentities();
+    const auto plan = session.resamplePlan(tracks);
+    if (plan.refusal.isNotEmpty()) { arrangement.showRefusal(juce::Desktop::getMousePosition(), plan.refusal); return; }
+    juce::Component::SafePointer<MainComponent> safe(this);
+    const auto close = [safe] { juce::MessageManager::callAsync([safe] { if (safe) { safe->resampleWindow.reset(); safe->focusEditor(); } }); };
+    auto dialog = std::make_unique<ResampleDialog>(plan, session.lastResampleSettings());
+    dialog->onCancel = close;
+    dialog->onResample = [safe, close, tracks](const ProjectSession::ResampleSettings& settings) {
+        close();
+        juce::MessageManager::callAsync([safe, tracks, settings] { if (safe) safe->runResample(tracks, settings); });
+    };
+    resampleWindow = std::make_unique<RenderWindow>("Resample Selected Tracks", close);
+    resampleWindow->setContentOwned(dialog.release(), true);
+    resampleWindow->centreAroundComponent(this, resampleWindow->getWidth(), resampleWindow->getHeight());
+    resampleWindow->setVisible(true);
+    resampleWindow->toFront(true);
+}
+void MainComponent::runResample(const std::vector<juce::ValueTree>& tracks, const ProjectSession::ResampleSettings& settings)
+{
+    if (rendering) return;
+    const auto plan = session.resamplePlan(tracks);
+    if (plan.refusal.isNotEmpty()) { arrangement.showRefusal(juce::Desktop::getMousePosition(), plan.refusal); return; }
+    session.setLastResampleSettings(settings);
+    juce::StringArray names;
+    for (const auto& track : plan.tracks) names.add(session.trackName(track));
+    juce::Result result = juce::Result::ok();
+    {
+        const juce::ScopedValueSetter<bool> busy(rendering, true);
+        renderStatus = std::make_unique<RenderStatusView>(names, "RESAMPLE " + juce::String::fromUTF8("\xc2\xb7")
+                                                          + (settings.online ? " RECORDING" : " RENDERING"), "Resampling",
+                                                          "Cancel leaves the project as it was; no file is kept.");
+        addAndMakeVisible(*renderStatus);
+        renderStatus->setBounds(getLocalBounds());
+        renderStatus->toFront(true);
+        if (renderStatus->isShowing()) renderStatus->grabKeyboardFocus(); // Escape cancels
+        result = session.resample(tracks, settings, [this](const ProjectSession::RenderProgress& progress)
+        {
+            renderStatus->setProgress(progress);
+            return !renderStatus->cancelled;
+        });
+    }
+    renderStatus.reset();
+    if (result.wasOk()) showStatus("Resampled: " + names.joinIntoString(", ") + ".");
+    else if (result.getErrorMessage().endsWith("cancelled.")) showStatus("Resample cancelled.");
+    else showResult(result);
+    refresh();
+    focusEditor();
+}
 void MainComponent::pollFreezes()
 {
     if (rendering || freezeNotice || quarantineNotice || missingAudioNotice || loadingView != nullptr

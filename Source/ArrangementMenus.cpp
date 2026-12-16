@@ -403,6 +403,9 @@ juce::PopupMenu Arrangement::trackMenu(const juce::ValueTree& identity) const
         if (audioTrack) add(command::mergeMonoTracks, juce::String::fromUTF8("Merge Mono Tracks to Stereo\xe2\x80\xa6"),
                             !commandEnabled || commandEnabled(command::mergeMonoTracks));
     }
+    // D127: any channel but the master can be printed.
+    if (!master) add(command::resampleSelected, juce::String::fromUTF8("Resample Selected Tracks\xe2\x80\xa6"),
+                     !commandEnabled || commandEnabled(command::resampleSelected));
     // D83: on every channel but the master; the clicked track, or every selected one when it is among them.
     if (!master)
     {

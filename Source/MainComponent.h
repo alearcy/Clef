@@ -7,6 +7,7 @@
 #include "ScoreLayoutWindow.h"
 #include "BounceDialog.h"
 #include "MergeDialog.h"
+#include "ResampleDialog.h"
 #include "RenderStatusView.h"
 #include "AudioEditorPanel.h"
 #include "AraKeyMonitor.h"
@@ -237,6 +238,9 @@ friend struct TemplateUIChecks;
     // D127: exactly two audio tracks selected; the dialog, then the merge behind the render card.
     bool canMergeSelection() const;
     void openMergeDialog();
+    bool canResampleSelection() const;
+    void openResampleDialog();
+    void runResample(const std::vector<juce::ValueTree>& tracks, const ProjectSession::ResampleSettings& settings);
     void runMerge(const std::vector<juce::ValueTree>& tracks, bool swap);
     void bounceAgain();
     void runBounce(const ProjectSession::BounceSettings&, const ProjectSession::BounceSource&);
@@ -551,7 +555,7 @@ friend struct TemplateUIChecks;
     // D80: the Render window, the overwrite question and the card shown while a render runs and after it.
     std::unique_ptr<juce::DocumentWindow> renderWindow;
     std::unique_ptr<juce::DocumentWindow> bounceWindow; // D82
-    std::unique_ptr<juce::DocumentWindow> mergeWindow; // D127
+    std::unique_ptr<juce::DocumentWindow> mergeWindow, resampleWindow; // D127
     std::unique_ptr<style::NoticeBox> renderQuestion;
     std::unique_ptr<style::NoticeBox> freezeNotice; // D81: the out-of-date question or the missing-file notice
     std::unique_ptr<RenderStatusView> renderStatus;

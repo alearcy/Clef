@@ -246,6 +246,7 @@ enum ID
     toggleStatusInfo,
     // D127: two mono audio tracks become one stereo track.
     mergeMonoTracks,
+    trackInputSources, resampleSelected,
 };
 }
 

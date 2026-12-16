@@ -1,5 +1,6 @@
 #pragma once
 #include "BounceUIChecks.h"
+#include "TrackSourceRow.h"
 
 namespace composer
 {
@@ -58,6 +59,56 @@ struct MergeUIChecks
                 && session.trackMuted(left) && session.trackMuted(right) && session.undoDescription() == "Merge Mono Tracks to Stereo",
                 "D127 UI: the merged track below, the sources muted, one undo step");
         std::cout << "D127 merge in the window PASS\n";
+
+        // Part 2: the commands, the Resample dialog from a track's menu, and a source row.
+        require(main.commands.find(command::resampleSelected) != nullptr && !main.commands.search("resample").empty()
+                && main.commands.find(command::trackInputSources) != nullptr && !main.commands.search("track input sources").empty(),
+                "D127 UI: Resample and Track Input Sources found by search");
+        select(left, right);
+        const int before = session.trackNames().size();
+        main.arrangement.onTrackCommand(command::resampleSelected, left);
+        require(main.resampleWindow != nullptr, "D127 UI: the Resample dialog opens from the track menu");
+        auto* resample = dynamic_cast<ResampleDialog*>(main.resampleWindow->getContentComponent());
+        require(resample != nullptr && !resample->chosen().sum && !resample->chosen().online, "D127 UI: stems, offline by default");
+        if (renders != juce::File())
+            UI::write(resample->createComponentSnapshot(resample->getLocalBounds()), renders.getChildFile("resample-dialog.png"));
+        require(resample->keyPressed(juce::KeyPress(juce::KeyPress::returnKey)), "D127 UI: Return resamples");
+        for (int i = 0; i < 1500 && session.trackNames().size() == before; ++i) UI::pump(20);
+        for (int i = 0; i < 1500 && main.rendering; ++i) UI::pump(20);
+        UI::pump(50);
+        require(session.trackNames().size() == before + 2 && session.undoDescription() == "Resample"
+                && session.trackName(session.trackIdentity(indexOf(left) + 1)) == "Cello L Resample", "D127 UI: a stem below each source");
+
+        const auto eligible = session.trackInputSources(right);
+        require(!eligible.empty(), "D127 UI: eligible sources");
+        using Action = TrackSourceRow::Action;
+        Action chosen = Action::toggle;
+        TrackSourceRow row(eligible.front(), [&](Action a) { chosen = a; });
+        row.setSize(300, 24);
+        row.choose(Action::link);
+        require(chosen == Action::link, "D127 UI: a source row links");
+        require(session.setTrackInputSource(right, pad, true).wasOk(), "D127 UI: a linked source");
+        if (renders != juce::File())
+        {
+            const auto rows = session.trackInputSources(right);
+            juce::Component sheet;
+            sheet.setSize(300, 24 * static_cast<int>(rows.size()));
+            std::vector<std::unique_ptr<TrackSourceRow>> shown;
+            for (const auto& source : rows)
+            {
+                shown.push_back(std::make_unique<TrackSourceRow>(source, [](Action) {}));
+                sheet.addAndMakeVisible(*shown.back());
+                shown.back()->setBounds(0, 24 * static_cast<int>(shown.size() - 1), 300, 24);
+            }
+            sheet.setOpaque(false);
+            juce::Image image(juce::Image::RGB, sheet.getWidth() * 2, sheet.getHeight() * 2, true);
+            juce::Graphics g(image);
+            g.fillAll(palette::surface);
+            g.addTransform(juce::AffineTransform::scale(2.0f));
+            sheet.paintEntireComponent(g, true);
+            UI::write(image, renders.getChildFile("track-sources.png"));
+        }
+        std::cout << "D127 resample in the window PASS\n";
     }
 };
 }

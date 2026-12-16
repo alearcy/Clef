@@ -5,3 +5,13 @@
 - Part 1 implemented. Local, build-release: `ctest -R "^(MergePlayback|MergeUI|BounceUI|ProjectSession|Assistant|TrackKinds)$"` passed.
 - Snapshot `UI/Library/snapshots/merge-dialog.png` compared with board 1: matches.
 - Not done: manual app run and listening.
+
+## 2026-12-17
+- Part 2 implemented (track inputs, Resample offline and online, In menu, dialog).
+- Found while testing online resample: several track inputs are captured by parallel graph threads, and the D106
+  record queue was single-producer (hang on Stop, later a false overflow). The queue is now a lock-free
+  multi-producer ring; `AudioRecordingChecks` pushes from four threads. 20 of 20 runs of `--track-input` passed after
+  the fix.
+- Snapshots `resample-dialog.png` and `track-sources.png`: match boards 2 and 3, except that the exclusive choices
+  are checkboxes (kit) where the board drew radio dots, and each menu click makes one change.
+- Not done: manual app run, listening, a high-reasoning review of the queue change.

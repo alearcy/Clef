@@ -543,6 +543,7 @@ struct ProjectSessionTypes
         juce::String refusal;
         double startBeat = 0, endBeat = 0;
         bool loop = false;
+        int startBar = 1, endBar = 1;
     };
     struct BounceProgress { int part = 0, parts = 0; float partProgress = 0, total = 0; juce::String name; bool preparing = false; };
     struct FreezeProgress { int track = 0, tracks = 0; float trackProgress = 0, total = 0; juce::String name; bool preparing = false; };

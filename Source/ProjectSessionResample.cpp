@@ -87,6 +87,12 @@ ProjectSession::ResamplePlan ProjectSession::resamplePlan(const std::vector<juce
     const auto range = loopEnabled ? loopLocators().value_or(automaticLoop()) : projectRange();
     plan.startBeat = range.start;
     plan.endBeat = range.end;
+    const auto barAt = [this](double beat)
+    {
+        return edit->tempoSequence.toBarsAndBeats(edit->tempoSequence.toTime(te::BeatPosition::fromBeats(std::max(0.0, beat)))).bars + 1;
+    };
+    plan.startBar = barAt(plan.startBeat);
+    plan.endBar = barAt(plan.endBeat - 1.0e-6);
     if (!(plan.endBeat > plan.startBeat)) plan.refusal = "There is nothing to resample yet.";
     return plan;
 }

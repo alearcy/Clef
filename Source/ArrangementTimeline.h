@@ -330,6 +330,9 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
             // D100: In names the one input of the track's kind.
             const auto inputText = audio() ? s.audioInputName(target) : "MIDI " + inputName;
             input.setButtonText("In: " + inputText);
+            // D127: other tracks feeding this one show in the track's accent.
+            if (audio() && s.trackInputCount(target) > 0) input.setColour(juce::TextButton::textColourOffId, s.trackColour(target));
+            else input.removeColour(juce::TextButton::textColourOffId);
             output.setButtonText("Out: " + outputName);
             hint(input, command::trackInput, "Choose Track Input: " + inputText);
             hint(output, command::trackOutput, "Choose Track Output: " + outputName);
