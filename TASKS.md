@@ -52,9 +52,7 @@ Done.
 **UI motion and in-place editors** — composer request 2026-12-11. Done.
 
 **11 Stems and notation**
-- [D86 — Score lane in the MIDI editor](Specs/D86-Score-Lane.md) — spec and mockup approved; ready (E06 accepted)
 - D116 — BWF timecode in rendered stems, so Digital Performer places them on import
-- [D117 — MusicXML export](Specs/D117-MusicXML-Export.md): multi-instrument score, transposing instruments, a notation-only dynamics lane, articulations from expression maps
 
 **12 Picture**
 - E09 — Probe: video playback in sync with the transport
@@ -65,15 +63,7 @@ Done.
 - [D09 — CLAP instruments](Specs/D09-CLAP-Instruments.md) — deferred until a hosting adapter exists
 
 **14 Suno stems to articulated orchestral MIDI** — one JSON map per sample library; articulations are D63 directions
-- [D126 — Articulation map: schema and loader](Specs/D126-Articulation-Map-Schema.md) — implemented, automated checks green; awaiting CI
-- [D127 — Settings › Articulation Libraries: import, view and edit maps in a form](Specs/D127-Articulation-Libraries-Settings.md) — implemented; pure parts tested; awaiting macOS build, GUI check and CI
-- D128 — Articulation Split loads a library from the Settings list: asks before replacing rows, keyswitch velocity, `requires` CC, velocity-zone advance, first-note link; a missing library opens Settings; spec and mockup approved, node loading built and seen working on macOS (Cinematic Studio Strings fills the rows); listening check done. Open: CI
-- [D129 — Abstract articulations over D63 directions, editable in the piano roll](Specs/D129-Abstract-Articulations.md) — implemented, automated checks green, GUI check done; awaiting CI
-- [D130 — muscriptor.cpp and ggml pinned in `cmake/fetch-dependencies.sh`](Specs/D130-Muscriptor-Dependencies.md) — implemented, built locally; awaiting CI (own PR)
-- [D131 — Audio-to-MIDI transcription](Specs/D131-Audio-To-MIDI-Transcription.md) behind `TranscriptionBackend`; weights downloaded on demand after showing the CC BY-NC license — implemented and checked in the app; CI pending
-- [D132 — Classify articulations and write dynamics](Specs/D132-Articulation-Classifier.md) — implemented and checked by hand by Arcy 2026-12-15; awaiting CI on the branch merge
-- [D133 — Level matching](Specs/D133-Level-Matching.md) — implemented and checked by hand by Arcy 2026-12-15; awaiting CI on the branch merge: Clef applies each articulation's measured offset on a CC7 lane that follows the dynamics lane, so a pp legato then an ff staccato still gets louder
-- [D134 — Measure levels](Specs/D134-Measure-Levels.md) — implemented and checked by hand by Arcy 2026-12-17; awaiting CI on the branch merge: automatic measure from the Articulation Split node: offline renders of the same test note per articulation at several dynamics through the loaded instrument (onset delay, loudness), written back to the library
+- [D127 — Settings › Articulation Libraries: import, view and edit maps in a form](Specs/D127-Articulation-Libraries-Settings.md) — implemented, CI green; awaiting GUI check
 
 **Nice to have** — not in the first release
 - D64 — MPE with per-note automation
