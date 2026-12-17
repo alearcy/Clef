@@ -148,6 +148,9 @@ struct EditorBehaviour : te::EngineBehaviour
     {
         return hooks->recordingFile ? hooks->recordingFile(track, extension) : juce::File();
     }
+    // A muted or not-soloed track keeps processing its plugins (the track output stays silent): a sampler such as
+    // Kontakt only initialises its instrument while it is processed, and a mute or solo must not change what loads.
+    bool shouldProcessMutedTracks() override { return true; }
     // D58: a muted source keeps feeding its sidechains; every other send stays silent while muted.
     bool shouldProcessAuxSendWhenTrackIsMuted(te::AuxSendPlugin& send) override { return sidechain::tagged(send.state); }
     // D28: controller segments ramp (and bend) in every sequence Tracktion builds to play or export a clip.
