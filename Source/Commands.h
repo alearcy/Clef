@@ -247,6 +247,8 @@ enum ID
     // D127: two mono audio tracks become one stereo track.
     mergeMonoTracks,
     trackInputSources, resampleSelected,
+    // D132: the Assistant's reasoning effort.
+    assistantEffortDefault, assistantEffortLow, assistantEffortMedium, assistantEffortHigh,
 };
 }
 

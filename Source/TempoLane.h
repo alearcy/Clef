@@ -44,6 +44,7 @@ public:
     void paint(juce::Graphics&) override;
     bool hitTest(int x, int y) override;
     void mouseMove(const juce::MouseEvent&) override;
+    void mouseExit(const juce::MouseEvent&) override;
     void mouseDown(const juce::MouseEvent&) override;
     void mouseDrag(const juce::MouseEvent&) override;
     void mouseUp(const juce::MouseEvent&) override;
@@ -94,6 +95,7 @@ private:
     Tool tool = Tool::select;
     juce::MouseCursor toolCursor;
     std::vector<double> selection;
+    std::optional<double> hoveredBeat; // the point under the pointer: its tempo shows beside it
     std::vector<Point> painted;
     Gesture gesture = Gesture::none;
     juce::Point<float> down, last;

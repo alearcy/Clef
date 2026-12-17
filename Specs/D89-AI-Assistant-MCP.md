@@ -61,7 +61,7 @@ in results.
 - The API key is stored in the system credential store (macOS Keychain now; Windows Credential Manager and
   libsecret when those platforms arrive), one key per provider, never in the project or in settings files.
   Settings › Assistant shows the chat switch, provider (two raised buttons), the masked key with Replace… and
-  Remove, the endpoint (editable for OpenAI-compatible), the model, and for MCP the switch, connection
+  Remove, the endpoint (editable for OpenAI-compatible), the model, the reasoning effort ([D132](D132-Assistant-Effort.md)), and for MCP the switch, connection
   status, the client configuration with Copy, and New token.
 - Confirmation dialogs name their source (Assistant with its model, or the MCP client), say what will
   happen, and offer Refuse plus Allow (file access, with the path and Change…) or Delete in `danger`.

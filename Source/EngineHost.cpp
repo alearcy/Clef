@@ -74,8 +74,14 @@ public:
                     editor = std::make_unique<juce::GenericAudioProcessorEditor>(*instance);
         // A plugin whose editor accepts a resize (Melodyne, RePitch and VocAlign do) gets a window to drag, held to
         // the sizes the plugin's own editor accepts.
+        // A VST3 that resizes its own view (IK Multimedia's do, from a handle in the editor) fights a resizable host
+        // window: it opens shrunk and jumps to the top of the screen when a parameter changes. Those windows follow
+        // the plugin instead; ARA plugins keep the drag.
+        auto* external = dynamic_cast<te::ExternalPlugin*>(&p);
+        const bool vst3 = external != nullptr && external->desc.pluginFormatName == "VST3" && !external->desc.hasARAExtension;
         auto* editorComponent = dynamic_cast<te::Plugin::EditorComponent*>(editor.get());
-        const bool resizable = editorComponent != nullptr && (editorComponent->isEditorResizable() || editorComponent->allowWindowResizing());
+        const bool resizable = editorComponent != nullptr
+            && (editorComponent->allowWindowResizing() || (!vst3 && editorComponent->isEditorResizable()));
         auto* constrainer = resizable ? editorComponent->getBoundsConstrainer() : nullptr;
         if (editor && header) setContentOwned(new HeaderedEditor(std::move(header), std::move(editor)), true);
         else if (editor) setContentOwned(editor.release(), true);
@@ -148,6 +154,9 @@ struct EditorBehaviour : te::EngineBehaviour
     {
         return hooks->recordingFile ? hooks->recordingFile(track, extension) : juce::File();
     }
+    // A muted or not-soloed track keeps processing its plugins (the track output stays silent): a sampler such as
+    // Kontakt only initialises its instrument while it is processed, and a mute or solo must not change what loads.
+    bool shouldProcessMutedTracks() override { return true; }
     // D58: a muted source keeps feeding its sidechains; every other send stays silent while muted.
     bool shouldProcessAuxSendWhenTrackIsMuted(te::AuxSendPlugin& send) override { return sidechain::tagged(send.state); }
     // D28: controller segments ramp (and bend) in every sequence Tracktion builds to play or export a clip.

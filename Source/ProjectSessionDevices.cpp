@@ -281,7 +281,9 @@ std::vector<juce::MidiDeviceInfo> ProjectSession::audioInputs() const
         }
     audioInputCacheDevice = hardware;
     audioInputCacheFingerprint = fingerprint();
-    audioInputCacheDirty = false;
+    // An empty list is read while the device is still reconfiguring: do not keep it, or the inputs show as
+    // unavailable until something else invalidates the cache.
+    audioInputCacheDirty = cachedAudioInputs.empty();
     return cachedAudioInputs;
 }
 juce::String ProjectSession::audioInputID(const juce::ValueTree& target) const

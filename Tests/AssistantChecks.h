@@ -285,6 +285,11 @@ inline void checkAssistantProviders(const juce::File& directory)
         require(request.url == "https://api.anthropic.com/v1/messages" && request.headers.contains("x-api-key: sk-test")
                 && json(request.body)["tools"][0]["input_schema"].isObject() && json(request.body)["fallbacks"].toString() == "default",
                 "D89: the Anthropic request");
+        require(json(request.body)["output_config"]["effort"].toString() == "medium", "D132: medium effort by default");
+        adapter->setEffort("high");
+        require(json(adapter->request("k").body)["output_config"]["effort"].toString() == "high", "D132: a new effort, same conversation");
+        adapter->setEffort({});
+        require(!json(adapter->request("k").body).hasProperty("output_config"), "D132: the provider default sends no effort");
         require(adapter->read(429, R"({"error":{"message":"Slow down."}})").error.contains("rate limited"), "D89: a provider error");
         const auto reply = adapter->read(200, R"({"stop_reason":"tool_use","content":[{"type":"thinking","thinking":"","signature":"s"},
             {"type":"text","text":"Adding."},{"type":"tool_use","id":"t1","name":"create_tracks","input":{"type":"midi"}}]})");
@@ -301,6 +306,7 @@ inline void checkAssistantProviders(const juce::File& directory)
         const auto request = adapter->request({});
         require(request.url == "http://localhost:11434/v1/chat/completions" && !request.headers.contains("authorization")
                 && json(request.body)["tools"][0]["function"]["parameters"].isObject(), "D89: the OpenAI-compatible request");
+        require(json(request.body)["reasoning_effort"].toString() == "medium", "D132: the OpenAI-compatible effort");
         const auto reply = adapter->read(200, R"({"choices":[{"finish_reason":"tool_calls","message":{"role":"assistant","content":null,
             "tool_calls":[{"id":"c1","type":"function","function":{"name":"set_tempo","arguments":"{\"bpm\":80}"}}]}}]})");
         require(reply.calls.size() == 1 && static_cast<int>(reply.calls[0].arguments["bpm"]) == 80, "D89: the OpenAI-compatible reply");

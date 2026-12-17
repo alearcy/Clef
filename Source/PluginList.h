@@ -81,7 +81,21 @@ private:
     ProjectSession& session;
     std::unique_ptr<List> body;
     juce::Viewport scroller;
-    juce::TextEditor search;
+    // The search field keeps the focus while the composer types, so Up and Down move the list selection from it.
+    struct SearchField final : juce::TextEditor
+    {
+        std::function<void(int)> onStep;
+        bool keyPressed(const juce::KeyPress& key) override
+        {
+            if (onStep && key.getModifiers().isAnyModifierKeyDown() == false)
+            {
+                if (key == juce::KeyPress::downKey) { onStep(1); return true; }
+                if (key == juce::KeyPress::upKey) { onStep(-1); return true; }
+            }
+            return juce::TextEditor::keyPressed(key);
+        }
+    } search;
+    void stepSelection(int direction);
     juce::TextButton rescanButton { "Rescan" };
     std::vector<Row> list;
     std::set<juce::String> foldedMakers; // "group/maker"

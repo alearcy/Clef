@@ -15,7 +15,7 @@ struct AddTracksPanel final : juce::Component
         // D100: four kinds in one segmented row; the instrument row stays in place for MIDI only.
         type.setSelected(0);
         type.setTitle("Track type");
-        type.onSelect = [this](int) { update(); };
+        type.onSelect = [this](int index) { type.setSelected(index); update(); };
         count.setRange(1, 64, 1);
         count.setValue(1, juce::dontSendNotification);
         count.setSliderStyle(juce::Slider::IncDecButtons);
