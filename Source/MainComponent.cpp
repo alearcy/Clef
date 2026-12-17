@@ -308,7 +308,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     editorButton.setTitle("Editor");
     editorButton.setClickingTogglesState(false);
     // D121: SEQUENCER | EDITOR | FX RACKS choose the arrangement area's view; MIXER opens the lower panel.
-    editorButton.onClick = [this] { if (centreView() != CentreView::editor) commands.invoke(command::showPianoRoll); };
+    editorButton.onClick = [this] { if (centreView() != CentreView::editor || araEditorPart().isValid()) commands.invoke(command::showPianoRoll); };
     addAndMakeVisible(sequencerButton);
     sequencerButton.setTitle("Sequencer");
     sequencerButton.setClickingTogglesState(false);
@@ -2149,7 +2149,7 @@ void MainComponent::refresh()
     }
     const bool araLower = mixerTab && araEditorOpen && araDocked && araPart.isValid();
     const bool araFloating = araEditorOpen && !araDocked && araPart.isValid();
-    editorButton.setEnabled(hasPart || audioPart.isValid());
+    editorButton.setEnabled(hasPart || audioPart.isValid() || araPart.isValid());
     inspectorButton.setToggleState(inspectorVisible, juce::dontSendNotification);
     infoButton.setToggleState(statusInfoVisible, juce::dontSendNotification);
     projectOverview.refresh();
