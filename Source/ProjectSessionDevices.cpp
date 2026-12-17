@@ -300,11 +300,11 @@ juce::String ProjectSession::audioInputName(const juce::ValueTree& target) const
     for (const auto& input : audioInputs()) if (input.identifier == id) { missingSince = 0; return input.name; }
     auto* track = resolveTrack(target);
     const auto stored = track ? track->state["composerAudioInputName"].toString() : id;
-    // A device change makes the list blink empty for a moment: an input is only called unavailable once it has been
-    // missing for a while.
+    // A device change makes the list blink empty for a moment: while no input is listed at all, an input is only
+    // called unavailable once it has been missing for a while. With other inputs listed it is gone now.
     const auto now = juce::Time::getMillisecondCounterHiRes();
     if (missingSince <= 0) missingSince = now;
-    if (now - missingSince < 1500.0 && stored.isNotEmpty()) return stored;
+    if (audioInputs().empty() && now - missingSince < 1500.0 && stored.isNotEmpty()) return stored;
     return "Unavailable: " + stored;
 }
 bool ProjectSession::audioMonitoring(const juce::ValueTree& target) const

@@ -163,7 +163,7 @@ static void checkTrackColours(const juce::File& directory)
     {
         const auto& item = it.getItem();
         if (item.itemID == command::chooseTrackColour || item.itemID == command::resetTrackColour)
-            require(!item.isEnabled, "Colour actions are disabled for a group selection");
+            require(item.isEnabled && item.text.contains("Colours"), "Colour actions apply to a group selection");
     }
 
     // D22 follow-up: piano-roll notes and velocity inherit the selected part's track colour.

@@ -37,11 +37,11 @@ struct PianoRoll::Articulations : juce::Component, juce::SettableTooltipClient, 
         if (!shown()) return 0;
         if (folded()) return headerHeight;
         if (rows.empty()) return headerHeight + style::metrics::controlHeight;
-        // The block shows every row unless the composer dragged its bottom edge; the notes keep at least 80 px.
+        // At most 80 px of rows until the composer drags the bottom edge; the notes keep at least 80 px.
         const auto available = owner.getHeight() - owner.rulerHeight() - owner.laneStackHeight()
             - headerHeight - topPadding - bottomPadding - 80;
         const int all = (int) rows.size() * rowHeight;
-        const int chosen = part.isValid() && (int) part["composerArticulationsHeight"] > 0 ? (int) part["composerArticulationsHeight"] : all;
+        const int chosen = part.isValid() && (int) part["composerArticulationsHeight"] > 0 ? (int) part["composerArticulationsHeight"] : 80;
         return rowTop + bottomPadding + std::clamp(std::min(chosen, all), rowHeight, std::max(rowHeight, available));
     }
     // The bottom edge of the block is a drag handle for its height (kept with the part, like the lane scroll).
