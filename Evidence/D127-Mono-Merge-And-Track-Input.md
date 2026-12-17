@@ -17,3 +17,6 @@
 - Not done: manual app run, listening, a high-reasoning review of the queue change.
 - Arcy asked in the project thread why Resample offered no Post/Pre, range or tail choice: the three fields of board 3
   became controls (Pre fader also offline). `resample-dialog.png` updated.
+- CI run 50027718358: `TrackInput` failed on a JUCE assertion (Debug build). A track feeding an input can arrive
+  mono; the recording device then kept the previous block on the second channel. Fixed in the Tracktion patch; the
+  test now checks both channels. Passed locally in a Debug build configured as in CI.

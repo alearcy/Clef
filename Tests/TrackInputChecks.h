@@ -64,6 +64,7 @@ void checkTrackInputPlayback()
         std::unique_ptr<juce::AudioFormatReader> reader(formats.createReaderFor(file));
         juce::AudioBuffer<float> samples(2, 1);
         reader->read(&samples, 0, 1, static_cast<juce::int64>(0.5 * reader->sampleRate), true, true);
+        check(std::abs(samples.getSample(1, 0) - samples.getSample(0, 0)) < 1.0e-6f, "D127 a mono sum fills both channels");
         check(session.deleteParts({ wave->state }).wasOk(), "D127 clean the receiver");
         return samples.getSample(0, 0);
     };
