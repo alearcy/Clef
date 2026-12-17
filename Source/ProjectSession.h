@@ -2236,7 +2236,6 @@ private:
     void changeListenerCallback(juce::ChangeBroadcaster*) override;
     // Cached discovery only, never a second routing/model authority.
     mutable bool audioInputCacheDirty = true;
-    mutable std::map<juce::String, double> audioInputMissingSince; // per input id: when it was first not found, for the grace period
     mutable const juce::AudioIODevice* audioInputCacheDevice = nullptr;
     mutable juce::String audioInputCacheFingerprint;
     mutable std::vector<juce::MidiDeviceInfo> cachedAudioInputs;
