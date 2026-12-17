@@ -55,9 +55,11 @@ struct MergeUIChecks
         for (int i = 0; i < 1500 && session.trackNames().size() == tracks; ++i) UI::pump(20);
         for (int i = 0; i < 1500 && main.rendering; ++i) UI::pump(20);
         UI::pump(50);
-        require(session.trackNames().size() == tracks + 1 && session.trackName(session.trackIdentity(indexOf(right) + 1)) == "Cello L + Cello R"
-                && session.trackMuted(left) && session.trackMuted(right) && session.undoDescription() == "Merge Mono Tracks to Stereo",
-                "D127 UI: the merged track below, the sources muted, one undo step");
+        require(session.trackNames().size() == tracks + 1, ("D127 UI: one merged track added (" + juce::String(session.trackNames().size() - tracks) + ")").toRawUTF8());
+        const auto below = session.trackName(session.trackIdentity(indexOf(right) + 1));
+        require(below == "Cello L + Cello R", ("D127 UI: the merged track below the sources (found \"" + below + "\")").toRawUTF8());
+        require(session.trackMuted(left) && session.trackMuted(right), "D127 UI: the sources muted");
+        require(session.undoDescription() == "Merge Mono Tracks to Stereo", ("D127 UI: one undo step (found \"" + session.undoDescription() + "\")").toRawUTF8());
         std::cout << "D127 merge in the window PASS\n";
 
         // Part 2: the commands, the Resample dialog from a track's menu, and a source row.
