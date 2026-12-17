@@ -761,10 +761,10 @@ juce::Result ProjectSession::addInstrumentRack(const juce::ValueTree& identity)
     if (pendingInstrument) return juce::Result::fail("An instrument is still loading.");
     stop();
     auto& history = edit->getUndoManager();
-    history.beginNewTransaction("New instrument rack");
+    beginTransaction("New instrument rack");
     auto type = createRackType(*edit, "Instrument Rack " + juce::String(edit->getRackList().size() + 1), newRackMacros);
     auto plugin = type != nullptr ? edit->getPluginCache().createNewPlugin(te::RackInstance::create(*type)) : nullptr;
-    if (plugin == nullptr) { history.undoCurrentTransactionOnly(); return juce::Result::fail("The rack could not be created."); }
+    if (plugin == nullptr) { rollBackTransaction(); return juce::Result::fail("The rack could not be created."); }
     plugin->state.setProperty("composerInstrument", true, nullptr);
     track->pluginList.insertPlugin(plugin, 0, nullptr);
     if (midiRoute(*track).isNotEmpty()) routeToMainOutput(*track);
@@ -843,17 +843,17 @@ juce::Result ProjectSession::wrapInstrumentInRack(const juce::ValueTree& identit
     if (pendingInstrument) return juce::Result::fail("An instrument is still loading.");
     stop();
     auto& history = edit->getUndoManager();
-    history.beginNewTransaction("Wrap instrument in rack");
+    beginTransaction("Wrap instrument in rack");
     const int index = pluginListIndex(track->pluginList, *plugin);
     auto type = createRackType(*edit, plugin->getName() + " Rack", newRackMacros);
-    if (type == nullptr) { history.undoCurrentTransactionOnly(); return juce::Result::fail("The rack could not be created."); }
+    if (type == nullptr) { rollBackTransaction(); return juce::Result::fail("The rack could not be created."); }
     // The same instance moves into the rack: its state, sound and window stay as they were.
-    if (!addToInstrumentRack(*type, *plugin)) { history.undoCurrentTransactionOnly(); return juce::Result::fail("This instrument cannot live in a rack."); }
+    if (!addToInstrumentRack(*type, *plugin)) { rollBackTransaction(); return juce::Result::fail("This instrument cannot live in a rack."); }
     auto rack = edit->getPluginCache().createNewPlugin(te::RackInstance::create(*type));
-    if (rack == nullptr) { history.undoCurrentTransactionOnly(); return juce::Result::fail("The rack could not be created."); }
+    if (rack == nullptr) { rollBackTransaction(); return juce::Result::fail("The rack could not be created."); }
     rack->state.setProperty("composerInstrument", true, nullptr);
     track->pluginList.insertPlugin(rack, std::max(0, index), nullptr);
-    history.beginNewTransaction();
+    endTransaction();
     modified = true;
     return juce::Result::ok();
 }

@@ -44,6 +44,16 @@ Mode row (segments up to four, a prefixed menu beyond), the display, one knob ro
 wraps. Every value says what it is; nothing is truncated — the node grows. A one-mode setting swaps
 in place in the mode row; a knob dims instead of jumping.
 
+An Articulation Split's footer: "+ Row", the Library menu with a gear [tool button](../components/tool-button.md)
+beside it (opens Settings › Articulation Libraries), the library status chip, a **Measure…** button (D134, at most 78 wide,
+disabled with the reason in its tooltip until a library and a linked row exist) and the Active menu. Measuring shows the render
+status view, then a [notice](../components/notice-box.md) with the Articulation / Now / Measured table and Apply / Cancel, then a
+dialog asking Project only or Save to Library. Mockup: `UI/Mockups/D134/`. The menu's None
+item and the changed chip's tooltip show the live bindings of their commands.
+
+A row's name field opens the link menu on right-click (D129: None, then the six abstract articulations,
+the current one ticked); its tooltip states the link.
+
 ## Folding
 Any node folds to one line (power, bold name, ▸) keeping every pin on its edge; the graph never
 reflows. The bold label reserves its measured width and 2 px of clearance

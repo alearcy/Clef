@@ -198,6 +198,7 @@ juce::PopupMenu Arrangement::partMenu(const juce::ValueTree& identity) const
         addCommand(menu, command::partGain, juce::String::fromUTF8("Part Gain…")); // D77
         addCommand(menu, command::resetGainCurve, "Reset Gain Curve");
         addCommand(menu, command::stripSilence, juce::String::fromUTF8("Strip Silence…"));
+        addCommand(menu, command::transcribeToMidi, juce::String::fromUTF8("Transcribe to MIDI…")); // D131
         menu.addSeparator();
     }
     else if (identity.isValid())
@@ -299,6 +300,7 @@ void Arrangement::performPartAction(int action, const juce::ValueTree& identity,
     if ((action == command::araFollowTrack || action == command::araOpenEditor) && onCommand) { onCommand(action); return; } // D123
     if ((action == command::splitAtPlayhead || action == command::glueParts) && onCommand) { onCommand(action); return; } // D79
     if ((action == command::bounceInPlace || action == command::bounceAgain) && onCommand) { onCommand(action); return; } // D82
+    if (action == command::transcribeToMidi && onCommand) { onCommand(action); return; } // D131
     if (action >= araPluginAction && action < araPluginAction + 256) // D87: the submenu's plugin rows
     {
         const auto plugins = session.araPlugins();

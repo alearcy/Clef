@@ -312,20 +312,16 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
             g.fillRect(x0, y, 4, rowHeight);
             g.setColour(folderAccent.withAlpha(style::isLightTheme() ? 0.42f : 0.35f));
             g.fillRect(x0 + 4, y, std::max(0, width0 - 4), 1);
-            // Disclosure triangle: collapsed folders hide every member row.
-            juce::Path triangle;
             // Name line on top, like a track header; the subtitle sits under it, never over it.
             const auto folderLayout = headerLayout(labelWidth - indent, rowHeight, style::HeaderRowKind::folder);
             const bool visualSubtitle = row.track < 0 && rowHeight >= 34;
             const int folderLineY = visualSubtitle && rowHeight < 70 ? y + 3 : y + folderLayout.line.getY();
             const int nameLine = visualSubtitle && rowHeight < 70 ? 20 : folderLayout.line.getHeight();
             const float cx = static_cast<float>(x0 + 11), cy = folderLineY + nameLine * 0.5f;
-            if (collapsed) { triangle.addTriangle(cx - 3, cy - 4, cx + 4, cy, cx - 3, cy + 4); }
-            else { triangle.addTriangle(cx - 4, cy - 3, cx + 4, cy - 3, cx, cy + 4); }
             // D83: a disabled folder's disclosure and name are drawn `disabled`.
             const bool folderOff = owner.session.folderDisabled(row.folderID) || owner.session.folderDisablingParent(row.folderID).isNotEmpty();
-            g.setColour(folderOff ? palette::disabled : palette::text);
-            g.fillPath(triangle);
+            // Disclosure arrow: collapsed folders hide every member row.
+            style::drawDisclosure(g, juce::Rectangle<float>(16.0f, 16.0f).withCentre({ cx, cy }), !collapsed, folderOff ? palette::disabled : palette::text);
             int folderNameX = x0 + 21;
             const float folderGlyph = rowHeight < 30 ? 13.0f : 14.0f;
             style::drawIcon(g, style::Icon::folder,

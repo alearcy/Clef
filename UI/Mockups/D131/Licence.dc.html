@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Model licence</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#101A1C;font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;color:#E3E8E5;font-size:13px}
+.d{background:#172326;border:1px solid #2B3B3D;border-radius:8px;padding:20px;width:560px;box-sizing:border-box;margin-bottom:24px}
+.b{background:#1F2F32;border-radius:4px;height:26px;padding:0 14px;display:flex;align-items:center;color:#E3E8E5;box-sizing:border-box}
+.p{background:#336A64}
+.c{font-size:11px;color:#A4B5AE}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.end{display:flex;justify-content:flex-end;gap:8px}
+</style>
+</helmet>
+<div style="width:720px;height:300px;padding:30px 80px;box-sizing:border-box">
+  <div class="c" style="margin-bottom:6px">Before the first download</div>
+  <div class="d">
+    <b>The model is licensed for non-commercial use</b>
+    <div style="margin:10px 0 6px;line-height:20px">The Medium model (590 MB) is downloaded from huggingface.co/DamRsn/muscriptor-gguf. It is licensed CC BY-NC 4.0 by Kyutai and Mirelo: you may not use it for commercial purposes.</div>
+    <div class="c" style="margin-bottom:18px;color:#78B5AA">Read the licence</div>
+    <div class="end"><div class="b">Cancel</div><div class="b p">Accept and download</div></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":720,"height":300}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

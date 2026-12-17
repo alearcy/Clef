@@ -263,12 +263,8 @@ void TempoLane::paint(juce::Graphics& g)
     }
     // Header in the track column, painted last so the curve never shows through it.
     style::paintGlobalHeader(g, { viewX, top, labelWidth, height }, style::Icon::metronome, "Tempo");
-    juce::Path chevron;
     const float cx = static_cast<float>(viewX + 10), cy = top + std::min(height, 20) * 0.5f;
-    if (session.tempoTrackCollapsed()) chevron.addTriangle(cx - 3, cy - 4, cx + 4, cy, cx - 3, cy + 4);
-    else chevron.addTriangle(cx - 4, cy - 3, cx + 4, cy - 3, cx, cy + 4);
-    g.setColour(hasKeyboardFocus(true) ? palette::accent : palette::text);
-    g.fillPath(chevron);
+    style::drawDisclosure(g, juce::Rectangle<float>(16.0f, 16.0f).withCentre({ cx, cy }), !session.tempoTrackCollapsed(), hasKeyboardFocus(true) ? palette::accent : palette::text);
     g.setColour(palette::secondary);
     g.setFont(11.0f);
     g.drawText(bpmText(conductor::bpmAt(map, playheadBeat)), viewX + 80, top, std::max(0, labelWidth - 90),

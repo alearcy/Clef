@@ -8,6 +8,8 @@
 #include "TrackCreationMenu.h"
 #include "AudioSettingsPanel.h"
 #include "SettingsPanel.h"
+#include "ArticulationLibrariesPage.h"
+#include "TranscriptionViews.h"
 #include "MarkerList.h"
 #include "MenuAnchor.h"
 #include "PluginPicker.h"
@@ -144,6 +146,22 @@ AudioSettingsPanel* MainComponent::audioSettingsPanel() const
     if (auto* settings = dynamic_cast<SettingsPanel*>(settingsWindow->getContentComponent()))
         return dynamic_cast<AudioSettingsPanel*>(settings->page());
     return nullptr;
+}
+ArticulationLibrariesPage* MainComponent::articulationLibrariesPage() const
+{
+    if (settingsWindow == nullptr) return nullptr;
+    if (auto* settings = dynamic_cast<SettingsPanel*>(settingsWindow->getContentComponent()))
+        return dynamic_cast<ArticulationLibrariesPage*>(settings->page());
+    return nullptr;
+}
+std::unique_ptr<juce::Component> MainComponent::makeArticulationLibrariesPage()
+{
+    juce::Component::SafePointer<MainComponent> safe(this);
+    ArticulationLibrariesPage::Services services;
+    services.store = &articulationLibraryStore;
+    services.shortcut = [safe](int id) { return safe ? safe->commands.shortcut(id) : juce::String(); };
+    articulationLibraryStore.refresh();
+    return std::make_unique<ArticulationLibrariesPage>(std::move(services));
 }
 void MainComponent::showSettings(int category)
 {
@@ -710,6 +728,15 @@ void MainComponent::showSettings(int category)
         Setting { "API key", "Kept in the system credential store", "api key keychain token secret" },
         Setting { "MCP server", "External clients drive Clef", "mcp server claude code desktop client token" } },
         [safe]() -> std::unique_ptr<juce::Component> { return safe ? safe->makeAssistantSettings() : nullptr; } });
+    categories.push_back({ "Articulation Libraries", {
+        Setting { "Libraries", "Import, edit and manage sample-library articulation maps", "articulation library libraries map keyswitch sample cinematic spitfire import json" },
+        Setting { "Keyswitch defaults", "Lead time, velocity and length of keyswitches", "keyswitch lead time velocity length" },
+        Setting { "Classifier hints", "Thresholds that classify notes into articulations", "classifier thresholds staccato spiccato legato marcato sustain" },
+        Setting { "Gain compensation", "Level offset per articulation", "gain compensation offset db level" } },
+        [safe]() -> std::unique_ptr<juce::Component> { return safe ? safe->makeArticulationLibrariesPage() : nullptr; } });
+    categories.push_back({ "Transcription", {
+        Setting { "Model", "Which audio-to-MIDI model is used; download or remove models", "transcription audio midi model muscriptor download remove licence" } },
+        [safe]() -> std::unique_ptr<juce::Component> { return safe ? safe->makeTranscriptionSettings() : nullptr; } });
     auto panel = std::make_unique<SettingsPanel>(std::move(categories), category);
     panel->onCategoryShown = [safe](int shown)
     {

@@ -180,6 +180,10 @@ public:
     void duplicateSelection();
     void addNote();
     std::vector<NoteEdit> selectedNotes() const;
+    // D129: the selected notes' abstract articulation.
+    void applyArticulation(const juce::String& abstract);
+    bool canApplyArticulation() const;
+    bool articulationLinked(const juce::String& abstract) const;
     // D49: the note selection is shared with the arrangement's inline parts; it fires onSelectionChanged.
     void setSelectedNotes(std::vector<juce::ValueTree>);
     // D49: numeric velocity entry on the primary (else first) selected note's dot.

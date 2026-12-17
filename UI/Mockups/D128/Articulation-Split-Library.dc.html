@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Articulation Split library header</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#101A1C;font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;color:#E3E8E5;font-size:13px}
+.cap{font-size:11px;color:#A4B5AE}
+.node{background:#172326;border:1px solid #2B3B3D;border-radius:8px;padding:12px 14px;width:500px;box-sizing:border-box;margin-bottom:34px}
+.hd{display:flex;align-items:center;margin-bottom:10px}
+.btn{background:#1F2F32;border-radius:4px;height:24px;padding:0 8px 0 10px;display:flex;align-items:center;gap:2px;box-sizing:border-box;color:#E3E8E5}
+.cols{display:flex;gap:10px;font-size:11px;color:#A4B5AE;text-transform:uppercase;letter-spacing:.04em;padding:0 0 6px}
+.r{display:flex;gap:10px;align-items:center;height:26px}
+.cb{width:14px;height:14px;border:1px solid #3A4D50;border-radius:3px;box-sizing:border-box}
+.on{background:#336A64;border-color:#336A64}
+.chip{height:22px;padding:0 10px;border-radius:11px;font-size:11px;display:flex;align-items:center;box-sizing:border-box}
+.warn{background:#3B3520;color:#E3C16F}
+.bad{background:#3E2523;color:#E39A92}
+.lbl{font-size:11px;color:#A4B5AE;margin-bottom:6px}
+.menu{background:#1F2F32;border:1px solid #2B3B3D;border-radius:6px;padding:4px 0;width:250px}
+.mi{height:26px;padding:0 12px;display:flex;align-items:center}
+.sep{height:1px;background:#2B3B3D;margin:4px 0}
+</style>
+</helmet>
+<div style="width:1000px;height:760px;padding:24px 30px;box-sizing:border-box;background:#101A1C;position:relative">
+  <div style="position:absolute;left:30px;top:24px">
+    <div class="lbl">Library loaded, rows follow it</div>
+    <div class="node">
+  <div class="hd"><b>Articulation Split</b><div class="btn" style="margin-left:14px">Cinematic Studio Strings<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#E3E8E5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M4 6l4 4 4-4"/></svg></div><span class="cap" style="margin-left:auto">3 articulations</span></div>
+  <div class="cols"><span style="width:90px">Name</span><span style="width:170px">Sends</span><span style="width:70px">Advance</span><span>Skip 1st</span></div>
+  <div class="r"><span style="width:90px">Sustain</span><span style="width:170px" class="cap">C0</span><span style="width:70px" class="cap">0 ms</span><span class="cb"></span></div>
+  <div class="r"><span style="width:90px">Legato</span><span style="width:170px" class="cap">C#0, CC64:127</span><span style="width:70px" class="cap">80 ms</span><span class="cb"></span></div>
+  <div class="r"><span style="width:90px">Staccato</span><span style="width:170px" class="cap">D0</span><span style="width:70px" class="cap">60 ms</span><span class="cb on"></span></div>
+  
+</div>
+    <div class="lbl">The library file changed after it was loaded: nothing changes until Update</div>
+    <div class="node">
+  <div class="hd"><b>Articulation Split</b><div class="btn" style="margin-left:14px">Cinematic Studio Strings<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#E3E8E5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M4 6l4 4 4-4"/></svg></div><div class="chip warn" style="margin-left:auto">Library changed · Update</div></div>
+  <div class="cols"><span style="width:90px">Name</span><span style="width:170px">Sends</span><span style="width:70px">Advance</span><span>Skip 1st</span></div>
+  <div class="r"><span style="width:90px">Sustain</span><span style="width:170px" class="cap">C0</span><span style="width:70px" class="cap">0 ms</span><span class="cb"></span></div>
+  <div class="r"><span style="width:90px">Legato</span><span style="width:170px" class="cap">C#0, CC64:127</span><span style="width:70px" class="cap">80 ms</span><span class="cb"></span></div>
+  <div class="r"><span style="width:90px">Staccato</span><span style="width:170px" class="cap">D0</span><span style="width:70px" class="cap">60 ms</span><span class="cb on"></span></div>
+  
+</div>
+    <div class="lbl">Library not in Settings (other Mac, deleted): rows keep working</div>
+    <div class="node">
+  <div class="hd"><b>Articulation Split</b><div class="btn" style="margin-left:14px">Cinematic Studio Strings<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#E3E8E5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M4 6l4 4 4-4"/></svg></div><div class="chip bad" style="margin-left:auto">Library missing · Import…</div></div>
+  <div class="cols"><span style="width:90px">Name</span><span style="width:170px">Sends</span><span style="width:70px">Advance</span><span>Skip 1st</span></div>
+  <div class="r"><span style="width:90px">Sustain</span><span style="width:170px" class="cap">C0</span><span style="width:70px" class="cap">0 ms</span><span class="cb"></span></div>
+  <div class="r"><span style="width:90px">Legato</span><span style="width:170px" class="cap">C#0, CC64:127</span><span style="width:70px" class="cap">80 ms</span><span class="cb"></span></div>
+  <div class="r"><span style="width:90px">Staccato</span><span style="width:170px" class="cap">D0</span><span style="width:70px" class="cap">60 ms</span><span class="cb on"></span></div>
+  
+</div>
+  </div>
+  <div style="position:absolute;left:600px;top:24px">
+    <div class="lbl">Library menu</div>
+    <div class="menu">
+      <div class="mi">None</div>
+      <div class="sep"></div>
+      <div class="mi" style="background:#2A4A47">Cinematic Studio Strings<span style="margin-left:auto;color:#78B5AA">✓</span></div>
+      <div class="mi">Pacific Strings</div>
+      <div class="mi">Spitfire Symphonic Brass</div>
+      <div class="sep"></div>
+      <div class="mi">Import Library…</div>
+    </div>
+    <div class="cap" style="margin-top:8px;width:250px">Only valid libraries are listed. Import opens Settings › Articulation Libraries. Edits to rows stay in the project and never change the library file.</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1000,"height":760}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

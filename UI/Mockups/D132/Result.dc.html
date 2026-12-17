@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Piano roll after Classify and Write Dynamics</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#101A1C;font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;color:#E3E8E5;font-size:13px}
+.d{background:#172326;border:1px solid #2B3B3D;border-radius:8px;padding:20px;width:480px;box-sizing:border-box;margin-bottom:24px}
+.b{background:#1F2F32;border-radius:4px;height:26px;padding:0 14px;display:flex;align-items:center;color:#E3E8E5;box-sizing:border-box}
+.p{background:#336A64}
+.c{font-size:11px;color:#A4B5AE}
+.end{display:flex;justify-content:flex-end;gap:8px}
+.lane{display:flex;border-top:1px solid #2B3B3D}
+.lh{width:120px;flex:none;padding:6px 10px;box-sizing:border-box;background:#172326}
+</style>
+</helmet>
+<div style="width:920px;height:420px;padding:20px 24px;box-sizing:border-box">
+  <div class="c" style="margin-bottom:8px">Piano roll after Classify Articulations and Write Dynamics. Teal: written by Write Dynamics; grey: left as it was.</div>
+  <div style="border:1px solid #2B3B3D;border-radius:6px;overflow:hidden">
+    <div class="lane" style="border-top:none"><div class="lh"><b>Notes</b></div><div style="position:relative;flex:1;height:70px"><div style="position:absolute;left:10px;top:30px;width:120px;height:8px;background:#78B5AA;border-radius:2px"></div><div style="position:absolute;left:125px;top:22px;width:110px;height:8px;background:#78B5AA;border-radius:2px"></div><div style="position:absolute;left:230px;top:14px;width:130px;height:8px;background:#78B5AA;border-radius:2px"></div><div style="position:absolute;left:380px;top:40px;width:22px;height:8px;background:#78B5AA;border-radius:2px"></div><div style="position:absolute;left:410px;top:40px;width:22px;height:8px;background:#78B5AA;border-radius:2px"></div><div style="position:absolute;left:440px;top:40px;width:22px;height:8px;background:#78B5AA;border-radius:2px"></div><div style="position:absolute;left:470px;top:40px;width:22px;height:8px;background:#78B5AA;border-radius:2px"></div><div style="position:absolute;left:520px;top:30px;width:26px;height:8px;background:#78B5AA;border-radius:2px"></div><div style="position:absolute;left:580px;top:26px;width:26px;height:8px;background:#78B5AA;border-radius:2px"></div><div style="position:absolute;left:640px;top:22px;width:150px;height:8px;background:#78B5AA;border-radius:2px"></div></div></div>
+    <div class="lane"><div class="lh"><b>Articulation</b></div><div style="display:flex;flex:1;height:30px;align-items:center;gap:2px;padding:0 4px">
+      <div style="width:356px;background:#2E4A58;padding:3px 8px;border-radius:3px">Legato</div><div style="width:128px;background:#5A4A2E;padding:3px 8px;border-radius:3px">Spiccato</div><div style="width:110px;background:#4A3A55;padding:3px 8px;border-radius:3px">Staccato</div><div style="flex:1;background:#2E4A58;padding:3px 8px;border-radius:3px">Legato</div></div></div>
+    <div class="lane"><div class="lh"><b>Dynamics</b><div class="c">notation</div></div><div style="position:relative;flex:1;height:34px">
+      <span style="position:absolute;left:10px;top:9px;font-style:italic;font-weight:700">p</span>
+      <svg style="position:absolute;left:40px;top:10px" width="300" height="14" aria-hidden="true"><path d="M0 7 L300 1 M0 7 L300 13" stroke="#A4B5AE" fill="none"/></svg>
+      <span style="position:absolute;left:350px;top:9px;font-style:italic;font-weight:700">f</span>
+      <span style="position:absolute;left:640px;top:9px;font-style:italic;font-weight:700">mp</span></div></div>
+    <div class="lane"><div class="lh"><b>Velocity</b></div><div style="position:relative;flex:1;height:50px"><div style="position:absolute;left:10px;bottom:4px;width:3px;height:30px;background:#74847D"></div><div style="position:absolute;left:125px;bottom:4px;width:3px;height:32px;background:#74847D"></div><div style="position:absolute;left:230px;bottom:4px;width:3px;height:30px;background:#74847D"></div><div style="position:absolute;left:380px;bottom:4px;width:3px;height:26px;background:#78B5AA"></div><div style="position:absolute;left:410px;bottom:4px;width:3px;height:30px;background:#78B5AA"></div><div style="position:absolute;left:440px;bottom:4px;width:3px;height:34px;background:#78B5AA"></div><div style="position:absolute;left:470px;bottom:4px;width:3px;height:38px;background:#78B5AA"></div><div style="position:absolute;left:520px;bottom:4px;width:3px;height:40px;background:#78B5AA"></div><div style="position:absolute;left:580px;bottom:4px;width:3px;height:42px;background:#78B5AA"></div><div style="position:absolute;left:640px;bottom:4px;width:3px;height:30px;background:#74847D"></div></div></div>
+    <div class="lane"><div class="lh"><b>CC1</b><div class="c">Modulation</div></div><div style="position:relative;flex:1;height:60px">
+      <svg width="796" height="60" aria-hidden="true"><path d="M10 40 L340 14 L620 14 L640 26 L790 26" stroke="#78B5AA" stroke-width="2" fill="none"/><path d="M356 14 L594 14" stroke="#1F2F32" stroke-width="0"/></svg>
+      <div class="c" style="position:absolute;left:400px;top:30px">keeps following the dynamics under the short notes</div></div></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":920,"height":420}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

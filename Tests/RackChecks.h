@@ -1163,13 +1163,13 @@ static void runFolding(const juce::File& directory)
     int shown = 0;
     for (auto* child : gain->getChildren()) shown += child->isVisible() ? 1 : 0;
     require(folded(gain) && gain->getHeight() == 24 && gain->getWidth() < 210 && gain->getPosition() == openAt && shown == 3
-        && titled<juce::Button>(*gain, "Edit modulation of Gain")->isVisible() && titled<juce::TextButton>(*gain, "Unfold node")->isVisible()
+        && titled<juce::Button>(*gain, "Edit modulation of Gain")->isVisible() && titled<juce::Button>(*gain, "Unfold node")->isVisible()
         && std::abs(editor.viewPin(gain, false, 0).y - static_cast<float>(gain->getY() + 12)) < 0.5f,
         "D59.4 fold UI: a folded node is one line (power, name, ~, ▸) in its place, its pins on the edges");
     const int nameRight = titled<juce::Button>(*gain, "Edit modulation of Gain")->getX() - 4;
     require(nameRight - 24 >= juce::GlyphArrangement::getStringWidthInt(style::font(12.0f).boldened(), "Gain") + 2,
             "The folded Gain label fits before its modulation chip");
-    titled<juce::TextButton>(*gain, "Unfold node")->onClick();
+    titled<juce::Button>(*gain, "Unfold node")->onClick();
     require(!folded(view("Gain")) && view("Gain")->getHeight() > 24, "D59.4 fold UI: ▸ opens it again");
     require(main.commands.invoke(command::rackFoldAll), "D59.4 fold UI: Fold all");
     const auto all = *session.rack(rack);
@@ -1469,6 +1469,7 @@ static void runPerformance(const juce::File& directory)
         "D59.3b UI: a typed keyswitch out, the trigger unchanged");
     titled<juce::Label>(*art, "Advance 1")->setText("250", juce::sendNotificationSync);
     require(session.rackNodeValue(rack, artID, "advance1") == 250, "D59.3b UI: a typed advance");
+    require(titled<juce::Button>(*art, "Articulation Libraries settings") != nullptr, "D128 UI: the node opens the Articulation Libraries settings");
     titled<juce::Button>(*art, "More rows")->onClick();
     main.refresh();
     art = find("Articulation Split");

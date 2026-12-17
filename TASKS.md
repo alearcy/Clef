@@ -23,6 +23,7 @@ Done.
 - [UI15 — Composer Dark refresh](Specs/UI15-Composer-Dark.md) — in progress
 - [UI16 — Appearance themes](Specs/UI16-Appearance-Themes.md) — implemented, automated checks green; awaiting GUI check and CI
 - [UI17 — Modern Studio](Specs/UI17-Modern-Studio.md) — revised, awaiting composer review and CI
+- UI19 — Disclosure arrows readable everywhere: expand and fold arrows (rack node fold, file, plugin and preset lists, render folders, assistant rows, take-lane menu, REC chip) now use the kit chevron; implemented, awaiting macOS build, GUI check and CI. Open: the "▾" text after menu-button labels, and the ▸ buttons of the rack modulation rows
 - [D125 — Project overview minimap and toggleable status info box](Specs/D125-Project-Overview-Footer.md) — implemented, automated checks green; awaiting GUI check and CI
 
 
@@ -51,9 +52,7 @@ Done.
 **UI motion and in-place editors** — composer request 2026-12-11. Done.
 
 **11 Stems and notation**
-- [D86 — Score lane in the MIDI editor](Specs/D86-Score-Lane.md) — spec and mockup approved; ready (E06 accepted)
 - D116 — BWF timecode in rendered stems, so Digital Performer places them on import
-- [D117 — MusicXML export](Specs/D117-MusicXML-Export.md): multi-instrument score, transposing instruments, a notation-only dynamics lane, articulations from expression maps
 
 **12 Picture**
 - E09 — Probe: video playback in sync with the transport
@@ -62,6 +61,9 @@ Done.
 **13 Plugin hosting**
 - E03 — Probe: out-of-process plugin hosting
 - [D09 — CLAP instruments](Specs/D09-CLAP-Instruments.md) — deferred until a hosting adapter exists
+
+**14 Suno stems to articulated orchestral MIDI** — one JSON map per sample library; articulations are D63 directions
+- [D127 — Settings › Articulation Libraries: import, view and edit maps in a form](Specs/D127-Articulation-Libraries-Settings.md) — implemented, CI green; awaiting GUI check
 
 **Nice to have** — not in the first release
 - D64 — MPE with per-note automation

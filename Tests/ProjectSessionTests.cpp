@@ -121,6 +121,9 @@ void require(bool condition, const char* message)
 #include "MidiFunctionChecks.h"
 #include "AssistantChecks.h"
 #include "TemplateChecks.h"
+#include "TranscriptionChecks.h"
+#include "ClassifyChecks.h"
+#include "MeasureChecks.h"
 #if ! JUCE_WINDOWS
  #include <sys/stat.h>
 #endif
@@ -497,6 +500,33 @@ int main(int argc, char** argv)
             directory.deleteRecursively();
             std::cout << "D78 transposition checks passed\n";
             return 0;
+        }
+        if (argc > 1 && juce::String(argv[1]) == "--transcription")
+        {
+            composer::checkTranscription(directory);
+            directory.deleteRecursively();
+            std::cout << "D131 transcription checks passed\n";
+            return 0;
+        }
+        if (argc > 1 && juce::String(argv[1]) == "--measure")
+        {
+            composer::checkMeasure(directory);
+            directory.deleteRecursively();
+            std::cout << "D134 measure checks passed\n";
+            return 0;
+        }
+        if (argc > 1 && juce::String(argv[1]) == "--classify")
+        {
+            composer::checkClassify(directory);
+            directory.deleteRecursively();
+            std::cout << "D132 classify checks passed\n";
+            return 0;
+        }
+        if (argc > 1 && juce::String(argv[1]) == "--transcription-weights")
+        {
+            const auto status = composer::checkTranscriptionWeights(directory);
+            directory.deleteRecursively();
+            return status;
         }
         if (argc > 1 && juce::String(argv[1]) == "--chords")
         {

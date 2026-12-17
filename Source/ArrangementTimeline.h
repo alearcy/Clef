@@ -759,9 +759,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
             MenuButton() : juce::Button("Take lane menu") {}
             void paintButton(juce::Graphics& g, bool over, bool down) override
             {
-                g.setColour(over || down ? palette::text : palette::secondary);
-                g.setFont(10.0f);
-                g.drawText(juce::String::fromUTF8("\xe2\x96\xbe"), getLocalBounds(), juce::Justification::centred, false);
+                style::drawDisclosure(g, getLocalBounds().toFloat(), true, over || down ? palette::text : palette::secondary, 14.0f);
                 if (style::showsFocusRing(*this)) { g.setColour(palette::accent); g.drawRect(getLocalBounds(), 1); }
             }
         };

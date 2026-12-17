@@ -1397,8 +1397,7 @@ void Mixer::paintBars(juce::Graphics& g)
         g.setColour(colour.withAlpha(style::trackWashAlpha));
         g.fillRect(area);
         const bool collapsed = session.mixerFolderCollapsed(bar.folder);
-        style::drawIcon(g, collapsed ? style::Icon::chevronRight : style::Icon::chevronDown,
-                        area.withWidth(barHeight).reduced(4).toFloat(), palette::text);
+        style::drawDisclosure(g, juce::Rectangle<float>(16.0f, 16.0f).withCentre(area.withWidth(barHeight).toFloat().getCentre()), !collapsed, palette::text);
         g.setColour(palette::text);
         g.drawText(definition.name + (definition.hasBus() ? "  BUS" : ""), area.withTrimmedLeft(barHeight + 2),
                    juce::Justification::centredLeft, true);

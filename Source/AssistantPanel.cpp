@@ -69,7 +69,8 @@ int AssistantPanel::Conversation::layout(juce::Graphics* g, int width)
                 const bool failed = entry.status == Status::failed;
                 g->setFont(style::font(12.0f));
                 g->setColour(failed ? palette::danger : palette::accent);
-                g->drawText(utf8(entry.open ? "\xe2\x96\xbe" : failed ? "\xe2\x9c\x95" : entry.status == Status::running ? "\xe2\x97\x8f" : "\xe2\x9c\x93"),
+                if (entry.open) style::drawDisclosure(*g, juce::Rectangle<int>(row.getX() + 2, row.getY(), 18, row.getHeight()).toFloat(), true, failed ? palette::danger : palette::accent, 14.0f);
+                else g->drawText(utf8(failed ? "\xe2\x9c\x95" : entry.status == Status::running ? "\xe2\x97\x8f" : "\xe2\x9c\x93"),
                             row.getX() + 4, row.getY(), 14, row.getHeight(), juce::Justification::centredLeft);
                 const int titleWidth = juce::roundToInt(juce::GlyphArrangement::getStringWidth(style::font(12.0f), entry.text)) + 4;
                 g->setColour(palette::text);

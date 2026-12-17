@@ -8,7 +8,7 @@ bool isMidiFile(const juce::File& file) { return file.hasFileExtension("mid;midi
 juce::String overlapNotice(int overlaps)
 {
     if (overlaps <= 0) return {};
-    return " " + juce::String(overlaps) + (overlaps == 1 ? " overlapping note was adjusted." : " overlapping notes were adjusted.");
+    return " " + juce::String(overlaps) + (overlaps == 1 ? " overlapping or empty note was adjusted." : " overlapping or empty notes were adjusted.");
 }
 
 double Content::endBeat() const
@@ -107,12 +107,22 @@ juce::Result read(const juce::File& file, Content& content)
             juce::MidiMessageSequence separated;
             std::array<int, 128> held {};
             std::array<double, 128> since {};
+            // Zero-length notes are skipped. JUCE usually orders the note-off first at one time, so it arrives with
+            // nothing held, then the note on; where another note starts there it can leave the on first.
+            std::array<double, 128> strayAt {};
+            std::array<int, 128> strays {}; // offs at strayAt still waiting for their note on
             for (int e = 0; e < sequence.getNumEvents(); ++e)
             {
                 const auto& message = sequence.getEventPointer(e)->message;
                 if (message.isNoteOn())
                 {
                     const auto pitch = static_cast<size_t>(message.getNoteNumber());
+                    if (strays[pitch] > 0 && strayAt[pitch] == message.getTimeStamp())
+                    {
+                        --strays[pitch];
+                        ++content.overlaps;
+                        continue;
+                    }
                     if (held[pitch]++ > 0)
                     {
                         ++content.overlaps;
@@ -125,8 +135,16 @@ juce::Result read(const juce::File& file, Content& content)
                 }
                 else if (message.isNoteOff())
                 {
-                    auto& count = held[static_cast<size_t>(message.getNoteNumber())];
-                    if (count > 0 && --count > 0) continue;
+                    const auto pitch = static_cast<size_t>(message.getNoteNumber());
+                    auto& count = held[pitch];
+                    if (count == 0)
+                    {
+                        if (strayAt[pitch] != message.getTimeStamp()) strays[pitch] = 0;
+                        strayAt[pitch] = message.getTimeStamp();
+                        ++strays[pitch];
+                        continue;
+                    }
+                    if (--count > 0) continue;
                 }
                 separated.addEvent(message);
             }
@@ -134,15 +152,24 @@ juce::Result read(const juce::File& file, Content& content)
                 return juce::Result::fail("The MIDI file has notes without a note-off.");
             sequence.swapWith(separated);
             sequence.updateMatchedPairs();
+            for (int e = sequence.getNumEvents(); --e >= 0;)
+            {
+                const auto* event = sequence.getEventPointer(e);
+                if (!event->message.isNoteOn() || !event->noteOffObject
+                    || event->noteOffObject->message.getTimeStamp() > event->message.getTimeStamp()) continue;
+                sequence.deleteEvent(e, true);
+                ++content.overlaps;
+            }
+            if (sequence.getNumEvents() == 0) continue;
+            sequence.updateMatchedPairs();
             for (int e = 0; e < sequence.getNumEvents(); ++e)
             {
                 auto* event = sequence.getEventPointer(e);
                 const auto time = event->message.getTimeStamp() / ppq;
                 if (!std::isfinite(time) || time < 0 || time > 1000000)
                     return juce::Result::fail("MIDI position outside the project limits.");
-                if (event->message.isNoteOn()
-                    && (!event->noteOffObject || event->noteOffObject->message.getTimeStamp() <= event->message.getTimeStamp()))
-                    return juce::Result::fail("The MIDI file has notes without a note-off or with zero length.");
+                if (event->message.isNoteOn() && !event->noteOffObject)
+                    return juce::Result::fail("The MIDI file has notes without a note-off.");
                 event->message.setTimeStamp(time);
             }
             // Match again after converting all event timestamps to beats.

@@ -244,6 +244,20 @@ enum ID
     rescanAllPlugins,
     // D125: toggle the compact status info box under the channel strip.
     toggleStatusInfo,
+    // D127: Settings › Articulation Libraries.
+    openArticulationLibraries, importArticulationLibrary, newArticulationLibrary, duplicateArticulationLibrary,
+    deleteArticulationLibrary, showArticulationLibrariesFolder, saveArticulationLibrary, revertArticulationLibrary,
+    // D129: one "Apply Articulation" per abstract articulation (sustain … pizzicato), and the row link menu.
+    applyArticulationSustain, applyArticulationPizzicato = applyArticulationSustain + 5, articulationLinkRow,
+    // D128: the selected Articulation Split's library: None, and reload from Settings.
+    clearArticulationLibrary, updateArticulationLibrary,
+    // D131: audio-to-MIDI.
+    transcribeToMidi, cancelTranscription, openTranscriptionSettings, downloadTranscriptionModel,
+    removeTranscriptionModel, cancelModelDownload,
+    // D132: articulations and dynamics from how the notes are played.
+    classifyArticulations, writeDynamics,
+    // D134: measure the loaded instrument's level per articulation.
+    measureArticulationLevels,
     // D127: two mono audio tracks become one stereo track.
     mergeMonoTracks,
     trackInputSources, resampleSelected,

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings, Articulation Libraries</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#101A1C;font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;color:#E3E8E5;font-size:13px}
+.cap{font-size:11px;color:#A4B5AE}
+.lab{width:150px;flex:none;color:#A4B5AE}
+.row{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.fld{background:#1F2F32;border-radius:4px;height:24px;padding:0 8px;display:flex;align-items:center;box-sizing:border-box;color:#E3E8E5}
+.btn{background:#1F2F32;border-radius:4px;height:24px;padding:0 12px;display:flex;align-items:center;box-sizing:border-box;color:#E3E8E5}
+.h{font-size:13px;font-weight:700;margin:18px 0 10px}
+.cb{width:14px;height:14px;border:1px solid #3A4D50;border-radius:3px;box-sizing:border-box;flex:none}
+.on{background:#336A64;border-color:#336A64}
+.art{background:#172326;border-radius:6px;padding:10px 12px;margin-bottom:8px}
+.cols{font-size:11px;color:#A4B5AE;text-transform:uppercase;letter-spacing:.04em}
+</style>
+</helmet>
+<div style="width:1120px;height:820px;display:flex;background:#101A1C;overflow:hidden">
+  <div style="width:180px;background:#172326;padding:12px 0;box-sizing:border-box;flex:none">
+    <div class="fld" style="margin:0 12px 12px;color:#74847D">Search settings</div>
+    <div style="padding:0 12px;line-height:28px;color:#A4B5AE">Audio<br>MIDI<br>Plugins<br>Editing<br>Automation<br>Keyboard shortcuts<br>Startup<br>Appearance<br>General<br>Render<br>Assistant</div>
+    <div style="margin:0;padding:0 12px;line-height:28px;background:#1F2F32;font-weight:700;border-left:2px solid #78B5AA;padding-left:10px">Articulation Libraries</div>
+  </div>
+  <div style="flex:1;padding:16px 20px;box-sizing:border-box;display:flex;flex-direction:column;min-width:0">
+    <div style="font-weight:700;margin-bottom:4px">Articulation Libraries</div>
+    <div class="cap" style="margin-bottom:12px">Sample-library maps, stored in ~/Library/Application Support/Clef/ArticulationMaps. An Articulation Split loads one from this list.</div>
+    <div style="display:flex;gap:20px;flex:1;min-height:0">
+      <div style="width:270px;flex:none;display:flex;flex-direction:column">
+        <div class="cols" style="padding:0 8px 6px">Library · Articulations</div>
+        <div style="background:#1F2F32;border-left:2px solid #78B5AA;height:40px;padding:4px 10px;box-sizing:border-box"><div style="display:flex;justify-content:space-between"><span style="font-weight:700">Cinematic Studio Strings</span><span class="cap" style="padding-top:2px">6</span></div><div class="cap">Cinematic Studio Series</div></div>
+        <div style="height:40px;padding:4px 10px;box-sizing:border-box"><div style="display:flex;justify-content:space-between"><span>Spitfire Symphonic Brass</span><span class="cap" style="padding-top:2px">5</span></div><div class="cap">Spitfire Audio</div></div>
+        <div style="height:40px;padding:4px 10px;box-sizing:border-box"><div style="display:flex;justify-content:space-between"><span>Pacific Strings</span><span class="cap" style="padding-top:2px">4</span></div><div class="cap">Performance Samples</div></div>
+        <div style="height:40px;padding:4px 10px;box-sizing:border-box"><div style="display:flex;justify-content:space-between"><span class="" style="color:#74847D">hollywood-brass.json</span><span class="cap" style="padding-top:2px;color:#C7847C">Invalid</span></div><div class="cap" style="color:#C7847C">schema_version: 2 is newer than supported</div></div>
+        <div style="flex:1"></div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">
+          <div class="btn" style="background:#336A64">Import…</div><div class="btn">New</div><div class="btn">Duplicate</div><div class="btn">Delete</div><div class="btn">Show Folder</div>
+        </div>
+      </div>
+      <div style="flex:1;min-width:0;position:relative;overflow:hidden">
+        <div class="h" style="margin-top:0">Library</div>
+        <div class="row"><span class="lab">Name</span><div class="fld" style="width:300px">Cinematic Studio Strings</div></div>
+        <div class="row"><span class="lab">Vendor</span><div class="fld" style="width:300px">Cinematic Studio Series</div></div>
+        <div class="row"><span class="lab">Applies to</span><div class="fld" style="width:400px">Violins 1, Violins 2, Violas, Celli, Basses</div></div>
+        <div class="h">Articulations</div>
+        <div class="cols" style="display:flex;gap:10px;padding:0 12px 6px"><span style="width:34px"></span><span style="width:80px">Name</span><span style="width:200px">Switch</span><span style="width:170px">Plays early</span><span>Level</span></div>
+        <div class="art"><div style="display:flex;align-items:center;gap:10px"><div class="cb on"></div><span class="cap" style="width:10px">▸</span><b style="width:80px">Sustain</b><span style="width:200px" class="cap">Keyswitch C0 · velocity 30</span><span style="width:170px" class="cap">Not measured</span><span class="cap">Reference</span></div></div>
+        <div class="art">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><div class="cb on"></div><span class="cap" style="width:10px">▾</span><b style="width:80px">Legato</b><span style="width:200px" class="cap">Keyswitch C0 + CC64 = 0</span><span style="width:170px" class="cap">100–333 ms, by velocity</span><span class="cap">Not measured</span></div>
+          <div class="row"><span class="lab">Switch with</span><div class="fld" style="width:120px">Keyswitch ▾</div><div class="fld" style="width:60px">C0</div><span class="cap">velocity</span><div class="fld" style="width:50px">30</div></div>
+          <div class="row"><span class="lab">Also send</span><div class="fld" style="width:120px">CC ▾</div><span class="cap">CC</span><div class="fld" style="width:50px">64</div><span class="cap">value</span><div class="fld" style="width:50px">0</div></div>
+          <div class="row" style="margin-bottom:4px"><span class="lab">Plays early</span><div class="fld" style="width:160px">Velocity zones ▾</div></div>
+          <div class="cap" style="margin:0 0 10px 162px;white-space:normal">The sample takes this long to be heard. Clef sends the note that much sooner, at any tempo.</div>
+          <div class="cols" style="display:flex;gap:12px;margin:0 0 4px 162px"><span style="width:90px">Velocity</span><span style="width:80px">Speed</span><span style="width:80px">Early, ms</span></div>
+          <div class="row" style="margin-left:162px;margin-bottom:6px"><div class="fld" style="width:90px">0 – 64</div><div class="fld" style="width:80px">slow</div><div class="fld" style="width:80px">333</div></div>
+          <div class="row" style="margin-left:162px;margin-bottom:6px"><div class="fld" style="width:90px">65 – 100</div><div class="fld" style="width:80px">medium</div><div class="fld" style="width:80px">250</div></div>
+          <div class="row" style="margin-left:162px;margin-bottom:8px"><div class="fld" style="width:90px">101 – 127</div><div class="fld" style="width:80px">fast</div><div class="fld" style="width:80px">100</div></div>
+          <div class="row" style="margin-left:162px"><div class="btn">Add zone</div><div class="btn">Remove zone</div></div>
+          <div class="row"><span class="lab"></span><div class="cb on"></div><span>First note of a phrase is not sent early</span></div>
+          <div class="row" style="margin-bottom:0"><span class="lab"></span><div class="cb on"></div><span>Velocity sets the legato transition speed</span></div>
+        </div>
+        <div class="art"><div style="display:flex;align-items:center;gap:10px"><div class="cb on"></div><span class="cap" style="width:10px">▸</span><b style="width:80px">Staccato</b><span style="width:200px" class="cap">Keyswitch E0</span><span style="width:170px" class="cap">60 ms</span><span class="cap">Not measured</span></div></div>
+        <div class="cap" style="margin-top:10px;white-space:normal">Levels are measured by Clef from the loaded instrument and applied on a CC7 lane, comparing articulations at the same dynamics. Start the measure from the Articulation Split node.</div>
+        <div style="position:absolute;right:0;top:0;width:6px;height:200px;background:#2B3B3D;border-radius:3px"></div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:2px">
+      <div class="btn" style="background:#336A64">Save</div><div class="btn">Revert</div><span class="cap" style="color:#C7847C">One value is invalid and cannot be saved.</span><span class="cap" style="margin-left:auto">Unsaved changes</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1120,"height":820}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

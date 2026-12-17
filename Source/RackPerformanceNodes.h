@@ -1,6 +1,7 @@
 #pragma once
 #include "RackMidiNodes.h"
 #include "ArticulationSends.h"
+#include "ArticulationNodeRows.h"
 #include "ArticulationPhrases.h"
 #include <tracktion_graph/tracktion_graph.h>
 #include "ClipAdvance.h"
@@ -184,6 +185,9 @@ public:
         if (const auto row = rowOf(key, "trigger")) return triggerText(trigger(*row));
         if (const auto row = rowOf(key, "out"))
         { const auto value = sends(*row); return value.valid ? value.text() : state[outID(*row)].toString(); }
+        // D128: velocity-zone advances and the first-note advance, kept as text like the other row settings.
+        if (const auto row = rowOf(key, "velzones")) return state[zonesID(*row)].toString();
+        if (const auto row = rowOf(key, "firstnote")) return state[firstNoteID(*row)].toString();
         return std::nullopt;
     }
     juce::Result setText(const juce::String& key, const juce::String& value, juce::UndoManager* undo) override
@@ -212,6 +216,21 @@ public:
             state.setProperty(outID(*row), parsed->text(), undo);
             return juce::Result::ok();
         }
+        if (const auto row = rowOf(key, "velzones"))
+        {
+            const auto parsed = composer::articulationmap::parseZones(value);
+            if (!parsed) return juce::Result::fail("Type up to 8 velocity zones as low-high:milliseconds, for example 0-50:300, 51-127:200 (ascending, 0-500 ms).");
+            setOrRemove(zonesID(*row), composer::articulationmap::formatZones(*parsed), undo);
+            return juce::Result::ok();
+        }
+        if (const auto row = rowOf(key, "firstnote"))
+        {
+            const auto trimmed = value.trim();
+            if (trimmed.isNotEmpty() && (!trimmed.containsOnly("0123456789") || trimmed.length() > 3 || trimmed.getIntValue() > static_cast<int>(maximumAdvanceMs)))
+                return juce::Result::fail("Type the first-note advance in milliseconds (0-500), or leave it empty.");
+            setOrRemove(firstNoteID(*row), trimmed, undo);
+            return juce::Result::ok();
+        }
         return juce::Result::fail("Unknown node setting.");
     }
 
@@ -234,6 +253,8 @@ public:
         if (midi == nullptr) return;
         const auto access = outputConfiguration.getScopedAccess();
         const auto* configuration = access.get();
+        const auto timingAccess = timingConfiguration.getScopedAccess();
+        timing = timingAccess.get();
         if (configuration != nullptr && configuration->generation != appliedSendsGeneration)
         { sent.fill(-1); appliedSendsGeneration = configuration->generation; }
         const int rows = zones();
@@ -442,6 +463,20 @@ protected:
             publishedSends = next.rows; next.generation = ++sendsGeneration;
             auto retired = outputConfiguration.pushNonRealTime(std::move(next));
         }
+        TimingConfiguration timingNext;
+        for (int r = 0; r < maximumRows; ++r)
+        {
+            auto& row = timingNext.rows[static_cast<size_t>(r)];
+            if (const auto zones = composer::articulationmap::parseZones(state[zonesID(r)].toString()))
+                for (const auto& z : *zones) row.zones[static_cast<size_t>(row.count++)] = { z.low, z.high, static_cast<float>(z.advanceMs) };
+            const auto first = state[firstNoteID(r)].toString();
+            row.firstNoteMs = first.isNotEmpty() ? juce::jlimit(0.0f, maximumAdvanceMs, first.getFloatValue()) : -1.0f;
+        }
+        if (timingGeneration == 0 || !(timingNext.rows == publishedTiming))
+        {
+            publishedTiming = timingNext.rows; ++timingGeneration;
+            auto retired = timingConfiguration.pushNonRealTime(std::move(timingNext));
+        }
     }
 
 private:
@@ -452,6 +487,10 @@ private:
     static juce::Identifier nameID(int row) { return "composerMidi_name" + juce::String(row + 1); }
     static juce::Identifier triggerID(int row) { return "composerMidi_trigger" + juce::String(row + 1); }
     static juce::Identifier outID(int row) { return "composerMidi_out" + juce::String(row + 1); }
+    static juce::Identifier zonesID(int row) { return "composerMidi_velzones" + juce::String(row + 1); }
+    static juce::Identifier firstNoteID(int row) { return "composerMidi_firstnote" + juce::String(row + 1); }
+    void setOrRemove(const juce::Identifier& id, const juce::String& value, juce::UndoManager* undo)
+    { if (value.isEmpty()) state.removeProperty(id, undo); else state.setProperty(id, value, undo); }
     static std::optional<int> rowOf(const juce::String& key, const juce::String& prefix)
     {
         if (!key.startsWith(prefix) || key.length() <= prefix.length() || !key.substring(prefix.length()).containsOnly("0123456789")) return std::nullopt;
@@ -488,9 +527,19 @@ private:
         if (value != lastParameter) { lastParameter = value; current = value; }
         current = juce::jlimit(0, rows - 1, current);
     }
-    std::int64_t advanceOf(int row, double rate) const
+    // The row's advance in samples; a note velocity (1-127) picks its velocity zone when the row has any.
+    std::int64_t advanceOf(int row, double rate, int velocity = -1) const
     {
-        return static_cast<std::int64_t>(std::llround(juce::jlimit(0.0f, maximumAdvanceMs, advances[(size_t) juce::jlimit(0, maximumRows - 1, row)].get()) * rate / 1000.0));
+        row = juce::jlimit(0, maximumRows - 1, row);
+        auto milliseconds = advances[(size_t) row].get();
+        if (velocity >= 0 && timing != nullptr)
+        {
+            const auto& rowTiming = timing->rows[(size_t) row];
+            for (int i = 0; i < rowTiming.count; ++i)
+                if (velocity >= rowTiming.zones[(size_t) i].low && velocity <= rowTiming.zones[(size_t) i].high)
+                { milliseconds = rowTiming.zones[(size_t) i].ms; break; }
+        }
+        return static_cast<std::int64_t>(std::llround(juce::jlimit(0.0f, maximumAdvanceMs, milliseconds) * rate / 1000.0));
     }
 
     void selectLiveTrigger(int row, const tracktion::MidiMessageWithSource& message)
@@ -684,7 +733,11 @@ private:
         const auto resumed = resumedPhrases.take(context, slot(message), false, true);
         const bool connected = resumed ? resumed->value == row && resumed->due != 0
                                        : phrases.attack(message.getChannel(), row, time, end);
-        const auto advance = advanceOf(row, rate);
+        auto advance = advanceOf(row, rate, message.getVelocity());
+        // D128: a phrase's first note may take its own advance (unless the row skips it altogether).
+        if (!connected && !skipFirst[static_cast<size_t>(row)] && timing != nullptr)
+            if (const auto first = timing->rows[static_cast<size_t>(juce::jlimit(0, maximumRows - 1, row))].firstNoteMs; first >= 0.0f)
+                advance = static_cast<std::int64_t>(std::llround(first * rate / 1000.0));
         if (!skipFirst[static_cast<size_t>(row)]) return advance;
         if (!connected) return 0;
         // A transition cannot precede the unadvanced phrase attack when the interval is very short.
@@ -735,6 +788,20 @@ private:
         consumedSamples = feed->blockSamples; blockEnd = 0; wasAdvanced = feed->advanced;
     }
 
+    // D128: per-row advance by velocity zone and for the first note of a phrase; read on the audio thread like the Sends.
+    struct TimingZone { int low = 0, high = 127; float ms = 0.0f; bool operator==(const TimingZone& o) const { return low == o.low && high == o.high && ms == o.ms; } };
+    struct RowTiming
+    {
+        std::array<TimingZone, composer::articulationmap::nodeMaximumZones> zones {};
+        int count = 0;
+        float firstNoteMs = -1.0f; // negative: none
+        bool operator==(const RowTiming& o) const { return zones == o.zones && count == o.count && firstNoteMs == o.firstNoteMs; }
+    };
+    struct TimingConfiguration { std::array<RowTiming, maximumRows> rows {}; };
+    tracktion::graph::LockFreeObject<TimingConfiguration> timingConfiguration;
+    std::array<RowTiming, maximumRows> publishedTiming {};
+    std::uint64_t timingGeneration = 0;
+    const TimingConfiguration* timing = nullptr; // valid inside applyToBuffer only
     struct SendsConfiguration { std::array<ArticulationSends, maximumRows> rows {}; std::uint64_t generation = 0; };
     tracktion::graph::LockFreeObject<SendsConfiguration> outputConfiguration;
     std::array<ArticulationSends, maximumRows> publishedSends {};

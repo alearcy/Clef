@@ -25,9 +25,79 @@ struct ArticulationLaneChecks
                     && main->hasKeyboardFocus(true), "Teardown: the editor has focus with the articulation band shown");
         main.reset(); // must not reach the inspector while the window is being destroyed
     }
+    // D129: a part says "staccato"; each track plays it on its own row.
+    static void checkAbstract(const juce::File& directory)
+    {
+        MainComponent main(directory.getChildFile("D129"));
+        auto& s = main.session;
+        const auto part = s.selectedPart(), first = part.getParent();
+        const auto split = [&](const juce::ValueTree& track, const juce::StringArray& links)
+        {
+            require(s.addInstrumentRack(track).wasOk(), "D129: rack");
+            const auto rack = s.instrumentRack(track);
+            require(s.addRackNode(rack, rackNode::articulationType, {}).wasOk(), "D129: Split");
+            const auto id = RackMidiChecks::node(*s.rack(rack), rackNode::articulationType)->id;
+            require(s.setRackNodeValue(rack, id, "rows", links.size()).wasOk(), "D129: rows");
+            for (int r = 0; r < links.size(); ++r)
+                require(s.setArticulationRowLink(rack, id, r, links[r]).wasOk(), "D129: link a row");
+            return std::pair { rack, id };
+        };
+        const auto rows = [&](const std::pair<juce::String, juce::String>& node)
+        {
+            juce::StringArray result;
+            const auto view = s.rack(node.first);
+            for (const auto& n : view->nodes)
+                if (n.id == node.second)
+                    for (const auto& output : n.outputs) if (output.midi && output.via.isNotEmpty()) result.add(output.via);
+            return result;
+        };
+        const auto a = split(first, { "sustain", "staccato" });
+        {
+            // Loading a library links its rows, also over an earlier load of the same library.
+            const auto map = articulationmap::parse(R"({"schema_version":1,"library":"Links","articulations":{
+                "sustain":{"trigger":{"type":"keyswitch","note":"C0"}},"staccato":{"trigger":{"type":"keyswitch","note":"D0"}}}})");
+            require(map.ok() && s.loadArticulationLibrary(a.first, a.second, *map.map).wasOk(), "D129: load a library");
+            for (int r = 0; r < 2; ++r) require(s.setArticulationRowLink(a.first, a.second, r, {}).wasOk(), "D129: unlink as an older node");
+            require(s.articulationRowsReplaceable(a.first, a.second), "D129: an unlinked earlier load reloads without asking");
+            require(s.loadArticulationLibrary(a.first, a.second, *map.map).wasOk()
+                && s.articulationRowLink(a.first, a.second, 0) == "sustain" && s.articulationRowLink(a.first, a.second, 1) == "staccato",
+                "D129: loading a library links its rows");
+        }
+        std::vector<juce::ValueTree> notes;
+        require(s.addNotes({ { 0, 0.5, 60, 90 }, { 1, 0.5, 62, 90 }, { 2, 0.5, 64, 90 } }, notes).wasOk(), "D129: notes");
+        require(s.applyArticulation(part, { notes[1] }, "staccato").wasOk(), "D129: apply to a selection");
+        auto made = s.articulationDirections(part);
+        require(made.size() == 2 && made[0].beat == 1 && made[0].abstract == "staccato" && made[0].playsRow == rows(a)[1]
+            && made[1].beat == 2 && made[1].playsRow == rows(a)[0], "D129: the previous articulation returns after the selection");
+        require(s.undo() && s.articulationDirections(part).empty() && s.redo(), "D129: one undo step");
+        require(s.applyArticulation(part, { notes[0] }, "pizzicato").wasOk(), "D129: apply one the split lacks");
+        made = s.articulationDirections(part);
+        require(made[0].abstract == "pizzicato" && made[0].substituted && made[0].playsRow == rows(a)[0], "D129: a missing articulation plays Sustain");
+        require(s.undo(), "D129: undo pizzicato");
+
+        require(s.addTrack().wasOk(), "D129: second track");
+        const auto second = s.selectedTrackIdentity();
+        const auto b = split(second, { "sustain", "legato", "staccato" });
+        require(s.moveParts({ part }, 1, 0).wasOk(), "D129: move the part");
+        const auto moved = s.selectedPart().getParent() == second ? s.selectedPart() : second.getChildWithName(part.getType());
+        made = s.articulationDirections(moved);
+        require(made.size() == 2 && made[0].available && !made[0].substituted && made[0].playsRow == rows(b)[2],
+            "D129: staccato stays staccato on another split");
+        std::vector<directions::Span> spans;
+        require(s.compiledArticulationSpans(spans).wasOk()
+            && std::any_of(spans.begin(), spans.end(), [&](const auto& span) { return span.row == rows(b)[2] && span.start == 1; }),
+            "D129: playback spans follow the new track");
+        require(s.setArticulationRowLink(b.first, b.second, 1, "staccato").wasOk()
+            && s.articulationRowLink(b.first, b.second, 2).isEmpty()
+            && s.articulationDirections(moved)[0].playsRow == rows(b)[1], "D129: an articulation links one row, and linking moves it");
+        const auto file = directory.getChildFile("D129.composer");
+        require(s.save(file).wasOk() && s.open(file).wasOk(), "D129: saves and reopens");
+        require(s.articulationRowLink(b.first, b.second, 1) == "staccato", "D129: links survive reopen");
+    }
     static void run(const juce::File& directory, const juce::File& images)
     {
         checkTeardownWithFocus(directory);
+        checkAbstract(directory);
         MainComponent main(directory.getChildFile("D63Lane"));
         // D121: the roll shares the arrangement's area with the track column and the MIDI functions drawer.
         main.setSize(1280, 800);

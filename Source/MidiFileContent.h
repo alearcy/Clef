@@ -21,7 +21,7 @@ struct Content
     std::vector<conductor::Point> tempo;
     std::vector<meter::Change> meters;
     std::vector<std::pair<double, juce::String>> markers;
-    int overlaps = 0; // notes shortened or merged because another on their pitch and channel started inside them
+    int overlaps = 0; // notes shortened or merged by another on their pitch and channel, or skipped for having no length
     double endBeat() const; // the last event of any part
 };
 bool isMidiFile(const juce::File&);

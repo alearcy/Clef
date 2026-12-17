@@ -2,7 +2,7 @@
 name: Settings
 kind: view
 status: app-local
-source: [Source/SettingsPanel.h, Source/AudioSettingsPanel.h, Source/StartupChooser.h (StartupModeChoice)]
+source: [Source/SettingsPanel.h, Source/ArticulationLibrariesPage.h, Source/TranscriptionViews.h, Source/AudioSettingsPanel.h, Source/StartupChooser.h (StartupModeChoice)]
 components: [list-row, text-field, segmented-control, menu-button, checkbox, caption-and-heading]
 snapshot: snapshots/settings.png
 ---
@@ -10,11 +10,29 @@ snapshot: snapshots/settings.png
 # Settings (D96)
 
 One Settings… window. A `panel` sidebar (180) with the search field and categories (Audio, MIDI,
-Plugins, Editing, Automation, Keyboard shortcuts, Startup, Appearance, General, Render, Assistant); the selected one a `field` row with the
+Plugins, Editing, Automation, Keyboard shortcuts, Startup, Appearance, General, Render, Assistant, Articulation Libraries,
+Transcription); the selected one a `field` row with the
 selection edge; a match count in 11-px `secondary` while searching. On `background`, the page under a
 13-px bold heading, or "Results for …" grouped by 11-px `secondary` category names. Rows: a 160-pixel
 `secondary` label, a control up to 400 px wide, an optional 11-px caption 4 px below it on one or two lines.
 The settings rows have 12 px between them. The 28 px sidebar rows use bold type for the selected category. Spacing, never rules.
+
+## Articulation Libraries page (D127)
+Two columns under the heading and a 11-px `secondary` caption naming the folder. Left, 270 wide: a list of the
+library files in 40-pixel rows (library name 13 px, articulation count right in `secondary`, vendor below in 11 px
+`secondary`; the selected row `field` with the selection edge; a file that fails validation shows its name in
+`disabled`, "Invalid" and its first error in `danger`), then **Import…** (primary), **New**, **Duplicate**,
+**Delete** and **Show Folder** [text buttons](../components/text-button.md). Right: the form of the selected library
+on `background`, scrolling, sections with a 13-px bold heading (Library, Keyswitch defaults, Articulations, Gain
+compensation, Classifier hints); label 150 px, controls from x = 158, controls 24 high, rows 34 apart. Each articulation
+is a row with a [checkbox](../components/checkbox.md) (on = in the map), a disclosure button (the kit chevron, 16 px, with the name in bold) and a one-line `secondary`
+summary (switch, plays early), at x = 466 a 60-wide numeric **Level** field in dB (D133, −24 to 24, empty = not set, followed by a `secondary` "dB"; the reference articulation shows "Reference" instead) and, at x = 562, a 100-wide **Dynamics** menu (Velocity, CC1, CC11; D132) with a
+`secondary` caption under the list saying what it does; expanded it shows Trigger (menu, then its fields), Also send (menu, then its fields), Delay (menu, then the
+millisecond field, or the velocity-zone table with Add zone and Remove zone) and the first-note and legato-speed
+checkboxes. A refused value keeps its typed text, gets a `danger` edge and its reason in `danger` 11 px beside it; Save is
+disabled while any value is refused. Footer: **Save** (primary) and **Revert**, then "Unsaved changes" or the refusal notice
+in 11 px. Dialogs use the kit [dialog](../components/dialog.md): import error, Save / Discard / Cancel, delete confirmation.
+Approved mockups: `UI/Mockups/D127/`, Dynamics menu `UI/Mockups/D132/Library.dc.html`.
 
 ## Appearance page (UI16)
 One row, **Theme**: a three-way [segmented control](../components/segmented-control.md)
@@ -59,3 +77,14 @@ The Render category's second row, **Freeze tail**: a [value slider](../component
 Rows: Chat (On), Provider (two segments), API key (masked value, Add…/Replace…, Remove in `danger`),
 Endpoint (editable for OpenAI-compatible), Model, MCP server (On, with the connection state), Client
 configuration with Copy, Access token (New token).
+
+## Transcription page and audio-to-MIDI (D131)
+A `secondary` caption naming the model folder, then one 44-pixel row per model: its name as a radio
+[text button](../components/text-button.md) (on = in use, `peacock` fill), its size, its state, and **Download…**,
+**Remove** or **Cancel**; a `secondary` licence note below. Every download first asks with a
+[dialog](../components/dialog.md): the licence, its link, **Cancel** / **Accept and download**.
+
+**Transcribe to MIDI…** is a kit dialog: the message and model, the families as radio text buttons (the last
+answer preselected), "Or one instrument" with a menu, **Cancel** / **Transcribe**. While it runs, a 40-pixel
+`panel` bar lies over the window's bottom edge: the step and family, a 6-pixel groove with the `accent` fill,
+the percentage and **Cancel**; "Preparing the model…" without a groove until the model is loaded.

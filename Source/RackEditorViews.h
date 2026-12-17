@@ -48,7 +48,7 @@ private:
     Graph& graph;
     style::PowerButton power { "Node power" };
     bool foldedView = false;
-    juce::TextButton foldButton;          // ▾ folds an open node, ▸ opens a folded one
+    style::DisclosureGlyphButton foldButton; // the chevron folds an open node and opens a folded one
     style::ModChip modulatedChip; // on a folded node's header: it is modulated
     juce::TextButton params { juce::String::fromUTF8("Params ▾") };
     std::vector<std::unique_ptr<juce::Component>> controls;
@@ -62,7 +62,7 @@ private:
     juce::String rateKey() const { return node.type == rackNode::lfoType ? "rateIndex" : "rate"; } // a synced rate's setting
     // D59.4: "~" on a modulated control opens its modulation callout; a modulator's target rows.
     std::vector<std::pair<juce::Button*, juce::String>> modChips;
-    struct TargetRow { juce::Label* name; AmountField* amount; juce::TextButton* edit; juce::TextButton* remove; ProjectSession::Modulation modulation; };
+    struct TargetRow { juce::Label* name; AmountField* amount; juce::Button* edit; juce::TextButton* remove; ProjectSession::Modulation modulation; };
     std::vector<TargetRow> targetRows;
     void buildModulationControls();
     std::vector<Control> sliders;
@@ -84,12 +84,28 @@ private:
     juce::Label& field(const juce::String& key, const juce::String& title, const juce::String& tip);
     // D59.3b: a text setting (articulation name or trigger), committed as typed, refused when invalid.
     juce::Label& textField(const juce::String& key, const juce::String& title, const juce::String& tip);
+    // D129: right-click on a row's name links the row to an abstract articulation.
+    struct RowMenu final : juce::MouseListener
+    {
+        std::function<void()> open;
+        void mouseDown(const juce::MouseEvent& e) override { if (e.mods.isPopupMenu() && open) open(); }
+    };
+    std::vector<std::unique_ptr<RowMenu>> rowMenus; // declared before the fields that hold them
     std::vector<std::unique_ptr<juce::Label>> textFields;
     juce::StringArray textKeys; // aligned with textFields
     std::vector<std::unique_ptr<juce::ToggleButton>> skipFirstButtons;
     std::vector<std::unique_ptr<ArticulationColourButton>> colourButtons;
     juce::TextButton* activeButton = nullptr; // an Articulation Split's "Active" readout and menu
     void showArticulationMenu();
+    // D128: the node's Library menu, its status chip, and loading a library into the rows.
+    juce::TextButton* libraryButton = nullptr;
+    juce::Button* librarySettings = nullptr; // the gear beside it: Settings > Articulation Libraries
+    juce::TextButton* libraryChip = nullptr;
+    juce::TextButton* measureButton = nullptr; // D134
+    enum class LibraryChip { none, changed, missing } libraryChipState = LibraryChip::none;
+    void showLibraryMenu();
+    void libraryChipClicked();
+    void syncLibrary();
     void buildCcRemap();
     std::vector<std::pair<juce::Label*, juce::Label*>> remapRows;
     std::vector<std::pair<NodeView*, juce::Point<int>>> moving;

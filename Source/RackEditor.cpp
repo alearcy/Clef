@@ -1538,6 +1538,94 @@ void RackEditor::resetArticulationColour(int row)
     { changed(session.setArticulationColour(focused, node.id, node.outputs[(size_t) row].via, {})); return; }
 }
 
+void RackEditor::showArticulationLinkMenu(int row)
+{
+    if (!canEditArticulationRow(std::max(0, row))) return;
+    const auto rack = focused, node = nodeSelection[0];
+    const int target = row >= 0 ? row : std::max(0, session.rackPlayingArticulation(rack, node));
+    const auto current = session.articulationRowLink(rack, node, target);
+    juce::PopupMenu menu;
+    menu.addSectionHeader(session.rackNodeText(rack, node, "name" + juce::String(target + 1)) + " stands for");
+    menu.addItem(1, "None", true, current.isEmpty());
+    menu.addSeparator();
+    for (int i = 0; i < composer::articulationmap::articulationCount; ++i)
+    {
+        const juce::String name = composer::articulationmap::articulationNames[static_cast<size_t>(i)];
+        menu.addItem(2 + i, name.substring(0, 1).toUpperCase() + name.substring(1), true, current == name);
+    }
+    menu.showMenuAsync({}, [safe = juce::Component::SafePointer<RackEditor>(this), rack, node, target](int choice)
+    {
+        if (safe == nullptr || choice == 0) return;
+        const juce::String name = choice == 1 ? juce::String() : juce::String(composer::articulationmap::articulationNames[static_cast<size_t>(choice - 2)]);
+        safe->changed(safe->session.setArticulationRowLink(rack, node, target, name));
+    });
+}
+
+const composer::articulationmap::Map* RackEditor::settingsLibrary(const juce::String& name) const
+{
+    if (libraries)
+        if (auto* store = libraries())
+            for (const auto& entry : store->entries())
+                if (entry.result.map && entry.result.map->library == name) return &*entry.result.map;
+    return nullptr;
+}
+
+bool RackEditor::canClearArticulationLibrary() const
+{
+    return canEditArticulationRow(0) && session.articulationLibraryLink(focused, nodeSelection[0]).has_value();
+}
+
+bool RackEditor::canUpdateArticulationLibrary() const
+{
+    if (!canClearArticulationLibrary()) return false;
+    const auto link = session.articulationLibraryLink(focused, nodeSelection[0]);
+    const auto* map = settingsLibrary(link->name);
+    return map != nullptr && link->embedded && !(*map == *link->embedded);
+}
+
+bool RackEditor::canMeasureLevels() const
+{
+    return canClearArticulationLibrary() && session.canMeasureLevels(focused, nodeSelection[0]);
+}
+
+std::pair<juce::String, juce::String> RackEditor::articulationNode() const
+{
+    if (!canClearArticulationLibrary()) return {};
+    return { focused, nodeSelection[0] };
+}
+
+void RackEditor::clearArticulationLibrary()
+{
+    if (canClearArticulationLibrary()) changed(session.unloadArticulationLibrary(focused, nodeSelection[0]));
+}
+
+void RackEditor::updateArticulationLibrary()
+{
+    if (!canClearArticulationLibrary()) return;
+    if (libraries)
+        if (auto* store = libraries()) store->refresh();
+    if (const auto* map = settingsLibrary(session.articulationLibraryLink(focused, nodeSelection[0])->name))
+        loadArticulationLibrary(focused, nodeSelection[0], *map);
+}
+
+void RackEditor::loadArticulationLibrary(const juce::String& rack, const juce::String& node, const composer::articulationmap::Map& map)
+{
+    const auto run = [safe = juce::Component::SafePointer<RackEditor>(this), rack, node, map]
+    {
+        if (safe == nullptr) return;
+        juce::StringArray warnings;
+        const auto result = safe->session.loadArticulationLibrary(rack, node, map, &warnings);
+        safe->changed(result);
+        if (result.wasOk() && !warnings.isEmpty())
+            style::Dialog::notify(safe.getComponent(), "Some rows are not complete", warnings.joinIntoString("\n"));
+    };
+    if (session.articulationRowsReplaceable(rack, node)) { run(); return; }
+    libraryConfirmation = style::Dialog::showScopedAsync(style::Dialog::Options().withTitle("Replace the rows of this Articulation Split?")
+        .withMessage("\"" + map.library + "\" will replace the rows of this node, including the changes you made to them. You can undo it.")
+        .withAssociatedComponent(this).withButton("Replace", 1).withButton("Cancel", 0),
+        [run](int result) { if (result == 1) run(); });
+}
+
 void RackEditor::changed(const juce::Result& result)
 {
     if (result.failed() && onResult) onResult(result);

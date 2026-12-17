@@ -254,12 +254,8 @@ void MarkerLanes::paint(juce::Graphics& g)
         }
         g.setColour(hue);
         g.fillRect(viewX, row.top, 4, row.height);
-        juce::Path chevron;
         const float cx = static_cast<float>(viewX + 12), cy = row.top + std::min(row.height, 20) * 0.5f;
-        if (row.collapsed) chevron.addTriangle(cx - 3, cy - 4, cx + 4, cy, cx - 3, cy + 4);
-        else chevron.addTriangle(cx - 4, cy - 3, cx + 4, cy - 3, cx, cy + 4);
-        g.setColour(hasKeyboardFocus(true) && row.lane.id == focusedLane ? palette::accent : palette::text);
-        g.fillPath(chevron);
+        style::drawDisclosure(g, juce::Rectangle<float>(16.0f, 16.0f).withCentre({ cx, cy }), !row.collapsed, hasKeyboardFocus(true) && row.lane.id == focusedLane ? palette::accent : palette::text);
         style::drawIcon(g, style::Icon::plus, addButtonOf(row).toFloat().withSizeKeepingCentre(12, 12), palette::secondary);
         g.setColour(palette::divider);
         g.drawHorizontalLine(row.top + row.height - 1, static_cast<float>(viewX), static_cast<float>(getWidth()));

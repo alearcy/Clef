@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Transcribe to MIDI</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#101A1C;font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;color:#E3E8E5;font-size:13px}
+.d{background:#172326;border:1px solid #2B3B3D;border-radius:8px;padding:20px;width:560px;box-sizing:border-box;margin-bottom:24px}
+.b{background:#1F2F32;border-radius:4px;height:26px;padding:0 14px;display:flex;align-items:center;color:#E3E8E5;box-sizing:border-box}
+.p{background:#336A64}
+.c{font-size:11px;color:#A4B5AE}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.end{display:flex;justify-content:flex-end;gap:8px}
+</style>
+</helmet>
+<div style="width:720px;height:820px;padding:30px 80px;box-sizing:border-box">
+  <div class="c" style="margin-bottom:6px">Transcribe to MIDI… (2 audio parts selected)</div>
+  <div class="d">
+    <b>Transcribe to MIDI</b>
+    <div class="c" style="margin:6px 0 14px">What is in this audio? The answer applies to the 2 selected parts.</div>
+    <div class="row" style="margin-bottom:14px"><div class="b p">Strings</div><div class="b">Brass</div><div class="b">Woodwinds</div><div class="b">Keyboards</div><div class="b">Guitars</div><div class="b">Bass</div><div class="b">Drums</div><div class="b">Voice</div><div class="b">Synth</div></div>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px"><span class="c" style="width:120px">Or one instrument</span><div class="b">None ▾</div></div>
+    <div class="c" style="margin-bottom:18px">Model: Medium · notes, velocity and a CC1 level curve on new tracks below the audio.</div>
+    <div class="end"><div class="b">Cancel</div><div class="b p">Transcribe</div></div>
+  </div>
+  <div class="c" style="margin-bottom:6px">While it runs (bottom of the window, the project stays editable)</div>
+  <div class="d" style="padding:12px 16px">
+    <div style="display:flex;align-items:center;gap:12px"><span style="width:200px">Transcribing 1 of 2 · Strings</span><div style="flex:1;height:6px;background:#1F2F32;border-radius:3px"><div style="width:42%;height:6px;background:#78B5AA;border-radius:3px"></div></div><span class="c">42%</span><div class="b">Cancel</div></div>
+  </div>
+  <div class="c" style="margin-bottom:6px">First run on this Mac, before the progress starts</div>
+  <div class="d" style="padding:12px 16px"><div style="display:flex;align-items:center;gap:12px"><span style="flex:1">Preparing the model…</span><div class="b">Cancel</div></div></div>
+  <div class="c" style="margin-bottom:6px">Nothing found</div>
+  <div class="d">
+    <b>No notes found</b>
+    <div class="c" style="margin:8px 0 16px">The selected audio gave no Strings notes. Nothing was added to the project.</div>
+    <div class="end"><div class="b p">OK</div></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":720,"height":820}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

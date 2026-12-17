@@ -1,5 +1,7 @@
 #include "TransposeLane.h"
 #include "MainComponent.h"
+#include "ArticulationLibrariesPage.h"
+#include "TranscriptionViews.h"
 #include "AudioSettingsPanel.h"
 #include "SidechainHeader.h"
 #include "ChordLane.h"
@@ -492,6 +494,30 @@ void MainComponent::initialiseCommands()
             { key(code, horizontal ? 0 : shift) }, [this, id] { roll.articulationCommand(id); },
             [this, articulationReady] { return articulationReady() && roll.hasArticulationSelection(); });
     }
+    // D129
+    for (int i = 0; i < composer::articulationmap::articulationCount; ++i)
+    {
+        const juce::String name = composer::articulationmap::articulationNames[static_cast<size_t>(i)];
+        add(command::applyArticulationSustain + i, "Apply Articulation: " + name.substring(0, 1).toUpperCase() + name.substring(1), "Piano Roll",
+            "Play the selected notes with this articulation, then return to the previous one", {},
+            [this, name] { roll.applyArticulation(name); }, [this, notes] { return notes() && roll.canApplyArticulation(); });
+    }
+    add(command::articulationLinkRow, "Link Row to Articulation", "Mixer",
+        "Choose which articulation the active row of the selected Articulation Split stands for", {},
+        [this] { rackEditor.showArticulationLinkMenu(-1); },
+        [this, editable] { return editable() && (rackEditor.isVisible() || rackEditor.hasWindows()) && rackEditor.canEditArticulationRow(0); });
+    add(command::clearArticulationLibrary, "Articulation Library: None", "Mixer",
+        "Detach the selected Articulation Split from its library; the rows stay as they are", {},
+        [this] { rackEditor.clearArticulationLibrary(); },
+        [this, editable] { return editable() && (rackEditor.isVisible() || rackEditor.hasWindows()) && rackEditor.canClearArticulationLibrary(); });
+    add(command::updateArticulationLibrary, "Articulation Library: Update", "Mixer",
+        "Reload the selected Articulation Split's rows from its library in Settings", {},
+        [this] { rackEditor.updateArticulationLibrary(); },
+        [this, editable] { return editable() && (rackEditor.isVisible() || rackEditor.hasWindows()) && rackEditor.canUpdateArticulationLibrary(); });
+    add(command::measureArticulationLevels, juce::String::fromUTF8("Articulation Library: Measure Levels…"), "Mixer",
+        "Render test notes through the selected Articulation Split and measure how loud each articulation plays", {},
+        [this] { showMeasureLevels(); },
+        [this, editable] { return editable() && (rackEditor.isVisible() || rackEditor.hasWindows()) && canMeasureLevels(); });
     roll.onArticulationCommand = [this](int id) { commands.invoke(id); };
     roll.articulationCommandHint = [this](int id)
     { const auto* entry = commands.find(id); const auto binding = commands.shortcut(id); return entry ? entry->name + (binding.isEmpty() ? juce::String() : juce::String::fromUTF8(" · ") + binding) : juce::String(); };
@@ -694,6 +720,35 @@ void MainComponent::initialiseCommands()
     add(command::trackColumnReset, "Reset track column width", "View", "Restore compact track headers", {},
         [this] { arrangement.setTrackColumnWidth(130); }, editable);
     add(command::settings, juce::String::fromUTF8("Settings…"), "Application", "Every application setting by category, with a search", {key(',', cmd)}, [this] { showSettings(); });
+    // D127: articulation libraries. The page owns the work; each command opens Settings on it first.
+    const auto librariesPage = [this](bool open) -> ArticulationLibrariesPage*
+    {
+        if (articulationLibrariesPage() == nullptr && open) showSettings(settingsArticulationLibraries);
+        return articulationLibrariesPage();
+    };
+    add(command::openArticulationLibraries, juce::String::fromUTF8("Settings: Articulation Libraries…"), "Settings",
+        "Open Settings on the sample-library articulation maps: import, view and edit them", {},
+        [this] { showSettings(settingsArticulationLibraries); });
+    add(command::importArticulationLibrary, juce::String::fromUTF8("Articulation Libraries: Import…"), "Settings",
+        "Add an articulation library from a JSON file; it is validated before it is copied", {},
+        [librariesPage] { if (auto* page = librariesPage(true)) page->importLibrary(); });
+    add(command::newArticulationLibrary, juce::String::fromUTF8("Articulation Libraries: New…"), "Settings",
+        "Start a library from a template with the six articulations", {},
+        [librariesPage] { if (auto* page = librariesPage(true)) page->createNew(); });
+    add(command::duplicateArticulationLibrary, "Articulation Libraries: Duplicate", "Settings", "Copy the selected library", {},
+        [librariesPage] { if (auto* page = librariesPage(false)) page->duplicateSelected(); },
+        [this] { auto* page = articulationLibrariesPage(); return page != nullptr && page->selectionIsValid(); });
+    add(command::deleteArticulationLibrary, "Articulation Libraries: Delete", "Settings", "Move the selected library to the Trash", {},
+        [librariesPage] { if (auto* page = librariesPage(false)) page->deleteSelected(); },
+        [this] { auto* page = articulationLibrariesPage(); return page != nullptr && page->hasSelection(); });
+    add(command::showArticulationLibrariesFolder, "Articulation Libraries: Show Folder", "Settings", "Show the folder of articulation libraries in Finder", {},
+        [this] { articulationLibraryStore.directory().createDirectory(); articulationLibraryStore.directory().revealToUser(); });
+    add(command::saveArticulationLibrary, "Articulation Libraries: Save", "Settings", "Write the edits of the selected library to its file", {},
+        [librariesPage] { if (auto* page = librariesPage(false)) page->save(); },
+        [this] { auto* page = articulationLibrariesPage(); return page != nullptr && page->canSave(); });
+    add(command::revertArticulationLibrary, "Articulation Libraries: Revert", "Settings", "Discard the edits since the last save", {},
+        [librariesPage] { if (auto* page = librariesPage(false)) page->revert(); },
+        [this] { auto* page = articulationLibrariesPage(); return page != nullptr && page->dirty(); });
     add(command::audioSettings, "Audio settings", "Settings", "Audio device inputs, outputs, sample rate and buffer size", {key(',', cmd | alt)}, [this] { showAudioSettings(); });
     add(command::selectAllAudioInputs, "Select All Audio Inputs", "Settings", "Enable every input channel on the selected interface without enabling monitoring", {},
         [this] { selectAllAudioChannels(true); }, [this, editable] { return editable() && !session.isRecording(); });
@@ -1597,6 +1652,30 @@ void MainComponent::initialiseCommands()
         "Set the gain of the selected audio parts so their peak or loudness reaches a target; the files are unchanged", {},
         [this] { afterAraRender("Normalise", "Normalise measures the audio file.", "opens Normalise", [this] { arrangement.showNormalise(); }); },
         [this, processable] { return processable() && !arrangement.audioProcessOpen(); });
+    // D132: on the parts the piano roll shows. No default keystrokes.
+    add(command::classifyArticulations, juce::String::fromUTF8("Classify Articulations…"), "Piano Roll",
+        "Write articulations from how the notes are played: overlaps legato, short runs spiccato, short detached notes staccato", {},
+        [this] { showClassify(); }, [this] { return canClassify(); });
+    add(command::writeDynamics, "Write Dynamics", "Piano Roll",
+        "Turn the Dynamics lane into velocity, CC1 or CC11, as each articulation of the track's library needs", {},
+        [this] { showWriteDynamics(); }, [this] { return canWriteDynamics(); });
+    // D131: audio-to-MIDI. No default keystrokes.
+    add(command::transcribeToMidi, juce::String::fromUTF8("Transcribe to MIDI…"), "Arrangement",
+        "Write the notes of the selected audio parts on new MIDI tracks below them", {},
+        [this] { showTranscribe(); }, [this] { return canTranscribe(); });
+    add(command::cancelTranscription, "Cancel Transcription", "Arrangement", "Stop the running transcription; nothing is added", {},
+        [this] { cancelTranscription(); }, [this] { return transcriptionRunning(); });
+    add(command::openTranscriptionSettings, juce::String::fromUTF8("Settings: Transcription…"), "Settings",
+        "Open Settings on the audio-to-MIDI models", {}, [this] { showSettings(settingsTranscription); });
+    add(command::downloadTranscriptionModel, juce::String::fromUTF8("Transcription Model: Download…"), "Settings",
+        "Download the chosen model after accepting its licence", {},
+        [this] { if (!transcriptionSettingsPage()) showSettings(settingsTranscription); if (auto* page = transcriptionSettingsPage()) page->download(); },
+        [this] { auto* page = transcriptionSettingsPage(); return !modelDownloading() && (page == nullptr || page->canDownload()); });
+    add(command::removeTranscriptionModel, "Transcription Model: Remove", "Settings", "Move the chosen model to the Trash", {},
+        [this] { if (auto* page = transcriptionSettingsPage()) page->remove(); },
+        [this] { auto* page = transcriptionSettingsPage(); return page != nullptr && page->canRemove(); });
+    add(command::cancelModelDownload, "Transcription Model: Cancel Download", "Settings", "Stop the download; nothing is kept", {},
+        [this] { cancelModelDownload(); }, [this] { return modelDownloading(); });
     add(command::resetPartGain, "Reset Part Gain", "Arrangement", "Return the selected audio parts to 0 dB", {},
         [this, fades] { fades(session.resetAudioPartGain(session.selectedArrangementParts())); },
         [this, audioEditable] { return audioEditable() && session.canResetAudioPartGain(session.selectedArrangementParts()); });

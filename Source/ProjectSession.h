@@ -2,12 +2,14 @@
 #include <map>
 #include <mutex>
 #include "ProjectSessionTypes.h"
+#include "Transcription.h"
 #include "DawProject.h"
 #include "AppClipboard.h"
 #include "RangeSelection.h"
 #include "MidiFileContent.h"
 #include "EngineHost.h"
 #include "TrackAra.h"
+#include "ArticulationMap.h"
 
 namespace composer
 {
@@ -826,6 +828,12 @@ public:
     // a CC Remap's "map" ("1>11 2>21"). Empty when the node has no such setting. One undo step each.
     juce::String rackNodeText(const juce::String& rackID, const juce::String& node, const juce::String& key) const;
     juce::Result setRackNodeText(const juce::String& rackID, const juce::String& node, const juce::String& key, const juce::String& text);
+    std::optional<ArticulationLibraryLink> articulationLibraryLink(const juce::String& rackID, const juce::String& node) const;
+    // True when the node's rows are the node default or an unedited load, so loading a library may replace them without asking.
+    bool articulationRowsReplaceable(const juce::String& rackID, const juce::String& node) const;
+    // One undo step. `warnings` receives what the node cannot express.
+    juce::Result loadArticulationLibrary(const juce::String& rackID, const juce::String& node, const composer::articulationmap::Map& map, juce::StringArray* warnings = nullptr);
+    juce::Result unloadArticulationLibrary(const juce::String& rackID, const juce::String& node);
     // D59.3b: removes one Articulation Split row (0-based) with its output and cables; later rows move up.
     // A row is its stable outlet ID. Transparent resets to the owning track colour.
     juce::Colour articulationColour(const juce::String& rackID, const juce::String& node, const juce::String& row) const;
@@ -1576,13 +1584,45 @@ public:
     // Empty id inserts/replaces at the beat; an existing id moves that direction atomically.
     juce::Result setArticulationDirection(const juce::ValueTree& part, directions::Direction, juce::String* writtenID = nullptr);
     juce::Result deleteArticulationDirections(const juce::ValueTree& part, const std::vector<juce::String>& ids);
+    // D129: give the selected notes an articulation ("staccato"), restoring the previous one after them.
+    juce::Result applyArticulation(const juce::ValueTree& part, const std::vector<juce::ValueTree>& notes, const juce::String& abstract);
+    // D129: which abstract articulation a split row stands for; an empty string unlinks.
+    juce::String articulationRowLink(const juce::String& rackID, const juce::String& node, int row) const;
+    juce::Result setArticulationRowLink(const juce::String& rackID, const juce::String& node, int row, const juce::String& abstract);
     juce::Result compiledArticulationSpans(std::vector<directions::Span>&) const;
+    // D132: Classify Articulations on MIDI parts. The tracks without an Articulation Split need `library`, loaded
+    // into a new one before the instrument; each part's directions are replaced by generated ones; one undo step.
+    struct ClassifyPlan { std::vector<juce::ValueTree> needSplit; int handMadeParts = 0, midiParts = 0; };
+    ClassifyPlan classifyPlan(const std::vector<juce::ValueTree>& parts) const;
+    juce::Result classifyArticulations(const std::vector<juce::ValueTree>& parts, const articulationmap::Map* library,
+                                       std::array<int, articulationmap::articulationCount>* counts = nullptr);
+    // D132: Write Dynamics: each part's Dynamics lane as velocity, CC1 or CC11, per articulation as the track's
+    // library says (defaults without one); one undo step. Edited parts changed velocities or those CCs by hand since.
+    int dynamicsEditedParts(const std::vector<juce::ValueTree>& parts) const;
+    juce::Result writeDynamics(const std::vector<juce::ValueTree>& parts);
+    // D134: the level of each articulation of the library loaded in an Articulation Split, measured by rendering a test
+    // note through the rack as playback would (the project is left as it was). `offsets` are dB against the library's
+    // reference articulation; `silent` ones produced no sound or have no row; `measured` ones were tried.
+    struct LevelMeasurement
+    {
+        std::array<std::optional<double>, composer::articulationmap::articulationCount> offsets, current;
+        std::array<bool, composer::articulationmap::articulationCount> measured {}, silent {};
+        composer::articulationmap::Articulation reference = composer::articulationmap::Articulation::sustain;
+    };
+    bool canMeasureLevels(const juce::String& rackID, const juce::String& node, juce::String* reason = nullptr) const;
+    juce::Result measureLevels(const juce::String& rackID, const juce::String& node, LevelMeasurement& out, const std::function<bool(float)>& progress);
+    // One undo step "Measure Levels": the offsets go into the node's embedded library copy with source "measured".
+    juce::Result applyMeasuredLevels(const juce::String& rackID, const juce::String& node, const LevelMeasurement&);
+    // D132: an Articulation Split loaded with `library` in the track's instrument rack, between MIDI In and what it fed.
+    juce::Result addArticulationSplit(const juce::ValueTree& track, const articulationmap::Map& library);
     juce::String partName(const juce::ValueTree&) const;
     juce::Result importMidi(const juce::File&, int* overlaps = nullptr);
     // D119: adds the files' parts at `startBeat` in one undo step. The first part goes on `track` (a MIDI track),
     // the others on new MIDI tracks below it; with no track every part gets a new track at the end. The choice says
     // which of the files' tempo, time signatures and markers come too.
     struct MidiImportChoice { bool tempo = false, meters = false, markers = false; };
+    // D131: the notes and CC1 curve of each audio part become MIDI tracks and parts below its track, one undo step.
+    juce::Result addTranscription(const std::vector<std::pair<juce::ValueTree, composer::transcription::Result>>&);
     juce::Result importMidiParts(const std::vector<midiFile::Content>&, const juce::ValueTree& track, double startBeat,
                                  const MidiImportChoice&);
     bool startsBar(double beat) const;
@@ -1770,6 +1810,7 @@ public:
     unsigned documentNumber() const { return openedDocuments; }
 
 private:
+    juce::Result writeArticulationRowLink(const juce::String& rackID, const juce::String& node, int row, const juce::String& abstract);
     unsigned openedDocuments = 0;
     // D89: a named run of undo transactions, known by the time of the one on top of the stack it is in.
     struct UndoStep { juce::String name; juce::Time undoTop, redoTop; int depth = 0, transactions = 0; };
@@ -1796,6 +1837,11 @@ private:
     void resetMeterClient();
     std::unique_ptr<tracktion::Edit::UndoTransactionInhibitor> trackStateGesture;
     bool channelGesture = false;
+    // D132: while held, the edits that open their own undo step join the holder's, which rolls back a failure.
+    bool transactionHeld = false;
+    void beginTransaction(const juce::String& name) { if (!transactionHeld) edit->getUndoManager().beginNewTransaction(name); }
+    void endTransaction() { if (!transactionHeld) edit->getUndoManager().beginNewTransaction(); }
+    void rollBackTransaction() { if (!transactionHeld) edit->getUndoManager().undoCurrentTransactionOnly(); }
     std::optional<bool> gestureSolo;
     std::set<juce::String> unavailableArticulationsReported;
     struct LiveNote { NoteValue value; int channel; bool held; };
@@ -1893,26 +1939,7 @@ private:
     void mergeRegionAutomation(tracktion::Clip& source, tracktion::Clip& target, double delta, double from, double to, juce::UndoManager&);
     // D79: what a glue group plays, from its first start to its last end, rendered into `target`.
     juce::Result renderGlue(const GlueGroup&, const juce::File& target, const std::function<bool(float)>& progress);
-    // D79, D82: the parts of one track rendered by themselves in the live Edit (32-bit float WAV, written pitch,
-    // latency compensated). `plays` names the channel's plugins left on; every other one, mute and solo are out.
-    struct PartsRender
-    {
-        tracktion::AudioTrack* track = nullptr;
-        std::vector<tracktion::Clip*> parts;
-        double from = 0, to = 0;
-        std::function<bool(tracktion::Plugin&)> plays;
-        bool mono = false, liftOuterCrossfades = false;
-        juce::String verb;
-    };
     juce::Result renderParts(const PartsRender&, const juce::File& target, const std::function<bool(float)>& progress);
-    // D70: a fade an outer edge of a range keeps as a crossfade with a part outside it.
-    struct OuterFade
-    {
-        tracktion::WaveAudioClip* part = nullptr;
-        double seconds = 0, remembered = 0;
-        tracktion::AudioFadeCurve::Type type = tracktion::AudioFadeCurve::linear;
-    };
-    struct OuterFades { OuterFade in, out; };
     static OuterFades outerCrossfades(const std::vector<tracktion::Clip*>& parts, double from, double to);
     // D80: Tracktion stores a route into a channel as "track N" by position and writes it again only when it saves,
     // so after channels are inserted the stored name can point elsewhere than the route in force. A render that
@@ -2216,14 +2243,6 @@ private:
     // channelTracks() by position and by track id, read again only once the edit's state changed: headers, lanes and
     // paints ask resolveTrack and trackIdentity per track and per property. Each entry is weak; a missing or
     // deleted one falls back to a walk of the edit. Null off the message thread.
-    struct ChannelIndex
-    {
-        std::uint64_t generation = ~std::uint64_t {};
-        std::vector<tracktion::SafeSelectable<tracktion::AudioTrack>> tracks;
-        std::unordered_map<std::uint64_t, size_t> byID;
-        // Every clip on those tracks by its item ID: a view asks for a part on every paint.
-        std::unordered_map<std::uint64_t, tracktion::SafeSelectable<tracktion::Clip>> clips;
-    };
     mutable ChannelIndex channelIndexRead;
     mutable std::pair<std::uint64_t, double> contentEndRead { ~std::uint64_t {}, 0.0 }; // edit generation, last part end
     const ChannelIndex* channelIndex() const;
@@ -2256,13 +2275,6 @@ private:
     friend struct AudioTakesUIChecks; // D76: builds a part with takes as a New take pass leaves it
     tracktion::MidiClip* findPart(const juce::ValueTree&) const;
     // D102 preview state: the inhibitor keeps the preview's changes in one transaction.
-    struct MidiPreviewState
-    {
-        MidiFunction function = MidiFunction::quantize;
-        std::unique_ptr<tracktion::Edit::UndoTransactionInhibitor> inhibitor;
-        int depth = 0; // undo transactions once the preview has written
-        bool written = false;
-    };
     std::optional<MidiPreviewState> midiPreviewState;
     struct StepListener;
     std::vector<std::pair<tracktion::PhysicalMidiInputDevice*, std::unique_ptr<StepListener>>> stepListeners;
@@ -2311,13 +2323,6 @@ private:
     // parts() runs on every paint and pointer move: whether a stored reference has a file is checked at most
     // twice a second per reference, and at once after an import, a relink or a change of media root.
     bool mediaMissing(const juce::String& reference, double now = 0) const; // now: a list asks once (ms counter)
-    struct MediaPresence
-    {
-        std::map<juce::String, std::pair<bool, double>> entries; // reference: missing, when it was checked
-        std::uint64_t epoch = 0; // bumps on clear: a list that applied presence applies it again
-        std::pair<bool, double>& operator[](const juce::String& reference) { return entries[reference]; }
-        void clear() { entries.clear(); ++epoch; }
-    };
     mutable MediaPresence mediaPresence;
     std::unique_ptr<audioMedia::ImportJob> audioImportJob;
     // D73: warp renders and transient detections in flight; polled on the message thread.
@@ -2325,12 +2330,6 @@ private:
     struct AudioQuantiseJobsDeleter { void operator()(AudioQuantiseJobs*) const; }; // complete only in its own file
     std::unique_ptr<AudioQuantiseJobs, AudioQuantiseJobsDeleter> quantiseJobs;
     friend struct AudioQuantiseJobs;
-    struct AudioPreviewState
-    {
-        std::unique_ptr<tracktion::Edit::UndoTransactionInhibitor> inhibitor;
-        int depth = 0;
-        bool written = false;
-    };
     std::optional<AudioPreviewState> audioPreviewState;
     bool audioPreviewIsCurrent() const;
     juce::Result writeAudioQuantise(const AudioQuantiseRequest&, int& moved);
@@ -2405,15 +2404,6 @@ private:
     mutable std::unordered_map<juce::String, AudioPartRead> audioPartsRead;
     // The editor's notes (notes()), kept while the edit and what the editor shows are unchanged.
     std::vector<NoteEdit> readEditorNotes() const;
-    struct EditorNotesKey
-    {
-        std::uint64_t generation = ~std::uint64_t {};
-        juce::ValueTree active;
-        std::vector<juce::ValueTree> selection;
-        juce::ValueTree takePart;
-        int take = -1;
-        bool operator==(const EditorNotesKey&) const = default;
-    };
     mutable EditorNotesKey editorNotesKey;
     mutable std::vector<NoteEdit> editorNotesRead;
     // D70: each audio part's overlap at its start and its end, in seconds, as describeFades reads them.

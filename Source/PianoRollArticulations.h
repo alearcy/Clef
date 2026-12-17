@@ -14,7 +14,7 @@ struct PianoRoll::Articulations : juce::Component, juce::SettableTooltipClient, 
     static constexpr int rowTop = headerHeight + topPadding;
     int rowAreaHeight() const { return std::max(0, getHeight() - rowTop - bottomPadding); }
     struct Row { juce::String rack, node, id, name; bool available = true; juce::Colour colour; };
-    struct Mark { directions::Direction direction; double start = 0, end = 0; int row = -1; bool explicitStart = false; };
+    struct Mark { directions::Direction direction; double start = 0, end = 0; int row = -1; bool explicitStart = false, substituted = false; };
     PianoRoll& owner;
     juce::ScrollBar rowScroll { true };
     juce::ValueTree part;
@@ -23,7 +23,8 @@ struct PianoRoll::Articulations : juce::Component, juce::SettableTooltipClient, 
     std::vector<directions::Direction> changes;
     std::vector<Mark> marks;
     std::vector<juce::String> selected;
-    std::optional<directions::Direction> preview;
+    std::optional<directions::Direction> preview, dragOrigin;
+    juce::String dragOriginRow;
     juce::String heading, erasing;
     int focusedRow = 0, scroll = 0, captionScroll = 0, captionWidth = 120;
     bool focused = false, dragging = false;
@@ -155,9 +156,9 @@ struct PianoRoll::Articulations : juce::Component, juce::SettableTooltipClient, 
                 const auto row = std::find_if(rows.begin(), rows.end(), [&](const auto& r) { return r.id == span.row && r.available == span.available; });
                 if (row == rows.end()) continue;
                 auto change = std::find_if(changes.begin(), changes.end(), [&](const auto& d)
-                { return d.row == span.row && d.available == span.available && std::abs(source(span.start) - d.beat) < 1.0e-7; });
+                { return d.playsRow == span.row && d.available == span.available && std::abs(source(span.start) - d.beat) < 1.0e-7; });
                 marks.push_back({ change != changes.end() ? *change : directions::Direction {}, span.start, span.end,
-                    (int) (row - rows.begin()), change != changes.end() });
+                    (int) (row - rows.begin()), change != changes.end(), span.substituted });
             }
             if (spans.empty() || std::none_of(spans.begin(), spans.end(), [&](const auto& s) { return s.part == part; }))
                 if (!rows.empty() && rows.front().available)
@@ -184,7 +185,7 @@ struct PianoRoll::Articulations : juce::Component, juce::SettableTooltipClient, 
     {
         g.fillAll(palette::canvas);
         g.setColour(palette::surface); g.fillRect(0, 0, getWidth(), headerHeight);
-        style::drawIcon(g, folded() ? style::Icon::chevronRight : style::Icon::chevronDown, { 4, 6, 12, 12 }, palette::secondary);
+        style::drawDisclosure(g, juce::Rectangle<float>(16.0f, 16.0f).withCentre({ 10.0f, 12.0f }), !folded(), palette::secondary);
         g.setColour(palette::text); g.setFont(style::font(11));
         g.drawText(heading, 24, 0, std::max(0, getWidth() - 32), headerHeight, juce::Justification::centredLeft);
         if (folded()) return;
@@ -223,7 +224,8 @@ struct PianoRoll::Articulations : juce::Component, juce::SettableTooltipClient, 
         {
             const auto y = rowTop + mark.row * rowHeight - scroll;
             const bool chosen = isSelected(mark.direction.id) && mark.explicitStart;
-            const auto colour = rows[(size_t) mark.row].available ? rows[(size_t) mark.row].colour : palette::danger;
+            // D129: an articulation the split lacks draws like an unavailable one.
+            const auto colour = rows[(size_t) mark.row].available && !mark.substituted ? rows[(size_t) mark.row].colour : palette::danger;
             const juce::Rectangle<float> rect(x(mark.start), (float) y + 1, std::max(1.0f, x(mark.end) - x(mark.start)), rowHeight - 2.0f);
             g.setColour(chosen ? palette::selection : colour.withAlpha(mark.explicitStart ? 0.85f : 0.24f)); g.fillRect(rect);
             if (chosen) { g.setColour(palette::accent); g.drawRect(rect, 1); }
@@ -263,12 +265,14 @@ struct PianoRoll::Articulations : juce::Component, juce::SettableTooltipClient, 
             if (!rows[(size_t) row].available) return;
             const auto& r = rows[(size_t) row];
             preview = directions::Direction { {}, source(project(e.position.x, e.mods.isAltDown())), r.rack, r.node, r.id };
+            dragOrigin.reset(); dragOriginRow.clear();
         }
         else if (found)
         {
             if (e.mods.isShiftDown()) { if (isSelected(found->direction.id)) std::erase(selected, found->direction.id); else selected.push_back(found->direction.id); }
             else selected = { found->direction.id };
-            if (found->direction.available) preview = found->direction;
+            if (found->direction.available)
+            { preview = found->direction; dragOrigin = preview; dragOriginRow = rows[(size_t) found->row].id; }
         }
         else selected.clear();
         dragging = preview.has_value(); downBeat = project(e.position.x, true); downSource = preview ? preview->beat : 0;
@@ -282,11 +286,13 @@ struct PianoRoll::Articulations : juce::Component, juce::SettableTooltipClient, 
         const int row = rowAt(e.position.y);
         if (row < 0 || !rows[(size_t) row].available) return;
         const auto& r = rows[(size_t) row];
-        if (r.node != preview->node || r.rack != preview->rack) return;
         const auto unsnapped = project(e.position.x, true) + downSource - source(downBeat);
         const auto at = snap(unsnapped, e.mods.isAltDown());
         if (at < descriptor->start || at >= descriptor->end) return;
-        preview->beat = source(at); preview->row = r.id; preview->rowToken.clear(); focusedRow = row;
+        // Back on its own row a direction keeps what it was made with; another row retargets it.
+        if (dragOrigin && r.id == dragOriginRow) preview = dragOrigin;
+        else retarget(*preview, r);
+        preview->beat = source(at); focusedRow = row;
         repaint();
     }
     void mouseUp(const juce::MouseEvent&) override
@@ -304,7 +310,14 @@ struct PianoRoll::Articulations : juce::Component, juce::SettableTooltipClient, 
     {
         const auto row = rowAt(e.position.y);
         const auto hint = owner.articulationCommandHint ? owner.articulationCommandHint(e.y < headerHeight ? command::articulationFold : command::articulationInsert) : juce::String();
-        setTooltip((row >= 0 ? rows[(size_t) row].name + juce::String::fromUTF8(" · ") : juce::String()) + hint
+        if (const auto* found = hit(e.position); found != nullptr && found->substituted && row >= 0)
+        {
+            const auto& name = found->direction.abstract;
+            const auto library = owner.session.articulationLibraryLink(rows[(size_t) row].rack, rows[(size_t) row].node);
+            setTooltip("No " + name.substring(0, 1).toUpperCase() + name.substring(1) + " in "
+                       + (library ? library->name : juce::String("this Articulation Split")) + ": playing " + rows[(size_t) row].name);
+        }
+        else setTooltip((row >= 0 ? rows[(size_t) row].name + juce::String::fromUTF8(" · ") : juce::String()) + hint
             + (e.x < owner.keyWidth && captionWidth > owner.keyWidth ? juce::String::fromUTF8(" · Scroll horizontally to read the full caption") : juce::String()));
         setMouseCursor(onGrip(e.position.y) ? juce::MouseCursor::UpDownResizeCursor
                        : e.y < headerHeight || e.x < owner.keyWidth ? juce::MouseCursor::NormalCursor : style::toolCursor(owner.currentToolIcon()));
@@ -321,6 +334,11 @@ struct PianoRoll::Articulations : juce::Component, juce::SettableTooltipClient, 
     {
         if (key.getKeyCode() == juce::KeyPress::escapeKey) { cancel(); return true; }
         return owner.onCommandKey && owner.onCommandKey(key);
+    }
+    static void retarget(directions::Direction& d, const Row& row)
+    {
+        d.rack = row.rack; d.node = row.node; d.row = row.id;
+        d.nodeToken.clear(); d.rowToken.clear(); d.abstract.clear();
     }
     void commit(std::vector<directions::Direction> proposal)
     {
@@ -351,7 +369,7 @@ struct PianoRoll::Articulations : juce::Component, juce::SettableTooltipClient, 
             int at = -1; for (int n = 0; n < (int) changes.size(); ++n) if (isSelected(changes[(size_t) n].id)) { at = n; break; }
             at = (at + (id == command::articulationNext ? 1 : (int) changes.size() - 1) + (int) changes.size()) % (int) changes.size();
             selected = { changes[(size_t) at].id };
-            for (int i = 0; i < (int) rows.size(); ++i) if (rows[(size_t) i].id == changes[(size_t) at].row && rows[(size_t) i].available == changes[(size_t) at].available) focusedRow = i;
+            for (int i = 0; i < (int) rows.size(); ++i) if (rows[(size_t) i].id == changes[(size_t) at].playsRow && rows[(size_t) i].available == changes[(size_t) at].available) focusedRow = i;
             revealRow(); repaint(); return;
         }
         if (id == command::copy || id == command::cutSelection || id == command::duplicate)
@@ -386,11 +404,11 @@ struct PianoRoll::Articulations : juce::Component, juce::SettableTooltipClient, 
                 d.beat += (id == command::articulationMoveLeft ? -1 : 1) * std::max(1.0 / 960.0, owner.gridStep());
             if (id == command::articulationMoveUp || id == command::articulationMoveDown)
             {
-                const auto row = std::find_if(rows.begin(), rows.end(), [&](const auto& r) { return r.id == d.row && r.available == d.available; });
+                const auto row = std::find_if(rows.begin(), rows.end(), [&](const auto& r) { return r.id == d.playsRow && r.available == d.available; });
                 if (row == rows.end()) return;
                 const auto next = (int) (row - rows.begin()) + (id == command::articulationMoveUp ? -1 : 1);
-                if (!juce::isPositiveAndBelow(next, (int) rows.size()) || !rows[(size_t) next].available || rows[(size_t) next].node != d.node) return;
-                d.row = rows[(size_t) next].id; d.rowToken.clear(); focusedRow = next;
+                if (!juce::isPositiveAndBelow(next, (int) rows.size()) || !rows[(size_t) next].available) return;
+                retarget(d, rows[(size_t) next]); focusedRow = next;
             }
             proposal.push_back(d);
         }
@@ -398,6 +416,22 @@ struct PianoRoll::Articulations : juce::Component, juce::SettableTooltipClient, 
     }
 };
 
+void PianoRoll::applyArticulation(const juce::String& abstract)
+{
+    cancelGesture();
+    const auto result = session.applyArticulation(session.selectedPart(), selection, abstract);
+    refresh();
+    report(result);
+}
+bool PianoRoll::canApplyArticulation() const { return articulations && articulations->editable() && !selection.empty(); }
+bool PianoRoll::articulationLinked(const juce::String& abstract) const
+{
+    if (!articulations) return false;
+    int index = 0;
+    for (const auto& row : articulations->rows)
+        if (row.available && session.articulationRowLink(row.rack, row.node, index++) == abstract) return true;
+    return false;
+}
 bool PianoRoll::articulationsShown() const { return articulations && articulations->shown(); }
 bool PianoRoll::articulationsFolded() const { return articulations && articulations->folded(); }
 bool PianoRoll::articulationFocus() const { return articulations && articulations->focused && articulationsShown() && !articulationsFolded(); }

@@ -30,7 +30,7 @@ current project. File > Import MIDI (a new project) does not change.
   MIDI). A rejected file is named with its reason and the others import.
 - **Overlapping notes** on one pitch and channel do not reject a file (also in Import MIDI): a note ends where
   the next one on its pitch starts, the last of them holds to the last note-off, and two starting together are
-  one note. The status line says how many were adjusted.
+  one note. A note of zero length is skipped. The status line says how many were adjusted or skipped.
 - **Command.** "Import MIDI into Project…" (File menu, Actions, Commands search, assignable, no default key)
   does the same from a file chooser, on the selected track at the playhead.
 

@@ -2,6 +2,7 @@
 #include "ProjectSession.h"
 #include "ComposerTheme.h"
 #include "PresetList.h"
+#include "ArticulationLibraries.h"
 
 namespace composer
 {
@@ -43,6 +44,19 @@ public:
     bool canBypassSelection() const;
     void bypassSelection();
     bool canEditArticulationRow(int row) const;
+    void showArticulationLinkMenu(int row); // D129: -1 is the active row of the selected split
+    // D128: the selected split's library. Update needs a Settings library that differs from the project's copy.
+    bool canClearArticulationLibrary() const;
+    bool canUpdateArticulationLibrary() const;
+    void clearArticulationLibrary();
+    void updateArticulationLibrary();
+    // D134: the selected split can be measured (library loaded, a row linked); its rack and node.
+    bool canMeasureLevels() const;
+    std::pair<juce::String, juce::String> articulationNode() const;
+    // D128: loads a library into a split, asking first when that replaces edited rows.
+    void loadArticulationLibrary(const juce::String& rack, const juce::String& node, const composer::articulationmap::Map&);
+    // The Settings library of that name as last read from disk, or null.
+    const composer::articulationmap::Map* settingsLibrary(const juce::String& name) const;
     void toggleArticulationFirst(int row);
     void chooseArticulationColour(int row);
     void resetArticulationColour(int row);
@@ -50,6 +64,9 @@ public:
     void randomiseArticulationColours();
     std::function<void(const juce::String&, juce::Colour, std::function<void(juce::Colour)>)> onChooseColour;
     std::function<bool(int)> invokeCommand;
+    // D128: the Settings libraries an Articulation Split can load (refreshed when its menu opens).
+    std::function<composer::articulationmap::LibraryStore*()> libraries;
+    style::ScopedDialog libraryConfirmation;
     // D88: a plugin node's menu was opened: its plugin is what the quarantine commands act on.
     std::function<void(const juce::String& pluginIdentifier)> onPluginFocused;
     bool canAddNode() const { return focused.isNotEmpty(); }

@@ -177,7 +177,16 @@ RackEditor::NodeView::NodeView(Graph& owner, const Node& data) : node(data), gra
                       "V1-V127 sets only generated keyswitch velocity (default 100), never musical-note velocity. "
                       "CH1 sets only the Sends channel (1-16). PR is Bank MSB:Bank LSB:Program (banks 0-127, programs 1-128). "
                       "Empty sends none; follows the trigger until typed. Double-click to type");
-            textField("name" + row, "Row " + row + " name", "The articulation's name, also its output's; double-click to rename");
+            auto& name = textField("name" + row, "Row " + row + " name", "The articulation's name, also its output's; double-click to rename");
+            auto rowMenu = std::make_unique<RowMenu>();
+            rowMenu->open = [this, r]
+            {
+                auto& editor = graph.editor;
+                editor.select(graph.rack.id, { node.id }, {});
+                editor.showArticulationLinkMenu(r - 1);
+            };
+            name.addMouseListener(rowMenu.get(), false);
+            rowMenus.push_back(std::move(rowMenu));
             auto colour = std::make_unique<ArticulationColourButton>();
             colour->setTitle("Row " + row + " colour");
             colour->onClick = [this, r]
@@ -236,6 +245,22 @@ RackEditor::NodeView::NodeView(Graph& owner, const Node& data) : node(data), gra
         action("+ Row", [this, next = rows + 1]
         { graph.editor.changed(graph.editor.session.setRackNodeValue(graph.rack.id, node.id, "rows", next)); }).setEnabled(rows < rackNode::maximumRows);
         controls.back()->setTitle("More rows");
+        libraryButton = &action("Library: None " + juce::String::fromUTF8("\xe2\x96\xbe"), [this] { showLibraryMenu(); });
+        libraryButton->setTitle("Articulation library");
+        libraryButton->setTooltip("Fill the rows from a library in Settings > Articulation Libraries. Edits you make here stay in this project");
+        auto gear = std::make_unique<style::ToolButton>(style::Icon::settings, "Articulation Libraries settings");
+        gear->onClick = [this] { if (graph.editor.invokeCommand) graph.editor.invokeCommand(command::openArticulationLibraries); };
+        librarySettings = gear.get();
+        addAndMakeVisible(*gear);
+        controls.push_back(std::move(gear));
+        libraryChip = &action({}, [this] { libraryChipClicked(); });
+        libraryChip->setVisible(false);
+        measureButton = &action(juce::String::fromUTF8("Measure\xe2\x80\xa6"), [this]
+        {
+            graph.editor.select(graph.rack.id, { node.id }, {});
+            if (graph.editor.invokeCommand) graph.editor.invokeCommand(command::measureArticulationLevels);
+        });
+        measureButton->setTitle("Measure levels");
         activeButton = &action("Active", [this] { showArticulationMenu(); });
         activeButton->setTitle("Active articulation");
         activeButton->setTooltip("The articulation playing now; choose one to set it (automatable, so a macro can switch it)");
@@ -387,7 +412,7 @@ RackEditor::NodeView::NodeView(Graph& owner, const Node& data) : node(data), gra
 
 void RackEditor::NodeView::labelFoldButton()
 {
-    foldButton.setButtonText(juce::String::fromUTF8(foldedView ? "▸" : "▾"));
+    foldButton.setOpen(!foldedView);
     foldButton.setTitle(foldedView ? "Unfold node" : "Fold node");
     foldButton.setTooltip(foldedView ? "Open the node's controls" : "Fold the node to one line: power, name and its pins");
 }
@@ -516,8 +541,15 @@ juce::Label& RackEditor::NodeView::field(const juce::String& key, const juce::St
     {
         auto& owner = graph.editor.session;
         const auto parsed = owner.parseRackParameter(graph.rack.id, node.id, key, raw->getText());
-        graph.editor.changed(parsed ? owner.setRackParameterNormalised(graph.rack.id, node.id, key, *parsed)
-                                    : juce::Result::fail("Type a value such as \"C3\" or \"64\"."));
+        auto result = parsed ? owner.setRackParameterNormalised(graph.rack.id, node.id, key, *parsed)
+                             : juce::Result::fail("Type a value such as \"C3\" or \"64\".");
+        // D128: a typed advance replaces the row's velocity zones.
+        if (result.wasOk() && node.type == rackNode::articulationType && key.startsWith("advance"))
+        {
+            const auto zonesKey = "velzones" + key.fromFirstOccurrenceOf("advance", false, false);
+            if (owner.rackNodeText(graph.rack.id, node.id, zonesKey).isNotEmpty()) result = owner.setRackNodeText(graph.rack.id, node.id, zonesKey, {});
+        }
+        graph.editor.changed(result);
     };
     addAndMakeVisible(*label);
     auto& raw = *label;
@@ -762,6 +794,95 @@ void RackEditor::NodeView::paintOverChildren(juce::Graphics& g)
     }
 }
 
+// D128: the Library button names what the node was loaded from; the chip says when that library is gone or has changed.
+void RackEditor::NodeView::syncLibrary()
+{
+    if (libraryButton == nullptr) return;
+    auto& session = graph.editor.session;
+    const auto link = session.articulationLibraryLink(graph.rack.id, node.id);
+    const auto arrow = juce::String::fromUTF8(" \xe2\x96\xbe");
+    const auto text = "Library: " + (link ? link->name : juce::String("None")) + arrow;
+    if (libraryButton->getButtonText() != text) libraryButton->setButtonText(text);
+    const auto binding = graph.editor.shortcutFor ? graph.editor.shortcutFor(command::openArticulationLibraries) : juce::String();
+    librarySettings->setTooltip(juce::String::fromUTF8("Settings: Articulation Libraries\xe2\x80\xa6")
+                                + (binding.isEmpty() ? juce::String() : " (" + binding + ")"));
+    if (measureButton != nullptr)
+    {
+        juce::String reason;
+        const bool can = session.canMeasureLevels(graph.rack.id, node.id, &reason);
+        measureButton->setEnabled(can);
+        const auto binding = graph.editor.shortcutFor ? graph.editor.shortcutFor(command::measureArticulationLevels) : juce::String();
+        measureButton->setTooltip((can ? juce::String("Measure how loud each articulation plays through the instrument, to even them out (Write Dynamics)") : reason)
+                                  + (binding.isEmpty() ? juce::String() : " (" + binding + ")"));
+    }
+    auto state = LibraryChip::none;
+    if (link)
+    {
+        const auto* found = graph.editor.settingsLibrary(link->name);
+        if (found == nullptr) state = LibraryChip::missing;
+        else if (link->embedded && !(*found == *link->embedded)) state = LibraryChip::changed;
+    }
+    if (state == libraryChipState && libraryChip->isVisible() == (state != LibraryChip::none)) return;
+    libraryChipState = state;
+    libraryChip->setVisible(state != LibraryChip::none);
+    libraryChip->setButtonText(state == LibraryChip::missing ? juce::String::fromUTF8("Library missing \xc2\xb7 Import\xe2\x80\xa6")
+                             : state == LibraryChip::changed ? juce::String::fromUTF8("Library changed \xc2\xb7 Update") : juce::String());
+    libraryChip->setColour(juce::TextButton::textColourOffId, state == LibraryChip::missing ? style::colours::danger : style::colours::accent);
+    const auto update = graph.editor.shortcutFor ? graph.editor.shortcutFor(command::updateArticulationLibrary) : juce::String();
+    libraryChip->setTooltip(state == LibraryChip::missing ? juce::String("No library with this name is in Settings; the rows keep working. Import it to follow it again")
+                            : "The library in Settings differs from the copy saved in this project. Update reloads the rows from it"
+                                  + (update.isEmpty() ? juce::String() : " (" + update + ")"));
+    layoutMidi();
+}
+
+void RackEditor::NodeView::showLibraryMenu()
+{
+    auto& editor = graph.editor;
+    auto* store = editor.libraries ? editor.libraries() : nullptr;
+    if (store != nullptr) store->refresh();
+    const auto link = editor.session.articulationLibraryLink(graph.rack.id, node.id);
+    juce::PopupMenu menu;
+    {
+        juce::PopupMenu::Item none("None");
+        none.itemID = 1;
+        none.isTicked = !link;
+        none.shortcutKeyDescription = editor.shortcutFor ? editor.shortcutFor(command::clearArticulationLibrary) : juce::String();
+        menu.addItem(std::move(none));
+    }
+    menu.addSeparator();
+    std::vector<composer::articulationmap::Map> maps;
+    if (store != nullptr)
+        for (const auto& entry : store->entries())
+            if (entry.result.map) maps.push_back(*entry.result.map);
+    for (size_t i = 0; i < maps.size(); ++i)
+        menu.addItem(100 + static_cast<int>(i), maps[i].library, true, link && link->name == maps[i].library);
+    if (!maps.empty()) menu.addSeparator();
+    menu.addItem(2, juce::String::fromUTF8("Import Library\xe2\x80\xa6"));
+    {
+        // D128: the Settings page itself, one click from the node (the command is also in Actions and Commands search).
+        juce::PopupMenu::Item settings(juce::String::fromUTF8("Articulation Libraries Settings\xe2\x80\xa6"));
+        settings.itemID = 3;
+        settings.shortcutKeyDescription = editor.shortcutFor ? editor.shortcutFor(command::openArticulationLibraries) : juce::String();
+        menu.addItem(std::move(settings));
+    }
+    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(libraryButton),
+        [safe = juce::Component::SafePointer<RackEditor>(&editor), rack = graph.rack.id, id = node.id, maps](int choice)
+        {
+            if (safe == nullptr || choice == 0) return;
+            if (choice == 1) safe->changed(safe->session.unloadArticulationLibrary(rack, id));
+            else if (choice == 2 || choice == 3) { if (safe->invokeCommand) safe->invokeCommand(command::openArticulationLibraries); }
+            else if (choice >= 100 && choice - 100 < static_cast<int>(maps.size())) safe->loadArticulationLibrary(rack, id, maps[static_cast<size_t>(choice - 100)]);
+        });
+}
+
+void RackEditor::NodeView::libraryChipClicked()
+{
+    auto& editor = graph.editor;
+    const auto command = libraryChipState == LibraryChip::missing ? command::openArticulationLibraries : command::updateArticulationLibrary;
+    editor.select(graph.rack.id, { node.id }, {});
+    if (editor.invokeCommand) editor.invokeCommand(command);
+}
+
 void RackEditor::NodeView::syncActive()
 {
     if (activeButton == nullptr) return;
@@ -796,12 +917,29 @@ void RackEditor::NodeView::sync()
         {
             const auto key = fieldKeys[(int) i];
             const auto value = session.rackNodeValue(graph.rack.id, node.id, key);
+            // D128: a row that advances by velocity zone shows "by vel." and lists the zones in its tooltip.
+            const auto zones = node.type == rackNode::articulationType && key.startsWith("advance")
+                                   ? session.rackNodeText(graph.rack.id, node.id, "velzones" + key.fromFirstOccurrenceOf("advance", false, false)) : juce::String();
+            if (zones.isNotEmpty())
+            {
+                splitFields[i]->setText("by vel.", juce::dontSendNotification);
+                splitFields[i]->setTooltip("Advance by velocity (low-high:ms), from the library: " + zones + ". Type a value to use one advance for every velocity");
+                continue;
+            }
             splitFields[i]->setText(node.type == rackNode::crossoverType ? hertzText(value) : session.rackValueText(graph.rack.id, node.id, key, value),
                                     juce::dontSendNotification);
         }
     for (size_t i = 0; i < textFields.size(); ++i)
         if (!textFields[i]->isBeingEdited())
             textFields[i]->setText(session.rackNodeText(graph.rack.id, node.id, textKeys[(int) i]), juce::dontSendNotification);
+    for (size_t r = 0; r < skipFirstButtons.size() && r * 3 + 2 < textFields.size(); ++r)
+    {
+        const auto link = session.articulationRowLink(graph.rack.id, node.id, static_cast<int>(r));
+        auto& name = *textFields[r * 3 + 2];
+        name.setTooltip((link.isEmpty() ? juce::String("Not linked to an articulation") : "Linked to " + link.substring(0, 1).toUpperCase() + link.substring(1))
+                        + ". Right-click to change the link; double-click to rename");
+        name.setDescription(name.getTooltip());
+    }
     for (size_t r = 0; r < skipFirstButtons.size(); ++r)
     {
         auto& button = *skipFirstButtons[r];
@@ -824,6 +962,7 @@ void RackEditor::NodeView::sync()
         button.setTooltip(tip); button.setDescription(tip);
     }
     syncActive();
+    syncLibrary();
     if (display) display->repaint();
     if (midiDisplay) midiDisplay->repaint();
     syncSettings();
@@ -1191,6 +1330,15 @@ void RackEditor::NodeView::layoutMidi()
         auto lower = juce::Rectangle<int>(body.getX(), pinsTop(true) + static_cast<int>(splitFields.size()) * pinStep + 4, body.getWidth(), 20);
         controls[splitFields.size()]->setBounds(lower.removeFromLeft(56));
         lower.removeFromLeft(12);
+        if (libraryButton != nullptr)
+        {
+            libraryButton->setBounds(lower.removeFromLeft(std::min(200, lower.getWidth() / 2)));
+            lower.removeFromLeft(2);
+            librarySettings->setBounds(lower.removeFromLeft(24));
+            lower.removeFromLeft(8);
+            if (libraryChip != nullptr && libraryChip->isVisible()) { libraryChip->setBounds(lower.removeFromLeft(std::min(170, lower.getWidth() / 2))); lower.removeFromLeft(8); }
+        }
+        if (measureButton != nullptr) { measureButton->setBounds(lower.removeFromLeft(std::min(78, lower.getWidth() / 3))); lower.removeFromLeft(8); }
         if (activeButton) activeButton->setBounds(lower);
     }
     else if (node.type == rackNode::rangeGuardType)
@@ -1439,9 +1587,10 @@ void RackEditor::NodeView::paint(juce::Graphics& g)
         for (size_t i = 0; i < pins.size(); ++i)
         {
             g.setColour(pins[i].sidechain && !graph.sidechainLinked ? palette::disabled : palette::secondary);
-            g.drawText(pins[i].sidechain ? pins[i].name + juce::String::fromUTF8(" ▾") : pins[i].name, input ? 2 : 10,
-                       pinsTop(input) + static_cast<int>(i) * pinStep - 3, getWidth() - 12, 14,
-                       input ? juce::Justification::centredRight : juce::Justification::centredLeft, true);
+            style::drawMenuCaption(g, pins[i].sidechain ? pins[i].name + juce::String::fromUTF8(" ▾") : pins[i].name,
+                                   { input ? 2 : 10, pinsTop(input) + static_cast<int>(i) * pinStep - 3, getWidth() - 12, 14 },
+                                   input ? juce::Justification::centredRight : juce::Justification::centredLeft,
+                                   pins[i].sidechain && !graph.sidechainLinked ? palette::disabled : palette::secondary);
         }
         g.setFont(style::font(9.0f).boldened());
         g.drawText(input ? "IN" : "OUT", 0, 6, getWidth(), 12, juce::Justification::centred, false);
@@ -1913,7 +2062,11 @@ void RackEditor::NodeView::buildModulationControls()
             next.amount = raw->getText().retainCharacters("0123456789.-").getDoubleValue() / 100.0;
             graph.editor.changed(graph.editor.session.setModulation(graph.rack.id, next));
         };
-        auto& edit = action(juce::String::fromUTF8("▸"), [this, m] { graph.editor.editModulation(graph.rack.id, m.node, m.parameter, getScreenBounds()); });
+        auto opener = std::make_unique<style::DisclosureGlyphButton>(); // closed chevron: it opens the callout
+        auto& edit = *opener;
+        edit.onClick = [this, m] { graph.editor.editModulation(graph.rack.id, m.node, m.parameter, getScreenBounds()); };
+        addAndMakeVisible(edit);
+        controls.push_back(std::move(opener));
         edit.setTitle("Edit modulation to " + m.label);
         edit.setTooltip("Curve, invert and amount of this mod cable");
         auto& remove = action(juce::String::fromUTF8("✕"), [this, m] { graph.editor.changed(graph.editor.session.unmodulate(graph.rack.id, m.source, m.node, m.parameter)); });

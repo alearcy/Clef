@@ -1,4 +1,5 @@
 #pragma once
+#include "ArticulationMap.h"
 #include "ArticulationValidation.h"
 #include "RackMidiNodes.h"
 #include <algorithm>
@@ -13,7 +14,9 @@ namespace composer::directions
 {
 inline const juce::Identifier listType { "COMPOSERARTICULATIONS" }, itemType { "DIRECTION" },
     idKey { "directionID" }, beatKey { "beat" }, rackKey { "rackID" }, nodeKey { "nodeID" }, rowKey { "rowID" },
-    nodeTokenKey { "composerArticulationTargetID" }, rowTokenKey { "composerArticulationRowID" };
+    nodeTokenKey { "composerArticulationTargetID" }, rowTokenKey { "composerArticulationRowID" },
+    abstractKey { "composerArticulationAbstract" }, // D129: on a direction and on a row's outlet
+    generatedKey { "composerArticulationGenerated" }; // D132: written by Classify Articulations, not by hand
 inline constexpr double epsilon = 1.0e-9;
 inline constexpr size_t maximumDirections = 4096, maximumSpans = 65536;
 inline constexpr const char* conflictMessage = "Articulation directions conflict on this track.";
@@ -25,6 +28,10 @@ struct Direction
     juce::String rack, node, row;
     bool available = false;
     juce::String nodeToken, rowToken;
+    juce::String abstract;      // D129: "staccato"; empty for a direction made on an unlinked row
+    bool generated = false;     // D132: written by Classify Articulations; an edit by hand clears it
+    juce::String playsRow;      // view only: the row it resolves to on this track
+    bool substituted = false;   // view only: the split has no such articulation
 };
 struct Part
 {
@@ -40,6 +47,7 @@ struct Target
     std::vector<juce::String> rows;
     juce::String nodeToken;
     std::map<juce::String, juce::String> rowTokens;
+    std::map<juce::String, juce::String> links; // D129: abstract articulation -> row
 };
 struct Span
 {
@@ -47,6 +55,7 @@ struct Span
     juce::String rack, node, row;
     double start = 0, end = 0;
     bool available = false;
+    bool substituted = false;
 };
 using TargetKey = std::tuple<juce::String, juce::String, juce::String>;
 inline TargetKey targetKey(const Direction& d) { return { d.nodeToken, d.rack, d.node }; }
@@ -58,6 +67,33 @@ inline bool validTargetID(const juce::String& id)
 {
     const auto parsed = tracktion::EditItemID::fromString(id);
     return parsed.isValid() && parsed.toString() == id;
+}
+inline bool nativeTarget(const Direction& d, const Target& target)
+{ return d.nodeToken == target.nodeToken && d.rack == target.rack && d.node == target.node; }
+struct Resolved { juce::String row; bool available = false, substituted = false; };
+// D129: the row a direction plays on this split. Its own row wins unless that row is now linked to something
+// else while another is linked to the direction's articulation; then that one, Sustain, or the node's default.
+inline std::optional<Resolved> resolve(const Direction& d, const Target& target)
+{
+    const bool own = nativeTarget(d, target);
+    const bool ownRow = own && target.rowTokens.count(d.row) != 0 && target.rowTokens.at(d.row) == d.rowToken;
+    if (d.abstract.isEmpty())
+    {
+        if (!own) return std::nullopt;
+        return Resolved { d.row, ownRow, false };
+    }
+    const auto linked = target.links.find(d.abstract);
+    if (ownRow)
+    {
+        const bool otherLink = std::any_of(target.links.begin(), target.links.end(),
+            [&](const auto& l) { return l.second == d.row && l.first != d.abstract; });
+        if (linked == target.links.end() ? !otherLink : linked->second == d.row) return Resolved { d.row, true, false };
+    }
+    if (linked != target.links.end()) return Resolved { linked->second, true, false };
+    const auto sustain = target.links.find("sustain");
+    const auto fallback = sustain != target.links.end() ? sustain->second : target.initialRow;
+    if (fallback.isEmpty()) return std::nullopt;
+    return Resolved { fallback, true, true };
 }
 inline bool finiteBeat(const juce::var& value, double& beat)
 {
@@ -91,11 +127,14 @@ inline juce::Result read(const juce::ValueTree& state, std::vector<Direction>& r
         const auto validBeat = finiteBeat(value, beat);
         Direction d { child[idKey].toString(), beat, child[rackKey].toString(), child[nodeKey].toString(), child[rowKey].toString() };
         d.nodeToken = child[nodeTokenKey].toString(); d.rowToken = child[rowTokenKey].toString();
+        d.abstract = child[abstractKey].toString();
+        d.generated = child[generatedKey];
         if (!child.hasType(itemType) || child.getNumChildren() != 0
             || d.id.isEmpty() || juce::Uuid(d.id).isNull() || juce::Uuid(d.id).toString() != d.id || !ids.insert(d.id).second
             || !validBeat || d.beat < 0
             || !validTargetID(d.rack) || !validTargetID(d.node) || !validTargetID(d.row)
             || juce::Uuid(d.nodeToken).isNull() || juce::Uuid(d.rowToken).isNull()
+            || (d.abstract.isNotEmpty() && !articulationmap::articulationFromName(d.abstract))
             || !positions.insert({ targetKey(d), d.beat }).second)
             return juce::Result::fail("Invalid articulation direction data.");
         result.push_back(std::move(d));
@@ -115,6 +154,8 @@ inline juce::ValueTree tree(const std::vector<Direction>& changes, bool newIDs =
         item.setProperty(nodeKey, d.node, nullptr);
         item.setProperty(rowKey, d.row, nullptr);
         item.setProperty(nodeTokenKey, d.nodeToken, nullptr); item.setProperty(rowTokenKey, d.rowToken, nullptr);
+        if (d.abstract.isNotEmpty()) item.setProperty(abstractKey, d.abstract, nullptr);
+        if (d.generated) item.setProperty(generatedKey, true, nullptr);
         list.appendChild(item, nullptr);
     }
     return list;
@@ -195,6 +236,7 @@ inline void collectTargets(const juce::ValueTree& owner, const juce::ValueTree& 
                         const auto rowID = outlet[tracktion::IDs::id].toString();
                         rows.push_back({ static_cast<int>(outlet[rackNode::outletIndexID]), rowID });
                         target.rowTokens[rowID] = outlet[rowTokenKey].toString();
+                        if (const auto link = outlet[abstractKey].toString(); link.isNotEmpty()) target.links[link] = rowID;
                     }
                 std::sort(rows.begin(), rows.end());
                 for (const auto& row : rows) target.rows.push_back(row.second);
@@ -355,18 +397,21 @@ inline juce::Result compile(const std::vector<Part>& parts, const std::vector<Ta
         for (const auto& target : targets)
         {
             if (target.track != part.track) continue;
-            std::vector<const Direction*> changes;
+            struct Change { double beat; Resolved plays; bool own; };
+            std::vector<Change> changes;
             for (const auto& d : part.changes)
-                if (d.nodeToken == target.nodeToken
-                    && d.rack == target.rack && d.node == target.node) changes.push_back(&d);
+                if (const auto plays = resolve(d, target)) changes.push_back({ d.beat, *plays, nativeTarget(d, target) });
             if (changes.empty()) continue;
-            const auto append = [&](double from, double to, const juce::String& row, const juce::String& token) -> bool
+            // A direction drawn on this split hides one carried from another split at the same beat.
+            std::stable_sort(changes.begin(), changes.end(), [](const Change& a, const Change& b)
+                { return a.beat == b.beat ? a.own > b.own : a.beat < b.beat; });
+            changes.erase(std::unique(changes.begin(), changes.end(), [](const Change& a, const Change& b) { return a.beat == b.beat; }), changes.end());
+            const auto append = [&](double from, double to, const Resolved& plays) -> bool
             {
                 from = std::max(from, part.start); to = std::min(to, part.end);
                 if (to <= from + epsilon) return true;
                 if (spans.size() >= maximumSpans) return false;
-                spans.push_back({ part.identity, part.track, target.rack, target.node, row, from, to,
-                    target.rowTokens.count(row) != 0 && target.rowTokens.at(row) == token });
+                spans.push_back({ part.identity, part.track, target.rack, target.node, plays.row, from, to, plays.available, plays.substituted });
                 return true;
             };
             const auto length = part.loopLength > 0 ? part.loopLength : part.end - base;
@@ -384,18 +429,17 @@ inline juce::Result compile(const std::vector<Part>& parts, const std::vector<Ta
                 const auto from = base + repetition * length;
                 const auto loopStart = part.loopLength > 0 ? part.loopStart : 0.0;
                 auto at = from;
-                auto row = target.initialRow;
-                auto token = target.rowTokens.count(row) != 0 ? target.rowTokens.at(row) : juce::String();
-                for (const auto* d : changes)
-                    if (d->beat < loopStart - epsilon) { row = d->row; token = d->rowToken; }
-                for (const auto* d : changes)
+                Resolved current { target.initialRow, target.rowTokens.count(target.initialRow) != 0, false };
+                for (const auto& d : changes)
+                    if (d.beat < loopStart - epsilon) current = d.plays;
+                for (const auto& d : changes)
                 {
-                    if (d->beat < loopStart - epsilon || d->beat >= loopStart + length) continue;
-                    const auto next = from + d->beat - loopStart;
-                    if (!append(at, next, row, token)) return juce::Result::fail("Too many effective articulation spans.");
-                    at = next; row = d->row; token = d->rowToken;
+                    if (d.beat < loopStart - epsilon || d.beat >= loopStart + length) continue;
+                    const auto next = from + d.beat - loopStart;
+                    if (!append(at, next, current)) return juce::Result::fail("Too many effective articulation spans.");
+                    at = next; current = d.plays;
                 }
-                if (!append(at, from + length, row, token)) return juce::Result::fail("Too many effective articulation spans.");
+                if (!append(at, from + length, current)) return juce::Result::fail("Too many effective articulation spans.");
             }
         }
     }

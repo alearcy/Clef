@@ -43,6 +43,14 @@ beside keys), `racks` (two rack units), `mixer` (three faders), `assistant`
 (speech bubble) and `folder` (Browser). [Navigation](tabs.md) supplies
 the active fill. Tools retain bare glyphs.
 
+## Disclosure arrows (UI19)
+Every expand/collapse arrow is the kit chevron: `drawDisclosure(g, area, open, colour, size)` (chevronRight closed,
+chevronDown open) at 16 px in list rows, headers and node folds, 14 px in tight places (take-lane menu, Render
+folders, assistant call rows, the REC mode chip). `text` colour at rest, `accent` on hover, `disabled` when off. A
+glyph-only opener is `style::DisclosureGlyphButton` (`setOpen`); a row opener with a name is drawn by the row. Never a
+▸ or ▾ character: at 10 px it reads as a dot. Menu buttons keep "▾" in their label text; the kit draws it as this chevron
+(`drawMenuCaption`, also used by the ComboBox and by custom captions), so never paint that character with `drawText`.
+
 ## Metrics
 18-pixel glyph inside a 28-pixel target (`toolTarget`) for tools and transport; 14-pixel glyphs in
 lane headers (`laneHeaderButton`). Cursors are 26-pixel artwork with a dark halo.

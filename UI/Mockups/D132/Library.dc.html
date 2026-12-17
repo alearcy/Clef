@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Library form, Dynamics column</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#101A1C;font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;color:#E3E8E5;font-size:13px}
+.d{background:#172326;border:1px solid #2B3B3D;border-radius:8px;padding:20px;width:480px;box-sizing:border-box;margin-bottom:24px}
+.b{background:#1F2F32;border-radius:4px;height:26px;padding:0 14px;display:flex;align-items:center;color:#E3E8E5;box-sizing:border-box}
+.p{background:#336A64}
+.c{font-size:11px;color:#A4B5AE}
+.end{display:flex;justify-content:flex-end;gap:8px}
+.lane{display:flex;border-top:1px solid #2B3B3D}
+.lh{width:120px;flex:none;padding:6px 10px;box-sizing:border-box;background:#172326}
+</style>
+</helmet>
+<div style="width:760px;height:420px;padding:20px 24px;box-sizing:border-box;position:relative">
+  <div style="font-weight:700;margin-bottom:4px">Articulations</div>
+  <div class="c" style="margin-bottom:10px">Settings › Articulation Libraries · Cinematic Studio Strings</div>
+  <div class="c" style="display:flex;gap:10px;padding:0 12px 6px"><span style="width:34px"></span><span style="width:80px">Name</span><span style="width:200px">Switch</span><span style="width:110px">Dynamics</span></div>
+  <div style="display:flex;align-items:center;gap:10px;height:34px;padding:0 12px"><span style="width:34px;color:#78B5AA">☑</span><b style="width:80px">Sustain</b><span class="c" style="width:200px">Keyswitch C0</span><div class="b" style="width:110px;justify-content:space-between;">CC1<span>▾</span></div></div><div style="display:flex;align-items:center;gap:10px;height:34px;padding:0 12px"><span style="width:34px;color:#78B5AA">☑</span><b style="width:80px">Legato</b><span class="c" style="width:200px">Keyswitch C0 + CC64</span><div class="b" style="width:110px;justify-content:space-between;outline:1px solid #78B5AA">CC1<span>▾</span></div></div><div style="display:flex;align-items:center;gap:10px;height:34px;padding:0 12px"><span style="width:34px;color:#78B5AA">☑</span><b style="width:80px">Staccato</b><span class="c" style="width:200px">Keyswitch D0</span><div class="b" style="width:110px;justify-content:space-between;">Velocity<span>▾</span></div></div><div style="display:flex;align-items:center;gap:10px;height:34px;padding:0 12px"><span style="width:34px;color:#78B5AA">☑</span><b style="width:80px">Spiccato</b><span class="c" style="width:200px">Keyswitch D#0</span><div class="b" style="width:110px;justify-content:space-between;">Velocity<span>▾</span></div></div><div style="display:flex;align-items:center;gap:10px;height:34px;padding:0 12px"><span style="width:34px;color:#78B5AA">☑</span><b style="width:80px">Marcato</b><span class="c" style="width:200px">Keyswitch E0</span><div class="b" style="width:110px;justify-content:space-between;">Velocity<span>▾</span></div></div><div style="display:flex;align-items:center;gap:10px;height:34px;padding:0 12px"><span style="width:34px;color:#78B5AA">☑</span><b style="width:80px">Pizzicato</b><span class="c" style="width:200px">Keyswitch F0</span><div class="b" style="width:110px;justify-content:space-between;">Velocity<span>▾</span></div></div>
+  <div class="c" style="margin-top:10px;line-height:16px">Dynamics: what makes this articulation louder in the instrument. Velocity, CC1 or CC11; CC7 is kept for level matching.</div>
+  <div style="position:absolute;left:380px;top:184px;background:#172326;border:1px solid #2B3B3D;border-radius:6px;padding:4px 0;width:110px">
+    <div style="padding:4px 12px">Velocity</div><div style="padding:4px 12px;background:#1F2F32">✓ CC1</div><div style="padding:4px 12px">CC11</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":760,"height":420}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

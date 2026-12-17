@@ -252,7 +252,7 @@ inline std::unique_ptr<tracktion::graph::Node> composerAdvanceClips (AudioTrack&
         for (auto part : composer::directions::parts (track.edit))
         {
             if (part.track != track.state || std::none_of (part.changes.begin(), part.changes.end(), [&](const auto& d)
-                { return d.nodeToken == target.nodeToken && d.node == target.node && d.rack == target.rack; })) continue;
+                { return composer::directions::resolve (d, target).has_value(); })) continue;
             composer::midi::DirectionPart binding;
             binding.id = EditItemID::fromID (part.identity).getRawID();
             binding.visibleStart = part.start; binding.visibleEnd = part.end;

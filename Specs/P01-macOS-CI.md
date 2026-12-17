@@ -25,7 +25,8 @@ runner, so the composer no longer has to check by hand that the project builds a
   - Tracktion Engine `8032dfed601176ac3fbf25b4f08ca298c54835ce` with its JUCE submodule
     `7ff644f65d7daa1428c34b9738ebb5c449dc9172`;
   - ARA SDK `releases/2.3.0` (`0005c532bb03eb210e7bb490329fc6d7ba1792c7`) with `ARA_API` and `ARA_Library` only;
-  - melatonin_blur `fcc18578d9db3f9400c74ee1bb2eb1070ee959f9` (required by the style kit).
+  - melatonin_blur `fcc18578d9db3f9400c74ee1bb2eb1070ee959f9` (required by the style kit);
+  - muscriptor.cpp and its ggml fork ([D130](D130-Muscriptor-Dependencies.md)).
   It fails if a checked-out commit differs from its pin.
 - `actions/cache` for `.dependencies/` (key: hash of the script) and for the compiler cache (`ccache`).
 - Configure as in `Research/TracktionProbe/README.md` (Debug, `JUCE_SOURCE_DIR` from the Tracktion submodule,
@@ -44,6 +45,7 @@ runner, so the composer no longer has to check by hand that the project builds a
 | Label | Tests | Reason |
 | --- | --- | --- |
 | `needs-melodyne` | `AraUI`, `AraPlayback`, `TracktionAra` | Melodyne (third party) is not installed |
+| `needs-weights` | `TranscriptionWeights` | D131: transcribes with the downloaded Medium model (590 MB, CC BY-NC 4.0), which the runner does not fetch. Without it it reports skipped (exit 77). |
 | `needs-plugins` | `LoadTemplate` | E08: the composer's own project with the real audio device and third-party instruments (Kontakt, Spitfire, SINE, Opus), none of which the runner has. Without `CLEF_LOAD_TEMPLATE` it reports skipped (exit 77). |
 | `needs-realtime` | `PlaylistTiming` | All playlist playback checks (D53): they need a message-thread timer close to wall time. The virtual runner failed "No block plays past its end" twice and "Adjacent entries play in order" twice (the second time stopped at beat 8.17); a CPU-throttled local run fails "Every entry plays in order". Not determined whether a loaded Mac can show the same in the app. Approved by the composer. |
 

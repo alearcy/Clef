@@ -1,4 +1,5 @@
 #include "MainComponent.h"
+#include "TranscriptionViews.h"
 #include "TrackDisable.h"
 #include "ProjectPackage.h"
 #include "ProjectTemplates.h"
@@ -236,6 +237,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     rackEditor.onPresetSaved = [this] { browser.rackPresets().rescan(); };
     rackEditor.onInstrumentDropped = [this](const juce::ValueTree& track, const juce::PluginDescription& plugin) { dropInstrument(track, plugin); };
     rackEditor.invokeCommand = [this](int id) { return commands.invoke(id); };
+    rackEditor.libraries = [this] { return &articulationLibraryStore; };
     rackEditor.onPluginFocused = [this](const juce::String& plugin) { focusPlugin(plugin); };
     session.onRecoveryWarning = [this](const juce::String& text) { showStatus(text, true); };
     session.onLowLatencyFailed = [this](const juce::String& text) { showStatus(text, true); refresh(); };
@@ -256,6 +258,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
         mixerSectionsMenu().showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&mixerSectionsButton),
             [safe = juce::Component::SafePointer<MainComponent>(this)](int id) { if (safe && id != 0) safe->commands.invoke(id); });
     };
+    createTranscription();
     arrangement.onChanged = [this] { roll.cancelGesture(); followTrackSelection(); refresh(); };
     // D44: both rulers open the same registry menu of timeline rows.
     arrangement.rulerRowsMenu = [this] { return rulerRowsMenu(); };
@@ -1606,7 +1609,7 @@ void MainComponent::RecordModeChip::paintButton(juce::Graphics& g, bool over, bo
     auto text = style::captionBody(getLocalBounds()).reduced(7, 0);
     g.setColour(ink);
     g.drawText("REC", text.removeFromLeft(24), juce::Justification::centredLeft, false);
-    g.drawText(juce::String::fromUTF8("\xe2\x96\xbe"), text.removeFromRight(8), juce::Justification::centredRight, false);
+    style::drawDisclosure(g, text.removeFromRight(12).toFloat(), true, ink);
     g.setColour(wordColour);
     g.drawText(word, text.withTrimmedLeft(2), juce::Justification::centredLeft, false);
     if (style::showsFocusRing(*this))

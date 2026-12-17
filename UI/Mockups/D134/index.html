@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>D134 mockup: Measure Levels</title>
+<meta name="claude:search" content="Dark mockup of a DAW articulation split node with a Measure Levels button, a progress dialog and a result dialog listing measured decibel offsets per orchestral articulation with Apply and Cancel.">
+<style>
+body{margin:0;background:#101A1C;font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;color:#E3E8E5;font-size:13px}
+.w{padding:20px 24px;display:flex;flex-wrap:wrap;gap:28px}
+.c{font-size:11px;color:#A4B5AE}
+.d{background:#172326;border:1px solid #2B3B3D;border-radius:8px;padding:20px;width:440px;box-sizing:border-box}
+.b{background:#1F2F32;border-radius:4px;height:26px;padding:0 14px;display:inline-flex;align-items:center;box-sizing:border-box}
+.p{background:#336A64}
+.end{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.r{display:flex;align-items:center;height:28px;border-bottom:1px solid #22332F}
+.r span{display:inline-block}
+.bar{height:6px;background:#0C1517;border-radius:3px;margin:14px 0 6px}.bar i{display:block;height:6px;width:55%;background:#78B5AA;border-radius:3px}
+.node{background:#172326;border:1px solid #2B3B3D;border-radius:8px;width:440px;padding:10px 14px;box-sizing:border-box}
+.chip{font-size:11px;background:#1F2F32;border-radius:9px;padding:2px 8px;color:#A4B5AE}
+h4{margin:0 0 10px}
+</style></head><body><div class="w">
+<div><h4>1 · Node header</h4>
+<div class="node"><div style="display:flex;align-items:center;gap:8px"><b>Articulation Split</b><span class="chip">Cinematic Studio Strings</span><span style="flex:1"></span><div class="b" style="height:24px">Library ▾</div><div class="b" style="height:24px;outline:1px solid #78B5AA">Measure Levels…</div></div>
+<div class="c" style="margin-top:8px">Disabled with no library or no instrument after the split: "Load a library and an instrument first."</div></div></div>
+
+<div><h4>2 · Measuring</h4>
+<div class="d"><b>Measuring levels</b><div class="c" style="margin-top:6px">Staccato, mf · 8 of 18 renders</div>
+<div class="bar"><i></i></div><div class="end"><div class="b">Cancel</div></div></div></div>
+
+<div><h4>3 · Result</h4>
+<div class="d"><b>Measured levels</b><div class="c" style="margin:4px 0 10px">Against Sustain, at the same dynamic. dB louder (+) or quieter (−).</div>
+<div class="r c"><span style="width:110px">ARTICULATION</span><span style="width:100px">NOW</span><span style="width:100px">MEASURED</span></div>
+<div class="r"><span style="width:110px"><b>Sustain</b></span><span class="c" style="width:100px">Reference</span><span style="width:100px">Reference</span></div>
+<div class="r"><span style="width:110px"><b>Legato</b></span><span class="c" style="width:100px">0.0</span><span style="width:100px">−1.4 dB</span></div>
+<div class="r"><span style="width:110px"><b>Staccato</b></span><span class="c" style="width:100px">not set</span><span style="width:100px">+5.8 dB</span></div>
+<div class="r"><span style="width:110px"><b>Spiccato</b></span><span class="c" style="width:100px">6.0</span><span style="width:100px">+4.2 dB</span></div>
+<div class="r"><span style="width:110px"><b>Marcato</b></span><span class="c" style="width:100px">not set</span><span style="width:100px;color:#E0B07A">no sound</span></div>
+<div class="c" style="margin-top:8px">"No sound" is left unset: check its keyswitch or that the instrument has finished loading.</div>
+<div class="end"><div class="b">Cancel</div><div class="b p">Apply</div></div></div></div>
+
+<div><h4>4 · After Apply</h4>
+<div class="d"><b>Save to the library file too?</b><div class="c" style="margin:6px 0 0;line-height:16px">The offsets are in this project. Save them in the Settings library "Cinematic Studio Strings" so other projects get them. It already has typed values for Spiccato; they are replaced.</div>
+<div class="end"><div class="b">Project only</div><div class="b p">Save to Library</div></div></div></div>
+</div></body></html>

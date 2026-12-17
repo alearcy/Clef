@@ -77,10 +77,7 @@ public:
                                : row.caption;
             if (row.kind == Row::Kind::category)
             {
-                g.setColour(palette::secondary);
-                g.setFont(style::font(10.0f));
-                g.drawText(browser.foldedCategories.count(row.name) ? juce::String::fromUTF8("▸") : juce::String::fromUTF8("▾"),
-                           text.removeFromLeft(14), juce::Justification::centredLeft, false);
+                style::drawDisclosure(g, text.removeFromLeft(18).toFloat(), browser.foldedCategories.count(row.name) == 0, palette::text);
             }
             g.setFont(style::font(10.0f));
             g.setColour(palette::secondary);

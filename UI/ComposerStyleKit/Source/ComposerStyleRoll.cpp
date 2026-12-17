@@ -566,7 +566,7 @@ void paintLaneHeader(juce::Graphics& g, juce::Rectangle<int> area, const juce::S
     g.setColour(colours::divider);
     g.fillRect(area.getRight() - 1, area.getY(), 1, area.getHeight());
     const auto header = layoutLaneHeader(area, removable);
-    drawIcon(g, collapsed ? Icon::chevronRight : Icon::chevronDown, header.collapse.toFloat(), colours::secondary);
+    drawDisclosure(g, juce::Rectangle<float>(16.0f, 16.0f).withCentre(header.collapse.toFloat().getCentre()), !collapsed, colours::secondary);
     if (! header.remove.isEmpty())
         drawIcon(g, Icon::close, header.remove.toFloat().reduced(2.0f), colours::secondary);
     if (area.getHeight() >= 22 && !header.name.isEmpty())
