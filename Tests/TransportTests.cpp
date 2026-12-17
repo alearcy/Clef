@@ -651,6 +651,12 @@ int main(int argc, char** argv)
             checkSessionRecovery(juce::File::getSpecialLocation(juce::File::currentExecutableFile).getFullPathName(), directory);
             return 0;
         }
+        if (argc > 1 && juce::String(argv[1]) == "--evo16-recording-stop")
+        {
+            checkEvoRecordingStop(directory);
+            require(directory.deleteRecursively(), "Remove temporary EVO 16 session");
+            return 0;
+        }
         if (argc > 1 && juce::String(argv[1]) == "--audio-recording")
         {
             checkAudioRecording(directory);

@@ -12,7 +12,7 @@ snapshot: snapshots/audio-missing-notice.png
 
 ## Purpose
 The notice shown once over the workspace when a project opens with something the composer must know about:
-quarantined plugins (D88) and missing audio files (D05), and when the disk stopped a recording (D106). It is not a
+quarantined plugins (D88) and missing audio files (D05), and when a recording is interrupted (D106, F10). It is not a
 general dialog: those are the [dialog](dialog.md).
 
 ## Anatomy
@@ -32,10 +32,14 @@ edits first?", snapshot `snapshots/ara-render-question.png`); the primary button
 Escape does: "12 files already exist in Renders." with **Cancel**, **Keep both** and the primary **Replace all ↩**
 (D80 board 2).
 
-## Stopped form (D106)
-A take the disk stopped (it could not keep up, filled or failed) is already committed, so the box has nothing to choose:
-`secondary` left empty hides that button, and the primary "OK ↩" only closes it. Heading "Recording stopped at bar N",
-the cause and "The take is in the project, one Undo step as usual." as body, columns Track · File · Kept.
+## Stopped form (D106, F10)
+[Recording stopped snapshot](../snapshots/recording-stopped.png)
+
+The existing single-button form reports a recording interruption once. The heading is "Recording stopped"
+with the last placed bar when available. The body identifies overflow, full disk, failed write or a changed
+or disconnected audio device. Track · File · Kept shows the partial frame count for each placed input or
+"No audio placed". A MIDI row asks the composer to check recorded notes. The notice never promises a
+common end position. Close and Quit resume after dismissal. A later notice waits its turn.
 
 ## Behaviour
 Return runs the primary button; Escape, a click outside the box or the secondary button closes it (the

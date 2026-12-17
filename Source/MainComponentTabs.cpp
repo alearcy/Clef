@@ -40,7 +40,8 @@ void MainComponent::setActive(bool active)
 
 bool MainComponent::canLeave() const
 {
-    return !session.isRecording() && !loadingView && !rendering && !araRendering && !glueRendering
+    return !session.isRecording() && !session.hasRecordingNotice() && !recordingStoppedNotice
+        && !loadingView && !rendering && !araRendering && !glueRendering
         && !awaitingDecision && !assistantQuestion;
 }
 

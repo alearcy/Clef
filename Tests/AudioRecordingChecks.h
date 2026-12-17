@@ -1,6 +1,7 @@
 #pragma once
 #include "ProjectSession.h"
 #include "AudioRecordQueue.h"
+#include "AudioInputPermission.h"
 #include "SessionRecovery.h"
 #include <atomic>
 #include <cstdlib>
@@ -32,6 +33,80 @@ void operator delete[](void* p, std::size_t) noexcept { std::free(p); }
 
 namespace composer
 {
+// Explicit local hardware run only. Never select another device or enable monitoring.
+inline void checkEvoRecordingStop(const juce::File& directory)
+{
+    const auto check = [](bool ok, const juce::String& message) { if (!ok) throw std::runtime_error(message.toStdString()); };
+    const auto pump = [](int ms) { juce::MessageManager::getInstance()->runDispatchLoopUntil(ms); };
+    if (!audioInputPermissionGranted())
+    {
+        auto done = std::make_shared<bool>(false);
+        requestAudioInputPermission([done](bool) { *done = true; });
+        for (int i = 0; i < 600 && !*done; ++i) pump(100);
+        check(audioInputPermissionGranted(), "Microphone permission is required for the EVO 16 test");
+    }
+    ProjectSession session(directory.getChildFile("EvoStop"));
+    check(session.initialisePlayback().wasOk(), "Start Core Audio");
+    auto& devices = tracktion::Engine::getEngines()[0]->getDeviceManager();
+    auto& manager = devices.deviceManager;
+    auto setup = manager.getAudioDeviceSetup();
+    setup.inputDeviceName = "Audient EVO16";
+    setup.useDefaultInputChannels = false;
+    setup.inputChannels.clear();
+    setup.inputChannels.setRange(0, 2, true);
+    const auto error = manager.setAudioDeviceSetup(setup, false);
+    check(error.isEmpty(), "EVO 16 inputs: " + error);
+    pump(400);
+    devices.setAllWaveInputsToNumChannels(1);
+    devices.dispatchPendingUpdates();
+    pump(250);
+    const auto inputs = session.audioInputs();
+    check(inputs.size() == 2 && manager.getAudioDeviceSetup().inputDeviceName == setup.inputDeviceName
+        && manager.getCurrentAudioDevice()->getActiveInputChannels() == setup.inputChannels, "Require only EVO 16 inputs 1 and 2");
+    for (const auto& input : inputs)
+        check(session.addAudioTrack().wasOk() && session.setAudioInput(input.identifier).wasOk()
+            && !session.audioMonitoring() && session.toggleRecordArm(session.selectedTrackIdentity()).wasOk(), "Arm without monitoring");
+    check(session.setCountIn(ProjectSession::CountIn::off).wasOk() && session.setLowLatencyAutomatic(false).wasOk(), "Use current buffer");
+    auto& queue = recording::Queue::instance();
+    for (int pass = 0; pass < 3; ++pass)
+    {
+        check(session.seek(4.0 * pass).wasOk() && session.record().wasOk(), "Record two EVO 16 inputs");
+        std::cout << "EVO 16 pass " << pass + 1 << ", " << devices.getSampleRate() << " Hz, " << devices.getBlockSize() << " frames" << std::endl;
+        pump(420);
+        check(session.isRecording() && queue.stopReason() == recording::Stop::none, "Clean prefix");
+        if (pass < 2)
+        {
+            queue.stallWriter = pass == 1;
+            queue.setWriteFunction([](void*, void*, juce::AudioBuffer<float>&) { return false; });
+            pump(100);
+            check(queue.stopReason() == (pass == 0 ? recording::Stop::writeFailed : recording::Stop::none),
+                "Failure timing before Stop or during drain");
+        }
+        session.stop();
+        session.stop();
+        const auto notice = session.checkAudioRecording();
+        check((pass == 2 ? !notice : notice && notice->cause.contains("Writing") && notice->rows.size() == 2)
+            && !session.checkAudioRecording(), "Exactly one notice per failure, none on the next clean take");
+        int found = 0;
+        for (const auto& part : session.parts())
+            if (part.audio && part.start >= 4.0 * pass - 0.1)
+            {
+                const auto view = session.audioPart(part.identity);
+                check(view.has_value(), "EVO 16 part has a file");
+                const auto frames = recording::recoverableFrames(view->file, 3);
+                check(frames > 0, "EVO 16 recorded complete sample frames");
+                if (notice)
+                    check(std::any_of(notice->rows.begin(), notice->rows.end(), [&](const auto& row)
+                        { return row.file == view->file.getFileName() && row.kept == "Partial: " + juce::String(frames) + " frames"; }),
+                        "EVO 16 notice matches the closed file");
+                std::cout << "Input " << ++found << ": " << frames << " frames" << std::endl;
+            }
+        check(found == 2, "One file per input");
+    }
+    session.retireRecovery();
+    manager.closeAudioDevice();
+}
+
 inline void checkAudioRecording(const juce::File& directory, bool crashFixture = false, bool savedFixture = false)
 {
     namespace te = tracktion;
@@ -330,21 +405,191 @@ inline void checkAudioRecording(const juce::File& directory, bool crashFixture =
     const auto full = session.checkAudioRecording();
     check(full && full->cause.startsWith("The disk is full"), "A full disk stops the take with its own cause");
     check(!session.checkAudioRecording(), "Nothing more to report");
+    // F10: a failed append before the timer, Stop twice, then a clean take before delivery.
+    const auto failWrite = +[](void*, void*, juce::AudioBuffer<float>&) { return false; };
+    const auto beforeFailure = partsOn(room2).size();
+    check(session.seek(84).wasOk() && session.record().wasOk(), "Start Stop-first take");
+    render(0.3);
+    queue.drain();
+    queue.setWriteFunction(failWrite);
+    render(0.1);
+    queue.drain();
+    check(queue.stopReason() == recording::Stop::writeFailed && session.isRecording(), "Writer fails before Stop");
+    queue.raise(recording::Stop::diskFull);
+    session.stop();
+    session.stop();
+    check(partsOn(room2).size() == beforeFailure + 1, "Repeated Stop places the partial file once");
+    check(session.seek(88).wasOk() && session.record().wasOk(), "Record again before polling");
+    render(0.3);
+    const auto previous = session.checkAudioRecording();
+    check(previous && previous->cause.contains("Writing") && previous->rows.size() == 1
+        && previous->rows.front().kept.contains("Partial") && session.isRecording()
+        && !session.checkAudioRecording(), "First failure survives Record, without stopping the next take");
+    session.stop();
+    check(!session.checkAudioRecording() && partsOn(room2).size() == beforeFailure + 2, "Clean take is unaffected");
+
+    // No block reaches disk. A native transport stop can precede both Session::stop and the timer.
+    check(session.seek(92).wasOk() && session.record().wasOk(), "Native Stop take");
+    queue.setWriteFunction(failWrite);
+    render(0.2);
+    queue.drain();
+    auto& transport = engine.getActiveEdits().getEdits()[0]->getTransport();
+    transport.stop(false, false, false);
+    check(!session.isRecording(), "Native transport already stopped");
+    const auto empty = session.checkAudioRecording();
+    check(empty && empty->cause.contains("No audio") && empty->rows.size() == 1
+        && empty->rows.front().kept == "No audio placed" && !session.checkAudioRecording()
+        && partsOn(room2).size() == beforeFailure + 2, "Zero written frames create no part or success claim");
+
+    // A very short prefix in the first loop pass must survive Tracktion's normal
+    // short-take rejection and must not be extended to its half-second loop minimum.
+    check(session.setLocators(locator::Kind::loop, locator::Range { 94, 102 }).wasOk()
+        && session.setLooping(true).wasOk() && session.seek(94).wasOk(), "Locate short loop take");
+    const auto shortStart = session.record();
+    check(shortStart.wasOk(), "Short loop take: " + shortStart.getErrorMessage());
+    render(0.008);
+    queue.drain();
+    queue.setWriteFunction(failWrite);
+    render(0.05);
+    session.stop();
+    const auto shortLoop = session.checkAudioRecording();
+    check(shortLoop && shortLoop->rows.size() == 1 && shortLoop->rows[0].kept.contains("frames")
+        && partsOn(room2).size() == beforeFailure + 3, "Short partial loop is placed");
+    for (const auto& part : partsOn(room2))
+        if (part.start > 93.9)
+        {
+            const auto [bits, samples] = readFile(session.audioPart(part.identity)->file);
+            const auto length = session.secondsAtBeat(part.start + part.length) - session.secondsAtBeat(part.start);
+            check(bits == 24 && samples.getNumSamples() > 0 && samples.getNumSamples() <= 384
+                && std::llround(length * params.sampleRate) == samples.getNumSamples()
+                && contiguous(samples, 0, -0.5f), "No padded or dropped frames in a short partial loop");
+        }
+    check(session.setLooping(false).wasOk(), "Loop off after interruption");
+
+    // Both files fail only while Stop drains. Each writer would accept later blocks again.
+    const auto violin2 = session.trackIdentity(1);
+    check(session.toggleRecordArm(violin2).wasOk(), "Arm both inputs for drain failure");
+    const auto oldMono = partsOn(violin2).size(), oldStereo = partsOn(room2).size();
+    check(session.seek(96).wasOk() && session.record().wasOk(), "Start drain failure take");
+    struct Counts { int calls = 0, frames = 0; };
+    static Counts counts[2];
+    queue.stallWriter = true;
+    queue.setWriteFunction([](void* writer, void*, juce::AudioBuffer<float>& block)
+    {
+        const auto index = block.getNumChannels() - 1;
+        auto& count = counts[index];
+        if (++count.calls == (index == 0 ? 50 : 100)) return false;
+        if (!static_cast<te::AudioFileWriter*>(writer)->appendBuffer(block, block.getNumSamples())) return false;
+        count.frames += block.getNumSamples();
+        return true;
+    });
+    render(0.5);
+    check(queue.stopReason() == recording::Stop::none, "Both failures are still pending");
+    session.stop();
+    const auto drained = session.checkAudioRecording();
+    check(drained && drained->cause.contains("Writing") && drained->rows.size() == 2 && !session.checkAudioRecording()
+        && counts[0].calls == 50 && counts[1].calls == 100, "Drain stops each writer at its own first failure");
+    for (int i = 0; i < 2; ++i)
+    {
+        const auto parts = partsOn(i == 0 ? violin2 : room2);
+        const auto found = std::find_if(parts.begin(), parts.end(), [](const auto& part) { return part.start > 95.9; });
+        check(parts.size() == (i == 0 ? oldMono : oldStereo) + 1 && found != parts.end(), "One partial part per input");
+        const auto file = session.audioPart(found->identity)->file;
+        const auto [bits, samples] = readFile(file);
+        const auto frames = counts[i].frames;
+        const auto duration = session.secondsAtBeat(found->start + found->length) - session.secondsAtBeat(found->start);
+        check(bits == 24 && samples.getNumSamples() == frames && frames > 0 && std::llround(duration * params.sampleRate) == frames
+            && contiguous(samples, 0, i == 0 ? 0.5f : -0.5f) && (i == 0 || contiguous(samples, 1, 0.25f)),
+            "File and clip end at the last contiguous frame for " + file.getFileName());
+        check(std::any_of(drained->rows.begin(), drained->rows.end(), [&](const auto& row)
+            { return row.file == file.getFileName() && row.kept == "Partial: " + juce::String(frames) + " frames"; }),
+            "Notice uses the verified length of each input");
+    }
+    check(session.undo() && partsOn(violin2).size() == oldMono && partsOn(room2).size() == oldStereo,
+        "One undo removes both partial files from the arrangement");
+    check(session.toggleRecordArm(violin2).wasOk(), "Disarm Violin after drain test");
+
+    check(session.seek(100).wasOk() && session.record().wasOk(), "Poll-first writer failure");
+    render(0.25);
+    queue.drain();
+    queue.setWriteFunction(failWrite);
+    render(0.1);
+    queue.drain();
+    const auto polled = session.checkAudioRecording();
+    session.stop();
+    check(polled && polled->cause.contains("Writing") && !session.isRecording() && !session.checkAudioRecording(),
+        "Poll stops once and later Stop does not report again");
+    check(session.seek(104).wasOk() && session.record().wasOk(), "Save-first take");
+    render(0.3);
+    queue.raise(recording::Stop::diskFull);
+    check(session.save(document).wasOk(), "Save commits the interrupted recording");
+    const auto saved = session.checkAudioRecording();
+    check(saved && saved->cause.contains("disk is full") && !session.checkAudioRecording(), "Save leaves a single full-disk notice");
+
+    const auto midi2 = session.trackIdentity(0);
+    juce::String anyID;
+    session.updateMidiInputs();
+    for (const auto& device : session.midiInputs()) if (device.name == "Any") anyID = device.identifier;
+    check(anyID.isNotEmpty() && session.addInstrumentRack(midi2).wasOk() && session.setMidiInput(anyID, midi2).wasOk()
+        && session.toggleRecordArm(midi2).wasOk(), "Arm MIDI with Room");
+    const auto oldMidi = partsOn(midi2).size(), oldAudio = partsOn(room2).size();
+    check(session.seek(106).wasOk() && session.record().wasOk(), "Mixed take");
+    const auto send = [&](juce::MidiMessage message)
+    {
+        // The virtual device converts a zero timestamp to its current stream clock.
+        for (auto& device : devices.getMidiInDevices())
+            if (device->getDeviceID() == anyID) device->handleIncomingMidiMessage(nullptr, message);
+    };
+    render(0.1);
+    send(juce::MidiMessage::noteOn(1, 67, static_cast<juce::uint8>(90)));
+    render(0.2);
+    send(juce::MidiMessage::noteOff(1, 67));
+    render(0.1);
+    queue.drain();
+    queue.setWriteFunction(failWrite);
+    render(0.1);
+    session.stop();
+    const auto mixed = session.checkAudioRecording();
+    check(mixed && mixed->rows.size() == 2 && mixed->rows.back().file == "MIDI"
+        && partsOn(room2).size() == oldAudio + 1 && partsOn(midi2).size() == oldMidi + 1,
+        "An audio failure preserves the simultaneous MIDI part: rows " + juce::String(mixed ? (int) mixed->rows.size() : 0)
+            + ", audio " + juce::String((int) partsOn(room2).size() - (int) oldAudio)
+            + ", MIDI " + juce::String((int) partsOn(midi2).size() - (int) oldMidi));
+    check(session.undo() && partsOn(room2).size() == oldAudio && partsOn(midi2).size() == oldMidi,
+        "Mixed take undoes together");
+    check(session.toggleRecordArm(midi2).wasOk(), "Disarm MIDI");
+
+    // Device rebuild runs on the message thread before the change broadcaster.
+    const auto beforeRebuild = partsOn(room2).size();
+    check(session.seek(108).wasOk() && session.record().wasOk(), "Device rebuild take");
+    render(0.3);
+    { te::EditPlaybackContext::ScopedDeviceListReleaser rebuild(*transport.getCurrentPlaybackContext(), true); }
+    const auto interrupted = session.checkAudioRecording();
+    check(interrupted && interrupted->cause.contains("device") && !session.isRecording() && !session.checkAudioRecording()
+        && partsOn(room2).size() == beforeRebuild + 1, "Device rebuild preserves the take and reports interruption once");
+
     // D127: track inputs are captured by several graph threads at once; no block may be lost or counted full.
     queue.reserve(4, 48000.0, 64);
     queue.beginTake();
     {
+        recording::WriterState unused;
         std::vector<std::thread> producers;
         for (int t = 0; t < 4; ++t)
-            producers.emplace_back([&queue]
+            producers.emplace_back([&queue, &unused]
             {
-                for (int i = 0; i < 4000; ++i) queue.push(nullptr, nullptr, nullptr, 2, 0, 64);
+                for (int i = 0; i < 4000; ++i) queue.push(unused, nullptr, nullptr, nullptr, 2, 0, 64);
             });
         for (auto& producer : producers) producer.join();
     }
     queue.drain();
     check(queue.stopReason() == recording::Stop::none, "D127 parallel capture: nothing overflows while the pool has room");
     queue.endTake();
+    check(session.seek(112).wasOk() && session.record().wasOk(), "Disconnect take");
+    render(0.3);
     devices.deviceManager.closeAudioDevice();
+    session.stop();
+    const auto disconnected = session.checkAudioRecording();
+    check(disconnected && disconnected->cause.contains("disconnected") && !session.checkAudioRecording()
+        && partsOn(room2).size() == beforeRebuild + 2, "Disconnect before the timer keeps the file and reports once");
 }
 }

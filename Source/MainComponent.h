@@ -704,7 +704,8 @@ friend struct TemplateUIChecks;
     std::unique_ptr<QuarantineNotice> quarantineNotice;
     std::unique_ptr<style::NoticeBox> missingAudioNotice;
     std::unique_ptr<style::NoticeBox> recordingStoppedNotice; // D106
-    void showRecordingStopped(const ProjectSession::AudioRecordingStop&);
+    std::function<void()> afterRecordingNotice;
+    bool showRecordingStopped();
     std::unique_ptr<style::NoticeBox> takesNotice; // D76
     void showTakesNotice(const juce::String& message, bool offerFlatten);
     juce::Component::SafePointer<juce::CallOutBox> refusedCallout;
