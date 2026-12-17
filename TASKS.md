@@ -27,10 +27,8 @@ Done.
 
 
 **Fixes from the 2026-12-17 review (open).** Each needs a repro on the Mac before a change:
-- Audio part rebuilds its waveform after a cut (check whether the part is warped or stretched: a split changes the warp copy's key)
-- Merged stereo track (D127) offers no Editor for its part
-- A VI loaded on a soloed track reports "no audio output" and the library does not load
-- ChatGPT/OpenAI subscription sign-in for the Assistant (new feature: needs an interview and a spec; today both providers use an API key)
+- A VI on a muted track does not initialise (Kontakt/Spitfire): fix on its own branch (muted tracks keep processing), awaiting review
+- [D132 — Assistant: sign in with ChatGPT](Specs/D132-ChatGPT-Sign-In.md) — draft, awaiting approval
 - Several selected tracks: move and fades apply to every selected track (cut and arm already do)
 
 **Templates and presets.** Done.
