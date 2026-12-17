@@ -1,6 +1,6 @@
 # D134 — Measure levels from the Articulation Split
 
-Status: spec and mockup approved by Arcy 2026-12-15; implemented, automated checks green; awaiting the composer's GUI check with a real library and CI. [Mockup](https://claude.ai/artifact/G6QpuLmUak2w7E6RWEE915) (sources in `UI/Mockups/D134/`). History: [Evidence/D134-Measure-Levels.md](../Evidence/D134-Measure-Levels.md).
+Status: spec and mockup approved by Arcy 2026-12-15; implemented, automated checks green; checked by Arcy in the app 2026-12-17; awaiting CI. [Mockup](https://claude.ai/artifact/G6QpuLmUak2w7E6RWEE915) (sources in `UI/Mockups/D134/`). History: [Evidence/D134-Measure-Levels.md](../Evidence/D134-Measure-Levels.md).
 
 ## Purpose
 
