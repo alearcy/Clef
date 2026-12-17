@@ -578,10 +578,15 @@ void ProjectSession::showOnLoad(te::Plugin& plugin)
     if (!isFront() || !openPluginOnLoad()) return;
     auto* external = dynamic_cast<te::ExternalPlugin*>(&plugin);
     if (external == nullptr) return;
-    if (external->getAudioPluginInstance()) { external->showWindowExplicitly(); return; }
-    // An effect can still be initialising on a background thread: wait for its instance (up to 30 s)
-    // instead of dropping the request, so the window opens as soon as the plugin is ready. The wait holds
-    // only a weak reference: a closed session or a removed plugin ends it, and never outlives the Edit.
+    if (external->getAudioPluginInstance() && juce::Component::getCurrentlyModalComponent() == nullptr)
+    {
+        external->showWindowExplicitly();
+        return;
+    }
+    // The window opens once the plugin has its instance (an effect can still be initialising on a background
+    // thread) and no modal component is up: the plugin picker closes asynchronously after a choice, and
+    // Tracktion quietly refuses a plugin window while it is still modal. The wait (up to 30 s) holds only a
+    // weak reference: a closed session or a removed plugin ends it, and it never outlives the Edit.
     struct Poll
     {
         static void run(std::weak_ptr<int> alive, ProjectSession* session, te::SafeSelectable<te::ExternalPlugin> plugin, int attempts)
@@ -589,12 +594,13 @@ void ProjectSession::showOnLoad(te::Plugin& plugin)
             juce::Timer::callAfterDelay(100, [alive, session, plugin, attempts]
             {
                 if (alive.expired() || plugin == nullptr) return;
-                if (plugin->getAudioPluginInstance())
+                const bool ready = plugin->getAudioPluginInstance() != nullptr;
+                if (ready && juce::Component::getCurrentlyModalComponent() == nullptr)
                 {
                     if (session->isFront() && session->openPluginOnLoad()) plugin->showWindowExplicitly();
                     return;
                 }
-                if (attempts > 0 && plugin->isInitialisingAsync()) run(alive, session, plugin, attempts - 1);
+                if (attempts > 0 && (ready || plugin->isInitialisingAsync())) run(alive, session, plugin, attempts - 1);
             });
         }
     };

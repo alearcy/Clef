@@ -257,11 +257,23 @@ void MonitorFxPanel::addPlugin(const MonitorFx::Pair& pair, const juce::PluginDe
 {
     auto& fx = session.monitorFx();
     const auto result = fx.addPlugin(pair, plugin, beforeSlot);
-    // D99: with Open plugin on load, the new slot opens its editor at once.
+    // D99: with Open plugin on load, the new slot opens its editor once the plugin picker (closed
+    // asynchronously) is no longer modal.
     if (result.wasOk() && session.openPluginOnLoad())
         if (const auto* chain = fx.chain(pair); chain != nullptr && !chain->slots.empty())
-            fx.showEditor(pair, beforeSlot >= 0 && beforeSlot < static_cast<int>(chain->slots.size()) ? beforeSlot : static_cast<int>(chain->slots.size()) - 1);
+            showEditorWhenFree(pair, beforeSlot >= 0 && beforeSlot < static_cast<int>(chain->slots.size()) ? beforeSlot : static_cast<int>(chain->slots.size()) - 1, 50);
     apply(result);
+}
+void MonitorFxPanel::showEditorWhenFree(const MonitorFx::Pair& pair, int slot, int attempts)
+{
+    juce::Component::SafePointer<MonitorFxPanel> safe(this);
+    juce::Timer::callAfterDelay(50, [safe, pair, slot, attempts]
+    {
+        if (!safe) return;
+        if (juce::Component::getCurrentlyModalComponent() != nullptr && attempts > 0) { safe->showEditorWhenFree(pair, slot, attempts - 1); return; }
+        if (const auto* chain = safe->session.monitorFx().chain(pair); chain != nullptr && slot < static_cast<int>(chain->slots.size()))
+            safe->session.monitorFx().showEditor(pair, slot);
+    });
 }
 void MonitorFxPanel::apply(const juce::Result& result)
 {
