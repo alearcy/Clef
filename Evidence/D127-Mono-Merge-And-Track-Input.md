@@ -20,3 +20,4 @@
 - CI run 50027718358: `TrackInput` failed on a JUCE assertion (Debug build). A track feeding an input can arrive
   mono; the recording device then kept the previous block on the second channel. Fixed in the Tracktion patch; the
   test now checks both channels. Passed locally in a Debug build configured as in CI.
+- Arcy tried it in the app and asked for the merge ("fai merge tutto ok").

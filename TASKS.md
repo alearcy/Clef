@@ -25,7 +25,6 @@ Done.
 - [UI17 — Modern Studio](Specs/UI17-Modern-Studio.md) — revised, awaiting composer review and CI
 - [D125 — Project overview minimap and toggleable status info box](Specs/D125-Project-Overview-Footer.md) — implemented, automated checks green; awaiting GUI check and CI
 
-- [D127 — Merge mono tracks to stereo, and tracks as audio input](Specs/D127-Mono-Merge-And-Track-Input.md) — implemented and local tests green; CI, manual check and listening pending
 
 **Templates and presets.** Done.
 
