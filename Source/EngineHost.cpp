@@ -80,7 +80,8 @@ public:
         auto* external = dynamic_cast<te::ExternalPlugin*>(&p);
         const bool vst3 = external != nullptr && external->desc.pluginFormatName == "VST3" && !external->desc.hasARAExtension;
         auto* editorComponent = dynamic_cast<te::Plugin::EditorComponent*>(editor.get());
-        const bool resizable = !vst3 && editorComponent != nullptr && (editorComponent->isEditorResizable() || editorComponent->allowWindowResizing());
+        const bool resizable = editorComponent != nullptr
+            && (editorComponent->allowWindowResizing() || (!vst3 && editorComponent->isEditorResizable()));
         auto* constrainer = resizable ? editorComponent->getBoundsConstrainer() : nullptr;
         if (editor && header) setContentOwned(new HeaderedEditor(std::move(header), std::move(editor)), true);
         else if (editor) setContentOwned(editor.release(), true);
