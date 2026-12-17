@@ -21,7 +21,7 @@ Interview decisions (2026-10-27, all confirmed before implementation):
 4. The pinned rows are a fixed block at the bottom of the sequencer, always visible while the music scrolls (`4a`): the music scrolls under it, its headers and parts hidden there, and the block takes the clicks. Only a view too short to leave the music as much room as the block lets the block follow the content instead. Pinned channels are outside folders.
 5. Bus channels are pinned before the FX returns; a folder's bus channel stays where its folder is; folders themselves keep their place (`5`).
 6. Master row keeps panic-free mute, pan/width/trim, fader, meter, effects and output, and the composer can colour it; its MASTER chip names it, so it shows no track name and cannot be renamed; no record, monitor, MIDI input, sends or instrument slot (`6`).
-7. MONO is an equal-gain fold `(L+R)/2`, applied after the master fader and before the master meter, saved with the document and undoable (`7a`).
+7. MONO is an equal-gain fold `(L+R)/2`, applied after the master fader and before the master meter, saved with the document and undoable (`7a`). It is an audition switch: no render, freeze, bounce or glue is folded ([F11](F11-Mono-Monitoring.md)).
 8. The master has mute only: no solo (`8`).
 9. The master cannot be deleted, is excluded from `Traccia N` numbering, and remains a selectable identity (`9`).
 10. The D25 channel strip shows the master limits (`10`).

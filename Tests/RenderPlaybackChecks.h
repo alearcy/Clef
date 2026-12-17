@@ -168,6 +168,57 @@ void checkSafeReplacement(const juce::File& folder)
    #endif
     std::cout << "F09 safe render replacement PASS\n";
 }
+
+// F11: MONO is an audition switch. A hard-left, a decorrelated and an opposite-polarity second each.
+void checkMonoStaysOutOfDeliveries(const juce::File& folder)
+{
+    constexpr int rate = 48000;
+    juce::AudioBuffer<float> source(2, rate * 3);
+    for (int i = 0; i < source.getNumSamples(); ++i)
+    {
+        const auto tone = [i](double hertz) { return 0.4f * static_cast<float>(std::sin(juce::MathConstants<double>::twoPi * hertz * i / rate)); };
+        const int second = i / rate;
+        source.setSample(0, i, tone(440));
+        source.setSample(1, i, second == 0 ? 0.0f : second == 1 ? tone(660) : -tone(440));
+    }
+    const auto file = folder.getChildFile("stereo.wav");
+    std::unique_ptr<juce::OutputStream> stream = file.createOutputStream();
+    auto writer = juce::WavAudioFormat().createWriterFor(stream, juce::AudioFormatWriterOptions().withSampleRate(rate)
+        .withNumChannels(2).withBitsPerSample(32).withSampleFormat(juce::AudioFormatWriterOptions::SampleFormat::floatingPoint));
+    check(writer != nullptr && writer->writeFromAudioSampleBuffer(source, 0, source.getNumSamples()), "F11 write the stereo source");
+    writer.reset();
+
+    composer::ProjectSession session(folder.getChildFile("MonoSettings"));
+    check(session.addAudioTrack().wasOk(), "F11 an audio track");
+    check(session.importAudio({ file }, session.selectedTrackIdentity(), 0).wasOk(), "F11 import");
+    finishImport(session);
+    rx::Settings s;
+    s.mix = true;
+    s.tailSeconds = 0;
+    s.sampleRate = rate;
+    s.bitDepth = 32;
+    s.folder = folder.getChildFile("Mono").getFullPathName();
+    const auto mix = [&](const juce::String& name, bool mono, bool realTime) {
+        check(session.setMasterMono(mono).wasOk(), "F11 switch MONO");
+        s.pattern = name;
+        s.realTime = realTime;
+        composer::ProjectSession::RenderOutcome outcome;
+        const auto result = session.render(s, session.renderPlan(s), {}, {}, outcome);
+        check(result.wasOk() && outcome.files.size() == 1 && session.masterMono() == mono, "F11 render, leaving MONO as it was");
+        return readAudio(outcome.files[0].file);
+    };
+    const auto stereo = mix("stereo", false, false);
+    const auto length = stereo.getNumSamples();
+    check(stereo.getNumChannels() == 2 && residualDb(stereo, source, 0, std::min(length, source.getNumSamples())) < -90,
+          "F11 the delivery is the stereo source");
+    for (const bool realTime : { false, true })
+    {
+        const auto folded = mix(realTime ? "mono rt" : "mono", true, realTime);
+        check(folded.getNumChannels() == 2 && folded.getNumSamples() == length && residualDb(folded, stereo, 0, length) < -90,
+              "F11 MONO leaves the delivery stereo");
+    }
+    std::cout << "F11 MONO monitoring PASS\n";
+}
 }
 
 void checkRenderPlayback()
@@ -177,6 +228,7 @@ void checkRenderPlayback()
     folder.createDirectory();
     checkDither(folder);
     checkSafeReplacement(folder);
+    checkMonoStaysOutOfDeliveries(folder);
     const double rate = 48000;
     composer::ProjectSession session(folder.getChildFile("Settings"));
     const auto addTone = [&](const juce::String& name, double hertz, float level) {

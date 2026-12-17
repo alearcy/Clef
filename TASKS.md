@@ -7,7 +7,7 @@ A spec in `Specs/` that this list does not link is done.
 **P0 — Protect recordings and delivered audio.** Work in this order, one task at a time.
 - [F09 — Protect existing renders and reject unsupported formats](Specs/F09-Safe-Render-Replacement.md) — implemented, local checks passed, awaiting CI and merge
 - [F10 — Report recording failures even when Stop comes first](Specs/F10-Recording-Final-Status.md) — implemented, local checks and EVO 16 Stop test passed, awaiting CI and merge
-- [F11 — Keep master MONO out of deliveries](Specs/F11-Mono-Monitoring.md)
+- [F11 — Keep master MONO out of deliveries](Specs/F11-Mono-Monitoring.md) — implemented, automated checks passed, awaiting listening check, CI and merge
 - [F12 — Keep later clips and notes out of render tails](Specs/F12-Isolated-Render-Tails.md)
 
 **P1 — Real-time safety, DSP accuracy and studio qualification.** Reproduce suspected defects before changing the engine.

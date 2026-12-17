@@ -2,6 +2,7 @@
 #include <tracktion_engine/tracktion_engine.h>
 
 // D29 master monitoring stage: fold the stereo master into mono without touching the mix.
+// MONO is an audition switch (F11): a render graph passes through it, so no delivery is folded.
 //
 // The stage sits after the master fader and before the master meter, so the meter shows what the
 // composer actually hears. The fold is equal-gain mid ((L+R) * 0.5) written to both channels,
@@ -53,7 +54,8 @@ public:
     void applyToBuffer(const tracktion::PluginRenderContext& fc) override
     {
         auto* buffer = fc.destBuffer;
-        if (buffer == nullptr || fc.bufferNumSamples <= 0 || buffer->getNumChannels() < 2) return;
+        // A render leaves the live ramp alone as well.
+        if (fc.isRendering || buffer == nullptr || fc.bufferNumSamples <= 0 || buffer->getNumChannels() < 2) return;
         // Fully disengaged and already settled: leave the master bit-identical to the unprocessed mix.
         if (!ramp.isSmoothing() && juce::approximatelyEqual(ramp.getCurrentValue(), 0.0f)) return;
         const int start = fc.bufferStartSample, num = fc.bufferNumSamples;
