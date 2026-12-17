@@ -13,7 +13,7 @@ and [D17](D17-Commands-And-Keybindings.md) (commands).
   folder (e.g. Strings, Brass, Percussion); limited to the selected tracks when asked.
 - **Ranges**, one per render: the whole project, the loop locators, the time selection, or one file set per
   range marker (one cue per marker).
-- **Formats**: WAV and AIFF at 16/24-bit PCM or 32-bit float, FLAC; MP3 only when a LAME executable is found.
+- **Formats**: WAV at 16/24-bit PCM or 32-bit float, AIFF and FLAC at 16/24-bit PCM, MP3 only when a LAME executable is found.
   Sample rate: the project's or a chosen one. Optional normalisation (peak with optional true peak, or
   integrated LUFS) and dither when the output word length is below 32-bit float. Configurable tail.
 - **Modes**: offline (faster than real time) and real time (the transport plays, the output is audible and
@@ -56,7 +56,7 @@ and [D17](D17-Commands-And-Keybindings.md) (commands).
 8. **Tail.** Seconds added after the range end (0–30 s, default 2 s), rendered and kept at full length, so every
    file of a set has the same length; the range start is never moved earlier. The tail is per render, not per
    marker.
-9. **Format.** WAV, AIFF, FLAC; 16, 24 or 32-bit float (FLAC: 16 or 24); sample rate project or 44.1, 48,
+9. **Format.** WAV at 16/24-bit PCM or 32-bit float, AIFF and FLAC at 16/24-bit PCM. Sample rate project or 44.1, 48,
    88.2, 96 kHz; every file is stereo (every channel is stereo, D26, so a mono stem would only fold a pan;
    the mockup's "Force stereo" is dropped). MP3 (128–320 kbps CBR) is listed when a `lame` executable is found
    in `/opt/homebrew/bin`, `/usr/local/bin` or a path set in Settings › Audio; otherwise it is disabled and its
@@ -82,7 +82,8 @@ and [D17](D17-Commands-And-Keybindings.md) (commands).
     `$project`, `$source` (track, bus, folder name or `Mix`), `$range` (marker name, `Loop`, `Selection`,
     `Project`), `$index` (track number), `$date`, `$time`; default `$project - $range - $source`. Illegal
     filename characters become `_`. The preview lists the first files. An existing file asks once per render:
-    Replace all / Keep both (adds ` 2`) / Cancel.
+    Replace all / Keep both (adds ` 2`) / Cancel. Each file is verified and published atomically under
+    [F09](F09-Safe-Render-Replacement.md). A failed file leaves any previous version intact.
 15. **Presets.** Named presets are stored in the `.composer` file (an optional element, older files load
     with none and older apps ignore it); the dialog opens on the last used settings. A preset stores sources
     by track id, so a renamed track keeps its place; a deleted track drops out with a note.

@@ -114,6 +114,60 @@ void checkDither(const juce::File& folder)
     check(rx::finish(silent, out, s, 0, {}, 1).wasOk() && loudest(readAudio(out)) == 0, "D80 never dither float");
     std::cout << "D80 dither PASS\n";
 }
+
+void checkSafeReplacement(const juce::File& folder)
+{
+    const auto source = writeToneWave(folder.getChildFile("replacement.wav"), 48000, 0.25, 440, 0.25f);
+    const auto target = folder.getChildFile("original.aif");
+    rx::Settings s;
+    s.format = rx::Format::aiff;
+    check(rx::finish(source, target, s, 0, {}, 1).wasOk(), "F09 create AIFF 24");
+    juce::MemoryBlock original;
+    check(target.loadFileAsData(original) && original.getSize() > 0, "F09 existing audio");
+    const auto unchanged = [&] {
+        juce::MemoryBlock bytes;
+        return target.loadFileAsData(bytes) && bytes == original;
+    };
+    const auto count = [&] { return folder.getNumberOfChildFiles(juce::File::findFilesAndDirectories); };
+    const auto before = count();
+    s.bitDepth = 32;
+    check(!rx::bitDepthAllowed(s.format, 32) && rx::Settings::fromTree(s.toTree("LASTRENDER")).bitDepth == 24,
+          "F09 legacy AIFF float settings select 24 bits");
+    check(rx::finish(source, target, s, 0, {}, 1).failed() && unchanged() && count() == before,
+          "F09 rejected AIFF float leaves the original intact");
+    s.bitDepth = 16;
+    const auto truncated = folder.getChildFile("truncated.wav");
+    check(!rx::measure(truncated) && rx::finish(truncated, target, s, 0, {}, 1).failed() && unchanged(),
+          "F09 missing intermediate fails safely");
+    juce::MemoryBlock data;
+    check(source.loadFileAsData(data) && data.getSize() > 8 && truncated.replaceWithData(data.getData(), data.getSize() - 8),
+          "F09 truncate the last stereo float frame");
+    check(!rx::measure(truncated) && rx::finish(truncated, target, s, 0, {}, 1).failed() && unchanged()
+          && count() == before + 1, "F09 reject a short source read instead of padding it with silence");
+    check(truncated.deleteFile(), "F09 remove the disposable truncated input");
+    const std::atomic<bool> cancel { true };
+    check(rx::finish(source, target, s, 0, {}, 1, &cancel).failed() && unchanged() && count() == before,
+          "F09 cancelled encode preserves the original and removes the sibling");
+    check(rx::finish(source, folder.getChildFile("absent.aif"), s, 0, {}, 1, &cancel).failed() && count() == before,
+          "F09 cancelled first encode creates no output");
+    int bits = 0;
+    check(rx::finish(source, target, s, -6, {}, 1).wasOk() && !unchanged()
+          && readAudio(target, nullptr, &bits).getNumSamples() == 12000 && bits == 16 && count() == before,
+          "F09 a successful replacement publishes the finished audio");
+    const auto blocked = folder.getChildFile("occupied.aif");
+    check(blocked.createDirectory().wasOk() && blocked.getChildFile("keep").replaceWithText("original"), "F09 occupied destination");
+    check(rx::finish(source, blocked, s, 0, {}, 1).failed() && blocked.getChildFile("keep").loadFileAsString() == "original"
+          && count() == before + 1, "F09 a failed rename preserves the destination and cleans the temporary");
+   #if JUCE_MAC
+    const auto mp3 = folder.getChildFile("existing.mp3");
+    s.format = rx::Format::mp3;
+    const juce::File failingEncoder("/usr/bin/false");
+    check(failingEncoder.existsAsFile() && mp3.replaceWithText("keep"), "F09 encoder failure fixture");
+    check(rx::finish(source, mp3, s, 0, failingEncoder, 1).failed() && mp3.loadFileAsString() == "keep"
+          && count() == before + 2, "F09 a failed LAME finalization preserves the old file");
+   #endif
+    std::cout << "F09 safe render replacement PASS\n";
+}
 }
 
 void checkRenderPlayback()
@@ -122,6 +176,7 @@ void checkRenderPlayback()
     const auto folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("D80Render-" + juce::Uuid().toString());
     folder.createDirectory();
     checkDither(folder);
+    checkSafeReplacement(folder);
     const double rate = 48000;
     composer::ProjectSession session(folder.getChildFile("Settings"));
     const auto addTone = [&](const juce::String& name, double hertz, float level) {
@@ -295,7 +350,7 @@ void checkRenderPlayback()
     else std::cout << "D80 MP3 skipped: no LAME executable\n";
 
     // Normalisation: peak per file, LUFS with a common gain (the mix the reference), true peak.
-    const auto measured = [](const juce::File& f) { return rx::measure(f); };
+    const auto measured = [](const juce::File& f) { return rx::measure(f).value(); };
     auto norm = settings;
     norm.sources = { idA, idB };
     norm.normalise = rx::Normalise::peak;

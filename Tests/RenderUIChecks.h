@@ -66,6 +66,23 @@ struct RenderUIChecks
         settings.range = renderExport::RangeKind::project;
         settings.normalise = renderExport::Normalise::off;
         settings.pattern = "$source";
+        const auto choice = [&](const juce::String& label) -> juce::TextButton* {
+            for (auto* child : dialog->getChildren())
+                if (auto* b = dynamic_cast<juce::TextButton*>(child); b && b->getButtonText() == label) return b;
+            return nullptr;
+        };
+        auto floating = settings;
+        floating.bitDepth = 32;
+        dialog->setSettings(floating);
+        auto* floatButton = choice("32-bit float");
+        auto* aiff = choice("AIFF");
+        require(floatButton && floatButton->isEnabled() && floatButton->getToggleState() && aiff, "F09 WAV float available");
+        aiff->onClick();
+        require(dialog->settings().bitDepth == 24 && !floatButton->isEnabled() && !floatButton->getToggleState()
+                && floatButton->getTooltip().contains("AIFF") && choice("24-bit") && choice("24-bit")->getToggleState(),
+                "F09 AIFF falls back to 24 bits and explains the disabled float button");
+        if (renders != juce::File())
+            UI::write(dialog->createComponentSnapshot(dialog->getLocalBounds()), renders.getChildFile("render-aiff.png"));
         dialog->setSettings(settings);
         require(dialog->fileCount() == 5, "D80 UI: the project range makes five files");
         if (renderExport::lameExecutable(session.lamePath()).existsAsFile())

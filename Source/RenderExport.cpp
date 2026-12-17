@@ -2,6 +2,7 @@
 #include <tracktion_engine/tracktion_engine.h>
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 
 namespace composer::renderExport
 {
@@ -100,9 +101,7 @@ juce::String formatName(Format f)
 
 bool bitDepthAllowed(Format f, int bits)
 {
-    if (f == Format::mp3) return true;
-    if (f == Format::flac) return bits == 16 || bits == 24;
-    return bits == 16 || bits == 24 || bits == 32;
+    return f == Format::mp3 || bits == 16 || bits == 24 || (f == Format::wav && bits == 32);
 }
 
 bool ditherApplies(Format f, int bits) { return f != Format::mp3 && (bits == 16 || bits == 24); }
@@ -131,12 +130,33 @@ juce::File lameExecutable(const juce::String& configuredPath)
     return {};
 }
 
-Measure measure(const juce::File& floatFile)
+namespace
+{
+// JUCE's WAV reader pads short reads with zeros and returns true. Check actual sample reads
+// after parsing the header, where a short read at the end of a chunk can be legitimate.
+struct RenderInput final : juce::FileInputStream
+{
+    using FileInputStream::FileInputStream;
+    int read(void* data, int bytes) override
+    {
+        const auto n = FileInputStream::read(data, bytes);
+        if (n != bytes) shortRead = true;
+        return n;
+    }
+    bool shortRead = false;
+};
+}
+
+std::optional<Measure> measure(const juce::File& floatFile)
 {
     Measure m;
     juce::WavAudioFormat wav;
-    std::unique_ptr<juce::AudioFormatReader> reader(wav.createReaderFor(floatFile.createInputStream().release(), true));
-    if (reader == nullptr) return m;
+    auto stream = std::make_unique<RenderInput>(floatFile);
+    if (!stream->openedOk()) return {};
+    auto& input = *stream;
+    std::unique_ptr<juce::AudioFormatReader> reader(wav.createReaderFor(stream.release(), true));
+    if (reader == nullptr || reader->lengthInSamples <= 0) return {};
+    input.shortRead = false;
     const int channels = static_cast<int>(reader->numChannels), block = 8192;
     tracktion::LoudnessMeter meter;
     meter.prepare(reader->sampleRate, channels, block);
@@ -144,7 +164,7 @@ Measure measure(const juce::File& floatFile)
     for (juce::int64 at = 0; at < reader->lengthInSamples; at += block)
     {
         const auto n = static_cast<int>(std::min<juce::int64>(block, reader->lengthInSamples - at));
-        reader->read(&buffer, 0, n, at, true, true);
+        if (!reader->read(&buffer, 0, n, at, true, true) || input.shortRead) return {};
         meter.process(buffer.getArrayOfReadPointers(), channels, n);
     }
     meter.flush();
@@ -191,12 +211,61 @@ std::vector<double> gainsFor(const Settings& s, const std::vector<Measure>& file
     return gains;
 }
 
-juce::Result finish(const juce::File& floatFile, const juce::File& target, const Settings& s, double gainDb,
-                    const juce::File& lame, juce::uint32 seed)
+namespace
 {
+// JUCE writers own the stream and can write headers or run LAME in their destructors.
+struct ExportStream final : juce::FileOutputStream
+{
+    ExportStream(const juce::File& file, bool& ok) : FileOutputStream(file), completed(ok) {}
+    ~ExportStream() override
+    {
+        flush();
+        completed = getStatus().wasOk() && getFile().getSize() == extent;
+    }
+    bool write(const void* data, size_t bytes) override
+    {
+        if (!FileOutputStream::write(data, bytes)) return false;
+        extent = std::max(extent, getPosition());
+        return true;
+    }
+    bool& completed;
+    juce::int64 extent = 0;
+};
+
+bool validExport(const juce::File& file, const juce::AudioFormatReader& source, const Settings& s)
+{
+    juce::AudioFormatManager formats;
+    formats.registerBasicFormats();
+    std::unique_ptr<juce::AudioFormatReader> output(formats.createReaderFor(file));
+    if (!output || output->numChannels != source.numChannels || output->sampleRate <= 0 || output->lengthInSamples <= 0)
+        return false;
+    if (s.format == Format::mp3)
+    {
+        // LAME can resample and add encoder delay and padding.
+        const auto frames = source.lengthInSamples * output->sampleRate / source.sampleRate;
+        if (std::abs(output->lengthInSamples - frames) > 3 * 1152) return false;
+    }
+    else if (output->sampleRate != source.sampleRate || output->lengthInSamples != source.lengthInSamples
+             || static_cast<int>(output->bitsPerSample) != s.bitDepth || output->usesFloatingPointData != (s.bitDepth == 32))
+        return false;
+    const auto n = static_cast<int>(std::min<juce::int64>(4096, output->lengthInSamples));
+    juce::AudioBuffer<float> tail(static_cast<int>(output->numChannels), n);
+    return output->read(&tail, 0, n, output->lengthInSamples - n, true, true);
+}
+}
+
+juce::Result finish(const juce::File& floatFile, const juce::File& target, const Settings& s, double gainDb,
+                    const juce::File& lame, juce::uint32 seed, const std::atomic<bool>* cancelled)
+{
+    if (!bitDepthAllowed(s.format, s.bitDepth))
+        return juce::Result::fail("Unsupported bit depth for " + formatName(s.format) + ".");
     juce::WavAudioFormat wav;
-    std::unique_ptr<juce::AudioFormatReader> reader(wav.createReaderFor(floatFile.createInputStream().release(), true));
-    if (reader == nullptr) return juce::Result::fail("Could not read the rendered audio.");
+    auto source = std::make_unique<RenderInput>(floatFile);
+    if (!source->openedOk()) return juce::Result::fail("Could not open the rendered audio.");
+    auto& input = *source;
+    std::unique_ptr<juce::AudioFormatReader> reader(wav.createReaderFor(source.release(), true));
+    if (reader == nullptr || reader->lengthInSamples <= 0) return juce::Result::fail("Could not read the rendered audio.");
+    input.shortRead = false;
     std::unique_ptr<juce::AudioFormat> format;
     switch (s.format)
     {
@@ -219,11 +288,17 @@ juce::Result finish(const juce::File& floatFile, const juce::File& target, const
         const auto index = format->getQualityOptions().indexOf(juce::String(s.mp3Kbps) + " Kb/s CBR");
         options = options.withQualityOptionIndex(std::max(0, index));
     }
-    target.deleteFile();
-    std::unique_ptr<juce::OutputStream> stream(target.createOutputStream().release());
-    if (stream == nullptr) return juce::Result::fail("Could not write " + target.getFileName() + " (the file cannot be created).");
+    const juce::TemporaryFile pending(target);
+    const auto writeError = [&] {
+        const bool full = target.getParentDirectory().getBytesFreeOnVolume() < 64 * 1024 * 1024;
+        return juce::Result::fail("Could not write " + target.getFileName() + (full ? ": the disk is full." : "."));
+    };
+    bool completed = false;
+    auto file = std::make_unique<ExportStream>(pending.getFile(), completed);
+    if (!file->openedOk()) return writeError();
+    std::unique_ptr<juce::OutputStream> stream = std::move(file);
     auto writer = format->createWriterFor(stream, options);
-    if (writer == nullptr) { stream.reset(); target.deleteFile(); return juce::Result::fail("Could not write " + target.getFileName() + " (no writer for " + juce::String(channels) + " channels at " + juce::String(reader->sampleRate) + " Hz)."); }
+    if (!writer) return juce::Result::fail("Could not create a " + formatName(s.format) + " writer for " + target.getFileName() + ".");
 
     const auto gain = static_cast<float>(juce::Decibels::decibelsToGain(gainDb, -200.0));
     const bool dither = s.dither && ditherApplies(s.format, s.bitDepth);
@@ -235,7 +310,9 @@ juce::Result finish(const juce::File& floatFile, const juce::File& target, const
     for (juce::int64 at = 0; at < reader->lengthInSamples; at += block)
     {
         const auto n = static_cast<int>(std::min<juce::int64>(block, reader->lengthInSamples - at));
-        reader->read(&buffer, 0, n, at, true, true);
+        if (cancelled && cancelled->load()) return juce::Result::fail("Render cancelled.");
+        if (!reader->read(&buffer, 0, n, at, true, true) || input.shortRead)
+            return juce::Result::fail("Could not read the rendered audio.");
         if (gain != 1.0f) buffer.applyGain(0, n, gain);
         if (dither)
             for (int c = 0; c < channels; ++c)
@@ -243,16 +320,16 @@ juce::Result finish(const juce::File& floatFile, const juce::File& target, const
                 auto* data = buffer.getWritePointer(c);
                 for (int i = 0; i < n; ++i) data[i] += (random.nextFloat() - random.nextFloat()) * lsb;
             }
-        if (!writer->writeFromAudioSampleBuffer(buffer, 0, n))
-        {
-            writer.reset();
-            target.deleteFile();
-            const bool full = target.getParentDirectory().getBytesFreeOnVolume() < 64 * 1024 * 1024;
-            return juce::Result::fail("Could not write " + target.getFileName() + (full ? ": the disk is full." : "."));
-        }
+        if (!writer->writeFromAudioSampleBuffer(buffer, 0, n)) return writeError();
     }
     writer.reset(); // MP3: LAME runs on the temporary file here
-    if (!target.existsAsFile() || target.getSize() == 0) { target.deleteFile(); return juce::Result::fail("Could not encode " + target.getFileName() + "."); }
+    if (!completed) return writeError();
+    if (!validExport(pending.getFile(), *reader, s))
+        return juce::Result::fail("Could not verify the encoded audio for " + target.getFileName() + ".");
+    if (cancelled && cancelled->load()) return juce::Result::fail("Render cancelled.");
+    // On macOS JUCE's replaceFileIn can fall back to a non-atomic copy after rename fails.
+    if (std::rename(pending.getFile().getFullPathName().toRawUTF8(), target.getFullPathName().toRawUTF8()) != 0)
+        return writeError();
     return juce::Result::ok();
 }
 }

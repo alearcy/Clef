@@ -1,6 +1,7 @@
 #pragma once
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <juce_data_structures/juce_data_structures.h>
+#include <atomic>
 #include <optional>
 #include <vector>
 
@@ -21,7 +22,7 @@ struct Settings
     double tailSeconds = 2.0;
     bool realTime = false;
     Format format = Format::wav;
-    int bitDepth = 24;          // 16, 24 or 32 (float); FLAC 16 or 24; ignored for MP3
+    int bitDepth = 24;          // 16 or 24, also 32-bit float for WAV. Ignored for MP3.
     double sampleRate = 0;      // 0: the project's (the device rate)
     int mp3Kbps = 320;
     Normalise normalise = Normalise::off;
@@ -45,7 +46,7 @@ inline const juce::StringArray rates { "44100", "48000", "88200", "96000" };
 
 juce::String extension(Format);
 juce::String formatName(Format);
-// FLAC stores at most 24 bits; MP3 has no bit depth.
+// Only the WAV writer supports float. MP3 has no bit depth.
 bool bitDepthAllowed(Format, int bits);
 // Dither applies to 16 and 24-bit PCM only.
 bool ditherApplies(Format, int bits);
@@ -61,7 +62,7 @@ juce::File lameExecutable(const juce::String& configuredPath);
 
 // One measured float file.
 struct Measure { float samplePeakDb = -100, truePeakDb = -100, integratedLufs = -100; };
-Measure measure(const juce::File& floatFile);
+std::optional<Measure> measure(const juce::File& floatFile);
 
 // The gain (dB) each file of a set gets. `reference` is the mix's index in the set, or -1 (the loudest file is
 // the reference). Per file: each reaches the target. Common: one gain, the reference reaching the target, lowered
@@ -69,7 +70,7 @@ Measure measure(const juce::File& floatFile);
 std::vector<double> gainsFor(const Settings&, const std::vector<Measure>&, int reference);
 
 // Writes `floatFile` as `target` in the chosen format with `gainDb` applied and TPDF dither when it applies;
-// `seed` makes the dither repeatable. The float file is left in place.
+// Publish only a verified sibling by atomic rename. Failure leaves an existing target untouched.
 juce::Result finish(const juce::File& floatFile, const juce::File& target, const Settings&, double gainDb,
-                    const juce::File& lame, juce::uint32 seed);
+                    const juce::File& lame, juce::uint32 seed, const std::atomic<bool>* cancelled = nullptr);
 }
