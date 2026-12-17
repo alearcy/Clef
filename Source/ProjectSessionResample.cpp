@@ -13,7 +13,7 @@ namespace te = tracktion;
 
 namespace
 {
-const juce::Identifier resampleID { "composerResample" }, sumID { "sum" }, onlineID { "online" }, tailID { "tail" };
+const juce::Identifier resampleID { "composerResample" }, sumID { "sum" }, onlineID { "online" }, tailID { "tail" }, preID { "preFader" }, rangeID { "range" };
 constexpr auto scaffold = "Resample scaffolding";
 
 // The sum of float files of one rate, as long as the longest.
@@ -59,6 +59,8 @@ ProjectSession::ResampleSettings ProjectSession::lastResampleSettings() const
     if (!last.isValid()) return settings;
     settings.sum = last[sumID];
     settings.online = last[onlineID];
+    settings.preFader = last[preID];
+    if (last.hasProperty(rangeID)) settings.range = static_cast<renderExport::RangeKind>(juce::jlimit(0, 3, static_cast<int>(last[rangeID])));
     settings.tailSeconds = juce::jlimit(0.0, renderExport::maximumTail, static_cast<double>(last.getProperty(tailID, 2.0)));
     return settings;
 }
@@ -70,10 +72,12 @@ void ProjectSession::setLastResampleSettings(const ResampleSettings& settings)
     last.setProperty(sumID, settings.sum, nullptr);
     last.setProperty(onlineID, settings.online, nullptr);
     last.setProperty(tailID, settings.tailSeconds, nullptr);
+    last.setProperty(preID, settings.preFader, nullptr);
+    if (settings.range) last.setProperty(rangeID, static_cast<int>(*settings.range), nullptr);
     if (wasClean) edit->resetChangedStatus();
 }
 
-ProjectSession::ResamplePlan ProjectSession::resamplePlan(const std::vector<juce::ValueTree>& selected) const
+ProjectSession::ResamplePlan ProjectSession::resamplePlan(const std::vector<juce::ValueTree>& selected, std::optional<renderExport::RangeKind> wanted) const
 {
     ResamplePlan plan;
     if (!edit) { plan.refusal = "No project."; return plan; }
@@ -83,17 +87,28 @@ ProjectSession::ResamplePlan ProjectSession::resamplePlan(const std::vector<juce
             && trackRole::read(track->state) != TrackRole::master && !trackDisabled(track->state))
             plan.tracks.push_back(track->state);
     if (plan.tracks.empty()) { plan.refusal = "Select the tracks to resample."; return plan; }
-    plan.loop = loopEnabled;
-    const auto range = loopEnabled ? loopLocators().value_or(automaticLoop()) : projectRange();
-    plan.startBeat = range.start;
-    plan.endBeat = range.end;
-    const auto barAt = [this](double beat)
+    const auto barAt = [this](double seconds)
     {
-        return edit->tempoSequence.toBarsAndBeats(edit->tempoSequence.toTime(te::BeatPosition::fromBeats(std::max(0.0, beat)))).bars + 1;
+        return edit->tempoSequence.toBarsAndBeats(te::TimePosition::fromSeconds(std::max(0.0, seconds))).bars + 1;
     };
-    plan.startBar = barAt(plan.startBeat);
-    plan.endBar = barAt(plan.endBeat - 1.0e-6);
-    if (!(plan.endBeat > plan.startBeat)) plan.refusal = "There is nothing to resample yet.";
+    using Range = renderExport::RangeKind;
+    const auto fallback = loopEnabled ? Range::loop : Range::project;
+    for (const auto kind : { Range::project, Range::loop, Range::selection, Range::markers })
+    {
+        const auto ranges = renderRanges(kind);
+        if (ranges.empty()) continue;
+        const juce::String name = kind == Range::project ? "First to last part" : kind == Range::loop ? "Loop"
+                                : kind == Range::selection ? "Selection" : "Markers";
+        const auto extent = kind == Range::markers
+            ? juce::String(static_cast<int>(ranges.size())) + (ranges.size() == 1 ? " range" : " ranges")
+            : "bar " + juce::String(barAt(ranges.front().start)) + juce::String::fromUTF8(" \xe2\x80\x93 ") + juce::String(barAt(ranges.front().end - 1.0e-6));
+        plan.choices.push_back({ kind, name + " (" + extent + ")" });
+    }
+    const auto offered = [&](Range kind) { return std::any_of(plan.choices.begin(), plan.choices.end(), [&](const auto& c) { return c.range == kind; }); };
+    plan.range = wanted && offered(*wanted) ? *wanted : offered(fallback) ? fallback : Range::project;
+    for (const auto& range : renderRanges(plan.range))
+        plan.spans.push_back({ beatAtSeconds(range.start), beatAtSeconds(range.end) });
+    if (plan.spans.empty()) plan.refusal = "There is nothing to resample yet.";
     return plan;
 }
 
@@ -103,36 +118,61 @@ juce::Result ProjectSession::renderResample(const ResamplePlan& plan, const Resa
     const auto folder = mediaRoot().getChildFile(projectPackage::audioFolder);
     renderExport::Settings stems;
     stems.mix = false;
-    stems.range = plan.loop ? renderExport::RangeKind::loop : renderExport::RangeKind::project;
+    stems.range = plan.range;
     stems.tailSeconds = settings.tailSeconds;
     stems.bitDepth = 32;
     stems.folder = folder.getFullPathName();
     stems.pattern = settings.sum ? "$source Stem" : "$source Resample";
-    for (const auto& identity : plan.tracks)
-        if (auto* track = resolveTrack(identity)) stems.sources.add(track->itemID.toString());
-    const auto files = renderPlan(stems, true);
-    if (files.size() != plan.tracks.size()) return juce::Result::fail("A selected track cannot be rendered.");
-    RenderOutcome outcome;
-    const auto removeFiles = [&] { for (const auto& file : files) file.file.deleteFile(); };
-    if (auto result = render(stems, files, {}, progress, outcome); result.failed()) { removeFiles(); return result; }
-    const auto start = secondsAtBeat(plan.startBeat);
-    const auto length = secondsAtBeat(plan.endBeat) - start + settings.tailSeconds;
-    if (!settings.sum)
+    std::vector<std::vector<RenderFile>> files; // per source, one per span
+    const auto removeFiles = [&] { for (const auto& track : files) for (const auto& file : track) file.file.deleteFile(); };
+    for (size_t i = 0; i < plan.tracks.size(); ++i)
     {
-        for (const auto& file : files) made.push_back({ file.file, start, length, 0 });
-        return juce::Result::ok();
+        auto* track = dynamic_cast<te::AudioTrack*>(resolveTrack(plan.tracks[i]));
+        if (track == nullptr) { removeFiles(); return juce::Result::fail("Track no longer exists."); }
+        stems.sources = { track->itemID.toString() };
+        const auto jobs = renderPlan(stems, true);
+        if (jobs.size() != plan.spans.size()) { removeFiles(); return juce::Result::fail("A selected track cannot be rendered."); }
+        files.push_back(jobs);
+        const bool wasClean = !isModified();
+        juce::Result result = juce::Result::ok();
+        {
+            // Pre fader: the fader and everything after it are bypassed for this source's render only.
+            renderSupport::StateRestore bypass;
+            if (settings.preFader)
+                if (auto* fader = track->getVolumePlugin())
+                    for (int p = std::max(0, track->pluginList.indexOf(fader)); p < track->pluginList.size(); ++p)
+                        bypass.set(track->pluginList[p]->state, te::IDs::enabled, false);
+            RenderOutcome outcome;
+            result = render(stems, jobs, {}, [&](const RenderProgress& own)
+            {
+                auto shown = own;
+                shown.total = (static_cast<float>(i) + own.total) / static_cast<float>(plan.tracks.size());
+                return !progress || progress(shown);
+            }, outcome);
+        }
+        if (wasClean) edit->resetChangedStatus();
+        if (result.failed()) { removeFiles(); return result; }
     }
-    std::vector<juce::File> parts;
-    for (const auto& file : files) parts.push_back(file.file);
-    const auto target = folder.getChildFile(audioMedia::uniqueName(folder, "Resample.wav"));
-    const auto result = sumFiles(parts, target);
-    removeFiles();
-    if (result.failed()) { target.deleteFile(); return result; }
-    made.push_back({ target, start, length, 0 });
-    return result;
+    for (size_t r = 0; r < plan.spans.size(); ++r)
+    {
+        const auto start = secondsAtBeat(plan.spans[r].start);
+        const auto length = secondsAtBeat(plan.spans[r].end) - start + settings.tailSeconds;
+        if (!settings.sum)
+        {
+            for (size_t i = 0; i < files.size(); ++i) made.push_back({ files[i][r].file, start, length, 0, i });
+            continue;
+        }
+        std::vector<juce::File> parts;
+        for (const auto& track : files) parts.push_back(track[r].file);
+        const auto target = folder.getChildFile(audioMedia::uniqueName(folder, "Resample.wav"));
+        made.push_back({ target, start, length, 0, 0 });
+        if (const auto result = sumFiles(parts, target); result.failed()) { removeFiles(); return result; }
+    }
+    if (settings.sum) removeFiles();
+    return juce::Result::ok();
 }
 
-juce::Result ProjectSession::recordResample(const ResamplePlan& plan, const ResampleSettings& settings,
+juce::Result ProjectSession::recordResample(const ResamplePlan& plan, const ResampleSettings& settings, const ResamplePlan::Span& range,
                                             const std::function<bool(const RenderProgress&)>& progress, std::vector<ResampledFile>& made)
 {
     if (chordLaneArmed()) return juce::Result::fail("Disarm the chord lane before an online resample.");
@@ -163,15 +203,15 @@ juce::Result ProjectSession::recordResample(const ResamplePlan& plan, const Resa
     for (size_t i = 0; i < receivers.size() && result.wasOk(); ++i)
     {
         for (size_t s = 0; s < plan.tracks.size() && result.wasOk(); ++s)
-            if (settings.sum || s == i) result = setTrackInputSource(receivers[i], plan.tracks[s], true);
+            if (settings.sum || s == i) result = setTrackInputSource(receivers[i], plan.tracks[s], true, settings.preFader);
         if (result.wasOk()) result = toggleRecordArm(receivers[i]);
     }
-    if (result.wasOk()) result = seek(plan.startBeat);
+    if (result.wasOk()) result = seek(range.start);
     if (result.wasOk()) result = record();
     std::vector<juce::File> recorded;
     if (result.wasOk())
     {
-        const auto start = secondsAtBeat(plan.startBeat), end = secondsAtBeat(plan.endBeat) + settings.tailSeconds;
+        const auto start = secondsAtBeat(range.start), end = secondsAtBeat(range.end) + settings.tailSeconds;
         bool cancelled = false;
         RenderProgress report;
         report.files = 1;
@@ -185,8 +225,9 @@ juce::Result ProjectSession::recordResample(const ResamplePlan& plan, const Resa
         }, end - start + 60.0);
         const bool stopped = !isRecording();
         stop();
-        for (const auto& identity : receivers)
+        for (size_t destination = 0; destination < receivers.size(); ++destination)
         {
+            const auto identity = receivers[destination];
             auto* track = resolveTrack(identity);
             auto* wave = track != nullptr && !track->getClips().isEmpty() ? dynamic_cast<te::WaveAudioClip*>(track->getClips().getLast()) : nullptr;
             if (wave == nullptr) { result = juce::Result::fail("Nothing was recorded."); continue; }
@@ -194,7 +235,7 @@ juce::Result ProjectSession::recordResample(const ResamplePlan& plan, const Resa
             const auto file = projectPackage::resolve(mediaRoot(), wave->state[te::IDs::source].toString());
             recorded.push_back(file);
             made.push_back({ file, position.getStart().inSeconds(),
-                             std::min(position.getLength().inSeconds(), end - position.getStart().inSeconds()), position.getOffset().inSeconds() });
+                             std::min(position.getLength().inSeconds(), end - position.getStart().inSeconds()), position.getOffset().inSeconds(), destination });
         }
         if (recording::Queue::instance().stopReason() != recording::Stop::none)
             result = juce::Result::fail("The disk could not keep up, or a write failed: nothing was resampled.");
@@ -214,10 +255,7 @@ juce::Result ProjectSession::recordResample(const ResamplePlan& plan, const Resa
     setCountIn(countInBefore);
     seek(playhead);
     if (result.failed())
-    {
         for (const auto& file : recorded) file.deleteFile();
-        made.clear();
-    }
     return result;
 }
 
@@ -226,13 +264,24 @@ juce::Result ProjectSession::resample(const std::vector<juce::ValueTree>& select
 {
     auto settings = requested;
     settings.tailSeconds = juce::jlimit(0.0, renderExport::maximumTail, settings.tailSeconds);
-    const auto plan = resamplePlan(selected);
+    const auto plan = resamplePlan(selected, settings.range);
     if (plan.refusal.isNotEmpty()) return juce::Result::fail(plan.refusal);
     if (!mediaRoot().getChildFile(projectPackage::audioFolder).createDirectory()) return juce::Result::fail("Could not create the project's Audio folder.");
     const bool wasModified = modified;
     std::vector<ResampledFile> made;
-    if (auto result = settings.online ? recordResample(plan, settings, progress, made) : renderResample(plan, settings, progress, made); result.failed())
+    juce::Result result = juce::Result::ok();
+    if (!settings.online) result = renderResample(plan, settings, progress, made);
+    else
+        for (size_t r = 0; r < plan.spans.size() && result.wasOk(); ++r)
+            result = recordResample(plan, settings, plan.spans[r], [&](const RenderProgress& own)
+            {
+                auto shown = own;
+                shown.total = (static_cast<float>(r) + own.total) / static_cast<float>(plan.spans.size());
+                return !progress || progress(shown);
+            }, made);
+    if (result.failed())
     {
+        for (const auto& item : made) item.file.deleteFile();
         modified = wasModified;
         return result;
     }
@@ -249,24 +298,26 @@ juce::Result ProjectSession::resample(const std::vector<juce::ValueTree>& select
     };
     std::vector<juce::ValueTree> parts;
     juce::ValueTree first;
-    for (size_t i = 0; i < made.size(); ++i)
+    for (size_t destination = 0; destination < (settings.sum ? 1 : plan.tracks.size()); ++destination)
     {
         // A stem goes below its source; the sum below the last of them.
-        auto* source = channelOf(plan.tracks[settings.sum ? plan.tracks.size() - 1 : i]);
+        auto* source = channelOf(plan.tracks[settings.sum ? plan.tracks.size() - 1 : destination]);
         if (source == nullptr) return fail("Track no longer exists.");
         const auto name = settings.sum ? juce::String("Resample") : source->getName() + " Resample";
         auto* track = insertAudioTrackBelow(*source, name, source->state[trackFolder::trackProperty]);
         if (track == nullptr) return fail("Unable to create the resample track.");
         if (const auto colour = source->getColour(); colour.getAlpha() > 0) track->setColour(colour);
-        const auto& item = made[i];
-        auto wave = track->insertWaveClip(name, item.file, { { te::TimePosition::fromSeconds(item.start), te::TimePosition::fromSeconds(item.start + item.length) },
-                                                             te::TimeDuration::fromSeconds(item.offset) }, false);
-        if (!wave) return fail("Unable to add the resampled part.");
-        const auto reference = projectPackage::reference(item.file.getFileName());
-        wave->state.setProperty(te::IDs::source, reference, &history);
-        wave->sourceMediaChanged();
-        wave->setColour(trackColour(source->state));
-        parts.push_back(wave->state);
+        for (const auto& item : made)
+        {
+            if (item.destination != destination) continue;
+            auto wave = track->insertWaveClip(name, item.file, { { te::TimePosition::fromSeconds(item.start), te::TimePosition::fromSeconds(item.start + item.length) },
+                                                                 te::TimeDuration::fromSeconds(item.offset) }, false);
+            if (!wave) return fail("Unable to add the resampled part.");
+            wave->state.setProperty(te::IDs::source, projectPackage::reference(item.file.getFileName()), &history);
+            wave->sourceMediaChanged();
+            wave->setColour(trackColour(source->state));
+            parts.push_back(wave->state);
+        }
         if (!first.isValid()) first = track->state;
     }
     setActiveTrack(first);

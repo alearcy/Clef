@@ -15,3 +15,5 @@
 - Snapshots `resample-dialog.png` and `track-sources.png`: match boards 2 and 3, except that the exclusive choices
   are checkboxes (kit) where the board drew radio dots, and each menu click makes one change.
 - Not done: manual app run, listening, a high-reasoning review of the queue change.
+- Arcy asked in the project thread why Resample offered no Post/Pre, range or tail choice: the three fields of board 3
+  became controls (Pre fader also offline). `resample-dialog.png` updated.

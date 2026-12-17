@@ -780,11 +780,12 @@ void MainComponent::openResampleDialog()
     if (rendering) return;
     if (resampleWindow) { resampleWindow->toFront(true); return; }
     const auto tracks = session.selectedTrackIdentities();
-    const auto plan = session.resamplePlan(tracks);
+    const auto last = session.lastResampleSettings();
+    const auto plan = session.resamplePlan(tracks, last.range);
     if (plan.refusal.isNotEmpty()) { arrangement.showRefusal(juce::Desktop::getMousePosition(), plan.refusal); return; }
     juce::Component::SafePointer<MainComponent> safe(this);
     const auto close = [safe] { juce::MessageManager::callAsync([safe] { if (safe) { safe->resampleWindow.reset(); safe->focusEditor(); } }); };
-    auto dialog = std::make_unique<ResampleDialog>(plan, session.lastResampleSettings());
+    auto dialog = std::make_unique<ResampleDialog>(plan, last);
     dialog->onCancel = close;
     dialog->onResample = [safe, close, tracks](const ProjectSession::ResampleSettings& settings) {
         close();

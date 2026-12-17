@@ -142,6 +142,23 @@ void checkTrackInputPlayback()
         const auto sum = level(3);
         check(std::abs(sum - 0.375f) < 1.0e-3f, (kind + " the sum: " + juce::String(sum)).toRawUTF8());
         check(session.undo() && session.trackNames().size() == count && !session.recordArmed(one), (kind + " undone").toRawUTF8());
+
+        // Pre fader ignores the fader; the range and a zero tail set the part's length.
+        check(session.setTrackGainDb(one, -6.0).wasOk(), "D127 fader down");
+        settings.sum = false;
+        check(session.resample({ one }, settings, drive).wasOk(), (kind + " post").toRawUTF8());
+        check(std::abs(level(2) - 0.25f * juce::Decibels::decibelsToGain(-6.0f)) < 2.0e-3f, (kind + " post fader follows the fader: " + juce::String(level(2))).toRawUTF8());
+        check(session.undo(), "D127 undo post");
+        settings.preFader = true;
+        settings.range = composer::renderExport::RangeKind::loop;
+        check(session.setLocators(composer::locator::Kind::loop, composer::locator::Range { 0.0, 2.0 }).wasOk(), "D127 a short loop");
+        check(session.resample({ one }, settings, drive).wasOk(), (kind + " pre, loop").toRawUTF8());
+        check(std::abs(level(2) - 0.25f) < 1.0e-3f, (kind + " pre fader ignores the fader: " + juce::String(level(2))).toRawUTF8());
+        auto* printed = dynamic_cast<te::AudioTrack*>(te::findTrackForState(freezeEdit(), session.trackIdentity(2)));
+        const auto length = session.audioPart(printed->getClips()[0]->state);
+        const auto seconds = printed->getClips()[0]->getPosition().getLength().inSeconds();
+        check(length && std::abs(seconds - session.secondsAtBeat(2.0)) < 0.02, (kind + " the loop with no tail: " + juce::String(seconds)).toRawUTF8());
+        check(session.undo() && session.setTrackGainDb(one, 0.0).wasOk(), "D127 restore fader");
     }
     folder.deleteRecursively();
 }

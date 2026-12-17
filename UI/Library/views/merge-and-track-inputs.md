@@ -44,7 +44,9 @@ Every click is one change and closes the menu. The track header reads "In: N tra
 - **One stem per track (N new tracks)** / **Sum to one track**, then **Offline (faster than real time)** /
   **Online (real time, records live plugins and hardware)**: two exclusive pairs of [checkboxes](../components/checkbox.md).
   Both choices are remembered in the project.
-- Label and `field` rows: Tap point "Post fader", Range "First to last part (bar a – b)" or "Loop (bar a – b)", Tail.
+- Three labelled rows: **Tap point** (combo: Post fader / Pre fader), **Range** (combo of the ranges that exist, each
+  with its bars: First to last part, Loop, Selection; or "Markers (n ranges)"), **Tail** (slider 0–30 s, "None" at 0).
+  All are remembered.
 - 11-px `secondary` "Source tracks are left unchanged. Undo removes the new tracks."
 - Footer: **Cancel** and the primary **Resample ↩**. Return resamples, Escape cancels.
 
