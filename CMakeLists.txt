@@ -53,7 +53,7 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
     add_subdirectory(Research/TracktionProbe)
     include(cmake/TracktionMidiSafety.cmake)
     include(cmake/Verovio.cmake)
-    add_library(ComposerSession STATIC Source/ProjectSession.cpp Source/EngineHost.cpp Source/ProjectSessionDocument.cpp Source/ProjectSessionMidiImport.cpp Source/ProjectSessionTemplates.cpp Source/ProjectSessionEditing.cpp Source/ProjectSessionTransport.cpp Source/ProjectSessionDevices.cpp Source/ProjectSessionMixer.cpp Source/ProjectSessionFolders.cpp Source/ProjectSessionMarkers.cpp Source/ProjectSessionRacks.cpp Source/ProjectSessionMacros.cpp Source/ProjectSessionAutomation.cpp Source/ProjectSessionArticulations.cpp Source/ProjectSessionCapture.cpp Source/ProjectSessionTakes.cpp Source/ProjectSessionAudioTakes.cpp Source/ProjectSessionChords.cpp Source/ProjectSessionTransposition.cpp Source/ProjectSessionMidiFunctions.cpp Source/MonitorFx.cpp Source/PluginQuarantine.cpp Source/ProjectSessionQuarantine.cpp Source/Latency.cpp Source/ArrangementTrack.cpp Source/ProjectSessionAudio.cpp Source/ProjectSessionFades.cpp Source/ProjectSessionStretch.cpp Source/ProjectSessionSlip.cpp Source/ProjectSessionRecording.cpp Source/ProjectSessionAudioProcess.cpp Source/ProjectSessionGainCurve.cpp Source/GainCurve.cpp Source/ProjectSessionAra.cpp Source/AudioAnalysis.cpp Source/AudioMedia.cpp Source/AudioQuantise.cpp Source/ProjectSessionQuantise.cpp Source/ProjectSessionGlue.cpp Source/ProjectSessionRender.cpp Source/RenderExport.cpp Source/ProjectSessionFreeze.cpp Source/ProjectSessionBounce.cpp Source/ProjectSessionDisable.cpp Source/DawProject.cpp Source/ProjectSessionDawProject.cpp Source/ProjectSessionRange.cpp Source/ProjectSessionTimeline.cpp Source/ProjectSessionScore.cpp Source/ScoreTranscription.cpp Source/MusicXml.cpp Source/ScoreLayout.cpp)
+    add_library(ComposerSession STATIC Source/ProjectSession.cpp Source/EngineHost.cpp Source/ProjectSessionDocument.cpp Source/ProjectSessionMidiImport.cpp Source/ProjectSessionTemplates.cpp Source/ProjectSessionEditing.cpp Source/ProjectSessionTransport.cpp Source/ProjectSessionDevices.cpp Source/ProjectSessionMixer.cpp Source/ProjectSessionFolders.cpp Source/ProjectSessionMarkers.cpp Source/ProjectSessionRacks.cpp Source/ProjectSessionMacros.cpp Source/ProjectSessionAutomation.cpp Source/ProjectSessionArticulations.cpp Source/ProjectSessionCapture.cpp Source/ProjectSessionTakes.cpp Source/ProjectSessionAudioTakes.cpp Source/ProjectSessionChords.cpp Source/ProjectSessionTransposition.cpp Source/ProjectSessionMidiFunctions.cpp Source/MonitorFx.cpp Source/PluginQuarantine.cpp Source/ProjectSessionQuarantine.cpp Source/Latency.cpp Source/ArrangementTrack.cpp Source/ProjectSessionAudio.cpp Source/ProjectSessionFades.cpp Source/ProjectSessionStretch.cpp Source/ProjectSessionSlip.cpp Source/ProjectSessionRecording.cpp Source/ProjectSessionAudioProcess.cpp Source/ProjectSessionGainCurve.cpp Source/GainCurve.cpp Source/ProjectSessionAra.cpp Source/AudioAnalysis.cpp Source/AudioMedia.cpp Source/AudioQuantise.cpp Source/ProjectSessionQuantise.cpp Source/ProjectSessionGlue.cpp Source/ProjectSessionRender.cpp Source/RenderExport.cpp Source/ProjectSessionFreeze.cpp Source/ProjectSessionBounce.cpp Source/ProjectSessionMerge.cpp Source/ProjectSessionResample.cpp Source/ProjectSessionDisable.cpp Source/DawProject.cpp Source/ProjectSessionDawProject.cpp Source/ProjectSessionRange.cpp Source/ProjectSessionTimeline.cpp Source/ProjectSessionScore.cpp Source/ScoreTranscription.cpp Source/MusicXml.cpp Source/ScoreLayout.cpp)
     if(APPLE)
         target_sources(ComposerSession PRIVATE Source/AudioInputPermission.mm)
         target_link_libraries(ComposerSession PUBLIC "-framework AVFoundation")
@@ -235,6 +235,7 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
         add_test(NAME FreezeUI COMMAND ProjectSessionTests --freeze-ui) # D81
         add_test(NAME DisableUI COMMAND ProjectSessionTests --disable-ui) # D83
         add_test(NAME BounceUI COMMAND ProjectSessionTests --bounce-ui) # D82
+        add_test(NAME MergeUI COMMAND ProjectSessionTests --merge-ui) # D127
         set_tests_properties(RenderUI PROPERTIES TIMEOUT 180)
         set_tests_properties(GlueUI PROPERTIES TIMEOUT 120)
         set_tests_properties(AudioProcessUI PROPERTIES TIMEOUT 120)
@@ -322,6 +323,11 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
         # D82: bounce in place; fails on any assertion.
         add_test(NAME BouncePlayback COMMAND TransportTests --bounce)
         set_tests_properties(BouncePlayback PROPERTIES TIMEOUT 300 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
+        # D127: mono merge and track inputs; fails on any assertion.
+        add_test(NAME MergePlayback COMMAND TransportTests --merge)
+        set_tests_properties(MergePlayback PROPERTIES TIMEOUT 300 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
+        add_test(NAME TrackInput COMMAND TransportTests --track-input)
+        set_tests_properties(TrackInput PROPERTIES TIMEOUT 300 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
         # D106: audio recording to disk through the hosted software device; fails on any assertion.
         add_test(NAME AudioRecording COMMAND TransportTests --audio-recording)
         add_test(NAME SessionRecovery COMMAND TransportTests --session-recovery)

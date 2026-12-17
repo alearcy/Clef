@@ -264,6 +264,10 @@ composer_replace_unique(waveInput "            recContext->stopRecording();\n   
     "            recContext->stopRecording();\n        }\n\n        composerWriting.store (false, std::memory_order_release);\n    }\n\n    tl::expected<Clip::Array, juce::String> stopRecording (StopRecordingParameters params) override")
 composer_replace_unique(waveInput "    juce::AudioBuffer<float> inputBuffer;\n"
     "    juce::AudioBuffer<float> inputBuffer;\n    std::atomic<bool> composerWriting { false };\n")
+# D127: a track feeding another track's input can deliver fewer channels than the device (mono while its bus is
+# silent or its source is mono): the missing ones follow the last one instead of keeping the previous block.
+composer_replace_unique(waveInput "                jassertfalse; // Is an input device getting created with more channels than the total number of device channels?"
+    "                if (wi.isTrackDevice())\n                    juce::FloatVectorOperations::copy (inputBuffer.getWritePointer (channelSet.getChannelIndexForType (ci.channel)),\n                                                       allChannels[numChannels - 1], numSamples);\n                else\n                    jassertfalse; // Is an input device getting created with more channels than the total number of device channels?")
 # D108: keep Tracktion's exact compensated recording origin and stream format with the checkpoint.
 composer_replace_unique(waveInput "                rc->punchTimes = punchRange;"
     "                rc->punchTimes = punchRange;

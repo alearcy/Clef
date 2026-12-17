@@ -9,9 +9,9 @@
 // recorded block to this queue from the audio callback (see the D106 replacements in
 // cmake/TracktionMidiSafety.cmake); a writer thread appends the blocks to the files.
 //
-// The audio thread only copies samples into blocks of a pool allocated on the message thread before the
-// take, through two lock-free single-producer/single-consumer index FIFOs: it never allocates, never
-// locks and never waits. When the pool runs out (the disk cannot keep up), when a write fails or when the
+// The audio threads only copy samples into blocks of a pool allocated on the message thread before the
+// take, a lock-free multi-producer/single-consumer ring (D127: track inputs are captured by the graph's
+// threads in parallel): they never allocate, never lock and never wait for the writer. When the pool runs out (the disk cannot keep up), when a write fails or when the
 // disk fills, the queue raises its stop reason once and queues nothing more for the take, so every file
 // ends at its last queued block with no gap inside it. The message thread polls the reason and stops.
 namespace composer::recording
@@ -53,14 +53,10 @@ public:
         pool.reserve(static_cast<size_t>(wanted));
         blockFrames = frames;
         for (int i = 0; i < wanted; ++i) pool.emplace_back(maxChannels, blockFrames);
-        slots.assign(static_cast<size_t>(wanted), {});
-        pendingIndices.assign(static_cast<size_t>(wanted + 1), 0);
-        freeIndices.assign(static_cast<size_t>(wanted + 1), 0);
-        pending = std::make_unique<juce::AbstractFifo>(wanted + 1);
-        freeFifo = std::make_unique<juce::AbstractFifo>(wanted + 1);
-        const auto scope = freeFifo->write(wanted);
-        for (int i = 0; i < scope.blockSize1; ++i) freeIndices[static_cast<size_t>(scope.startIndex1 + i)] = i;
-        for (int i = 0; i < scope.blockSize2; ++i) freeIndices[static_cast<size_t>(scope.startIndex2 + i)] = scope.blockSize1 + i;
+        slots = std::vector<Slot>(static_cast<size_t>(wanted));
+        for (int i = 0; i < wanted; ++i) slots[static_cast<size_t>(i)].turn.store(static_cast<std::uint64_t>(i), std::memory_order_relaxed);
+        pushed.store(0);
+        written.store(0);
         capacity = wanted;
     }
     int capacityBlocks() const noexcept { return capacity; }
@@ -86,25 +82,34 @@ public:
         if (capacity == 0 || numChannels < 1 || numChannels > maxChannels) { raise(Stop::overflow); return false; }
         while (numSamples > 0)
         {
-            int index = 0;
+            // Claim the next block: its turn equals the ticket once the writer has released it.
+            auto ticket = pushed.load(std::memory_order_relaxed);
+            size_t index = 0;
+            for (;;)
             {
-                const auto scope = freeFifo->read(1);
-                if (scope.blockSize1 + scope.blockSize2 != 1) { raise(Stop::overflow); return false; }
-                index = freeIndices[static_cast<size_t>(scope.blockSize1 == 1 ? scope.startIndex1 : scope.startIndex2)];
+                index = static_cast<size_t>(ticket % static_cast<std::uint64_t>(capacity));
+                const auto turn = slots[index].turn.load(std::memory_order_acquire);
+                if (turn == ticket)
+                {
+                    if (pushed.compare_exchange_weak(ticket, ticket + 1, std::memory_order_acq_rel)) break;
+                    continue; // another producer claimed it: `ticket` now holds the next one
+                }
+                if (turn < ticket) { raise(Stop::overflow); return false; } // still queued: the pool is full
+                if (turn > ticket) ticket = pushed.load(std::memory_order_relaxed);
             }
             const auto frames = std::min(numSamples, blockFrames);
-            auto& block = pool[static_cast<size_t>(index)];
+            auto& block = pool[index];
             for (int c = 0; c < numChannels; ++c)
             {
                 if (channels != nullptr) juce::FloatVectorOperations::copy(block.getWritePointer(c), channels[c] + start, frames);
                 else juce::FloatVectorOperations::clear(block.getWritePointer(c), frames);
             }
-            slots[static_cast<size_t>(index)] = { writer, thumbnail, numChannels, frames };
-            {
-                const auto scope = pending->write(1);
-                pendingIndices[static_cast<size_t>(scope.blockSize1 == 1 ? scope.startIndex1 : scope.startIndex2)] = index;
-            }
-            pushed.fetch_add(1, std::memory_order_release);
+            auto& slot = slots[index];
+            slot.writer = writer;
+            slot.thumbnail = thumbnail;
+            slot.channels = numChannels;
+            slot.frames = frames;
+            slot.turn.store(ticket + 1, std::memory_order_release);
             start += frames;
             numSamples -= frames;
         }
@@ -134,7 +139,11 @@ public:
 private:
     Queue() : juce::Thread("Composer audio recording") {}
 
-    struct Slot { void* writer = nullptr; void* thumbnail = nullptr; int channels = 0, frames = 0; };
+    struct Slot
+    {
+        std::atomic<std::uint64_t> turn { 0 }; // ticket: free for it; ticket + 1: filled
+        void* writer = nullptr; void* thumbnail = nullptr; int channels = 0, frames = 0;
+    };
     struct Pushing
     {
         explicit Pushing(std::atomic<int>& c) : count(c) { count.fetch_add(1, std::memory_order_acq_rel); }
@@ -153,22 +162,16 @@ private:
     }
     bool writeOne()
     {
-        if (pending == nullptr) return false;
-        int index = 0;
-        {
-            const auto scope = pending->read(1);
-            if (scope.blockSize1 + scope.blockSize2 != 1) return false;
-            index = pendingIndices[static_cast<size_t>(scope.blockSize1 == 1 ? scope.startIndex1 : scope.startIndex2)];
-        }
-        const auto slot = slots[static_cast<size_t>(index)];
-        auto& block = pool[static_cast<size_t>(index)];
+        if (capacity == 0) return false;
+        const auto ticket = written.load(std::memory_order_relaxed);
+        const auto index = static_cast<size_t>(ticket % static_cast<std::uint64_t>(capacity));
+        auto& slot = slots[index];
+        if (slot.turn.load(std::memory_order_acquire) != ticket + 1) return false;
+        auto& block = pool[index];
         juce::AudioBuffer<float> view(block.getArrayOfWritePointers(), slot.channels, slot.frames);
         if (auto* function = write.load(std::memory_order_acquire); function != nullptr && slot.writer != nullptr)
             if (!function(slot.writer, slot.thumbnail, view)) raise(Stop::writeFailed);
-        {
-            const auto scope = freeFifo->write(1);
-            freeIndices[static_cast<size_t>(scope.blockSize1 == 1 ? scope.startIndex1 : scope.startIndex2)] = index;
-        }
+        slot.turn.store(ticket + static_cast<std::uint64_t>(capacity), std::memory_order_release);
         written.fetch_add(1, std::memory_order_release);
         return true;
     }
@@ -178,8 +181,6 @@ private:
     }
     std::vector<juce::AudioBuffer<float>> pool;
     std::vector<Slot> slots;
-    std::vector<int> pendingIndices, freeIndices;
-    std::unique_ptr<juce::AbstractFifo> pending, freeFifo;
     int capacity = 0, blockFrames = 512;
     std::atomic<WriteFunction> write { nullptr };
     std::atomic<bool> active { false };

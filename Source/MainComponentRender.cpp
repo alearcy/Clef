@@ -712,6 +712,122 @@ void MainComponent::runBounce(const ProjectSession::BounceSettings& settings, co
     refresh();
     focusEditor();
 }
+bool MainComponent::canMergeSelection() const
+{
+    const auto& tracks = session.selectedTrackIdentities();
+    return tracks.size() == 2 && trackKind::isAudio(tracks[0]) && trackKind::isAudio(tracks[1]);
+}
+void MainComponent::openMergeDialog()
+{
+    if (rendering) return;
+    if (mergeWindow) { mergeWindow->toFront(true); return; }
+    const auto tracks = session.selectedTrackIdentities();
+    const auto plan = session.mergePlan(tracks);
+    if (plan.refusal.isNotEmpty()) { arrangement.showRefusal(juce::Desktop::getMousePosition(), plan.refusal); return; }
+    juce::Component::SafePointer<MainComponent> safe(this);
+    const auto close = [safe] { juce::MessageManager::callAsync([safe] { if (safe) { safe->mergeWindow.reset(); safe->focusEditor(); } }); };
+    auto dialog = std::make_unique<MergeDialog>(plan, session.lastMergeSwap());
+    dialog->onCancel = close;
+    dialog->onMerge = [safe, close, tracks](bool swap) {
+        close();
+        juce::MessageManager::callAsync([safe, tracks, swap] { if (safe) safe->runMerge(tracks, swap); });
+    };
+    mergeWindow = std::make_unique<RenderWindow>("Merge Mono Tracks to Stereo", close);
+    mergeWindow->setContentOwned(dialog.release(), true);
+    mergeWindow->centreAroundComponent(this, mergeWindow->getWidth(), mergeWindow->getHeight());
+    mergeWindow->setVisible(true);
+    mergeWindow->toFront(true);
+}
+void MainComponent::runMerge(const std::vector<juce::ValueTree>& tracks, bool swap)
+{
+    if (rendering) return;
+    const auto plan = session.mergePlan(tracks);
+    if (plan.refusal.isNotEmpty()) { arrangement.showRefusal(juce::Desktop::getMousePosition(), plan.refusal); return; }
+    session.setLastMergeSwap(swap);
+    const auto name = plan.upperName + " + " + plan.lowerName;
+    juce::Result result = juce::Result::ok();
+    {
+        const juce::ScopedValueSetter<bool> busy(rendering, true);
+        renderStatus = std::make_unique<RenderStatusView>(juce::StringArray { name }, "MERGE " + juce::String::fromUTF8("\xc2\xb7") + " RENDERING", "Merging",
+                                                          "Cancel leaves the project as it was; no file is kept.");
+        addAndMakeVisible(*renderStatus);
+        renderStatus->setBounds(getLocalBounds());
+        renderStatus->toFront(true);
+        if (renderStatus->isShowing()) renderStatus->grabKeyboardFocus(); // Escape cancels
+        result = session.mergeMonoTracks(tracks, swap, [this, name](float p)
+        {
+            ProjectSession::RenderProgress shown;
+            shown.files = 1; shown.fileProgress = p; shown.total = p; shown.name = name;
+            renderStatus->setProgress(shown);
+            return !renderStatus->cancelled;
+        });
+    }
+    renderStatus.reset();
+    if (result.wasOk()) showStatus("Merged to stereo: " + name + ".");
+    else if (result.getErrorMessage() == "Merge cancelled.") showStatus("Merge cancelled.");
+    else showResult(result);
+    refresh();
+    focusEditor();
+}
+bool MainComponent::canResampleSelection() const
+{
+    const auto master = session.masterTrackIdentity();
+    const auto& tracks = session.selectedTrackIdentities();
+    return std::any_of(tracks.begin(), tracks.end(), [&](const auto& track) { return track != master; });
+}
+void MainComponent::openResampleDialog()
+{
+    if (rendering) return;
+    if (resampleWindow) { resampleWindow->toFront(true); return; }
+    const auto tracks = session.selectedTrackIdentities();
+    const auto last = session.lastResampleSettings();
+    const auto plan = session.resamplePlan(tracks, last.range);
+    if (plan.refusal.isNotEmpty()) { arrangement.showRefusal(juce::Desktop::getMousePosition(), plan.refusal); return; }
+    juce::Component::SafePointer<MainComponent> safe(this);
+    const auto close = [safe] { juce::MessageManager::callAsync([safe] { if (safe) { safe->resampleWindow.reset(); safe->focusEditor(); } }); };
+    auto dialog = std::make_unique<ResampleDialog>(plan, last);
+    dialog->onCancel = close;
+    dialog->onResample = [safe, close, tracks](const ProjectSession::ResampleSettings& settings) {
+        close();
+        juce::MessageManager::callAsync([safe, tracks, settings] { if (safe) safe->runResample(tracks, settings); });
+    };
+    resampleWindow = std::make_unique<RenderWindow>("Resample Selected Tracks", close);
+    resampleWindow->setContentOwned(dialog.release(), true);
+    resampleWindow->centreAroundComponent(this, resampleWindow->getWidth(), resampleWindow->getHeight());
+    resampleWindow->setVisible(true);
+    resampleWindow->toFront(true);
+}
+void MainComponent::runResample(const std::vector<juce::ValueTree>& tracks, const ProjectSession::ResampleSettings& settings)
+{
+    if (rendering) return;
+    const auto plan = session.resamplePlan(tracks);
+    if (plan.refusal.isNotEmpty()) { arrangement.showRefusal(juce::Desktop::getMousePosition(), plan.refusal); return; }
+    session.setLastResampleSettings(settings);
+    juce::StringArray names;
+    for (const auto& track : plan.tracks) names.add(session.trackName(track));
+    juce::Result result = juce::Result::ok();
+    {
+        const juce::ScopedValueSetter<bool> busy(rendering, true);
+        renderStatus = std::make_unique<RenderStatusView>(names, "RESAMPLE " + juce::String::fromUTF8("\xc2\xb7")
+                                                          + (settings.online ? " RECORDING" : " RENDERING"), "Resampling",
+                                                          "Cancel leaves the project as it was; no file is kept.");
+        addAndMakeVisible(*renderStatus);
+        renderStatus->setBounds(getLocalBounds());
+        renderStatus->toFront(true);
+        if (renderStatus->isShowing()) renderStatus->grabKeyboardFocus(); // Escape cancels
+        result = session.resample(tracks, settings, [this](const ProjectSession::RenderProgress& progress)
+        {
+            renderStatus->setProgress(progress);
+            return !renderStatus->cancelled;
+        });
+    }
+    renderStatus.reset();
+    if (result.wasOk()) showStatus("Resampled: " + names.joinIntoString(", ") + ".");
+    else if (result.getErrorMessage().endsWith("cancelled.")) showStatus("Resample cancelled.");
+    else showResult(result);
+    refresh();
+    focusEditor();
+}
 void MainComponent::pollFreezes()
 {
     if (rendering || freezeNotice || quarantineNotice || missingAudioNotice || loadingView != nullptr

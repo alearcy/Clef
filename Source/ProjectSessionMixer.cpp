@@ -1170,6 +1170,7 @@ juce::Result ProjectSession::removeSend(const juce::ValueTree& identity, int bus
 namespace
 {
 juce::String sidechainId(const te::Plugin& plugin) { return plugin.itemID.toString(); }
+juce::String trackInputTag(const te::Track& receiver) { return inputBus::prefix + receiver.itemID.toString(); }
 
 bool feedsSidechain(const te::Plugin& send, const juce::String& id)
 {
@@ -1265,7 +1266,10 @@ void ProjectSession::pruneSidechains()
         for (auto* track : channelTracks(*edit))
             if (auto* send = sidechainSend(*track, id)) feeds.push_back(send);
         auto* owner = ownerOf(id);
-        if (owner != nullptr && !feeds.empty()) continue;
+        bool received = false;
+        for (auto* track : channelTracks(*edit))
+            received = received || (trackInputTag(*track) == id && trackKind::isAudio(track->state));
+        if ((owner != nullptr || received) && !feeds.empty()) continue;
         doomed.insert(doomed.end(), feeds.begin(), feeds.end());
         if (owner != nullptr && owner->getSidechainSourceID() == bus->itemID) owner->setSidechainSourceID({});
         edit->deleteTrack(bus);
@@ -1307,6 +1311,7 @@ std::vector<ProjectSession::SidechainSource> ProjectSession::sidechainSources(co
                 {
                     if (sidechain::tagged(send->state))
                     {
+                        if (send->state[sidechain::property].toString() == trackInputTag(*other)) next.push_back(other);
                         for (auto* candidate : other->pluginList)
                             if (feedsSidechain(*send, sidechainId(*candidate))) next.push_back(other);
                     }
@@ -1379,47 +1384,202 @@ juce::Result ProjectSession::setSidechainSource(const juce::ValueTree& pluginSta
     auto* bus = sidechainBus(*plugin);
     if (bus == nullptr)
     {
-        const int number = nextFreeAuxBus(*edit);
-        auto ret = edit->getPluginCache().createNewPlugin(createPluginState(te::AuxReturnPlugin::xmlTypeName, number));
-        if (ret == nullptr) return juce::Result::fail("Unable to create the sidechain bus.");
-        juce::ValueTree state(te::IDs::TRACK);
-        state.setProperty(te::IDs::name, "Sidechain " + plugin->getName(), nullptr);
-        state.setProperty(sidechain::property, id, nullptr);
-        // After the master, so no channel's output ordinal shifts.
-        bus = dynamic_cast<te::AudioTrack*>(edit->insertTrack(te::TrackInsertPoint::getEndOfTracks(*edit), state, nullptr).get());
+        bus = insertSummingBus("Sidechain " + plugin->getName(), id);
         if (bus == nullptr) return juce::Result::fail("Unable to create the sidechain bus.");
-        bus->pluginList.insertPlugin(ret, 0, nullptr);
         // Muted: the bus is only a sidechain source, which Tracktion taps before the track mute.
         bus->setMute(true);
         plugin->setSidechainSourceID(bus->itemID);
         wireSidechain(*plugin, 0);
     }
+    if (auto result = placeSidechainSend(*source, *bus, id, preFader, enabled); result.failed()) return result;
+    modified = true;
+    return juce::Result::ok();
+}
+// The source's tagged aux send into a hidden summing bus, created when missing, on the chosen side of the fader.
+juce::Result ProjectSession::placeSidechainSend(te::AudioTrack& source, te::AudioTrack& bus, const juce::String& id, bool preFader, bool enabled)
+{
+    auto* send = sidechainSend(source, id);
     if (send == nullptr)
     {
-        auto* ret = findAuxReturn(*bus);
-        if (ret == nullptr) return juce::Result::fail("The sidechain bus is unavailable.");
+        auto* ret = findAuxReturn(bus);
+        if (ret == nullptr) return juce::Result::fail("The summing bus is unavailable.");
         auto state = createPluginState(te::AuxSendPlugin::xmlTypeName, auxBusOf(*ret));
         state.setProperty(sidechain::property, id, nullptr);
         auto created = edit->getPluginCache().createNewPlugin(state);
         send = dynamic_cast<te::AuxSendPlugin*>(created.get());
-        if (send == nullptr) return juce::Result::fail("Unable to create the sidechain send.");
-        const int insertAt = faderPluginIndex(*source);
-        source->pluginList.insertPlugin(created, insertAt < 0 ? source->pluginList.size() : (preFader ? insertAt : insertAt + 1), nullptr);
+        if (send == nullptr) return juce::Result::fail("Unable to create the send.");
+        const int insertAt = faderPluginIndex(source);
+        source.pluginList.insertPlugin(created, insertAt < 0 ? source.pluginList.size() : (preFader ? insertAt : insertAt + 1), nullptr);
         send->setGainDb(0.0f);
         // Naming its own channel makes Tracktion process the source while muted (a sidechain
         // source); the engine behaviour then lets only this send through the mute.
-        send->setSidechainSourceID(source->itemID);
+        send->setSidechainSourceID(source.itemID);
     }
     send->setEnabled(enabled);
-    const int fader = faderIndex(*source), index = pluginChildIndex(source->pluginList, *send);
+    const int fader = faderIndex(source), index = pluginChildIndex(source.pluginList, *send);
     if (fader >= 0 && index >= 0 && ((index < fader) != preFader))
     {
         const int target = preFader ? fader : fader + 1;
-        source->pluginList.state.moveChild(index, target > index ? target - 1 : target, &history);
+        source.pluginList.state.moveChild(index, target > index ? target - 1 : target, &edit->getUndoManager());
     }
+    return juce::Result::ok();
+}
+// A hidden summing bus: after the master, so no channel's output ordinal shifts.
+te::AudioTrack* ProjectSession::insertSummingBus(const juce::String& name, const juce::String& tag)
+{
+    const int number = nextFreeAuxBus(*edit);
+    auto ret = edit->getPluginCache().createNewPlugin(createPluginState(te::AuxReturnPlugin::xmlTypeName, number));
+    if (ret == nullptr) return nullptr;
+    juce::ValueTree state(te::IDs::TRACK);
+    state.setProperty(te::IDs::name, name, nullptr);
+    state.setProperty(sidechain::property, tag, nullptr);
+    auto* bus = dynamic_cast<te::AudioTrack*>(edit->insertTrack(te::TrackInsertPoint::getEndOfTracks(*edit), state, nullptr).get());
+    if (bus != nullptr) bus->pluginList.insertPlugin(ret, 0, nullptr);
+    return bus;
+}
+
+// D127 part 2: a track's audio input made of other tracks. Their tagged sends feed a hidden bus ("input:<track>") with
+// no output, which the track takes as a Tracktion track input device.
+te::AudioTrack* ProjectSession::trackInputBus(const te::Track& receiver) const
+{
+    const auto tag = trackInputTag(receiver);
+    for (auto* track : te::getAudioTracks(*edit))
+        if (track->state[sidechain::property].toString() == tag) return track;
+    return nullptr;
+}
+
+std::vector<ProjectSession::SidechainSource> ProjectSession::trackInputSources(const juce::ValueTree& target) const
+{
+    std::vector<SidechainSource> result;
+    auto* receiver = resolveTrack(target);
+    if (receiver == nullptr || !trackKind::isAudio(receiver->state)) return result;
+    const auto tag = trackInputTag(*receiver);
+    for (auto* track : channelTracks(*edit))
+    {
+        if (track == receiver || trackRole::read(track->state) == TrackRole::master) continue;
+        SidechainSource source;
+        source.track = track->state;
+        source.name = track->getName();
+        if (auto* send = sidechainSend(*track, tag))
+        {
+            source.linked = true;
+            source.enabled = send->isEnabled();
+            const int fader = faderIndex(*track), index = pluginChildIndex(track->pluginList, *send);
+            source.preFader = fader >= 0 && index >= 0 && index < fader;
+        }
+        source.available = source.linked || !routingWouldCycle(*track, *receiver);
+        result.push_back(source);
+    }
+    return result;
+}
+
+juce::Result ProjectSession::setTrackInputSource(const juce::ValueTree& target, const juce::ValueTree& sourceState,
+                                                 bool linked, bool preFader, bool enabled)
+{
+    auto* receiver = resolveTrack(target);
+    if (receiver == nullptr || !trackKind::isAudio(receiver->state)) return juce::Result::fail("Only audio tracks take an input.");
+    if (isRecording()) return juce::Result::fail("Stop recording before changing audio input.");
+    const auto sources = trackInputSources(target);
+    const auto entry = std::find_if(sources.begin(), sources.end(), [&](const auto& s) { return s.track == sourceState; });
+    if (entry == sources.end()) return juce::Result::fail("That track cannot feed an input.");
+    if (!entry->available) return juce::Result::fail("That source would create a feedback loop and was rejected.");
+    auto* source = resolveTrack(sourceState);
+    const auto tag = trackInputTag(*receiver);
+    auto* send = sidechainSend(*source, tag);
+    if (!linked && send == nullptr) return juce::Result::ok();
+    if (linked && send != nullptr && entry->preFader == preFader && entry->enabled == enabled) return juce::Result::ok();
+    stop();
+    auto& history = edit->getUndoManager();
+    history.beginNewTransaction(!linked ? "Remove input source" : send == nullptr ? "Add input source" : "Edit input source");
+    if (!linked)
+    {
+        send->deleteFromParent();
+        pruneSidechains();
+    }
+    else
+    {
+        auto* bus = trackInputBus(*receiver);
+        if (bus == nullptr)
+        {
+            bus = insertSummingBus("Input " + receiver->getName(), tag);
+            if (bus == nullptr) return juce::Result::fail("Unable to create the input bus.");
+            bus->getOutput().setOutputToDeviceID("(none)");
+            bus->state.setProperty(te::IDs::soloIsolate, true, &history);
+            // Tracks replace the interface input; a new signal is never monitored without consent.
+            receiver->state.setProperty("composerAudioInput", juce::String(), &history);
+            receiver->state.setProperty("composerAudioInputName", juce::String(), &history);
+            receiver->state.setProperty("composerAudioMonitor", false, &history);
+        }
+        if (auto result = placeSidechainSend(*source, *bus, tag, preFader, enabled); result.failed())
+        {
+            history.undoCurrentTransactionOnly();
+            return result;
+        }
+    }
+    updateAudioInputs();
     modified = true;
     return juce::Result::ok();
 }
+
+int ProjectSession::trackInputCount(const juce::ValueTree& target) const
+{
+    const auto sources = trackInputSources(target);
+    return static_cast<int>(std::count_if(sources.begin(), sources.end(), [](const auto& s) { return s.linked; }));
+}
+// Removes every source of a track, inside the caller's transaction.
+void ProjectSession::removeTrackInputSources(te::AudioTrack& receiver)
+{
+    const auto tag = trackInputTag(receiver);
+    for (auto* track : channelTracks(*edit))
+        if (auto* send = sidechainSend(*track, tag)) send->deleteFromParent();
+    pruneSidechains();
+}
+juce::Result ProjectSession::clearTrackInputSources(const juce::ValueTree& target)
+{
+    auto* receiver = resolveTrack(target);
+    if (receiver == nullptr) return juce::Result::fail("Track no longer exists.");
+    if (isRecording()) return juce::Result::fail("Stop recording before changing audio input.");
+    if (trackInputBus(*receiver) == nullptr) return juce::Result::ok();
+    stop();
+    edit->getUndoManager().beginNewTransaction("Clear track sources");
+    removeTrackInputSources(*receiver);
+    receiver->state.setProperty("composerAudioMonitor", false, &edit->getUndoManager());
+    updateAudioInputs();
+    modified = true;
+    return juce::Result::ok();
+}
+
+// The graph side: each linked track hears its bus through the bus's track input device, when it monitors or records.
+void ProjectSession::updateTrackInputs()
+{
+    bool changed = false;
+    std::vector<std::pair<te::AudioTrack*, te::AudioTrack*>> links; // bus, receiver
+    for (auto* receiver : channelTracks(*edit))
+        if (trackKind::isAudio(receiver->state))
+            if (auto* bus = trackInputBus(*receiver)) links.push_back({ bus, receiver });
+    for (const auto& [bus, receiver] : links)
+    {
+        auto& device = bus->getWaveInputDevice();
+        device.setEnabled(true);
+        edit->getEditInputDevices().getInstanceStateForInputDevice(device);
+    }
+    if (links.empty()) return;
+    edit->dispatchPendingUpdatesSynchronously();
+    for (const auto& [bus, receiver] : links)
+    {
+        auto& device = bus->getWaveInputDevice();
+        auto* context = edit->getCurrentPlaybackContext();
+        auto* input = context != nullptr ? context->getInputFor(&device) : nullptr;
+        if (input == nullptr) continue;
+        const bool takes = std::find(recordingAudioTracks.begin(), recordingAudioTracks.end(), receiver->state) != recordingAudioTracks.end();
+        if (!input->getTargets().contains(receiver->itemID)) changed |= static_cast<bool>(input->setTarget(receiver->itemID, false, nullptr));
+        input->setRecordingEnabled(receiver->itemID, takes);
+        device.setMonitorMode(static_cast<bool>(receiver->state["composerAudioMonitor"]) ? te::InputDevice::MonitorMode::on
+                                                                                       : te::InputDevice::MonitorMode::off);
+    }
+    if (changed) edit->restartPlayback();
+}
+
 juce::Result ProjectSession::clearSidechain(const juce::ValueTree& pluginState)
 {
     auto* plugin = findPlugin(pluginState);

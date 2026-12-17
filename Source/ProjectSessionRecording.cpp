@@ -315,6 +315,7 @@ juce::Result ProjectSession::checkAudioTargets(const std::vector<juce::ValueTree
     {
         auto* track = resolveTrack(target);
         if (!track) return juce::Result::fail("A track to record no longer exists.");
+        if (trackInputBus(*track) != nullptr) continue; // D127: its input is other tracks
         const auto id = track->state["composerAudioInput"].toString();
         if (id.isEmpty()) return juce::Result::fail(track->getName() + ": choose an audio input. Nothing was recorded.");
         if (std::none_of(available.begin(), available.end(), [&](const auto& d) { return d.identifier == id; }))
@@ -354,6 +355,15 @@ void ProjectSession::prepareAudioTake(const std::vector<juce::ValueTree>& target
             wave->setBitDepth(24);
             if (wave->getMergeMode() != te::WaveInputDevice::getMergeModes()[0]) wave->setMergeMode(te::WaveInputDevice::getMergeModes()[0]);
         }
+    for (const auto& target : targets)
+        if (auto* track = resolveTrack(target))
+            if (auto* bus = trackInputBus(*track))
+            {
+                auto& device = bus->getWaveInputDevice();
+                if (device.getOutputFormat() != wav) device.setOutputFormat(wav);
+                device.setBitDepth(24);
+                if (device.getMergeMode() != te::WaveInputDevice::getMergeModes()[0]) device.setMergeMode(te::WaveInputDevice::getMergeModes()[0]);
+            }
     auto& queue = recording::Queue::instance();
     queue.reserve(static_cast<int>(targets.size()), devices.getSampleRate(), devices.getBlockSize());
     queue.beginTake();
@@ -581,7 +591,7 @@ std::vector<ProjectSession::AudioRecordingPreview> ProjectSession::audioRecordin
         auto* track = *index;
         juce::File file;
         for (auto* input : edit->getAllInputDevices())
-            if (input->owner.getDeviceType() == te::InputDevice::waveDevice)
+            if (dynamic_cast<te::WaveInputDevice*>(&input->owner) != nullptr)
                 if (const auto recorded = input->getRecordingFile(track->itemID); recorded != juce::File()) file = recorded;
         if (file == juce::File()) continue;
         auto& thumbnail = recordingThumbnails[file.getFullPathName()];

@@ -25,6 +25,7 @@ Done.
 - [UI17 — Modern Studio](Specs/UI17-Modern-Studio.md) — revised, awaiting composer review and CI
 - [D125 — Project overview minimap and toggleable status info box](Specs/D125-Project-Overview-Footer.md) — implemented, automated checks green; awaiting GUI check and CI
 
+
 **Templates and presets.** Done.
 
 **6 Recording and takes.** Done.

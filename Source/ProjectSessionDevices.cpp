@@ -292,6 +292,7 @@ juce::String ProjectSession::audioInputID(const juce::ValueTree& target) const
 juce::String ProjectSession::audioInputName(const juce::ValueTree& target) const
 {
     const auto id = audioInputID(target);
+    if (const int count = trackInputCount(target); count > 0) return juce::String(count) + (count == 1 ? " track" : " tracks");
     if (id.isEmpty()) return "None";
     for (const auto& input : audioInputs()) if (input.identifier == id) return input.name;
     auto* track = resolveTrack(target);
@@ -316,10 +317,12 @@ juce::Result ProjectSession::setAudioInput(const juce::String& id, const juce::V
         for (const auto& input : audioInputs()) if (input.identifier == id) name = input.name;
         if (name.isEmpty()) return juce::Result::fail("Audio input unavailable. Enable its channels in Audio settings and check microphone permission.");
     }
-    if (id == audioInputID(target)) return juce::Result::ok();
+    const bool sourced = trackInputBus(*track) != nullptr;
+    if (id == audioInputID(target) && !sourced) return juce::Result::ok();
     stop();
     auto& history = edit->getUndoManager();
     history.beginNewTransaction("Choose track audio input");
+    if (sourced) removeTrackInputSources(*track);
     track->state.setProperty("composerAudioInput", id, &history);
     track->state.setProperty("composerAudioInputName", name, &history);
     // Changing source never starts monitoring a different signal without consent.
@@ -337,7 +340,7 @@ juce::Result ProjectSession::setAudioMonitoring(bool enabled, const juce::ValueT
                                                                  : "Routing channels and the master do not take a physical audio input.");
     if (isRecording()) return juce::Result::fail("Stop MIDI recording before changing audio monitoring.");
     if (enabled && trackDisabled(track->state)) return juce::Result::fail("Track is disabled. Enable it to monitor."); // D83
-    if (enabled)
+    if (enabled && trackInputBus(*track) == nullptr)
     {
         const auto inputs = audioInputs();
         if (std::none_of(inputs.begin(), inputs.end(), [&](const auto& d) { return d.identifier == audioInputID(target); }))
@@ -420,6 +423,7 @@ void ProjectSession::updateAudioInputs()
         input->owner.setMonitorMode(te::InputDevice::MonitorMode::on);
     }
     if (routingChanged) edit->restartPlayback();
+    updateTrackInputs();
     edit->dispatchPendingUpdatesSynchronously();
     if (wasClean) edit->resetChangedStatus();
 }

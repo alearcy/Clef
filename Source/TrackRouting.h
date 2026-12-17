@@ -113,6 +113,12 @@ namespace sendPosition
 enum class Type { preFader, postFader };
 inline juce::String label(Type type) { return type == Type::preFader ? "Pre-fader" : "Post-fader"; }
 }
+// D127: a hidden summing bus that feeds a track's audio input carries the sidechain tag with this prefix and the
+// receiving track's item ID.
+namespace inputBus
+{
+inline constexpr const char* prefix = "input:";
+}
 // D58: Tracktion takes one sidechain source per plugin, so a plugin fed by several sources owns a
 // hidden summing bus. The bus track and the sources' aux sends into it carry the plugin's item ID
 // in this property; the tag is the whole link model, so it saves, undoes and reopens with the edit.

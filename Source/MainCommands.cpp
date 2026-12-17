@@ -774,6 +774,15 @@ void MainComponent::initialiseCommands()
         [this] { openBounceDialog(); }, canBounce);
     add(command::bounceAgain, "Bounce in Place Again", "Arrangement", "Bounce again with the last choices, without the dialog", {},
         [this] { bounceAgain(); }, [this, canBounce] { return canBounce() && session.lastBounceSettings().has_value(); });
+    add(command::mergeMonoTracks, juce::String::fromUTF8("Merge Mono Tracks to Stereo\xe2\x80\xa6"), "Track",
+        "Two selected mono audio tracks become one new stereo track; the originals are muted", {key('M', cmd | alt)},
+        [this] { openMergeDialog(); }, [this, editable] { return editable() && !rendering && !session.isRecording() && canMergeSelection(); });
+    add(command::trackInputSources, juce::String::fromUTF8("Track Input: Sources\xe2\x80\xa6"), "Track",
+        "Feed the selected audio track from other tracks, each Post or Pre fader", {},
+        [this] { showAudioInputMenu(); }, [this, audioTrack] { return audioTrack() && !session.isRecording(); });
+    add(command::resampleSelected, juce::String::fromUTF8("Resample Selected Tracks\xe2\x80\xa6"), "Track",
+        "Print the selected tracks as heard onto new audio tracks, offline or in real time", {},
+        [this] { openResampleDialog(); }, [this, editable] { return editable() && !rendering && !session.isRecording() && canResampleSelection(); });
     add(command::freezePointEarlier, "Move Freeze Point Earlier", "Track", "The selected track's freeze point moves one insert up: one insert fewer is frozen", {},
         [movePoint] { movePoint(-1); }, [canMovePoint] { return canMovePoint(-1); });
     add(command::freezePointLater, "Move Freeze Point Later", "Track", "The selected track's freeze point moves one insert down: one insert more is frozen", {},
