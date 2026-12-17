@@ -580,10 +580,11 @@ void ProjectSession::showOnLoad(te::Plugin& plugin)
     if (external == nullptr) return;
     if (external->getAudioPluginInstance()) { external->showWindowExplicitly(); return; }
     // An effect can still be initialising on a background thread: wait for its instance (up to 30 s)
-    // instead of dropping the request, so the window opens as soon as the plugin is ready.
+    // instead of dropping the request, so the window opens as soon as the plugin is ready. The wait holds
+    // only a weak reference: a closed session or a removed plugin ends it, and never outlives the Edit.
     struct Poll
     {
-        static void run(std::weak_ptr<int> alive, ProjectSession* session, te::ExternalPlugin::Ptr plugin, int attempts)
+        static void run(std::weak_ptr<int> alive, ProjectSession* session, te::SafeSelectable<te::ExternalPlugin> plugin, int attempts)
         {
             juce::Timer::callAfterDelay(100, [alive, session, plugin, attempts]
             {
@@ -597,7 +598,7 @@ void ProjectSession::showOnLoad(te::Plugin& plugin)
             });
         }
     };
-    Poll::run(lifetime, this, external, 300);
+    Poll::run(lifetime, this, te::makeSafeRef(*external), 300);
 }
 bool ProjectSession::countInOnPlay() const
 {
