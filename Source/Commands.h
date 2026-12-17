@@ -258,6 +258,11 @@ enum ID
     classifyArticulations, writeDynamics,
     // D134: measure the loaded instrument's level per articulation.
     measureArticulationLevels,
+    // D127: two mono audio tracks become one stereo track.
+    mergeMonoTracks,
+    trackInputSources, resampleSelected,
+    // D132: the Assistant's reasoning effort.
+    assistantEffortDefault, assistantEffortLow, assistantEffortMedium, assistantEffortHigh,
 };
 }
 

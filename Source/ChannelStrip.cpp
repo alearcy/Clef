@@ -1111,10 +1111,10 @@ void ChannelStrip::rebuild()
                     menuAnchor::mark(name, "sends");
                     pushRow({ { &name, 0 } }, rowHeight, 3);
                 }
-            // Choosing the effect is the whole setup: return, insert and send in one step.
-            auto& newSend = addButton("New FX send...",
-                                      "Create an FX return, load the chosen effect on it and send into it at 0 dB",
-                                      [this] { if (onNewSend) onNewSend(); else if (onSendsMenu) onSendsMenu(); });
+            // As on a mixer strip: the "+" opens the sends menu (new FX or bus track, or a send to an existing one).
+            auto& newSend = addButton("New send...",
+                                      "Sends: create, edit or add an FX return",
+                                      [this] { if (onSendsMenu) onSendsMenu(); else if (onNewSend) onNewSend(); });
             newSend.setButtonText("+ FX send");
             menuAnchor::mark(newSend, "newSend");
             pushControl(newSend, rowHeight, 3);

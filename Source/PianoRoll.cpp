@@ -581,7 +581,6 @@ void PianoRoll::selectAllControllerPoints()
         lane->selectedBeats.clear();
         for (const auto& point : lane->committed) lane->selectedBeats.push_back(point.beat);
         lane->repaint();
-        if (onStatus) onStatus(juce::String(lane->selectedBeats.size()) + " controller points selected");
     }
 }
 void PianoRoll::deleteControllerSelection()

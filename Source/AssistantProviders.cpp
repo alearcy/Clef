@@ -48,6 +48,7 @@ public:
             tools.add(object({ { "name", tool.name }, { "description", tool.description }, { "input_schema", tool.schema } }));
         auto body = object({ { "model", settings.model }, { "max_tokens", 16000 }, { "system", systemPrompt },
                              { "tools", tools }, { "messages", messages } });
+        if (settings.effort.isNotEmpty()) body.getDynamicObject()->setProperty("output_config", object({ { "effort", settings.effort } }));
         juce::String headers = "content-type: application/json\r\nanthropic-version: 2023-06-01\r\nx-api-key: " + key;
         // These models may decline a request; the API then retries it on a fallback model it chooses.
         if (juce::StringArray { "claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-2" }.contains(settings.model))
@@ -83,6 +84,8 @@ public:
         messages.add(object({ { "role", "user" }, { "content", content } }));
     }
 
+    void setEffort(const juce::String& effort) override { settings.effort = effort; }
+
 private:
     ProviderSettings settings;
     juce::Array<juce::var> messages;
@@ -103,6 +106,7 @@ public:
             tools.add(object({ { "type", "function" }, { "function", object({ { "name", tool.name }, { "description", tool.description },
                                                                                 { "parameters", tool.schema } }) } }));
         const auto body = object({ { "model", settings.model }, { "messages", messages }, { "tools", tools } });
+        if (settings.effort.isNotEmpty()) body.getDynamicObject()->setProperty("reasoning_effort", settings.effort);
         juce::String headers = "content-type: application/json";
         if (key.isNotEmpty()) headers << "\r\nauthorization: Bearer " << key;
         return { settings.endpoint.trimCharactersAtEnd("/") + "/chat/completions", headers, juce::JSON::toString(body, true) };
@@ -130,6 +134,8 @@ public:
         for (const auto& result : results)
             messages.add(object({ { "role", "tool" }, { "tool_call_id", result.id }, { "content", result.content } }));
     }
+
+    void setEffort(const juce::String& effort) override { settings.effort = effort; }
 
 private:
     ProviderSettings settings;

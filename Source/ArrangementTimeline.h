@@ -94,6 +94,43 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
             bool solo;
         };
 
+        // REC paints like M and S: press on one header and drag over the others to arm (or disarm) them all.
+        struct ArmButton : style::TrackStateButton
+        {
+            explicit ArmButton(Controls& c) : style::TrackStateButton(style::TrackStateButton::Kind::record), controls(c) {}
+            void mouseDown(const juce::MouseEvent& e) override
+            {
+                painting = false;
+                if (!e.mods.isLeftButtonDown() || e.mods.isPopupMenu() || !isEnabled())
+                { style::TrackStateButton::mouseDown(e); return; }
+                pressed = true;
+                start = e.getEventRelativeTo(&controls.timeline).position;
+                if (isShowing()) grabKeyboardFocus();
+                style::TrackStateButton::mouseDown(e);
+            }
+            void mouseDrag(const juce::MouseEvent& e) override
+            {
+                if (pressed && !painting && e.getDistanceFromDragStart() >= 4)
+                {
+                    painting = true;
+                    setState(juce::Button::buttonNormal); // the sweep is not a click
+                    controls.timeline.beginArmPaint(controls.target, start);
+                }
+                if (painting) controls.timeline.dragStatePaint(e.getEventRelativeTo(&controls.timeline));
+                else style::TrackStateButton::mouseDrag(e);
+            }
+            void mouseUp(const juce::MouseEvent& e) override
+            {
+                const bool wasPainting = painting;
+                pressed = painting = false;
+                if (wasPainting) controls.timeline.endStatePaint();
+                else style::TrackStateButton::mouseUp(e);
+            }
+            Controls& controls;
+            juce::Point<float> start;
+            bool pressed = false, painting = false;
+        };
+
         // D55: post-fader stereo meter at the header's right edge; a clip latches until clicked.
         struct HeaderMeter : juce::Component, juce::SettableTooltipClient
         {
@@ -330,6 +367,9 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
             // D100: In names the one input of the track's kind.
             const auto inputText = audio() ? s.audioInputName(target) : "MIDI " + inputName;
             input.setButtonText("In: " + inputText);
+            // D127: other tracks feeding this one show in the track's accent.
+            if (audio() && s.trackInputCount(target) > 0) input.setColour(juce::TextButton::textColourOffId, s.trackColour(target));
+            else input.removeColour(juce::TextButton::textColourOffId);
             output.setButtonText("Out: " + outputName);
             hint(input, command::trackInput, "Choose Track Input: " + inputText);
             hint(output, command::trackOutput, "Choose Track Output: " + outputName);
@@ -388,8 +428,8 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
         StateButton mute {*this, false}, solo {*this, true};
         style::FreezeButton freeze; // D81
         style::DisableButton power; // D83
-        style::TrackStateButton arm { style::TrackStateButton::Kind::record }, monitor { style::TrackStateButton::Kind::monitor },
-            notes { style::TrackStateButton::Kind::notes };
+        ArmButton arm {*this};
+        style::TrackStateButton monitor { style::TrackStateButton::Kind::monitor }, notes { style::TrackStateButton::Kind::notes };
         RouteButton input {"In"}, output {"Out"}, fx {"FX 1"}, ara {"ARA"};
         juce::TextButton mono {"MONO"};
     };
@@ -532,7 +572,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     // `contentChanged` false (a scroll) only moves the sticky controls: what they show is read on the refreshes that
     // follow a change, and reading every header again on each scroll step cost a sixth of the step.
     void updateControls(bool contentChanged = true);
-    bool paintingState = false, paintSolo = false, paintValue = false, paintDirty = false;
+    bool paintingState = false, paintSolo = false, paintValue = false, paintDirty = false, paintArm = false;
     juce::Point<float> lastPaintPoint;
     void toggleState(const juce::ValueTree& target, bool solo)
     {
@@ -546,6 +586,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     // world is notified once, when the sweep ends.
     void applyPaintState(const std::vector<juce::ValueTree>& targets);
     void beginStatePaint(const juce::ValueTree& target, bool solo, juce::Point<float> point);
+    void beginArmPaint(const juce::ValueTree& target, juce::Point<float> point);
     void endStatePaint()
     {
         if (!paintingState) return;
@@ -658,8 +699,8 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
         {
             g.setColour(hasKeyboardFocus(true) ? palette::accent : palette::divider);
             // D101: the track band is one open strip; the column line skips it.
-            g.fillRect(getWidth() / 2, 0, 1, std::max(0, gap.getStart()));
-            g.fillRect(getWidth() / 2, gap.getEnd(), 1, std::max(0, getHeight() - gap.getEnd()));
+            g.fillRect(getWidth() - 1, 0, 1, std::max(0, gap.getStart()));
+            g.fillRect(getWidth() - 1, gap.getEnd(), 1, std::max(0, getHeight() - gap.getEnd()));
         }
         juce::Range<int> gap;
         Timeline& timeline;

@@ -829,6 +829,15 @@ void MainComponent::initialiseCommands()
         [this] { openBounceDialog(); }, canBounce);
     add(command::bounceAgain, "Bounce in Place Again", "Arrangement", "Bounce again with the last choices, without the dialog", {},
         [this] { bounceAgain(); }, [this, canBounce] { return canBounce() && session.lastBounceSettings().has_value(); });
+    add(command::mergeMonoTracks, juce::String::fromUTF8("Merge Mono Tracks to Stereo\xe2\x80\xa6"), "Track",
+        "Two selected mono audio tracks become one new stereo track; the originals are muted", {key('M', cmd | alt)},
+        [this] { openMergeDialog(); }, [this, editable] { return editable() && !rendering && !session.isRecording() && canMergeSelection(); });
+    add(command::trackInputSources, juce::String::fromUTF8("Track Input: Sources\xe2\x80\xa6"), "Track",
+        "Feed the selected audio track from other tracks, each Post or Pre fader", {},
+        [this] { showAudioInputMenu(); }, [this, audioTrack] { return audioTrack() && !session.isRecording(); });
+    add(command::resampleSelected, juce::String::fromUTF8("Resample Selected Tracks\xe2\x80\xa6"), "Track",
+        "Print the selected tracks as heard onto new audio tracks, offline or in real time", {},
+        [this] { openResampleDialog(); }, [this, editable] { return editable() && !rendering && !session.isRecording() && canResampleSelection(); });
     add(command::freezePointEarlier, "Move Freeze Point Earlier", "Track", "The selected track's freeze point moves one insert up: one insert fewer is frozen", {},
         [movePoint] { movePoint(-1); }, [canMovePoint] { return canMovePoint(-1); });
     add(command::freezePointLater, "Move Freeze Point Later", "Track", "The selected track's freeze point moves one insert down: one insert more is frozen", {},
@@ -1087,16 +1096,35 @@ void MainComponent::initialiseCommands()
     {
         if (commandContext() == CommandContext::notes && roll.articulationFocus()) roll.articulationCommand(command::selectAll);
         else if (commandContext() == CommandContext::notes && roll.controllerLaneType() >= 0) roll.selectAllControllerPoints();
-        else roll.selectAll();
-    }, notes);
+        else if (commandContext() == CommandContext::notes || commandContext() == CommandContext::inlineNotes) roll.selectAll();
+        else
+        {
+            // Sequencer: every part first (it moves the active track), then every track.
+            std::vector<juce::ValueTree> every;
+            for (const auto& part : session.parts()) every.push_back(part.identity);
+            session.selectParts(every);
+            const int count = session.musicalTrackCount();
+            if (count > 0 && session.selectTrack(0, false)) session.selectTrack(count - 1, true);
+            refresh();
+        }
+    }, [this, notes, editable]
+    {
+        const auto context = commandContext();
+        return notes() || (editable() && (context == CommandContext::parts || context == CommandContext::tracks));
+    });
     // D121: the arrangement's area switches between the Sequencer, the Editor and the FX Racks.
     add(command::toggleEditor, "Toggle Sequencer/Editor", "View", "Switch the arrangement's area between the Sequencer and the Editor", {key('E', cmd)}, [this]
-    { showView(centreView() == CentreView::editor ? CentreView::sequencer : CentreView::editor); },
+    {
+        // An ARA part's editor is the plugin: it opens in the plugin's window (D123).
+        if (araEditorPart().isValid() && centreView() != CentreView::editor) { openAraEditor(); return; }
+        showView(centreView() == CentreView::editor ? CentreView::sequencer : CentreView::editor);
+    },
         [this] { return session.selectedPart().isValid() || araEditorPart().isValid() || audioEditorPart().isValid(); });
     add(command::closeEditor, "Show Sequencer", "View", "Show the arrangement timeline in the arrangement's area", {key('E', cmd | shift)},
         [this] { showView(CentreView::sequencer); }, [this] { return editorOpen; });
     add(command::showPianoRoll, "Show Editor", "View", "Show the selected tracks' parts in the editor, in the arrangement's area", {},
-        [this] { showView(CentreView::editor); }, [this] { return session.selectedPart().isValid() || araEditorPart().isValid() || audioEditorPart().isValid(); });
+        [this] { if (araEditorPart().isValid()) openAraEditor(); else showView(CentreView::editor); },
+        [this] { return session.selectedPart().isValid() || araEditorPart().isValid() || audioEditorPart().isValid(); });
     // D56: the mixer bank and its sections; D121: the lower panel holds only the Mixer.
     add(command::showMixer, "Toggle mixer", "View", "Show or hide the mixer bank in the lower panel", {key(juce::KeyPress::F3Key)},
         [this] { setMixerOpen(!session.mixerShown()); }, [] { return true; });

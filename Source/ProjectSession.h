@@ -140,6 +140,8 @@ public:
     juce::ValueTree armedTrackIdentity() const;
     juce::ValueTree recordingTarget() const;
     juce::Result toggleRecordArm(const juce::ValueTree&);
+    // Sets the arm of every target at once (a REC sweep over the track headers). A MIDI arm stays exclusive.
+    juce::Result setRecordArm(const std::vector<juce::ValueTree>&, bool enabled);
     bool recordingOn(const juce::ValueTree&) const;
     juce::Result record();
     bool isRecording() const;
@@ -1280,7 +1282,7 @@ public:
     bool trackMuted(const juce::ValueTree&) const;
     bool trackSoloed(const juce::ValueTree&) const;
     juce::Result setTrackState(const std::vector<juce::ValueTree>&, bool solo, bool enabled);
-    void beginTrackStateGesture(bool solo);
+    void beginTrackStateGesture(bool solo, const juce::String& name = {});
     void endTrackStateGesture();
     // One undo step for a whole fader/trim drag: nested setters join the open transaction.
     void beginChannelGesture(const juce::String& name);
@@ -1294,6 +1296,9 @@ public:
     bool trackHasColour(const juce::ValueTree&) const;
     juce::Result setTrackColour(const juce::ValueTree&, const juce::Colour&);
     juce::Result resetTrackColour(const juce::ValueTree&);
+    // The same change on every given track, as one undo step.
+    juce::Result setTrackColours(const std::vector<juce::ValueTree>&, const juce::Colour&);
+    juce::Result resetTrackColours(const std::vector<juce::ValueTree>&);
     // Distinct random colours for these tracks, in one undo step.
     juce::Result randomiseTrackColours(const std::vector<juce::ValueTree>&);
     juce::Result renameTrack(const juce::ValueTree&, const juce::String&);
@@ -1722,6 +1727,30 @@ public:
     std::optional<BounceSettings> lastBounceSettings() const;
     void setLastBounceSettings(const BounceSettings&);
 
+    // D127 part 2: other tracks as an audio track's input, summed, each Pre or Post fader. Linking the first replaces
+    // the interface input; choosing an interface input removes them. Each change is one undo step.
+    std::vector<SidechainSource> trackInputSources(const juce::ValueTree& track) const;
+    juce::Result setTrackInputSource(const juce::ValueTree& track, const juce::ValueTree& source, bool linked,
+                                     bool preFader = false, bool enabled = true);
+    juce::Result clearTrackInputSources(const juce::ValueTree& track);
+    int trackInputCount(const juce::ValueTree& track) const;
+
+    // D127 part 2: the selected tracks as heard (Post or Pre fader, before any bus they feed) over the chosen range, on new audio tracks below them; the sources are unchanged. One undo step "Resample".
+    ResamplePlan resamplePlan(const std::vector<juce::ValueTree>& tracks, std::optional<renderExport::RangeKind> = {}) const;
+    juce::Result resample(const std::vector<juce::ValueTree>& tracks, const ResampleSettings&,
+                          const std::function<bool(const RenderProgress&)>& progress = {});
+    // The last choices, saved in the document outside the undo history.
+    ResampleSettings lastResampleSettings() const;
+    void setLastResampleSettings(const ResampleSettings&);
+
+    // D127: two mono audio tracks become one new stereo track below the lower one; the sources are muted.
+    // One undo step; cancel or a failure leaves no file and no history.
+    MergePlan mergePlan(const std::vector<juce::ValueTree>& tracks) const;
+    juce::Result mergeMonoTracks(const std::vector<juce::ValueTree>& tracks, bool swapSides, const std::function<bool(float)>& progress = {});
+    // The last Swap L/R choice, saved in the document outside the undo history.
+    bool lastMergeSwap() const;
+    void setLastMergeSwap(bool);
+
     // D81 freeze. A frozen track plays one file in place of its parts and of every plugin before its freeze point;
     // those plugins are unloaded and the parts and frozen slots are locked until the track is unfrozen. Fader, pan,
     // sends, the inserts after the freeze point, mute, solo and routing stay live.
@@ -2034,6 +2063,16 @@ private:
     tracktion::AudioTrack* sidechainBus(const tracktion::Plugin&) const;
     // Drops links whose plugin, sources or bus are gone, inside the caller's transaction.
     void pruneSidechains();
+    juce::Result placeSidechainSend(tracktion::AudioTrack& source, tracktion::AudioTrack& bus, const juce::String& tag, bool preFader, bool enabled);
+    tracktion::AudioTrack* insertSummingBus(const juce::String& name, const juce::String& tag);
+    tracktion::AudioTrack* trackInputBus(const tracktion::Track& receiver) const;
+    void removeTrackInputSources(tracktion::AudioTrack& receiver);
+    void updateTrackInputs();
+    // A new audio track directly below `above`, in the given folder, with its default plugins and master output.
+    tracktion::AudioTrack* insertAudioTrackBelow(tracktion::AudioTrack& above, const juce::String& name, const juce::var& folder);
+    struct ResampledFile { juce::File file; double start = 0, length = 0, offset = 0; size_t destination = 0; };
+    juce::Result renderResample(const ResamplePlan&, const ResampleSettings&, const std::function<bool(const RenderProgress&)>&, std::vector<ResampledFile>&);
+    juce::Result recordResample(const ResamplePlan&, const ResampleSettings&, const ResamplePlan::Span&, const std::function<bool(const RenderProgress&)>&, std::vector<ResampledFile>&);
     // Opens a just-loaded plugin's window when openPluginOnLoad is on.
     void showOnLoad(tracktion::Plugin&);
     // D53 helpers (ArrangementTrack.cpp).

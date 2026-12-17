@@ -100,12 +100,15 @@ public:
                 g.setFont(style::font(11.0f));
                 g.drawText(row.favourite ? juce::String::fromUTF8("★") : juce::String::fromUTF8("☆"), star, juce::Justification::centredLeft, false);
             }
-            const auto caption = browser.captionFor(row);
+            // D88: a quarantined plugin stays listed but is marked, so it is clear why it will not load.
+            const bool quarantined = row.kind == Row::Kind::plugin
+                && browser.session.quarantineReason(row.plugin.createIdentifierString()).isNotEmpty();
+            const auto caption = (quarantined ? juce::String("Quarantined · ") : juce::String()) + browser.captionFor(row);
             g.setFont(style::font(10.0f));
-            g.setColour(palette::secondary);
+            g.setColour(quarantined ? style::colours::solo : palette::secondary);
             const int captionWidth = juce::roundToInt(juce::TextLayout::getStringWidth(style::font(10.0f), caption)) + 6;
             g.drawText(caption, text.removeFromRight(captionWidth), juce::Justification::centredRight, false);
-            g.setColour(palette::text);
+            g.setColour(quarantined ? palette::disabled : palette::text);
             g.setFont(style::font(12.0f));
             g.drawText(row.name, text, juce::Justification::centredLeft, true);
         }
@@ -140,7 +143,8 @@ public:
             menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this).withMousePosition(),
                 [safe, formats](int id)
                 {
-                    if (!safe || !juce::isPositiveAndBelow(id, static_cast<int>(formats.size()))) return;
+                    // Id 0 means the menu was dismissed: nothing loads.
+                    if (!safe || id < 1 || id >= static_cast<int>(formats.size())) return;
                     safe->browser.session.noteRecentPlugin(formats[static_cast<size_t>(id)]);
                     if (safe->browser.onInsert) safe->browser.onInsert(formats[static_cast<size_t>(id)]);
                 });
@@ -179,14 +183,8 @@ public:
     }
     bool keyPressed(const juce::KeyPress& key) override
     {
-        const int count = static_cast<int>(browser.list.size());
-        const auto step = [&](int direction)
-        {
-            for (int i = browser.selected + direction; i >= 0 && i < count; i += direction)
-                if (browser.list[static_cast<size_t>(i)].kind != Row::Kind::heading) { browser.selectRow(i); return; }
-        };
-        if (key == juce::KeyPress::downKey) { step(1); return true; }
-        if (key == juce::KeyPress::upKey) { step(-1); return true; }
+        if (key == juce::KeyPress::downKey) { browser.stepSelection(1); return true; }
+        if (key == juce::KeyPress::upKey) { browser.stepSelection(-1); return true; }
         if (key == juce::KeyPress::returnKey && browser.selected >= 0) { browser.insertRow(browser.selected); return true; }
         return false;
     }
@@ -214,6 +212,7 @@ PluginList::PluginList(ProjectSession& owner) : session(owner)
     search.setTextToShowWhenEmpty("Name or maker", palette::secondary);
     search.setIndents(22, 4);
     search.onTextChange = [this] { rebuildRows(); };
+    search.onStep = [this](int direction) { stepSelection(direction); };
     search.onEscapeKey = [this]
     {
         if (search.getText().isEmpty() && onEscape) { onEscape(); return; }
@@ -440,6 +439,12 @@ int PluginList::rowAt(juce::Point<int> point) const
     return -1;
 }
 
+void PluginList::stepSelection(int direction)
+{
+    const int count = static_cast<int>(list.size());
+    for (int i = selected + direction; i >= 0 && i < count; i += direction)
+        if (list[static_cast<size_t>(i)].kind != Row::Kind::heading) { selectRow(i); return; }
+}
 void PluginList::selectRow(int index)
 {
     selected = juce::isPositiveAndBelow(index, static_cast<int>(list.size())) ? index : -1;

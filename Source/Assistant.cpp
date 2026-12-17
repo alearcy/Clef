@@ -21,7 +21,13 @@ void Assistant::configure(const ProviderSettings& next, std::function<juce::Stri
 {
     readKey = std::move(key);
     if (running) return; // the host changes settings between turns
-    if (next.provider == current.provider && next.model == current.model && next.endpoint == current.endpoint) return;
+    if (next.provider == current.provider && next.model == current.model && next.endpoint == current.endpoint)
+    {
+        // D132: a new effort applies from the next request and keeps the conversation.
+        if (next.effort != current.effort && adapter != nullptr) adapter->setEffort(next.effort);
+        current.effort = next.effort;
+        return;
+    }
     current = next;
     newConversation();
 }

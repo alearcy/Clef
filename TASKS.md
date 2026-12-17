@@ -26,6 +26,12 @@ Done.
 - UI19 — Disclosure arrows readable everywhere: expand and fold arrows (rack node fold, file, plugin and preset lists, render folders, assistant rows, take-lane menu, REC chip) now use the kit chevron; implemented, awaiting macOS build, GUI check and CI. Open: the "▾" text after menu-button labels, and the ▸ buttons of the rack modulation rows
 - [D125 — Project overview minimap and toggleable status info box](Specs/D125-Project-Overview-Footer.md) — implemented, automated checks green; awaiting GUI check and CI
 
+
+**Fixes from the 2026-12-17 review (open).** Each needs a repro on the Mac before a change:
+- A VI on a muted track does not initialise (Kontakt/Spitfire): muted tracks keep processing their plugins; check on the Mac
+- [D132 — Assistant reasoning effort](Specs/D132-Assistant-Effort.md): implemented; check on the Mac
+- Several selected tracks: move and fades apply to every selected track (cut and arm already do)
+
 **Templates and presets.** Done.
 
 **6 Recording and takes.** Done.

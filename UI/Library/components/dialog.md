@@ -26,7 +26,7 @@ input each has an 11-px uppercase `secondary` caption above it. 20 below, the bu
 
 ## Buttons
 Result 0 is the cancelling button and sits left; Escape and a click outside the box run it. The first other button
-given is the primary one: rightmost, `peacock` fill and a trailing "↩", run by Return (also inside a text field). The
+given is the primary one: rightmost, `peacock` fill and a trailing Return arrow (the label keeps " ↩"; the button draws it as an icon, centred on the text line), run by Return (also inside a text field). The
 remaining buttons sit between them, the later given further left. A `danger` button ("Don't save") has `danger`
 text and no other change. With no cancelling button (a notice) the one button is primary and Escape runs it.
 
@@ -54,3 +54,6 @@ message)` shows a one-button warning nobody keeps.
 ## Wording
 Questions name what will happen and the primary button repeats it ("Delete track", "Replace"). The save question
 names the document: "Save changes to “Adagio”?" with Cancel, Don't save and **Save ↩**.
+
+
+The box has the panel corner radius (`metrics::panelRadius`). Heading is 15 px bold and the message 13 px: a dialog is read at a glance.

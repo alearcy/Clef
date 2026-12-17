@@ -576,8 +576,35 @@ juce::Result ProjectSession::setFollowPlayhead(bool follow)
 void ProjectSession::showOnLoad(te::Plugin& plugin)
 {
     if (!isFront() || !openPluginOnLoad()) return;
-    if (auto* external = dynamic_cast<te::ExternalPlugin*>(&plugin); external && external->getAudioPluginInstance())
+    auto* external = dynamic_cast<te::ExternalPlugin*>(&plugin);
+    if (external == nullptr) return;
+    if (external->getAudioPluginInstance() && juce::Component::getCurrentlyModalComponent() == nullptr)
+    {
         external->showWindowExplicitly();
+        return;
+    }
+    // The window opens once the plugin has its instance (an effect can still be initialising on a background
+    // thread) and no modal component is up: the plugin picker closes asynchronously after a choice, and
+    // Tracktion quietly refuses a plugin window while it is still modal. The wait (up to 30 s) holds only a
+    // weak reference: a closed session or a removed plugin ends it, and it never outlives the Edit.
+    struct Poll
+    {
+        static void run(std::weak_ptr<int> alive, ProjectSession* session, te::SafeSelectable<te::ExternalPlugin> plugin, int attempts)
+        {
+            juce::Timer::callAfterDelay(100, [alive, session, plugin, attempts]
+            {
+                if (alive.expired() || plugin == nullptr) return;
+                const bool ready = plugin->getAudioPluginInstance() != nullptr;
+                if (ready && juce::Component::getCurrentlyModalComponent() == nullptr)
+                {
+                    if (session->isFront() && session->openPluginOnLoad()) plugin->showWindowExplicitly();
+                    return;
+                }
+                if (attempts > 0 && (ready || plugin->isInitialisingAsync())) run(alive, session, plugin, attempts - 1);
+            });
+        }
+    };
+    Poll::run(lifetime, this, te::makeSafeRef(*external), 300);
 }
 bool ProjectSession::countInOnPlay() const
 {
@@ -1193,10 +1220,10 @@ bool ProjectSession::trackSoloed(const juce::ValueTree& target) const
     if (target.isValid()) if (auto* track = resolveTrack(target)) return track->isSolo(false);
     return false;
 }
-void ProjectSession::beginTrackStateGesture(bool solo)
+void ProjectSession::beginTrackStateGesture(bool solo, const juce::String& name)
 {
     endTrackStateGesture();
-    edit->getUndoManager().beginNewTransaction(solo ? "Paint track solo" : "Paint track mute");
+    edit->getUndoManager().beginNewTransaction(name.isNotEmpty() ? name : solo ? "Paint track solo" : "Paint track mute");
     trackStateGesture = std::make_unique<te::Edit::UndoTransactionInhibitor>(*edit);
     gestureSolo = solo;
 }
@@ -1300,6 +1327,33 @@ juce::Result ProjectSession::resetTrackColour(const juce::ValueTree& identity)
             return juce::Result::ok();
         }
     return juce::Result::fail("Track no longer exists.");
+}
+juce::Result ProjectSession::setTrackColours(const std::vector<juce::ValueTree>& identities, const juce::Colour& colour)
+{
+    if (colour.getAlpha() != 0xff) return juce::Result::fail("Track colour must be opaque.");
+    std::vector<te::AudioTrack*> targets;
+    for (auto* track : channelTracks(*edit))
+        if (std::find(identities.begin(), identities.end(), track->state) != identities.end() && track->getColour() != colour) targets.push_back(track);
+    if (targets.empty()) return juce::Result::ok();
+    auto& history = edit->getUndoManager();
+    history.beginNewTransaction(targets.size() == 1 ? "Choose track colour" : "Choose track colours");
+    for (auto* track : targets) track->setColour(colour);
+    history.beginNewTransaction();
+    modified = true;
+    return juce::Result::ok();
+}
+juce::Result ProjectSession::resetTrackColours(const std::vector<juce::ValueTree>& identities)
+{
+    std::vector<te::AudioTrack*> targets;
+    for (auto* track : channelTracks(*edit))
+        if (std::find(identities.begin(), identities.end(), track->state) != identities.end() && trackHasCustomColour(track->state)) targets.push_back(track);
+    if (targets.empty()) return juce::Result::ok();
+    auto& history = edit->getUndoManager();
+    history.beginNewTransaction(targets.size() == 1 ? "Reset track colour" : "Reset track colours");
+    for (auto* track : targets) track->setColour(juce::Colour());
+    history.beginNewTransaction();
+    modified = true;
+    return juce::Result::ok();
 }
 juce::Result ProjectSession::randomiseTrackColours(const std::vector<juce::ValueTree>& identities)
 {

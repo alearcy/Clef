@@ -10,6 +10,11 @@ namespace
 {
 juce::String utf8(const char* text) { return juce::String::fromUTF8(text); }
 const juce::StringArray anthropicModels { "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2" };
+// D132: the reasoning effort, one setting per provider. "default" sends none and leaves it to the provider.
+const juce::StringArray effortValues { "default", "low", "medium", "high" };
+const juce::StringArray effortLabels { "Provider default", "Low", "Medium", "High" };
+const int effortCommands[] { command::assistantEffortDefault, command::assistantEffortLow, command::assistantEffortMedium, command::assistantEffortHigh };
+juce::String effortKey(const juce::String& provider) { return "ai.effort." + provider; }
 }
 
 bool MainComponent::aiSetting(const char* key) const { return session.applicationSettings().getBoolValue(key, false); }
@@ -30,6 +35,8 @@ assistant::ProviderSettings MainComponent::providerSettings() const
         result.endpoint = stored.getValue("ai.endpoint.openai", "https://api.openai.com/v1");
     }
     else result.model = stored.getValue("ai.model.anthropic", "claude-opus-5-5");
+    result.effort = stored.getValue(effortKey(result.provider), "medium");
+    if (result.effort == "default") result.effort = {};
     return result;
 }
 
@@ -228,12 +235,19 @@ void MainComponent::showModelMenu(juce::Component& anchor)
     if (settings.provider == "anthropic")
         for (int i = 0; i < anthropicModels.size(); ++i) menu.addItem(i + 1, anthropicModels[i], true, anthropicModels[i] == settings.model);
     menu.addSeparator();
+    juce::PopupMenu effort;
+    const auto current = settings.effort.isEmpty() ? juce::String("default") : settings.effort;
+    for (int i = 0; i < effortValues.size(); ++i)
+        effort.addItem(200 + i, withShortcut(effortLabels[i], commands.shortcut(effortCommands[i]), "  ", ""), !chat.busy(), effortValues[i] == current);
+    menu.addSubMenu("Effort", effort);
+    menu.addSeparator();
     menu.addItem(100, utf8("Assistant settings\xe2\x80\xa6"));
     juce::Component::SafePointer<MainComponent> safe(this);
     menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(anchor), [safe](int chosen)
     {
         if (!safe || chosen <= 0) return;
         if (chosen == 100) { safe->showSettings(settingsAssistant); return; }
+        if (chosen >= 200) { safe->commands.invoke(effortCommands[chosen - 200]); return; }
         safe->storeAiSetting("ai.model.anthropic", anthropicModels[chosen - 1]);
         safe->configureAssistant();
     });
@@ -360,6 +374,17 @@ std::unique_ptr<juce::Component> MainComponent::makeAssistantSettings()
         models->onChange = [safe, box] { if (safe && !safe->chat.busy()) { safe->storeAiSetting("ai.model.anthropic", box->getText()); safe->configureAssistant(); } };
         rows->add("Model", std::move(models));
     }
+    {
+        auto effort = std::make_unique<juce::ComboBox>();
+        effort->setTitle("Assistant effort");
+        effort->addItemList(effortLabels, 1);
+        const auto current = settings.effort.isEmpty() ? juce::String("default") : settings.effort;
+        effort->setSelectedItemIndex(juce::jmax(0, effortValues.indexOf(current)), juce::dontSendNotification);
+        auto* box = effort.get();
+        effort->onChange = [safe, box] { if (safe) safe->commands.invoke(effortCommands[juce::jlimit(0, 3, box->getSelectedItemIndex())]); };
+        rows->add("Effort", std::move(effort), "How hard the model reasons before it answers. Higher is slower and costs more. "
+                  "Provider default sends no setting, for servers that do not accept one.");
+    }
 
     const auto clients = mcp->clients();
     toggle("MCP server", "ai.mcp", command::toggleMcpServer,
@@ -432,6 +457,15 @@ void MainComponent::addAssistantCommands(std::vector<Commands::Entry>& entries)
         [this, restartServer] { restartServer(true); }, [this] { return mcp && mcp->running(); });
     add(command::stopAiTurn, "Stop AI turn", "Cancel the running Assistant turn between tool calls",
         { juce::KeyPress('.', juce::ModifierKeys::commandModifier, 0) }, [this] { chat.stop(); }, [this] { return chat.busy(); });
+    for (int i = 0; i < effortValues.size(); ++i)
+        add(effortCommands[i], "Assistant effort: " + effortLabels[i],
+            i == 0 ? juce::String("Send no reasoning effort and let the provider choose") : "The Assistant model reasons with " + effortLabels[i].toLowerCase() + " effort", {},
+            [this, i]
+            {
+                storeAiSetting(effortKey(providerSettings().provider).toRawUTF8(), effortValues[i]);
+                configureAssistant();
+                showStatus("Assistant effort: " + effortLabels[i] + ".");
+            }, [this] { return !chat.busy(); });
     add(command::setApiKey, "Set API key", "Add or replace the Assistant's API key for the chosen provider", {}, [this] { askApiKey(); }, always);
     add(command::removeApiKey, "Remove API key", "Delete the chosen provider's API key from the system credential store", {},
         [this]

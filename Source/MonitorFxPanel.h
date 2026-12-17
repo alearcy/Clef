@@ -44,6 +44,7 @@ private:
     void showSlotMenu(const MonitorFx::Pair&, int slot);
     void apply(const juce::Result&);
     void addPlugin(const MonitorFx::Pair&, const juce::PluginDescription&, int beforeSlot);
+    void showEditorWhenFree(const MonitorFx::Pair&, int slot, int attempts);
     ProjectSession& session;
     std::vector<Row> rows;
     int scroll = 0, contentHeight = 0;

@@ -254,20 +254,59 @@ juce::Result ProjectSession::toggleRecordArm(const juce::ValueTree& target)
         return juce::Result::fail("Routing channels and the master cannot be record targets.");
     if (isRecording()) return juce::Result::fail("Stop recording before changing the armed track.");
     edit->getUndoManager().beginNewTransaction("Arm recording track");
-    // D106: an audio track arms on its own; arming a MIDI track replaces the previous MIDI arm only.
-    if (trackKind::isAudio(targetTrack->state))
-        targetTrack->state.setProperty("composerRecordArm", !recordArmed(target), &edit->getUndoManager());
-    else
-    {
-        const bool enable = armedTrackIdentity() != target;
+    // Arm follows the track selection: pressing REC on one of several selected tracks arms (or disarms) all of them.
+    const bool enable = !recordArmed(target);
+    std::vector<te::AudioTrack*> group { targetTrack };
+    if (std::find(trackSelection.begin(), trackSelection.end(), target) != trackSelection.end())
+        for (const auto& identity : trackSelection)
+            if (auto* other = resolveTrack(identity); other != nullptr && other != targetTrack
+                && trackRole::acceptsClips(trackRole::read(other->state))
+                && !static_cast<bool>(other->state["composerFrozen"]) && !trackDisabled(other->state))
+                group.push_back(other);
+    // D106: audio tracks arm independently; a MIDI arm is exclusive among MIDI tracks, so the first MIDI track of the group wins.
+    te::AudioTrack* midiTarget = nullptr;
+    for (auto* track : group)
+        if (!trackKind::isAudio(track->state)) { midiTarget = track; break; }
+    for (auto* track : group)
+        if (trackKind::isAudio(track->state))
+            track->state.setProperty("composerRecordArm", enable, &edit->getUndoManager());
+    if (midiTarget != nullptr)
         for (auto* track : channelTracks(*edit))
             if (!trackKind::isAudio(track->state))
-                track->state.setProperty("composerRecordArm", enable && track->state == target, &edit->getUndoManager());
-    }
+                track->state.setProperty("composerRecordArm", enable && track == midiTarget, &edit->getUndoManager());
     modified = true;
     updateMidiInputs(); // D67: Auto tracks follow the arm
     // Automatic low latency follows the take, not the arm: reopening the device stalls the UI (about a second
     // on Core Audio), so an arm never touches it.
+    return juce::Result::ok();
+}
+juce::Result ProjectSession::setRecordArm(const std::vector<juce::ValueTree>& targets, bool enabled)
+{
+    if (isRecording()) return juce::Result::fail("Stop recording before changing the armed track.");
+    std::vector<te::AudioTrack*> tracks;
+    for (const auto& identity : targets)
+        if (auto* track = identity.isValid() ? resolveTrack(identity) : nullptr; track != nullptr
+            && trackRole::acceptsClips(trackRole::read(track->state))
+            && !static_cast<bool>(track->state["composerFrozen"]) && !trackDisabled(track->state))
+            tracks.push_back(track);
+    if (tracks.empty()) return juce::Result::fail("Choose a track that can record.");
+    auto& history = edit->getUndoManager();
+    if (!trackStateGesture) history.beginNewTransaction("Arm recording tracks");
+    te::AudioTrack* midiTarget = nullptr;
+    for (auto* track : tracks)
+        if (!trackKind::isAudio(track->state)) { midiTarget = track; break; }
+    for (auto* track : tracks)
+        if (trackKind::isAudio(track->state) && static_cast<bool>(track->state["composerRecordArm"]) != enabled)
+            track->state.setProperty("composerRecordArm", enabled, &history);
+    if (midiTarget != nullptr)
+        for (auto* track : channelTracks(*edit))
+            if (!trackKind::isAudio(track->state))
+            {
+                const bool value = enabled && track == midiTarget;
+                if (static_cast<bool>(track->state["composerRecordArm"]) != value) track->state.setProperty("composerRecordArm", value, &history);
+            }
+    modified = true;
+    updateMidiInputs();
     return juce::Result::ok();
 }
 void ProjectSession::setTakeLowLatency(bool taking)

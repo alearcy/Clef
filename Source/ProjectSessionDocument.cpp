@@ -64,6 +64,10 @@ bool routingWouldCycle(te::AudioTrack& source, te::AudioTrack& destination)
         if (seen.contains(track)) continue;
         seen.add(track);
         if (auto* next = track->getOutput().getDestinationTrack()) pending.add(next);
+        // D127: a summing bus of track inputs leads on to the receiving track.
+        if (const auto tag = track->state[sidechain::property].toString(); tag.startsWith(inputBus::prefix))
+            for (auto* other : tracks)
+                if (other->itemID.toString() == tag.fromFirstOccurrenceOf(inputBus::prefix, false, false)) pending.add(other);
         for (auto* plugin : track->pluginList)
             if (auto* send = dynamic_cast<te::AuxSendPlugin*>(plugin))
                 for (auto* other : tracks)
