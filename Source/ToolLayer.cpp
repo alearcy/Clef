@@ -456,7 +456,8 @@ bool ToolLayer::commandHidden(int id)
     static const std::set<int> hidden { editTemplate, setDefaultTemplate, clearDefaultTemplate, newFromTrackPreset, record, monitor, audioSettings, discoverPlugins, trackArm, trackInput, trackAudioInput,
         trackAudioMonitor, trackOutput, audioInputGroups, selectAllAudioInputs, selectAllAudioOutputs, captureMidi, stepInput,
         settings, tapTempoLearn, lowLatencyToggle, lowLatencyManual, lowLatencyAutomatic, lowLatencyBuffer, cycleAutoMonitoring,
-        toggleAiChat, toggleMcpServer, setApiKey, removeApiKey, newMcpToken, keybindings, palette };
+        toggleAiChat, toggleMcpServer, setApiKey, removeApiKey, newMcpToken, keybindings, palette,
+        assistantEffortDefault, assistantEffortLow, assistantEffortMedium, assistantEffortHigh };
     return hidden.count(id) > 0;
 }
 bool ToolLayer::commandWritesFiles(int id)

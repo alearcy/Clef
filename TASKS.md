@@ -27,8 +27,8 @@ Done.
 
 
 **Fixes from the 2026-12-17 review (open).** Each needs a repro on the Mac before a change:
-- A VI on a muted track does not initialise (Kontakt/Spitfire): fix on its own branch (muted tracks keep processing), awaiting review
-- [D132 — Assistant: sign in with ChatGPT](Specs/D132-ChatGPT-Sign-In.md) — draft, awaiting approval
+- A VI on a muted track does not initialise (Kontakt/Spitfire): muted tracks keep processing their plugins; check on the Mac
+- [D132 — Assistant reasoning effort](Specs/D132-Assistant-Effort.md): implemented; check on the Mac
 - Several selected tracks: move and fades apply to every selected track (cut and arm already do)
 
 **Templates and presets.** Done.
