@@ -26,6 +26,13 @@ Done.
 - [D125 — Project overview minimap and toggleable status info box](Specs/D125-Project-Overview-Footer.md) — implemented, automated checks green; awaiting GUI check and CI
 
 
+**Fixes from the 2026-12-17 review (open).** Each needs a repro on the Mac before a change:
+- Audio part rebuilds its waveform after a cut (check whether the part is warped or stretched: a split changes the warp copy's key)
+- Merged stereo track (D127) offers no Editor for its part
+- A VI loaded on a soloed track reports "no audio output" and the library does not load
+- ChatGPT/OpenAI subscription sign-in for the Assistant (new feature: needs an interview and a spec; today both providers use an API key)
+- Several selected tracks: move and fades apply to every selected track (cut and arm already do)
+
 **Templates and presets.** Done.
 
 **6 Recording and takes.** Done.

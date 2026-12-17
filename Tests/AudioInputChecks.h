@@ -72,7 +72,7 @@ inline void checkAudioInputs(const juce::File& directory)
     session.stop();
     check(session.undo() && !session.audioMonitoring(second), "Audio monitoring undo");
     check(session.redo() && session.audioMonitoring(second), "Audio monitoring redo");
-    check(session.midiInputID(first).isEmpty() && !session.monitoring(first) && !session.isRecording(), "Audio monitor never changes MIDI monitoring/recording");
+    check(!session.monitoring(first) && !session.isRecording(), "Audio monitor never changes MIDI monitoring/recording");
     const auto file = directory.getChildFile("AudioInput.composer");
     check(session.save(file).wasOk(), "Save audio input routes");
     const auto canUndo = session.canUndo(), canRedo = session.canRedo();

@@ -234,6 +234,32 @@ void TempoLane::paint(juce::Graphics& g)
             g.setColour(palette::text);
             g.drawText(label, box, juce::Justification::centred);
         }
+        // The tempo of the hovered point and of the selected ones (up to six), in a badge beside each, so a point
+        // is never just a dot. While a drag shows its own label, only that one is on screen.
+        if (!session.tempoTrackCollapsed() && label.isEmpty())
+        {
+            std::vector<double> badges;
+            if (selection.size() <= 6) badges = selection;
+            if (hoveredBeat) badges.push_back(*hoveredBeat);
+            std::vector<double> done;
+            g.setFont(11.0f);
+            for (const auto beat : badges)
+            {
+                if (std::any_of(done.begin(), done.end(), [beat](double d) { return std::abs(d - beat) < 1.0e-9; })) continue;
+                done.push_back(beat);
+                const auto found = std::find_if(map.begin(), map.end(), [beat](const Point& p) { return std::abs(p.beat - beat) < 1.0e-9; });
+                if (found == map.end()) continue;
+                const auto text = bpmText(found->bpm);
+                const auto width = static_cast<float>(juce::GlyphArrangement::getStringWidth(style::font(11.0f), text)) + 10.0f;
+                const auto px = xOf(found->beat), py = yOf(found->bpm);
+                const auto x = px + 10.0f + width > static_cast<float>(getWidth()) ? px - 10.0f - width : px + 10.0f;
+                const auto box = juce::Rectangle<float>(x, std::clamp(py - 8.0f, static_cast<float>(top), static_cast<float>(top + height) - 14.0f), width, 14.0f);
+                g.setColour(palette::surface);
+                g.fillRoundedRectangle(box, 2);
+                g.setColour(palette::text);
+                g.drawText(text, box, juce::Justification::centred);
+            }
+        }
     }
     // Header in the track column, painted last so the curve never shows through it.
     style::paintGlobalHeader(g, { viewX, top, labelWidth, height }, style::Icon::metronome, "Tempo");
@@ -261,8 +287,17 @@ void TempoLane::paint(juce::Graphics& g)
 
 bool TempoLane::hitTest(int, int y) { return y >= rulerHeight(); }
 
+void TempoLane::mouseExit(const juce::MouseEvent&)
+{
+    if (hoveredBeat) { hoveredBeat.reset(); repaint(); }
+}
+
 void TempoLane::mouseMove(const juce::MouseEvent& e)
 {
+    std::optional<double> over;
+    if (!inHeader(e.position))
+        if (const int hit = pointAt(e.position); hit >= 0) over = shown()[static_cast<size_t>(hit)].beat;
+    if (over != hoveredBeat) { hoveredBeat = over; repaint(); }
     const bool edge = !session.tempoTrackCollapsed() && e.position.y >= getHeight() - 4;
     setMouseCursor(edge ? juce::MouseCursor(juce::MouseCursor::UpDownResizeCursor)
                    : inHeader(e.position) ? juce::MouseCursor(juce::MouseCursor::NormalCursor)

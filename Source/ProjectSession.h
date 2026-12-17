@@ -138,6 +138,8 @@ public:
     juce::ValueTree armedTrackIdentity() const;
     juce::ValueTree recordingTarget() const;
     juce::Result toggleRecordArm(const juce::ValueTree&);
+    // Sets the arm of every target at once (a REC sweep over the track headers). A MIDI arm stays exclusive.
+    juce::Result setRecordArm(const std::vector<juce::ValueTree>&, bool enabled);
     bool recordingOn(const juce::ValueTree&) const;
     juce::Result record();
     bool isRecording() const;
@@ -1272,7 +1274,7 @@ public:
     bool trackMuted(const juce::ValueTree&) const;
     bool trackSoloed(const juce::ValueTree&) const;
     juce::Result setTrackState(const std::vector<juce::ValueTree>&, bool solo, bool enabled);
-    void beginTrackStateGesture(bool solo);
+    void beginTrackStateGesture(bool solo, const juce::String& name = {});
     void endTrackStateGesture();
     // One undo step for a whole fader/trim drag: nested setters join the open transaction.
     void beginChannelGesture(const juce::String& name);
@@ -1286,6 +1288,9 @@ public:
     bool trackHasColour(const juce::ValueTree&) const;
     juce::Result setTrackColour(const juce::ValueTree&, const juce::Colour&);
     juce::Result resetTrackColour(const juce::ValueTree&);
+    // The same change on every given track, as one undo step.
+    juce::Result setTrackColours(const std::vector<juce::ValueTree>&, const juce::Colour&);
+    juce::Result resetTrackColours(const std::vector<juce::ValueTree>&);
     // Distinct random colours for these tracks, in one undo step.
     juce::Result randomiseTrackColours(const std::vector<juce::ValueTree>&);
     juce::Result renameTrack(const juce::ValueTree&, const juce::String&);
@@ -2231,6 +2236,7 @@ private:
     void changeListenerCallback(juce::ChangeBroadcaster*) override;
     // Cached discovery only, never a second routing/model authority.
     mutable bool audioInputCacheDirty = true;
+    mutable std::map<juce::String, double> audioInputMissingSince; // per input id: when it was first not found, for the grace period
     mutable const juce::AudioIODevice* audioInputCacheDevice = nullptr;
     mutable juce::String audioInputCacheFingerprint;
     mutable std::vector<juce::MidiDeviceInfo> cachedAudioInputs;

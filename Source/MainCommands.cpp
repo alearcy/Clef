@@ -1041,8 +1041,22 @@ void MainComponent::initialiseCommands()
     {
         if (commandContext() == CommandContext::notes && roll.articulationFocus()) roll.articulationCommand(command::selectAll);
         else if (commandContext() == CommandContext::notes && roll.controllerLaneType() >= 0) roll.selectAllControllerPoints();
-        else roll.selectAll();
-    }, notes);
+        else if (commandContext() == CommandContext::notes || commandContext() == CommandContext::inlineNotes) roll.selectAll();
+        else
+        {
+            // Sequencer: every part first (it moves the active track), then every track.
+            std::vector<juce::ValueTree> every;
+            for (const auto& part : session.parts()) every.push_back(part.identity);
+            session.selectParts(every);
+            const int count = session.musicalTrackCount();
+            if (count > 0 && session.selectTrack(0, false)) session.selectTrack(count - 1, true);
+            refresh();
+        }
+    }, [this, notes, editable]
+    {
+        const auto context = commandContext();
+        return notes() || (editable() && (context == CommandContext::parts || context == CommandContext::tracks));
+    });
     // D121: the arrangement's area switches between the Sequencer, the Editor and the FX Racks.
     add(command::toggleEditor, "Toggle Sequencer/Editor", "View", "Switch the arrangement's area between the Sequencer and the Editor", {key('E', cmd)}, [this]
     { showView(centreView() == CentreView::editor ? CentreView::sequencer : CentreView::editor); },

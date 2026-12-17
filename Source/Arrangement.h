@@ -405,6 +405,7 @@ private:
     void renameTrack(const juce::ValueTree&);
     void renamePart(const juce::ValueTree&);
     void chooseTrackColour(const juce::ValueTree&);
+    void chooseTrackColours(const std::vector<juce::ValueTree>&);
     void confirmColour(const juce::Colour&);
     void cancelColour();
     void confirmDeleteTracks(const std::vector<juce::ValueTree>&);

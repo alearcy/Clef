@@ -174,7 +174,17 @@ void Arrangement::splitAtPlayhead()
 {
     if (timeline->partKeyboardTarget && performRangeCommand(command::splitAtPlayhead)) return;
     auto targets = session.selectedArrangementParts();
-    if (targets.empty())
+    // Several selected tracks cut together: every part of those tracks that the playhead crosses is split.
+    const auto& selectedTracks = session.selectedTrackIdentities();
+    if (selectedTracks.size() > 1)
+    {
+        for (const auto& part : session.parts())
+            for (const auto& track : selectedTracks)
+                if (session.trackIdentity(part.track) == track
+                    && std::find(targets.begin(), targets.end(), part.identity) == targets.end())
+                    targets.push_back(part.identity);
+    }
+    else if (targets.empty())
         for (const auto& part : session.parts())
             if (part.track == session.selectedTrackIndex()) targets.push_back(part.identity);
     cutParts(targets, { session.positionInBeats() });
@@ -726,8 +736,10 @@ void Arrangement::performCommand(int id)
     {
         case command::trackMute: timeline->toggleState(session.selectedTrackIdentity(), false); break;
         case command::trackSolo: timeline->toggleState(session.selectedTrackIdentity(), true); break;
-        case command::chooseTrackColour: chooseTrackColour(session.selectedTrackIdentity()); break;
-        case command::resetTrackColour: apply(session.resetTrackColour(session.selectedTrackIdentity())); break;
+        case command::chooseTrackColour: chooseTrackColours(session.selectedTrackIdentities().empty()
+            ? std::vector<juce::ValueTree> { session.selectedTrackIdentity() } : session.selectedTrackIdentities()); break;
+        case command::resetTrackColour: apply(session.resetTrackColours(session.selectedTrackIdentities().empty()
+            ? std::vector<juce::ValueTree> { session.selectedTrackIdentity() } : session.selectedTrackIdentities())); break;
         case command::addTrack: addTrackNow(); break;
         case command::addAudioTrack: apply(session.addAudioTrack()); break;
         case command::addPart: addPartNow(); break;
@@ -1539,8 +1551,10 @@ void Arrangement::fitWidth()
 {
     if (restoreFit(command::fitArrangementWidth)) return;
     const auto parts = session.parts();
-    auto end = session.projectRange().end;
+    // Fit follows the content, not the project length: it ends at the last part, however much empty project follows.
+    double end = 0;
     for (const auto& part : parts) end = std::max(end, part.start + part.length);
+    if (parts.empty()) end = session.projectRange().end;
     // An empty project still shows its first 16 bars.
     if (parts.empty())
         if (const auto bars = session.barsInRange(0, 16 * 256.0); bars.size() >= 16) end = std::max(end, bars[15].start + bars[15].length);

@@ -476,7 +476,8 @@ void Arrangement::Timeline::updateControls(bool contentChanged)
         search.setBounds(searchLeft, y, std::max(40, addButton.getX() - 6 - searchLeft), field);
     }
     owner.noteHeaderHeight(headerHeight());
-    divider.setBounds(owner.viewport.getViewPositionX() + labelWidth - 4, 0, 8, getHeight());
+    // Entirely on the header side: a part that starts at the first bar must keep its left edge grabbable.
+    divider.setBounds(owner.viewport.getViewPositionX() + labelWidth - 8, 0, 8, getHeight());
     if (const juce::Range<int> band(bodyTop() - style::trackBandHeight, bodyTop()); band != divider.gap)
     { divider.gap = band; divider.repaint(); }
     positionNameEditor();
@@ -487,7 +488,8 @@ void Arrangement::Timeline::updateControls(bool contentChanged)
 void Arrangement::Timeline::applyPaintState(const std::vector<juce::ValueTree>& targets)
 {
     if (targets.empty()) return;
-    const auto result = owner.session.setTrackState(targets, paintSolo, paintValue);
+    const auto result = paintArm ? owner.session.setRecordArm(targets, paintValue)
+                                 : owner.session.setTrackState(targets, paintSolo, paintValue);
     if (result.failed())
     {
         if (owner.onError) owner.onError(result.getErrorMessage());
@@ -504,10 +506,27 @@ void Arrangement::Timeline::beginStatePaint(const juce::ValueTree& target, bool 
     partKeyboardTarget = false;
     auto& s = owner.session;
     paintSolo = solo;
+    paintArm = false;
     paintValue = !(solo ? s.trackSoloed(target) : s.trackMuted(target));
     paintingState = true;
     paintDirty = false;
     s.beginTrackStateGesture(solo);
+    lastPaintPoint = point;
+    applyPaintState({target});
+}
+
+void Arrangement::Timeline::beginArmPaint(const juce::ValueTree& target, juce::Point<float> point)
+{
+    if (nameEditor.isVisible() && !finishRename()) return;
+    cancel();
+    partKeyboardTarget = false;
+    auto& s = owner.session;
+    paintSolo = false;
+    paintArm = true;
+    paintValue = !s.recordArmed(target);
+    paintingState = true;
+    paintDirty = false;
+    s.beginTrackStateGesture(false, "Paint track record enable");
     lastPaintPoint = point;
     applyPaintState({target});
 }
@@ -540,7 +559,7 @@ void Arrangement::Timeline::dragStatePaint(const juce::MouseEvent& e)
     std::vector<juce::ValueTree> targets;
     for (auto& c : controls)
     {
-        auto& button = paintSolo ? c->solo : c->mute;
+        auto& button = paintArm ? static_cast<juce::Button&>(c->arm) : paintSolo ? static_cast<juce::Button&>(c->solo) : static_cast<juce::Button&>(c->mute);
         const auto rect = getLocalArea(&button, button.getLocalBounds()).toFloat();
         if (crosses(a, b, rect)) targets.push_back(c->target);
     }

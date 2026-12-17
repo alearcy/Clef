@@ -901,6 +901,8 @@ void Arrangement::Timeline::mouseDrag(const juce::MouseEvent& e)
     }
     if (!dragging) return;
     if (e.position.getDistanceFrom(down) > 2.0f) dragMoved = true;
+    // A click that has not moved leaves the part exactly where it was: nothing snaps to the grid until a real drag.
+    if (!dragMoved) return;
     const auto start = moving.start + (e.position.x - down.x) / scale;
     // A group stops where its earliest part reaches the project start.
     double groupStart = moving.start;
@@ -1162,7 +1164,7 @@ void Arrangement::Timeline::mouseUp(const juce::MouseEvent& e)
         else owner.apply(owner.session.moveParts(owner.session.selectedArrangementParts(), previewTrack - moving.track,
                                                  previewStart - moving.start));
     }
-    else owner.apply(owner.session.movePart(moving.identity, previewTrack, previewStart));
+    else if (dragMoved) owner.apply(owner.session.movePart(moving.identity, previewTrack, previewStart));
     repaint();
 }
 

@@ -37,9 +37,25 @@ struct PianoRoll::Articulations : juce::Component, juce::SettableTooltipClient, 
         if (!shown()) return 0;
         if (folded()) return headerHeight;
         if (rows.empty()) return headerHeight + style::metrics::controlHeight;
+        // The block shows every row unless the composer dragged its bottom edge; the notes keep at least 80 px.
         const auto available = owner.getHeight() - owner.rulerHeight() - owner.laneStackHeight()
             - headerHeight - topPadding - bottomPadding - 80;
-        return rowTop + bottomPadding + std::min((int) rows.size() * rowHeight, std::clamp(available, rowHeight, 80));
+        const int all = (int) rows.size() * rowHeight;
+        const int chosen = part.isValid() && (int) part["composerArticulationsHeight"] > 0 ? (int) part["composerArticulationsHeight"] : all;
+        return rowTop + bottomPadding + std::clamp(std::min(chosen, all), rowHeight, std::max(rowHeight, available));
+    }
+    // The bottom edge of the block is a drag handle for its height (kept with the part, like the lane scroll).
+    static constexpr int gripHeight = 6;
+    bool onGrip(float y) const { return !folded() && !rows.empty() && y >= getHeight() - gripHeight; }
+    bool resizing = false;
+    int resizeStartY = 0, resizeStartArea = 0;
+    void setAreaHeight(int area)
+    {
+        if (!part.isValid()) return;
+        part.setProperty("composerArticulationsHeight", std::clamp(area, rowHeight, std::max(rowHeight, (int) rows.size() * rowHeight)), nullptr);
+        owner.resized();
+        scroll = juce::jlimit(0, std::max(0, (int) rows.size() * rowHeight - rowAreaHeight()), scroll);
+        saveView(); resized(); owner.repaint();
     }
     int rowAt(float y) const
     {
@@ -179,6 +195,9 @@ struct PianoRoll::Articulations : juce::Component, juce::SettableTooltipClient, 
                        .withTrimmedLeft(owner.keyWidth + 8), juce::Justification::centredLeft);
             return;
         }
+        // Grip: a short rule on the bottom edge, drag to resize the block.
+        g.setColour(palette::divider);
+        g.fillRect(getWidth() / 2 - 12, getHeight() - 3, 24, 2);
         juce::Graphics::ScopedSaveState body(g);
         g.reduceClipRegion(0, rowTop, getWidth(), rowAreaHeight());
         g.setColour(palette::surface); g.fillRect(0, rowTop, owner.keyWidth, rowAreaHeight());
@@ -229,6 +248,7 @@ struct PianoRoll::Articulations : juce::Component, juce::SettableTooltipClient, 
     {
         if (e.mods.isPopupMenu()) return;
         owner.cancelGesture(); focus();
+        if (onGrip(e.position.y)) { resizing = true; resizeStartY = e.getScreenY(); resizeStartArea = rowAreaHeight(); return; }
         if (e.y < headerHeight) { invoke(command::articulationFold); return; }
         const auto row = rowAt(e.position.y);
         if (row < 0) return;
@@ -257,6 +277,7 @@ struct PianoRoll::Articulations : juce::Component, juce::SettableTooltipClient, 
     }
     void mouseDrag(const juce::MouseEvent& e) override
     {
+        if (resizing) { setAreaHeight(resizeStartArea + e.getScreenY() - resizeStartY); return; }
         if (!dragging || !preview) return;
         const int row = rowAt(e.position.y);
         if (row < 0 || !rows[(size_t) row].available) return;
@@ -270,6 +291,7 @@ struct PianoRoll::Articulations : juce::Component, juce::SettableTooltipClient, 
     }
     void mouseUp(const juce::MouseEvent&) override
     {
+        if (resizing) { resizing = false; return; }
         if (!dragging) return;
         auto proposal = preview; const auto remove = erasing; cancel();
         juce::String id;
@@ -284,7 +306,8 @@ struct PianoRoll::Articulations : juce::Component, juce::SettableTooltipClient, 
         const auto hint = owner.articulationCommandHint ? owner.articulationCommandHint(e.y < headerHeight ? command::articulationFold : command::articulationInsert) : juce::String();
         setTooltip((row >= 0 ? rows[(size_t) row].name + juce::String::fromUTF8(" · ") : juce::String()) + hint
             + (e.x < owner.keyWidth && captionWidth > owner.keyWidth ? juce::String::fromUTF8(" · Scroll horizontally to read the full caption") : juce::String()));
-        setMouseCursor(e.y < headerHeight || e.x < owner.keyWidth ? juce::MouseCursor::NormalCursor : style::toolCursor(owner.currentToolIcon()));
+        setMouseCursor(onGrip(e.position.y) ? juce::MouseCursor::UpDownResizeCursor
+                       : e.y < headerHeight || e.x < owner.keyWidth ? juce::MouseCursor::NormalCursor : style::toolCursor(owner.currentToolIcon()));
     }
     void mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel) override
     {

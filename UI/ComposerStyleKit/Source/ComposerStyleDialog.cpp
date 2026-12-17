@@ -19,8 +19,46 @@ juce::Component* hostFor(juce::Component* anchor)
         if (auto* content = window->getContentComponent()) return content;
     return top;
 }
-juce::String returnGlyph() { return juce::String::fromUTF8(" \xe2\x86\xa9"); }
 constexpr int pad = 16, headingHeight = 24, rowHeight = 24, controlHeight = 22, captionHeight = 16;
+// Dialog text is one step above the body size: a question must read at a glance.
+const float messageSize = static_cast<float>(metrics::body) + 1.0f;
+juce::String returnGlyph() { return juce::String::fromUTF8(" \xe2\x86\xa9"); }
+constexpr int returnIconWidth = 12, returnIconGap = 6;
+
+// A dialog button. The default button ends in a drawn Return arrow, centred on the label's line (a glyph from the
+// text font sat below it).
+struct DialogButton final : juce::TextButton
+{
+    DialogButton(const juce::String& text, bool returnIcon) : juce::TextButton(text + (returnIcon ? returnGlyph() : juce::String())), withIcon(returnIcon) {}
+    // The text keeps its " ↩" (accessibility, tests); it is drawn as an icon instead of a glyph.
+    juce::String label() const { return withIcon ? getButtonText().dropLastCharacters(returnGlyph().length()) : getButtonText(); }
+    void paintButton(juce::Graphics& g, bool over, bool down) override
+    {
+        auto& look = getLookAndFeel();
+        look.drawButtonBackground(g, *this, findColour(getToggleState() ? buttonOnColourId : buttonColourId), over, down);
+        const auto colour = findColour(getToggleState() ? textColourOnId : textColourOffId).withMultipliedAlpha(isEnabled() ? 1.0f : 0.5f);
+        const auto face = font();
+        const int textWidth = juce::roundToInt(juce::GlyphArrangement::getStringWidth(face, label()));
+        const int total = textWidth + (withIcon ? returnIconGap + returnIconWidth : 0);
+        auto area = getLocalBounds().withSizeKeepingCentre(std::min(total, getWidth() - 8), getHeight());
+        g.setColour(colour);
+        g.setFont(face);
+        g.drawText(label(), area.removeFromLeft(textWidth), juce::Justification::centred, false);
+        if (!withIcon) return;
+        area.removeFromLeft(returnIconGap);
+        const auto box = area.withSizeKeepingCentre(returnIconWidth, 10).toFloat();
+        // Return: down from the right edge, left along the bottom, with an arrowhead at the left.
+        juce::Path arrow;
+        arrow.startNewSubPath(box.getRight() - 1.0f, box.getY() + 1.0f);
+        arrow.lineTo(box.getRight() - 1.0f, box.getCentreY() + 1.5f);
+        arrow.lineTo(box.getX() + 1.5f, box.getCentreY() + 1.5f);
+        arrow.startNewSubPath(box.getX() + 4.5f, box.getCentreY() - 1.5f);
+        arrow.lineTo(box.getX() + 1.5f, box.getCentreY() + 1.5f);
+        arrow.lineTo(box.getX() + 4.5f, box.getCentreY() + 4.5f);
+        g.strokePath(arrow, juce::PathStrokeType(1.4f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    }
+    bool withIcon;
+};
 }
 
 juce::String Dialog::Answer::text(const juce::String& id) const
@@ -49,7 +87,7 @@ Dialog::Dialog(Options options, std::function<void(const Answer&)> done) : confi
     {
         const bool isPrimary = !primaryDone && b.result == primary;
         primaryDone = primaryDone || isPrimary;
-        auto button = std::make_unique<juce::TextButton>(b.label + (isPrimary ? returnGlyph() : juce::String()));
+        auto button = std::make_unique<DialogButton>(b.label, isPrimary);
         button->setTitle(b.label);
         button->setWantsKeyboardFocus(false);
         if (isPrimary)
@@ -245,7 +283,7 @@ namespace
 juce::AttributedString headingText(const juce::String& heading)
 {
     juce::AttributedString text;
-    text.append(heading, font(metrics::heading).boldened(), colours::text);
+    text.append(heading, font(static_cast<float>(metrics::heading) + 2.0f).boldened(), colours::text);
     text.setWordWrap(juce::AttributedString::byWord);
     return text;
 }
@@ -261,7 +299,7 @@ int Dialog::messageHeight(int textWidth) const
 {
     if (config.message.isEmpty()) return 0;
     juce::AttributedString text;
-    text.append(config.message, font(), colours::secondary);
+    text.append(config.message, font(messageSize), colours::secondary);
     text.setWordWrap(juce::AttributedString::byWord);
     juce::TextLayout laid;
     laid.createLayout(text, static_cast<float>(textWidth));
@@ -307,7 +345,8 @@ void Dialog::resized()
     auto row = frame.buttons;
     for (auto it = buttons.rbegin(); it != buttons.rend(); ++it)
     {
-        const auto wide = std::max(96, juce::roundToInt(juce::GlyphArrangement::getStringWidth(font(), it->button->getButtonText())) + 40);
+        const auto wide = std::max(96, juce::roundToInt(juce::GlyphArrangement::getStringWidth(font(), it->button->getButtonText()))
+            + 40);
         it->button->setBounds(row.removeFromRight(wide));
         row.removeFromRight(8);
     }
@@ -336,16 +375,18 @@ void Dialog::paint(juce::Graphics& g)
     // The window stays visible behind, dimmed: the box is the only thing that answers.
     g.fillAll(colours::background.darker(0.4f).withAlpha(0.62f));
     const auto frame = layout();
+    // The same corners as every panel of the UI.
+    const auto corner = static_cast<float>(metrics::panelRadius);
     g.setColour(colours::panel);
-    g.fillRect(frame.box);
+    g.fillRoundedRectangle(frame.box.toFloat(), corner);
     g.setColour(colours::divider);
-    g.drawRect(frame.box, 1);
+    g.drawRoundedRectangle(frame.box.toFloat().reduced(0.5f), corner, 1.0f);
     const auto head = headingText(config.heading);
     head.draw(g, frame.heading.withSizeKeepingCentre(frame.heading.getWidth(), laidOutHeight(head, frame.heading.getWidth())).toFloat());
     if (config.message.isNotEmpty())
     {
         juce::AttributedString text;
-        text.append(config.message, font(), colours::secondary);
+        text.append(config.message, font(messageSize), colours::secondary);
         text.setWordWrap(juce::AttributedString::byWord);
         text.draw(g, frame.message.toFloat());
     }

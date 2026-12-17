@@ -382,8 +382,8 @@ juce::PopupMenu Arrangement::trackMenu(const juce::ValueTree& identity) const
     menu.addSectionHeader(identity.isValid() ? session.trackName(identity) : juce::String("Track"));
     add(1, "Rename Track", single && !master);
     menu.addSubMenu("Track Height", heightMenu(identity));
-    add(command::chooseTrackColour, "Track Colour...", single);
-    add(command::resetTrackColour, "Reset Track Colour", single);
+    add(command::chooseTrackColour, several ? "Track Colours..." : "Track Colour...", identity.isValid());
+    add(command::resetTrackColour, several ? "Reset Track Colours" : "Reset Track Colour", identity.isValid());
     add(command::randomTrackColours, several ? "Random Track Colours" : "Random Track Colour", identity.isValid());
     if (!identity.isValid()) return menu;
 
@@ -543,9 +543,8 @@ void Arrangement::showTrackMenu(const juce::ValueTree& identity, juce::Point<int
             if (!safe) return;
             if (result == 1 && targets.size() == 1) safe->renameTrack(identity);
             if (result == 2) safe->confirmDeleteTracks(targets);
-            if (result == command::chooseTrackColour && targets.size() == 1) safe->chooseTrackColour(identity);
-            if (result == command::resetTrackColour && targets.size() == 1)
-                safe->apply(safe->session.resetTrackColour(identity));
+            if (result == command::chooseTrackColour) safe->chooseTrackColours(targets);
+            if (result == command::resetTrackColour) safe->apply(safe->session.resetTrackColours(targets));
             if (result == command::randomTrackColours) safe->apply(safe->session.randomiseTrackColours(targets));
             if (result >= command::trackMicro && result <= command::trackJumbo)
                 safe->applyHeightCommand(result, targets);
@@ -943,6 +942,12 @@ void Arrangement::chooseTrackColour(const juce::ValueTree& identity)
     // The track header and all its parts use the chosen colour.
     chooseColour("Track", session.trackColour(identity), [this, identity](juce::Colour colour)
     { apply(session.setTrackColour(identity, colour)); });
+}
+void Arrangement::chooseTrackColours(const std::vector<juce::ValueTree>& identities)
+{
+    if (identities.empty()) return;
+    chooseColour("Tracks", session.trackColour(identities.front()), [this, identities](juce::Colour colour)
+    { apply(session.setTrackColours(identities, colour)); });
 }
 void Arrangement::confirmColour(const juce::Colour& colour)
 {

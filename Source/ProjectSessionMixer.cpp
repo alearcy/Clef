@@ -224,6 +224,10 @@ te::AudioTrack* ProjectSession::insertChannel(const juce::String& name, TrackRol
     track->pluginList.addDefaultTrackPlugins(false);
     // Tracktion's own setter writes the colour in its stored form, inside the caller's transaction.
     if (colour.getAlpha() > 0) track->setColour(colour);
+    // A new MIDI track listens to every connected MIDI input ("Any") until the composer picks one.
+    if (channelRole == TrackRole::hybrid && musicalKind == TrackKind::midi)
+        if (const auto inputs = midiInputs(); !inputs.empty() && inputs.front().name == "Any")
+            track->state.setProperty("composerMidiInput", inputs.front().identifier, nullptr);
     // Every new channel feeds the master, exactly like the channels migrated into it; only the
     // master itself feeds the hardware output.
     if (channelRole != TrackRole::master) routeToMainOutput(*track);

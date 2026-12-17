@@ -1522,6 +1522,8 @@ void MainComponent::followPlayhead(double beat)
         else
             return;
     }
+    // While recording the composer must see the take grow: a scroll the view made itself must not pause the follow.
+    if (session.isRecording()) followPausedByUserScroll = false;
     if (followPausedByUserScroll)
     {
         if (arrangement.isBeatVisible(beat))

@@ -58,8 +58,10 @@ struct CommandChecks
             "Single arm replacement undoes atomically");
         require(main.session.redo() && main.session.armedTrackIdentity() == first, "Redo arm replacement");
         main.session.selectTrack(1);
+        // A new MIDI track listens to "Any" when the engine offers it: the rejected choice must change neither track.
+        const auto inputBefore = std::pair(main.session.midiInputID(first), main.session.midiInputID(second));
         require(main.session.setMidiInput("unavailable-d19-device", first).failed()
-            && main.session.midiInputID(first).isEmpty() && main.session.midiInputID(second).isEmpty(),
+            && main.session.midiInputID(first) == inputBefore.first && main.session.midiInputID(second) == inputBefore.second,
             "Unavailable input rejects before changing either track");
         require(main.session.setMidiOutput("unavailable-d19-device", first).failed()
             && main.session.setAudioOutput("unavailable-d19-device", first).failed(),

@@ -281,7 +281,9 @@ std::vector<juce::MidiDeviceInfo> ProjectSession::audioInputs() const
         }
     audioInputCacheDevice = hardware;
     audioInputCacheFingerprint = fingerprint();
-    audioInputCacheDirty = false;
+    // An empty list is read while the device is still reconfiguring: do not keep it, or the inputs show as
+    // unavailable until something else invalidates the cache.
+    audioInputCacheDirty = cachedAudioInputs.empty();
     return cachedAudioInputs;
 }
 juce::String ProjectSession::audioInputID(const juce::ValueTree& target) const
@@ -294,9 +296,16 @@ juce::String ProjectSession::audioInputName(const juce::ValueTree& target) const
     const auto id = audioInputID(target);
     if (const int count = trackInputCount(target); count > 0) return juce::String(count) + (count == 1 ? " track" : " tracks");
     if (id.isEmpty()) return "None";
-    for (const auto& input : audioInputs()) if (input.identifier == id) return input.name;
+    auto& missingSince = audioInputMissingSince[id];
+    for (const auto& input : audioInputs()) if (input.identifier == id) { missingSince = 0; return input.name; }
     auto* track = resolveTrack(target);
-    return "Unavailable: " + (track ? track->state["composerAudioInputName"].toString() : id);
+    const auto stored = track ? track->state["composerAudioInputName"].toString() : id;
+    // A device change makes the list blink empty for a moment: an input is only called unavailable once it has been
+    // missing for a while.
+    const auto now = juce::Time::getMillisecondCounterHiRes();
+    if (missingSince <= 0) missingSince = now;
+    if (now - missingSince < 1500.0 && stored.isNotEmpty()) return stored;
+    return "Unavailable: " + stored;
 }
 bool ProjectSession::audioMonitoring(const juce::ValueTree& target) const
 {
