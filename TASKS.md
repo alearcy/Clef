@@ -4,6 +4,30 @@ The single ordered plan: take the first line of the first incomplete wave, spec 
 A line becomes a link once its specification exists in `Specs/`; when the task is done its line is removed.
 A spec in `Specs/` that this list does not link is done.
 
+**P0 — Protect recordings and delivered audio.** Work in this order, one task at a time.
+- [F09 — Protect existing renders and reject unsupported formats](Specs/F09-Safe-Render-Replacement.md) — implemented, local checks passed, awaiting CI and merge
+- [F10 — Report recording failures even when Stop comes first](Specs/F10-Recording-Final-Status.md) — implemented, local checks and EVO 16 Stop test passed, awaiting CI and merge
+- [F11 — Keep master MONO out of deliveries](Specs/F11-Mono-Monitoring.md)
+- [F12 — Keep later clips and notes out of render tails](Specs/F12-Isolated-Render-Tails.md)
+
+**P1 — Real-time safety, DSP accuracy and studio qualification.** Reproduce suspected defects before changing the engine.
+- [F13 — Give the audio thread exclusive ownership of smoothing](Specs/F13-DSP-Control-Ownership.md)
+- [F14 — Remove callback waits from Monitor FX](Specs/F14-Monitor-FX-Publication.md)
+- [F15 — Retire part gain curves after the last reader](Specs/F15-Gain-Curve-Lifetime.md)
+- [F16 — Remove DC bias from PCM quantization and dither](Specs/F16-PCM-Dither.md)
+- [F17 — Verify muted instruments, plugin recall and latency changes](Specs/F17-Instrument-Recall.md)
+- [F18 — Contain invalid plugin output and measure denormal cost](Specs/F18-Invalid-Audio-Samples.md)
+- [E11 — Validate sample-rate conversion, LUFS and true peak](Specs/E11-Conversion-And-Metering.md)
+- [E12 — Measure summing, automation timing and stereo coherence](Specs/E12-Mix-And-Automation-Accuracy.md)
+- [E13 — Qualify real orchestral templates and playback deadlines](Specs/E13-Orchestral-Stress.md)
+- [E14 — Qualify multichannel recording and physical latency on EVO 16](Specs/E14-EVO16-Recording.md)
+- [D135 — Expose audio deadline and dropout diagnostics](Specs/D135-Audio-Diagnostics.md)
+
+**P2 — Plugin isolation and audio interchange.** Confirm new feature workflows before implementation.
+- [E03 — Probe out-of-process plugin hosting](Specs/E03-Plugin-Isolation.md)
+- [D136 — Offer isolated hosting for eligible instruments and effects](Specs/D136-Isolated-Plugin-Hosting.md)
+- [D116 — Write BWF timestamps for stem placement in other DAWs](Specs/D116-BWF-Stem-Placement.md)
+
 **Process** — development cost and verification; no change to the app's behaviour
 Done.
 
@@ -28,7 +52,6 @@ Done.
 
 
 **Fixes from the 2026-12-17 review (open).** Each needs a repro on the Mac before a change:
-- A VI on a muted track does not initialise (Kontakt/Spitfire): muted tracks keep processing their plugins; check on the Mac
 - [D132 — Assistant reasoning effort](Specs/D132-Assistant-Effort.md): implemented; check on the Mac
 - Several selected tracks: move and fades apply to every selected track (cut and arm already do)
 
@@ -51,15 +74,7 @@ Done.
 
 **UI motion and in-place editors** — composer request 2026-12-11. Done.
 
-**11 Stems and notation**
-- D116 — BWF timecode in rendered stems, so Digital Performer places them on import
-
-**12 Picture**
-- E09 — Probe: video playback in sync with the transport
-- D118 — Video track
-
 **13 Plugin hosting**
-- E03 — Probe: out-of-process plugin hosting
 - [D09 — CLAP instruments](Specs/D09-CLAP-Instruments.md) — deferred until a hosting adapter exists
 
 **14 Suno stems to articulated orchestral MIDI** — one JSON map per sample library; articulations are D63 directions
@@ -70,6 +85,10 @@ Done.
 - D107 — Groove: extract from audio or MIDI, apply to MIDI and audio, a groove library across projects (split from D73)
 - E07 — Probe: whisper.cpp word timestamps on sung vocals, local model
 - D95 — Lyric lane: words extracted from a vocal clip, edges snapped to transients, a word selects its range for editing
+
+**P3 — Picture and timecode.** Deferred until the composer starts working with video.
+- [E09 — Probe video sync, timecode and frame rates](Specs/E09-Picture-Sync.md)
+- [D118 — Add a synchronized video track and timecode workflow](Specs/D118-Video-Track.md)
 
 Working rules for this list:
 
