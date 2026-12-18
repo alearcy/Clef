@@ -755,3 +755,7 @@ void checkTrackStatePlayback()
 #include "TrackInputChecks.h"
 #include "TrackDisable.h"
 #include "DisablePlaybackChecks.h"
+#include "InstrumentRecallPlaybackChecks.h"
+#include "ConversionMeteringChecks.h"
+#include "MixAccuracyChecks.h"
+#include "InvalidSamplesPlaybackChecks.h"

@@ -115,6 +115,9 @@ public:
     juce::Result releaseQuarantinedPlugin(const juce::String& pluginIdentifier);
     // Judges every plugin load started so far; a plugin that created no instance is quarantined.
     void settlePluginLoads();
+    // F18: when plugins or the device output produced NaN or infinity since the last call (silenced on the audio
+    // thread), the sentence to show; at most one every five seconds, empty otherwise.
+    juce::String takeInvalidAudioNotice();
     // A plugin was quarantined by a failed load: its name and reason, for the status row.
     std::function<void(const juce::String&)> onPluginQuarantined;
     std::function<void(const juce::String&)> onLowLatencyFailed; // a take's automatic buffer change failed
@@ -2277,6 +2280,8 @@ private:
     static juce::Result validate(const NoteValue&, double clipLength);
     std::shared_ptr<EngineHost> host; // before `edit`: the engine outlives it
     std::shared_ptr<class PluginQuarantine> quarantine; // the host's
+    std::uint32_t invalidAudioSeen = 0;
+    double invalidAudioShownMs = -1.0e9;
     tracktion::Engine* engine = nullptr; // the host's
     void allocatePlayback(); // the playback graph, for the front project only
     friend class EngineHost;

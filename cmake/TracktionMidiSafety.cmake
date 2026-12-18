@@ -152,8 +152,19 @@ composer_replace_unique(builder "    auto fIn = clip.getFadeIn();\n    auto fOut
 # its parts, plugins, sends and output produce nothing and what is routed into it is silent there.
 composer_replace_unique(builder "        if (! t->isProcessing (true))\n            return {};\n\n        if (! t->createsOutput())"
     "        if (! t->isProcessing (true) || composer::trackDisable::effective (t->edit.state, t->state))\n            return {};\n\n        if (! t->createsOutput())")
+# E11: an audio part whose file has another rate than the graph is converted by WaveNodeRealTime (continuous
+# libsamplerate stream) at sinc best quality, in playback and renders. WaveNode, the proxy path, re-derives its
+# Lagrange ratio per block from rounded file positions (block-rate phase jitter) and has no anti-alias filter.
+composer_replace_unique(builder "    if (clip.canUseProxy())\n    {\n        assert (role != ClipRole::launcher);"
+    "    const auto composerFileRate = original.getSampleRate();\n    const bool composerConvertsRate = composerFileRate > 0.0 && composerFileRate != params.sampleRate;\n\n    if (clip.canUseProxy() && (clip.usesTimeStretchedProxy() || ! composerConvertsRate))\n    {\n        assert (role != ClipRole::launcher);")
+composer_replace_unique(builder "                                               clip.getResamplingQuality(),\n                                               speedFadeDesc, std::move (editTempoPosition),\n                                               timeStretcherMode, timeStretcherOpts,"
+    "                                               composerConvertsRate ? ResamplingQuality::sincBest : clip.getResamplingQuality(),\n                                               speedFadeDesc, std::move (editTempoPosition),\n                                               timeStretcherMode, timeStretcherOpts,")
 file(WRITE "${_te_generated}/ComposerEditNodeBuilder.cpp" "${builder}")
 file(READ "${_te_module}/playback/graph/tracktion_PluginNode.cpp" pluginNode)
+# E12: automation of an internal stage (fader, pan, Clef's channel stages) is read every 32 samples (64 at 88.2 and
+# 96 kHz), so a breakpoint lands within 0.75 ms at any block size; a hosted plugin keeps 128 (one processBlock each).
+composer_replace_unique(pluginNode "        subBlockSizeToUse = std::max (128, 128 * juce::roundToInt (info.sampleRate / 44100.0));"
+    "        subBlockSizeToUse = dynamic_cast<ExternalPlugin*> (plugin.get()) != nullptr ? std::max (128, 128 * juce::roundToInt (info.sampleRate / 44100.0))\n                                                                                   : std::max (32, 32 * juce::roundToInt (info.sampleRate / 44100.0));")
 composer_replace_unique(pluginNode "            // Process the plugin"
     "            if (plugin->isEnabled() && dynamic_cast<ExternalPlugin*> (plugin.get()) != nullptr)\n                midiMessageArray.removeIf ([] (const auto& m)\n                {\n                    if (! m.composerAttack.isDirected() || m.composerAttack.routedTarget == m.composerAttack.target) return false;\n                    ::composer::midi::opaqueMidiEncountered = true;\n                    return true;\n                });\n\n            // Process the plugin")
 composer_replace_unique(pluginNode "    isPrepared = true;"
@@ -164,6 +175,9 @@ composer_replace_unique(pluginNode "            isAllNotesOff = isAllNotesOff ||
     "            // Composer: explicit scoped mute cleanup arrives from the pre-plugin MIDI gate.")
 composer_replace_unique(pluginNode "        outputBuffers.midi.isAllNotesOff = isAllNotesOff;"
     "        outputBuffers.midi.isAllNotesOff = isAllNotesOff;\n        if (auto* native = dynamic_cast<::composer::rackNode::MidiNode*> (plugin.get()))\n        {\n            midiMessageArray.swapWith (outputBuffers.midi);\n            auto audio = toAudioBuffer (outputAudioView);\n            auto context = getPluginRenderContext (getEditTimeRange(), audio);\n            native->applyBypassedToBuffer (context);\n            midiMessageArray.swapWith (outputBuffers.midi);\n        }")
+# F18: NaN and infinity never leave a plugin node (Tracktion's sanitiser caught NaN only); a fault is counted.
+composer_replace_unique(pluginNode "    sanitise (outputAudioView);"
+    "    {\n        auto composerGuarded = toAudioBuffer (outputAudioView);\n        bool composerFound = false;\n        for (int c = 0; c < composerGuarded.getNumChannels(); ++c)\n            composerFound = ::composer::audioGuard::clean (composerGuarded.getWritePointer (c), composerGuarded.getNumSamples()) || composerFound;\n        if (composerFound)\n            ::composer::audioGuard::report (plugin->itemID.getRawID());\n    }")
 file(WRITE "${_te_generated}/ComposerPluginNode.cpp" "${pluginNode}")
 file(READ "${_te_module}/playback/graph/tracktion_RackNode.cpp" rackNode)
 # D59.4: a Composer modulator that feeds nothing keeps processing, through a silent sink.
@@ -240,7 +254,7 @@ composer_replace_unique(playback "#include \"playback/graph/tracktion_LoopingMid
 composer_replace_unique(playback "#include \"playback/graph/tracktion_EditNodeBuilder.cpp\""
     "#include \"${CMAKE_SOURCE_DIR}/Source/TrackMidiMuteNode.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/MidiStateChaseNode.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/ChordPlaybackNode.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/TranspositionNode.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/AudioInputRouting.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/TrackKindNodes.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/FreezeNode.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/TrackDisable.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/TrackLatencyNode.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/RenderSourceEndNode.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/ClipAdvanceNode.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/CountInGateNode.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/AudioFades.h\"\n#include \"${_te_generated}/ComposerEditNodeBuilder.cpp\"")
 composer_replace_unique(playback "#include \"playback/graph/tracktion_PluginNode.cpp\""
-    "#include \"${CMAKE_SOURCE_DIR}/Source/RackPerformanceNodes.h\"\n#include \"${_te_generated}/ComposerPluginNode.cpp\"")
+    "#include \"${CMAKE_SOURCE_DIR}/Source/RackPerformanceNodes.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/AudioGuard.h\"\n#include \"${_te_generated}/ComposerPluginNode.cpp\"")
 composer_replace_unique(playback "#include \"playback/graph/tracktion_CombiningNode.cpp\""
     "#include \"${CMAKE_SOURCE_DIR}/Source/CombiningNodeLookup.h\"\n#include \"${_te_generated}/ComposerCombiningNode.cpp\"")
 composer_replace_unique(playback "#include \"playback/graph/tracktion_RackNode.cpp\""

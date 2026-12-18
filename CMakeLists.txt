@@ -393,6 +393,18 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
         # D83: disable and enable tracks; fails on any assertion.
         add_test(NAME DisablePlayback COMMAND TransportTests --disable)
         set_tests_properties(DisablePlayback PROPERTIES TIMEOUT 300 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
+        # F17: muted hosted instruments during live playback; fails on any assertion.
+        add_test(NAME InstrumentRecallPlayback COMMAND TransportTests --instrument-recall)
+        set_tests_properties(InstrumentRecallPlayback PROPERTIES TIMEOUT 300 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
+        # E11: sample-rate conversion and metering against analytic references; fails on any assertion.
+        add_test(NAME ConversionMetering COMMAND TransportTests --conversion)
+        set_tests_properties(ConversionMetering PROPERTIES TIMEOUT 900 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
+        # E12: summing precision and automation timing; fails on any assertion.
+        add_test(NAME MixAccuracy COMMAND TransportTests --mix-accuracy)
+        set_tests_properties(MixAccuracy PROPERTIES TIMEOUT 900 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
+        # F18: invalid plugin output is contained offline and live; fails on any assertion.
+        add_test(NAME InvalidSamplesPlayback COMMAND TransportTests --invalid-samples)
+        set_tests_properties(InvalidSamplesPlayback PROPERTIES TIMEOUT 300 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
         # D82: bounce in place; fails on any assertion.
         add_test(NAME BouncePlayback COMMAND TransportTests --bounce)
         set_tests_properties(BouncePlayback PROPERTIES TIMEOUT 300 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")

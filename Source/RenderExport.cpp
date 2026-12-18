@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <vector>
 
 namespace composer::renderExport
 {
@@ -132,6 +133,19 @@ juce::File lameExecutable(const juce::String& configuredPath)
 
 namespace
 {
+// F18: NaN and infinite samples become silence; returns how many there were.
+juce::int64 silenceInvalid(juce::AudioBuffer<float>& buffer, int n)
+{
+    juce::int64 count = 0;
+    for (int c = 0; c < buffer.getNumChannels(); ++c)
+    {
+        auto* data = buffer.getWritePointer(c);
+        for (int i = 0; i < n; ++i)
+            if (!std::isfinite(data[i])) { data[i] = 0.0f; ++count; }
+    }
+    return count;
+}
+
 // JUCE's WAV reader pads short reads with zeros and returns true. Check actual sample reads
 // after parsing the header, where a short read at the end of a chunk can be legitimate.
 struct RenderInput final : juce::FileInputStream
@@ -165,6 +179,7 @@ std::optional<Measure> measure(const juce::File& floatFile)
     {
         const auto n = static_cast<int>(std::min<juce::int64>(block, reader->lengthInSamples - at));
         if (!reader->read(&buffer, 0, n, at, true, true) || input.shortRead) return {};
+        m.invalid += silenceInvalid(buffer, n);
         meter.process(buffer.getArrayOfReadPointers(), channels, n);
     }
     meter.flush();
@@ -231,6 +246,15 @@ struct ExportStream final : juce::FileOutputStream
     bool& completed;
     juce::int64 extent = 0;
 };
+
+// One sample, already scaled to steps of a `bits` word: rounded to the nearest step (ties to even, so
+// no direction is favoured), clamped to the signed range and left-aligned in 32 bits for JUCE's writers.
+int pcmWord(double v, int bits)
+{
+    const double top = static_cast<double>(1 << (bits - 1));
+    const double q = std::isnan(v) ? 0.0 : std::clamp(std::nearbyint(v), -top, top - 1.0);
+    return static_cast<int>(static_cast<juce::int64>(q) * (juce::int64 { 1 } << (32 - bits)));
+}
 
 bool validExport(const juce::File& file, const juce::AudioFormatReader& source, const Settings& s)
 {
@@ -302,25 +326,43 @@ juce::Result finish(const juce::File& floatFile, const juce::File& target, const
 
     const auto gain = static_cast<float>(juce::Decibels::decibelsToGain(gainDb, -200.0));
     const bool dither = s.dither && ditherApplies(s.format, s.bitDepth);
-    // TPDF: two uniform draws of one step of the output word, summed (±1 LSB triangular).
-    const float lsb = 1.0f / static_cast<float>(1 << (bits - 1));
+    // 16 and 24-bit PCM are quantized here, once, at the output word length. JUCE's float conversion
+    // rounds to 32 bits and its WAV and AIFF writers then shift to the word length, a floor that biased
+    // every sample by half a step; the writers now get words whose dropped low bits are zero.
+    const bool pcm = !isFloat && s.format != Format::mp3;
+    const double steps = static_cast<double>(1 << (bits - 1)); // 1.0 in steps of the output word
     juce::Random random(static_cast<juce::int64>(seed));
     const int block = 8192;
     juce::AudioBuffer<float> buffer(channels, block);
+    std::vector<int> words(pcm ? static_cast<size_t>(channels * block) : 0);
+    std::vector<const int*> wordChannels(static_cast<size_t>(channels) + 1, nullptr);
+    for (int c = 0; c < channels && pcm; ++c) wordChannels[static_cast<size_t>(c)] = words.data() + c * block;
     for (juce::int64 at = 0; at < reader->lengthInSamples; at += block)
     {
         const auto n = static_cast<int>(std::min<juce::int64>(block, reader->lengthInSamples - at));
         if (cancelled && cancelled->load()) return juce::Result::fail("Render cancelled.");
         if (!reader->read(&buffer, 0, n, at, true, true) || input.shortRead)
             return juce::Result::fail("Could not read the rendered audio.");
+        silenceInvalid(buffer, n);
         if (gain != 1.0f) buffer.applyGain(0, n, gain);
-        if (dither)
-            for (int c = 0; c < channels; ++c)
+        if (!pcm)
+        {
+            if (!writer->writeFromAudioSampleBuffer(buffer, 0, n)) return writeError();
+            continue;
+        }
+        for (int c = 0; c < channels; ++c)
+        {
+            const auto* data = buffer.getReadPointer(c);
+            auto* out = words.data() + c * block;
+            for (int i = 0; i < n; ++i)
             {
-                auto* data = buffer.getWritePointer(c);
-                for (int i = 0; i < n; ++i) data[i] += (random.nextFloat() - random.nextFloat()) * lsb;
+                auto v = static_cast<double>(data[i]) * steps;
+                // TPDF: two uniform draws of one step, summed (±1 step triangular), before rounding.
+                if (dither) v += static_cast<double>(random.nextFloat() - random.nextFloat());
+                out[i] = pcmWord(v, bits);
             }
-        if (!writer->writeFromAudioSampleBuffer(buffer, 0, n)) return writeError();
+        }
+        if (!writer->write(wordChannels.data(), n)) return writeError();
     }
     writer.reset(); // MP3: LAME runs on the temporary file here
     if (!completed) return writeError();
