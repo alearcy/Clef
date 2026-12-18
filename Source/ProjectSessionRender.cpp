@@ -413,6 +413,9 @@ juce::Result ProjectSession::render(const renderExport::Settings& settings, cons
             const auto gain = gains[k];
             offThread([&, floatFile, seedOfFile, gain] { result = renderExport::finish(floatFile, job.file, settings, gain, lame, seedOfFile, &cancelFinishing); });
             if (result.failed()) break;
+            if (measures[k].invalid > 0)
+                outcome.warnings.add(job.file.getFileNameWithoutExtension() + " had " + juce::String(measures[k].invalid)
+                                     + " invalid samples (NaN or infinity), delivered as silence");
             const auto peak = measures[k].samplePeakDb + gains[k];
             if (peak > 0.0) outcome.warnings.add(job.file.getFileNameWithoutExtension() + " peaks at +" + juce::String(peak, 1) + " dBFS"
                                                  + (settings.format != renderExport::Format::mp3 && settings.bitDepth == 32 ? "" : " and clips"));

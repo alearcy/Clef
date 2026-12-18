@@ -397,6 +397,9 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
         # E12: summing precision and automation timing; fails on any assertion.
         add_test(NAME MixAccuracy COMMAND TransportTests --mix-accuracy)
         set_tests_properties(MixAccuracy PROPERTIES TIMEOUT 900 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
+        # F18: invalid plugin output is contained offline and live; fails on any assertion.
+        add_test(NAME InvalidSamplesPlayback COMMAND TransportTests --invalid-samples)
+        set_tests_properties(InvalidSamplesPlayback PROPERTIES TIMEOUT 300 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
         # D82: bounce in place; fails on any assertion.
         add_test(NAME BouncePlayback COMMAND TransportTests --bounce)
         set_tests_properties(BouncePlayback PROPERTIES TIMEOUT 300 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")

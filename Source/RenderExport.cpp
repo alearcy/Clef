@@ -133,6 +133,19 @@ juce::File lameExecutable(const juce::String& configuredPath)
 
 namespace
 {
+// F18: NaN and infinite samples become silence; returns how many there were.
+juce::int64 silenceInvalid(juce::AudioBuffer<float>& buffer, int n)
+{
+    juce::int64 count = 0;
+    for (int c = 0; c < buffer.getNumChannels(); ++c)
+    {
+        auto* data = buffer.getWritePointer(c);
+        for (int i = 0; i < n; ++i)
+            if (!std::isfinite(data[i])) { data[i] = 0.0f; ++count; }
+    }
+    return count;
+}
+
 // JUCE's WAV reader pads short reads with zeros and returns true. Check actual sample reads
 // after parsing the header, where a short read at the end of a chunk can be legitimate.
 struct RenderInput final : juce::FileInputStream
@@ -166,6 +179,7 @@ std::optional<Measure> measure(const juce::File& floatFile)
     {
         const auto n = static_cast<int>(std::min<juce::int64>(block, reader->lengthInSamples - at));
         if (!reader->read(&buffer, 0, n, at, true, true) || input.shortRead) return {};
+        m.invalid += silenceInvalid(buffer, n);
         meter.process(buffer.getArrayOfReadPointers(), channels, n);
     }
     meter.flush();
@@ -329,6 +343,7 @@ juce::Result finish(const juce::File& floatFile, const juce::File& target, const
         if (cancelled && cancelled->load()) return juce::Result::fail("Render cancelled.");
         if (!reader->read(&buffer, 0, n, at, true, true) || input.shortRead)
             return juce::Result::fail("Could not read the rendered audio.");
+        silenceInvalid(buffer, n);
         if (gain != 1.0f) buffer.applyGain(0, n, gain);
         if (!pcm)
         {

@@ -54,6 +54,7 @@ void checkDisablePlayback(); // D83
 void checkInstrumentRecallPlayback(); // F17
 void checkConversionMetering(); // E11
 void checkMixAccuracy(); // E12
+void checkInvalidSamplesPlayback(); // F18
 void checkRackUndoPlayback(); // D59
 void checkBouncePlayback();
 void checkMergePlayback();
@@ -631,6 +632,11 @@ int main(int argc, char** argv)
         if (argc > 1 && juce::String(argv[1]) == "--mix-accuracy")
         {
             checkMixAccuracy();
+            return 0;
+        }
+        if (argc > 1 && juce::String(argv[1]) == "--invalid-samples")
+        {
+            checkInvalidSamplesPlayback();
             return 0;
         }
         if (argc > 1 && juce::String(argv[1]) == "--playlist-timing")

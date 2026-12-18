@@ -175,6 +175,9 @@ composer_replace_unique(pluginNode "            isAllNotesOff = isAllNotesOff ||
     "            // Composer: explicit scoped mute cleanup arrives from the pre-plugin MIDI gate.")
 composer_replace_unique(pluginNode "        outputBuffers.midi.isAllNotesOff = isAllNotesOff;"
     "        outputBuffers.midi.isAllNotesOff = isAllNotesOff;\n        if (auto* native = dynamic_cast<::composer::rackNode::MidiNode*> (plugin.get()))\n        {\n            midiMessageArray.swapWith (outputBuffers.midi);\n            auto audio = toAudioBuffer (outputAudioView);\n            auto context = getPluginRenderContext (getEditTimeRange(), audio);\n            native->applyBypassedToBuffer (context);\n            midiMessageArray.swapWith (outputBuffers.midi);\n        }")
+# F18: NaN and infinity never leave a plugin node (Tracktion's sanitiser caught NaN only); a fault is counted.
+composer_replace_unique(pluginNode "    sanitise (outputAudioView);"
+    "    {\n        auto composerGuarded = toAudioBuffer (outputAudioView);\n        bool composerFound = false;\n        for (int c = 0; c < composerGuarded.getNumChannels(); ++c)\n            composerFound = ::composer::audioGuard::clean (composerGuarded.getWritePointer (c), composerGuarded.getNumSamples()) || composerFound;\n        if (composerFound)\n            ::composer::audioGuard::report (plugin->itemID.getRawID());\n    }")
 file(WRITE "${_te_generated}/ComposerPluginNode.cpp" "${pluginNode}")
 file(READ "${_te_module}/playback/graph/tracktion_RackNode.cpp" rackNode)
 # D59.4: a Composer modulator that feeds nothing keeps processing, through a silent sink.
@@ -239,7 +242,7 @@ composer_replace_unique(playback "#include \"playback/graph/tracktion_LoopingMid
 composer_replace_unique(playback "#include \"playback/graph/tracktion_EditNodeBuilder.cpp\""
     "#include \"${CMAKE_SOURCE_DIR}/Source/TrackMidiMuteNode.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/MidiStateChaseNode.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/ChordPlaybackNode.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/TranspositionNode.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/AudioInputRouting.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/TrackKindNodes.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/FreezeNode.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/TrackDisable.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/TrackLatencyNode.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/RenderSourceEndNode.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/ClipAdvanceNode.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/CountInGateNode.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/AudioFades.h\"\n#include \"${_te_generated}/ComposerEditNodeBuilder.cpp\"")
 composer_replace_unique(playback "#include \"playback/graph/tracktion_PluginNode.cpp\""
-    "#include \"${CMAKE_SOURCE_DIR}/Source/RackPerformanceNodes.h\"\n#include \"${_te_generated}/ComposerPluginNode.cpp\"")
+    "#include \"${CMAKE_SOURCE_DIR}/Source/RackPerformanceNodes.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/AudioGuard.h\"\n#include \"${_te_generated}/ComposerPluginNode.cpp\"")
 composer_replace_unique(playback "#include \"playback/graph/tracktion_CombiningNode.cpp\""
     "#include \"${CMAKE_SOURCE_DIR}/Source/CombiningNodeLookup.h\"\n#include \"${_te_generated}/ComposerCombiningNode.cpp\"")
 composer_replace_unique(playback "#include \"playback/graph/tracktion_RackNode.cpp\""
