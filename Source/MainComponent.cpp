@@ -4,6 +4,7 @@
 #include "ProjectPackage.h"
 #include "ProjectTemplates.h"
 #include "AudioImportViews.h"
+#include "AudioDiagnosticsView.h"
 #include "GridControls.h"
 #include "AudioInputPermission.h"
 #include "TrackCreationMenu.h"
@@ -511,6 +512,8 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     secondaryPosition.onClick = [this] { showTransportFormatMenu(1); };
     addAndMakeVisible(formatDisplay);
     formatDisplay.onClick = [this] { commands.invoke(command::audioSettings); };
+    addAndMakeVisible(performanceReadout);
+    performanceReadout.onClick = [this] { commands.invoke(command::showAudioDiagnostics); };
     tempoField.setTitle("Tempo at current position, BPM");
     addAndMakeVisible(tapButton);
     tapButton.setTitle("Tap tempo");
@@ -656,6 +659,8 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
 }
 MainComponent::~MainComponent()
 {
+    if (diagnosticsCallout) diagnosticsCallout->dismiss();
+    if (session.isFront()) session.engineHost().audioDiagnostics().finish(); // D135: closing the project ends its session
     style::removeThemeListener(this);
     shutdownAssistant();
     loadHandle.reset(); // cancels an open in flight and joins its thread while the session still exists
@@ -1315,6 +1320,46 @@ void MainComponent::showRefusedFiles(const ProjectSession::ImportReport& report)
     refusedCallout = &juce::CallOutBox::launchAsynchronously(std::move(view),
         anchor.isEmpty() ? arrangement.getScreenBounds().withSizeKeepingCentre(1, 1) : anchor, nullptr);
 }
+void MainComponent::updateAudioDiagnostics()
+{
+    auto& engine = *session.engineHost().engine;
+    auto& diagnostics = session.engineHost().audioDiagnostics();
+    const auto project = session.file() == juce::File() ? juce::String("Untitled") : session.file().getFileNameWithoutExtension();
+    diagnostics.update(currentDevice(engine), project, [&engine, &diagnostics] { return heaviestPlugins(engine, diagnostics.snapshot().budgetMs); });
+    refreshPerformanceReadout();
+}
+void MainComponent::refreshPerformanceReadout()
+{
+    auto& engine = *session.engineHost().engine;
+    const auto& s = session.engineHost().audioDiagnostics().snapshot();
+    const auto before = performanceReadout.problems();
+    performanceReadout.setValues(s.load, diskLoad(engine, s.budgetMs), s.problems());
+    const auto dot = juce::String::fromUTF8(" · ");
+    const auto described = s.device.rate > 0 ? AudioDiagnosticsView::rateText(s.device.rate) + dot + juce::String(s.device.buffer) + " samples" + dot
+                                                   + "budget " + juce::String(s.budgetMs, 2) + " ms"
+                                             : juce::String("No audio device");
+    const auto tip = withShortcut(described + juce::String::fromUTF8(" — ") + "Show Audio Diagnostics", commands.shortcut(command::showAudioDiagnostics));
+    if (performanceReadout.getTooltip() != tip) performanceReadout.setTooltip(tip);
+    performanceReadout.setTitle(s.problems() > 0 ? "Performance: " + juce::String(s.problems()) + " dropouts or overruns" : juce::String("Performance"));
+    if ((s.problems() > 0) != (before > 0)) resized(); // the count widens the readout
+}
+void MainComponent::showAudioDiagnostics()
+{
+    if (diagnosticsCallout) { diagnosticsCallout->dismiss(); return; }
+    juce::Component::SafePointer<MainComponent> safe(this);
+    auto view = std::make_unique<AudioDiagnosticsView>(
+        [safe]() -> const AudioDiagnostics::Snapshot* { return safe ? &safe->session.engineHost().audioDiagnostics().snapshot() : nullptr; },
+        [safe] { if (safe) safe->commands.invoke(command::resetAudioDiagnostics); });
+    const auto anchor = performanceReadout.isShowing() ? performanceReadout.getScreenBounds()
+                                                       : formatDisplay.isShowing() ? formatDisplay.getScreenBounds()
+                                                       : getScreenBounds().removeFromTop(48).removeFromRight(260).withSizeKeepingCentre(1, 1);
+    diagnosticsCallout = &juce::CallOutBox::launchAsynchronously(std::move(view), anchor, nullptr);
+}
+void MainComponent::resetAudioDiagnostics()
+{
+    session.engineHost().audioDiagnostics().reset("reset");
+    refreshPerformanceReadout();
+}
 // D05 board 2: once on open, the notice in the D88 box lists the missing files; Relink… runs the command.
 void MainComponent::showMissingAudioNotice()
 {
@@ -1560,6 +1605,7 @@ void MainComponent::timerCallback()
         return;
     }
     pollAssistant(); // D89
+    if (++diagnosticsTicks >= 3) { diagnosticsTicks = 0; updateAudioDiagnostics(); } // D135: about 10 Hz
     updateStepInput();
     session.updateRecordingPreview();
     showRecordingStopped(); // D106

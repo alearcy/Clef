@@ -2320,8 +2320,16 @@ void paintLevelMeter(juce::Graphics& g, juce::Rectangle<float> b, LevelMeterStat
     }
 }
 
-void paintPerformance(juce::Graphics& g, juce::Rectangle<int> b, std::optional<float> cpu, std::optional<float> disk)
+void paintPerformance(juce::Graphics& g, juce::Rectangle<int> b, std::optional<float> cpu, std::optional<float> disk, int problems)
 {
+    if (problems > 0)
+    {
+        auto area = b.removeFromRight(PerformanceReadout::problemsWidth).reduced(4, 0);
+        drawIcon(g, Icon::warning, area.removeFromLeft(14).withSizeKeepingCentre(14, 14).toFloat(), colours::danger);
+        g.setColour(colours::danger);
+        g.setFont(font(metrics::body).boldened());
+        g.drawText(problems > 999 ? juce::String("999+") : juce::String(problems), area.withTrimmedLeft(4), juce::Justification::centredLeft);
+    }
     g.setFont(font(metrics::small));
     const auto rowHeight = b.getHeight() / 2;
     for (const auto& [name, value] : { std::pair{ "CPU", cpu }, { "Disk", disk } })
@@ -2336,5 +2344,30 @@ void paintPerformance(juce::Graphics& g, juce::Rectangle<int> b, std::optional<f
         g.setColour(colours::field); g.fillRect(bar); g.setColour(colours::accent);
         if (valid) g.fillRect(bar.withWidth(bar.getWidth() * fraction));
     }
+}
+
+PerformanceReadout::PerformanceReadout() : juce::Button("Performance")
+{
+    setTitle("Performance");
+    setMouseClickGrabsKeyboardFocus(false);
+}
+void PerformanceReadout::setValues(std::optional<float> cpu, std::optional<float> diskValue, int problems)
+{
+    const auto percent = [](std::optional<float> v) { return v && std::isfinite(*v) ? juce::roundToInt(juce::jlimit(0.0f, 1.0f, *v) * 100) : -1; };
+    if (percent(cpu) == percent(load) && percent(diskValue) == percent(disk) && problems == count) return;
+    load = cpu;
+    disk = diskValue;
+    count = problems;
+    repaint();
+}
+void PerformanceReadout::paintButton(juce::Graphics& g, bool over, bool)
+{
+    const auto bounds = getLocalBounds().toFloat();
+    if (showsFocusRing(*this) || over || count > 0)
+    {
+        g.setColour(showsFocusRing(*this) ? colours::accent : colours::controlEdge);
+        g.drawRoundedRectangle(bounds.reduced(0.5f), metrics::controlRadius, 1);
+    }
+    paintPerformance(g, getLocalBounds().reduced(6, 1), load, disk, count);
 }
 }

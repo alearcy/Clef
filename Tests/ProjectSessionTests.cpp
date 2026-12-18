@@ -41,6 +41,8 @@ void require(bool condition, const char* message)
 #include "TrackStateChecks.h"
 #include "UIPerformanceChecks.h"
 #include "LoadTestChecks.h"
+#include "AudioDiagnosticsChecks.h"
+#include "AudioDiagnosticsUIChecks.h"
 #include "TrackColourChecks.h"
 #include "PartRenameChecks.h"
 #include "TrackRoutingChecks.h"
@@ -352,6 +354,20 @@ int main(int argc, char** argv)
             directory.deleteRecursively();
             return 0;
         }
+        // D135: --audio-diagnostics-device [buffer] [instrument us per block] on the default device; 77 = skipped.
+        if (argc > 1 && juce::String(argv[1]) == "--audio-diagnostics-device")
+        {
+            const auto code = composer::AudioDiagnosticsDeviceChecks::run(directory, argc > 2 ? juce::String(argv[2]).getIntValue() : 64,
+                                                                          argc > 3 ? juce::String(argv[3]).getDoubleValue() : 12000.0);
+            directory.deleteRecursively();
+            return code;
+        }
+        if (argc > 1 && juce::String(argv[1]) == "--audio-diagnostics-ui")
+        {
+            composer::AudioDiagnosticsUIChecks::run(directory, argc > 2 ? juce::File(argv[2]) : juce::File());
+            directory.deleteRecursively();
+            return 0;
+        }
         if (argc > 1 && juce::String(argv[1]) == "--audio-process-ui")
         {
             composer::AudioProcessUIChecks::run(directory, argc > 2 ? juce::File(argv[2]) : juce::File());
@@ -429,6 +445,12 @@ int main(int argc, char** argv)
         {
             composer::LoadTestChecks::run(directory, juce::String(argv[2]).getIntValue(), argc > 3 ? juce::String(argv[3]).getDoubleValue() : 600.0,
                                           argc > 4 ? juce::String(argv[4]).getDoubleValue() : 50.0, argc > 5 ? juce::String(argv[5]).getDoubleValue() : 4.0);
+            directory.deleteRecursively();
+            return 0;
+        }
+        if (argc > 1 && juce::String(argv[1]) == "--audio-diagnostics")
+        {
+            composer::AudioDiagnosticsChecks::run(directory);
             directory.deleteRecursively();
             return 0;
         }

@@ -16,7 +16,6 @@ A spec in `Specs/` that this list does not link is done.
 - [E12 — Measure summing, automation timing and stereo coherence](Specs/E12-Mix-And-Automation-Accuracy.md)
 - [E13 — Qualify real orchestral templates and playback deadlines](Specs/E13-Orchestral-Stress.md)
 - [E14 — Qualify multichannel recording and physical latency on EVO 16](Specs/E14-EVO16-Recording.md)
-- [D135 — Expose audio deadline and dropout diagnostics](Specs/D135-Audio-Diagnostics.md)
 
 **P2 — Plugin isolation and audio interchange.** Confirm new feature workflows before implementation.
 - [E03 — Probe out-of-process plugin hosting](Specs/E03-Plugin-Isolation.md)

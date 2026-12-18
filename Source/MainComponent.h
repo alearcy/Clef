@@ -115,6 +115,8 @@ friend struct TemplateUIChecks;
     friend struct SlipUIChecks;
     friend struct SampleZoomChecks;
     friend struct AudioProcessUIChecks;
+    friend struct AudioDiagnosticsUIChecks;
+    friend struct AudioDiagnosticsDeviceChecks;
     friend struct AraUIChecks;
     friend struct TrackAraUIChecks; // D123
     friend struct CommandChecks;
@@ -314,6 +316,11 @@ friend struct TemplateUIChecks;
     void importMidiFiles(const juce::Array<juce::File>&, const juce::ValueTree& track, double beat);
     void updateAudioImport();
     void showRefusedFiles(const ProjectSession::ImportReport&);
+    // D135: the Performance readout follows the audio diagnostics; its call-out holds the details.
+    void updateAudioDiagnostics();
+    void refreshPerformanceReadout();
+    void showAudioDiagnostics();
+    void resetAudioDiagnostics();
     void showMissingAudioNotice();
     void relinkMissingAudio();
     void addAudioFolder();
@@ -654,6 +661,9 @@ friend struct TemplateUIChecks;
     // D44: the primary readout's format chip, and the secondary readout; each click opens its format menu.
     juce::TextButton positionFormatButton, secondaryPosition;
     style::FormatDisplay formatDisplay;
+    style::PerformanceReadout performanceReadout; // D135
+    juce::Component::SafePointer<juce::CallOutBox> diagnosticsCallout;
+    int diagnosticsTicks = 0;
     // D40: flashes with the accent on every tap from any source; right-click holds the MIDI trigger.
     struct TapButton : juce::TextButton
     {

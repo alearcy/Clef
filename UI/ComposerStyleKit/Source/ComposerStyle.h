@@ -814,8 +814,24 @@ void paintLevelMeter(juce::Graphics&, juce::Rectangle<float>, float normalisedPe
 // Host keeps the ballistics; the kit paints peak, hold tick and a clipped flag.
 void paintLevelMeter(juce::Graphics&, juce::Rectangle<float>, LevelMeterState);
 // Fractions are supplied by the host on the message thread; missing data renders as a dash.
+// D135: a positive `problems` (dropouts and overruns since the reset) follows the bars as a warning glyph and
+// count in `danger`, in the last `problemsWidth` pixels.
 void paintPerformance(juce::Graphics&, juce::Rectangle<int>, std::optional<float> cpu,
-                      std::optional<float> disk);
+                      std::optional<float> disk, int problems = 0);
+// D135: the transport bar's readout as a button (it opens the audio diagnostics). Width for the bars, and with a count.
+class PerformanceReadout final : public juce::Button
+{
+public:
+    static constexpr int barsWidth = 130, problemsWidth = 40;
+    PerformanceReadout();
+    void setValues(std::optional<float> cpu, std::optional<float> disk, int problems);
+    int problems() const { return count; }
+    int preferredWidth() const { return barsWidth + (count > 0 ? problemsWidth : 0); }
+    void paintButton(juce::Graphics&, bool over, bool down) override;
+private:
+    std::optional<float> load, disk;
+    int count = 0;
+};
 }
 
 #include "ComposerStyleDialog.h"

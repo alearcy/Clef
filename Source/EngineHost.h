@@ -3,6 +3,7 @@
 #include <functional>
 #include <memory>
 #include "MonitorFx.h"
+#include "AudioDiagnostics.h"
 
 namespace composer
 {
@@ -33,6 +34,8 @@ public:
     ~EngineHost();
     // Created on first use: it publishes to the device, which needs a project's master route.
     MonitorFx& monitorFx();
+    // D135: the audio diagnostics of the device, whichever project is in front.
+    AudioDiagnostics& audioDiagnostics();
 
     std::shared_ptr<EngineHooks> hooks;
     std::shared_ptr<PluginQuarantine> quarantine; // D88: before the engine, whose behaviour points at it
@@ -44,5 +47,6 @@ public:
 
 private:
     std::unique_ptr<MonitorFx> monitor;
+    std::unique_ptr<AudioDiagnostics> diagnostics;
 };
 }
