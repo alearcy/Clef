@@ -11,7 +11,7 @@ A spec in `Specs/` that this list does not link is done.
 - [F12 — Keep later clips and notes out of render tails](Specs/F12-Isolated-Render-Tails.md) — implemented, automated checks and listening check passed, awaiting CI and merge
 
 **P1 — Real-time safety, DSP accuracy and studio qualification.** Reproduce suspected defects before changing the engine.
-- [F13 — Give the audio thread exclusive ownership of smoothing](Specs/F13-DSP-Control-Ownership.md)
+- [F13 — Give the audio thread exclusive ownership of smoothing](Specs/F13-DSP-Control-Ownership.md) — implemented, automated and ThreadSanitizer checks passed, awaiting click check, CI and merge
 - [F14 — Remove callback waits from Monitor FX](Specs/F14-Monitor-FX-Publication.md)
 - [F15 — Retire part gain curves after the last reader](Specs/F15-Gain-Curve-Lifetime.md)
 - [F16 — Remove DC bias from PCM quantization and dither](Specs/F16-PCM-Dither.md)

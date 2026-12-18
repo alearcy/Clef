@@ -1,5 +1,6 @@
 #pragma once
 #include <tracktion_engine/tracktion_engine.h>
+#include "ControlRamp.h"
 
 // D25 channel primitive: a stereo-width stage for the selected channel.
 //
@@ -10,7 +11,8 @@
 //
 // Width is a plain ratio the inspector shows as 0-200 %: 0 = mono (side removed), 1 = 100% unchanged stereo, 2 = 200% max width.
 // A shared 20 ms ramp keeps the change click-free and symmetric, and applyToBuffer performs no
-// allocation, lock or I/O on the audio thread.
+// allocation, lock or I/O on the audio thread. F13: the block reads the automatable parameter (base
+// value or automation) and only the processing thread advances the ramp.
 namespace composer::stereoWidth
 {
 inline constexpr const char* xmlTypeName = "composerStereoWidth";
@@ -53,26 +55,24 @@ public:
         // Through the parameter, never the attached value (Tracktion keeps the base value there);
         // the session wraps it in an undoable action.
         widthParameter->setParameter(static_cast<float>(juce::jlimit(minimumWidth, maximumWidth, value)), juce::sendNotification);
-        updateTargetWidth();
     }
     tracktion::AutomatableParameter::Ptr widthParameter;
 
     void initialise(const tracktion::PluginInitialisationInfo& info) override
     {
-        ramp.reset(info.sampleRate, 0.02);
-        ramp.setCurrentAndTargetValue(static_cast<float>(getWidth()));
+        control.prepare(info.sampleRate, 0.02, static_cast<float>(getWidth()));
     }
 
-    void deinitialise() override { ramp.setCurrentAndTargetValue(1.0f); }
-    void reset() override { ramp.setCurrentAndTargetValue(static_cast<float>(getWidth())); }
+    void deinitialise() override {}
+    void reset() override { control.requestJump(); }
 
     void applyToBuffer(const tracktion::PluginRenderContext& fc) override
     {
         auto* buffer = fc.destBuffer;
         if (buffer == nullptr || fc.bufferNumSamples <= 0 || buffer->getNumChannels() < 2) return;
         // The automated value, not the stored base, drives the stage.
-        ramp.setTargetValue(juce::jlimit(static_cast<float>(minimumWidth), static_cast<float>(maximumWidth),
-                                         widthParameter->getCurrentValue()));
+        auto& ramp = control.follow(juce::jlimit(static_cast<float>(minimumWidth), static_cast<float>(maximumWidth),
+                                                 widthParameter->getCurrentValue()));
         if (!ramp.isSmoothing() && juce::approximatelyEqual(ramp.getCurrentValue(), 1.0f)) return;
         const int start = fc.bufferStartSample, num = fc.bufferNumSamples;
         auto* left = buffer->getWritePointer(0);
@@ -92,16 +92,10 @@ public:
     void restorePluginStateFromValueTree(const juce::ValueTree& v) override
     {
         tracktion::copyPropertiesToCachedValues(v, width);
-        updateTargetWidth();
     }
 
 private:
-    void updateTargetWidth()
-    {
-        ramp.setTargetValue(static_cast<float>(getWidth()));
-    }
-
     juce::CachedValue<float> width { state, stateProperty, getUndoManager(), 1.0f };
-    juce::SmoothedValue<float> ramp { 1.0f };
+    ControlRamp control { 1.0f };
 };
 }

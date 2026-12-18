@@ -310,6 +310,17 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
         set_tests_properties(D63Playback PROPERTIES TIMEOUT 60)
         add_test(NAME D63Lanes COMMAND ProjectSessionTests --d63-lanes)
         set_tests_properties(D63Lanes PROPERTIES TIMEOUT 30)
+        # F13: the channel stages' smoothing ownership. JUCE and Tracktion only, so a ThreadSanitizer build of this
+        # target alone stays small (Evidence/F13-DSP-Control-Ownership.md).
+        juce_add_console_app(DspControlTests PRODUCT_NAME "Clef DSP Control Tests")
+        target_sources(DspControlTests PRIVATE Tests/DspControlTests.cpp)
+        target_compile_features(DspControlTests PRIVATE cxx_std_20)
+        target_include_directories(DspControlTests PRIVATE Source
+            "${JUCE_SOURCE_DIR}/modules/juce_audio_processors_headless/format_types/VST3_SDK")
+        target_compile_definitions(DspControlTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 TRACKTION_LOG_ENABLED=0)
+        target_link_libraries(DspControlTests PRIVATE tracktion::tracktion_core tracktion::tracktion_engine tracktion::tracktion_graph)
+        add_test(NAME DspControl COMMAND DspControlTests)
+        set_tests_properties(DspControl PROPERTIES TIMEOUT 120 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
         juce_add_console_app(TransportTests PRODUCT_NAME "Composer Transport Tests")
         target_sources(TransportTests PRIVATE Tests/TransportTests.cpp Tests/TrackStatePlaybackTests.cpp Source/PianoRoll.cpp Source/AutomationLane.cpp Source/MarkerLanes.cpp Source/ChordLane.cpp)
         target_link_libraries(TransportTests PRIVATE ComposerSession Composer::Style ClefScoreData)
