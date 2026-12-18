@@ -1,6 +1,6 @@
 # E12 — Measure summing, automation timing and stereo coherence
 
-Extends [D61](D61-Automation-Lanes.md), [D77](D77-Gain-Trim-Automation.md) and [D80](D80-Render-Mixdown-Stems.md).
+Extends [D61](D61-Automation-Lanes.md), [D77](D77-Gain-Trim-Automation.md) and [D80](D80-Render-Mixdown-Stems.md). [Evidence](../Evidence/E12-Mix-And-Automation-Accuracy.md).
 
 ## Scope and behaviour
 
@@ -11,3 +11,22 @@ Render identical gain, pan, width, mute and plugin automation with multiple bloc
 ## Acceptance
 
 Record worst absolute and relative residuals, RMS, onset error in samples, stereo imbalance and any clicks. For silent references use absolute residuals. Retain the D80 −90 dB relative residual on its deterministic fixture. Compare offline, paced and captured hosted output after latency alignment. Add repeatable regression cases for divergences before considering any change of mix precision.
+
+## Paths
+
+- Each channel's fader and pan are Tracktion's `VolumeAndPanPlugin`: the gains follow the default pan law and move toward each new value over a 15 ms linear ramp (intended smoothing, also for automation). Automation is read at the start of each sub-block, counted from the start of the processing block: 32 samples (64 at 88.2/96 kHz) for an internal stage (fader, pan, Clef's channel stages), 128 (256) for a hosted plugin, where each sub-block is one `processBlock` call. The internal size is patched into the generated `PluginNode` TU (`cmake/TracktionMidiSafety.cmake`). The master is a channel like the others.
+- A part entered by a jump (a seek, a loop) fades in over 40 samples from its last output (Tracktion's de-click), and every part edge without a fade gets the anti-click fade of Settings › Editing (D70).
+- A mix is the float sum of the channels' outputs into the master; a render runs the same graph offline (D80).
+
+## Limits (set before measuring)
+
+- Summing, 2, 16 and 128 channels of distinct tones at varied gains and pans: the float mix within −110 dB RMS of a double-precision reference computed from the files and the pan law; the sum of the channel stems within −90 dB of the mix (D80); a tone and its inverse at the same gain cancel to below −140 dBFS peak; a centred mono-content channel leaves left and right identical.
+- Automation, at 44.1, 48 and 96 kHz and blocks of 64, 256, 512, 997 and 1024 samples: a fader or pan step lands within 1 ms of its breakpoint once the documented 15 ms ramp is accounted for (its midpoint 7.5 ms after the breakpoint); 20 ms after the step the level is within 0.01 dB of the new value; a render that starts after the step (a seek) is at the new value as soon as the part's 40-sample de-click after a jump is over.
+
+## Results and remaining scope
+
+Measured by `Tests/MixAccuracyChecks.h` (`TransportTests --mix-accuracy`, ctest `MixAccuracy`); numbers in the evidence. Summing met every limit with Tracktion's float mix unchanged. Automation missed the 1 ms limit with Tracktion's 128-sample sub-block (a breakpoint could land up to one sub-block late, 2.9 ms at 44.1 kHz, and the error changed with the block size); the 32-sample internal sub-block meets it at every block size.
+
+Already covered elsewhere: bus returns and stem sums (D80 `RenderPlayback`), sidechain and latency changes (D59, F14, `LatencyPlayback`), width, trim and mute ramps and their automation block by block (F13 `DspControl`), offline against real-time render (D80).
+
+Open: automation across loops and tempo changes, plugin (hosted) parameter automation timing, and comparing paced and captured hosted output against offline renders after latency alignment.

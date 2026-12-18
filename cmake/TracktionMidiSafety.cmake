@@ -161,6 +161,10 @@ composer_replace_unique(builder "                                               
     "                                               composerConvertsRate ? ResamplingQuality::sincBest : clip.getResamplingQuality(),\n                                               speedFadeDesc, std::move (editTempoPosition),\n                                               timeStretcherMode, timeStretcherOpts,")
 file(WRITE "${_te_generated}/ComposerEditNodeBuilder.cpp" "${builder}")
 file(READ "${_te_module}/playback/graph/tracktion_PluginNode.cpp" pluginNode)
+# E12: automation of an internal stage (fader, pan, Clef's channel stages) is read every 32 samples (64 at 88.2 and
+# 96 kHz), so a breakpoint lands within 0.75 ms at any block size; a hosted plugin keeps 128 (one processBlock each).
+composer_replace_unique(pluginNode "        subBlockSizeToUse = std::max (128, 128 * juce::roundToInt (info.sampleRate / 44100.0));"
+    "        subBlockSizeToUse = dynamic_cast<ExternalPlugin*> (plugin.get()) != nullptr ? std::max (128, 128 * juce::roundToInt (info.sampleRate / 44100.0))\n                                                                                   : std::max (32, 32 * juce::roundToInt (info.sampleRate / 44100.0));")
 composer_replace_unique(pluginNode "            // Process the plugin"
     "            if (plugin->isEnabled() && dynamic_cast<ExternalPlugin*> (plugin.get()) != nullptr)\n                midiMessageArray.removeIf ([] (const auto& m)\n                {\n                    if (! m.composerAttack.isDirected() || m.composerAttack.routedTarget == m.composerAttack.target) return false;\n                    ::composer::midi::opaqueMidiEncountered = true;\n                    return true;\n                });\n\n            // Process the plugin")
 composer_replace_unique(pluginNode "    isPrepared = true;"
