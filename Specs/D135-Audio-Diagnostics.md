@@ -2,7 +2,7 @@
 
 Extends [E08](E08-Load-Test.md), [D07](D07-Audio-Output.md) and [D96](D96-Settings-Window.md).
 
-Status: interview done 2026-12-18; spec awaiting Arcy's approval; UI mockup not yet prepared.
+Status: interview done 2026-12-18; spec and [mockup](https://claude.ai/artifact/SGhxzWUpNeTt6FbXwpcRNe) (sources in `UI/Mockups/D135/`) awaiting Arcy's approval.
 
 ## Purpose
 
@@ -17,9 +17,8 @@ When playback crackles, the composer should know at a glance whether it happened
 
 ## Indicator
 
-- A compact readout in the transport bar: the engine load (percentage of the block budget used, smoothed) and, once anything has gone wrong since the last reset, a dropout count. Neutral while all is well; it takes the library's warning colour from the first dropout until the next reset.
-- Its tooltip gives rate, buffer and budget ("48 kHz · 256 · 5.33 ms") and the live binding of Show Audio Diagnostics.
-- Clicking it opens the details popover.
+- The transport bar's existing [Performance readout](../UI/Library/components/performance-readout.md) (CPU / Disk) is the indicator: CPU becomes the engine load (percentage of the block budget used, smoothed); once anything has gone wrong since the last reset, a warning glyph and the count of driver dropouts plus engine overruns follow it in the `danger` colour. - Its tooltip gives rate, buffer and budget ("48 kHz · 256 · 5.33 ms") and the live binding of Show Audio Diagnostics.
+- Clicking it opens the details in a [call-out](../UI/Library/components/callout.md) under the readout.
 
 ## Details popover
 
@@ -60,4 +59,4 @@ Through the shared registry, in Actions/keyboard shortcuts and Commands search, 
 
 ## Open
 
-- UI mockup (Claude Design) to prepare and approve before implementation.
+- Approval of this spec and of the mockup before implementation.
