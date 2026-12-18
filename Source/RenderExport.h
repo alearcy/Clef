@@ -61,7 +61,8 @@ juce::String expand(const juce::String& pattern, const Tokens&);
 juce::File lameExecutable(const juce::String& configuredPath);
 
 // One measured float file.
-struct Measure { float samplePeakDb = -100, truePeakDb = -100, integratedLufs = -100; };
+// `invalid`: samples that were NaN or infinite in the rendered audio (F18); they are measured and delivered as silence.
+struct Measure { float samplePeakDb = -100, truePeakDb = -100, integratedLufs = -100; juce::int64 invalid = 0; };
 std::optional<Measure> measure(const juce::File& floatFile);
 
 // The gain (dB) each file of a set gets. `reference` is the mix's index in the set, or -1 (the loudest file is

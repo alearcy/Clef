@@ -1,5 +1,6 @@
 #include "ProjectSession.h"
 #include "PluginQuarantine.h"
+#include "AudioGuard.h"
 
 namespace te = tracktion;
 namespace composer
@@ -184,4 +185,19 @@ juce::Result ProjectSession::retryQuarantinedPlugin(const juce::String& pluginId
     return juce::Result::ok();
 }
 void ProjectSession::settlePluginLoads() { quarantine->settle(); }
+
+juce::String ProjectSession::takeInvalidAudioNotice()
+{
+    const auto count = audioGuard::faultCount.load(std::memory_order_acquire);
+    const auto now = juce::Time::getMillisecondCounterHiRes();
+    if (count == invalidAudioSeen || now - invalidAudioShownMs < 5000.0) return {};
+    invalidAudioSeen = count;
+    invalidAudioShownMs = now;
+    const auto source = audioGuard::lastSource.load(std::memory_order_relaxed);
+    juce::String who = "The audio output";
+    if (source != audioGuard::deviceOutput && edit != nullptr)
+        if (auto plugin = te::findPluginForID(*edit, te::EditItemID::fromRawID(source)))
+            who = plugin->getName() + (plugin->getOwnerTrack() != nullptr ? " on " + plugin->getOwnerTrack()->getName() : juce::String());
+    return who + " produced invalid audio (NaN or infinity); it was replaced by silence.";
+}
 }
