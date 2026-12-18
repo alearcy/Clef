@@ -490,6 +490,18 @@ endif()
 set_property(TARGET tracktion_engine PROPERTY INTERFACE_SOURCES "${replacements}")
 target_include_directories(tracktion_engine INTERFACE "${_te_module}")
 
+# Graph player race: resetProcessQueue queued every node whose live input counter read 0. A pool thread that checked
+# numNodesQueued during the previous block and dequeues only now can take a leaf queued here, process it and bring a
+# downstream counter to 0 before this loop reads it; that node was then queued twice and processed twice, and its
+# retain count went below zero. Queue only nodes that have no inputs; the others are queued by their last input.
+file(READ "${_tg_module}/tracktion_graph/tracktion_LockFreeMultiThreadedNodePlayer.cpp" lockFreePlayer)
+composer_replace_unique(lockFreePlayer
+    "        if (playbackNode->numInputsToBeProcessed.load (std::memory_order_acquire) == 0)\n        {\n            jassert (! playbackNode->hasBeenQueued);"
+    "        if (playbackNode->numInputs == 0)\n        {\n            jassert (! playbackNode->hasBeenQueued);")
+composer_write_if_changed("${_te_generated}/ComposerLockFreeMultiThreadedNodePlayer.cpp" "${lockFreePlayer}")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    "${_tg_module}/tracktion_graph/tracktion_LockFreeMultiThreadedNodePlayer.cpp")
+
 foreach(module tracktion_graph tracktion_engine)
     get_target_property(moduleSources ${module} INTERFACE_SOURCES)
     set(mirroredSources)
@@ -501,6 +513,9 @@ foreach(module tracktion_graph tracktion_engine)
             if(module STREQUAL "tracktion_engine" AND sourceName STREQUAL "tracktion_engine_model_2.cpp")
                 composer_replace_unique(tu "#include \"model/tracks/tracktion_AudioTrack.cpp\""
                     "#include \"${CMAKE_SOURCE_DIR}/Source/ArticulationDirections.h\"\n#include \"${_te_generated}/ComposerArticulationAudioTrack.cpp\"")
+            elseif(module STREQUAL "tracktion_graph" AND sourceName STREQUAL "tracktion_graph.cpp")
+                composer_replace_unique(tu "#include \"tracktion_graph/tracktion_LockFreeMultiThreadedNodePlayer.cpp\""
+                    "#include \"${_te_generated}/ComposerLockFreeMultiThreadedNodePlayer.cpp\"")
             endif()
             composer_replace_unique(tu "#include \"${module}.h\"" "#include <${module}/${module}.h>")
             composer_absolute_includes(tu "${TRACKTION_ENGINE_SOURCE_DIR}/modules/${module}")
