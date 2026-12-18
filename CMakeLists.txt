@@ -391,6 +391,9 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
         # F17: muted hosted instruments during live playback; fails on any assertion.
         add_test(NAME InstrumentRecallPlayback COMMAND TransportTests --instrument-recall)
         set_tests_properties(InstrumentRecallPlayback PROPERTIES TIMEOUT 300 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
+        # E11: sample-rate conversion and metering against analytic references; fails on any assertion.
+        add_test(NAME ConversionMetering COMMAND TransportTests --conversion)
+        set_tests_properties(ConversionMetering PROPERTIES TIMEOUT 900 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
         # D82: bounce in place; fails on any assertion.
         add_test(NAME BouncePlayback COMMAND TransportTests --bounce)
         set_tests_properties(BouncePlayback PROPERTIES TIMEOUT 300 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")

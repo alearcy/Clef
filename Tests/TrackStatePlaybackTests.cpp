@@ -756,3 +756,4 @@ void checkTrackStatePlayback()
 #include "TrackDisable.h"
 #include "DisablePlaybackChecks.h"
 #include "InstrumentRecallPlaybackChecks.h"
+#include "ConversionMeteringChecks.h"

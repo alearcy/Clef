@@ -123,9 +123,11 @@ void checkAudioEditingPlayback()
         juce::ValueTree part;
         for (const auto& p : session.parts()) if (p.audio) part = p.identity;
         check(std::abs(session.audioPart(part)->lengthSeconds - 1.0) < 1.0e-6, "D05 the part is as long as the file in seconds");
+        // The converted impulse is band-limited (E11: linear-phase sinc), so it rings on both sides: its position is its largest sample.
         const auto peaks = renderPeaks(edit, rate, 512, 1.2);
-        check(!peaks.empty() && std::abs(peaks.front().at - static_cast<int64_t>(rate * 0.5)) <= 2,
-              ("D05 the 44.1 kHz impulse plays at 0.5 s in a 48 kHz render (sample " + juce::String(peaks.empty() ? -1 : peaks.front().at) + ")").toRawUTF8());
+        const auto loudest = std::max_element(peaks.begin(), peaks.end(), [](const auto& a, const auto& b) { return a.level < b.level; });
+        check(!peaks.empty() && std::abs(loudest->at - static_cast<int64_t>(rate * 0.5)) <= 2,
+              ("D05 the 44.1 kHz impulse plays at 0.5 s in a 48 kHz render (sample " + juce::String(peaks.empty() ? -1 : loudest->at) + ")").toRawUTF8());
     }
     {
         // ---- In sync with a MIDI part; a tempo change moves the MIDI part, never the audio part ----
