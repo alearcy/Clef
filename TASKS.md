@@ -11,7 +11,6 @@ A spec in `Specs/` that this list does not link is done.
 - [F13 — Give the audio thread exclusive ownership of smoothing](Specs/F13-DSP-Control-Ownership.md) — implemented, automated and ThreadSanitizer checks passed, awaiting click check
 - [F17 — Verify muted instruments, plugin recall and latency changes](Specs/F17-Instrument-Recall.md) — synthetic checks and render warnings done; awaiting real Kontakt/Spitfire session check
 - [F18 — Contain invalid plugin output and measure denormal cost](Specs/F18-Invalid-Audio-Samples.md)
-- [E12 — Measure summing, automation timing and stereo coherence](Specs/E12-Mix-And-Automation-Accuracy.md) — summing and fader/pan timing measured, sub-block fixed; loops, tempo changes, hosted-plugin automation and paced/captured comparison open
 - [E13 — Qualify real orchestral templates and playback deadlines](Specs/E13-Orchestral-Stress.md)
 - [E14 — Qualify multichannel recording and physical latency on EVO 16](Specs/E14-EVO16-Recording.md)
 - [D135 — Expose audio deadline and dropout diagnostics](Specs/D135-Audio-Diagnostics.md)

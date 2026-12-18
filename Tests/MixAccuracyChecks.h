@@ -5,6 +5,8 @@
 // Automation: fader and pan steps between block boundaries, rendered at several rates and block sizes, and a render
 // that starts after the step. Results are printed for the evidence. Included after ConversionMeteringChecks.h.
 
+#include <tracktion_engine/playback/graph/tracktion_TracktionNodePlayer.h> // the transport's player (not in the module header)
+
 namespace
 {
 namespace e12
@@ -270,6 +272,185 @@ void checkAutomation(Fixture& f)
         curve.clear(nullptr);
     }
 }
+
+// A hosted effect whose Gain parameter (0..1, linear) is read once per processBlock, as plugins do.
+struct GainEffect : composer::HeldNoteInstrument
+{
+    GainEffect() : HeldNoteInstrument(true) {}
+    bool acceptsMidi() const override { return false; }
+    void fillInPluginDescription(juce::PluginDescription& d) const override
+    {
+        HeldNoteInstrument::fillInPluginDescription(d);
+        d.name = "E12 gain"; d.isInstrument = false; d.numInputChannels = 2;
+        d.fileOrIdentifier = "/test/E12-gain.vst3"; d.uniqueId = 0xE12; d.deprecatedUid = 0xE12;
+    }
+    const juce::String getName() const override { return "E12 gain"; }
+    void processBlock(juce::AudioBuffer<float>& audio, juce::MidiBuffer&) override { audio.applyGain(gain->get()); }
+};
+
+// The edit as the transport plays it (a live graph), looping [loopStart, loopEnd) from loopStart when loopEnd > 0.
+juce::AudioBuffer<float> playLive(te::Edit& edit, double rate, int block, double seconds, double loopStart = 0, double loopEnd = 0)
+{
+    edit.dispatchPendingUpdatesSynchronously();
+    te::graph::PlayHead playHead;
+    te::graph::PlayHeadState state { playHead };
+    te::ProcessState process { state, edit.tempoSequence };
+    te::CreateNodeParams params { process };
+    params.sampleRate = rate;
+    params.blockSize = block;
+    te::TracktionNodePlayer player(process); // splits a block at the loop end, as the transport does
+    player.setNode(te::createNodeForEdit(edit, params), rate, block);
+    check(player.getNode() != nullptr, "E12 a live graph");
+    if (loopEnd > loopStart) playHead.play({ std::llround(loopStart * rate), std::llround(loopEnd * rate) }, true);
+    else playHead.playSyncedToRange({});
+    const auto total = static_cast<int>(rate * seconds);
+    juce::AudioBuffer<float> result(2, total + block);
+    result.clear();
+    choc::buffer::ChannelArrayBuffer<float> audio(2, static_cast<choc::buffer::FrameCount>(block));
+    te::MidiMessageArray midi;
+    for (int64_t position = 0; position < total; position += block)
+    {
+        audio.clear();
+        midi.clear();
+        const juce::Range<int64_t> range(position, position + block);
+        player.process({ static_cast<choc::buffer::FrameCount>(block), range, { audio, midi } });
+        auto buffer = te::graph::toAudioBuffer(audio.getView());
+        for (int c = 0; c < 2; ++c) result.copyFrom(c, static_cast<int>(position), buffer, c, 0, block);
+    }
+    result.setSize(2, total, true);
+    return result;
+}
+
+// A fader step written through the session at a beat, then tempo maps changed under it; a step inside a loop on
+// every pass; a hosted plugin's parameter step; the live graph against the offline render.
+void checkTempoLoopsHostedAndLive(Fixture& f)
+{
+    f.clear();
+    auto* track = f.newChannel();
+    track->setMute(false);
+    const auto identity = f.session.selectedTrackIdentity();
+    const double rate = 48000;
+    f.part(*track, writeStereo(f.folder.getChildFile("e12-dc-long.wav"), rate, static_cast<int>(rate * 8), [](int) { return 0.5f; }), 8.0);
+    auto* fader = track->getVolumePlugin();
+    fader->setVolumeDb(0.0f);
+    fader->setPan(0.0f);
+    const auto [masterL, masterR] = f.masterGains();
+    const float high = te::decibelsToVolumeFaderPosition(0.0f), low = te::decibelsToVolumeFaderPosition(-12.0f);
+    const auto gainAt = [&](float position) { float l = 0, r = 0; te::getGainsFromVolumeFaderPositionAndPan(position, 0.0f, fader->getPanLaw(), l, r); return 0.5 * masterL * l; };
+    const double before = gainAt(high), after = gainAt(low), midpoint = 0.5 * (before + after);
+
+    // Tempo: the step is on beat 9.37 (part-independent); each map moves it, the render follows the map.
+    const double stepBeat = 9.37;
+    check(f.session.setAutomationPoints(identity, "channel/volume", { { 0.0, high, 0.0 }, { stepBeat, high, 0.0 }, { stepBeat + 1.0e-4, low, 0.0 } }).wasOk(),
+          "E12 a fader step through the session");
+    struct Map { const char* name; std::vector<composer::conductor::Point> points; };
+    const std::vector<Map> maps {
+        { "120 bpm", { { 0.0, 120.0 } } },
+        { "120 then 90 bpm at beat 4", { { 0.0, 120.0 }, { 4.0, 90.0 } } },
+        { "120 ramping to 70 bpm over beats 2-8", { { 0.0, 120.0, 0.0f }, { 8.0, 70.0 } } },
+    };
+    for (const auto& map : maps)
+    {
+        check(f.session.setTempoPoints(map.points, "E12 tempo").wasOk(), "E12 a tempo map");
+        const double stepAt = f.edit.tempoSequence.toTime(te::BeatPosition::fromBeats(stepBeat)).inSeconds();
+        const auto points = f.session.automationPoints(identity, "channel/volume");
+        const bool onBeat = points.size() == 3 && std::abs(points[1].beat - stepBeat) < 1.0e-6;
+        for (const int block : { 256, 997 })
+        {
+            const auto out = render(f.edit, rate, block, 0, stepAt + 0.2);
+            const auto at = crossing(out, 0, static_cast<int>(rate * (stepAt - 0.1)), midpoint);
+            const double onsetMs = at < 0 ? 1.0e9 : (at / rate - (stepAt + 0.0075)) * 1000.0;
+            std::cout << "E12 tempo " << map.name << " block " << block << ": step on beat " << stepBeat << " at " << stepAt << " s, midpoint "
+                      << onsetMs << " ms from expected, point still on its beat " << onBeat << "\n";
+            check(onBeat && std::abs(onsetMs) <= 1.0, ("E12 the step follows the tempo map: " + juce::String(map.name)).toRawUTF8());
+        }
+    }
+    check(f.session.setTempoPoints({ { 0.0, 120.0 } }, "E12 tempo").wasOk(), "E12 the tempo back");
+
+    // Loop 0.9-1.2 s over a step at 1.00031 s: every pass steps at the same place.
+    {
+        auto& curve = fader->volParam->getCurve();
+        curve.clear(nullptr);
+        curve.addPoint(te::TimePosition(), high, 0.0f, nullptr);
+        curve.addPoint(te::TimePosition::fromSeconds(1.00031), high, 0.0f, nullptr);
+        curve.addPoint(te::TimePosition::fromSeconds(1.00031 + 1.0e-6), low, 0.0f, nullptr);
+        for (const int block : { 256, 997 })
+        {
+            const auto out = playLive(f.edit, rate, block, 1.5, 0.9, 1.2);
+            double worst = 0;
+            for (int pass = 0; pass < 5; ++pass)
+            {
+                const auto passStart = static_cast<int>(std::llround(pass * 0.3 * rate));
+                const auto at = crossing(out, 0, passStart + static_cast<int>(0.05 * rate), midpoint);
+                const double onsetMs = at < 0 ? 1.0e9 : ((at - passStart) / rate - (1.00031 + 0.0075 - 0.9)) * 1000.0;
+                worst = std::max(worst, std::abs(onsetMs));
+                std::cout << "E12 loop block " << block << " pass " << pass << ": midpoint " << onsetMs << " ms from expected\n";
+            }
+            check(worst <= 1.0, ("E12 every loop pass steps within 1 ms, block " + juce::String(block)).toRawUTF8());
+        }
+    }
+
+    // Live graph against the offline render: the same samples.
+    {
+        const auto offline = render(f.edit, rate, 512, 0, 1.5);
+        const auto live = playLive(f.edit, rate, 512, 1.5);
+        // Starting the transport ramps the output in over about 20 ms (de-click); the render starts at full level.
+        const int settle = static_cast<int>(rate * 0.03);
+        float worst = 0;
+        int fadeEnd = 0;
+        for (int i = 0; i < settle; ++i) if (std::abs(offline.getSample(0, i) - live.getSample(0, i)) > 1.0e-6f) fadeEnd = i + 1;
+        for (int c = 0; c < 2; ++c)
+            for (int i = settle; i < offline.getNumSamples(); ++i) worst = std::max(worst, std::abs(offline.getSample(c, i) - live.getSample(c, i)));
+        std::cout << "E12 live against offline (fader step): start fade " << fadeEnd << " samples, then worst difference " << juce::Decibels::gainToDecibels(worst, -300.0f) << " dBFS\n";
+        check(worst <= juce::Decibels::decibelsToGain(-90.0f) * 0.5f, "E12 the live graph plays what the render writes");
+        fader->volParam->getCurve().clear(nullptr);
+    }
+
+    // A hosted plugin's parameter step lands at the first automation sub-block (128 samples, 256 at 96 kHz)
+    // starting at or after its breakpoint; the plugin applies it from that sub-block's first sample.
+    {
+        auto& engine = *te::Engine::getEngines()[0];
+        auto previous = engine.getPluginManager().createPluginInstance;
+        engine.getPluginManager().createPluginInstance = [previous](const juce::PluginDescription& d, double r, int b, juce::String& e)
+            -> std::unique_ptr<juce::AudioPluginInstance>
+        {
+            if (d.name == "E12 gain") return std::make_unique<GainEffect>();
+            return previous ? previous(d, r, b, e) : nullptr;
+        };
+        juce::PluginDescription description;
+        GainEffect().fillInPluginDescription(description);
+        check(f.session.loadEffect(description, identity).wasOk(), "E12 a hosted gain effect");
+        te::AutomatableParameter* gain = nullptr;
+        for (auto* plugin : track->pluginList)
+            if (auto* external = dynamic_cast<te::ExternalPlugin*>(plugin))
+                for (auto* parameter : external->getAutomatableParameters())
+                    if (parameter->getParameterName() == "Gain") gain = parameter;
+        check(gain != nullptr, "E12 the hosted Gain parameter");
+        const double stepAt = 1.00031;
+        auto& curve = gain->getCurve();
+        curve.clear(nullptr);
+        curve.addPoint(te::TimePosition(), 1.0f, 0.0f, nullptr);
+        curve.addPoint(te::TimePosition::fromSeconds(stepAt), 1.0f, 0.0f, nullptr);
+        curve.addPoint(te::TimePosition::fromSeconds(stepAt + 1.0e-6), 0.25f, 0.0f, nullptr);
+        const double full = before;
+        for (const double r : { 44100.0, 48000.0, 96000.0 })
+        {
+            f.part(*track, writeStereo(f.folder.getChildFile("e12-dc-hosted-" + juce::String(r) + ".wav"), r, static_cast<int>(r * 2), [](int) { return 0.5f; }), 2.0);
+            const int subBlock = std::max(128, 128 * juce::roundToInt(r / 44100.0));
+            for (const int block : { 64, 256, 512, 997, 1024 })
+            {
+                const auto out = render(f.edit, r, block, 0, 1.2);
+                const auto at = crossing(out, 0, static_cast<int>(r * (stepAt - 0.1)), 0.5 * (full + 0.25 * full));
+                const double lateMs = at < 0 ? 1.0e9 : (at / r - stepAt) * 1000.0;
+                std::cout << "E12 hosted Gain step " << r << " Hz block " << block << ": applied " << lateMs << " ms after its breakpoint (sub-block "
+                          << subBlock / r * 1000.0 << " ms)\n";
+                check(lateMs >= -0.05 && lateMs <= subBlock / r * 1000.0 + 0.05, ("E12 a hosted parameter step within one sub-block, block " + juce::String(block)).toRawUTF8());
+            }
+        }
+        curve.clear(nullptr);
+        engine.getPluginManager().createPluginInstance = previous;
+    }
+}
 }
 }
 
@@ -282,6 +463,7 @@ void checkMixAccuracy()
         e12::Fixture fixture { session, freezeEdit(), folder };
         e12::checkSumming(fixture);
         e12::checkAutomation(fixture);
+        e12::checkTempoLoopsHostedAndLive(fixture);
     }
     folder.deleteRecursively();
     std::cout << "E12 PASS\n";
