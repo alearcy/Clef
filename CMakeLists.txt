@@ -332,6 +332,15 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
         target_link_libraries(MonitorFxPublicationTests PRIVATE tracktion::tracktion_core tracktion::tracktion_engine tracktion::tracktion_graph)
         add_test(NAME MonitorFxPublication COMMAND MonitorFxPublicationTests)
         set_tests_properties(MonitorFxPublication PROPERTIES TIMEOUT 120 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
+        # Tracktion graph player: a node is queued once per block even when a pool thread dequeues early
+        # (cmake/TracktionMidiSafety.cmake). JUCE and tracktion_graph only.
+        juce_add_console_app(NodePlayerQueueTests PRODUCT_NAME "Clef Node Player Queue Tests")
+        target_sources(NodePlayerQueueTests PRIVATE Tests/NodePlayerQueueTests.cpp)
+        target_compile_features(NodePlayerQueueTests PRIVATE cxx_std_20)
+        target_compile_definitions(NodePlayerQueueTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+        target_link_libraries(NodePlayerQueueTests PRIVATE tracktion::tracktion_core tracktion::tracktion_graph)
+        add_test(NAME NodePlayerQueue COMMAND NodePlayerQueueTests)
+        set_tests_properties(NodePlayerQueue PROPERTIES TIMEOUT 60 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
         # F15: part gain curve lifetime. JUCE, Tracktion and the gain curve model only, so address and thread
         # sanitizer builds of this target alone stay small (Evidence/F15-Gain-Curve-Lifetime.md).
         juce_add_console_app(PartGainLifetimeTests PRODUCT_NAME "Clef Part Gain Lifetime Tests")

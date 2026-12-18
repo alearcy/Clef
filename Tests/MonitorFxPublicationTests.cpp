@@ -150,6 +150,9 @@ struct Rig
             const auto gain = d.name.fromFirstOccurrenceOf("x", false, false).upToFirstOccurrenceOf(" ", false, false).getFloatValue();
             return std::make_unique<Gain>(gain, d.name.contains("block"));
         };
+        // Blocks run back to back, faster than real time; a slow one (Debug, a loaded machine) reads as CPU overload
+        // and Tracktion would mute the following blocks, which these checks would take for a wrong route.
+        engine.getDeviceManager().setCpuLimitBeforeMuting(1.0e9);
         params.inputChannels = 0; params.outputChannels = 4; params.sampleRate = 48000; params.blockSize = 128;
         format(48000, 128, 4);
         edit = te::Edit::createSingleTrackEdit(engine);
@@ -179,6 +182,9 @@ struct Rig
         engine.getDeviceManager().dispatchPendingUpdates();
         if (!settle) return;
         pump();
+        // Reopening the device frees the edit's graph and rebuilds it from an Edit timer; a loaded machine may not
+        // have fired it within the pump, so the transport would still play with no graph.
+        if (edit != nullptr) edit->dispatchPendingUpdatesSynchronously();
         // Reopening the device stops the transport; play again so the impulses keep coming.
         if (edit != nullptr && !edit->getTransport().isPlaying())
         {
