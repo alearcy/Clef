@@ -1,5 +1,6 @@
 #include "MonitorFx.h"
 #include "PluginWindow.h"
+#include "AudioGuard.h"
 
 namespace composer
 {
@@ -42,6 +43,12 @@ struct MonitorFx::Processor final : juce::AudioProcessor
         blocks.fetch_add(1);
         process(buffer, current.load());
         blocks.fetch_add(1);
+        // F18: the last stage before the hardware, whether Monitor is on or off. Plugin nodes are already
+        // guarded; this catches what reaches the device by any other path (a Monitor FX plugin, a damaged file).
+        bool found = false;
+        for (int c = 0; c < buffer.getNumChannels(); ++c)
+            if (auto* data = buffer.getWritePointer(c)) found = audioGuard::clean(data, buffer.getNumSamples()) || found;
+        if (found) audioGuard::report(audioGuard::deviceOutput);
     }
     static void process(juce::AudioBuffer<float>& buffer, Snapshot* snapshot)
     {
@@ -82,6 +89,10 @@ struct MonitorFx::Processor final : juce::AudioProcessor
                     route.work.copyFrom(0, 0, scratch, 0, 0, length);
                     route.work.copyFrom(1, 0, scratch, 1, 0, length);
                 }
+                // F18: an invalid sample from this chain stays out of the tracks routed straight to the pair.
+                bool found = false;
+                for (int c = 0; c < 2; ++c) found = audioGuard::clean(route.work.getWritePointer(c), length) || found;
+                if (found) audioGuard::report(audioGuard::deviceOutput);
                 juce::FloatVectorOperations::add(left + start, route.work.getReadPointer(0), length);
                 juce::FloatVectorOperations::add(right + start, route.work.getReadPointer(1), length);
             }
