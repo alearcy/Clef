@@ -22,4 +22,8 @@ Atomic snapshot pointer and block count; replaced snapshots retired and freed by
 
 - `ctest --test-dir build-ci-debug --output-on-failure -LE "needs-"`: 85/85 passed, including `MonitorFxPublication`, `Transport` (D60 checks) and `RenderPlayback`.
 
-Pending: listening on the device with real plugins while editing chains and changing buffer size, CI.
+Pending: CI.
+
+## 2026-12-18 — listening check
+
+Composer, build-ci-debug Debug app on the Mac: real plugins in Monitor FX, bypass, reorder and buffer changes while playing. Result: "qualche piccolo click tra un bypass e l'altro e allo spostamento ma nulla di eclatante". The clicks are the instantaneous switch between routes (no crossfade on bypass or reorder, as in D60 since its start); no dropout, swapped channels or crash reported.

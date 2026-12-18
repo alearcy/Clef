@@ -27,6 +27,4 @@ Implementation (`Source/MonitorFx.cpp`):
 
 `MonitorFxPublicationTests` (ctest `MonitorFxPublication`) plays per-channel impulses through the hosted device and checks channel identity and gains per pair, bypass, reorder, removal, Monitor off and on, master selection; a callback stalled inside a plugin while the message thread removes it (the publisher does not wait; the plugin lives until the block ends, then is destroyed on the message thread); about 450,000 blocks against 16,000 random edits on two threads; rate and buffer changes, a missing and returning pair, a format change during a stalled block, and teardown while the callback runs. It links only JUCE, Tracktion and `MonitorFx`, so it can be built with ThreadSanitizer on its own (command in the evidence).
 
-## Open
-
-- Listening on the device: Monitor FX with real plugins while editing chains and changing buffer size.
+Listening: checked on the device by the composer; bypass and reorder switch routes without a crossfade, so small clicks remain, as in D60.
