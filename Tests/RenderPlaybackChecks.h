@@ -5,6 +5,7 @@
 // presets, names and cancelling are checked on the files. Included after GluePlaybackChecks.h (residualDb) and the
 // tone, import and part helpers it reuses.
 #include "RenderExport.h"
+#include "PcmQuantizationChecks.h"
 
 namespace
 {
@@ -345,6 +346,7 @@ void checkRenderPlayback()
     const auto folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("D80Render-" + juce::Uuid().toString());
     folder.createDirectory();
     checkDither(folder);
+    f16::checkPcmQuantization(folder);
     checkSafeReplacement(folder);
     checkMonoStaysOutOfDeliveries(folder);
     for (const double r : { 44100.0, 48000.0, 96000.0 })

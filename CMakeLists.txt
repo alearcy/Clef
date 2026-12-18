@@ -388,6 +388,9 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
         # D83: disable and enable tracks; fails on any assertion.
         add_test(NAME DisablePlayback COMMAND TransportTests --disable)
         set_tests_properties(DisablePlayback PROPERTIES TIMEOUT 300 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
+        # F17: muted hosted instruments during live playback; fails on any assertion.
+        add_test(NAME InstrumentRecallPlayback COMMAND TransportTests --instrument-recall)
+        set_tests_properties(InstrumentRecallPlayback PROPERTIES TIMEOUT 300 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
         # D82: bounce in place; fails on any assertion.
         add_test(NAME BouncePlayback COMMAND TransportTests --bounce)
         set_tests_properties(BouncePlayback PROPERTIES TIMEOUT 300 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
