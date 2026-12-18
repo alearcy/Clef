@@ -5,15 +5,10 @@ A line becomes a link once its specification exists in `Specs/`; when the task i
 A spec in `Specs/` that this list does not link is done.
 
 **P0 — Protect recordings and delivered audio.** Work in this order, one task at a time.
-- [F09 — Protect existing renders and reject unsupported formats](Specs/F09-Safe-Render-Replacement.md) — implemented, local checks passed, awaiting CI and merge
-- [F10 — Report recording failures even when Stop comes first](Specs/F10-Recording-Final-Status.md) — implemented, local checks and EVO 16 Stop test passed, awaiting CI and merge
-- [F11 — Keep master MONO out of deliveries](Specs/F11-Mono-Monitoring.md) — implemented, automated checks passed, awaiting listening check, CI and merge
-- [F12 — Keep later clips and notes out of render tails](Specs/F12-Isolated-Render-Tails.md) — implemented, automated checks and listening check passed, awaiting CI and merge
+- [F11 — Keep master MONO out of deliveries](Specs/F11-Mono-Monitoring.md) — implemented, automated checks passed, awaiting listening check
 
 **P1 — Real-time safety, DSP accuracy and studio qualification.** Reproduce suspected defects before changing the engine.
-- [F13 — Give the audio thread exclusive ownership of smoothing](Specs/F13-DSP-Control-Ownership.md) — implemented, automated and ThreadSanitizer checks passed, awaiting click check, CI and merge
-- [F14 — Remove callback waits from Monitor FX](Specs/F14-Monitor-FX-Publication.md) — implemented, automated, ThreadSanitizer and listening checks passed, awaiting CI and merge
-- [F15 — Retire part gain curves after the last reader](Specs/F15-Gain-Curve-Lifetime.md) — implemented, automated, address and thread sanitizer checks passed, awaiting CI and merge
+- [F13 — Give the audio thread exclusive ownership of smoothing](Specs/F13-DSP-Control-Ownership.md) — implemented, automated and ThreadSanitizer checks passed, awaiting click check
 - [F16 — Remove DC bias from PCM quantization and dither](Specs/F16-PCM-Dither.md)
 - [F17 — Verify muted instruments, plugin recall and latency changes](Specs/F17-Instrument-Recall.md)
 - [F18 — Contain invalid plugin output and measure denormal cost](Specs/F18-Invalid-Audio-Samples.md)
