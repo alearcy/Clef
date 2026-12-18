@@ -6,6 +6,10 @@ Extends [D80](D80-Render-Mixdown-Stems.md), [D38](D38-Latency-Compensation.md) a
 
 For any export range [start, end), stop feeding new source audio and note attacks at end. Process the existing graph for the requested tail. Release held and sustained notes at the boundary, retain instrument releases, reverbs, delays and compensated audio already in flight. Exclude subsequent notes, clips and controller changes. Preserve routing and send returns. Do not mute the master, reset effect state or silence the tail wholesale.
 
+## Implementation
+
+While a mix or stem file renders, `ProjectSession::render` publishes the range end (`Source/RenderSourceEnd.h`) and the render graph gets `Source/RenderSourceEndNode.h` in two places: audio silence on each track's clip and frozen-file nodes, and a MIDI stop (later messages dropped, held notes released, sustain and sostenuto lifted) before each plugin chain, after chased notes and Play via chords. The D59.3b early-read clip feed ends at the same time. Automation curves are not sources and keep playing. A frozen track's file is cut at the boundary, so instrument release baked into that file is cut too.
+
 Trace ProjectSession::render and the pinned Tracktion render graph. Keep range selection, chase, project data, undo and playback unchanged. Apply the same boundary to mix and stems, offline and paced renders. Retain the exact selected duration plus tail, including silence. Zero tail ends at the original boundary.
 
 ## Acceptance

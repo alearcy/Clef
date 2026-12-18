@@ -1,3 +1,4 @@
+#include "RenderSourceEnd.h"
 #include "ProjectSession.h"
 #include "RenderSupport.h"
 #include <future>
@@ -272,6 +273,7 @@ juce::Result ProjectSession::render(const renderExport::Settings& settings, cons
             juce::String error;
             {
                 const AraGraphRelease release(*this);
+                const composer::renderSourceEnd::Scope sourceEnd(job.end); // F12: only the tail of what is in the range
                 StateRestore restore;
                 for (auto* track : channelTracks(*edit))
                 {
