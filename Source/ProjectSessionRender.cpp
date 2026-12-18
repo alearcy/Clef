@@ -1,6 +1,7 @@
 #include "RenderSourceEnd.h"
 #include "ProjectSession.h"
 #include "RenderSupport.h"
+#include "PluginQuarantine.h"
 #include <future>
 
 // D80 render: mixdown and stems. Each file is one Tracktion render job (RenderSpecification → createRenderJob)
@@ -34,6 +35,30 @@ juce::String uniqueFileName(const juce::File& folder, const juce::String& stem, 
         if (!usedHere && !exists) { taken.add(name); return name; }
         candidate = stem + " " + juce::String(n);
     }
+}
+
+// The hosted plugins of a track, racks included.
+void forEachHosted(te::AudioTrack& track, const std::function<void(te::ExternalPlugin&)>& f)
+{
+    const std::function<void(te::Plugin&)> visit = [&](te::Plugin& plugin)
+    {
+        if (auto* rack = dynamic_cast<te::RackInstance*>(&plugin); rack != nullptr && rack->type != nullptr)
+            for (auto* inner : rack->type->getPlugins()) visit(*inner);
+        if (auto* external = dynamic_cast<te::ExternalPlugin*>(&plugin)) f(*external);
+    };
+    for (auto* plugin : track.pluginList) visit(*plugin);
+}
+
+// F17: hosted plugins a file should be heard through but that have no instance: not installed, failed to load or
+// quarantined. Frozen and disabled tracks unload theirs on purpose (processing off) and are not listed.
+void addUnavailablePlugins(te::AudioTrack& track, const PluginQuarantine* quarantine, juce::StringArray& into)
+{
+    forEachHosted(track, [&](te::ExternalPlugin& external)
+    {
+        if (!external.isProcessingEnabled() || external.getAudioPluginInstance() != nullptr || external.isInitialisingAsync()) return;
+        const bool held = quarantine != nullptr && quarantine->contains(external.getIdentifierString());
+        into.addIfNotAlreadyThere(track.getName() + ": " + external.getName() + (held ? " (quarantined)" : " (not loaded)"));
+    });
 }
 }
 
@@ -195,6 +220,11 @@ juce::Result ProjectSession::render(const renderExport::Settings& settings, cons
     report.name = "Preparing audio";
     bool stopped = false;
     const auto ready = [this] {
+        // F17: a plugin still creating its instance (AU instances can be created asynchronously) is waited for.
+        bool loading = false;
+        for (auto* track : channelTracks(*edit))
+            forEachHosted(*track, [&](te::ExternalPlugin& external) { loading = loading || external.isInitialisingAsync(); });
+        if (loading) return false;
         for (const auto& part : parts())
             if (part.audio)
                 if (const auto view = audioPart(part.identity); view && (view->preparing || view->warpPending)) return false;
@@ -236,6 +266,7 @@ juce::Result ProjectSession::render(const renderExport::Settings& settings, cons
     constexpr float renderShare = 0.85f; // of the total bar; measuring and encoding take the rest
     size_t first = 0;
     juce::uint32 seed = 0x0d80;
+    juce::StringArray unavailable;
     while (first < plan.size() && result.wasOk())
     {
         // One range: its files render, then are measured and finished together (a common gain spans the set).
@@ -252,6 +283,22 @@ juce::Result ProjectSession::render(const renderExport::Settings& settings, cons
             const auto floatFile = temp.getChildFile(juce::String(static_cast<int>(i)) + ".wav");
             const auto channels = job.sourceId.isEmpty() ? juce::Array<te::AudioTrack*>() : channelsOf(job.sourceId);
             if (job.sourceId.isNotEmpty() && channels.isEmpty()) { outcome.warnings.add(job.source + " is no longer in the project."); continue; }
+
+            {
+                // The tracks this file is heard through: every unmuted channel for the mix, else the source's
+                // channels and what feeds them.
+                juce::Array<te::AudioTrack*> heard;
+                if (job.sourceId.isEmpty())
+                {
+                    for (auto* track : channelTracks(*edit)) if (!track->isMuted(true)) heard.add(track);
+                }
+                else
+                    heard = channels;
+                for (int k = 0; k < heard.size(); ++k)
+                    for (auto* input : heard[k]->getInputTracks())
+                        if (auto* audio = dynamic_cast<te::AudioTrack*>(input); audio != nullptr && !input->isMuted(false)) heard.addIfNotAlreadyThere(audio);
+                for (auto* track : heard) addUnavailablePlugins(*track, quarantine.get(), unavailable);
+            }
 
             te::RenderSpecification spec;
             for (auto* track : channels) spec.tracks.add(track->itemID);
@@ -375,6 +422,9 @@ juce::Result ProjectSession::render(const renderExport::Settings& settings, cons
         report.finishing = false;
         first = last;
     }
+    // A file rendered without one of its plugins is not the mix the composer hears: say so first.
+    if (!unavailable.isEmpty() && !outcome.files.empty())
+        outcome.warnings.insert(0, "Rendered without " + unavailable.joinIntoString(", ") + ".");
     renderWrites.drop();
     temp.deleteRecursively();
     if (wasClean) edit->resetChangedStatus();
