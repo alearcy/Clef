@@ -28,6 +28,16 @@
 
 - `ctest --test-dir build-ci-debug --output-on-failure -LE "needs-"`: 84/84 passed.
 
-Framework diagnostics, reviewed separately: with a width automation curve present, undoing a width change made through `ParameterAction` triggers JUCE's "Don't call perform() recursively" assertion — `ParameterAction::undo` calls `setParameter`, and Tracktion writes the attached value through the undo manager. Pre-existing and independent of smoothing; the stress test changes an automated width through `setWidth` instead.
+Framework diagnostics, reviewed separately: with a width automation curve present, undoing a width change made through `ParameterAction` triggered JUCE's "Don't call perform() recursively" assertion. Fixed below.
+
+## 2026-12-18 — ParameterAction undo under automation
+
+Reproduction: `ProjectSession` undo/redo of width, fader and pan moves on lanes with one and with two points, transport stopped (new `AutomationChecks::runAutomatedParameterUndo`): correct values and curves, no assertion — not reproduced without playback. `DspControlTests` with the curve playing (width ramp 0→2 over 100 s, blocks processed before and after the move, no message dispatch in between): two `juce_UndoManager.cpp:128` assertions, one per undo. Cause: `ParameterAction` captured `getCurrentBaseValue()`, which follows the automation, while undo restores the stored property; the two differ, so `setParameter` made Tracktion write the attached value through the undo manager during the undo. In Release that write is dropped silently; the stored value stays the restored one.
+
+Fix: on undo the live parameter takes the restored property value (the one numeric property the change wrote, holding the parameter value); without such a property and with an active curve, the curve keeps the live value.
+
+- `DspControlTests`: the deterministic case and three concurrent runs (with width now moved through `ParameterAction`): pass, no assertion.
+- ThreadSanitizer: pass, 0 reports, no assertion.
+- `ctest --test-dir build-ci-debug --output-on-failure -LE "needs-"`: 84/84 passed (includes the new session check).
 
 Pending: click check on the Mac, CI.

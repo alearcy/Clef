@@ -1038,8 +1038,59 @@ inline void runRecordModes(const juce::File& directory)
     require(xml != nullptr && xml->getIntAttribute("composerSchemaVersion") == 3, "D62: still schema 3");
 }
 
+// A hand move on an automated parameter is one undo step: undo and redo bring back the base value and
+// leave the curve as it was, with one point or several.
+inline void runAutomatedParameterUndo(const juce::File& directory)
+{
+    const auto check = [](bool ok, const juce::String& what) { require(ok, what.toRawUTF8()); };
+    ProjectSession session(directory.getChildFile("AutomatedUndo"));
+    const auto track = session.trackIdentity(0);
+    for (const auto points : { 1, 2 })
+    {
+        const auto where = juce::String(points) + (points == 1 ? " point" : " points");
+        std::vector<ProjectSession::AutomationPoint> curve { { 0.0, 0.25, 0.0 } };
+        if (points == 2) curve.push_back({ 8.0, 0.75, 0.0 });
+        for (const auto* key : { "channel/width", "channel/volume", "channel/pan" })
+        {
+            check(session.addAutomationLane(track, key).wasOk() && session.setAutomationPoints(track, key, curve).wasOk(),
+                    juce::String("Automate ") + key + " with " + where);
+        }
+        const double width = session.trackWidth(track), gain = session.trackGainDb(track), pan = session.trackPan(track);
+        const auto before = [&](const char* key) { return session.automationPoints(track, key); };
+        const auto widthCurve = before("channel/width"), volumeCurve = before("channel/volume"), panCurve = before("channel/pan");
+        const auto sameCurves = [&]
+        {
+            const auto same = [&](const char* key, const std::vector<ProjectSession::AutomationPoint>& expected)
+            {
+                const auto now = session.automationPoints(track, key);
+                if (now.size() != expected.size()) return false;
+                for (size_t i = 0; i < now.size(); ++i)
+                    if (!near(now[i].beat, expected[i].beat) || !near(now[i].value, expected[i].value)) return false;
+                return true;
+            };
+            return same("channel/width", widthCurve) && same("channel/volume", volumeCurve) && same("channel/pan", panCurve);
+        };
+
+        check(session.setTrackWidth(track, 1.6).wasOk() && session.undo() && near(session.trackWidth(track), width) && sameCurves(),
+                "Undo of an automated width move restores its base value and curve (" + where + ")");
+        check(session.redo() && near(session.trackWidth(track), 1.6) && session.undo() && near(session.trackWidth(track), width) && sameCurves(),
+                "Redo and undo of an automated width move (" + where + ")");
+        check(session.setTrackGainDb(track, -9.0).wasOk() && session.undo() && near(session.trackGainDb(track), gain, 0.05) && sameCurves(),
+                "Undo of an automated fader move restores its base value and curve (" + where + ")");
+        check(session.redo() && near(session.trackGainDb(track), -9.0, 0.05) && session.undo() && sameCurves(),
+                "Redo and undo of an automated fader move (" + where + ")");
+        check(session.setTrackPan(track, -0.5).wasOk() && session.undo() && near(session.trackPan(track), pan) && sameCurves(),
+                "Undo of an automated pan move restores its base value and curve (" + where + ")");
+        check(session.redo() && near(session.trackPan(track), -0.5) && session.undo() && sameCurves(),
+                "Redo and undo of an automated pan move (" + where + ")");
+        for (const auto* key : { "channel/width", "channel/volume", "channel/pan" })
+            check(session.deleteAutomation(track, key).wasOk(), "Clear the curve");
+    }
+}
+
 inline void run(const juce::File& directory)
 {
+    runAutomatedParameterUndo(directory);
     runModel(directory);
     runRecordModes(directory);
     runRegion(directory);

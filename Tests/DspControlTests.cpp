@@ -253,6 +253,31 @@ void checkAutomation(Stages& stages)
     pump();
     seconds = 0.0;
     run(*stages.width, rate, block, 4800, 0.5f, -0.25f, seconds);
+
+    // A hand move undone while the curve plays: the live value has moved on from the stored one, and undo must
+    // not write the state again from inside the undo (JUCE asserts and drops that write).
+    auto& history = stages.edit.getUndoManager();
+    const auto stored = [&] { return static_cast<float>(stages.width->state[stereoWidth::stateProperty]); };
+    curve.addPoint(te::TimePosition(), 0.0f, 0.0f, nullptr);
+    curve.addPoint(te::TimePosition::fromSeconds(100.0), 2.0f, 0.0f, nullptr);
+    pump(); // the curve reaches the parameter's automation stream
+    seconds = 10.0;
+    run(*stages.width, rate, block, 4800, 0.5f, -0.25f, seconds); // the curve leads; the state is not yet written
+    const auto before = stored();
+    history.beginNewTransaction("width");
+    setParameter(history, stages.width->widthParameter, 1.6f);
+    history.beginNewTransaction();
+    run(*stages.width, rate, block, 4800, 0.5f, -0.25f, seconds);
+    require(history.undo() && near(stored(), before), "Undoing an automated width move restores the stored value");
+    require(history.redo() && near(stored(), 1.6f) && history.undo() && near(stored(), before),
+            "Redo and undo of an automated width move");
+    run(*stages.width, rate, block, 4800, 0.5f, -0.25f, seconds);
+    curve.clear(nullptr);
+    history.clearUndoHistory();
+    stages.width->setWidth(1.0);
+    pump();
+    seconds = 0.0;
+    run(*stages.width, rate, block, 4800, 0.5f, -0.25f, seconds);
 }
 
 // The message thread edits, undoes, restores and resets while another thread processes every stage.
@@ -295,9 +320,7 @@ void checkConcurrentControl(Stages& stages)
         switch (random() % 9)
         {
             case 0: stages.trim->setTrimDb(static_cast<double>(random() % 49) - 24.0); break;
-            // Automated, so not through ParameterAction: its undo writes the state again inside the undo when
-            // a curve is active (a separate, pre-existing Tracktion interaction recorded in the evidence).
-            case 1: stages.width->setWidth(static_cast<double>(random() % 21) / 10.0); break;
+            case 1: setParameter(history, stages.width->widthParameter, static_cast<float>(random() % 21) / 10.0f); break;
             case 2: setParameter(history, stages.mute->muteParameter, static_cast<float>(random() % 2)); break;
             case 3: stages.mono->setMono(random() % 2 == 0); break;
             case 4: history.undo(); break;

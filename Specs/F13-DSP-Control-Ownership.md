@@ -26,9 +26,10 @@ Implementation: `Source/ControlRamp.h` holds the ramp, an atomic published targe
 
 Exercise rapid gestures, automation, restore and undo while processing. Compare steady levels, transition length, L/R coherence and unity bypass at different rates and blocks. Run a targeted ThreadSanitizer check and review any framework diagnostics separately. Document the ownership proof and check for clicks on the Mac.
 
-`DspControlTests` (ctest `DspControl`) measures levels, ramp lengths (20 ms trim, width and mono; 5 ms mute), L/R coherence and bit-identical unity bypass at 44.1/48/96 kHz with blocks of 32 to 1024 samples; undo, redo, restore, reset and width automation; then edits, undo/redo, restore and reset on the message thread while another thread processes all four stages. It links only JUCE and Tracktion, so it can be built with ThreadSanitizer on its own (command in the evidence).
+`DspControlTests` (ctest `DspControl`) measures levels, ramp lengths (20 ms trim, width and mono; 5 ms mute), L/R coherence and bit-identical unity bypass at 44.1/48/96 kHz with blocks of 32 to 1024 samples; undo, redo, restore, reset and width automation; undoing and redoing a width move while its curve plays; then edits (through the session's undoable parameter path), undo/redo, restore and reset on the message thread while another thread processes all four stages. It links only JUCE and Tracktion, so it can be built with ThreadSanitizer on its own (command in the evidence).
+
+History under automation (`Source/ParameterAction.h`, shared by fader, pan, width and lane reset): while a curve plays, the parameter's base value follows the automation and differs from the stored one. On undo the live parameter takes the value the state was restored to, when the change wrote exactly one numeric property holding the parameter value; otherwise, if a curve is active, it is left to the curve. Tracktion then has nothing to write back from inside the undo.
 
 ## Open
 
 - Click check by ear on the Mac.
-- Undoing a width change while a width automation curve exists makes `ParameterAction` write the plugin state again inside the undo (JUCE asserts "perform() inside undo"). Not caused by smoothing; recorded in the evidence, not changed here.

@@ -9,6 +9,8 @@ namespace composer
 // Tracktion writes a native parameter's value into its plugin's state through the edit's undo manager, and
 // refuses such a write from inside an undo or redo. The two actions below bracket that write: the first puts
 // the live parameter back on undo, after the state has been restored; the last reapplies it on redo.
+// On undo the live parameter takes the value the state was restored to, so Tracktion finds nothing to write back:
+// while a curve plays, the parameter's base value follows the automation and differs from the stored one.
 class ParameterAction : public juce::UndoableAction
 {
 public:
@@ -17,21 +19,30 @@ public:
         if (parameter == nullptr) return;
         auto* plugin = parameter->getPlugin();
         auto state = plugin != nullptr ? plugin->state : juce::ValueTree();
-        auto added = std::make_shared<juce::Array<juce::Identifier>>();
+        auto recorded = std::make_shared<Change>();
         juce::NamedValueSet before;
-        for (int i = 0; i < state.getNumProperties(); ++i) before.set(state.getPropertyName(i), true);
-        history.perform(new ParameterAction(history, parameter, state, added, parameter->getCurrentBaseValue(), true));
+        for (int i = 0; i < state.getNumProperties(); ++i) before.set(state.getPropertyName(i), state.getProperty(state.getPropertyName(i)));
+        history.perform(new ParameterAction(history, parameter, state, recorded, parameter->getCurrentBaseValue(), true));
         change();
         for (int i = 0; i < state.getNumProperties(); ++i)
-            if (!before.contains(state.getPropertyName(i))) added->add(state.getPropertyName(i));
-        history.perform(new ParameterAction(history, parameter, state, added, parameter->getCurrentBaseValue(), false));
+        {
+            const auto name = state.getPropertyName(i);
+            if (!before.contains(name)) recorded->added.add(name);
+            if (!before.contains(name) || before[name] != state.getProperty(name)) recorded->written.add(name);
+        }
+        // The change wrote one numeric property holding exactly the new parameter value: the attached value.
+        if (recorded->written.size() == 1)
+            if (const auto stored = state.getProperty(recorded->written.getFirst()); (stored.isDouble() || stored.isInt())
+                && juce::approximatelyEqual(static_cast<float>(stored), parameter->getCurrentBaseValue()))
+                recorded->attached = recorded->written.getFirst();
+        history.perform(new ParameterAction(history, parameter, state, recorded, parameter->getCurrentBaseValue(), false));
     }
     bool perform() override
     {
         if (!history.isPerformingUndoRedo()) return true;
         // The property brought back by undo() goes again before the redone change creates it.
-        if (first) { for (const auto& property : *added) state.removeProperty(property, nullptr); }
-        else apply();
+        if (first) { for (const auto& property : change->added) state.removeProperty(property, nullptr); }
+        else apply(value);
         return true;
     }
     bool undo() override
@@ -39,22 +50,30 @@ public:
         if (!first) return true;
         // A property the change created is gone again; it comes back, outside the history, holding the old
         // value, so that following it writes nothing.
-        for (const auto& property : *added)
+        for (const auto& property : change->added)
             if (!state.hasProperty(property)) state.setProperty(property, value, nullptr);
-        apply();
+        if (change->attached.isValid() && state.hasProperty(change->attached)) apply(static_cast<float>(state.getProperty(change->attached)));
+        else if (!parameter->isAutomationActive()) apply(value);
+        // Otherwise the curve owns the live value: setting a base here would only make Tracktion write the state.
         return true;
     }
     int getSizeInUnits() override { return 16; }
 
 private:
+    // What the change did to the plugin state: the properties it created, and every property it wrote.
+    struct Change
+    {
+        juce::Array<juce::Identifier> added, written;
+        juce::Identifier attached;
+    };
     ParameterAction(juce::UndoManager& h, tracktion::AutomatableParameter::Ptr p, juce::ValueTree s,
-                    std::shared_ptr<juce::Array<juce::Identifier>> a, float v, bool isFirst)
-        : history(h), parameter(std::move(p)), state(std::move(s)), added(std::move(a)), value(v), first(isFirst) {}
-    void apply() { parameter->setParameter(value, juce::sendNotification); }
+                    std::shared_ptr<Change> c, float v, bool isFirst)
+        : history(h), parameter(std::move(p)), state(std::move(s)), change(std::move(c)), value(v), first(isFirst) {}
+    void apply(float target) { parameter->setParameter(target, juce::sendNotification); }
     juce::UndoManager& history;
     tracktion::AutomatableParameter::Ptr parameter;
     juce::ValueTree state;
-    std::shared_ptr<juce::Array<juce::Identifier>> added;
+    std::shared_ptr<Change> change;
     float value = 0;
     bool first = false;
 };
