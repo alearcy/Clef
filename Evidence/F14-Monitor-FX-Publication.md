@@ -27,3 +27,11 @@ Pending: CI.
 ## 2026-12-18 — listening check
 
 Composer, build-ci-debug Debug app on the Mac: real plugins in Monitor FX, bypass and reorder while playing. Opening Audio settings stops the transport (`ProjectSession::createAudioSettings` calls `stop()`), so the buffer change was made with playback stopped; a change while the device callback runs is covered only by `MonitorFxPublicationTests`. Result: "qualche piccolo click tra un bypass e l'altro e allo spostamento ma nulla di eclatante". The clicks are the instantaneous switch between routes (no crossfade on bypass or reorder, as in D60 since its start); no dropout, swapped channels or crash reported.
+
+## 2026-12-18 — intermittent failures of MonitorFxPublicationTests
+
+- Crash in `Node::release()` (JUCE assertions at `tracktion_LockFreeMultiThreadedNodePlayer.cpp:381`, `:474`, then `retainCount > 0`), about 1 run in 12 (build-ci-debug): a race in Tracktion's lock-free graph player, not in Monitor FX. A pool thread that checked `numNodesQueued` during the previous block dequeued a leaf while `resetProcessQueue` was still queuing; a downstream node was queued twice. Fixed through the generated graph TU (`cmake/TracktionMidiSafety.cmake`, commit 70c8de2); `NodePlayerQueueTests` fails 5 of 5 runs without it. Afterwards: 0 crashes in 170 runs (3 in 122 runs without the fix).
+- Whole blocks silent on every channel while the transport played, about 5 runs in 40 under CPU load, with or without the fix. Two test assumptions, not routing errors:
+  - Blocks run back to back, faster than real time, so a slow block read as CPU overload and `DeviceManager` muted the following ones (`cpuLimitBeforeMuting`, default 0.98). The rig now raises the limit.
+  - Reopening the device frees the edit's graph and rebuilds it from an Edit timer (`DeviceManager::audioDeviceAboutToStart` → `Edit::restartPlayback`); the 5 ms pump did not always fire it. `Rig::format` now calls `Edit::dispatchPendingUpdatesSynchronously`.
+- After both: 50 runs under load (`NodePlayerQueueTests` looping alongside), 0 failures.
