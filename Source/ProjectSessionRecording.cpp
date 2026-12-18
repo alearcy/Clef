@@ -22,11 +22,6 @@ juce::String legalStem(const juce::String& name)
     auto stem = juce::File::createLegalFileName(name.replaceCharacters("/\\:", "---").trim());
     return stem.isEmpty() ? juce::String("Audio") : stem;
 }
-juce::String clock(double seconds)
-{
-    const auto whole = static_cast<int>(seconds);
-    return juce::String::formatted("%d:%02d:%06.3f", whole / 3600, (whole / 60) % 60, seconds - (whole / 60) * 60);
-}
 }
 
 juce::File ProjectSession::recoveryDirectory() const
@@ -137,35 +132,6 @@ void ProjectSession::registerRecoveryInput(const juce::String& id, const juce::F
         onRecoveryWarning("Could not checkpoint metadata for " + input->getStringAttribute("name") + ".");
 }
 
-namespace
-{
-// JUCE's reader uses the WAV header length. Also bound it by bytes actually present so a short
-// write can never turn into zero-filled frames. Tracktion flushes header lengths on its writer thread.
-juce::int64 recoverableFrames(const juce::File& file, int bytesPerFrame)
-{
-    juce::FileInputStream stream(file);
-    const auto four = [&] { char id[4] {}; return stream.read(id, 4) == 4 ? juce::String::fromUTF8(id, 4) : juce::String(); };
-    const auto riff = four();
-    if (riff != "RIFF" && riff != "RF64") return 0;
-    stream.readInt();
-    if (four() != "WAVE") return 0;
-    const auto size = stream.getTotalLength();
-    juce::int64 rf64Size = 0;
-    while (stream.getPosition() <= size - 8)
-    {
-        const auto name = four();
-        const juce::int64 length = static_cast<juce::uint32>(stream.readInt());
-        const auto pos = stream.getPosition();
-        if (name == "data")
-            return std::max<juce::int64>(0, std::min(size - pos, riff == "RF64" ? rf64Size : length)) / bytesPerFrame;
-        if (length > size - pos) break;
-        if (name == "ds64" && length >= 16) { stream.readInt64(); rf64Size = stream.readInt64(); }
-        if (!stream.setPosition(pos + length + (length & 1))) break;
-    }
-    return 0;
-}
-}
-
 juce::String ProjectSession::restoreInterruptedAudio(const juce::File& checkpoint)
 {
     juce::StringArray missing;
@@ -195,7 +161,7 @@ juce::String ProjectSession::restoreInterruptedAudio(const juce::File& checkpoin
         if (!reader || !std::isfinite(rate) || rate <= 0 || rate != reader->sampleRate || !std::isfinite(start) || start < 0
             || channels < 1 || channels > 2 || channels != static_cast<int>(reader->numChannels) || reader->bitsPerSample != 24)
         { missing.add(name); continue; }
-        const auto available = std::min(reader->lengthInSamples, recoverableFrames(source, 3 * channels));
+        const auto available = std::min(reader->lengthInSamples, recording::recoverableFrames(source, 3 * channels));
         const auto loopStart = input->getDoubleAttribute("loopStart", start);
         const auto loopEnd = input->getDoubleAttribute("loopEnd", start);
         const bool loop = std::isfinite(loopEnd) && loopEnd > start && std::isfinite(loopStart) && loopStart >= 0 && loopEnd > loopStart;
@@ -285,7 +251,7 @@ juce::String ProjectSession::restoreInterruptedAudio(const juce::File& checkpoin
         recordingAudioTracks = std::move(recoveredTracks);
         audioClipsBeforeTake = std::move(previousClips);
         audioTakeLoop = recoveredLoop;
-        finishAudioTake();
+        finishAudioTake(true);
         for (const auto& [clip, name] : partialClips)
             if (clip->state.getParent().isValid()) clip->setName(name);
     }
@@ -330,7 +296,6 @@ void ProjectSession::prepareAudioTake(const std::vector<juce::ValueTree>& target
     recordingAudioTracks = targets;
     audioClipsBeforeTake.clear();
     recordingThumbnails.clear();
-    lastAudioTakeParts.clear();
     audioTakeLoop.reset();
     if (targets.empty()) return;
     for (const auto& target : targets)
@@ -395,14 +360,21 @@ juce::File ProjectSession::newRecordingFile(te::Track& track, const juce::String
         if (const auto file = folder.getChildFile(stem + " " + juce::String(n) + extension); !file.exists()) return file;
 }
 
-std::vector<juce::ValueTree> ProjectSession::finishAudioTake()
+void ProjectSession::finishAudioTake(bool recovering)
 {
+    JUCE_ASSERT_MESSAGE_THREAD
+    // Tracktion has detached every writer and drained its tickets. Recovery reuses placement
+    // without owning the live queue. Online resampling reports its own error and rolls back.
+    const auto reason = recovering ? recording::Stop::none : recording::Queue::instance().endTake();
+    const bool report = reason != recording::Stop::none && !static_cast<bool>(edit->state["composerResampling"]);
+    AudioRecordingStop notice;
+    std::optional<te::TimePosition> lastEnd;
     auto& history = edit->getUndoManager();
     const auto audio = mediaRoot().getChildFile(projectPackage::audioFolder);
     const auto reference = [&](const juce::File& file)
     { return file.isAChildOf(audio) ? projectPackage::reference(file.getFileName()) : file.getFullPathName(); };
     const auto isSegment = [](const te::Clip* clip) { return clip->state.hasProperty(audioTakes::segmentOfID); };
-    std::vector<juce::ValueTree> placed;
+    bool placed = false;
     std::vector<te::WaveAudioClip*> newTakeHosts; // D76: one per track that recorded a New take onto takes
     for (size_t i = 0; i < recordingAudioTracks.size(); ++i)
     {
@@ -436,7 +408,12 @@ std::vector<juce::ValueTree> ProjectSession::finishAudioTake()
                         - edit->tempoSequence.toTime(te::BeatPosition::fromBeats(audioTakeLoop->start))).inSeconds();
                     complete.clear();
                     for (const auto& pass : passes)
-                        if (te::AudioFile(*engine, pass).getLength() >= loopSeconds - 0.01) { file = pass; complete.push_back(pass); }
+                    {
+                        const te::AudioFile source(*engine, pass);
+                        const auto rate = source.getSampleRate();
+                        if (rate > 0 && source.getLengthInSamples() >= std::llround(loopSeconds * rate))
+                        { file = pass; complete.push_back(pass); }
+                    }
                     if (complete.empty()) complete.push_back(file);
                 }
                 wave->state.removeChild(takesTree, &history);
@@ -455,10 +432,20 @@ std::vector<juce::ValueTree> ProjectSession::finishAudioTake()
                 if (start > range.getStart()) wave->setStart(start, true, false);
                 if (end < range.getEnd()) wave->setEnd(end, true);
             }
+            // Capture the new material before a comp join can substitute an older, longer host.
+            if (report)
+            {
+                const auto range = wave->getPosition().time;
+                const auto rate = te::AudioFile(*engine, file).getSampleRate();
+                const auto frames = std::llround(range.getLength().inSeconds() * rate);
+                notice.rows.push_back({ track->getName(), file.getFileName(), "Partial: " + juce::String(frames) + " frames" });
+                if (!lastEnd || range.getEnd() > *lastEnd) lastEnd = range.getEnd();
+            }
             std::vector<juce::String> references;
             for (const auto& pass : complete) references.push_back(reference(pass));
             kept.emplace_back(wave, references);
         }
+        if (report && kept.empty()) notice.rows.push_back({ track->getName(), {}, "No audio placed" });
         // The older unmuted parts a new one covers, read from the track each time (joins and splits change them).
         const auto overlapping = [&](const te::WaveAudioClip& wave)
         {
@@ -478,7 +465,7 @@ std::vector<juce::ValueTree> ProjectSession::finishAudioTake()
             for (auto& [wave, passes] : kept)
             {
                 const auto touched = overlapping(*wave);
-                if (touched.empty() && passes.size() < 2) { placed.push_back(wave->state); continue; }
+                if (touched.empty() && passes.size() < 2) { placed = true; continue; }
                 const auto position = wave->getPosition();
                 te::WaveAudioClip* host = nullptr;
                 audioTakes::State state;
@@ -507,7 +494,7 @@ std::vector<juce::ValueTree> ProjectSession::finishAudioTake()
                     if (host != wave) wave->removeFromParent();
                 }
                 newTakeHosts.push_back(host);
-                placed.push_back(host->state);
+                placed = true;
             }
             continue;
         }
@@ -529,7 +516,7 @@ std::vector<juce::ValueTree> ProjectSession::finishAudioTake()
                 if (mode == takes::Mode::replace) covered->removeFromParent();
                 else covered->setMuted(true);
             }
-            placed.push_back(wave->state);
+            placed = true;
         }
     }
     // D76: tracks that recorded a New take together share their comp. A group whose every member recorded stays;
@@ -568,14 +555,24 @@ std::vector<juce::ValueTree> ProjectSession::finishAudioTake()
             }
         }
     }
-    if (!placed.empty()) reconcileCrossfades();
-    recording::Queue::instance().endTake();
+    if (placed) reconcileCrossfades();
+    if (report)
+    {
+        notice.heading = "Recording stopped";
+        if (lastEnd) notice.heading << " at bar " << edit->tempoSequence.toBarsAndBeats(*lastEnd).bars + 1;
+        notice.cause = reason == recording::Stop::diskFull ? "The disk is full."
+                     : reason == recording::Stop::writeFailed ? "Writing to the disk failed."
+                     : reason == recording::Stop::deviceChanged ? "The audio device changed or disconnected."
+                     : "The disk could not keep up.";
+        notice.cause += placed ? " Check the partial audio on each track." : " No audio was placed.";
+        if (recordingTrack.isValid())
+            notice.rows.push_back({ trackName(recordingTrack), "MIDI", "Check recorded notes" });
+        recordingNotices.push_back(std::move(notice));
+    }
     recordingAudioTracks.clear();
     audioClipsBeforeTake.clear();
     recordingThumbnails.clear();
     audioTakeLoop.reset();
-    lastAudioTakeParts = placed;
-    return placed;
 }
 
 std::vector<ProjectSession::AudioRecordingPreview> ProjectSession::audioRecordingPreviews() const
@@ -633,32 +630,14 @@ std::vector<ProjectSession::AudioRecordingPreview> ProjectSession::audioRecordin
 
 std::optional<ProjectSession::AudioRecordingStop> ProjectSession::checkAudioRecording()
 {
-    if (recordingAudioTracks.empty() || !isRecording()) return {};
-    const auto reason = recording::Queue::instance().stopReason();
-    if (reason == recording::Stop::none) return {};
-    const auto midi = recordingTrack;
-    const auto midiName = midi.isValid() ? trackName(midi) : juce::String();
-    stop();
-    AudioRecordingStop notice;
-    double endBeat = recordingStartBeat;
-    for (const auto& identity : lastAudioTakeParts)
-        if (auto* wave = findAudioPart(identity))
-        {
-            const auto range = wave->getPosition().time;
-            const auto from = edit->tempoSequence.toBarsAndBeats(range.getStart()).bars + 1;
-            const auto to = edit->tempoSequence.toBarsAndBeats(range.getEnd()).bars + 1;
-            endBeat = std::max(endBeat, edit->tempoSequence.toBeats(range.getEnd()).inBeats());
-            notice.rows.push_back({ wave->getClipTrack()->getName(),
-                projectPackage::resolve(mediaRoot(), wave->state[te::IDs::source].toString()).getFileName(),
-                clock(range.getLength().inSeconds()) + juce::String::fromUTF8(" · bars ") + juce::String(from)
-                    + juce::String::fromUTF8(" – ") + juce::String(to) });
-        }
-    const auto bar = edit->tempoSequence.toBarsAndBeats(edit->tempoSequence.toTime(te::BeatPosition::fromBeats(endBeat))).bars + 1;
-    if (midi.isValid()) notice.rows.push_back({ midiName, "MIDI", "every note up to bar " + juce::String(bar) });
-    notice.heading = "Recording stopped at bar " + juce::String(bar);
-    notice.cause = reason == recording::Stop::diskFull ? "The disk is full. Audio up to there was kept."
-                 : reason == recording::Stop::writeFailed ? "Writing to the disk failed. Audio up to there was kept."
-                 : "The disk could not keep up. Audio up to there was kept.";
+    JUCE_ASSERT_MESSAGE_THREAD
+    if (!recordingAudioTracks.empty()
+        && (!isRecording() || recording::Queue::instance().stopReason() != recording::Stop::none
+            || deviceFingerprint() != audioTakeDevice))
+        stop();
+    if (recordingNotices.empty()) return {};
+    auto notice = std::move(recordingNotices.front());
+    recordingNotices.erase(recordingNotices.begin());
     return notice;
 }
 

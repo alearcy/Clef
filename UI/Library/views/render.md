@@ -29,7 +29,10 @@ https://claude.ai/artifact/9cYmQzSQ6rYjV4nLYXUV7P (boards 1–3).
   recessed well; composer preference). Numbers are [value sliders](../components/fader.md#value-slider).
   Range (Project · Loop · Selection · Markers, an unavailable one disabled with its tooltip, an 11-px caption with
   the time span or the cue names); Tail (0–30 s); Mode (Offline · Real time, caption); Format (WAV · AIFF · FLAC ·
-  MP3; 16-bit · 24-bit · 32-bit float, or for MP3 128 · 192 · 256 · 320 kb/s in their place; the rate menu button; Dither checkbox); Normalise (Off · Peak · LUFS; Target;
+  MP3; 16-bit · 24-bit · 32-bit float, or for MP3 128 · 192 · 256 · 320 kb/s in their place; the rate menu button; Dither checkbox).
+  Only WAV enables 32-bit float. AIFF and FLAC disable it with a format-specific tooltip and select 24-bit
+  when switching from float or opening old float settings. See [AIFF state](../snapshots/render-aiff.png).
+  Normalise (Off · Peak · LUFS; Target;
   Ceiling in LUFS mode or True peak in peak mode; One gain for all stems); Folder (read-only path field and
   **Choose…**); Name (native text field, token buttons `$project $range $source $index $date $time` that insert at
   the caret, the first three file names and "… N files in all"); After render (Import as new tracks, Reveal in

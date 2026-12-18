@@ -1346,27 +1346,38 @@ void MainComponent::showMissingAudioNotice()
     juce::MessageManager::callAsync([safe] { if (safe && safe->missingAudioNotice && safe->missingAudioNotice->isShowing()) safe->missingAudioNotice->grabKeyboardFocus(); });
     showStatus(juce::String(count) + (count == 1 ? " audio file is missing in this project." : " audio files are missing in this project."), true);
 }
-// D106 board 3: a take the disk stopped is already in the project; the notice says where it stopped and what was kept.
-void MainComponent::showRecordingStopped(const ProjectSession::AudioRecordingStop& stopped)
+// D106 board 3. Keep the current notice until dismissed, including during close and quit.
+bool MainComponent::showRecordingStopped()
 {
-    recordingStoppedNotice.reset();
+    if (recordingStoppedNotice) return true;
+    const auto stopped = session.checkAudioRecording();
+    if (!stopped) return false;
     style::NoticeContent content;
     content.title = "Recording stopped";
-    content.heading = stopped.heading;
-    content.body = stopped.cause + " The take is in the project, one Undo step as usual.";
+    content.heading = stopped->heading;
+    content.body = stopped->cause;
     content.captions = { "Track", "File", "Kept" };
-    for (const auto& row : stopped.rows) content.rows.push_back({ row.track, row.file, row.kept });
+    for (const auto& row : stopped->rows) content.rows.push_back({ row.track, row.file, row.kept });
     content.primary = juce::String::fromUTF8("OK ↩");
     juce::Component::SafePointer<MainComponent> safe(this);
     const auto close = [safe]
-    { juce::MessageManager::callAsync([safe] { if (safe) { safe->recordingStoppedNotice.reset(); safe->focusEditor(); } }); };
+    {
+        juce::MessageManager::callAsync([safe]
+        {
+            if (!safe) return;
+            safe->recordingStoppedNotice.reset();
+            safe->focusEditor();
+            if (auto resume = std::exchange(safe->afterRecordingNotice, {})) resume();
+        });
+    };
     recordingStoppedNotice = std::make_unique<style::NoticeBox>(std::move(content), nullptr, nullptr, close);
     addAndMakeVisible(*recordingStoppedNotice);
     recordingStoppedNotice->setBounds(getLocalBounds());
     recordingStoppedNotice->toFront(true);
     juce::MessageManager::callAsync([safe] { if (safe && safe->recordingStoppedNotice && safe->recordingStoppedNotice->isShowing()) safe->recordingStoppedNotice->grabKeyboardFocus(); });
-    showStatus(stopped.heading + ". " + stopped.cause, true);
+    showStatus(stopped->heading + ". " + stopped->cause, true);
     refresh();
+    return true;
 }
 void MainComponent::relinkMissingAudio()
 {
@@ -1551,7 +1562,7 @@ void MainComponent::timerCallback()
     pollAssistant(); // D89
     updateStepInput();
     session.updateRecordingPreview();
-    if (auto stopped = session.checkAudioRecording()) showRecordingStopped(*stopped); // D106
+    showRecordingStopped(); // D106
     if (auto unlinked = session.takeTakeGroupNotice()) { showTakesNotice(*unlinked, false); showStatus(*unlinked, true); } // D76
     session.updateChordRecording();
     session.updateCaptureClock();

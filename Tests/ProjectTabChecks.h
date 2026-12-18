@@ -206,6 +206,26 @@ struct ProjectTabChecks
             pump(100);
             check_(tabs.tabCount() == 2, "which closes the same way");
             tabs.selectTab(0);
+            // F10: a finalized failure must be acknowledged even if Close beats the timer.
+            const ProjectSession::AudioRecordingStop interrupted { "Recording stopped at bar 4",
+                "Writing to the disk failed. Check the partial audio on each track.",
+                { { "Violin", "Violin 1.wav", "Partial: 145024 frames" }, { "Room", "Room 1.wav", "Partial: 148224 frames" } } };
+            auto& page = tabs.front();
+            page.session.recordingNotices.push_back(interrupted);
+            page.closeProject();
+            check_(page.recordingStoppedNotice && !tabs.canSwitch() && tabs.tabCount() == 2,
+                   "Close waits for the recording notice");
+            const auto snapshot = page.createComponentSnapshot(page.getLocalBounds().withSizeKeepingCentre(600, 300));
+            juce::MemoryOutputStream capture;
+            check_(juce::PNGImageFormat().writeImageToStream(snapshot, capture)
+                   && directory.getSiblingFile("clef-f10-notice.png").replaceWithData(capture.getData(), capture.getDataSize()),
+                   "Recording notice snapshot");
+            static_cast<juce::Component&>(*page.recordingStoppedNotice).keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
+            pump(100);
+            check_(tabs.tabCount() == 1 && tabs.front().documentFile() == b, "Close resumes after acknowledgement");
+            tabs.front().openProject(a);
+            settle(tabs);
+            tabs.selectTab(1);
             tabs.front().closeProject();
             pump(100);
             check_(tabs.tabCount() == 1 && tabs.front().documentFile() == b, "Close closes the front tab");
@@ -230,6 +250,15 @@ struct ProjectTabChecks
             check_(!tabs.pages[1]->session.isFront() && !tabs.pages[1]->session.isModified(), "the others loaded behind");
             tabs.selectTab(1);
             check_(tabs.front().session.isFront() && tabs.front().session.trackNames().size() > 1, "and are whole when shown");
+            auto& page = tabs.front();
+            page.session.recordingNotices.push_back({ "Recording stopped", "The disk is full. No audio was placed.",
+                                                       { { "Room", {}, "No audio placed" } } });
+            bool quit = false;
+            tabs.requestQuit([&] { quit = true; });
+            check_(!quit && page.recordingStoppedNotice, "Quit waits for a pending recording notice even on a clean project");
+            static_cast<juce::Component&>(*page.recordingStoppedNotice).keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
+            pump(100);
+            check_(quit && !page.recordingStoppedNotice, "Quit resumes after dismissal");
         }
     }
 

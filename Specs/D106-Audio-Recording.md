@@ -89,15 +89,9 @@ and explicit monitoring), [D100](D100-MIDI-And-Audio-Tracks.md) (audio tracks), 
 
 - Capture and disk writing are separate. The audio callback only copies input into blocks from a pool
   allocated before the take starts; a writer thread writes them to disk.
-- If the pool runs out (the disk cannot keep up), the callback drops nothing silently: it raises an overflow
-  flag and stops queueing. The file keeps every sample up to the last block queued, with no gap inside it.
-  The message thread then stops the transport, commits what was recorded, and shows: "Recording stopped at
-  bar 34: the disk could not keep up. Audio up to there was kept."
-- A disk write failure, or free space below the Tracktion threshold, follows the same stop-and-keep path with
-  its own message ("…the disk is full." / "…writing to the disk failed."). It replaces Tracktion's generic
-  warning.
-- The same flag is raised when the callback cannot take the writer lock without waiting (only possible while
-  Stop is closing the file).
+- [F10](F10-Recording-Final-Status.md) governs final status. Overflow, low disk space, a failed write or a device interruption stops capture. Drain each input through its last contiguous successful block and verify its WAV extent before placing audio. A failed file rejects later blocks while other files drain.
+- The first error survives Stop, save, close and a later take. The existing notice shows the reason and the placed frame count for each input, including an explicit empty result. It replaces Tracktion's generic disk warning.
+- A callback that cannot reach an active writer without waiting raises overflow. Once a context is closing, it accepts no further blocks.
 
 ## Real-time design
 

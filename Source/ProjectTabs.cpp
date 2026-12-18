@@ -199,6 +199,12 @@ bool ProjectTabs::showRemainingRecoveries()
 void ProjectTabs::requestQuit(std::function<void()> continuation)
 {
     front().projectSession().stop();
+    if (front().showRecordingStopped())
+    {
+        if (!front().afterRecordingNotice)
+            front().afterRecordingNotice = [this, continuation = std::move(continuation)] { requestQuit(continuation); };
+        return;
+    }
     std::vector<juce::Component::SafePointer<MainComponent>> unsaved;
     juce::StringArray names;
     for (auto& page : pages)

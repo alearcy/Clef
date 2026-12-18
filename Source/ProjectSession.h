@@ -162,9 +162,9 @@ public:
     juce::String takeRecoveryNotice() { return std::exchange(recoveryNotice, {}); }
 
     std::vector<AudioRecordingPreview> audioRecordingPreviews() const;
-    // Polled by the UI timer: when the disk could not keep up, filled or failed during a take, stops it
-    // (keeping what was recorded, one undo step as usual) and says what to tell the composer.
+    // Stop a failing take if needed and consume one pending notice, even after Stop or a new Record.
     std::optional<AudioRecordingStop> checkAudioRecording();
+    bool hasRecordingNotice() const { return !recordingNotices.empty(); }
     // D106 Mute Part: Tracktion's clip mute on the given parts, one undoable step.
     bool partMuted(const juce::ValueTree& part) const;
     juce::Result setPartsMuted(const std::vector<juce::ValueTree>& parts, bool muted);
@@ -566,8 +566,6 @@ public:
     juce::Result removeRecentDocument(const juce::File&);
     juce::Result clearRecentDocuments();
     juce::File lastDocument() const;
-    // D111: the saved documents of the open tabs, in order, and which one was in front.
-    struct OpenTabs { std::vector<juce::File> files; int front = 0; };
     OpenTabs openTabs() const;
     void rememberOpenTabs(const OpenTabs&);
     bool isUntouchedUntitled() const; // the application's own empty session, not yet changed
@@ -687,8 +685,6 @@ public:
     juce::ValueTree trackIdentity(int index) const;
     const std::vector<juce::ValueTree>& selectedTrackIdentities() const { return trackSelection; }
     bool selectTrack(int index, bool extend = false);
-    // D109: an edit on a channel that is not selected puts the track selection back.
-    struct TrackSelection { juce::ValueTree active, anchor; std::vector<juce::ValueTree> tracks; };
     TrackSelection trackSelectionState() const { return { activeTrack, trackAnchor, trackSelection }; }
     void restoreTrackSelection(const TrackSelection&);
     juce::ValueTree selectedPart() const;
@@ -1063,7 +1059,6 @@ public:
     void setTrackLibraryRoot(const juce::File&);
 
     // D110 project templates. A template is a `.cleftemplate` package in a category of the template library.
-    enum class TemplateClash { fail, overwrite, keepBoth };
     juce::File templateLibraryRoot() const;
     void setTemplateLibraryRoot(const juce::File&);
     // Saves the open document as a template without touching it. Without parts the tracks, racks, routing,
@@ -1592,7 +1587,6 @@ public:
     juce::Result compiledArticulationSpans(std::vector<directions::Span>&) const;
     // D132: Classify Articulations on MIDI parts. The tracks without an Articulation Split need `library`, loaded
     // into a new one before the instrument; each part's directions are replaced by generated ones; one undo step.
-    struct ClassifyPlan { std::vector<juce::ValueTree> needSplit; int handMadeParts = 0, midiParts = 0; };
     ClassifyPlan classifyPlan(const std::vector<juce::ValueTree>& parts) const;
     juce::Result classifyArticulations(const std::vector<juce::ValueTree>& parts, const articulationmap::Map* library,
                                        std::array<int, articulationmap::articulationCount>* counts = nullptr);
@@ -1600,15 +1594,6 @@ public:
     // library says (defaults without one); one undo step. Edited parts changed velocities or those CCs by hand since.
     int dynamicsEditedParts(const std::vector<juce::ValueTree>& parts) const;
     juce::Result writeDynamics(const std::vector<juce::ValueTree>& parts);
-    // D134: the level of each articulation of the library loaded in an Articulation Split, measured by rendering a test
-    // note through the rack as playback would (the project is left as it was). `offsets` are dB against the library's
-    // reference articulation; `silent` ones produced no sound or have no row; `measured` ones were tried.
-    struct LevelMeasurement
-    {
-        std::array<std::optional<double>, composer::articulationmap::articulationCount> offsets, current;
-        std::array<bool, composer::articulationmap::articulationCount> measured {}, silent {};
-        composer::articulationmap::Articulation reference = composer::articulationmap::Articulation::sustain;
-    };
     bool canMeasureLevels(const juce::String& rackID, const juce::String& node, juce::String* reason = nullptr) const;
     juce::Result measureLevels(const juce::String& rackID, const juce::String& node, LevelMeasurement& out, const std::function<bool(float)>& progress);
     // One undo step "Measure Levels": the offsets go into the node's embedded library copy with source "measured".
@@ -1617,10 +1602,6 @@ public:
     juce::Result addArticulationSplit(const juce::ValueTree& track, const articulationmap::Map& library);
     juce::String partName(const juce::ValueTree&) const;
     juce::Result importMidi(const juce::File&, int* overlaps = nullptr);
-    // D119: adds the files' parts at `startBeat` in one undo step. The first part goes on `track` (a MIDI track),
-    // the others on new MIDI tracks below it; with no track every part gets a new track at the end. The choice says
-    // which of the files' tempo, time signatures and markers come too.
-    struct MidiImportChoice { bool tempo = false, meters = false, markers = false; };
     // D131: the notes and CC1 curve of each audio part become MIDI tracks and parts below its track, one undo step.
     juce::Result addTranscription(const std::vector<std::pair<juce::ValueTree, composer::transcription::Result>>&);
     juce::Result importMidiParts(const std::vector<midiFile::Content>&, const juce::ValueTree& track, double startBeat,
@@ -1714,8 +1695,6 @@ public:
     juce::String lamePath() const;
     // The rate the project plays at (the device's, 48 kHz without one): a render's "project rate".
     double engineSampleRate() const;
-    // UI11: the open audio device's rate and bit depth; zeros without one.
-    struct DeviceFormat { double sampleRate = 0; int bitDepth = 0; };
     DeviceFormat deviceFormat() const;
     void setLamePath(const juce::String&);
     BouncePlan bouncePlan(const BounceSettings&, const BounceSource&) const;
@@ -2215,7 +2194,7 @@ private:
     std::vector<juce::ValueTree> recordingAudioTracks;
     std::vector<std::vector<juce::ValueTree>> audioClipsBeforeTake;
     std::optional<locator::Range> audioTakeLoop;
-    std::vector<juce::ValueTree> lastAudioTakeParts; // the parts the last take placed, for its stop notice
+    std::vector<AudioRecordingStop> recordingNotices; // Completed takes, oldest first.
     mutable std::map<juce::String, tracktion::RecordingThumbnailManager::Thumbnail::Ptr> recordingThumbnails;
     juce::Result checkAudioTargets(const std::vector<juce::ValueTree>&) const;
     // The audio device a take started on (type, name, rate, buffer, active inputs): a change stops the take.
@@ -2223,7 +2202,7 @@ private:
     juce::String deviceFingerprint() const;
     void prepareAudioTake(const std::vector<juce::ValueTree>&);
     // Stop: the take's audio parts, placed and named, then the covered pieces of older parts muted.
-    std::vector<juce::ValueTree> finishAudioTake();
+    void finishAudioTake(bool recovering = false);
     juce::File newRecordingFile(tracktion::Track&, const juce::String& extension) const;
     void refreshAutoMonitoringAfterSelection(const juce::ValueTree& before, bool folderBefore);
     juce::ValueTree autoMonitorSelectionAtRecord; // D67: Auto keeps this selection during a take

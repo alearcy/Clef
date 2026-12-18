@@ -247,7 +247,7 @@ void ProjectSession::changeListenerCallback(juce::ChangeBroadcaster* source)
 {
     if (source == &engine->getPluginManager().knownPluginList) { reconcileAra(); return; }
     // D106: a device, rate or input change stops an audio take first, keeping what it recorded.
-    if (!recordingAudioTracks.empty() && isRecording() && deviceFingerprint() != audioTakeDevice) stop();
+    if (!recordingAudioTracks.empty() && deviceFingerprint() != audioTakeDevice) stop();
     audioInputCacheDirty = true;
     const auto result = updateLowLatency();
     if (result.failed()) lowLatencyError = result.getErrorMessage();

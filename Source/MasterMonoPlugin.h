@@ -1,7 +1,9 @@
 #pragma once
 #include <tracktion_engine/tracktion_engine.h>
+#include "ControlRamp.h"
 
 // D29 master monitoring stage: fold the stereo master into mono without touching the mix.
+// MONO is an audition switch (F11): a render graph passes through it, so no delivery is folded.
 //
 // The stage sits after the master fader and before the master meter, so the meter shows what the
 // composer actually hears. The fold is equal-gain mid ((L+R) * 0.5) written to both channels,
@@ -9,7 +11,8 @@
 //
 // The state is a plain plugin property, so it persists with the document, participates in the
 // Tracktion undo history and needs no parallel model. applyToBuffer allocates, locks and reads
-// nothing: the audio thread only reads a cached value and advances one ramp.
+// nothing: the audio thread only reads the published target and advances one ramp (F13: the message
+// thread publishes it on every change of the property, undo and redo included).
 namespace composer::masterMono
 {
 inline constexpr const char* xmlTypeName = "composerMasterMono";
@@ -36,24 +39,24 @@ public:
 
     void setMono(bool shouldBeMono)
     {
-        if (isMono() == shouldBeMono) return;
-        mono = shouldBeMono;
-        ramp.setTargetValue(shouldBeMono ? 1.0f : 0.0f);
+        // The property listener publishes the new target.
+        if (isMono() != shouldBeMono) mono = shouldBeMono;
     }
 
     void initialise(const tracktion::PluginInitialisationInfo& info) override
     {
-        ramp.reset(info.sampleRate, 0.02);
-        ramp.setCurrentAndTargetValue(isMono() ? 1.0f : 0.0f);
+        fold.prepare(info.sampleRate, 0.02, amountFor(isMono()));
     }
 
-    void deinitialise() override { ramp.setCurrentAndTargetValue(isMono() ? 1.0f : 0.0f); }
-    void reset() override { ramp.setCurrentAndTargetValue(isMono() ? 1.0f : 0.0f); }
+    void deinitialise() override {}
+    void reset() override { fold.requestJump(); }
 
     void applyToBuffer(const tracktion::PluginRenderContext& fc) override
     {
         auto* buffer = fc.destBuffer;
-        if (buffer == nullptr || fc.bufferNumSamples <= 0 || buffer->getNumChannels() < 2) return;
+        // A render leaves the live ramp alone as well.
+        if (fc.isRendering || buffer == nullptr || fc.bufferNumSamples <= 0 || buffer->getNumChannels() < 2) return;
+        auto& ramp = fold.follow();
         // Fully disengaged and already settled: leave the master bit-identical to the unprocessed mix.
         if (!ramp.isSmoothing() && juce::approximatelyEqual(ramp.getCurrentValue(), 0.0f)) return;
         const int start = fc.bufferStartSample, num = fc.bufferNumSamples;
@@ -73,11 +76,22 @@ public:
     void restorePluginStateFromValueTree(const juce::ValueTree& v) override
     {
         tracktion::copyPropertiesToCachedValues(v, mono);
-        ramp.setCurrentAndTargetValue(isMono() ? 1.0f : 0.0f);
+        fold.publishAndJump(amountFor(isMono()));
+    }
+
+protected:
+    // Edits, undo and redo all arrive here, before the cached value itself refreshes: read the tree.
+    void valueTreePropertyChanged(juce::ValueTree& v, const juce::Identifier& id) override
+    {
+        Plugin::valueTreePropertyChanged(v, id);
+        if (v == state && id == monoId) fold.publish(amountFor(static_cast<bool>(v.getProperty(id, false))));
     }
 
 private:
+    static float amountFor(bool isFolded) { return isFolded ? 1.0f : 0.0f; }
+
+    inline static const juce::Identifier monoId { stateProperty };
     juce::CachedValue<bool> mono { state, stateProperty, getUndoManager(), false };
-    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> ramp { 0.0f };
+    ControlRamp fold { 0.0f };
 };
 }

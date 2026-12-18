@@ -1,11 +1,13 @@
 #pragma once
 #include <tracktion_engine/tracktion_engine.h>
+#include "ControlRamp.h"
 
 // D61 channel primitive: the automatable mute. The M button stays Tracktion's track mute; this
 // stage sits right after the fader and silences the channel while its "mute" parameter is on, so a
 // Mute lane plays sample-accurately per block. It is created with the first Mute lane, persists with
 // the track, and never appears among the inserts (they list external plugins and racks only).
 // A 5 ms ramp keeps the switch click-free; no allocation, lock or I/O on the audio thread.
+// F13: only the processing thread advances the ramp; reset() asks it to jump.
 namespace composer::channelMute
 {
 inline constexpr const char* xmlTypeName = "composerChannelMute";
@@ -40,17 +42,16 @@ public:
 
     void initialise(const tracktion::PluginInitialisationInfo& info) override
     {
-        ramp.reset(info.sampleRate, 0.005);
-        ramp.setCurrentAndTargetValue(gainFor(muteParameter->getCurrentValue()));
+        control.prepare(info.sampleRate, 0.005, gainFor(muteParameter->getCurrentValue()));
     }
     void deinitialise() override {}
-    void reset() override { ramp.setCurrentAndTargetValue(gainFor(muteParameter->getCurrentValue())); }
+    void reset() override { control.requestJump(); }
 
     void applyToBuffer(const tracktion::PluginRenderContext& fc) override
     {
         auto* buffer = fc.destBuffer;
         if (buffer == nullptr || fc.bufferNumSamples <= 0) return;
-        ramp.setTargetValue(gainFor(muteParameter->getCurrentValue()));
+        auto& ramp = control.follow(gainFor(muteParameter->getCurrentValue()));
         if (!ramp.isSmoothing())
         {
             if (ramp.getCurrentValue() >= 1.0f) return;
@@ -75,6 +76,6 @@ public:
 private:
     static float gainFor(float mute) { return mute >= 0.5f ? 0.0f : 1.0f; }
     juce::CachedValue<float> muted { state, stateProperty, getUndoManager(), 0.0f };
-    juce::SmoothedValue<float> ramp { 1.0f };
+    ControlRamp control { 1.0f };
 };
 }

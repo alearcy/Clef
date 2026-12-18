@@ -196,7 +196,9 @@ inline std::shared_ptr<const composer::advance::Timeline> composerClipTimeline (
         auto sequence = midiClip->getSequenceLooped().exportToPlaybackMidiSequence (*midiClip, MidiList::TimeBase::seconds, false);
         sequence.updateMatchedPairs();
         const auto range = midiClip->getEditTimeRange();
-        const double start = range.getStart().inSeconds(), end = range.getEnd().inSeconds();
+        const auto sourceEnd = composer::renderSourceEnd::seconds.load(); // F12
+        const double start = range.getStart().inSeconds();
+        const double end = params.forRendering && sourceEnd >= 0.0 ? juce::jmin (sourceEnd, range.getEnd().inSeconds()) : range.getEnd().inSeconds();
         for (int i = 0; i < sequence.getNumEvents(); ++i)
         {
             const auto* event = sequence.getEventPointer (i);

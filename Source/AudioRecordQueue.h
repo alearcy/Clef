@@ -16,7 +16,41 @@
 // ends at its last queued block with no gap inside it. The message thread polls the reason and stops.
 namespace composer::recording
 {
-enum class Stop : int { none = 0, overflow, diskFull, writeFailed };
+enum class Stop : int { none = 0, overflow, diskFull, writeFailed, deviceChanged };
+
+// JUCE's reader uses the WAV header length. Also bound it by bytes actually present so a short
+// write can never turn into zero-filled frames. Tracktion flushes header lengths on its writer thread.
+inline juce::int64 recoverableFrames(const juce::File& file, int bytesPerFrame)
+{
+    juce::FileInputStream stream(file);
+    const auto four = [&] { char id[4] {}; return stream.read(id, 4) == 4 ? juce::String::fromUTF8(id, 4) : juce::String(); };
+    const auto riff = four();
+    if (riff != "RIFF" && riff != "RF64") return 0;
+    stream.readInt();
+    if (four() != "WAVE") return 0;
+    const auto size = stream.getTotalLength();
+    juce::int64 rf64Size = 0;
+    while (stream.getPosition() <= size - 8)
+    {
+        const auto name = four();
+        const juce::int64 length = static_cast<juce::uint32>(stream.readInt());
+        const auto pos = stream.getPosition();
+        if (name == "data")
+            return std::max<juce::int64>(0, std::min(size - pos, riff == "RF64" ? rf64Size : length)) / bytesPerFrame;
+        if (length > size - pos) break;
+        if (name == "ds64" && length >= 16) { stream.readInt64(); rf64Size = stream.readInt64(); }
+        if (!stream.setPosition(pos + length + (length & 1))) break;
+    }
+    return 0;
+}
+
+// One per Tracktion recording context. Only the consumer writes these fields. The message
+// thread reads them after detaching this writer and draining all its published tickets.
+struct WriterState
+{
+    juce::int64 frames = 0;
+    bool failed = false;
+};
 
 // Writer thread: appends one block to `writer` (and its live waveform); false when the write failed.
 using WriteFunction = bool (*)(void* writer, void* thumbnail, juce::AudioBuffer<float>& block);
@@ -67,14 +101,18 @@ public:
         if (capacity == 0) reserve(2, 48000.0, 512);
         reason.store(static_cast<int>(Stop::none), std::memory_order_release);
         active.store(true, std::memory_order_release);
-        if (!isThreadRunning()) startThread(juce::Thread::Priority::high);
+        if (!isThreadRunning() && !startThread(juce::Thread::Priority::high)) raise(Stop::writeFailed);
     }
     // Message thread: the take has stopped and its files are closed; the writer idles.
-    void endTake() noexcept { active.store(false, std::memory_order_release); }
+    Stop endTake() noexcept
+    {
+        active.store(false, std::memory_order_release);
+        return stopReason();
+    }
     void setWriteFunction(WriteFunction function) noexcept { write.store(function, std::memory_order_release); }
 
     // Audio thread. `channels` null queues silence. False when the block was not queued.
-    bool push(void* writer, void* thumbnail, const float* const* channels, int numChannels, int start, int numSamples) noexcept
+    bool push(WriterState& state, void* writer, void* thumbnail, const float* const* channels, int numChannels, int start, int numSamples) noexcept
     {
         if (numSamples <= 0) return true;
         if (stopReason() != Stop::none) return false;
@@ -105,6 +143,7 @@ public:
                 else juce::FloatVectorOperations::clear(block.getWritePointer(c), frames);
             }
             auto& slot = slots[index];
+            slot.state = &state;
             slot.writer = writer;
             slot.thumbnail = thumbnail;
             slot.channels = numChannels;
@@ -127,6 +166,7 @@ public:
     // Message thread: returns once every block queued so far has been written.
     void drain()
     {
+        stallWriter.store(false, std::memory_order_release); // held test blocks now run inside drain
         const auto target = pushed.load(std::memory_order_acquire);
         while (written.load(std::memory_order_acquire) < target && isThreadRunning()) juce::Thread::sleep(1);
     }
@@ -142,6 +182,7 @@ private:
     struct Slot
     {
         std::atomic<std::uint64_t> turn { 0 }; // ticket: free for it; ticket + 1: filled
+        WriterState* state = nullptr;
         void* writer = nullptr; void* thumbnail = nullptr; int channels = 0, frames = 0;
     };
     struct Pushing
@@ -169,8 +210,14 @@ private:
         if (slot.turn.load(std::memory_order_acquire) != ticket + 1) return false;
         auto& block = pool[index];
         juce::AudioBuffer<float> view(block.getArrayOfWritePointers(), slot.channels, slot.frames);
-        if (auto* function = write.load(std::memory_order_acquire); function != nullptr && slot.writer != nullptr)
-            if (!function(slot.writer, slot.thumbnail, view)) raise(Stop::writeFailed);
+        // Retire later tickets for a failed file without appending across a gap. Other
+        // inputs still get every block accepted before capture stopped.
+        if (slot.writer != nullptr && !slot.state->failed)
+        {
+            auto* function = write.load(std::memory_order_acquire);
+            if (function && function(slot.writer, slot.thumbnail, view)) slot.state->frames += slot.frames;
+            else { slot.state->failed = true; raise(Stop::writeFailed); }
+        }
         slot.turn.store(ticket + static_cast<std::uint64_t>(capacity), std::memory_order_release);
         written.fetch_add(1, std::memory_order_release);
         return true;

@@ -26,6 +26,12 @@ void MainComponent::confirmDiscard(std::function<void()> continuation)
 {
     roll.cancelGesture();
     session.stop();
+    if (showRecordingStopped())
+    {
+        if (!afterRecordingNotice)
+            afterRecordingNotice = [this, continuation = std::move(continuation)] { confirmDiscard(continuation); };
+        return;
+    }
     session.synchronisePluginState();
     if (!session.isModified()) { continuation(); return; }
     if (awaitingDecision) return;

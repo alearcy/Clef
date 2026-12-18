@@ -78,6 +78,27 @@ struct RecordingPreview
 // The public nested types of ProjectSession, which inherits them: they are used as ProjectSession::X.
 struct ProjectSessionTypes
 {
+    // D111: the saved documents of the open tabs, in order, and which one was in front.
+    struct OpenTabs { std::vector<juce::File> files; int front = 0; };
+    // D109: an edit on a channel that is not selected puts the track selection back.
+    struct TrackSelection { juce::ValueTree active, anchor; std::vector<juce::ValueTree> tracks; };
+    enum class TemplateClash { fail, overwrite, keepBoth };
+    struct ClassifyPlan { std::vector<juce::ValueTree> needSplit; int handMadeParts = 0, midiParts = 0; };
+    // D134: the level of each articulation of the library loaded in an Articulation Split, measured by rendering a test
+    // note through the rack as playback would (the project is left as it was). `offsets` are dB against the library's
+    // reference articulation; `silent` ones produced no sound or have no row; `measured` ones were tried.
+    struct LevelMeasurement
+    {
+        std::array<std::optional<double>, composer::articulationmap::articulationCount> offsets, current;
+        std::array<bool, composer::articulationmap::articulationCount> measured {}, silent {};
+        composer::articulationmap::Articulation reference = composer::articulationmap::Articulation::sustain;
+    };
+    // D119: adds the files' parts at `startBeat` in one undo step. The first part goes on `track` (a MIDI track),
+    // the others on new MIDI tracks below it; with no track every part gets a new track at the end. The choice says
+    // which of the files' tempo, time signatures and markers come too.
+    struct MidiImportChoice { bool tempo = false, meters = false, markers = false; };
+    // UI11: the open audio device's rate and bit depth; zeros without one.
+    struct DeviceFormat { double sampleRate = 0; int bitDepth = 0; };
     // D86: how a track is written. Transposition is the semitones the written part sits above concert pitch.
     struct ScoreTrackSettings { score::Settings display; int transposition = 0; };
     // D117: a track the MusicXML export can write, and one chosen for a file.

@@ -498,7 +498,10 @@ void ProjectSession::stop()
     if (!edit) return;
     closeConductorPass();
     edit->dispatchPendingUpdatesSynchronously();
-    const bool wasRecording = isRecording();
+    // A native transport stop can already have committed clips before our timer runs.
+    const bool wasRecording = isRecording() || !recordingAudioTracks.empty();
+    if (!recordingAudioTracks.empty() && deviceFingerprint() != audioTakeDevice)
+        recording::Queue::instance().raise(recording::Stop::deviceChanged);
     const bool chordOnly = std::exchange(chordTakeOnly, false);
     std::optional<te::TimePosition> audibleStop;
     if (isPlaying())

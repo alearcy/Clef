@@ -1,3 +1,4 @@
+#include "RenderSourceEnd.h"
 #include "ProjectSession.h"
 #include "RenderSupport.h"
 #include <future>
@@ -177,6 +178,8 @@ juce::Result ProjectSession::render(const renderExport::Settings& settings, cons
     if (!edit) return juce::Result::fail("No project.");
     if (plan.empty()) return juce::Result::fail("Nothing to render: choose a source and a range.");
     if (isRecording()) return juce::Result::fail("Stop recording before rendering.");
+    if (!renderExport::bitDepthAllowed(settings.format, settings.bitDepth))
+        return juce::Result::fail("Unsupported bit depth for " + renderExport::formatName(settings.format) + ".");
     if (settings.format == renderExport::Format::mp3 && !lame.existsAsFile()) return juce::Result::fail("MP3 needs the LAME encoder.");
     stop();
     const auto startedMs = juce::Time::getMillisecondCounterHiRes();
@@ -270,6 +273,7 @@ juce::Result ProjectSession::render(const renderExport::Settings& settings, cons
             juce::String error;
             {
                 const AraGraphRelease release(*this);
+                const composer::renderSourceEnd::Scope sourceEnd(job.end); // F12: only the tail of what is in the range
                 StateRestore restore;
                 for (auto* track : channelTracks(*edit))
                 {
@@ -332,18 +336,24 @@ juce::Result ProjectSession::render(const renderExport::Settings& settings, cons
             report.total = renderShare + (1.0f - renderShare) * done / static_cast<float>(plan.size());
             return tell();
         };
+        std::atomic<bool> cancelFinishing { false };
         const auto offThread = [&](std::function<void()> work) {
             auto running = std::async(std::launch::async, std::move(work));
-            pumpUntil([&] { return running.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready; }, 7200.0);
+            pumpUntil([&] {
+                if (!cancelFinishing && !tell()) cancelFinishing = true;
+                return running.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready;
+            }, 7200.0);
             running.get();
         };
         for (size_t k = 0; k < jobs.size(); ++k)
         {
             if (!step(k, 0.0f)) { result = juce::Result::fail("Render cancelled."); break; }
             const auto floatFile = temp.getChildFile(juce::String(static_cast<int>(jobs[k])) + ".wav");
-            renderExport::Measure m;
+            std::optional<renderExport::Measure> m;
             offThread([&m, floatFile] { m = renderExport::measure(floatFile); });
-            measures.push_back(m);
+            if (cancelFinishing) { result = juce::Result::fail("Render cancelled."); break; }
+            if (!m) { result = juce::Result::fail("Could not measure " + plan[jobs[k]].file.getFileName() + "."); break; }
+            measures.push_back(*m);
         }
         if (result.failed()) break;
         const auto gains = renderExport::gainsFor(settings, measures, reference);
@@ -354,7 +364,7 @@ juce::Result ProjectSession::render(const renderExport::Settings& settings, cons
             const auto floatFile = temp.getChildFile(juce::String(static_cast<int>(jobs[k])) + ".wav");
             const auto seedOfFile = seed++;
             const auto gain = gains[k];
-            offThread([&, floatFile, seedOfFile, gain] { result = renderExport::finish(floatFile, job.file, settings, gain, lame, seedOfFile); });
+            offThread([&, floatFile, seedOfFile, gain] { result = renderExport::finish(floatFile, job.file, settings, gain, lame, seedOfFile, &cancelFinishing); });
             if (result.failed()) break;
             const auto peak = measures[k].samplePeakDb + gains[k];
             if (peak > 0.0) outcome.warnings.add(job.file.getFileNameWithoutExtension() + " peaks at +" + juce::String(peak, 1) + " dBFS"

@@ -190,7 +190,6 @@ RenderDialog::RenderDialog(ProjectSession& owner, rx::Settings initial) : sessio
         formatButtons[static_cast<size_t>(i)].setButtonText(rx::formatName(static_cast<rx::Format>(i)));
         formatButtons[static_cast<size_t>(i)].onClick = [this, i] {
             current.format = static_cast<rx::Format>(i);
-            if (!rx::bitDepthAllowed(current.format, current.bitDepth)) current.bitDepth = 24;
             changed();
         };
     }
@@ -322,6 +321,7 @@ void RenderDialog::setSettings(const rx::Settings& s)
 
 void RenderDialog::refresh()
 {
+    if (!rx::bitDepthAllowed(current.format, current.bitDepth)) current.bitDepth = 24;
     const auto presets = session.renderPresets();
     juce::String name = "Unsaved settings";
     for (const auto& [presetName, preset] : presets) if (preset == current) name = presetName;
@@ -355,7 +355,7 @@ void RenderDialog::refresh()
         auto& b = bitsButtons[static_cast<size_t>(i)];
         b.setEnabled(current.format != rx::Format::mp3 && rx::bitDepthAllowed(current.format, bits));
         b.setTooltip(current.format == rx::Format::mp3 ? juce::String("MP3 has no bit depth.")
-                     : !rx::bitDepthAllowed(current.format, bits) ? juce::String("FLAC stores 16 or 24-bit only.") : juce::String());
+                     : !rx::bitDepthAllowed(current.format, bits) ? rx::formatName(current.format) + " supports 16 or 24 bits." : juce::String());
     }
     rateButton.setButtonText((current.sampleRate == 0 ? juce::String("Project rate")
                               : juce::String(current.sampleRate / 1000.0, current.sampleRate == 44100 || current.sampleRate == 88200 ? 1 : 0) + " kHz")

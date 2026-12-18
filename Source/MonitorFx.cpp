@@ -12,7 +12,8 @@ juce::String MonitorFx::Pair::label() const
 }
 
 // One route per enabled pair, with one stage per active plugin. Buffers are sized on the message
-// thread so the audio thread never allocates.
+// thread so the audio thread never allocates. Once published, only the callback touches a snapshot;
+// the message thread frees it after it has been replaced and no callback block can still read it.
 struct MonitorFx::Snapshot
 {
     struct Stage { juce::AudioPluginInstance* plugin = nullptr; juce::AudioBuffer<float> scratch; };
@@ -27,16 +28,23 @@ struct MonitorFx::Snapshot
 
 struct MonitorFx::Processor final : juce::AudioProcessor
 {
-    juce::SpinLock lock; // Held by the message thread only for the pointer swap.
-    Snapshot* current = nullptr;
+    // F14: the callback never waits. It reads the published snapshot through an atomic pointer and
+    // counts its blocks: `blocks` is odd while processBlock runs. A snapshot replaced when the count
+    // was even, or once it has moved on, is read by no block (MonitorFx::collect).
+    std::atomic<Snapshot*> current { nullptr };
+    std::atomic<std::uint64_t> blocks { 0 };
 
     const juce::String getName() const override { return "Monitor FX"; }
     void prepareToPlay(double, int) override {}
     void releaseResources() override {}
     void processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) override
     {
-        const juce::SpinLock::ScopedLockType hold(lock);
-        auto* snapshot = current;
+        blocks.fetch_add(1);
+        process(buffer, current.load());
+        blocks.fetch_add(1);
+    }
+    static void process(juce::AudioBuffer<float>& buffer, Snapshot* snapshot)
+    {
         // Monitor off (no routes): the master stays on its own route, untouched.
         if (snapshot == nullptr || snapshot->blockSize <= 0 || snapshot->routes.empty()) return;
         const auto channel = [&buffer](int index) { return index >= 0 && index < buffer.getNumChannels() ? buffer.getWritePointer(index) : nullptr; };
@@ -117,6 +125,7 @@ struct MonitorFx::EditorWindow final : PluginWindow
 
 MonitorFx::MonitorFx(te::Engine& e, std::function<int()> master) : engine(e), masterPair(std::move(master))
 {
+    static_assert(std::atomic<std::uint64_t>::is_always_lock_free && std::atomic<Snapshot*>::is_always_lock_free);
     auto created = std::make_unique<Processor>();
     processor = created.get();
     engine.getDeviceManager().setGlobalOutputAudioProcessor(std::move(created));
@@ -124,7 +133,7 @@ MonitorFx::MonitorFx(te::Engine& e, std::function<int()> master) : engine(e), ma
     engine.getDeviceManager().deviceManager.addChangeListener(this);
     engine.getDeviceManager().addChangeListener(this);
     refreshDevice();
-    startTimerHz(2);
+    schedule();
 }
 MonitorFx::~MonitorFx()
 {
@@ -133,15 +142,39 @@ MonitorFx::~MonitorFx()
     engine.getDeviceManager().removeChangeListener(this);
     save();
     editors.clear();
+    // Tracktion swaps the processor out under the device's callback lock, so no block runs past here.
     engine.getDeviceManager().setGlobalOutputAudioProcessor(nullptr);
     processor = nullptr;
+    retired.clear();
     live.reset();
     chains.clear();
 }
 void MonitorFx::changeListenerCallback(juce::ChangeBroadcaster*) { refreshDevice(); }
 void MonitorFx::timerCallback()
 {
-    if ((masterPair ? masterPair() : -1) != publishedMaster) publish();
+    if (formatPending || (masterPair ? masterPair() : -1) != publishedMaster) publish();
+    else collect();
+    schedule();
+}
+void MonitorFx::schedule()
+{
+    const int interval = formatPending || !retired.empty() ? 10 : 500;
+    if (getTimerInterval() != interval) startTimer(interval);
+}
+void MonitorFx::swapIn(std::unique_ptr<Snapshot> next)
+{
+    if (processor != nullptr) processor->current.store(next.get());
+    // Read after the store: a block that starts later reads `next`.
+    if (live != nullptr) retired.push_back({ std::move(live), processor != nullptr ? processor->blocks.load() : 0 });
+    live = std::move(next);
+    collect();
+}
+bool MonitorFx::collect()
+{
+    // The snapshot and the plugins it keeps are destroyed here, on the message thread.
+    const auto now = processor != nullptr ? processor->blocks.load() : 0;
+    std::erase_if(retired, [now](const Retired& r) { return r.blocks % 2 == 0 || now != r.blocks; });
+    return retired.empty();
 }
 
 std::vector<MonitorFx::Pair> MonitorFx::pairs() const
@@ -183,11 +216,33 @@ void MonitorFx::instantiate(Slot& slot)
 }
 void MonitorFx::publish()
 {
+    const int master = masterPair ? masterPair() : -1;
+    publishedMaster = master;
+    if (formatPending)
+    {
+        // Nothing processes while the plugins are re-prepared for the new format: the master plays on
+        // its own route. They are re-prepared only once no callback block can reach them; until then
+        // the timer retries.
+        swapIn(nullptr);
+        if (!collect())
+        {
+            applyCompensation();
+            schedule();
+            return;
+        }
+        for (auto& [key, value] : chains)
+            for (auto& slot : value.slots)
+                if (present(key) && slot.instance != nullptr && preparedRate > 0 && preparedBlock > 0)
+                {
+                    slot.instance->releaseResources();
+                    slot.instance->setRateAndBufferSizeDetails(preparedRate, preparedBlock);
+                    slot.instance->prepareToPlay(preparedRate, preparedBlock);
+                }
+        formatPending = false;
+    }
     auto next = std::make_unique<Snapshot>();
     next->blockSize = preparedBlock;
     next->midi.ensureSize(256);
-    const int master = masterPair ? masterPair() : -1;
-    publishedMaster = master;
     next->source = master >= 0 && activePairs[master] ? master * 2 : -1;
     next->input.setSize(2, std::max(1, preparedBlock));
     if (monitorOn && next->source >= 0)
@@ -209,14 +264,9 @@ void MonitorFx::publish()
                 }
             next->routes.push_back(std::move(route));
         }
-    if (processor != nullptr)
-    {
-        const juce::SpinLock::ScopedLockType hold(processor->lock);
-        processor->current = next.get();
-    }
-    std::swap(live, next); // The previous snapshot (and any removed plugin) dies here, off the audio thread.
-    next.reset();
+    swapIn(std::move(next));
     applyCompensation();
+    schedule();
 }
 void MonitorFx::refreshDevice()
 {
@@ -232,13 +282,8 @@ void MonitorFx::refreshDevice()
     }
     const double rate = current != nullptr ? current->getCurrentSampleRate() : 0.0;
     const int block = current != nullptr ? current->getCurrentBufferSizeSamples() : 0;
-    const bool formatChanged = rate != preparedRate || block != preparedBlock;
-    if (formatChanged && processor != nullptr)
-    {
-        // Nothing processes while the plugins are re-prepared for the new format.
-        { const juce::SpinLock::ScopedLockType hold(processor->lock); processor->current = nullptr; }
-        live.reset();
-    }
+    // Loaded plugins are re-prepared by publish, once no callback can reach them.
+    if (rate != preparedRate || block != preparedBlock) formatPending = true;
     device = name; activePairs = pairsNow; preparedRate = rate; preparedBlock = block;
     for (auto& [key, value] : chains)
         for (auto& slot : value.slots)
@@ -250,16 +295,7 @@ void MonitorFx::refreshDevice()
                 closeEditor(slot.instance.get());
                 slot.state.reset();
                 slot.instance->getStateInformation(slot.state);
-                slot.instance.reset();
-            }
-            else if (here && slot.instance != nullptr && formatChanged)
-            {
-                if (rate > 0 && block > 0)
-                {
-                    slot.instance->releaseResources();
-                    slot.instance->setRateAndBufferSizeDetails(rate, block);
-                    slot.instance->prepareToPlay(rate, block);
-                }
+                slot.instance.reset(); // A snapshot still holding it keeps it alive until retired.
             }
             else if (here) instantiate(slot);
         }

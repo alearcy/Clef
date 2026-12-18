@@ -310,6 +310,39 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
         set_tests_properties(D63Playback PROPERTIES TIMEOUT 60)
         add_test(NAME D63Lanes COMMAND ProjectSessionTests --d63-lanes)
         set_tests_properties(D63Lanes PROPERTIES TIMEOUT 30)
+        # F13: the channel stages' smoothing ownership. JUCE and Tracktion only, so a ThreadSanitizer build of this
+        # target alone stays small (Evidence/F13-DSP-Control-Ownership.md).
+        juce_add_console_app(DspControlTests PRODUCT_NAME "Clef DSP Control Tests")
+        target_sources(DspControlTests PRIVATE Tests/DspControlTests.cpp)
+        target_compile_features(DspControlTests PRIVATE cxx_std_20)
+        target_include_directories(DspControlTests PRIVATE Source
+            "${JUCE_SOURCE_DIR}/modules/juce_audio_processors_headless/format_types/VST3_SDK")
+        target_compile_definitions(DspControlTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 TRACKTION_LOG_ENABLED=0)
+        target_link_libraries(DspControlTests PRIVATE tracktion::tracktion_core tracktion::tracktion_engine tracktion::tracktion_graph)
+        add_test(NAME DspControl COMMAND DspControlTests)
+        set_tests_properties(DspControl PROPERTIES TIMEOUT 120 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
+        # F14: Monitor FX route handoff to the device callback. JUCE, Tracktion and MonitorFx only, so a
+        # ThreadSanitizer build of this target alone stays small (Evidence/F14-Monitor-FX-Publication.md).
+        juce_add_console_app(MonitorFxPublicationTests PRODUCT_NAME "Clef Monitor FX Publication Tests")
+        target_sources(MonitorFxPublicationTests PRIVATE Tests/MonitorFxPublicationTests.cpp Source/MonitorFx.cpp)
+        target_compile_features(MonitorFxPublicationTests PRIVATE cxx_std_20)
+        target_include_directories(MonitorFxPublicationTests PRIVATE Source
+            "${JUCE_SOURCE_DIR}/modules/juce_audio_processors_headless/format_types/VST3_SDK")
+        target_compile_definitions(MonitorFxPublicationTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 TRACKTION_LOG_ENABLED=0)
+        target_link_libraries(MonitorFxPublicationTests PRIVATE tracktion::tracktion_core tracktion::tracktion_engine tracktion::tracktion_graph)
+        add_test(NAME MonitorFxPublication COMMAND MonitorFxPublicationTests)
+        set_tests_properties(MonitorFxPublication PROPERTIES TIMEOUT 120 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
+        # F15: part gain curve lifetime. JUCE, Tracktion and the gain curve model only, so address and thread
+        # sanitizer builds of this target alone stay small (Evidence/F15-Gain-Curve-Lifetime.md).
+        juce_add_console_app(PartGainLifetimeTests PRODUCT_NAME "Clef Part Gain Lifetime Tests")
+        target_sources(PartGainLifetimeTests PRIVATE Tests/PartGainLifetimeTests.cpp Source/GainCurve.cpp Source/AudioQuantise.cpp)
+        target_compile_features(PartGainLifetimeTests PRIVATE cxx_std_20)
+        target_include_directories(PartGainLifetimeTests PRIVATE Source
+            "${JUCE_SOURCE_DIR}/modules/juce_audio_processors_headless/format_types/VST3_SDK")
+        target_compile_definitions(PartGainLifetimeTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 TRACKTION_LOG_ENABLED=0)
+        target_link_libraries(PartGainLifetimeTests PRIVATE tracktion::tracktion_core tracktion::tracktion_engine tracktion::tracktion_graph)
+        add_test(NAME PartGainLifetime COMMAND PartGainLifetimeTests)
+        set_tests_properties(PartGainLifetime PROPERTIES TIMEOUT 120 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
         juce_add_console_app(TransportTests PRODUCT_NAME "Composer Transport Tests")
         target_sources(TransportTests PRIVATE Tests/TransportTests.cpp Tests/TrackStatePlaybackTests.cpp Source/PianoRoll.cpp Source/AutomationLane.cpp Source/MarkerLanes.cpp Source/ChordLane.cpp)
         target_link_libraries(TransportTests PRIVATE ComposerSession Composer::Style ClefScoreData)

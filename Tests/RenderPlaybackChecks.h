@@ -114,6 +114,229 @@ void checkDither(const juce::File& folder)
     check(rx::finish(silent, out, s, 0, {}, 1).wasOk() && loudest(readAudio(out)) == 0, "D80 never dither float");
     std::cout << "D80 dither PASS\n";
 }
+
+void checkSafeReplacement(const juce::File& folder)
+{
+    const auto source = writeToneWave(folder.getChildFile("replacement.wav"), 48000, 0.25, 440, 0.25f);
+    const auto target = folder.getChildFile("original.aif");
+    rx::Settings s;
+    s.format = rx::Format::aiff;
+    check(rx::finish(source, target, s, 0, {}, 1).wasOk(), "F09 create AIFF 24");
+    juce::MemoryBlock original;
+    check(target.loadFileAsData(original) && original.getSize() > 0, "F09 existing audio");
+    const auto unchanged = [&] {
+        juce::MemoryBlock bytes;
+        return target.loadFileAsData(bytes) && bytes == original;
+    };
+    const auto count = [&] { return folder.getNumberOfChildFiles(juce::File::findFilesAndDirectories); };
+    const auto before = count();
+    s.bitDepth = 32;
+    check(!rx::bitDepthAllowed(s.format, 32) && rx::Settings::fromTree(s.toTree("LASTRENDER")).bitDepth == 24,
+          "F09 legacy AIFF float settings select 24 bits");
+    check(rx::finish(source, target, s, 0, {}, 1).failed() && unchanged() && count() == before,
+          "F09 rejected AIFF float leaves the original intact");
+    s.bitDepth = 16;
+    const auto truncated = folder.getChildFile("truncated.wav");
+    check(!rx::measure(truncated) && rx::finish(truncated, target, s, 0, {}, 1).failed() && unchanged(),
+          "F09 missing intermediate fails safely");
+    juce::MemoryBlock data;
+    check(source.loadFileAsData(data) && data.getSize() > 8 && truncated.replaceWithData(data.getData(), data.getSize() - 8),
+          "F09 truncate the last stereo float frame");
+    check(!rx::measure(truncated) && rx::finish(truncated, target, s, 0, {}, 1).failed() && unchanged()
+          && count() == before + 1, "F09 reject a short source read instead of padding it with silence");
+    check(truncated.deleteFile(), "F09 remove the disposable truncated input");
+    const std::atomic<bool> cancel { true };
+    check(rx::finish(source, target, s, 0, {}, 1, &cancel).failed() && unchanged() && count() == before,
+          "F09 cancelled encode preserves the original and removes the sibling");
+    check(rx::finish(source, folder.getChildFile("absent.aif"), s, 0, {}, 1, &cancel).failed() && count() == before,
+          "F09 cancelled first encode creates no output");
+    int bits = 0;
+    check(rx::finish(source, target, s, -6, {}, 1).wasOk() && !unchanged()
+          && readAudio(target, nullptr, &bits).getNumSamples() == 12000 && bits == 16 && count() == before,
+          "F09 a successful replacement publishes the finished audio");
+    const auto blocked = folder.getChildFile("occupied.aif");
+    check(blocked.createDirectory().wasOk() && blocked.getChildFile("keep").replaceWithText("original"), "F09 occupied destination");
+    check(rx::finish(source, blocked, s, 0, {}, 1).failed() && blocked.getChildFile("keep").loadFileAsString() == "original"
+          && count() == before + 1, "F09 a failed rename preserves the destination and cleans the temporary");
+   #if JUCE_MAC
+    const auto mp3 = folder.getChildFile("existing.mp3");
+    s.format = rx::Format::mp3;
+    const juce::File failingEncoder("/usr/bin/false");
+    check(failingEncoder.existsAsFile() && mp3.replaceWithText("keep"), "F09 encoder failure fixture");
+    check(rx::finish(source, mp3, s, 0, failingEncoder, 1).failed() && mp3.loadFileAsString() == "keep"
+          && count() == before + 2, "F09 a failed LAME finalization preserves the old file");
+   #endif
+    std::cout << "F09 safe render replacement PASS\n";
+}
+
+// F11: MONO is an audition switch. A hard-left, a decorrelated and an opposite-polarity second each.
+void checkMonoStaysOutOfDeliveries(const juce::File& folder)
+{
+    constexpr int rate = 48000;
+    juce::AudioBuffer<float> source(2, rate * 3);
+    for (int i = 0; i < source.getNumSamples(); ++i)
+    {
+        const auto tone = [i](double hertz) { return 0.4f * static_cast<float>(std::sin(juce::MathConstants<double>::twoPi * hertz * i / rate)); };
+        const int second = i / rate;
+        source.setSample(0, i, tone(440));
+        source.setSample(1, i, second == 0 ? 0.0f : second == 1 ? tone(660) : -tone(440));
+    }
+    const auto file = folder.getChildFile("stereo.wav");
+    std::unique_ptr<juce::OutputStream> stream = file.createOutputStream();
+    auto writer = juce::WavAudioFormat().createWriterFor(stream, juce::AudioFormatWriterOptions().withSampleRate(rate)
+        .withNumChannels(2).withBitsPerSample(32).withSampleFormat(juce::AudioFormatWriterOptions::SampleFormat::floatingPoint));
+    check(writer != nullptr && writer->writeFromAudioSampleBuffer(source, 0, source.getNumSamples()), "F11 write the stereo source");
+    writer.reset();
+
+    composer::ProjectSession session(folder.getChildFile("MonoSettings"));
+    check(session.addAudioTrack().wasOk(), "F11 an audio track");
+    check(session.importAudio({ file }, session.selectedTrackIdentity(), 0).wasOk(), "F11 import");
+    finishImport(session);
+    rx::Settings s;
+    s.mix = true;
+    s.tailSeconds = 0;
+    s.sampleRate = rate;
+    s.bitDepth = 32;
+    s.folder = folder.getChildFile("Mono").getFullPathName();
+    const auto mix = [&](const juce::String& name, bool mono, bool realTime) {
+        check(session.setMasterMono(mono).wasOk(), "F11 switch MONO");
+        s.pattern = name;
+        s.realTime = realTime;
+        composer::ProjectSession::RenderOutcome outcome;
+        const auto result = session.render(s, session.renderPlan(s), {}, {}, outcome);
+        check(result.wasOk() && outcome.files.size() == 1 && session.masterMono() == mono, "F11 render, leaving MONO as it was");
+        return readAudio(outcome.files[0].file);
+    };
+    const auto stereo = mix("stereo", false, false);
+    const auto length = stereo.getNumSamples();
+    check(stereo.getNumChannels() == 2 && residualDb(stereo, source, 0, std::min(length, source.getNumSamples())) < -90,
+          "F11 the delivery is the stereo source");
+    for (const bool realTime : { false, true })
+    {
+        const auto folded = mix(realTime ? "mono rt" : "mono", true, realTime);
+        check(folded.getNumChannels() == 2 && folded.getNumSamples() == length && residualDb(folded, stereo, 0, length) < -90,
+              "F11 MONO leaves the delivery stereo");
+    }
+    std::cout << "F11 MONO monitoring PASS\n";
+}
+}
+
+// F12: a voice is 0.1 while held or pedalled and dies away after release, so a later attack or a lost release shows.
+struct TailInstrument : composer::HeldNoteInstrument
+{
+    void prepareToPlay(double rate, int) override { decay = static_cast<float>(std::exp(-1.0 / (0.1 * rate))); }
+    void processBlock(juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi) override
+    {
+        auto next = midi.begin();
+        for (int i = 0; i < audio.getNumSamples(); ++i)
+        {
+            for (; next != midi.end() && (*next).samplePosition <= i; ++next)
+            {
+                const auto m = (*next).getMessage();
+                const auto note = static_cast<size_t>(juce::jmax(0, m.getNoteNumber()));
+                if (m.isNoteOn()) { held[note] = true; sounding[note] = true; }
+                else if (m.isNoteOff()) held[note] = false;
+                else if (m.isController() && m.getControllerNumber() == 64) pedal = m.getControllerValue() >= 64;
+                for (size_t n = 0; n < 128; ++n)
+                    if (sounding[n] && !held[n] && !pedal) { sounding[n] = false; released += 0.1f; }
+            }
+            const auto value = 0.1f * static_cast<float>(sounding.count()) + released;
+            released *= decay;
+            for (int c = 0; c < audio.getNumChannels(); ++c) audio.setSample(c, i, value);
+        }
+    }
+    std::bitset<128> held, sounding;
+    bool pedal = false;
+    float released = 0, decay = 0;
+};
+
+void checkIsolatedTail(const juce::File& folder, double rate, bool compensated)
+{
+    static constexpr int busDelay = 2000; // reported (compensated) or not (an echo the tail keeps)
+    const auto label = juce::String(static_cast<int>(rate)) + (compensated ? " PDC " : " delay ");
+    composer::ProjectSession session(folder.getChildFile("Tail" + label.removeCharacters(" ")));
+    auto& engine = *te::Engine::getEngines()[0];
+    auto& edit = *engine.getActiveEdits().getEdits()[0];
+    engine.getPluginManager().createPluginInstance = [compensated](const juce::PluginDescription& d, double, int, juce::String&)
+        -> std::unique_ptr<juce::AudioPluginInstance>
+    {
+        if (d.isInstrument) return std::make_unique<TailInstrument>();
+        auto effect = std::make_unique<LatencyTestEffect>(busDelay);
+        if (!compensated) effect->setLatencySamples(0);
+        return effect;
+    };
+    juce::PluginDescription synth, effect;
+    TailInstrument().fillInPluginDescription(synth);
+    LatencyTestEffect(busDelay).fillInPluginDescription(effect);
+
+    const auto midiTrack = session.trackIdentity(0);
+    check(session.loadInstrument(synth).wasOk(), "F12 instrument");
+    edit.tempoSequence.insertTempo(te::BeatPosition::fromBeats(1.0), 97.0, 0.0f);
+    const double endBeat = 2.4691; // off every block and beat boundary
+    auto* track = te::getAudioTracks(edit)[0];
+    auto* clip = dynamic_cast<te::MidiClip*>(track->getClips()[0]);
+    check(clip != nullptr, "F12 the first part");
+    const auto beat = [](double b) { return te::BeatPosition::fromBeats(b); };
+    const auto length = [](double b) { return te::BeatDuration::fromBeats(b); };
+    auto& notes = clip->getSequence();
+    notes.addNote(60, beat(0), length(8), 100, 0, nullptr);
+    notes.addControllerEvent(beat(0.5), 64, 127 << 7, nullptr);
+    notes.addNote(62, beat(1), length(0.5), 100, 0, nullptr); // released, held by the pedal
+    notes.addNote(64, beat(endBeat), length(1), 100, 0, nullptr); // at the boundary
+    notes.addNote(65, beat(endBeat + 0.25), length(1), 100, 0, nullptr);
+
+    check(session.addAudioTrack().wasOk(), "F12 audio track");
+    const auto audioTrack = session.selectedTrackIdentity();
+    const auto tone = writeToneWave(folder.getChildFile("tail-tone.wav"), rate, 3.0, 440, 0.25f);
+    check(session.importAudio({ tone }, audioTrack, 0).wasOk(), "F12 a crossing clip");
+    finishImport(session);
+    check(session.routeToNewBus({ midiTrack }).wasOk(), "F12 the instrument feeds a bus");
+    juce::String bus, audioId;
+    for (const auto& s : session.renderSources())
+    {
+        if (s.kind == composer::ProjectSession::RenderSource::Kind::bus) bus = s.id;
+        if (s.name == session.trackName(audioTrack)) audioId = s.id;
+    }
+    for (auto* t : te::getAudioTracks(edit))
+        if (t->itemID.toString() == bus) check(session.loadEffect(effect, t->state).wasOk(), "F12 delay on the bus");
+    check(bus.isNotEmpty() && audioId.isNotEmpty(), "F12 sources");
+    check(session.setLocators(composer::locator::Kind::loop, composer::locator::Range { 0.0, endBeat }).wasOk(), "F12 the range");
+
+    rx::Settings s;
+    s.mix = true;
+    s.sources = { audioId, bus };
+    s.range = rx::RangeKind::loop;
+    s.tailSeconds = 1.0;
+    s.sampleRate = rate;
+    s.realTime = !compensated && rate == 48000; // one paced pass; the others are offline
+    s.bitDepth = 32;
+    s.folder = folder.getChildFile("TailRenders " + label).getFullPathName();
+    composer::ProjectSession::RenderOutcome outcome;
+    const auto result = session.render(s, session.renderPlan(s), {}, {}, outcome);
+    check(result.wasOk() && outcome.files.size() == 3, ("F12 render: " + result.getErrorMessage()).toRawUTF8());
+    const auto range = session.renderRanges(rx::RangeKind::loop)[0];
+    const auto boundary = static_cast<int>(std::llround(range.end * rate));
+    const auto total = static_cast<int>(std::llround((range.end + 1.0) * rate));
+    const auto audio = readAudio(fileFor(outcome.files, session.trackName(audioTrack))->file);
+    juce::String busName;
+    for (const auto& source : session.renderSources()) if (source.id == bus) busName = source.name;
+    const auto wet = readAudio(fileFor(outcome.files, busName)->file);
+    const auto mix = readAudio(fileFor(outcome.files, "Mix")->file);
+    check(std::abs(mix.getNumSamples() - total) <= 1 && audio.getNumSamples() == mix.getNumSamples() && wet.getNumSamples() == mix.getNumSamples(),
+          ("F12 aligned lengths " + label).toRawUTF8());
+    check(audio.getMagnitude(boundary - 200, 200) > 0.2f && audio.getMagnitude(boundary + 1, audio.getNumSamples() - boundary - 1) < 1.0e-5f,
+          ("F12 the crossing clip stops at the boundary " + label + juce::String(audio.getMagnitude(boundary + 1, audio.getNumSamples() - boundary - 1))).toRawUTF8());
+    const int release = boundary + (compensated ? 0 : busDelay);
+    const auto* x = wet.getReadPointer(0);
+    check(std::abs(x[release - 100] - 0.2f) < 0.005f, ("F12 held and pedalled notes reach the boundary " + label + juce::String(x[release - 100])).toRawUTF8());
+    int rise = -1;
+    for (int i = release + 2; i < wet.getNumSamples() && rise < 0; ++i) if (x[i] > x[i - 1] + 1.0e-5f) rise = i;
+    check(rise < 0, ("F12 nothing new is struck after the boundary " + label + "rise at " + juce::String(rise - release)).toRawUTF8());
+    check(x[release + static_cast<int>(rate * 0.1)] > 0.05f && x[release + static_cast<int>(rate * 0.1)] < 0.1f,
+          ("F12 the release decays into the tail " + label + juce::String(x[release + static_cast<int>(rate * 0.1)])).toRawUTF8());
+    // Past the render's first samples, where a mix and a stem ramp in differently.
+    check(residualDb(mix, sumOf({ audio, wet }), 64, mix.getNumSamples()) < -90, ("F12 the mix has the same boundary " + label).toRawUTF8());
+    std::cout << "F12 isolated tail PASS " << label << "\n";
 }
 
 void checkRenderPlayback()
@@ -122,6 +345,11 @@ void checkRenderPlayback()
     const auto folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("D80Render-" + juce::Uuid().toString());
     folder.createDirectory();
     checkDither(folder);
+    checkSafeReplacement(folder);
+    checkMonoStaysOutOfDeliveries(folder);
+    for (const double r : { 44100.0, 48000.0, 96000.0 })
+        for (const bool compensated : { true, false })
+            checkIsolatedTail(folder, r, compensated);
     const double rate = 48000;
     composer::ProjectSession session(folder.getChildFile("Settings"));
     const auto addTone = [&](const juce::String& name, double hertz, float level) {
@@ -295,7 +523,7 @@ void checkRenderPlayback()
     else std::cout << "D80 MP3 skipped: no LAME executable\n";
 
     // Normalisation: peak per file, LUFS with a common gain (the mix the reference), true peak.
-    const auto measured = [](const juce::File& f) { return rx::measure(f); };
+    const auto measured = [](const juce::File& f) { return rx::measure(f).value(); };
     auto norm = settings;
     norm.sources = { idA, idB };
     norm.normalise = rx::Normalise::peak;
