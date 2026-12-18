@@ -243,6 +243,7 @@ void checkAutomation(Stages& stages)
     auto& curve = stages.width->widthParameter->getCurve();
     curve.addPoint(te::TimePosition(), 0.0f, 0.0f, nullptr);
     curve.addPoint(te::TimePosition::fromSeconds(100.0), 0.0f, 0.0f, nullptr);
+    stages.width->widthParameter->updateStream(); // now, not on Tracktion's 10 ms timer (late on a slow runner)
     stages.width->setWidth(2.0);
     pump();
     double seconds = 1.0;
@@ -260,7 +261,8 @@ void checkAutomation(Stages& stages)
     const auto stored = [&] { return static_cast<float>(stages.width->state[stereoWidth::stateProperty]); };
     curve.addPoint(te::TimePosition(), 0.0f, 0.0f, nullptr);
     curve.addPoint(te::TimePosition::fromSeconds(100.0), 2.0f, 0.0f, nullptr);
-    pump(); // the curve reaches the parameter's automation stream
+    stages.width->widthParameter->updateStream(); // the curve reaches the parameter's automation stream
+    pump();
     seconds = 10.0;
     run(*stages.width, rate, block, 4800, 0.5f, -0.25f, seconds); // the curve leads; the state is not yet written
     const auto before = stored();

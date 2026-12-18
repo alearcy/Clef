@@ -9,8 +9,8 @@ namespace composer
 // Tracktion writes a native parameter's value into its plugin's state through the edit's undo manager, and
 // refuses such a write from inside an undo or redo. The two actions below bracket that write: the first puts
 // the live parameter back on undo, after the state has been restored; the last reapplies it on redo.
-// On undo the live parameter takes the value the state was restored to, so Tracktion finds nothing to write back:
-// while a curve plays, the parameter's base value follows the automation and differs from the stored one.
+// On undo and redo the live parameter takes the value the state was restored to, so Tracktion finds nothing to
+// write back: while a curve plays, the parameter's base value follows the automation and differs from the stored one.
 class ParameterAction : public juce::UndoableAction
 {
 public:
@@ -42,7 +42,7 @@ public:
         if (!history.isPerformingUndoRedo()) return true;
         // The property brought back by undo() goes again before the redone change creates it.
         if (first) { for (const auto& property : change->added) state.removeProperty(property, nullptr); }
-        else apply(value);
+        else followState(value);
         return true;
     }
     bool undo() override
@@ -52,9 +52,7 @@ public:
         // value, so that following it writes nothing.
         for (const auto& property : change->added)
             if (!state.hasProperty(property)) state.setProperty(property, value, nullptr);
-        if (change->attached.isValid() && state.hasProperty(change->attached)) apply(static_cast<float>(state.getProperty(change->attached)));
-        else if (!parameter->isAutomationActive()) apply(value);
-        // Otherwise the curve owns the live value: setting a base here would only make Tracktion write the state.
+        followState(value);
         return true;
     }
     int getSizeInUnits() override { return 16; }
@@ -70,6 +68,15 @@ private:
                     std::shared_ptr<Change> c, float v, bool isFirst)
         : history(h), parameter(std::move(p)), state(std::move(s)), change(std::move(c)), value(v), first(isFirst) {}
     void apply(float target) { parameter->setParameter(target, juce::sendNotification); }
+    // After undo or redo restored the state: the live parameter takes the restored attached value, so Tracktion
+    // finds nothing to write back. Without an attached value it takes `fallback`, unless a curve owns the live
+    // value: then the base captured at perform time may differ from the state, and setting it would make
+    // Tracktion write the state from inside the undo or redo.
+    void followState(float fallback)
+    {
+        if (change->attached.isValid() && state.hasProperty(change->attached)) apply(static_cast<float>(state.getProperty(change->attached)));
+        else if (!parameter->isAutomationActive()) apply(fallback);
+    }
     juce::UndoManager& history;
     tracktion::AutomatableParameter::Ptr parameter;
     juce::ValueTree state;
