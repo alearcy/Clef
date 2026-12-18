@@ -26,4 +26,4 @@ Pending: CI.
 
 ## 2026-12-18 — listening check
 
-Composer, build-ci-debug Debug app on the Mac: real plugins in Monitor FX, bypass, reorder and buffer changes while playing. Result: "qualche piccolo click tra un bypass e l'altro e allo spostamento ma nulla di eclatante". The clicks are the instantaneous switch between routes (no crossfade on bypass or reorder, as in D60 since its start); no dropout, swapped channels or crash reported.
+Composer, build-ci-debug Debug app on the Mac: real plugins in Monitor FX, bypass and reorder while playing. Opening Audio settings stops the transport (`ProjectSession::createAudioSettings` calls `stop()`), so the buffer change was made with playback stopped; a change while the device callback runs is covered only by `MonitorFxPublicationTests`. Result: "qualche piccolo click tra un bypass e l'altro e allo spostamento ma nulla di eclatante". The clicks are the instantaneous switch between routes (no crossfade on bypass or reorder, as in D60 since its start); no dropout, swapped channels or crash reported.
