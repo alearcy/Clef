@@ -8,4 +8,6 @@ On 6b307a8 (2026-12-17) the first marker ended at 3.0 s and an unrelated 880 Hz 
 
 `TransportTests --render` (build-tracktion-matched): F12 isolated tail PASS at 44.1/48/96 kHz, each with a latency-reporting (compensated) and a non-reporting (audible echo) bus delay; tempo change, boundary inside a block, crossing audio clip, held and pedalled notes, notes at and after the boundary, mix equal to the sum of the stems. With the boundary disabled the same test fails on the crossing clip.
 
-Pending: listening check with a real instrument and reverb; CI.
+Listening check (2026-12-18, Arcy): Glass Strings through a CSR Hall bus, tempo change 120 to 90 bpm before the boundary, pedalled and held notes, notes at and after the boundary, crossing and later audio clips, loop range, offline and real-time. Result: OK.
+
+Pending: CI.
