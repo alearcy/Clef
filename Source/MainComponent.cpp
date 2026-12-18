@@ -1571,6 +1571,7 @@ void MainComponent::timerCallback()
     session.updateTapState(juce::Time::getMillisecondCounterHiRes() * 0.001);
     updateAudioImport(); // D05
     pollFreezes(); // D81
+    if (const auto invalid = session.takeInvalidAudioNotice(); invalid.isNotEmpty()) showStatus(invalid, true); // F18
     if (!chooserView && !loadingView && !rendering && !araRendering && !glueRendering
         && !juce::ModifierKeys::getCurrentModifiers().isAnyMouseButtonDown())
         if (const auto warning = session.pollRecovery(); warning.isNotEmpty()) showStatus(warning, true);

@@ -394,6 +394,9 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
         # E11: sample-rate conversion and metering against analytic references; fails on any assertion.
         add_test(NAME ConversionMetering COMMAND TransportTests --conversion)
         set_tests_properties(ConversionMetering PROPERTIES TIMEOUT 900 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
+        # F18: invalid plugin output is contained offline and live; fails on any assertion.
+        add_test(NAME InvalidSamplesPlayback COMMAND TransportTests --invalid-samples)
+        set_tests_properties(InvalidSamplesPlayback PROPERTIES TIMEOUT 300 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
         # D82: bounce in place; fails on any assertion.
         add_test(NAME BouncePlayback COMMAND TransportTests --bounce)
         set_tests_properties(BouncePlayback PROPERTIES TIMEOUT 300 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")

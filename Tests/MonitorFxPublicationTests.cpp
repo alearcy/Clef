@@ -6,6 +6,7 @@
 // device changes, teardown. Links only JUCE, Tracktion and MonitorFx, so a ThreadSanitizer build stays small.
 #include <tracktion_engine/tracktion_engine.h>
 #include "MonitorFx.h"
+#include "AudioGuard.h"
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -147,7 +148,10 @@ struct Rig
         engine.getPluginManager().createPluginInstance = [](const juce::PluginDescription& d, double, int, juce::String&)
             -> std::unique_ptr<juce::AudioPluginInstance>
         {
-            const auto gain = d.name.fromFirstOccurrenceOf("x", false, false).upToFirstOccurrenceOf(" ", false, false).getFloatValue();
+            auto gain = d.name.fromFirstOccurrenceOf("x", false, false).upToFirstOccurrenceOf(" ", false, false).getFloatValue();
+            // F18: "xnan" and "xinf" plugins output NaN and infinity.
+            if (d.name.contains("nan")) gain = std::numeric_limits<float>::quiet_NaN();
+            if (d.name.contains("inf")) gain = std::numeric_limits<float>::infinity();
             return std::make_unique<Gain>(gain, d.name.contains("block"));
         };
         // Blocks run back to back, faster than real time; a slow one (Debug, a loaded machine) reads as CPU overload
@@ -252,6 +256,27 @@ void checkRoutingAndIdentity(Rig& rig, float& dryLeft, float& dryRight)
     expectImpulses(rig.settled(), { 12.0f, 0.5f }, dryLeft, dryRight, "a reordered chain keeps both stages");
     rig.fx->removePlugin(rig.pair(0), 0);
     expectImpulses(rig.settled(), { 4.0f, 0.5f }, dryLeft, dryRight, "a removed plugin leaves the chain");
+}
+
+// F18: a Monitor FX plugin that outputs NaN or infinity is silenced on its pair; the other pair and the device
+// output stay finite, the fault is counted, and the pair plays again once the plugin is gone.
+void checkInvalidOutput(Rig& rig, float dryLeft, float dryRight)
+{
+    for (const auto* name : { "xnan", "xinf" })
+    {
+        const auto before = composer::audioGuard::faultCount.load();
+        require(rig.fx->addPlugin(rig.pair(0), gainDescription(name)).wasOk(), juce::String("load ") + name + " on 1-2");
+        const auto out = rig.settled();
+        for (int c = 0; c < out.getNumChannels(); ++c)
+            for (int i = 0; i < out.getNumSamples(); ++i)
+                require(std::isfinite(out.getSample(c, i)), juce::String(name) + ": the device output is finite");
+        expectImpulses(out, { 0.0f, 0.5f }, dryLeft, dryRight, juce::String(name) + ": 1-2 is silenced, 3-4 plays on");
+        require(composer::audioGuard::faultCount.load() > before
+                    && composer::audioGuard::lastSource.load() == composer::audioGuard::deviceOutput,
+                juce::String(name) + ": the fault is counted for the device output");
+        rig.fx->removePlugin(rig.pair(0), 1);
+        expectImpulses(rig.settled(), { 4.0f, 0.5f }, dryLeft, dryRight, juce::String(name) + ": removed, 1-2 recovers");
+    }
 }
 
 // The callback stalls inside a plugin; the message thread removes that plugin and republishes meanwhile.
@@ -417,6 +442,8 @@ int main()
             Rig rig(engine);
             std::cout << "checkRoutingAndIdentity" << std::endl;
             checkRoutingAndIdentity(rig, dryLeft, dryRight);
+            std::cout << "checkInvalidOutput" << std::endl;
+            checkInvalidOutput(rig, dryLeft, dryRight);
             std::cout << "checkStalledCallback" << std::endl;
             checkStalledCallback(rig, dryLeft, dryRight);
             std::cout << "checkConcurrentEdits" << std::endl;
