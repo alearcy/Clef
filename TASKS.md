@@ -9,7 +9,6 @@ A spec in `Specs/` that this list does not link is done.
 
 **P1 — Real-time safety, DSP accuracy and studio qualification.** Reproduce suspected defects before changing the engine.
 - [F13 — Give the audio thread exclusive ownership of smoothing](Specs/F13-DSP-Control-Ownership.md) — implemented, automated and ThreadSanitizer checks passed, awaiting click check
-- [F16 — Remove DC bias from PCM quantization and dither](Specs/F16-PCM-Dither.md)
 - [F17 — Verify muted instruments, plugin recall and latency changes](Specs/F17-Instrument-Recall.md)
 - [F18 — Contain invalid plugin output and measure denormal cost](Specs/F18-Invalid-Audio-Samples.md)
 - [E11 — Validate sample-rate conversion, LUFS and true peak](Specs/E11-Conversion-And-Metering.md)
