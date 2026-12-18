@@ -1,0 +1,25 @@
+# F14 — Evidence
+
+[Specification](../Specs/F14-Monitor-FX-Publication.md)
+
+## 2026-12-18 — reproduction on a1f1863
+
+Trace: `MonitorFx::Processor::processBlock` held a `juce::SpinLock` for the whole block; `publish` and `refreshDevice` took it on the message thread for the pointer swap and, on a format change, while re-preparing. JUCE's `SpinLock::enter` spins, then calls `Thread::yield` in a loop, so whenever the message thread held it (or was preempted holding it) the device callback waited. Snapshots were freed on the message thread, after the swap, so no disposal ran on the callback.
+
+`Tests/MonitorFxPublicationTests.cpp` against the original `MonitorFx.cpp` (build-ci-debug, Debug): routing and channel identity checks passed; then, with the callback stalled inside a Monitor FX plugin, `removePlugin` did not return until the watchdog released the callback: `FAIL: the publisher never waits for a callback block (took 1.002 s)`. The two threads were mutually exclusive for the whole block, so the callback equally waited on the publisher.
+
+## 2026-12-18 — implementation
+
+Atomic snapshot pointer and block count; replaced snapshots retired and freed by `collect` once no block can read them; format change re-prepares only when nothing is retired.
+
+- `MonitorFxPublicationTests`, three direct runs: pass, each about 450,000 callback blocks against about 16,000 random message-thread edits, no JUCE assertion, no leak.
+- ThreadSanitizer, two runs: pass, 0 reports (about 3,000 blocks and 1,500 edits each under TSan), with the F13 configuration:
+
+  ```
+  cmake --build build-tsan --target MonitorFxPublicationTests --parallel 4
+  TSAN_OPTIONS=halt_on_error=0 build-tsan/MonitorFxPublicationTests_artefacts/Debug/MonitorFxPublicationTests
+  ```
+
+- `ctest --test-dir build-ci-debug --output-on-failure -LE "needs-"`: 85/85 passed, including `MonitorFxPublication`, `Transport` (D60 checks) and `RenderPlayback`.
+
+Pending: listening on the device with real plugins while editing chains and changing buffer size, CI.

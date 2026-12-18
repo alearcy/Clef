@@ -1,5 +1,6 @@
 #pragma once
 #include <tracktion_engine/tracktion_engine.h>
+#include <atomic>
 #include <map>
 #include <memory>
 
@@ -69,7 +70,8 @@ public:
     void refreshDevice();
     // Pushes compensationSeconds into Tracktion's MIDI and audio record adjustments.
     void applyCompensation();
-    // Republishes the routing; the master's output pair is read here.
+    // Republishes the routing; the master's output pair is read here. It never waits for the audio callback:
+    // a replaced route and its plugins are freed here or by the timer once no callback block can still read them.
     void publish();
     std::function<void()> onChanged;
     // Plugin editors forward the keys they leave unhandled here, so the transport keeps working.
@@ -79,6 +81,8 @@ private:
     struct Processor;
     struct Snapshot;
     struct EditorWindow;
+    // F14: a replaced snapshot, with the callback's block count read when it was replaced.
+    struct Retired { std::unique_ptr<Snapshot> snapshot; std::uint64_t blocks = 0; };
     void changeListenerCallback(juce::ChangeBroadcaster*) override;
     // Follows the master's output: a route change, an undo or another document republishes.
     void timerCallback() override;
@@ -86,13 +90,20 @@ private:
     Chain* find(const Pair&);
     void instantiate(Slot&);
     void changed();
+    // Hands `next` to the callback and retires the snapshot it replaces.
+    void swapIn(std::unique_ptr<Snapshot> next);
+    // Frees the retired snapshots no callback block can still read; true when none remain.
+    bool collect();
+    // The timer runs fast while a retired snapshot or a format change is pending, otherwise at 2 Hz.
+    void schedule();
     void closeEditor(const juce::AudioPluginInstance*);
     bool present(const Pair& p) const { return p.device == device && activePairs[p.index]; }
     tracktion::Engine& engine;
     std::function<int()> masterPair;
     std::map<Pair, Chain> chains; // Keyed by device + pair; `available` is ignored in the key.
     Processor* processor = nullptr; // Owned by Tracktion's DeviceManager.
-    std::unique_ptr<Snapshot> live;
+    std::unique_ptr<Snapshot> live; // The snapshot the callback reads.
+    std::vector<Retired> retired;
     std::map<const juce::AudioPluginInstance*, std::unique_ptr<EditorWindow>> editors;
     juce::String device;
     // Pairs with at least one channel enabled on the current device.
@@ -100,5 +111,7 @@ private:
     int preparedBlock = 0, publishedMaster = -2;
     double preparedRate = 0;
     bool monitorOn = false; // Off until the composer turns it on, so routing behaves as without it.
+    // The device format changed: loaded plugins are re-prepared once no callback can reach them.
+    bool formatPending = false;
 };
 }

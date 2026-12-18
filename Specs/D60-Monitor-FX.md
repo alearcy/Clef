@@ -44,8 +44,8 @@ Status: DONE 2026-10-31, accepted by the user.
   chain output onto that pair.
 - Hosted `juce::AudioPluginInstance`s from the engine's plugin manager, stereo in/out, prepared at
   the device rate and block size; a format change pauses processing while they are re-prepared.
-- Edits build a snapshot on the message thread, swapped in under a spin lock held only for the
-  pointer swap; the audio thread never allocates.
+- Edits build a snapshot on the message thread and hand it to the callback without a lock; the audio
+  thread never allocates, waits or frees ([F14](F14-Monitor-FX-Publication.md)).
 - A 2 Hz timer republishes when the master's output pair changes (route edit, undo, document).
 - Latency drives Tracktion's MIDI manual adjustment (`-latency`) and wave-input record adjustment
   (`+latency`), re-applied on every publish and at record start, and
