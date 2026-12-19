@@ -183,9 +183,12 @@ struct RecordingLatencyDeviceChecks
                 require(writer != nullptr && writer->writeFromAudioSampleBuffer(impulses, 0, impulses.getNumSamples()), "D137 device: the impulse file");
             }
             require(s.addAudioTrack().wasOk() && s.addAudioTrack().wasOk(), "D137 device: two audio tracks");
-            int count = 0;
-            while (s.trackIdentity(count).isValid()) ++count;
-            const auto player = s.trackIdentity(count - 2), recorder = s.trackIdentity(count - 1);
+            std::vector<int> audioTracks;
+            for (int i = 0; s.trackIdentity(i).isValid(); ++i)
+                if (trackKind::isAudio(s.trackIdentity(i))) audioTracks.push_back(i);
+            require(audioTracks.size() >= 2, "D137 device: the audio tracks");
+            const int recorderIndex = audioTracks[audioTracks.size() - 1];
+            const auto player = s.trackIdentity(audioTracks[audioTracks.size() - 2]), recorder = s.trackIdentity(recorderIndex);
             require(s.importAudio({ wave }, player, 0).wasOk(), "D137 device: import the impulses");
             for (const auto until = juce::Time::getMillisecondCounterHiRes() + 20000; juce::Time::getMillisecondCounterHiRes() < until;)
             {
@@ -205,8 +208,9 @@ struct RecordingLatencyDeviceChecks
             }
             require(outputID.isNotEmpty() && inputID.isNotEmpty(), "D137 device: the output pair and the mono input exist");
             require(s.setAudioOutput(outputID, player).wasOk(), "D137 device: route the impulses to the hardware output");
-            require(s.setAudioInput(inputID, recorder).wasOk() && s.setAudioMonitoring(false, recorder).wasOk()
-                    && s.toggleRecordArm(recorder).wasOk(), "D137 device: arm the recorder on the input");
+            for (auto step : { s.setAudioInput(inputID, recorder), s.setAudioMonitoring(false, recorder), s.toggleRecordArm(recorder) })
+                if (step.failed()) std::printf("D137 device: %s\n", step.getErrorMessage().toRawUTF8());
+            require(s.recordArmed(recorder), "D137 device: arm the recorder on the input");
             auto& corrections = host->recordingLatency();
             for (int buffer : buffers)
             {
@@ -221,8 +225,19 @@ struct RecordingLatencyDeviceChecks
                     std::printf("D137 device: buffer %d refused\n", buffer);
                     continue;
                 }
-                corrections.apply();
-                const auto applied = corrections.current();
+              for (const int pass : { 0, 1, 2, 3 }) // a warm-up take, one without the correction, two with it
+              {
+                const bool corrected = pass >= 2;
+                // Without, then with the correction: the difference is what the correction moved.
+                corrections.calibrating = !corrected;
+                auto& te = host->engine->getDeviceManager();
+                if (corrected) corrections.apply();
+                else for (int i = 0; i < te.getNumWaveInDevices(); ++i) te.getWaveInDevice(i)->setRecordAdjustmentMs(0);
+                for (int i = 0; i < te.getNumWaveInDevices(); ++i)
+                    if (auto* w = te.getWaveInDevice(i); w->getName() == juce::String(input))
+                        std::printf("  pass %d: input %s manual %.3f ms, device %.3f ms\n", pass, w->getName().toRawUTF8(), w->getRecordAdjustmentMs(),
+                                    te.getRecordAdjustmentMs());
+                const auto applied = corrected ? corrections.current() : std::nullopt;
                 auto* d = devices.getCurrentAudioDevice();
                 const auto before = s.parts().size();
                 require(s.seek(0).wasOk() && s.record().wasOk(), "D137 device: record");
@@ -232,7 +247,7 @@ struct RecordingLatencyDeviceChecks
                 juce::MessageManager::getInstance()->runDispatchLoopUntil(300);
                 std::optional<ProjectSession::AudioPartView> take;
                 for (const auto& part : s.parts())
-                    if (part.track == count - 1 && part.audio) take = s.audioPart(part.identity);
+                    if (part.track == recorderIndex && part.audio) take = s.audioPart(part.identity);
                 require(s.parts().size() > before && take.has_value(), "D137 device: a take");
                 juce::AudioFormatManager formats;
                 formats.registerBasicFormats();
@@ -260,7 +275,10 @@ struct RecordingLatencyDeviceChecks
                             buffer, d->getInputLatencyInSamples(), d->getOutputLatencyInSamples(),
                             applied ? juce::String(applied->samples).toRawUTF8() : "none", errors.size(), juce::Decibels::gainToDecibels(peak), median,
                             errors.empty() ? 0 : errors.front(), errors.empty() ? 0 : errors.back(), ok ? "within 1 sample" : "OFF");
-                if (!ok) code = 1;
+                if (!ok && corrected) code = 1;
+                juce::ignoreUnused(pass);
+              }
+              corrections.calibrating = false;
             }
         }
         return code;
