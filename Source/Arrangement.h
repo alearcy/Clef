@@ -100,6 +100,7 @@ public:
     // showing [start, end) after `leading` pixels, and a call when the scale or the view changes.
     float localXOfBeat(double beat) const;
     int bodyTop() const;
+    int rulerBottom() const;
     double axisWidth() const;
     double maxViewX() const;
     void zoomAt(double factor, int localX);

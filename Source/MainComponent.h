@@ -553,6 +553,7 @@ friend struct TemplateUIChecks;
     // D59.4 review 3: the FX Racks tab's own height; 0 is the tallest the window allows.
     int racksHeight = 0;
     int lowerPanelHeight() const;
+    int lowerMaximum() const;
     composer::style::LookAndFeel look;
     // The kit look becomes the default before any child is built: controls that copy colours when
     // they are made (a slider's value box) would otherwise keep JUCE's V4 defaults.

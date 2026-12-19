@@ -204,6 +204,7 @@ float Arrangement::localXOfBeat(double beat) const
     return getLocalPoint(timeline.get(), juce::Point<float>(timeline->xOfBeat(beat), 0.0f)).x;
 }
 int Arrangement::bodyTop() const { return viewport.getY() + timeline->headerHeight(); }
+int Arrangement::rulerBottom() const { return viewport.getY() + timeline->rulerHeight(); }
 double Arrangement::axisWidth() const { return std::round(timeline->labelWidth + timeline->leadIn + timeline->axisEnd * timeline->scale); }
 double Arrangement::maxViewX() const { return std::max(0.0, axisWidth() - viewport.getMaximumVisibleWidth()); }
 void Arrangement::setLeadIn(int pixels)

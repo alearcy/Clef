@@ -324,7 +324,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     editorDivider.onDrag = [this](int delta)
     {
         if (delta == 0) dragStartHeight = lowerPanelHeight();
-        const int height = std::clamp(dragStartHeight - delta, editorMinimum(), std::max(editorMinimum(), getHeight() - 394));
+        const int height = std::clamp(dragStartHeight - delta, editorMinimum(), lowerMaximum());
         editorHeight = height; // D121: the lower panel holds only the Mixer
         lowerShown.jump(static_cast<float>(lowerPanelHeight())); // a drag stays one to one with the pointer
         resized();
@@ -1967,11 +1967,16 @@ void MainComponent::closeAraEditor()
     resized();
 }
 
+int MainComponent::lowerMaximum() const
+{
+    const int topLimit = contentTop > 0 ? contentTop + arrangement.rulerBottom() : 160;
+    return std::max(editorMinimum(), getHeight() - 44 - topLimit);
+}
+
 int MainComponent::lowerPanelHeight() const
 {
     // D121: the lower panel holds only the Mixer; the editors and FX Racks take the arrangement's place.
-    const int tallest = std::max(editorMinimum(), getHeight() - 394);
-    return std::clamp(editorHeight, editorMinimum(), tallest);
+    return std::clamp(editorHeight, editorMinimum(), lowerMaximum());
 }
 
 void MainComponent::showView(CentreView view)
