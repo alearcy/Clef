@@ -9,3 +9,5 @@
 - Render: before this change a mix with a missing or quarantined instrument completed with no warning. Now `ctest -R '^InstrumentRecallPlayback$'`: pass (mix and stem name the missing instrument, quarantined named, muted track's missing plugin not named in the mix, state 0.37 survives a save without the plugin and returns on reopen).
 - `ctest -R 'InstrumentRecall|RenderPlayback|DisablePlayback|FreezePlayback|Quarantine|Transport$'`: 6/6 pass.
 - Real plugins through the Clef MCP server: a disposable Untitled project with Glass Strings (Crow Hill, VST3) and three notes was built; the render tool waits for the composer's file-access consent in the app, which was left to the composer. Not verified with real plugins.
+
+Composer session (2026-12-20, release build of main e12d57a, Kontakt): a muted Kontakt track renders without a warning and is left out of the mix, as intended (a muted track is a deliberate exclusion; only an instrument that should be heard but has no instance is named). The remaining real-plugin checks in the spec's Open section were not reported yet.

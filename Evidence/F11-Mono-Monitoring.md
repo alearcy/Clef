@@ -11,3 +11,5 @@ On 6b307a8 (2026-12-17), a hard-left 440 Hz signal rendered to stereo float WAV 
 - `rtk proxy ctest --test-dir build-release -R '^(RenderPlayback|Transport|FreezePlayback|BouncePlayback|GluePlayback|RenderUI|ProjectSession)$' -j1` passed 7/7 with macOS services. ProjectSession keeps the live fold, meter order and reopen checks.
 - Cancellation and errors need no new path: a render never changes MONO.
 - Listening on the device with Monitor FX on and off was not done. CI and merge remain open.
+
+Listening (2026-12-20, composer, release build of main e12d57a on the Mac): MONO folds live and the exported file stays stereo. Pass. CI green and merged with PR #51's base work.

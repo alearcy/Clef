@@ -55,3 +55,5 @@ Identical channels stayed identical in every case. Cost: 20 s stereo part render
 | delivered: to −6 LUFS, ceiling −9 (limited) | TP −9 | −8.993 LUFS, TP −9.000 |
 
 Second meter: ffmpeg 9.0.2 `ebur128=peak=true` on the 3341-1 signal (`aevalsrc` 1 kHz, 0.0707946 amplitude, stereo, 48 kHz, 20 s) reads I −23.0 LUFS, true peak −23.0 dBFS, agreeing with Clef's −22.993.
+
+Listening (2026-12-20, composer, release build of main e12d57a): pass.
