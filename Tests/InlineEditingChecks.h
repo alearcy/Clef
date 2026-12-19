@@ -201,6 +201,16 @@ struct InlineEditingChecks
         wheel(-0.5f);
         pitchOffset = 0;
 
+        // Arrow keys move selected notes in the inline editor, matching the piano roll.
+        require(timeline->keyPressed(juce::KeyPress(juce::KeyPress::upKey)) && noteAt(s, part, 0, 61).has_value(),
+                "Up arrow moves the selected inline note up one semitone");
+        require(timeline->keyPressed(juce::KeyPress(juce::KeyPress::rightKey)) && !noteAt(s, part, 0, 61).has_value(),
+                "Right arrow nudges the selected inline note forward");
+        require(timeline->keyPressed(juce::KeyPress(juce::KeyPress::leftKey)) && noteAt(s, part, 0, 61).has_value(),
+                "Left arrow nudges the selected inline note back");
+        require(timeline->keyPressed(juce::KeyPress(juce::KeyPress::downKey)) && noteAt(s, part, 0, 60).has_value(),
+                "Down arrow moves the selected inline note down one semitone");
+
         // The velocity lane's top edge resizes it; up grows it.
         const auto top = juce::Point<float>(lane.xOf(6), layoutNow().velocity.getY());
         drag(*timeline, top, top - juce::Point<float>(0, 20));

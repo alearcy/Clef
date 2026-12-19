@@ -748,7 +748,46 @@ bool Arrangement::Timeline::keyPressed(const juce::KeyPress& key)
         repaint();
         return true;
     }
-    if (owner.onCommandKey) return owner.onCommandKey(key, partKeyboardTarget);
+    if (owner.onCommandKey && owner.onCommandKey(key, partKeyboardTarget)) return true;
+    const int code = key.getKeyCode();
+    if (partKeyboardTarget && noteKeyboardTarget
+        && (code == juce::KeyPress::leftKey || code == juce::KeyPress::rightKey
+            || code == juce::KeyPress::upKey || code == juce::KeyPress::downKey))
+    {
+        const auto selection = noteSelection();
+        if (!selection.empty())
+        {
+            std::vector<NoteEdit> selected;
+            PartInfo targetPart = notePart;
+            if (targetPart.identity.isValid() && inlinePart(targetPart))
+                for (const auto& n : inlineNotesOf(targetPart))
+                    if (contains(selection, n.identity)) selected.push_back(n);
+            if (selected.empty())
+                for (const auto& part : owner.session.parts())
+                {
+                    if (!inlinePart(part)) continue;
+                    std::vector<NoteEdit> found;
+                    for (const auto& n : inlineNotesOf(part))
+                        if (contains(selection, n.identity)) found.push_back(n);
+                    if (!found.empty()) { targetPart = part; selected = std::move(found); break; }
+                }
+            if (!selected.empty())
+            {
+                notePart = targetPart;
+                const double grid = owner.session.gridStep(targetPart.start + selected.front().value.start, scale);
+                const double step = key.getModifiers().isShiftDown() ? 4.0 : (grid > 0.0 ? grid : 0.25);
+                const int pitchStep = key.getModifiers().isShiftDown() ? 12 : 1;
+                if (code == juce::KeyPress::leftKey || code == juce::KeyPress::rightKey)
+                    selected = movedNotes(selected, targetPart.length, code == juce::KeyPress::leftKey ? -step : step, 0, targetPart.start);
+                else
+                    selected = movedNotes(selected, targetPart.length, 0, code == juce::KeyPress::upKey ? pitchStep : -pitchStep, targetPart.start);
+                owner.apply(owner.session.editNotes(toFrame(std::move(selected))));
+                owner.refresh();
+                return true;
+            }
+        }
+    }
+    if (owner.onCommandKey) return false;
     for (int action = 1; action <= 5; ++action)
     {
         const bool alternateDelete = action == 4 && key == juce::KeyPress(juce::KeyPress::deleteKey);
