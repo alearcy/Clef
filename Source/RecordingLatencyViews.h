@@ -134,7 +134,7 @@ public:
         area.removeFromTop(4);
         g.setColour(palette::secondary);
         g.setFont(style::font());
-        g.drawText("Corrections", area.withWidth(160).withHeight(24), juce::Justification::centredLeft, true);
+        if (tableLeft() >= 168) g.drawText("Corrections", area.withWidth(160).withHeight(24), juce::Justification::centredLeft, true);
         auto table = tableArea();
         g.setFont(style::font(style::metrics::small));
         auto heads = table.removeFromTop(18);
@@ -197,7 +197,10 @@ private:
         reset.setTooltip(withShortcut("Reset Recording Latency", keys.second));
     }
     std::pair<juce::String, juce::String> keys;
-    juce::Rectangle<int> tableArea() const { return getLocalBounds().withTrimmedTop(28).withTrimmedLeft(168).withWidth(std::min(560, getWidth() - 168)); }
+    // Beside the 160-pixel label when the page is wide enough; under the heading, from the left edge, when it is not.
+    int tableLeft() const { return juce::jlimit(0, 168, getWidth() - tableWidth); }
+    juce::Rectangle<int> tableArea() const { return getLocalBounds().withTrimmedTop(28).withTrimmedLeft(tableLeft()).withWidth(std::min(tableWidth, getWidth())); }
+    static constexpr int tableWidth = 560;
     void commit(juce::TextEditor& field, int buffer)
     {
         if (!onEdit) return;

@@ -137,3 +137,133 @@ struct RecordingLatencyChecks
     }
 };
 }
+
+#include "MainComponent.h"
+
+namespace composer
+{
+// D137 on the real interface (manual, never in CI): --recording-latency-device <output> <input> <rate> <buffers...>.
+// Copies the app's settings (device and recording-latency corrections) into a scratch folder, plays a 12-s train of
+// single-sample impulses at -20 dBFS from an audio track routed to the hardware output pair that starts at <output>
+// (1-based), records <input> (1-based, mono) on a second audio track through Tracktion's own recording path, and
+// reports where each recorded impulse landed against where it was played. 77 = skipped (no such device).
+struct RecordingLatencyDeviceChecks
+{
+    static int run(const juce::File& directory, int output, int input, double rate, juce::Array<int> buffers)
+    {
+        std::setvbuf(stdout, nullptr, _IOLBF, 0);
+        const auto app = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("Application Support/ComposerDAW");
+        const auto settings = directory.getChildFile("Settings");
+        settings.createDirectory();
+        for (const auto* name : { "Settings.xml", "RecordingLatency.json" })
+            app.getChildFile(name).copyFileTo(settings.getChildFile(name));
+        auto host = std::make_shared<EngineHost>(settings);
+        int code = 0;
+        {
+            MainComponent main(host, directory.getChildFile("Window"), nullptr);
+            auto& s = main.session;
+            auto& devices = host->engine->getDeviceManager().deviceManager;
+            require(s.newComposition().wasOk() && s.initialisePlayback().wasOk(), "D137 device: a composition");
+            auto setup = devices.getAudioDeviceSetup();
+            auto* device = devices.getCurrentAudioDevice();
+            if (device == nullptr) { std::printf("D137 device: no audio device, skipped\n"); return 77; }
+            setup.sampleRate = rate;
+            require(devices.setAudioDeviceSetup(setup, true).isEmpty(), "D137 device: the sample rate");
+            device = devices.getCurrentAudioDevice();
+            std::printf("D137 device: %s at %.0f Hz\n", device->getName().toRawUTF8(), device->getCurrentSampleRate());
+
+            // The impulses: one every second from 1 s to 10 s, in a 12-s file.
+            const auto wave = directory.getChildFile("impulses.wav");
+            {
+                juce::AudioBuffer<float> impulses(1, juce::roundToInt(rate * 12));
+                impulses.clear();
+                for (int k = 1; k <= 10; ++k) impulses.setSample(0, juce::roundToInt(rate * k), recordingLatency::testLevel);
+                juce::WavAudioFormat format;
+                std::unique_ptr<juce::AudioFormatWriter> writer(format.createWriterFor(new juce::FileOutputStream(wave), rate, 1, 24, {}, 0));
+                require(writer != nullptr && writer->writeFromAudioSampleBuffer(impulses, 0, impulses.getNumSamples()), "D137 device: the impulse file");
+            }
+            require(s.addAudioTrack().wasOk() && s.addAudioTrack().wasOk(), "D137 device: two audio tracks");
+            int count = 0;
+            while (s.trackIdentity(count).isValid()) ++count;
+            const auto player = s.trackIdentity(count - 2), recorder = s.trackIdentity(count - 1);
+            require(s.importAudio({ wave }, player, 0).wasOk(), "D137 device: import the impulses");
+            for (const auto until = juce::Time::getMillisecondCounterHiRes() + 20000; juce::Time::getMillisecondCounterHiRes() < until;)
+            {
+                if (s.updateAudioImport()) break;
+                juce::Thread::sleep(2);
+            }
+            juce::String outputID, inputID;
+            for (const auto& o : s.audioOutputs())
+            {
+                std::printf("  output: %s\n", o.name.toRawUTF8());
+                if (outputID.isEmpty() && o.name.startsWith("Output " + juce::String(output) + " ")) outputID = o.identifier;
+            }
+            for (const auto& i : s.audioInputs())
+            {
+                std::printf("  input: %s\n", i.name.toRawUTF8());
+                if (inputID.isEmpty() && i.name.startsWith("Mono: " + juce::String(input) + " ")) inputID = i.identifier;
+            }
+            require(outputID.isNotEmpty() && inputID.isNotEmpty(), "D137 device: the output pair and the mono input exist");
+            require(s.setAudioOutput(outputID, player).wasOk(), "D137 device: route the impulses to the hardware output");
+            require(s.setAudioInput(inputID, recorder).wasOk() && s.setAudioMonitoring(false, recorder).wasOk()
+                    && s.toggleRecordArm(recorder).wasOk(), "D137 device: arm the recorder on the input");
+            auto& corrections = host->recordingLatency();
+            for (int buffer : buffers)
+            {
+                setup = devices.getAudioDeviceSetup();
+                setup.bufferSize = buffer;
+                const auto changed = devices.setAudioDeviceSetup(setup, true);
+                s.setLowLatencyBufferSize(buffer); // the low-latency buffer must not replace it while recording
+                devices.dispatchPendingMessages();
+                host->engine->getDeviceManager().dispatchPendingUpdates();
+                if (changed.isNotEmpty() || devices.getCurrentAudioDevice()->getCurrentBufferSizeSamples() != buffer)
+                {
+                    std::printf("D137 device: buffer %d refused\n", buffer);
+                    continue;
+                }
+                corrections.apply();
+                const auto applied = corrections.current();
+                auto* d = devices.getCurrentAudioDevice();
+                const auto before = s.parts().size();
+                require(s.seek(0).wasOk() && s.record().wasOk(), "D137 device: record");
+                for (const auto until = juce::Time::getMillisecondCounterHiRes() + 12500; juce::Time::getMillisecondCounterHiRes() < until;)
+                    juce::MessageManager::getInstance()->runDispatchLoopUntil(20);
+                s.stop();
+                juce::MessageManager::getInstance()->runDispatchLoopUntil(300);
+                std::optional<ProjectSession::AudioPartView> take;
+                for (const auto& part : s.parts())
+                    if (part.track == count - 1 && part.audio) take = s.audioPart(part.identity);
+                require(s.parts().size() > before && take.has_value(), "D137 device: a take");
+                juce::AudioFormatManager formats;
+                formats.registerBasicFormats();
+                std::unique_ptr<juce::AudioFormatReader> reader(formats.createReaderFor(take->file));
+                require(reader != nullptr, "D137 device: read the take");
+                juce::AudioBuffer<float> audio(1, (int) reader->lengthInSamples);
+                reader->read(&audio, 0, audio.getNumSamples(), 0, true, false);
+                std::vector<int> errors;
+                float peak = 0;
+                for (int k = 1; k <= 10; ++k)
+                {
+                    // Where the impulse played at k seconds sits in the file.
+                    const double expected = (k - take->startSeconds + take->offsetSeconds) * rate;
+                    const int from = std::max(0, (int) std::floor(expected - rate * 0.1)), to = std::min(audio.getNumSamples(), (int) std::ceil(expected + rate * 0.1));
+                    int at = from;
+                    for (int i = from; i < to; ++i) if (std::abs(audio.getSample(0, i)) > std::abs(audio.getSample(0, at))) at = i;
+                    if (to <= from || std::abs(audio.getSample(0, at)) < 1.0e-3f) continue;
+                    peak = std::max(peak, std::abs(audio.getSample(0, at)));
+                    errors.push_back((int) std::llround(at - expected));
+                }
+                std::sort(errors.begin(), errors.end());
+                const int median = errors.empty() ? 0 : errors[errors.size() / 2];
+                const bool ok = errors.size() == 10 && std::abs(errors.front()) <= 1 && std::abs(errors.back()) <= 1;
+                std::printf("D137 device: buffer %d, reported in %d + out %d, correction %s, %zu/10 impulses at %.1f dBFS, offset median %+d (min %+d, max %+d) samples: %s\n",
+                            buffer, d->getInputLatencyInSamples(), d->getOutputLatencyInSamples(),
+                            applied ? juce::String(applied->samples).toRawUTF8() : "none", errors.size(), juce::Decibels::gainToDecibels(peak), median,
+                            errors.empty() ? 0 : errors.front(), errors.empty() ? 0 : errors.back(), ok ? "within 1 sample" : "OFF");
+                if (!ok) code = 1;
+            }
+        }
+        return code;
+    }
+};
+}

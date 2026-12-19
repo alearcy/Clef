@@ -450,6 +450,17 @@ int main(int argc, char** argv)
             directory.deleteRecursively();
             return 0;
         }
+        // D137: --recording-latency-device <output> <input> <rate> <buffers...> on the real interface; 77 = skipped.
+        if (argc > 1 && juce::String(argv[1]) == "--recording-latency-device")
+        {
+            juce::Array<int> buffers;
+            for (int i = 5; i < argc; ++i) buffers.add(juce::String(argv[i]).getIntValue());
+            const auto code = composer::RecordingLatencyDeviceChecks::run(directory, argc > 2 ? juce::String(argv[2]).getIntValue() : 3,
+                argc > 3 ? juce::String(argv[3]).getIntValue() : 1, argc > 4 ? juce::String(argv[4]).getDoubleValue() : 48000.0,
+                buffers.isEmpty() ? juce::Array<int> { 64, 128, 256 } : buffers);
+            directory.deleteRecursively();
+            return code;
+        }
         if (argc > 1 && juce::String(argv[1]) == "--recording-latency-ui")
         {
             composer::RecordingLatencyUIChecks::run(directory, argc > 2 ? juce::File(argv[2]) : juce::File());

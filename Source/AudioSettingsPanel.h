@@ -158,7 +158,7 @@ public:
     void setRecordingLatency(RecordingLatencyTable::State state)
     {
         latencyTable.setState(std::move(state));
-        column.layout(column.getWidth());
+        column.layout(std::max(500, viewport.getMaximumVisibleWidth())); // the table's height follows its rows
     }
     juce::Viewport viewport;
     juce::Label metronomeLabel;

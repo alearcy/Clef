@@ -104,6 +104,7 @@ public:
 private:
     friend struct AudioEditingUIChecks;
     friend struct RecordingLatencyUIChecks; // D137
+    friend struct RecordingLatencyDeviceChecks;
     friend struct LoadTestChecks; // E08: measures the window at project scale
 friend struct TemplateUIChecks;
     friend struct AudioFadeUIChecks;
