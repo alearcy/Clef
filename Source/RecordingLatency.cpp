@@ -261,13 +261,20 @@ bool Corrections::uncalibratedBuffer() const
     return name.isNotEmpty() && !current() && store.hasAny(name, sampleRate());
 }
 
+double Corrections::adjustmentMs() const
+{
+    const double rate = sampleRate();
+    if (rate <= 0) return 0.0;
+    const auto correction = current();
+    // Tracktion's adjustment moves a take earlier; a positive correction moves it later.
+    return correction ? -correction->samples * 1000.0 / rate : 0.0;
+}
+
 void Corrections::apply()
 {
     const double rate = sampleRate();
     if (rate <= 0) return;
-    const auto correction = current();
-    // Tracktion's adjustment moves a take earlier; a positive correction moves it later.
-    const double ms = correction ? -correction->samples * 1000.0 / rate : 0.0;
+    const double ms = adjustmentMs() + (extraAdjustmentMs ? extraAdjustmentMs() : 0.0);
     auto& devices = engine.getDeviceManager();
     for (int i = 0; i < devices.getNumWaveInDevices(); ++i)
         if (auto* input = devices.getWaveInDevice(i); input && !input->isTrackDevice() && input->getRecordAdjustmentMs() != ms)

@@ -103,6 +103,10 @@ public:
     int bufferSize() const;
     // Re-applies the correction for the current device, rate and buffer (0 when none).
     void apply();
+    // Tracktion's manual adjustment (ms) for the current device, rate and buffer (0 when none).
+    double adjustmentMs() const;
+    // Added on top of adjustmentMs() when pushing to wave inputs (e.g. Monitor FX compensation).
+    std::function<double()> extraAdjustmentMs;
     std::optional<Correction> current() const;
     // A device with at least one correction at this rate but none for this buffer.
     bool uncalibratedBuffer() const;

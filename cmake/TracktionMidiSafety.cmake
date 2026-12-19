@@ -365,6 +365,12 @@ composer_replace_unique(playbackContext "    {\n        InputDeviceInstance::Sto
     {
         InputDeviceInstance::StopRecordingParameters params;
         params.discardRecordings = true;]=])
+# D137: TransportControl::performRecord calls setPosition then postPlay. If an audio block runs between
+# those two calls while stopped and clears positionUpdatePending, fillNextNodeBlock advances
+# referenceSampleRange by one block without re-syncing playHead, playing a block early while recording
+# starts on this block. Re-arming the pending position in nextBlockStarted makes both orderings identical.
+composer_replace_unique(playbackContext "        if (playPending.exchange (false, std::memory_order_acquire))\n            playHead.play();"
+    "        if (playPending.exchange (false, std::memory_order_acquire))\n        {\n            const auto posSamples = playHead.getPosition();\n            playHead.play();\n            if (! positionUpdatePending.load (std::memory_order_acquire) && getSampleRate() > 0.0)\n            {\n                const auto pos = TimePosition::fromSamples (posSamples, getSampleRate());\n                if (playHead.isRollingIntoLoop())\n                    postRollInToLoop (pos.inSeconds());\n                else\n                    postPosition (pos, {});\n            }\n        }")
 composer_write_if_changed("${_te_generated}/ComposerEditPlaybackContext.cpp" "${playbackContext}")
 composer_replace_unique(playback "#include \"playback/tracktion_EditPlaybackContext.cpp\""
     "#include \"${CMAKE_SOURCE_DIR}/Source/AudioRecordQueue.h\"\n#include \"${_te_generated}/ComposerEditPlaybackContext.cpp\"")

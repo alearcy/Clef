@@ -49,3 +49,39 @@ Earlier runs of the same check gave 64: −55/−120 (first take of the process)
 manual adjustment that D137 sets (`setRecordAdjustmentMs`, −0.729 ms at 64) does not move the take as expected. The
 probe's round trip (reported − ~35) is consistent, so the remaining error is in how Tracktion places the recorded
 take, not in the measurement. Acceptance stays open until that is understood.
+
+## 2026-12-19 — root causes, fixes, and EVO16 verification (passed)
+
+Investigation found four issues that fully explained the failed verification:
+
+1. `ProjectSession::record()` called `MonitorFx::applyCompensation()`, which wrote only `MonitorFx::compensationSeconds()` to every `WaveInputDevice::setRecordAdjustmentMs()`, overwriting D137's calibration on every take (and `Corrections::apply()` overwrote Monitor FX's compensation in return). Fixed by combining `monitorMs + d137Ms` in both `MonitorFx::applyCompensation()` and `recordingLatency::Corrections::apply()` (wired in `EngineHost`) and re-applying after any low-latency buffer switch immediately before `TransportControl::record()`.
+2. `TransportControl::performRecord()` calls `setPosition()` then `postPlay()`; an audio callback landing between the two consumed `positionUpdatePending` while stopped, causing `fillNextNodeBlock()` to play one block early while recording started on block 0 (`−64` samples at buffer 64, producing the `−120` observation). Fixed in `cmake/TracktionMidiSafety.cmake` (`NodePlaybackContext::nextBlockStarted()` re-arms the pending position if already consumed).
+3. `RecordingLatencyDeviceChecks` selected the last audio part on the recorder track; when a new take was slightly shorter than a previous one, `finishAudioTake()` left the older take's uncovered tail last in `s.parts()`, so later passes re-read an earlier take's WAV file. Also, the composer's `Settings.xml` had Monitor FX enabled (21 samples latency at buffer 64, 3 samples at 128 and 256), while `--recording-latency-device` routes the impulse track straight to hardware Output 3–4 (bypassing Master and Monitor FX), which accounted for the exact −21 / −3 sample difference (`−56` vs `−35` and `−37` vs `−34`). Fixed the harness to pick the newly created unmuted file and disable Monitor FX in its scratch settings copy.
+4. Added missing `#include "Commands.h"` to `Source/RecordingLatencyViews.h` so `TransportTests` compiles cleanly.
+
+### Automated checks (offline, hosted device)
+
+- `build-ci-debug`: `RecordingLatency` (extended with end-to-end `ProjectSession::record()` + `MonitorFx` + `Corrections` loopback checks: uncalibrated `+128`, calibrated `0`, positive `+35`, combined Monitor FX 480 + D137 `−480`, Monitor FX off restores `0`, and `postPlay` 1-block race), `RecordingLatencyUI`, `AudioTakesUI`, `MonitorFxPublication`, `AudioRecording`, `AudioTakes`, `Transport`: all PASS.
+
+### Physical EVO16 checks (RelWithDebInfo, Output 3 → Input 1, Monitor FX off in scratch settings, Arcy approved)
+
+`./build-release/ProjectSessionTests_artefacts/RelWithDebInfo/ProjectSessionTests --recording-latency-device 3 1 48000 64 128 256` (using the app's stored `RecordingLatency.json`: 64: +35, 128: +34, 256: +35):
+
+| Rate | Buffer | Reported in + out | Probe corr | Without correction | With correction | Result |
+|---|---|---|---|---|---|---|
+| 48 kHz | 64 | 199 + 92 (291) | +34 (spread 0) | −34, −34 | +1, +1 (10/10, spread 0) | within ±1 sample |
+| 48 kHz | 128 | 263 + 156 (419) | +35 (spread 0) | −35, −35 | −1, −1 (10/10, spread 0) | within ±1 sample |
+| 48 kHz | 256 | 391 + 284 (675) | +35 (spread 0) | −35, −35 | 0, 0 (10/10, spread 0) | within ±1 sample |
+
+`./build-release/ProjectSessionTests_artefacts/RelWithDebInfo/ProjectSessionTests --recording-latency-device 3 1 44100 64 128 256` (calibrated at 44.1 kHz via `recordingLatency::Calibration`: 64/128/256 all +30, spread 0):
+
+| Rate | Buffer | Reported in + out | Calibrated corr | Without correction | With correction | Result |
+|---|---|---|---|---|---|---|
+| 44.1 kHz | 64 | 189 + 90 (279) | +30 (spread 0) | −30, −30 | 0, 0 (10/10, spread 0) | within ±1 sample |
+| 44.1 kHz | 128 | 253 + 154 (407) | +30 (spread 0) | −30, −30 | 0, 0 (10/10, spread 0) | within ±1 sample |
+| 44.1 kHz | 256 | 381 + 282 (663) | +30 (spread 0) | −30, −30 | 0, 0 (10/10, spread 0) | within ±1 sample |
+
+Both runs also verified on real hardware:
+- Uncalibrated buffer (512): warning active (`uncalibratedBuffer() == true`), manual adjustment `0.000 ms` (driver-only compensation).
+- Device switch to `Mac mini Speakers`: no correction, no warning, manual adjustment `0.000 ms`; switch back to `Audient EVO16` restored `+35` (48 kHz) / `+30` (44.1 kHz) without recalibrating.
+- Restart persistence: fresh `EngineHost` reloaded all calibrated rows for both 48 kHz and 44.1 kHz.

@@ -2,7 +2,7 @@
 
 Extends [D106](D106-Audio-Recording.md) and [D38](D38-Latency-Compensation.md); found by [E14](E14-EVO16-Recording.md).
 
-Status: spec and [mockup](https://claude.ai/artifact/95mTrfDJScFZ8DS8UX4BCq) (sources in `UI/Mockups/D137/`) approved by Arcy 2026-12-19. Implemented; the physical checks on the EVO16 and CI are open. [Evidence](../Evidence/D137-Recording-Latency-Calibration.md).
+Status: spec and [mockup](https://claude.ai/artifact/95mTrfDJScFZ8DS8UX4BCq) (sources in `UI/Mockups/D137/`) approved by Arcy 2026-12-19. Implemented and verified on the EVO16 at 48 kHz and 44.1 kHz; CI before merge is open. [Evidence](../Evidence/D137-Recording-Latency-Calibration.md).
 
 ## Purpose
 
@@ -60,7 +60,8 @@ Clef uses Tracktion's standard compensation: it subtracts the device's reported 
 
 ## Implementation notes
 
-- Tracktion's own adjustment is one value per input, persisted by input name. Clef keeps its own table (`RecordingLatency.json` in the settings folder) keyed by device, rate and buffer and pushes the value to every `WaveInputDevice` of the device on each change (`recordingLatency::Corrections`, owned by the `EngineHost`), so the per-buffer value and the device identity are Clef's. A positive correction is a negative Tracktion adjustment.
+- Tracktion's own adjustment is one value per input, persisted by input name. Clef keeps its own table (`RecordingLatency.json` in the settings folder) keyed by device, rate and buffer and pushes the value to every hardware `WaveInputDevice` of the device on each change (`recordingLatency::Corrections`, owned by the `EngineHost`), combined with Monitor FX's playback-latency compensation (`monitorMs - correctionMs`), so neither overwrites the other and the per-buffer value and device identity stay Clef's. A positive correction is a negative Tracktion adjustment.
+- `EditPlaybackContext::NodePlaybackContext::nextBlockStarted` re-arms the pending playhead position when `postPlay` runs after a stopped callback already consumed `positionUpdatePending`, preventing a one-block early shift on record start.
 - The pass (`recordingLatency::Calibration`) detaches Tracktion's device callback, so nothing else plays and no input monitoring can feed back, and adds a `LoopbackProbe` callback per buffer size. The probe writes the impulses and copies the chosen input into a buffer allocated before the device starts it; it allocates nothing and takes no lock. The capture is analysed on the message thread once the probe is detached, never in the callback.
 - The correction is the device's reported input plus output latency (what Tracktion already subtracts) minus the measured round trip.
 - The setup step shows the buffer list above the Output and Input choices: the kit dialog places its content before its inputs. The kit's dialog also gives the step titles; the mockup's step captions are annotations.

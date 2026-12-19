@@ -1,6 +1,7 @@
 #pragma once
 #include "ComposerTheme.h"
 #include "RecordingLatency.h"
+#include "Commands.h"
 #include <ComposerStyle.h>
 #include <functional>
 
