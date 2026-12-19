@@ -203,7 +203,7 @@ public:
         if (signature == builtSignature) { sync(); return; }
         builtSignature = signature;
         owned.clear();
-        inputRows.clear(); insertRows.clear(); sendRows.clear(); sendSides.clear(); sendValues.clear();
+        inputRows.clear(); insertRows.clear(); sendRows.clear(); sendSides.clear(); sendValues.clear(); liveSends.clear();
         const bool hybrid = trackRole::acceptsClips(role);
         name.setText(session.trackName(track), juce::dontSendNotification);
         // D101: only a search shows a D54-hidden channel; its name is dimmed.
@@ -339,7 +339,9 @@ public:
                         if (s.bus == aux) report(session.setSend(track, aux, s.enabled, knob->getValue(), s.preFader));
                     knob->setTooltip(dbText(knob->getValue(), -60.0));
                     label->setText(dbText(knob->getValue(), -60.0), juce::dontSendNotification);
+                    if (mixer.onLiveChanged) mixer.onLiveChanged();
                 };
+                liveSends.push_back({ aux, &level, &readout });
                 level.setWantsKeyboardFocus(false);
                 sections.addAndMakeVisible(level);
                 auto tapButton = std::make_unique<style::TapButton>("Send to " + bus.name + " placement");
@@ -468,6 +470,25 @@ public:
         syncMode();
         repaint();
     }
+    void syncValues()
+    {
+        if (!track.isValid() || dragging) return;
+        fader.setValue(session.trackGainDb(track), juce::dontSendNotification);
+        pan.setValue(session.trackPan(track), juce::dontSendNotification);
+        trim.setValue(session.inputTrimDb(track), juce::dontSendNotification);
+        width.setValue(session.trackWidth(track), juce::dontSendNotification);
+        updateReadouts();
+        const auto current = session.sends(track);
+        for (const auto& entry : liveSends)
+            for (const auto& s : current)
+                if (s.bus == entry.aux)
+                {
+                    entry.level->setValue(s.levelDb, juce::dontSendNotification);
+                    entry.readout->setText(dbText(s.levelDb, -60.0), juce::dontSendNotification);
+                    break;
+                }
+    }
+
     void syncMode()
     {
         if (!track.isValid()) return;
@@ -864,7 +885,11 @@ private:
                 if (!dragging) mixer.changed();
                 return;
             }
-            if (dragging) report(session.offsetChannels(parameter, origins, knob.getValue() - origin));
+            if (dragging)
+            {
+                report(session.offsetChannels(parameter, origins, knob.getValue() - origin));
+                if (mixer.onLiveChanged) mixer.onLiveChanged();
+            }
         };
     }
     void updateReadouts()
@@ -947,6 +972,8 @@ private:
     std::vector<std::unique_ptr<juce::Component>> owned;
     std::vector<juce::Component*> inputRows;
     std::vector<std::pair<juce::Component*, juce::Component*>> insertRows, sendRows;
+    struct LiveSend { int aux = 0; juce::Slider* level = nullptr; juce::Label* readout = nullptr; };
+    std::vector<LiveSend> liveSends;
     // Aligned with sendRows: the pre/post glyph and the power; null for the "+" row.
     std::vector<std::pair<juce::Component*, juce::Component*>> sendSides;
     std::vector<juce::Label*> sendValues; // aligned with sendRows; null for the "+" row
@@ -1274,6 +1301,13 @@ void Mixer::syncMacroColumns()
         }
     for (auto it = macroColumns.begin(); it != macroColumns.end();)
         it = wanted.count(it->first) ? std::next(it) : macroColumns.erase(it);
+}
+
+void Mixer::syncValues()
+{
+    if (!isShowing()) return;
+    for (auto* list : { &bank, &dock })
+        for (auto& strip : *list) strip->syncValues();
 }
 
 void Mixer::refresh()

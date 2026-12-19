@@ -20,6 +20,7 @@ public:
     void mouseDoubleClick(const juce::MouseEvent&) override;
     // Rebuilds when the bank's structure changed, otherwise only syncs the shown values.
     void refresh();
+    void syncValues();
 
     // The host acts on the selected channel; a strip selects its own channel before asking.
     std::function<void()> onInputMenu, onInstrumentMenu, onSendsMenu, onOutputMenu, onInstrumentBypass;
@@ -35,6 +36,7 @@ public:
     // D100: a registry command on the clicked channel (the owner selects it first).
     std::function<void(int, const juce::ValueTree&)> onTrackCommand;
     std::function<void()> onChanged;
+    std::function<void()> onLiveChanged;
     // D61: live bindings for the automation menus.
     std::function<juce::String(int)> commandShortcut;
     // D94: a track preset dropped between strips, an instrument dropped on a strip.

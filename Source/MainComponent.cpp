@@ -150,6 +150,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     strip.onEffectMove = [this](int slot, int delta) { moveEffect(slot, delta); };
     strip.onResult = [this](const juce::Result& result) { showResult(result); };
     strip.onChanged = [this] { refresh(); };
+    strip.onLiveChanged = [this] { if (mixer.isVisible()) mixer.syncValues(); };
     strip.onLayoutChanged = [this] { resized(); };
     wireSecondStrip();
     // D56: the mixer's strips ask the same host menus as the inspector, on their own channel.
@@ -167,6 +168,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     mixer.onInstrumentBypass = strip.onInstrumentBypass;
     mixer.onResult = strip.onResult;
     mixer.onChanged = [this] { refresh(); };
+    mixer.onLiveChanged = [this] { if (inspectorVisible) { strip.syncValues(); secondStrip.syncValues(); } };
     mixer.onTrackMenu = [this](const juce::ValueTree& track, juce::Point<int> screen) { arrangement.showTrackMenu(track, screen); };
     mixer.onEmptySpaceMenu = [this](juce::Point<int> screen) { showTrackCreationMenu(screen); };
     // D62: every mode chip (header, strip, inspector) opens the same menu of registry commands.
@@ -1572,6 +1574,7 @@ void MainComponent::wireSecondStrip()
     secondStrip.onEffectMove = [this, channel](int slot, int delta) { moveEffect(slot, delta, channel()); };
     secondStrip.onResult = strip.onResult;
     secondStrip.onChanged = strip.onChanged;
+    secondStrip.onLiveChanged = strip.onLiveChanged;
     secondStrip.onLayoutChanged = strip.onLayoutChanged;
     secondStrip.onAutomationModeMenu = [this](const juce::ValueTree& track, juce::Component& chip) { showAutomationModeMenu(track, chip, true); };
 }
