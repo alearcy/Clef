@@ -14,3 +14,8 @@ Draft written from the E14 loopback measurement (EVO16, 48 kHz: −56 samples at
 - Acceptance: Arcy has only the EVO16, so "device change" is verified by switching to the Mac's built-in device and back; add a physical check at a second rate (44.1 or 96 kHz). A second input was not requested. Automated tests stay as required project verification.
 
 Arcy asked whether calibration is EVO16-only; answer: no, corrections are keyed by device name, so a new interface starts uncalibrated (today's behaviour) and is calibrated once per rate. The defaults chosen by the agent (table rows, warning only for previously calibrated devices, acceptance criteria of a measurement, ±2,400-sample manual range, app-level storage, transport stop and buffer restore) were presented with the spec. Arcy approved the spec on 2026-12-19; next step is the Claude Design mockup.
+
+## 2026-12-19 — scope check during the mockup review
+
+Arcy noted he had never seen this calibration in a DAW. Discussed (from memory, not verified): most DAWs offer a manual record offset (Logic Recording Delay, Ableton Driver Error Compensation, Reaper offsets, Studio One additional latency) that the user measures by hand with a loopback; Ardour/Mixbus measure it automatically. The EVO16 error (≤1.2 ms) matters mainly for phase-sensitive work. Options offered: automatic measurement plus manual values (the approved spec), manual values only, or postpone to `TECH_DEBT.md`. Arcy chose to keep the automatic measurement as specified.
+Arcy approved the mockup (https://claude.ai/artifact/95mTrfDJScFZ8DS8UX4BCq, sources in `UI/Mockups/D137/`) on 2026-12-19.

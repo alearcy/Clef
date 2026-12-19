@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Calibrate Recording Latency sheet</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.box{width:480px;box-sizing:border-box;background:#172326;border:1px solid #2B3B3D;border-radius:6px;padding:16px;display:flex;flex-direction:column}
+.h{font-size:13px;font-weight:700;line-height:24px;margin:0}
+.msg{font-size:12px;color:#A4B5AE;line-height:17px;margin:8px 0 0}
+.capu{font-size:11px;color:#A4B5AE;text-transform:uppercase;margin:12px 0 4px;letter-spacing:.02em}
+.sel{height:22px;border-radius:4px;background:#1F2F32;font-size:12px;display:flex;align-items:center;justify-content:space-between;padding:0 8px}
+.btns{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+.b{min-width:96px;height:24px;box-sizing:border-box;border:0;border-radius:4px;background:#1F2F32;color:#E3E8E5;font:12px -apple-system,system-ui,sans-serif;padding:0 20px}
+.p{background:#336A64;color:#FFFFFF}
+.row{display:flex;align-items:center;font-size:12px;height:24px;gap:8px}
+.k{color:#A4B5AE}
+.step{font-size:11px;color:#A4B5AE;text-transform:uppercase;margin:0 0 10px;letter-spacing:.04em}
+</style>
+</helmet>
+<div style="width:1640px;height:600px;box-sizing:border-box;background:#101A1C;font-family:-apple-system,'SF Pro Text',system-ui,sans-serif;color:#E3E8E5;padding:32px;display:flex;gap:40px;align-items:flex-start">
+
+<section>
+<div class="step">1 · Setup</div>
+<div class="box">
+<h1 class="h">Calibrate Recording Latency</h1>
+<p class="msg">Connect a cable from the output to the input below, turn the interface's direct monitoring off and keep the input gain low. Clef plays short clicks at −20 dBFS on that output only, about 3 s for each buffer size, then puts your settings back.</p>
+<div style="display:flex;gap:12px">
+<div style="flex:1"><div class="capu">Output</div><div class="sel">Output 1 (EVO16)<span class="k">⌄</span></div></div>
+<div style="flex:1"><div class="capu">Input</div><div class="sel">Input 1 (EVO16)<span class="k">⌄</span></div></div>
+</div>
+<div class="capu">Buffer sizes · 48 kHz</div>
+<div style="font-size:12px">64 · 128 · 256 · 512 · 1024 <span class="k">— about 15 s</span></div>
+<div class="btns"><button class="b">Cancel</button><button class="b p">Start ↩</button></div>
+</div>
+<div style="font-size:11px;color:#A4B5AE;margin-top:8px;width:480px;line-height:15px">Defaults: first mono output and input 1, then the last choice for this device. The transport stops when Start is pressed.</div>
+</section>
+
+<section>
+<div class="step">2 · Measuring</div>
+<div class="box">
+<h1 class="h">Calibrate Recording Latency</h1>
+<p class="msg">Measuring 512 samples (4 of 5)…</p>
+<div style="height:6px;border-radius:3px;background:#1F2F32;margin-top:12px;position:relative"><div style="position:absolute;left:0;top:0;bottom:0;width:66%;border-radius:3px;background:#78B5AA"></div></div>
+<div style="margin-top:12px">
+<div class="row"><span style="width:64px">64</span><span>+38 samples</span></div>
+<div class="row"><span style="width:64px">128</span><span>+37 samples</span></div>
+<div class="row"><span style="width:64px">256</span><span>+56 samples</span></div>
+<div class="row"><span style="width:64px">512</span><span class="k">Measuring…</span></div>
+<div class="row"><span style="width:64px;color:#74847D">1024</span><span style="color:#74847D">Waiting</span></div>
+</div>
+<div class="btns"><button class="b">Stop</button></div>
+</div>
+<div style="font-size:11px;color:#A4B5AE;margin-top:8px;width:480px;line-height:15px">Stop silences the output at once and keeps nothing. A device disconnect or change ends the pass the same way.</div>
+</section>
+
+<section>
+<div class="step">3 · Results</div>
+<div class="box">
+<h1 class="h">Calibrate Recording Latency</h1>
+<p class="msg">4 of 5 buffer sizes measured on Input 1. Apply stores them for every input of Audient EVO16 at 48 kHz; existing clips are not moved.</p>
+<table style="border-collapse:collapse;margin-top:12px;font-size:12px">
+<thead><tr>
+<th style="font-size:11px;font-weight:400;color:#A4B5AE;text-align:left;padding:0 0 4px;width:64px">BUFFER</th>
+<th style="font-size:11px;font-weight:400;color:#A4B5AE;text-align:left;padding:0 0 4px;width:150px">NEW CORRECTION</th>
+<th style="font-size:11px;font-weight:400;color:#A4B5AE;text-align:left;padding:0 0 4px">NOW</th></tr></thead>
+<tbody>
+<tr style="height:24px"><td>64</td><td>+38 samples · 0.79 ms</td><td class="k">+38</td></tr>
+<tr style="height:24px"><td>128</td><td>+37 samples · 0.77 ms</td><td class="k">+37</td></tr>
+<tr style="height:24px"><td>256</td><td>+56 samples · 1.17 ms</td><td class="k">+56</td></tr>
+<tr style="height:24px"><td>512</td><td>+60 samples · 1.25 ms</td><td class="k">+60 (Manual)</td></tr>
+<tr style="height:24px"><td>1024</td><td colspan="2" style="color:#C7847C">Not repeatable (spread 3 samples) — keeps its value</td></tr>
+</tbody>
+</table>
+<div class="btns"><button class="b">Cancel</button><button class="b p">Apply ↩</button></div>
+</div>
+<div style="font-size:11px;color:#A4B5AE;margin-top:8px;width:480px;line-height:15px">Other refusals, one per row: "No signal — check the cable and the interface routing", "Signal clipped — lower the input gain", "Inverted polarity", "Buffer size refused by the device".</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1640,"height":600}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
