@@ -749,6 +749,16 @@ void MainComponent::showBrowser(Browser::Segment segment)
     if (browserVisible) { playlistVisible = monitorFxVisible = false; browser.setSegment(segment); browser.rescan(); }
     resized();
 }
+void MainComponent::showInAudioBrowser(const juce::File& file)
+{
+    if (!file.existsAsFile()) return;
+    browserVisible = true;
+    playlistVisible = monitorFxVisible = false;
+    browser.setSegment(Browser::audio);
+    browser.rescan();
+    resized();
+    browser.audioFiles().selectFile(file);
+}
 
 std::pair<int, juce::String> MainComponent::belowSelection() const
 {

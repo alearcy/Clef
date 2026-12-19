@@ -192,6 +192,8 @@ public:
     // D87: the audio part menu's "Edit with <plugin>" rows; the id is ProjectSession::AraPlugin::id.
     std::function<void(const juce::String& plugin)> onEditWithAra;
     static constexpr int araPluginAction = 0x7a00; // + the plugin's index in ProjectSession::araPlugins()
+    std::function<void(const juce::File&)> onShowInBrowser;
+    static constexpr int showInBrowserAction = 0x79ff;
     // D100: a right-click on empty track-column space; the owner shows the creation menu at the point.
     std::function<void(juce::Point<int>)> onEmptySpaceMenu;
     void showMeterMenuAtPlayhead();

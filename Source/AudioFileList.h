@@ -71,6 +71,7 @@ public:
     static juce::String lengthText(double seconds);
     juce::PopupMenu folderMenu() const;
     void showFolderMenu(int index);
+    bool selectFile(const juce::File&);
 
     std::function<void(const juce::Array<juce::File>&)> onImport;
     std::function<void(int)> onCommand;

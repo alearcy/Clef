@@ -343,6 +343,24 @@ void AudioFileList::selectRow(int index, juce::ModifierKeys mods)
     if (body) body->repaint();
     repaint();
 }
+bool AudioFileList::selectFile(const juce::File& file)
+{
+    if (!file.existsAsFile()) return false;
+    if (search.getText().isNotEmpty())
+    {
+        search.setText({}, juce::dontSendNotification);
+        rebuildRows();
+    }
+    const auto targetPath = file.getFullPathName();
+    for (int i = 0; i < static_cast<int>(list.size()); ++i)
+        if (list[static_cast<size_t>(i)].kind == Row::Kind::file
+            && list[static_cast<size_t>(i)].file.getFullPathName() == targetPath)
+        {
+            selectRow(i);
+            return true;
+        }
+    return false;
+}
 juce::Array<juce::File> AudioFileList::selectedFiles() const
 {
     juce::Array<juce::File> files;

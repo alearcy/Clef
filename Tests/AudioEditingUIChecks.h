@@ -127,14 +127,19 @@ struct AudioEditingUIChecks
             for (juce::PopupMenu::MenuItemIterator it(menu); it.next();)
                 if (!it.getItem().isSeparator) rows.add(it.getItem().text);
             require(rows == juce::StringArray { "Copy", "Rename Part...", "Duplicate", "Mute Part", "Split at Playhead", "Glue Parts", // D106, D79
-                                                juce::String::fromUTF8("Bounce in Place\xe2\x80\xa6"), "Bounce in Place Again", "Delete", // D82
+                                                juce::String::fromUTF8("Bounce in Place\xe2\x80\xa6"), "Bounce in Place Again", "Delete", "Show in Browser", // D82
                                                 "Edit with ARA Plugin", "Render ARA to Audio", "Remove ARA", // D87
                                                 "Fade In to Playhead", "Fade Out from Playhead", "Crossfade Selected Parts", "Remove Fades",
                                                 "Fade In Shape", "Fade Out Shape", "Crossfade Shape", "Reset Stretch", "Stretch Mode", // D75
                                                 juce::String::fromUTF8("Quantize Audio…"), "Reset Warp", "Guide Part", // D73
                                                 "Reverse", juce::String::fromUTF8("Normalise…"), "Reset Part Gain", juce::String::fromUTF8("Part Gain…"), "Reset Gain Curve", // D77
                                                 juce::String::fromUTF8("Strip Silence…"), juce::String::fromUTF8("Transcribe to MIDI…"), "Paste" }, // D131
-                    "D05 UI: an audio part's menu: Copy, Rename, Duplicate, Delete, the D87 ARA rows, the D70 fade rows, the D71 Reset Stretch, the D73 rows, the D72 and D77 rows, D131 Transcribe to MIDI, Paste");
+                    "D05 UI: an audio part's menu: Copy, Rename, Duplicate, Delete, Show in Browser, the D87 ARA rows, the D70 fade rows, the D71 Reset Stretch, the D73 rows, the D72 and D77 rows, D131 Transcribe to MIDI, Paste");
+            main.arrangement.performPartAction(Arrangement::showInBrowserAction, bouncePart.identity, strings, 0);
+            require(main.browser.isVisible() && main.browser.segment() == Browser::audio
+                        && main.browser.audioFiles().selectedFiles() == juce::Array<juce::File> { session.audioPart(bouncePart.identity)->file },
+                    "Show in Browser opens Browser on Audio tab and selects the part's file");
+            main.commands.invoke(command::showBrowser);
             // D131: choosing the row reaches the command registry.
             const auto previousCommand = main.arrangement.onCommand;
             int invoked = 0;

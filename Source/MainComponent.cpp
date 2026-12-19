@@ -336,6 +336,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
         showView(CentreView::editor);
     };
     arrangement.onEditWithAra = [this](const juce::String& plugin) { editWithAra(plugin); };
+    arrangement.onShowInBrowser = [this](const juce::File& file) { showInAudioBrowser(file); };
     arrangement.onError = [this](auto text) { showStatus(text, true); };
     roll.onLocatorsChanged = [this] { refresh(); };
     roll.onSeek = arrangement.onSeek = [this]

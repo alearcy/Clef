@@ -461,6 +461,7 @@ friend struct TemplateUIChecks;
     // D94: the Browser in the right dock (exclusive with the Playlist and Monitor FX), shown on a segment;
     // shown already on that segment, it closes.
     void showBrowser(Browser::Segment);
+    void showInAudioBrowser(const juce::File&);
     // D94: inserting from the Browser. A track preset or instrument goes below the selected track (in its
     // folder), an effect into a new rack on it; an instrument dropped on a track asks before replacing.
     juce::ValueTree insertTrackPreset(const juce::ValueTree& preset, int beforeTrackIndex, const juce::String& folder);

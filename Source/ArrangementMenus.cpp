@@ -112,6 +112,10 @@ juce::PopupMenu Arrangement::partMenu(const juce::ValueTree& identity) const
         addMuteItem();
         addSplitGlue();
         addAction(4, "Delete");
+        {
+            const auto audio = session.audioPart(identity);
+            menu.addItem(showInBrowserAction, "Show in Browser", audio && audio->file.existsAsFile());
+        }
         menu.addSeparator();
         // D70: the fade commands under their registry ids, with their live bindings and availability.
         const auto addCommand = [&](juce::PopupMenu& into, int id, const juce::String& label, bool ticked = false)
@@ -301,6 +305,12 @@ void Arrangement::performPartAction(int action, const juce::ValueTree& identity,
     if ((action == command::splitAtPlayhead || action == command::glueParts) && onCommand) { onCommand(action); return; } // D79
     if ((action == command::bounceInPlace || action == command::bounceAgain) && onCommand) { onCommand(action); return; } // D82
     if (action == command::transcribeToMidi && onCommand) { onCommand(action); return; } // D131
+    if (action == showInBrowserAction)
+    {
+        if (const auto audio = session.audioPart(identity); audio && audio->file.existsAsFile() && onShowInBrowser)
+            onShowInBrowser(audio->file);
+        return;
+    }
     if (action >= araPluginAction && action < araPluginAction + 256) // D87: the submenu's plugin rows
     {
         const auto plugins = session.araPlugins();
