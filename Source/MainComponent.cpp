@@ -1969,7 +1969,7 @@ void MainComponent::closeAraEditor()
 
 int MainComponent::lowerMaximum() const
 {
-    const int topLimit = contentTop > 0 ? contentTop + arrangement.rulerBottom() : 160;
+    const int topLimit = contentTop > 0 ? contentTop + arrangement.bodyTop() : 160;
     return std::max(editorMinimum(), getHeight() - 44 - topLimit);
 }
 
