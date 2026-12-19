@@ -1173,8 +1173,15 @@ juce::Result ProjectSession::setTrackHeights(const std::vector<std::pair<juce::V
     if (changes.empty()) return juce::Result::ok();
     auto& history = edit->getUndoManager();
     history.beginNewTransaction("Resize track");
-    for (const auto& [track, height] : changes) track->state.setProperty(trackHeight::property, height, &history);
+    std::vector<juce::ValueTree> closeInline;
+    for (const auto& [track, height] : changes)
+    {
+        track->state.setProperty(trackHeight::property, height, &history);
+        if (height < trackHeight::presets[3] && inlineEditing(track->state))
+            closeInline.push_back(track->state);
+    }
     history.beginNewTransaction();
+    if (!closeInline.empty()) setInlineEditing(closeInline, false);
     modified = true;
     return juce::Result::ok();
 }

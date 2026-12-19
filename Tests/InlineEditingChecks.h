@@ -65,6 +65,12 @@ struct InlineEditingChecks
             s.setInlineEditing({ track }, true);
             s.setInlineVelocityLane({ track }, true);
             require(s.trackHeight(track) == trackHeight::presets[4], "Re-entering inline editing restores Jumbo");
+            require(s.setTrackHeight(track, trackHeight::presets[3]).wasOk() && s.inlineEditing(track),
+                "Shrinking to Big keeps inline editing open");
+            require(s.setTrackHeight(track, trackHeight::normal).wasOk() && !s.inlineEditing(track),
+                "Shrinking below Big closes inline editing");
+            s.setInlineEditing({ track }, true);
+            s.setInlineVelocityLane({ track }, true);
             require(s.save(file).wasOk(), "Save inline state");
         }
         ProjectSession reopened(directory.getChildFile("InlineReopen"));
