@@ -54,11 +54,18 @@ void MainComponent::paintOverChildren(juce::Graphics& g)
         g.reduceClipRegion(roll.getBounds().removeFromBottom(style::metrics::panelRadius));
         style::paintPanelCorners(g, roll.getBounds());
     }
+    if ((chooserView && chooserView->isVisible()) || (loadingView && loadingView->isVisible())
+        || (commandPalette && commandPalette->isVisible()))
+        return;
     // Cover the underlying editor and button only when displaying their readouts.
+    const auto* dialog = style::Dialog::frontmost();
+    const bool dialogOver = dialog != nullptr && dialog->getParentComponent() == this;
     const auto ink = session.isRecording() ? palette::danger : palette::text;
     const auto counter = [&](juce::Component& target, const juce::String& text)
     {
         const auto bounds = target.getBounds();
+        const juce::Graphics::ScopedSaveState saved(g);
+        if (dialogOver) g.excludeClipRegion(dialog->box());
         g.setColour(palette::surface);
         g.fillRect(bounds);
         style::paintSegmentDisplay(g, bounds, text, ink);
@@ -66,6 +73,11 @@ void MainComponent::paintOverChildren(juce::Graphics& g)
         {
             g.setColour(palette::accent);
             g.drawRoundedRectangle(bounds.toFloat().reduced(0.5f), style::metrics::controlRadius, 1);
+        }
+        if (dialogOver)
+        {
+            g.setColour(palette::background.darker(0.4f).withAlpha(0.62f));
+            g.fillRect(bounds);
         }
     };
     if (!positionField.hasKeyboardFocus(true)) counter(positionField, positionField.getText());
