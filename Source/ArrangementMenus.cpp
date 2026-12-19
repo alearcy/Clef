@@ -811,7 +811,6 @@ void Arrangement::performFolderCommand(int id)
         case command::newFolder:
         {
             const auto members = session.selectedTrackIdentities();
-            if (members.empty()) { if (onError) onError("Select one or more channels to group in a folder."); return; }
             apply(session.createFolder("Folder " + juce::String(session.folders().size() + 1), members));
             return;
         }

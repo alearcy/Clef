@@ -933,8 +933,8 @@ void MainComponent::initialiseCommands()
             if (const auto lane = arrangement.focusedTakeLane()) return session.takeLaneHeight(lane->first, lane->second) > trackHeight::minimum;
             return hasTrack() && session.trackHeight(session.selectedTrackIdentity()) > trackHeight::minimum;
         });
-    add(command::newFolder, "Group tracks in folder", "Folder", "Group the selected channels in a named visual folder", {},
-        arrange(command::newFolder), [this] { return !session.selectedTrackIdentities().empty(); });
+    add(command::newFolder, "Group tracks in folder", "Folder", "Create a named visual folder, grouping any selected channels", {},
+        arrange(command::newFolder));
     add(command::moveFolderMembership, "Move tracks to folder", "Folder", "Move selected channels into a folder, or out of one", {},
         arrange(command::moveFolderMembership), [this]
         { return !session.selectedTrackIdentities().empty() || !session.folderTarget().isEmpty(); });

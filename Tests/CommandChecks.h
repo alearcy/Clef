@@ -685,6 +685,16 @@ struct CommandChecks
             require(grouped.size() == 1 && main.session.folderTracks(grouped.front().id).size() == 2,
                 "Grouping from one selected channel groups the whole selection");
             require(main.session.removeFolder(grouped.front().id).wasOk(), "Remove the multi-selection folder");
+            // Creating a folder with no track selected still creates an empty visual folder.
+            main.session.clearTrackSelection();
+            main.refresh();
+            require(main.commands.enabled(command::newFolder), "New folder command is enabled without a track selection");
+            require(main.commands.invoke(command::newFolder) && main.session.folders().size() == 1
+                && main.session.folderTracks(main.session.folders().front().id).empty(),
+                "New folder command creates an empty folder when nothing is selected");
+            require(main.session.removeFolder(main.session.folders().front().id).wasOk(), "Remove the empty folder");
+            main.session.selectTrack(0);
+            main.refresh();
             main.commands.manager.getKeyMappings()->addKeyPress(command::trackAudioMonitor, juce::KeyPress(juce::KeyPress::F9Key));
             require(main.commands.shortcut(command::trackAudioMonitor).contains("F9"), "Audio monitor supports live assignable binding");
             main.commands.manager.getKeyMappings()->removeKeyPress(juce::KeyPress(juce::KeyPress::F9Key));
