@@ -1181,7 +1181,7 @@ juce::Result ProjectSession::setTrackHeights(const std::vector<std::pair<juce::V
 namespace
 {
 const juce::Identifier inlineEditingId ("composerInlineEditing"), inlineVelocityId ("composerInlineVelocity"),
-    inlineVelocityHeightId ("composerInlineVelocityHeight");
+    inlineVelocityHeightId ("composerInlineVelocityHeight"), inlinePreviousHeightId ("composerInlinePrevHeight");
 }
 int ProjectSession::inlineVelocityHeight(const juce::ValueTree& identity) const
 {
@@ -1208,11 +1208,35 @@ bool ProjectSession::inlineVelocityLane(const juce::ValueTree& identity) const
 }
 void ProjectSession::setInlineEditing(const std::vector<juce::ValueTree>& identities, bool on)
 {
+    constexpr int bigHeight = trackHeight::presets[3];
     for (auto identity : identities)
         if (canAcceptMidiParts(identity) && inlineEditing(identity) != on)
         {
-            if (on) identity.setProperty(inlineEditingId, true, nullptr);
-            else identity.removeProperty(inlineEditingId, nullptr);
+            if (on)
+            {
+                const int current = trackHeight(identity);
+                if (current < bigHeight)
+                {
+                    identity.setProperty(inlinePreviousHeightId, current, nullptr);
+                    identity.setProperty(trackHeight::property, bigHeight, nullptr);
+                }
+                else
+                {
+                    identity.removeProperty(inlinePreviousHeightId, nullptr);
+                }
+                identity.setProperty(inlineEditingId, true, nullptr);
+            }
+            else
+            {
+                if (identity.hasProperty(inlinePreviousHeightId))
+                {
+                    const int previous = identity[inlinePreviousHeightId].toString().getIntValue();
+                    if (trackHeight(identity) == bigHeight && previous >= trackHeight::minimum && previous < bigHeight)
+                        identity.setProperty(trackHeight::property, previous, nullptr);
+                    identity.removeProperty(inlinePreviousHeightId, nullptr);
+                }
+                identity.removeProperty(inlineEditingId, nullptr);
+            }
             modified = true;
         }
 }

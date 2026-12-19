@@ -58,6 +58,13 @@ struct InlineEditingChecks
             s.setInlineVelocityLane({ track }, true);
             s.setInlineVelocityHeight(track, 40);
             require(s.inlineEditing(track) && s.inlineVelocityLane(track) && !s.inlineEditing(fx), "Only MIDI-capable tracks switch");
+            require(s.trackHeight(track) == trackHeight::presets[3], "Entering inline editing grows tracks below Big to Big");
+            s.setInlineEditing({ track }, false);
+            require(!s.inlineEditing(track) && s.trackHeight(track) == trackHeight::normal,
+                "Exiting inline editing restores the smaller previous height");
+            s.setInlineEditing({ track }, true);
+            s.setInlineVelocityLane({ track }, true);
+            require(s.trackHeight(track) == trackHeight::presets[3], "Re-entering inline editing restores Big");
             require(s.save(file).wasOk(), "Save inline state");
         }
         ProjectSession reopened(directory.getChildFile("InlineReopen"));
