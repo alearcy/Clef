@@ -79,6 +79,7 @@ std::vector<ProjectSession::FolderInfo> ProjectSession::folders() const
         info.id = child[trackFolder::id].toString();
         info.name = child[trackFolder::name].toString();
         info.parent = child[trackFolder::parent].toString();
+        info.beforeTrack = child[trackFolder::beforeTrack].toString();
         const auto argb = static_cast<juce::uint32>(static_cast<juce::int64>(child[trackFolder::colour]));
         if (argb != 0) info.colour = juce::Colour(argb);
         const auto busID = child[trackFolder::bus].toString();
@@ -350,6 +351,114 @@ juce::Result ProjectSession::placeTrack(const juce::ValueTree& identity, int bef
             if (current >= 0 && firstTrack >= 0) parent.moveChild(current, firstTrack, &history);
         }
         else edit->moveTrack(track, te::TrackInsertPoint(nullptr, without[insertAt - 1]));
+    }
+    reconcileRouting();
+    modified = true;
+    return juce::Result::ok();
+}
+juce::Result ProjectSession::placeFolder(const juce::String& folderID, int beforeTrackIndex,
+                                         const juce::String& parentFolder, const juce::String& beforeFolder)
+{
+    auto definition = findFolderTree(folderID);
+    if (!definition.isValid()) return juce::Result::fail("Folder no longer exists.");
+    if (parentFolder.isNotEmpty())
+    {
+        if (!findFolderTree(parentFolder).isValid()) return juce::Result::fail("Target folder no longer exists.");
+        if (parentFolder == folderID || folderIsAncestor(folderID, parentFolder))
+            return juce::Result::fail("That nesting would create a folder cycle and was rejected.");
+    }
+    const auto tracks = channelTracks(*edit);
+    const auto memberStates = folderTracksDeep(folderID);
+    juce::Array<te::AudioTrack*> members;
+    for (const auto& state : memberStates)
+        if (auto* t = resolveTrack(state)) members.addIfNotAlreadyThere(t);
+    juce::Array<te::AudioTrack*> without;
+    for (auto* t : tracks)
+        if (!members.contains(t)) without.add(t);
+
+    // Find the first non-member track at or after beforeTrackIndex.
+    te::AudioTrack* anchor = nullptr;
+    for (int i = std::max(0, beforeTrackIndex); i < tracks.size(); ++i)
+        if (!members.contains(tracks[i]) && !trackRole::isPinned(trackRole::read(tracks[i]->state)))
+        {
+            anchor = tracks[i];
+            break;
+        }
+    const auto newBeforeTrack = members.isEmpty() && anchor != nullptr
+        ? anchor->state[te::IDs::id].toString() : juce::String();
+    const int insertAt = anchor != nullptr ? without.indexOf(anchor) : without.size();
+
+    auto list = folderList(true);
+    const int currentDefIndex = list.indexOf(definition);
+    int targetDefIndex = currentDefIndex;
+    if (beforeFolder.isNotEmpty() && beforeFolder != folderID)
+    {
+        if (auto targetDef = findFolderTree(beforeFolder); targetDef.isValid())
+        {
+            const int idx = list.indexOf(targetDef);
+            if (idx >= 0) targetDefIndex = idx > currentDefIndex ? idx - 1 : idx;
+        }
+    }
+    else if (members.isEmpty() && newBeforeTrack.isEmpty() && currentDefIndex >= 0)
+    {
+        targetDefIndex = list.getNumChildren() - 1;
+    }
+
+    const bool parentChanged = definition[trackFolder::parent].toString() != parentFolder;
+    const bool anchorChanged = definition[trackFolder::beforeTrack].toString() != newBeforeTrack;
+    const bool defMoved = currentDefIndex >= 0 && targetDefIndex >= 0 && currentDefIndex != targetDefIndex;
+    bool tracksMoved = false;
+    if (!members.isEmpty())
+    {
+        // Check if members are already contiguous at insertAt.
+        int firstMemberInTracks = tracks.indexOf(members[0]);
+        tracksMoved = firstMemberInTracks < 0;
+        if (!tracksMoved)
+        {
+            int expectedBefore = 0;
+            for (int i = 0; i < firstMemberInTracks; ++i)
+                if (!members.contains(tracks[i])) ++expectedBefore;
+            if (expectedBefore != insertAt) tracksMoved = true;
+            for (int k = 1; !tracksMoved && k < members.size(); ++k)
+                if (tracks.indexOf(members[k]) != firstMemberInTracks + k) tracksMoved = true;
+        }
+    }
+    if (!parentChanged && !anchorChanged && !defMoved && !tracksMoved) return juce::Result::ok();
+
+    auto& history = edit->getUndoManager();
+    history.beginNewTransaction("Move folder in arrangement");
+    if (parentChanged)
+    {
+        if (parentFolder.isEmpty()) definition.removeProperty(trackFolder::parent, &history);
+        else definition.setProperty(trackFolder::parent, parentFolder, &history);
+    }
+    if (anchorChanged)
+    {
+        if (newBeforeTrack.isEmpty()) definition.removeProperty(trackFolder::beforeTrack, &history);
+        else definition.setProperty(trackFolder::beforeTrack, newBeforeTrack, &history);
+    }
+    if (defMoved)
+        list.moveChild(currentDefIndex, targetDefIndex, &history);
+    if (tracksMoved)
+    {
+        te::AudioTrack* previous = insertAt > 0 ? without[insertAt - 1] : nullptr;
+        for (auto* member : members)
+        {
+            if (previous == nullptr)
+            {
+                auto parent = edit->state;
+                const int current = parent.indexOf(member->state);
+                int firstTrack = -1;
+                for (int i = 0; i < parent.getNumChildren(); ++i)
+                    if (parent.getChild(i).hasType(te::IDs::TRACK)) { firstTrack = i; break; }
+                if (current >= 0 && firstTrack >= 0) parent.moveChild(current, firstTrack, &history);
+            }
+            else
+            {
+                edit->moveTrack(member, te::TrackInsertPoint(nullptr, previous));
+            }
+            previous = member;
+        }
     }
     reconcileRouting();
     modified = true;

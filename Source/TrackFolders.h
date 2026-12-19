@@ -8,7 +8,7 @@ namespace composer::trackFolder
 // touches the edit.
 inline const juce::Identifier list { "composerFolders" }, folder { "FOLDER" };
 inline const juce::Identifier id { "id" }, name { "name" }, colour { "colour" },
-                               bus { "bus" }, parent { "parent" };
+                               bus { "bus" }, parent { "parent" }, beforeTrack { "beforeTrack" };
 // Saved child outputs for bus conversion, keyed by the Tracktion track id.
 inline const juce::Identifier routes { "ORIGINALROUTES" }, route { "TRACKROUTE" },
                                routeTrack { "track" }, routeOutput { "output" };

@@ -1159,6 +1159,8 @@ public:
     std::vector<juce::ValueTree> folderTracksDeep(const juce::String&) const;
     // One undoable gesture: move a channel to a position and set its folder membership.
     juce::Result placeTrack(const juce::ValueTree&, int beforeTrackIndex, const juce::String& folder);
+    // One undoable gesture: move a folder (and its descendants) to a position and set its parent folder.
+    juce::Result placeFolder(const juce::String& folderID, int beforeTrackIndex, const juce::String& parentFolder, const juce::String& beforeFolder = {});
     std::vector<juce::String> childFolders(const juce::String& folder) const;
     juce::Result createFolder(const juce::String& name, const std::vector<juce::ValueTree>& members);
     juce::Result renameFolder(const juce::String&, const juce::String& name);

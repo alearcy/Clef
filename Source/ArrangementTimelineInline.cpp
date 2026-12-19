@@ -12,22 +12,54 @@ void Arrangement::Timeline::paintDragIndicator(juce::Graphics& g, int left)
         return;
     }
     if ((!dragActive && !browserDrop) || dropRow < 0) return;
+    if (dropIntoFolderRow >= 0 && dropIntoFolderRow < static_cast<int>(rows.size()))
+    {
+        const auto rowRect = juce::Rectangle<int>(left, top(dropIntoFolderRow), labelWidth, height(dropIntoFolderRow)).toFloat().reduced(1.0f);
+        g.setColour(palette::accent.withAlpha(0.11f));
+        g.fillRoundedRectangle(rowRect, 4.0f);
+        g.setColour(palette::accent);
+        g.drawRoundedRectangle(rowRect, 4.0f, 1.5f);
+        const auto folderName = folderOf(rows[static_cast<size_t>(dropIntoFolderRow)].folderID).name;
+        const auto pillText = "Into " + (folderName.isNotEmpty() ? folderName : juce::String("Folder"));
+        const auto font = style::font(11.0f).boldened();
+        g.setFont(font);
+        const int pillWidth = std::min(labelWidth - 16, static_cast<int>(std::ceil(textWidth(font, pillText))) + 14);
+        const int pillHeight = std::min(18, std::max(14, height(dropIntoFolderRow) - 6));
+        const auto pill = juce::Rectangle<float>(rowRect.getRight() - static_cast<float>(pillWidth) - 6.0f,
+                                                 rowRect.getCentreY() - static_cast<float>(pillHeight) * 0.5f,
+                                                 static_cast<float>(pillWidth), static_cast<float>(pillHeight));
+        g.setColour(palette::accent);
+        g.fillRoundedRectangle(pill, static_cast<float>(pillHeight) * 0.5f);
+        g.setColour(juce::Colours::white);
+        g.drawText(pillText, pill.toNearestInt().reduced(5, 0), juce::Justification::centred, true);
+        return;
+    }
     const int y = top(dropRow);
+    const int indent = dropDepth * indentStep;
+    const int lineLeft = left + indent;
+    const int lineWidth = std::max(12, labelWidth - indent);
     g.setColour(palette::accent);
-    g.fillRect(left, y - 1, labelWidth, 2);
-    g.fillRect(left, y - 1, 6, 2);
+    g.fillEllipse(static_cast<float>(lineLeft), static_cast<float>(y) - 3.5f, 7.0f, 7.0f);
+    g.fillRect(lineLeft + 3, y - 1, lineWidth - 3, 2);
 }
 
 void Arrangement::Timeline::finishTrackDrag()
 {
     const bool active = dragActive;
     const auto target = draggedTrack;
+    const auto movedFolder = draggedFolder;
     const int index = dropTrackIndex;
     const auto folder = dropFolder;
+    const auto beforeFolder = dropBeforeFolder;
     dragArmed = dragActive = false;
     draggedTrack = {};
-    dropRow = -1;
-    if (active && target.isValid() && index >= 0)
+    draggedFolder.clear();
+    dropRow = dropIntoFolderRow = -1;
+    dropDepth = 0;
+    dropBeforeFolder.clear();
+    if (active && movedFolder.isNotEmpty() && index >= 0)
+        owner.apply(owner.session.placeFolder(movedFolder, index, folder, beforeFolder));
+    else if (active && target.isValid() && index >= 0)
         owner.apply(owner.session.placeTrack(target, index, folder));
     repaint();
 }

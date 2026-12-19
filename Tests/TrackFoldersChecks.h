@@ -331,5 +331,18 @@ static void checkTrackFolders(const juce::File& directory, const juce::File& ren
     require(session.folderTarget() == nested, "Folder selection wins over track selection");
     session.clearTrackSelection();
     require(session.folderTarget() == nested, "Folder selection survives an empty channel selection");
+
+    // ---- Dragging folders (empty and with children) -----------------------
+    require(session.createFolder("Empty Drag", {}).wasOk(), "Create empty folder for drag test");
+    const auto emptyID = session.selectedFolder();
+    require(emptyID.isNotEmpty() && session.folderTracks(emptyID).empty(), "Empty folder has no children");
+    require(session.placeFolder(emptyID, 0, "").wasOk(), "Move empty folder before first track");
+    require(session.folder(emptyID).beforeTrack == session.trackIdentity(0)[tracktion::IDs::id].toString(),
+        "Empty folder anchors before the first track");
+    require(session.placeFolder(emptyID, session.trackNames().size(), "").wasOk(), "Move empty folder to bottom");
+    require(session.folder(emptyID).beforeTrack.isEmpty(), "Empty folder at bottom clears anchor");
+    require(session.placeFolder(emptyID, 0, emptyID).failed(), "Folder cannot be nested inside itself");
+    require(session.placeFolder(folderID, session.trackNames().size(), "").wasOk(), "Move folder with children to end");
+    require(session.undo(), "Undo folder move restores original position");
 }
 }

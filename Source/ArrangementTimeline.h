@@ -1296,13 +1296,14 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     juce::String resizingFolder;
     int resizeOriginal = trackHeight::normal, resizePreview = trackHeight::normal;
     float resizeDownY = 0;
-    // Header drag: reorder channels and move them in or out of folders.
+    // Header drag: reorder channels and folders, and move them in or out of folders.
     juce::ValueTree draggedTrack;
+    juce::String draggedFolder;
     juce::Point<float> dragDownPoint;
     bool dragArmed = false, dragActive = false;
-    int dropRow = -1, dropTrackIndex = -1;
-    juce::String dropFolder;
-    void updateDropTarget(float y);
+    int dropRow = -1, dropTrackIndex = -1, dropDepth = 0, dropIntoFolderRow = -1;
+    juce::String dropFolder, dropBeforeFolder;
+    void updateDropTarget(juce::Point<float> point);
     // D94: a track preset or a plugin dragged from the Browser. A plugin over a channel's header, away
     // from its edges, goes to that channel; anything else lands between rows like a moved track, and an
     // effect over empty space lands nowhere.

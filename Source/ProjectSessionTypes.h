@@ -396,7 +396,7 @@ struct ProjectSessionTypes
     // Visual folders and explicit bus folders (D27).
     struct FolderInfo
     {
-        juce::String id, name, parent;
+        juce::String id, name, parent, beforeTrack;
         juce::Colour colour;
         juce::ValueTree bus;             // invalid for a visual-only folder
         bool hasBus() const { return bus.isValid(); }
