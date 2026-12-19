@@ -241,6 +241,7 @@ ProjectSession::~ProjectSession()
     // The edit is destroyed after the members declared below it, and resolves its clips' files while it goes:
     // from here it resolves against the root as it is now, and reads no member that is already gone.
     if (edit) edit->filePathResolver = [root = mediaRoot()](const juce::String& stored) { return projectPackage::resolve(root, stored); };
+    waitForRecoveryWorker();
     forgetUntitledMedia();
 }
 void ProjectSession::changeListenerCallback(juce::ChangeBroadcaster* source)
@@ -352,14 +353,15 @@ void ProjectSession::synchronisePluginState()
 {
     for (auto* p : te::getAllPlugins(*edit, false))
     {
-        const auto before = p->state.createCopy();
-        p->flushPluginStateToValueTree();
         // Some plugins (Kontakt) write different bytes on every flush, and report parameter changes after
         // loading, with nothing changed. A state difference therefore counts only for a plugin whose editor
         // was open since the last save or open: the editor is where the composer changes a plugin itself.
         const bool couldBeEdited = pluginsShownSinceSave.contains(p->itemID)
                                 || (p->windowState != nullptr && p->windowState->isWindowShowing());
-        if (couldBeEdited && !before.isEquivalentTo(p->state)) modified = true;
+        if (!couldBeEdited) continue;
+        const auto before = p->state.createCopy();
+        p->flushPluginStateToValueTree();
+        if (!before.isEquivalentTo(p->state)) modified = true;
     }
     edit->getUndoManager().dispatchPendingMessages();
 }
@@ -743,6 +745,7 @@ juce::Result ProjectSession::newComposition(bool starterPianoPart)
     endTrackStateGesture(); tapSequence.reset(); tapInhibitor.reset(); // F06: no undo hold may outlive the old edit
     midiPreviewState.reset(); // D102: the preview's undo hold belongs to the old edit
     cancelAudioImport(); // D05: an import belongs to the old document
+    waitForRecoveryWorker();
     forgetUntitledMedia();
     edit = std::move(candidate);
     emptyDocument = true;

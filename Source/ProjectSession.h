@@ -1805,7 +1805,7 @@ private:
     bool redoTransaction();
     // D97 revision: open's halves around Tracktion's Edit construction. The first reads and validates the
     // file, the second validates the built Edit and makes it the session's document.
-    juce::Result readDocument(const juce::File&, juce::ValueTree& state);
+    static juce::Result readDocument(const juce::File&, juce::ValueTree& state);
     juce::Result adoptOpened(std::unique_ptr<tracktion::Edit>, const juce::File&, const juce::File& recoveredFrom = {}, bool untitled = false);
     // What save does before writing: ends gestures, holds and solos, stops, and flushes plugin and view state.
     void flushForSave();
@@ -1860,6 +1860,10 @@ private:
     juce::String recoveryNotice;
     bool recoveryAfterStop = false, recoveryFailed = false;
     double recoveryDue = 0;
+    struct RecoveryWorker;
+    struct RecoveryWorkerDeleter { void operator()(RecoveryWorker*) const; };
+    std::unique_ptr<RecoveryWorker, RecoveryWorkerDeleter> recoveryWorker;
+    void waitForRecoveryWorker();
     juce::Result writeRecoveryCheckpoint(const std::vector<juce::ValueTree>& inputs = {});
     void registerRecoveryInput(const juce::String&, const juce::File&, double, double, int);
     juce::String restoreInterruptedAudio(const juce::File&);
