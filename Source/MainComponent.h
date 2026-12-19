@@ -71,6 +71,7 @@ public:
     void requestClose(std::function<void()>);
     // D97/D98: the launch session: the chooser over an empty session, the last document, or an empty one.
     void startup();
+    void startStartupPluginScan();
     std::function<void(juce::String)> onTitleChanged;
     void refresh();
     // The piano roll when it shows, else the arrangement timeline: never left on whichever control JUCE picks.
@@ -826,6 +827,7 @@ friend struct TemplateUIChecks;
     juce::Component* lastDock = nullptr;
     int lastDockWidth = 0;
     juce::Point<int> laidOutSize;
+    std::unique_ptr<juce::Thread> startupPluginScanner;
     // Last, so it stops before anything it reads is destroyed.
     juce::VBlankAttachment readoutFrames { this, [this] { updatePositionReadouts(); } };
 };

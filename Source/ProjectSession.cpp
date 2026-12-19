@@ -299,6 +299,22 @@ std::unique_ptr<juce::PluginListComponent> ProjectSession::createPluginSettings(
 }
 juce::AudioPluginFormatManager& ProjectSession::pluginFormatManager() { return engine->getPluginManager().pluginFormatManager; }
 juce::KnownPluginList& ProjectSession::knownPluginList() { return engine->getPluginManager().knownPluginList; }
+juce::File ProjectSession::pluginScanDeadMansPedal() const
+{
+    return engine->getPropertyStorage().getAppCacheFolder().getChildFile("PluginScanDeadMansPedal");
+}
+std::vector<std::pair<juce::AudioPluginFormat*, juce::FileSearchPath>> ProjectSession::startupPluginScanTargets()
+{
+    std::vector<std::pair<juce::AudioPluginFormat*, juce::FileSearchPath>> targets;
+    auto& properties = engine->getPropertyStorage().getPropertiesFile();
+    for (auto* format : engine->getPluginManager().pluginFormatManager.getFormats())
+    {
+        const auto name = format->getName();
+        if (name == "AudioUnit" || name == "VST3")
+            targets.emplace_back(format, juce::PluginListComponent::getLastSearchPath(properties, *format));
+    }
+    return targets;
+}
 juce::Array<juce::PluginDescription> ProjectSession::instruments() const
 {
     juce::Array<juce::PluginDescription> result;

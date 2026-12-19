@@ -660,6 +660,12 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
 MainComponent::~MainComponent()
 {
     if (diagnosticsCallout) diagnosticsCallout->dismiss();
+    if (startupPluginScanner)
+    {
+        startupPluginScanner->signalThreadShouldExit();
+        startupPluginScanner->stopThread(3000);
+        startupPluginScanner.reset();
+    }
     if (session.isFront()) session.engineHost().audioDiagnostics().finish(); // D135: closing the project ends its session
     style::removeThemeListener(this);
     shutdownAssistant();

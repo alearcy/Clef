@@ -86,6 +86,8 @@ public:
     std::unique_ptr<juce::PluginListComponent> createPluginSettings();
     juce::AudioPluginFormatManager& pluginFormatManager();
     juce::KnownPluginList& knownPluginList();
+    juce::File pluginScanDeadMansPedal() const;
+    std::vector<std::pair<juce::AudioPluginFormat*, juce::FileSearchPath>> startupPluginScanTargets();
     juce::Array<juce::PluginDescription> instruments() const;
     juce::Result loadInstrument(const juce::PluginDescription&);
     // D93: loads one instance per track, one after another, through the same asynchronous loader.
