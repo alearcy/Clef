@@ -1208,17 +1208,17 @@ bool ProjectSession::inlineVelocityLane(const juce::ValueTree& identity) const
 }
 void ProjectSession::setInlineEditing(const std::vector<juce::ValueTree>& identities, bool on)
 {
-    constexpr int bigHeight = trackHeight::presets[3];
+    constexpr int jumboHeight = trackHeight::presets[4];
     for (auto identity : identities)
         if (canAcceptMidiParts(identity) && inlineEditing(identity) != on)
         {
             if (on)
             {
                 const int current = trackHeight(identity);
-                if (current < bigHeight)
+                if (current < jumboHeight)
                 {
                     identity.setProperty(inlinePreviousHeightId, current, nullptr);
-                    identity.setProperty(trackHeight::property, bigHeight, nullptr);
+                    identity.setProperty(trackHeight::property, jumboHeight, nullptr);
                 }
                 else
                 {
@@ -1231,7 +1231,7 @@ void ProjectSession::setInlineEditing(const std::vector<juce::ValueTree>& identi
                 if (identity.hasProperty(inlinePreviousHeightId))
                 {
                     const int previous = identity[inlinePreviousHeightId].toString().getIntValue();
-                    if (trackHeight(identity) == bigHeight && previous >= trackHeight::minimum && previous < bigHeight)
+                    if (trackHeight(identity) == jumboHeight && previous >= trackHeight::minimum && previous < jumboHeight)
                         identity.setProperty(trackHeight::property, previous, nullptr);
                     identity.removeProperty(inlinePreviousHeightId, nullptr);
                 }
