@@ -167,15 +167,23 @@ void MainComponent::resized()
     // At the minimum width the format word gives up what the bars counter needs.
     transport(positionFormatButton, juce::jlimit(44, 64, rightGroup - x - 6 - 112));
     transport(positionField, 112);
+    // D135: the Performance readout is always shown, right-aligned before the view buttons; the time counter and
+    // the format share what is left and yield first. Only at the narrowest windows does the readout give way too.
+    const int readoutWidth = performanceReadout.preferredWidth();
+    performanceReadout.setVisible(x + readoutWidth <= rightGroup);
+    const int countersEnd = performanceReadout.isVisible() ? rightGroup - readoutWidth - 6 : rightGroup;
+    if (performanceReadout.isVisible())
+        performanceReadout.setBounds(rightGroup - readoutWidth, ty, readoutWidth, style::metrics::toolTarget);
+    else performanceReadout.setBounds({});
     // D65: the time counter yields to the transport glyphs when the right-hand group would overlap it.
-    secondaryPosition.setVisible(!viewsBelow && x + 112 <= rightGroup);
+    secondaryPosition.setVisible(!viewsBelow && x + 112 <= countersEnd);
     if (secondaryPosition.isVisible()) transport(secondaryPosition, 112);
     else secondaryPosition.setBounds({});
     // UI11: the device format follows the time counter, compact when the full form does not fit, and
     // yields before it.
     const int formatWidth = !secondaryPosition.isVisible() ? 0
-                          : x + style::FormatDisplay::wideWidth <= rightGroup ? style::FormatDisplay::wideWidth
-                          : x + style::FormatDisplay::compactWidth <= rightGroup ? style::FormatDisplay::compactWidth : 0;
+                          : x + style::FormatDisplay::wideWidth <= countersEnd ? style::FormatDisplay::wideWidth
+                          : x + style::FormatDisplay::compactWidth <= countersEnd ? style::FormatDisplay::compactWidth : 0;
     formatDisplay.setVisible(formatWidth > 0);
     if (formatWidth > 0) transport(formatDisplay, formatWidth);
     else formatDisplay.setBounds({});

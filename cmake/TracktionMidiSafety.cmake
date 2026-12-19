@@ -232,7 +232,19 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     "${_te_module}/playback/tracktion_MPEStartTrimmer.h"
     "${_te_module}/playback/graph/tracktion_MidiNode.cpp"
     "${_te_module}/playback/graph/tracktion_LoopingMidiNode.cpp")
+# D135: every device block is timed against its budget for the audio diagnostics (Source/AudioDiagnosticsProbe.h):
+# two clock reads and a lock-free push per block. A block Tracktion silences for overload counts as an overrun.
+file(READ "${_te_module}/playback/tracktion_DeviceManager.cpp" deviceManagerSource)
+composer_replace_unique(deviceManagerSource "        const ScopedPerformanceMeasurement spm (performanceMeasurement);"
+    "        const ScopedPerformanceMeasurement spm (performanceMeasurement);\n        ::composer::audioDiagnostics::BlockTimer composerBlockTimer (numSamples, currentSampleRate);")
+composer_replace_unique(deviceManagerSource "        if (currentCpuUsage > cpuLimitBeforeMuting)\n        {"
+    "        if (currentCpuUsage > cpuLimitBeforeMuting)\n        {\n            composerBlockTimer.silence();")
+composer_absolute_includes(deviceManagerSource "${_te_module}/playback")
+composer_write_if_changed("${_te_generated}/ComposerDeviceManager.cpp" "${deviceManagerSource}")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_te_module}/playback/tracktion_DeviceManager.cpp")
 file(READ "${_te_module}/tracktion_engine_playback.cpp" playback)
+composer_replace_unique(playback "#include \"playback/tracktion_DeviceManager.cpp\""
+    "#include \"${CMAKE_SOURCE_DIR}/Source/AudioDiagnosticsProbe.h\"\n#include \"${_te_generated}/ComposerDeviceManager.cpp\"")
 composer_replace_unique(playback "#include \"playback/tracktion_MPEStartTrimmer.h\""
     "#include \"${_te_generated}/ComposerMPEStartTrimmer.h\"")
 composer_replace_unique(playback "#include \"playback/graph/tracktion_MidiNode.cpp\""

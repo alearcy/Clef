@@ -73,7 +73,7 @@ Bind existing Select/Draw commands through `Commands`; set enablement and toggle
 
 The LookAndFeel paints a standard JUCE linear vertical/horizontal Slider and rotary pan control. The host owns the value range, scaling/skew, dB-to-gain law, double-click reset, automation/undo transaction and parameter attachment. Do not infer the audio gain law from the preview's illustrative -60 to +6 dB range. Other Slider modes deliberately retain the base renderer until explicitly designed.
 
-`paintLevelMeter` expects a normalised UI peak. The host owns decibel conversion, smoothing/hold/clip logic and an accessible value representation. `paintPerformance` takes optional CPU/Disk fractions and renders missing/nonfinite values as dashes. Supply real providers or unavailable state; do not ship the mockup's sample 18% / 2% values. Repaint using existing message-thread cadence and thread-safe snapshots. No kit method reads an audio device, locks an audio callback or installs a timer.
+`paintLevelMeter` expects a normalised UI peak. The host owns decibel conversion, smoothing/hold/clip logic and an accessible value representation. `paintPerformance` takes optional CPU/Disk fractions and renders missing/nonfinite values as dashes; a positive `problems` count adds the D135 warning glyph and count. `PerformanceReadout` is the clickable transport readout built on it. Supply real providers or unavailable state; do not ship the mockup's sample 18% / 2% values. Repaint using existing message-thread cadence and thread-safe snapshots. No kit method reads an audio device, locks an audio callback or installs a timer.
 
 ## Adoption checks
 

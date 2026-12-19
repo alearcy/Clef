@@ -263,6 +263,8 @@ enum ID
     trackInputSources, resampleSelected,
     // D132: the Assistant's reasoning effort.
     assistantEffortDefault, assistantEffortLow, assistantEffortMedium, assistantEffortHigh,
+    // D135: audio deadline and dropout diagnostics.
+    showAudioDiagnostics, resetAudioDiagnostics,
 };
 }
 

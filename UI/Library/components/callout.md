@@ -3,9 +3,9 @@ name: Callout
 kind: component
 kit: none yet (JUCE CallOutBox)
 status: app-local
-source: [Source/RackEditor.cpp (MappingEditor, ModulationEditor), Source/PluginPicker.h, Source/AutomationControls.h (AutomationPicker, AutomationPointEditor), Source/AudioImportViews.h, Source/AudioProcessViews.h]
+source: [Source/RackEditor.cpp (MappingEditor, ModulationEditor), Source/AudioDiagnosticsView.h, Source/PluginPicker.h, Source/AutomationControls.h (AutomationPicker, AutomationPointEditor), Source/AudioImportViews.h, Source/AudioProcessViews.h]
 tokens: [panel, field, text, secondary, peacock]
-used-in: [fx-rack, track-lanes, mixer, channel-strip, arrangement]
+used-in: [fx-rack, track-lanes, mixer, channel-strip, arrangement, transport-bar]
 snapshot: snapshots/callout-plugin-picker.png
 ---
 
@@ -68,3 +68,16 @@ title with "· N audio parts" in 11-px `secondary`, the parts measured off the m
   arrangement previews every analysed part (see [arrangement](../views/arrangement.md)).
 - Return applies (one undo step) and closes; Escape or Cancel closes without a change and clears the preview. Their
   commands are unavailable while either call-out is open. The last values are application settings.
+
+## Audio diagnostics (D135, `Source/AudioDiagnosticsView.h`)
+Board 3 of [D135](https://claude.ai/artifact/SGhxzWUpNeTt6FbXwpcRNe); snapshots `audio-diagnostics-callout.png`,
+`audio-diagnostics-not-reported.png`. 380 wide, hung under the Performance readout (or the transport's right end when
+the readout is hidden) and read live at 4 Hz: bold "Audio diagnostics" with "· since 14:02 (device change)" in 11-px
+`secondary`; the device row (name, then rate · buffer · ms per block in `secondary`); 11-px bold `secondary` section
+heads DROPOUTS REPORTED BY THE DRIVER (Count, or "Not reported by this driver" in `disabled`), ENGINE OVERRUNS
+(MEASURED BY CLEF) (Blocks over budget "2 of 412,830", Block time median · p99 · worst in ms) and HEAVIEST WHEN IT
+HAPPENED (up to five events, newest first: "14:37:12 · engine overrun (7.1 ms)" or "driver dropout", then the three
+heaviest "Plugin on Track — x.x ms" in 11-px `secondary`, "≥" when the measurement is capped at the budget; "Nothing so
+far." when empty); the approximation note; "Each session is summarised in AudioDiagnostics.log" and Reset bottom
+right. Show Audio Diagnostics toggles it; Escape or a click outside closes it.
+

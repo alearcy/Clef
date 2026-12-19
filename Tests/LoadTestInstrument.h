@@ -66,7 +66,7 @@ public:
         // The rest of a sampler's cost: interpolation, filters, envelopes, scripting.
         float scratch[256];
         juce::FloatVectorOperations::copy(scratch, buffer.getReadPointer(0), juce::jmin(256, buffer.getNumSamples()));
-        work(scratch, juce::jmax(1, settings().iterationsPerBlock * buffer.getNumSamples() / 256));
+        work(scratch, juce::jmax(1, static_cast<int>(static_cast<juce::int64>(settings().iterationsPerBlock) * buffer.getNumSamples() / 256)));
         sink.store(scratch[0], std::memory_order_relaxed);
     }
     double getTailLengthSeconds() const override { return 0; }

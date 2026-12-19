@@ -2,12 +2,67 @@
 
 Extends [E08](E08-Load-Test.md), [D07](D07-Audio-Output.md) and [D96](D96-Settings-Window.md).
 
-## Scope and behaviour
+Status: spec and [mockup](https://claude.ai/artifact/SGhxzWUpNeTt6FbXwpcRNe) (sources in `UI/Mockups/D135/`) approved by Arcy 2026-12-18; implemented. [Evidence](../Evidence/D135-Audio-Diagnostics.md).
 
-Proposed feature. Before implementation confirm the composer's diagnostic workflow, desired display, reset scope and retention. Review the existing device CPU readouts and the results of E13 and E14. Agree a UI proposal using the library.
+## Purpose
 
-Distinguish driver-reported xruns from measured processing overruns and aggregate CPU. Show rate, block size, budget and unavailable counters accurately. Keep callback work bounded, collect summaries off-thread, reset or separate sessions on device change and avoid disk logging in the callback. Follow D17 for new actions.
+When playback crackles, the composer should know at a glance whether it happened, whether the interface or Clef is at fault, and which track or plugin was heaviest at that moment, so they can freeze it, raise the buffer or move on.
+
+## User decisions (interview 2026-12-18)
+
+- An indicator is always visible; its details open on click.
+- The details name the track or plugin that weighed most when a dropout happened.
+- Counters reset by themselves when the device, rate or buffer changes, and with a Reset button.
+- A short summary per session is kept on disk, written outside the audio thread, to compare templates.
+
+## Indicator
+
+- The [Performance readout](../UI/Library/components/performance-readout.md) (CPU / Disk) in the transport bar is the indicator: CPU becomes the engine load (percentage of the block budget used, smoothed), Disk is Tracktion's file-reading time per block over the budget; once anything has gone wrong since the last reset, a warning glyph and the count of driver dropouts plus engine overruns follow it in the `danger` colour.
+- It is right-aligned before the view buttons and keeps its place: the device format and the time counter yield before it; only the narrowest windows hide it (Show Audio Diagnostics then hangs the details from the transport's right end).
+- Its tooltip gives rate, buffer and budget ("48 kHz · 256 samples · budget 5.33 ms") and the live binding of Show Audio Diagnostics.
+- Clicking it opens the details in a [call-out](../UI/Library/components/callout.md) under the readout.
+
+## Details popover
+
+- **Device**: interface name, rate, buffer, budget per block in ms.
+- **Dropouts reported by the driver**: the interface's xrun count since the reset, or "Not reported by this driver" when CoreAudio gives none (never a zero that means unknown).
+- **Engine overruns**: blocks in which Clef's processing took longer than the budget, and blocks Tracktion silenced because its load passed its muting limit (heard as a gap), measured by Clef, counted since the reset, with the median, 99th percentile and worst processing time of recent blocks in ms.
+- **Heaviest when it happened**: for the latest overruns or dropouts (up to five, newest first), the time, the kind (driver, engine) and the three plugins with the highest measured processing time at that moment, as "Plugin on Track — x.x ms" ("≥ x.x ms" when Tracktion's measurement is capped at the whole budget). Plugins hosted out of process or without measurement are not named.
+- **Reset** button; the date and time of the last reset.
+
+## Reset and lifecycle
+
+- A new device, rate or buffer starts a new diagnostic session: counters and the list return to zero and the previous session's summary is written.
+- Reset Audio Diagnostics does the same by hand.
+- Closing the project or quitting writes the current session's summary.
+
+## Summary on disk
+
+- One line per session appended to `~/Library/Application Support/ComposerDAW/AudioDiagnostics.log` (plain text, newest last): start and end time, project name, device, rate, buffer, blocks processed, driver dropouts (or "not reported"), engine overruns, median/p99/worst block time, and the most frequent heaviest plugin. Kept to the last 500 sessions.
+- Written on a background thread; nothing is written when there was no playback in the session.
+
+## Commands
+
+Through the shared registry, in Actions/keyboard shortcuts and Commands search, each user-assignable (D17): **Show Audio Diagnostics** (opens the popover, or closes it when open; default ⌥⌘D, as in the mockup) and **Reset Audio Diagnostics** (no default key). Menus and tooltips show the live bindings.
+
+## Engine and safety
+
+- The audio callback does only bounded, lock-free, allocation-free work: it timestamps the block, compares its duration with the budget, and pushes `{ start time, duration }` into a fixed-size lock-free ring; counters are atomics. No logging, strings, locks or plugin lists in the callback.
+- The driver's count: JUCE's `getXRunCount()` when it answers; on macOS the pinned JUCE answers -1 (its Core Audio processor never marks itself running), so Clef listens to the HAL's processor-overload notification (`kAudioDeviceProcessorOverload`) on JUCE's private aggregate device for this process, or on the output device. Listeners and counters live for the process, one per device watched; the notification thread only increments an atomic. A counter that restarts never lowers the count.
+- A message-thread timer (about 10 Hz) drains the ring, updates the statistics, polls the driver's count, and, when a new overrun or dropout appears, snapshots the plugins' processing times (Tracktion's per-plugin measurement, `Plugin::getCpuUsage`) to name the heaviest. The attribution is the plugin load around that moment, not an exact per-block trace; the popover says so in one line.
+- Per-plugin measurement is Tracktion's own (`TRACKTION_ENABLE_PLUGIN_CPU_MEASUREMENT`, on by default and already on before D135); diagnostics add only the block timer, whose cost is measured and recorded.
+- A device change is observed on the message thread; the ring is reset there, never while the callback writes.
 
 ## Acceptance
 
-Inject known timing samples, unknown driver counts, counter resets and device changes. Verify correct units, counts and lifecycle. Measure instrumentation overhead with diagnostics off and on. Compare against a physical device and the approved component snapshot before acceptance.
+- Injected timing samples (known durations around the budget), an unknown driver count, counter resets and device changes produce the right counts, units, statistics, reset times and summaries.
+- The block timer's cost in the callback is measured and recorded in evidence.
+- On the physical device (EVO 16), forcing overruns (a very small buffer under load) shows engine overruns and, where the driver reports them, dropouts, naming the loaded plugin.
+- The indicator and popover match the approved mockup in a real-component snapshot.
+
+## Paths
+
+- Callback timer: `Source/AudioDiagnosticsProbe.h`, inserted into Tracktion's `DeviceManager::audioDeviceIOCallbackInternal` by `cmake/TracktionMidiSafety.cmake` (generated `ComposerDeviceManager.cpp`).
+- Statistics, sessions, summary log, driver count, plugin attribution: `Source/AudioDiagnostics.{h,cpp}`, owned by `EngineHost`.
+- Readout: kit `PerformanceReadout`; call-out: `Source/AudioDiagnosticsView.h`; wiring and commands: `MainComponent`, `MainCommands.cpp`.
+- Checks: `ProjectSessionTests --audio-diagnostics` (ctest AudioDiagnostics), `--audio-diagnostics-ui [snapshot folder]` (ctest AudioDiagnosticsUI), `--audio-diagnostics-device [buffer] [instrument µs per 256 samples]` on the default device (not registered in ctest, like the other hardware modes; 77 = no device).
