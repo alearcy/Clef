@@ -95,29 +95,49 @@ void MainComponent::showBusOutputMenu(juce::Component* clicked, const juce::Valu
 {
     const auto target = channelOr(channel);
     if (!target.isValid()) return;
-    const auto destinations = session.busDestinations(target);
+    const bool isMaster = session.role(target) == ProjectSession::TrackRole::master;
+    const auto destinations = isMaster ? std::vector<juce::ValueTree> {} : session.busDestinations(target);
     const auto current = session.trackOutputDestination(target);
+    const auto devices = session.audioOutputs();
+    const auto currentDevice = session.audioOutputID(target);
     juce::PopupMenu menu;
     menu.setLookAndFeel(&look);
     menu.addSectionHeader(session.trackName(target) + " — Output: " + session.audioOutputName(target));
     const auto master = session.masterTrackIdentity();
-    const auto masterName = master.isValid() ? session.trackName(master) : juce::String("Default audio output");
-    if (session.trackOutputUnresolved(target))
-        menu.addSectionHeader("Saved bus destination is missing: choose an output to resolve it");
-    menu.addItem(1, masterName, true, !current.isValid() || (master.isValid() && current == master));
-    if (destinations.empty())
-        menu.addSectionHeader("No bus destinations yet: create a bus first");
-    for (size_t i = 0; i < destinations.size(); ++i)
-        menu.addItem(10 + static_cast<int>(i), "Bus: " + session.trackName(destinations[i]), true,
-            current.isValid() && current == destinations[i]);
+    if (isMaster)
+    {
+        menu.addItem(1, "Default audio output", true, currentDevice.isEmpty());
+    }
+    else
+    {
+        const auto masterName = master.isValid() ? session.trackName(master) : juce::String("Default audio output");
+        if (session.trackOutputUnresolved(target))
+            menu.addSectionHeader("Saved bus destination is missing: choose an output to resolve it");
+        menu.addItem(1, masterName, true, currentDevice.isEmpty() && (!current.isValid() || (master.isValid() && current == master)));
+        if (destinations.empty())
+            menu.addSectionHeader("No bus destinations yet: create a bus first");
+        for (size_t i = 0; i < destinations.size(); ++i)
+            menu.addItem(10 + static_cast<int>(i), "Bus: " + session.trackName(destinations[i]), true,
+                currentDevice.isEmpty() && current.isValid() && current == destinations[i]);
+    }
+    if (!devices.empty())
+    {
+        menu.addSeparator();
+        menu.addSectionHeader("Physical outputs");
+        for (size_t i = 0; i < devices.size(); ++i)
+            menu.addItem(1000 + static_cast<int>(i), devices[i].name, true, devices[i].identifier == currentDevice);
+    }
     juce::Component::SafePointer<MainComponent> safe(this);
     menu.showMenuAsync(menuOptions(clicked, { "output" }),
-        [safe, target, destinations](int id)
+        [safe, target, isMaster, destinations, devices](int id)
         {
             if (!safe || !id) return;
-            if (id == 1) safe->showResult(safe->session.resetTrackOutput(target));
+            if (id == 1)
+                safe->showResult(isMaster ? safe->session.setAudioOutput({}, target) : safe->session.resetTrackOutput(target));
             else if (juce::isPositiveAndBelow(id - 10, static_cast<int>(destinations.size())))
                 safe->showResult(safe->session.setTrackOutput(target, destinations[static_cast<size_t>(id - 10)]));
+            else if (juce::isPositiveAndBelow(id - 1000, static_cast<int>(devices.size())))
+                safe->showResult(safe->session.setAudioOutput(devices[static_cast<size_t>(id - 1000)].identifier, target));
             safe->refresh();
         });
 }
