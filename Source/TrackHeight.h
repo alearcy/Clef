@@ -4,8 +4,8 @@
 namespace composer::trackHeight
 {
 inline constexpr int minimum = 24, normal = 38, maximum = 320, step = 4;
-inline constexpr std::array<int, 5> presets { minimum, 30, normal, 76, 152 };
-inline constexpr std::array<const char*, 5> names { "Micro", "Mini", "Normal", "Big", "Jumbo" };
+inline constexpr std::array<int, 6> presets { minimum, 30, normal, 76, 152, 304 };
+inline constexpr std::array<const char*, 6> names { "Micro", "Mini", "Normal", "Big", "Jumbo", "Huge" };
 inline constexpr const char* property = "composerTrackHeight";
 // A track's height steps through the presets, so every track keeps one of five heights: a drag snaps to the
 // nearest preset; Increase and Decrease move one preset (a larger height from an older project steps down).

@@ -358,7 +358,7 @@ struct TakesChecks
         require(s.takeLaneHeight(track.state, 0) == 76 && arrangement.rowHeight(rows[0]) == 80 && s.takeLaneHeight(track.state, 1) == 40,
                 "D66 UI: dragging a lane's seam resizes only that lane");
         arrangement.performCommand(command::trackJumbo);
-        require(s.takeLaneHeight(track.state, 0) == trackHeight::presets.back() && s.trackHeight(track.state) == 76,
+        require(s.takeLaneHeight(track.state, 0) == trackHeight::presets[4] && s.trackHeight(track.state) == 76,
                 "D66 UI: the height commands act on the lane pressed last");
         render(arrangement, "arrangement-take-lane-heights");
         require(s.undo() && s.takeLaneHeight(track.state, 0) == 76 && s.undo() && s.takeLaneHeight(track.state, 0) == 40, "D66 UI: each resize is one undo step");

@@ -81,7 +81,14 @@ static void checkTrackHeights(const juce::File& directory)
     timeline->mouseDown(event(20, 100 + tempoRow));
     timeline->mouseDrag(event(20, 2000 + tempoRow));
     timeline->mouseUp(event(20, 2000 + tempoRow));
-    require(session.trackHeight(first) == trackHeight::presets.back(), "Drag stops at Jumbo");
+    require(session.trackHeight(first) == trackHeight::presets.back(), "Drag stops at Huge");
+    require(session.selectTrack(0), "Select first track for height preset commands");
+    arrangement.performCommand(command::trackJumbo);
+    require(session.trackHeight(first) == 152, "Jumbo preset is 152");
+    arrangement.performCommand(command::trackHuge);
+    require(session.trackHeight(first) == 304, "Huge preset is double Jumbo (304)");
+    session.setTrackHeight(first, 152);
+    arrangement.refresh();
     timeline->mouseDown(event(20, 176 + tempoRow));
     timeline->mouseDrag(event(20, -1000 + tempoRow));
     timeline->mouseUp(event(20, -1000 + tempoRow));

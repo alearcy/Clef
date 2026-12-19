@@ -334,7 +334,7 @@ juce::PopupMenu Arrangement::heightMenu(const juce::ValueTree& identity) const
     for (int i = 0; i < static_cast<int>(trackHeight::presets.size()); ++i)
     {
         juce::PopupMenu::Item item(trackHeight::names[i]);
-        item.itemID = command::trackMicro + i;
+        item.itemID = command::trackHeightIds[static_cast<size_t>(i)];
         item.isEnabled = identity.isValid();
         item.isTicked = height == trackHeight::presets[i];
         if (commandShortcut) item.shortcutKeyDescription = commandShortcut(item.itemID);
@@ -349,8 +349,9 @@ void Arrangement::applyHeightCommand(int id, const std::vector<juce::ValueTree>&
     for (const auto& target : targets)
     {
         if (!target.isValid()) continue;
-        heights.emplace_back(target, id >= command::trackMicro && id <= command::trackJumbo
-            ? trackHeight::presets[static_cast<size_t>(id - command::trackMicro)]
+        const int preset = command::trackHeightPresetIndex(id);
+        heights.emplace_back(target, preset >= 0
+            ? trackHeight::presets[static_cast<size_t>(preset)]
             : trackHeight::stepped(session.trackHeight(target), id == command::trackHeightIncrease));
     }
     if (!heights.empty()) apply(session.setTrackHeights(heights));
@@ -548,11 +549,11 @@ void Arrangement::showTrackMenu(const juce::ValueTree& identity, juce::Point<int
             if (result == command::chooseTrackColour) safe->chooseTrackColours(targets);
             if (result == command::resetTrackColour) safe->apply(safe->session.resetTrackColours(targets));
             if (result == command::randomTrackColours) safe->apply(safe->session.randomiseTrackColours(targets));
-            if (result >= command::trackMicro && result <= command::trackJumbo)
+            if (command::trackHeightPresetIndex(result) >= 0)
                 safe->applyHeightCommand(result, targets);
             // Every other entry is a registry command on the clicked track.
             const bool local = result <= 2 || result == command::chooseTrackColour || result == command::resetTrackColour
-                            || result == command::randomTrackColours || (result >= command::trackMicro && result <= command::trackJumbo);
+                            || result == command::randomTrackColours || command::trackHeightPresetIndex(result) >= 0;
             if (!local && safe->onTrackCommand) safe->onTrackCommand(result, identity);
         });
 }

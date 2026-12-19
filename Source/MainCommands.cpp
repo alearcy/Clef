@@ -916,8 +916,8 @@ void MainComponent::initialiseCommands()
                                && session.role(session.selectedTrackIdentity()) != ProjectSession::TrackRole::master; });
     for (int i = 0; i < static_cast<int>(trackHeight::presets.size()); ++i)
     {
-        const int id = command::trackMicro + i;
-        add(id, "Track Height: " + juce::String(trackHeight::names[i]), "Track", "Set the selected tracks' height", {},
+        const int id = command::trackHeightIds[static_cast<size_t>(i)];
+        add(id, "Track Height: " + juce::String(trackHeight::names[static_cast<size_t>(i)]), "Track", "Set the selected tracks' height", {},
             arrange(id), hasTrack);
     }
     add(command::trackHeightIncrease, "Increase Track Height", "Track", "Grow the selected tracks to the next preset height", {},
