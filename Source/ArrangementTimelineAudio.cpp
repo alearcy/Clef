@@ -20,7 +20,12 @@ void Arrangement::Timeline::paintWaveform(juce::Graphics& g, juce::Rectangle<flo
         };
     };
     auto* thumb = thumbnailFor(file);
-    if (thumb == nullptr || thumb->getTotalLength() <= 0 || to <= from || area.getHeight() < 2) return;
+    const auto filePath = file.getFullPathName();
+    const bool thumbReady = thumb != nullptr && thumb->getTotalLength() > 0;
+    const auto cachedThumb = !thumbReady ? lastThumbnailState.find(filePath) : lastThumbnailState.end();
+    if ((!thumbReady && cachedThumb == lastThumbnailState.end()) || to <= from || area.getHeight() < 2) return;
+    if (thumbReady)
+        lastThumbnailState[filePath] = { thumb->getHashCode(), thumb->getNumSamplesFinished(), thumb->getNumChannels() };
     const auto box = area.toNearestInt();
     const juce::Graphics::ScopedSaveState mirrored(g);
     // D72: a reversed part draws its file region right to left.
@@ -31,7 +36,7 @@ void Arrangement::Timeline::paintWaveform(juce::Graphics& g, juce::Rectangle<flo
     // Only the columns inside the clip are read and drawn.
     const auto visible = box.getIntersection(g.getClipBounds());
     if (visible.isEmpty()) return;
-    const auto channels = thumb->getNumChannels();
+    const auto channels = thumbReady ? thumb->getNumChannels() : cachedThumb->second.channels;
     const bool halves = split && channels >= 2;
     auto upper = box, lower = box;
     if (halves) lower = upper.removeFromBottom(box.getHeight() / 2);
@@ -52,13 +57,19 @@ void Arrangement::Timeline::paintWaveform(juce::Graphics& g, juce::Rectangle<flo
     else
     {
         // From 1 to 256 samples per pixel the column peaks come from the file, so transients stay exact.
-        const bool raw = reader != nullptr && samplesPerPixel < waveform::overviewSamplesPerPixel;
+        const bool raw = thumbReady && reader != nullptr && samplesPerPixel < waveform::overviewSamplesPerPixel;
         const auto paint = [&](juce::Rectangle<int> into, int first, int last)
         {
             WaveformOutline of;
-            of.file = file.getFullPathName();
-            of.thumbnail = thumb->getHashCode(); of.loaded = thumb->getNumSamplesFinished();
+            of.file = filePath;
+            of.thumbnail = thumbReady ? thumb->getHashCode() : cachedThumb->second.hash;
+            of.loaded = thumbReady ? thumb->getNumSamplesFinished() : cachedThumb->second.loaded;
             of.map = map; of.first = first; of.last = last; of.from = from; of.to = to; of.zoom = zoom;
+            if (!thumbReady)
+            {
+                fillKeptWaveform(g, into, visible, of, {}, false);
+                return;
+            }
             if (raw) waveform::fillSmooth(g, into, visible, from, to, zoom, scaled(rawPeaks(*reader, into, visible, from, to, first, last)), 2);
             else if (toFile)
             {
@@ -126,7 +137,7 @@ void Arrangement::Timeline::paintSampleLine(juce::Graphics& g, juce::AudioFormat
         g.fillEllipse(xOf(firstSample + i) - radius, yOf(i) - radius, radius * 2, radius * 2);
 }
 
-void Arrangement::Timeline::fillKeptWaveform(juce::Graphics& g, juce::Rectangle<int> into, juce::Rectangle<int> visible, WaveformOutline of, const waveform::ColumnPeaks& peaksOf)
+void Arrangement::Timeline::fillKeptWaveform(juce::Graphics& g, juce::Rectangle<int> into, juce::Rectangle<int> visible, WaveformOutline of, const waveform::ColumnPeaks& peaksOf, bool allowCompute)
 {
     auto columns = into.getHorizontalRange().getIntersectionWith(visible.getHorizontalRange());
     columns = columns.getIntersectionWith(g.getClipBounds().getHorizontalRange()); // a playhead strip fills only its own runs
@@ -145,6 +156,7 @@ void Arrangement::Timeline::fillKeptWaveform(juce::Graphics& g, juce::Rectangle<
         kept.used = outlinePaint;
         if (!(kept.of == of) || kept.path.isEmpty())
         {
+            if (!allowCompute) continue;
             kept.of = of;
             kept.path = waveform::smoothOutline({ 0, 0, of.width, of.height }, { std::max(0, of.columnsFrom - overlap), std::min(of.width, of.columnsTo + overlap) },
                                               of.from, of.to, of.zoom, peaksOf, 1);

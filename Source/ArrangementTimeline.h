@@ -1649,8 +1649,12 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     };
     struct KeptOutline { WaveformOutline of; juce::Path path; std::uint64_t used = 0; };
     std::unordered_map<std::uint64_t, KeptOutline> waveformOutlines;
+    // Last settled (hashCode, numSamplesFinished) per file, so a transient SmartThumbnail reload on undo/cut
+    // keeps drawing the already-cached waveform outlines instead of blanking the part.
+    struct ThumbnailState { juce::int64 hash = 0, loaded = 0; int channels = 0; };
+    std::unordered_map<juce::String, ThumbnailState> lastThumbnailState;
     std::uint64_t outlinePaint = 0; // counts paints: an outline not drawn in the last two can go
-    void fillKeptWaveform(juce::Graphics& g, juce::Rectangle<int> into, juce::Rectangle<int> visible, WaveformOutline of, const waveform::ColumnPeaks& peaksOf);
+    void fillKeptWaveform(juce::Graphics& g, juce::Rectangle<int> into, juce::Rectangle<int> visible, WaveformOutline of, const waveform::ColumnPeaks& peaksOf, bool allowCompute = true);
     void paintAudioPart(juce::Graphics& g, const PartInfo& part, juce::Rectangle<float> rect, juce::Colour colour);
     // D76: " · 3 takes · linked 2" after an audio part's name.
     juce::String takesSuffix(const juce::ValueTree& identity) const
