@@ -152,6 +152,13 @@ composer_replace_unique(builder "    auto fIn = clip.getFadeIn();\n    auto fOut
 # its parts, plugins, sends and output produce nothing and what is routed into it is silent there.
 composer_replace_unique(builder "        if (! t->isProcessing (true))\n            return {};\n\n        if (! t->createsOutput())"
     "        if (! t->isProcessing (true) || composer::trackDisable::effective (t->edit.state, t->state))\n            return {};\n\n        if (! t->createsOutput())")
+# E11: an audio part whose file has another rate than the graph is converted by WaveNodeRealTime (continuous
+# libsamplerate stream) at sinc best quality, in playback and renders. WaveNode, the proxy path, re-derives its
+# Lagrange ratio per block from rounded file positions (block-rate phase jitter) and has no anti-alias filter.
+composer_replace_unique(builder "    if (clip.canUseProxy())\n    {\n        assert (role != ClipRole::launcher);"
+    "    const auto composerFileRate = original.getSampleRate();\n    const bool composerConvertsRate = composerFileRate > 0.0 && composerFileRate != params.sampleRate;\n\n    if (clip.canUseProxy() && (clip.usesTimeStretchedProxy() || ! composerConvertsRate))\n    {\n        assert (role != ClipRole::launcher);")
+composer_replace_unique(builder "                                               clip.getResamplingQuality(),\n                                               speedFadeDesc, std::move (editTempoPosition),\n                                               timeStretcherMode, timeStretcherOpts,"
+    "                                               composerConvertsRate ? ResamplingQuality::sincBest : clip.getResamplingQuality(),\n                                               speedFadeDesc, std::move (editTempoPosition),\n                                               timeStretcherMode, timeStretcherOpts,")
 file(WRITE "${_te_generated}/ComposerEditNodeBuilder.cpp" "${builder}")
 file(READ "${_te_module}/playback/graph/tracktion_PluginNode.cpp" pluginNode)
 composer_replace_unique(pluginNode "            // Process the plugin"

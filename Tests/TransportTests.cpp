@@ -52,6 +52,7 @@ void checkRenderPlayback();
 void checkFreezePlayback();
 void checkDisablePlayback(); // D83
 void checkInstrumentRecallPlayback(); // F17
+void checkConversionMetering(); // E11
 void checkInvalidSamplesPlayback(); // F18
 void checkRackUndoPlayback(); // D59
 void checkBouncePlayback();
@@ -620,6 +621,11 @@ int main(int argc, char** argv)
         if (argc > 1 && juce::String(argv[1]) == "--instrument-recall")
         {
             checkInstrumentRecallPlayback();
+            return 0;
+        }
+        if (argc > 1 && juce::String(argv[1]) == "--conversion")
+        {
+            checkConversionMetering();
             return 0;
         }
         if (argc > 1 && juce::String(argv[1]) == "--invalid-samples")
