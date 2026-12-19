@@ -123,7 +123,29 @@ void Arrangement::Timeline::paintTimeline(juce::Graphics& g, juce::Rectangle<int
             g.fillPath(dashed);
         }
         g.setColour(part.missing ? colour : part.muted ? palette::text : foregroundOn(colour));
-        if (selected || part.missing) g.drawRoundedRectangle(rect.reduced(0.5f), 2, 1);
+        if (part.missing)
+            g.drawRoundedRectangle(rect.reduced(0.5f), 2, 1);
+        else if (selected)
+        {
+            const juce::Colour base = part.muted ? palette::background : colour;
+            const bool lightGlow = base.getPerceivedBrightness() < 0.62f;
+            const juce::Colour edge = (lightGlow ? juce::Colours::white : juce::Colour(0xff0a1014)).withAlpha(lightGlow ? 0.46f : 0.44f);
+            const juce::Colour clear = edge.withAlpha(0.0f);
+            const float depth = std::clamp(rect.getHeight() * 0.14f, 4.0f, 8.0f);
+            const float horiz = std::min(depth, rect.getWidth() * 0.25f);
+            const float vert = std::min(depth, rect.getHeight() * 0.25f);
+            juce::Graphics::ScopedSaveState state(g);
+            g.reduceClipRegion(rect.toNearestInt());
+            g.setGradientFill(juce::ColourGradient::vertical(edge, rect.getY(), clear, rect.getY() + vert));
+            g.fillRect(rect.withHeight(vert));
+            g.setGradientFill(juce::ColourGradient::vertical(clear, rect.getBottom() - vert, edge, rect.getBottom()));
+            g.fillRect(rect.withTop(rect.getBottom() - vert));
+            g.setGradientFill(juce::ColourGradient::horizontal(edge, rect.getX(), clear, rect.getX() + horiz));
+            g.fillRect(rect.withWidth(horiz));
+            g.setGradientFill(juce::ColourGradient::horizontal(clear, rect.getRight() - horiz, edge, rect.getRight()));
+            g.fillRect(rect.withLeft(rect.getRight() - horiz));
+            g.setColour(part.muted ? palette::text : foregroundOn(colour));
+        }
         if (stretchHover && stretchHover->part == part.identity)
         {
             // D71: the edge band Control would stretch lifts.
