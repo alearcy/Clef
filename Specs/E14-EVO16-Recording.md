@@ -11,3 +11,5 @@ Run a two-hour multichannel recording at the intended working buffer. Repeat pun
 ## Acceptance
 
 Require zero unexplained gaps, repeats or device xruns at the declared operating point. Establish repeatable compensation from physical measurements and report residuals in samples. Verify per-input playable lengths, partial notices, reopening and single undo. Record hardware, listening, fault injection and software results separately. Document any missing hardware case as open.
+
+Evidence: [Evidence/E14-EVO16-Recording.md](../Evidence/E14-EVO16-Recording.md).

@@ -40,7 +40,8 @@ public:
     static constexpr const char* settingsKey = "monitorFx";
 
     // masterPair names the output pair the master channel feeds (-1 when unknown).
-    MonitorFx(tracktion::Engine&, std::function<int()> masterPair);
+    // extraWaveAdjustmentMs adds the D137 recording-latency adjustment to wave inputs alongside Monitor FX.
+    MonitorFx(tracktion::Engine&, std::function<int()> masterPair, std::function<double()> extraWaveAdjustmentMs = {});
     ~MonitorFx() override;
 
     // The current device's enabled pairs, then saved chains whose pair is not on it ("unavailable").
@@ -100,6 +101,7 @@ private:
     bool present(const Pair& p) const { return p.device == device && activePairs[p.index]; }
     tracktion::Engine& engine;
     std::function<int()> masterPair;
+    std::function<double()> extraWaveAdjustmentMs;
     std::map<Pair, Chain> chains; // Keyed by device + pair; `available` is ignored in the key.
     Processor* processor = nullptr; // Owned by Tracktion's DeviceManager.
     std::unique_ptr<Snapshot> live; // The snapshot the callback reads.

@@ -134,7 +134,8 @@ struct MonitorFx::EditorWindow final : PluginWindow
     juce::AudioPluginInstance& plugin;
 };
 
-MonitorFx::MonitorFx(te::Engine& e, std::function<int()> master) : engine(e), masterPair(std::move(master))
+MonitorFx::MonitorFx(te::Engine& e, std::function<int()> master, std::function<double()> extraWaveAdjustment)
+    : engine(e), masterPair(std::move(master)), extraWaveAdjustmentMs(std::move(extraWaveAdjustment))
 {
     static_assert(std::atomic<std::uint64_t>::is_always_lock_free && std::atomic<Snapshot*>::is_always_lock_free);
     auto created = std::make_unique<Processor>();
@@ -422,13 +423,16 @@ double MonitorFx::compensationSeconds() const
 void MonitorFx::applyCompensation()
 {
     // The composer plays against what they hear, which is late by the chain's latency: takes move
-    // earlier by the same amount. These Tracktion adjustments are not exposed elsewhere in the app.
-    const double ms = compensationSeconds() * 1000.0;
+    // earlier by the same amount. Hardware wave inputs combine this with the D137 calibration offset.
+    const double monitorMs = compensationSeconds() * 1000.0;
+    const double waveMs = monitorMs + (extraWaveAdjustmentMs ? extraWaveAdjustmentMs() : 0.0);
     auto& devices = engine.getDeviceManager();
     for (auto* input : devices.getWaveInputDevices())
-        if (input != nullptr && input->getRecordAdjustmentMs() != ms) input->setRecordAdjustmentMs(ms);
+        if (input != nullptr && !input->isTrackDevice() && input->getRecordAdjustmentMs() != waveMs)
+            input->setRecordAdjustmentMs(waveMs);
     for (auto& input : devices.getMidiInDevices())
-        if (input != nullptr && input->getManualAdjustmentMs() != -ms) input->setManualAdjustmentMs(-ms);
+        if (input != nullptr && input->getManualAdjustmentMs() != -monitorMs)
+            input->setManualAdjustmentMs(-monitorMs);
 }
 void MonitorFx::changed()
 {

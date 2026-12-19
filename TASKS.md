@@ -5,11 +5,8 @@ A line becomes a link once its specification exists in `Specs/`; when the task i
 A spec in `Specs/` that this list does not link is done.
 
 **P0 — Protect recordings and delivered audio.** Work in this order, one task at a time.
-- [F11 — Keep master MONO out of deliveries](Specs/F11-Mono-Monitoring.md) — implemented, automated checks passed, awaiting listening check
 
 **P1 — Real-time safety, DSP accuracy and studio qualification.** Reproduce suspected defects before changing the engine.
-- [F13 — Give the audio thread exclusive ownership of smoothing](Specs/F13-DSP-Control-Ownership.md) — implemented, automated and ThreadSanitizer checks passed, awaiting click check
-- [F17 — Verify muted instruments, plugin recall and latency changes](Specs/F17-Instrument-Recall.md) — synthetic checks and render warnings done; awaiting real Kontakt/Spitfire session check
 - [E13 — Qualify real orchestral templates and playback deadlines](Specs/E13-Orchestral-Stress.md)
 - [E14 — Qualify multichannel recording and physical latency on EVO 16](Specs/E14-EVO16-Recording.md)
 

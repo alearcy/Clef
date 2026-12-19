@@ -23,12 +23,14 @@
 #include "Browser.h"
 #include "StartupChooser.h"
 #include "QuarantineViews.h"
+#include "RecordingLatency.h"
 #include "ProjectOverview.h"
 #include "ArticulationLibraries.h"
 
 namespace composer
 {
 class AudioSettingsPanel;
+class CalibrationRows;
 class ArticulationLibrariesPage;
 class TranscriptionStrip;
 class ModelDownloads;
@@ -101,6 +103,8 @@ public:
 
 private:
     friend struct AudioEditingUIChecks;
+    friend struct RecordingLatencyUIChecks; // D137
+    friend struct RecordingLatencyDeviceChecks;
     friend struct LoadTestChecks; // E08: measures the window at project scale
 friend struct TemplateUIChecks;
     friend struct AudioFadeUIChecks;
@@ -321,6 +325,15 @@ friend struct TemplateUIChecks;
     void refreshPerformanceReadout();
     void showAudioDiagnostics();
     void resetAudioDiagnostics();
+    // D137: recording-latency corrections and their calibration.
+    bool canCalibrateRecordingLatency() const;
+    void refreshRecordingLatency();
+    juce::Result editRecordingLatency(int buffer, std::optional<int> samples);
+    void resetRecordingLatency();
+    void showLatencyCalibration();
+    void startLatencyCalibration(int output, int input, const juce::String& inputName, const juce::Array<int>& buffers);
+    void showCalibrationProgress();
+    void showCalibrationResults(const juce::String& inputName);
     void showMissingAudioNotice();
     void relinkMissingAudio();
     void addAudioFolder();
@@ -663,6 +676,10 @@ friend struct TemplateUIChecks;
     style::FormatDisplay formatDisplay;
     style::PerformanceReadout performanceReadout; // D135
     juce::Component::SafePointer<juce::CallOutBox> diagnosticsCallout;
+    std::unique_ptr<recordingLatency::Calibration> calibration; // D137
+    std::shared_ptr<CalibrationRows> calibrationRows;
+    style::ScopedDialog calibrationDialog;
+    juce::String recordingLatencyShown;
     int diagnosticsTicks = 0;
     // D40: flashes with the accent on every tap from any source; right-click holds the MIDI trigger.
     struct TapButton : juce::TextButton

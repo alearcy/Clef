@@ -265,6 +265,8 @@ enum ID
     assistantEffortDefault, assistantEffortLow, assistantEffortMedium, assistantEffortHigh,
     // D135: audio deadline and dropout diagnostics.
     showAudioDiagnostics, resetAudioDiagnostics,
+    // D137: recording-latency calibration.
+    calibrateRecordingLatency, resetRecordingLatency,
 };
 }
 

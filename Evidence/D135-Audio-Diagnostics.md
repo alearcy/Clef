@@ -44,3 +44,5 @@ instrument on "Violins 1", 4 s of playback:
 
 Before the HAL listener the same 64-sample run reported "driver dropouts not reported"; before counting silenced
 blocks it reported 758–872 overruns of ~1450 blocks.
+
+Hand check in the app (2026-12-20, composer, release build of main e12d57a): readout click and ⌥⌘D open and close the details, Reset clears, counts and named plugin plausible. Pass.

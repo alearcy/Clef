@@ -41,3 +41,5 @@ Fix: on undo the live parameter takes the restored property value (the one numer
 - `ctest --test-dir build-ci-debug --output-on-failure -LE "needs-"`: 84/84 passed (includes the new session check).
 
 Pending: click check on the Mac, CI.
+
+Click check by ear (2026-12-20, composer, release build of main e12d57a): fast fader, pan and width moves during playback, no clicks. Pass. CI green on main.

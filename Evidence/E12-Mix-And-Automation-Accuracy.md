@@ -75,3 +75,5 @@ hosted Gain step 96000 Hz block 1024: applied 2.35667 ms after its breakpoint (s
 ```
 
 Live graph (transport player, 512-sample blocks) against the offline render with the fader step: the live output ramps in over the first 719 samples (transport start de-click), then the two are bit-identical (difference −300 dBFS).
+
+Listening (2026-12-20, composer, release build of main e12d57a): pass.

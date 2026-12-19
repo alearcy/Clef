@@ -435,6 +435,9 @@ juce::Result ProjectSession::record()
     auto& recoveryInput = recording::Queue::instance().recoveryInput;
     recoveryInput = [this](const juce::String& id, const juce::File& file, double start, double rate, int channels)
     { registerRecoveryInput(id, file, start, rate, channels); };
+    // D60/D137: after any low-latency buffer switch and context rebuild, apply the combined Monitor FX
+    // and calibrated recording-latency adjustment for the buffer size this take actually records at.
+    host->monitorFx().applyCompensation();
     edit->getTransport().record(false);
     recoveryInput = {};
     if (chordLaneArmed()) beginChordTake();

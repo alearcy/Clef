@@ -207,17 +207,21 @@ EngineHost::EngineHost(const juce::File& settingsDirectory) : hooks(std::make_sh
     quarantine->onFailure = [h = hooks](const PluginQuarantine::Entry& entry)
     { if (h->quarantined) h->quarantined(entry.name + " is quarantined: " + entry.reason.toLowerCase() + ". Its slots keep their settings."); };
     diagnostics = std::make_unique<AudioDiagnostics>(settingsDirectory.getChildFile("AudioDiagnostics.log")); // D135
+    latency = std::make_unique<recordingLatency::Corrections>(*engine, settingsDirectory.getChildFile("RecordingLatency.json")); // D137
+    latency->extraAdjustmentMs = [this] { return monitor != nullptr ? monitor->compensationSeconds() * 1000.0 : 0.0; };
 }
 
-EngineHost::~EngineHost() { diagnostics.reset(); clipboard.reset(); monitor.reset(); }
+EngineHost::~EngineHost() { monitor.reset(); latency.reset(); diagnostics.reset(); clipboard.reset(); }
 
 AudioDiagnostics& EngineHost::audioDiagnostics() { return *diagnostics; }
+recordingLatency::Corrections& EngineHost::recordingLatency() { return *latency; }
 
 MonitorFx& EngineHost::monitorFx()
 {
     if (monitor == nullptr)
     {
-        monitor = std::make_unique<MonitorFx>(*engine, [this] { return hooks->masterOutputPair ? hooks->masterOutputPair() : -1; });
+        monitor = std::make_unique<MonitorFx>(*engine, [this] { return hooks->masterOutputPair ? hooks->masterOutputPair() : -1; },
+                                              [this] { return latency != nullptr ? latency->adjustmentMs() : 0.0; });
         monitor->forwardKey = [h = hooks](const juce::KeyPress& key) { return h->key && h->key(key); };
         monitor->onChanged = [h = hooks] { if (h->monitorChanged) h->monitorChanged(); };
     }

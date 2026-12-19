@@ -16,3 +16,5 @@ Cause: JUCE rounds float to 32 bits, then `WriteHelper<Int16|Int24, Int32>` (WAV
 - 1 kHz tone of 0.25 step: amplitude within 0.01 step of 0.25 with dither, all zeros without.
 - undithered rounding ±0.4/±0.6/1.4/−1.6/±100.5 steps exact; ±1.0 and ±1.5 clamp to the rails; dithered rails never wrap.
 - D80 render, dither, MP3 and null checks: pass.
+
+Listening (2026-12-20, composer, release build of main e12d57a): pass.

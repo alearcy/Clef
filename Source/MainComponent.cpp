@@ -1088,6 +1088,7 @@ void MainComponent::refreshAudioSettingsHints()
                 commands.shortcut(command::lowLatencyToggle), commands.shortcut(command::lowLatencyBuffer));
             panel->setLatencyState(session.lowLatencyAutomatic(), session.lowLatencyEnabled(), session.isRecording(),
                 session.availableBufferSizes(), session.lowLatencyBufferSize(), session.lowLatencyStatus());
+            refreshRecordingLatency(); // D137
         }
 }
 // D88 ---------------------------------------------------------------------------------------------
@@ -1605,7 +1606,7 @@ void MainComponent::timerCallback()
         return;
     }
     pollAssistant(); // D89
-    if (++diagnosticsTicks >= 3) { diagnosticsTicks = 0; updateAudioDiagnostics(); } // D135: about 10 Hz
+    if (++diagnosticsTicks >= 3) { diagnosticsTicks = 0; updateAudioDiagnostics(); refreshRecordingLatency(); } // D135: about 10 Hz; D137
     updateStepInput();
     session.updateRecordingPreview();
     showRecordingStopped(); // D106
