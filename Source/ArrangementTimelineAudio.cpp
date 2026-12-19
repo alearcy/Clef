@@ -203,8 +203,8 @@ void Arrangement::Timeline::paintAudioPart(juce::Graphics& g, const PartInfo& pa
     const auto ink = part.muted ? palette::text : foregroundOn(colour);
     const auto view = slippedView(part.identity, stretchedView(part.identity, audioView(part.identity)));
     const bool takes = owner.session.isAudioTakePart(part.identity); // D76
-    // A repaint that misses the caption row (a playhead strip lower down) skips its text.
-    if (!g.getClipBounds().toFloat().intersects(caption)) {}
+    // A repaint that misses the caption row (a playhead strip lower down) or a recording overlay over it skips its text.
+    if (!g.getClipBounds().toFloat().intersects(caption) || captionCoveredByRecording(part.track, caption)) {}
     else if (part.muted) paintMutedCaption(g, part.name, caption);
     else paintAudioCaption(g, part.name + (takes ? takesSuffix(part.identity) : modeSuffix(view)), caption, ink, view);
     if (!view) return;
@@ -675,6 +675,16 @@ void Arrangement::Timeline::paintSlipOverlay(juce::Graphics& g)
     }
     g.setFont(style::font(10.0f));
     paintFadeChip(g, rect.getX(), chipTop(rect, 21.0f), slipReadout());
+}
+
+bool Arrangement::Timeline::captionCoveredByRecording(int track, juce::Rectangle<float> caption) const
+{
+    if (const auto rec = owner.session.recordingPreview(); rec && rec->part.track == track && bounds(rec->part).intersects(caption))
+        return true;
+    for (const auto& rec : owner.session.audioRecordingPreviews())
+        if (rec.part.track == track && bounds(rec.part).intersects(caption))
+            return true;
+    return false;
 }
 
 void Arrangement::Timeline::paintAudioRecording(juce::Graphics& g, const ProjectSession::AudioRecordingPreview& recording)

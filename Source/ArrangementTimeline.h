@@ -1837,6 +1837,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     // D106: an audio take's region as D15's (selection at 35 %, danger outline and label) with the incoming
     // waveform in the danger ink, the latest stretch of the file (a loop take shows its current pass).
     void paintAudioRecording(juce::Graphics& g, const ProjectSession::AudioRecordingPreview& recording);
+    bool captionCoveredByRecording(int track, juce::Rectangle<float> caption) const;
     // D106: " · Muted" and the crossed speaker after a muted part's name, in `text`.
     // A part's name stays at the left edge of the view while the part scrolls under it, never past its own end.
     float stickyLead(juce::Rectangle<float> part, float rest, const juce::String& name) const;

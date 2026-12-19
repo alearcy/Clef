@@ -151,12 +151,19 @@ void Arrangement::Timeline::paintTimeline(juce::Graphics& g, juce::Rectangle<int
         g.setFont(11.0f);
         const float lead = stickyLead(rect, 7.0f, part.name);
         const juce::Rectangle<float> caption(rect.getX() + lead, rect.getY() + 2, std::max(0.0f, rect.getWidth() - lead - 7), 13);
-        if (part.muted)
+        if (!captionCoveredByRecording(part.track, caption))
         {
-            paintMutedCaption(g, part.name, caption);
+            if (part.muted)
+            {
+                paintMutedCaption(g, part.name, caption);
+                g.setColour(palette::text.withAlpha(0.4f));
+            }
+            else g.drawText(part.name, caption.toNearestInt(), juce::Justification::centredLeft);
+        }
+        else if (part.muted)
+        {
             g.setColour(palette::text.withAlpha(0.4f));
         }
-        else g.drawText(part.name, caption.toNearestInt(), juce::Justification::centredLeft);
         const juce::Graphics::ScopedSaveState saved(g);
         g.reduceClipRegion(rect.toNearestInt());
         const bool slipped = slipping(part.identity); // D104: the notes as the slip moves them
