@@ -411,7 +411,7 @@ struct AudioEditingUIChecks
             list.setSearch("cello");
             int matches = 0;
             for (const auto& row : list.rows()) if (row.kind == AudioFileList::Row::Kind::file) ++matches;
-            require(matches == 1, "D05 UI: the search filters file names and opens their folders");
+            require(matches == 2, "D05 UI: the search filters file names across folders and project audio");
             list.setSearch("");
             list.rescan(); // the opened folders stay open
             for (int i = 0; i < static_cast<int>(list.rows().size()); ++i)

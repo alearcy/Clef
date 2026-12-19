@@ -29,6 +29,7 @@ public:
         juce::File root; // the top-level folder it belongs to
         int depth = 0, count = 0;
         bool open = false;
+        juce::String headingText;
     };
     static juce::var dragDescription(const juce::Array<juce::File>&);
     static juce::Array<juce::File> filesFor(const juce::var& description);
@@ -98,6 +99,7 @@ private:
     juce::TextButton addButton { juce::String::fromUTF8("Add folder…") };
     std::vector<Row> list;
     std::map<juce::String, std::vector<juce::File>> scanned; // top folder path → its listed files
+    std::vector<juce::File> projectFiles;
     std::set<juce::String> opened;                           // folder paths shown open
     std::set<juce::String> picked;                           // selected file paths
     mutable std::map<juce::String, Info> infos;

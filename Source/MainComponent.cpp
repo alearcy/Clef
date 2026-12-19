@@ -2268,6 +2268,7 @@ void MainComponent::refresh()
     mixerSectionsButton.setVisible(mixerTab && !araLower);
     mixer.setVisible(mixerTab && !araLower);
     if (mixer.isVisible()) mixer.refresh();
+    if (browser.isShowing() && browser.segment() == Browser::Segment::audio) browser.audioFiles().rescan();
     rackEditor.setVisible(visible && racksTab);
     if (rackEditor.isVisible() || rackEditor.hasWindows()) rackEditor.refresh(); // a detached rack window follows edits with the tab hidden
     inspectorViewport.setVisible(inspectorVisible);
