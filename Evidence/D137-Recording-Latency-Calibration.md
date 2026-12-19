@@ -85,3 +85,7 @@ Both runs also verified on real hardware:
 - Uncalibrated buffer (512): warning active (`uncalibratedBuffer() == true`), manual adjustment `0.000 ms` (driver-only compensation).
 - Device switch to `Mac mini Speakers`: no correction, no warning, manual adjustment `0.000 ms`; switch back to `Audient EVO16` restored `+35` (48 kHz) / `+30` (44.1 kHz) without recalibrating.
 - Restart persistence: fresh `EngineHost` reloaded all calibrated rows for both 48 kHz and 44.1 kHz.
+
+### CI
+
+- macOS CI run [50523911507](https://github.com/alearcy/Clef/actions/runs/50523911507) on `claude/d137-latency-calibration` (`bbb3ae6`): **green** (33m13s, build and all non-`needs-*` tests passed).

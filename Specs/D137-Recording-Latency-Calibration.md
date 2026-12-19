@@ -2,7 +2,7 @@
 
 Extends [D106](D106-Audio-Recording.md) and [D38](D38-Latency-Compensation.md); found by [E14](E14-EVO16-Recording.md).
 
-Status: spec and [mockup](https://claude.ai/artifact/95mTrfDJScFZ8DS8UX4BCq) (sources in `UI/Mockups/D137/`) approved by Arcy 2026-12-19. Implemented and verified on the EVO16 at 48 kHz and 44.1 kHz; CI before merge is open. [Evidence](../Evidence/D137-Recording-Latency-Calibration.md).
+Status: done (2026-12-19). Spec and [mockup](https://claude.ai/artifact/95mTrfDJScFZ8DS8UX4BCq) (sources in `UI/Mockups/D137/`) approved by Arcy 2026-12-19; verified on the EVO16 at 48 kHz and 44.1 kHz, automated tests and CI green. [Evidence](../Evidence/D137-Recording-Latency-Calibration.md).
 
 ## Purpose
 
