@@ -1367,8 +1367,13 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     }
     // Plain vertical wheel over an inline part or its header keybed scrolls that track's pitches.
     bool wheelInline(juce::Point<float> position, const juce::MouseWheelDetails& wheel);
+    bool inlineTrackActive(const juce::ValueTree& track) const
+    {
+        if (!owner.session.inlineEditing(track)) return false;
+        return !(resizingTrack == track && resizePreview < trackHeight::presets[3]);
+    }
     bool inlinePart(const PartInfo& part) const
-    { return !part.audio && owner.session.inlineEditing(owner.session.trackIdentity(part.track)); }
+    { return !part.audio && inlineTrackActive(owner.session.trackIdentity(part.track)); }
     // One axis per track, fitted to the notes of all its parts, so the header keybed serves them all.
     inlineNotes::Axis trackAxis(int track) const;
     inlineNotes::Layout inlineLayout(const PartInfo& part) const
@@ -1378,7 +1383,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     static constexpr int inlineKeybedWidth = 20;
     int keybedWidthFor(int track) const
     {
-        return track >= 0 && owner.session.inlineEditing(trackAt(track)) ? inlineKeybedWidth : 0;
+        return track >= 0 && inlineTrackActive(trackAt(track)) ? inlineKeybedWidth : 0;
     }
     void paintInlineKeybeds(juce::Graphics& g, int left);
     // The note under the pointer in an inline part, and where on it the pointer is.

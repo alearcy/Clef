@@ -255,6 +255,15 @@ struct InlineEditingChecks
         const auto strip = juce::Point<float>(lane.xOf(8), lane.notes.getY() - 8);
         drag(*timeline, strip, strip + juce::Point<float>(static_cast<float>(4 * scale), 0));
         require(near(s.parts()[0].start, 4), "Dragging the label strip moves the part");
+
+        // Shrinking via track-height decrease keeps inline open at Big and closes it below Big.
+        require(s.inlineEditing(track) && s.trackHeight(track) == trackHeight::presets[4], "Inline track is at Jumbo");
+        main.arrangement.performCommand(command::trackHeightDecrease);
+        require(s.trackHeight(track) == trackHeight::presets[3] && s.inlineEditing(track),
+                "Decreasing from Jumbo to Big keeps inline editing open");
+        main.arrangement.performCommand(command::trackHeightDecrease);
+        require(s.trackHeight(track) == trackHeight::normal && !s.inlineEditing(track),
+                "Decreasing below Big closes inline editing");
     }
 
     static void readouts()
