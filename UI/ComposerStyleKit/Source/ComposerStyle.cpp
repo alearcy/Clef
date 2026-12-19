@@ -1843,10 +1843,13 @@ bool isDestructiveMenuLabel(const juce::String& text)
 juce::Font LookAndFeel::getPopupMenuFont() { return font(metrics::heading); }
 void LookAndFeel::drawCallOutBoxBackground(juce::CallOutBox&, juce::Graphics& g, const juce::Path& path, juce::Image&)
 {
-    g.setColour(colours::panel);
+    const bool light = isLightTheme();
+    juce::DropShadow(juce::Colours::black.withAlpha(light ? 0.18f : 0.45f), 14, { 0, 4 }).drawForPath(g, path);
+    g.setColour(light ? colours::panel.interpolatedWith(juce::Colours::white, 0.65f)
+                      : colours::panel.interpolatedWith(colours::text, 0.05f));
     g.fillPath(path);
-    g.setColour(colours::divider);
-    g.strokePath(path, juce::PathStrokeType(1.0f));
+    g.setColour(colours::text.withAlpha(light ? 0.26f : 0.22f));
+    g.strokePath(path, juce::PathStrokeType(1.25f));
 }
 int LookAndFeel::getPopupMenuBorderSize() { return 4; }
 void LookAndFeel::drawAlertBox(juce::Graphics& g, juce::AlertWindow& alert,
