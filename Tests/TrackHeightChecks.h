@@ -81,12 +81,12 @@ static void checkTrackHeights(const juce::File& directory)
     timeline->mouseDown(event(20, 100 + tempoRow));
     timeline->mouseDrag(event(20, 2000 + tempoRow));
     timeline->mouseUp(event(20, 2000 + tempoRow));
-    require(session.trackHeight(first) == trackHeight::presets.back(), "Drag stops at Huge");
+    require(session.trackHeight(first) == trackHeight::presets.back(), "Drag stops at Jumbo");
     require(session.selectTrack(0), "Select first track for height preset commands");
+    arrangement.performCommand(command::trackBig);
+    require(session.trackHeight(first) == 152, "Big preset is 152");
     arrangement.performCommand(command::trackJumbo);
-    require(session.trackHeight(first) == 152, "Jumbo preset is 152");
-    arrangement.performCommand(command::trackHuge);
-    require(session.trackHeight(first) == 304, "Huge preset is double Jumbo (304)");
+    require(session.trackHeight(first) == 304, "Jumbo preset is double Big (304)");
     session.setTrackHeight(first, 152);
     arrangement.refresh();
     timeline->mouseDown(event(20, 176 + tempoRow));
@@ -96,7 +96,7 @@ static void checkTrackHeights(const juce::File& directory)
     require(session.setTrackHeight(first, 83).wasOk(), "Restore unequal heights");
     // A height command acts on every selected track in one undo step, and Increase moves one preset.
     require(session.selectTrack(0) && session.selectTrack(1, true), "Select both tracks");
-    arrangement.performCommand(command::trackBig);
+    arrangement.performCommand(command::trackNormal);
     require(session.trackHeight(first) == 76 && session.trackHeight(session.trackIdentity(1)) == 76, "A preset sizes every selected track");
     arrangement.performCommand(command::trackHeightDecrease);
     require(session.trackHeight(first) == 38 && session.trackHeight(session.trackIdentity(1)) == 38, "Decrease steps every selected track one preset");

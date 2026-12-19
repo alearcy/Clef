@@ -869,7 +869,7 @@ struct ChromeChecks
         timeline->mouseMove(event(*timeline, { 600.0f, 10.0f }));
         require(timeline->getMouseCursor() == style::toolCursor(Icon::range), // D113: away from the playhead the ruler selects time
                 "The ruler shows the Range pointer while a tool is armed");
-        timeline->mouseMove(event(*timeline, { 600.0f, 24.0f + locator::bandHeight + session.tempoTrackHeight() + style::trackBandHeight + 38.0f }));
+        timeline->mouseMove(event(*timeline, { 600.0f, 24.0f + locator::bandHeight + session.tempoTrackHeight() + style::trackBandHeight + static_cast<float>(trackHeight::normal) }));
         require(timeline->getMouseCursor() == juce::MouseCursor::UpDownResizeCursor,
                 "A track edge still shows the resize cursor while a tool is armed");
         arrangement.setTool(Arrangement::Tool::erase);

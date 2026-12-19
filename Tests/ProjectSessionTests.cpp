@@ -852,10 +852,10 @@ int main(int argc, char** argv)
             timeline->mouseUp(popupClick({beatX(3), 34.0f + locator::bandHeight + session.tempoTrackHeight() + style::trackBandHeight}));
             require(session.selectedPartStartInBeats() == 0, "Popup click cannot start part movement");
             viewport->setViewPosition(200, 0);
-            timeline->mouseDown(popupClick({beatX(24), 72.0f + locator::bandHeight + session.tempoTrackHeight() + style::trackBandHeight}));
+            timeline->mouseDown(popupClick({beatX(24), 34.0f + static_cast<float>(trackHeight::normal) + locator::bandHeight + session.tempoTrackHeight() + style::trackBandHeight}));
             require(session.selectedPart() == pasted, "Scrolled popup targets the visible part");
             juce::PopupMenu::dismissAllActiveMenus();
-            timeline->mouseDown(popupClick({beatX(42), 72.0f + locator::bandHeight + session.tempoTrackHeight() + style::trackBandHeight}));
+            timeline->mouseDown(popupClick({beatX(42), 34.0f + static_cast<float>(trackHeight::normal) + locator::bandHeight + session.tempoTrackHeight() + style::trackBandHeight}));
             juce::PopupMenu::dismissAllActiveMenus();
             require(session.parts().size() == 3 && opens == 1, "Empty-space popup does not draw a part or open editor");
             ArrangementChecks::act(arrangement, 4, source);
@@ -918,11 +918,11 @@ int main(int argc, char** argv)
             require(timeline->keyPressed(juce::KeyPress(juce::KeyPress::deleteKey)) && session.parts().size() == 1,
                 "Forward Delete also deletes the clicked part");
             require(session.addTrack().wasOk() && session.seek(40).wasOk(), "Select a paste track and playhead");
-            click({20, 72.0f + locator::bandHeight + session.tempoTrackHeight() + style::trackBandHeight});
+            click({20, 34.0f + static_cast<float>(trackHeight::normal) + locator::bandHeight + session.tempoTrackHeight() + style::trackBandHeight});
             require(timeline->keyPressed(command('V')) && session.parts().back().track == 1
                 && session.selectedPartStartInBeats() == 40, "Command-V pastes on selected track at playhead");
             require(session.undo() && session.parts().size() == 1, "Keyboard paste is one undo step");
-            click({20, 72.0f + locator::bandHeight + session.tempoTrackHeight() + style::trackBandHeight});
+            click({20, 34.0f + static_cast<float>(trackHeight::normal) + locator::bandHeight + session.tempoTrackHeight() + style::trackBandHeight});
             require(!timeline->keyPressed(command('D')) && !timeline->keyPressed(command('C')),
                 "Track header focus does not run selected-part commands");
             require(timeline->keyPressed(juce::KeyPress(juce::KeyPress::backspaceKey)) && session.musicalTrackCount() == 1,
@@ -1616,7 +1616,7 @@ int main(int argc, char** argv)
                 "Single long note is centred and legible");
         }
         // Keep 250 px in the viewport for these gestures, clear of the sticky master and zoom strip.
-        constexpr int trackGestureHeight = 36 + 250 + ZoomScrollBars::thickness;
+        constexpr int trackGestureHeight = 36 + 340 + ZoomScrollBars::thickness;
         {
             ProjectSession session(directory);
             for (int i = 0; i < 12; ++i) require(session.addTrack().wasOk(), "Scrollable track fixture");
@@ -1636,9 +1636,9 @@ int main(int argc, char** argv)
                 for (int x = 0; x < 130; ++x)
                     require(before.getPixelAt(x, y) == after.getPixelAt(x, y),
                             "Track column pixels stay fixed during horizontal scroll");
-            viewport->setViewPosition(400, 38 * 5);
+            viewport->setViewPosition(400, trackHeight::normal * 5);
             auto* timeline = viewport->getViewedComponent();
-            const juce::Point<float> point(410, static_cast<float>(24 + locator::bandHeight + session.tempoTrackHeight() + style::trackBandHeight + 38 * 6 + 10));
+            const juce::Point<float> point(410, static_cast<float>(24 + locator::bandHeight + session.tempoTrackHeight() + style::trackBandHeight + trackHeight::normal * 6 + 10));
             const juce::MouseEvent click(juce::Desktop::getInstance().getMainMouseSource(), point,
                 juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier), 1.0f, 0, 0, 0, 0,
                 timeline, timeline, juce::Time::getCurrentTime(), point, juce::Time::getCurrentTime(), 1, false);
@@ -1710,7 +1710,7 @@ int main(int argc, char** argv)
             require(arrangement.trackColumnWidth() == columnBefore,
                     "Horizontal scrolling keeps the fixed track column width");
             const int count = session.musicalTrackCount();
-            doubleClick({410, static_cast<float>(24 + locator::bandHeight + session.tempoTrackHeight() + style::trackBandHeight + count * 38 + 36)});
+            doubleClick({410, static_cast<float>(24 + locator::bandHeight + session.tempoTrackHeight() + style::trackBandHeight + count * trackHeight::normal + 18)});
             require(session.musicalTrackCount() == count + 1, "Scrolled empty-column double-click creates one track");
             const auto last = session.selectedTrackIdentity();
             require(session.deleteTrack(last).wasOk(), "Delete appended track");
@@ -1788,7 +1788,7 @@ int main(int argc, char** argv)
             auto* timeline = viewport->getViewedComponent();
             const auto headerClick = [&](int row, bool shift)
             {
-                const juce::Point<float> point(10, static_cast<float>(24 + locator::bandHeight + session.tempoTrackHeight() + style::trackBandHeight + row * 38 + 10));
+                const juce::Point<float> point(10, static_cast<float>(24 + locator::bandHeight + session.tempoTrackHeight() + style::trackBandHeight + row * trackHeight::normal + 10));
                 const juce::MouseEvent event(juce::Desktop::getInstance().getMainMouseSource(), point,
                     juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier
                         | (shift ? juce::ModifierKeys::shiftModifier : 0)), 1.0f, 0, 0, 0, 0,

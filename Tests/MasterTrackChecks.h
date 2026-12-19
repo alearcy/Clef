@@ -230,7 +230,7 @@ static void checkMasterPinnedRows(const juce::File& directory)
 {
     ProjectSession session(directory.getChildFile("MasterPinned"));
     Arrangement arrangement(session);
-    arrangement.setSize(900, 460 + style::trackBandHeight); // D101: room for the track band, so the pinned block still hugs the bottom
+    arrangement.setSize(900, 620 + style::trackBandHeight); // D101: room for the track band, so the pinned block still hugs the bottom
     arrangement.onChanged = [&] { arrangement.refresh(); };
     require(session.addFxTrack().wasOk() && session.addBusTrack().wasOk() && session.addTrack().wasOk(),
         "Pinned zone fixture channels");
@@ -278,9 +278,9 @@ static void checkMasterPinnedRows(const juce::File& directory)
     viewport->setViewPosition(0, 120);
     arrangement.updateTrackControls();
     const auto masterTopScrolled = arrangement.rowTop(masterRow);
-    require(masterTopScrolled == masterTopAtTop, "The pinned master row does not scroll with the music");
+    require(masterTopScrolled - viewport->getViewPositionY() == masterTopAtTop, "The pinned master row does not scroll with the music");
     const auto visibleBottom = viewport->getViewPositionY() + viewport->getMaximumVisibleHeight();
-    require(viewport->getViewPositionY() + masterTopScrolled <= visibleBottom
+    require(masterTopScrolled >= viewport->getViewPositionY()
         && masterTopScrolled + arrangement.rowHeight(masterRow) <= visibleBottom + 1,
         "The pinned block stays inside the visible area");
 
@@ -413,7 +413,7 @@ void requirePinnedBlock(Arrangement& arrangement, ProjectSession& session)
 static void checkMasterPinnedLayout(const juce::File& directory)
 {
     MainComponent main(directory.getChildFile("MasterLayout"));
-    main.setSize(1240, 864);
+    main.setSize(1240, 1200);
     main.refresh();
     auto& session = MasterChecks::session(main);
     auto& arrangement = MasterChecks::arrangement(main);

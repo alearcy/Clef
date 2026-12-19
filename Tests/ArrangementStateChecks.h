@@ -32,7 +32,7 @@ struct ArrangementStateChecks
         require(session.setPinnedTop({ session.masterTrackIdentity() }, {}, true).failed(), "The master stays in the bottom block");
 
         Arrangement view(session);
-        view.setSize(900, 480);
+        view.setSize(900, 720);
         view.onChanged = [&] { view.refresh(); };
         view.refresh();
         const auto lastIndex = session.musicalTrackCount() - 1;
@@ -49,9 +49,9 @@ struct ArrangementStateChecks
 
         // The block sticks under the header while the rest scrolls beneath it.
         const auto pinnedTop = view.rowTop(0), firstTop = view.rowTop(4);
-        view.viewport.setViewPosition(0, 60);
+        view.viewport.setViewPosition(0, 100);
         render(view, renders, "d50-pinned-top.png");
-        require(view.rowTop(0) == pinnedTop + 60, "Pinned rows follow the visible top");
+        require(view.rowTop(0) == pinnedTop + 100, "Pinned rows follow the visible top");
         require(view.rowTop(4) == firstTop, "Unpinned rows scroll");
         require(view.rowAt(view.rowTop(0) + 2) == 0, "Hit testing finds the pinned row over the scrolled ones");
         {

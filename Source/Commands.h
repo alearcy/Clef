@@ -268,11 +268,10 @@ enum ID
     showAudioDiagnostics, resetAudioDiagnostics,
     // D137: recording-latency calibration.
     calibrateRecordingLatency, resetRecordingLatency,
-    // Huge track height (2x Jumbo, appended to preserve persisted keybindings.xml IDs).
-    trackHuge,
+    trackHuge, // Retired: reserve its persisted ID; never register or reuse it.
 };
 
-inline constexpr std::array<int, 6> trackHeightIds { trackMicro, trackMini, trackNormal, trackBig, trackJumbo, trackHuge };
+inline constexpr std::array<int, 5> trackHeightIds { trackMicro, trackMini, trackNormal, trackBig, trackJumbo };
 inline constexpr int trackHeightPresetIndex(int id)
 {
     for (int i = 0; i < static_cast<int>(trackHeightIds.size()); ++i)
