@@ -457,7 +457,8 @@ bool ToolLayer::commandHidden(int id)
         trackAudioMonitor, trackOutput, audioInputGroups, selectAllAudioInputs, selectAllAudioOutputs, captureMidi, stepInput,
         settings, tapTempoLearn, lowLatencyToggle, lowLatencyManual, lowLatencyAutomatic, lowLatencyBuffer, cycleAutoMonitoring,
         toggleAiChat, toggleMcpServer, setApiKey, removeApiKey, newMcpToken, keybindings, palette,
-        assistantEffortDefault, assistantEffortLow, assistantEffortMedium, assistantEffortHigh };
+        assistantEffortDefault, assistantEffortLow, assistantEffortMedium, assistantEffortHigh,
+        calibrateRecordingLatency, resetRecordingLatency };
     return hidden.count(id) > 0;
 }
 bool ToolLayer::commandWritesFiles(int id)

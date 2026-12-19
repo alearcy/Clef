@@ -2,7 +2,7 @@
 
 Extends [D106](D106-Audio-Recording.md) and [D38](D38-Latency-Compensation.md); found by [E14](E14-EVO16-Recording.md).
 
-Status: spec and [mockup](https://claude.ai/artifact/95mTrfDJScFZ8DS8UX4BCq) (sources in `UI/Mockups/D137/`) approved by Arcy 2026-12-19; ready for implementation. Nothing is implemented. [Evidence](../Evidence/D137-Recording-Latency-Calibration.md).
+Status: spec and [mockup](https://claude.ai/artifact/95mTrfDJScFZ8DS8UX4BCq) (sources in `UI/Mockups/D137/`) approved by Arcy 2026-12-19. Implemented; the physical checks on the EVO16 and CI are open. [Evidence](../Evidence/D137-Recording-Latency-Calibration.md).
 
 ## Purpose
 
@@ -35,7 +35,7 @@ Clef uses Tracktion's standard compensation: it subtracts the device's reported 
 ### Applying the correction
 
 - When the device, sample rate or buffer size changes (including switching between the normal and low-latency buffer), Clef applies the stored correction for the new combination to every input of the device; recordings then land later or earlier by exactly that amount.
-- With no correction for the combination, Clef applies none (driver-reported compensation only, as today) and shows a discreet warning in Audio settings beside the buffer size and in the record-arm tooltip: "Recording latency not calibrated for this buffer". The warning does not block recording.
+- With no correction for the combination, Clef applies none (driver-reported compensation only, as today) and shows a discreet warning in Audio settings under the Recording latency table and in the record-arm tooltip (track header and mixer): "Recording latency not calibrated for this buffer". The warning does not block recording.
 - A device that has never been calibrated shows no warning: it behaves exactly as today. The warning appears only for a device that has at least one correction at the current rate.
 - The correction applies only to recordings started after it is set. Existing clips are never moved.
 
@@ -43,7 +43,7 @@ Clef uses Tracktion's standard compensation: it subtracts the device's reported 
 
 - A **Calibrate Recording Latency** action, in the shared command registry (Actions, Commands search, user-assignable keystroke, live binding in menus and tooltips), also opens from a button beside the table. It is unavailable while recording or when the device has no output or no input; the tooltip says why.
 - It opens a sheet that:
-  1. asks for the output channel (default: the first mono output of the device; the choice is remembered per device) and the input channel (default: input 1, remembered per device);
+  1. asks for the output channel (default: the first enabled output of the device; the choice is remembered per device) and the input channel (default: input 1, remembered per device);
   2. asks the composer to connect a cable from that output to that input, to turn the interface's direct monitoring off, and to keep the input gain low; and to confirm with **Start**;
   3. stops the transport, then plays a train of single-sample impulses at −20 dBFS on the chosen output only (all other outputs silent, no project audio, no metronome), at most about 3 s per buffer size, switching through the rows' buffer sizes in turn, and records the chosen input;
   4. restores the composer's buffer sizes and settings when it ends, whether it succeeds, fails or is stopped.
@@ -60,8 +60,10 @@ Clef uses Tracktion's standard compensation: it subtracts the device's reported 
 
 ## Implementation notes
 
-- Tracktion's own adjustment is one value per input, persisted by input name. Clef keeps its own table keyed by device, rate and buffer and pushes the value to every `WaveInputDevice` of the device on each change, so the per-buffer value and the device identity are Clef's.
-- Measurement and playback of the test signal run outside the audio callback's constraints described in AGENTS.md: the signal is pre-rendered, nothing is allocated or locked in the callback, and analysis happens on a background thread after capture.
+- Tracktion's own adjustment is one value per input, persisted by input name. Clef keeps its own table (`RecordingLatency.json` in the settings folder) keyed by device, rate and buffer and pushes the value to every `WaveInputDevice` of the device on each change (`recordingLatency::Corrections`, owned by the `EngineHost`), so the per-buffer value and the device identity are Clef's. A positive correction is a negative Tracktion adjustment.
+- The pass (`recordingLatency::Calibration`) detaches Tracktion's device callback, so nothing else plays and no input monitoring can feed back, and adds a `LoopbackProbe` callback per buffer size. The probe writes the impulses and copies the chosen input into a buffer allocated before the device starts it; it allocates nothing and takes no lock. The capture is analysed on the message thread once the probe is detached, never in the callback.
+- The correction is the device's reported input plus output latency (what Tracktion already subtracts) minus the measured round trip.
+- The setup step shows the buffer list above the Output and Input choices: the kit dialog places its content before its inputs. The kit's dialog also gives the step titles; the mockup's step captions are annotations.
 - Real-time and persistence aspects require a high-reasoning review.
 
 ## Acceptance

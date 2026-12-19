@@ -1,4 +1,5 @@
 #include "ProjectSession.h"
+#include "EngineHost.h"
 #include "TrackLatency.h"
 #include "CountIn.h"
 #include <cmath>
@@ -112,7 +113,8 @@ juce::Result ProjectSession::setLowLatencyBufferSize(int samples)
 }
 juce::Result ProjectSession::updateLowLatency()
 {
-    if (changingLatencyBuffer || !edit || !isFront()) return juce::Result::ok();
+    // D137: a latency calibration switches buffers itself and restores them when it ends.
+    if (changingLatencyBuffer || !edit || !isFront() || host->recordingLatency().calibrating) return juce::Result::ok();
     auto& manager = engine->getDeviceManager().deviceManager;
     auto* device = manager.getCurrentAudioDevice();
     if (!device || !device->isOpen())

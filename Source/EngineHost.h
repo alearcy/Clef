@@ -4,6 +4,7 @@
 #include <memory>
 #include "MonitorFx.h"
 #include "AudioDiagnostics.h"
+#include "RecordingLatency.h"
 
 namespace composer
 {
@@ -36,6 +37,8 @@ public:
     MonitorFx& monitorFx();
     // D135: the audio diagnostics of the device, whichever project is in front.
     AudioDiagnostics& audioDiagnostics();
+    // D137: the recording-latency corrections of every device.
+    recordingLatency::Corrections& recordingLatency();
 
     std::shared_ptr<EngineHooks> hooks;
     std::shared_ptr<PluginQuarantine> quarantine; // D88: before the engine, whose behaviour points at it
@@ -48,5 +51,6 @@ public:
 private:
     std::unique_ptr<MonitorFx> monitor;
     std::unique_ptr<AudioDiagnostics> diagnostics;
+    std::unique_ptr<recordingLatency::Corrections> latency;
 };
 }

@@ -19,3 +19,9 @@ Arcy asked whether calibration is EVO16-only; answer: no, corrections are keyed 
 
 Arcy noted he had never seen this calibration in a DAW. Discussed (from memory, not verified): most DAWs offer a manual record offset (Logic Recording Delay, Ableton Driver Error Compensation, Reaper offsets, Studio One additional latency) that the user measures by hand with a loopback; Ardour/Mixbus measure it automatically. The EVO16 error (≤1.2 ms) matters mainly for phase-sensitive work. Options offered: automatic measurement plus manual values (the approved spec), manual values only, or postpone to `TECH_DEBT.md`. Arcy chose to keep the automatic measurement as specified.
 Arcy approved the mockup (https://claude.ai/artifact/95mTrfDJScFZ8DS8UX4BCq, sources in `UI/Mockups/D137/`) on 2026-12-19.
+
+## 2026-12-19 — implementation (branch `claude/d137-latency-calibration`)
+
+- New: `Source/RecordingLatency.{h,cpp}` (table, analysis, probe, corrections, calibration pass), `Source/RecordingLatencyViews.h` (settings table, dialog steps), `Source/MainComponentRecordingLatency.cpp`; commands `calibrateRecordingLatency` and `resetRecordingLatency` (hidden from the Assistant's tools); Audio settings entry "Recording latency".
+- Automated: `RecordingLatency` (rows, storage per device/rate/buffer and reload, limits, analysis with a known delay, missing, clipped, inverted, not repeatable, probe against a simulated device with a 300-sample loopback, Stop) and `RecordingLatencyUI` (commands, search, table edits and refusal, warning, three dialog steps) pass locally.
+- Real-component snapshots (`--recording-latency-ui <dir>`) compared with the mockup: table, uncalibrated warning, setup, measuring and results match; differences resolved in the spec (warning under the table, not beside the JUCE buffer field; buffer list above the channel choices).

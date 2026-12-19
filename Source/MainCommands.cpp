@@ -752,6 +752,15 @@ void MainComponent::initialiseCommands()
     add(command::audioSettings, "Audio settings", "Settings", "Audio device inputs, outputs, sample rate and buffer size", {key(',', cmd | alt)}, [this] { showAudioSettings(); });
     add(command::showAudioDiagnostics, "Show Audio Diagnostics", "Settings", "Dropouts, engine overruns and the heaviest plugins since the last reset", {key('D', cmd | alt)}, [this] { showAudioDiagnostics(); });
     add(command::resetAudioDiagnostics, "Reset Audio Diagnostics", "Settings", "Start the dropout and overrun counts again from zero", {}, [this] { resetAudioDiagnostics(); });
+    add(command::calibrateRecordingLatency, "Calibrate Recording Latency", "Settings", "Measure the recording latency of each buffer size with a cable from an output to an input", {},
+        [this] { showLatencyCalibration(); }, [this] { return canCalibrateRecordingLatency(); });
+    add(command::resetRecordingLatency, "Reset Recording Latency", "Settings", "Remove the recording-latency corrections of the current device and sample rate", {},
+        [this] { resetRecordingLatency(); },
+        [this]
+        {
+            auto& c = session.engineHost().recordingLatency();
+            return !session.isRecording() && calibration == nullptr && c.deviceName().isNotEmpty() && c.table().hasAny(c.deviceName(), c.sampleRate());
+        });
     add(command::selectAllAudioInputs, "Select All Audio Inputs", "Settings", "Enable every input channel on the selected interface without enabling monitoring", {},
         [this] { selectAllAudioChannels(true); }, [this, editable] { return editable() && !session.isRecording(); });
     add(command::selectAllAudioOutputs, "Select All Audio Outputs", "Settings", "Enable every output channel on the selected interface", {},

@@ -207,11 +207,13 @@ EngineHost::EngineHost(const juce::File& settingsDirectory) : hooks(std::make_sh
     quarantine->onFailure = [h = hooks](const PluginQuarantine::Entry& entry)
     { if (h->quarantined) h->quarantined(entry.name + " is quarantined: " + entry.reason.toLowerCase() + ". Its slots keep their settings."); };
     diagnostics = std::make_unique<AudioDiagnostics>(settingsDirectory.getChildFile("AudioDiagnostics.log")); // D135
+    latency = std::make_unique<recordingLatency::Corrections>(*engine, settingsDirectory.getChildFile("RecordingLatency.json")); // D137
 }
 
-EngineHost::~EngineHost() { diagnostics.reset(); clipboard.reset(); monitor.reset(); }
+EngineHost::~EngineHost() { latency.reset(); diagnostics.reset(); clipboard.reset(); monitor.reset(); }
 
 AudioDiagnostics& EngineHost::audioDiagnostics() { return *diagnostics; }
+recordingLatency::Corrections& EngineHost::recordingLatency() { return *latency; }
 
 MonitorFx& EngineHost::monitorFx()
 {

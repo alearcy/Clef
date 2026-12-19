@@ -2,7 +2,7 @@
 name: Settings
 kind: view
 status: app-local
-source: [Source/SettingsPanel.h, Source/ArticulationLibrariesPage.h, Source/TranscriptionViews.h, Source/AudioSettingsPanel.h, Source/StartupChooser.h (StartupModeChoice)]
+source: [Source/SettingsPanel.h, Source/RecordingLatencyViews.h, Source/ArticulationLibrariesPage.h, Source/TranscriptionViews.h, Source/AudioSettingsPanel.h, Source/StartupChooser.h (StartupModeChoice)]
 components: [list-row, text-field, segmented-control, menu-button, checkbox, caption-and-heading]
 snapshot: snapshots/settings.png
 ---
@@ -33,6 +33,20 @@ checkboxes. A refused value keeps its typed text, gets a `danger` edge and its r
 disabled while any value is refused. Footer: **Save** (primary) and **Revert**, then "Unsaved changes" or the refusal notice
 in 11 px. Dialogs use the kit [dialog](../components/dialog.md): import error, Save / Discard / Cancel, delete confirmation.
 Approved mockups: `UI/Mockups/D127/`, Dynamics menu `UI/Mockups/D132/Library.dc.html`.
+
+## Audio page: recording latency (D137)
+Under the device selector, in the same scrolling column: a 13-px bold **Recording latency** heading, then the
+160-pixel `secondary` label "Corrections" and a table (11-px uppercase captions Buffer, Correction, Source, Date,
+Spread; 26-pixel rows). Buffer in `text`, bold with "· in use" for the current buffer, "· low-latency" in `secondary`;
+the correction a 64-wide right-aligned numeric field followed by "samples · n ms" in `secondary`; Source in `text`;
+date and spread in `secondary` (a manual row shows "—" in `disabled`); an uncalibrated row has an empty field and
+"Not calibrated" in `disabled`. A refused value gets a `danger` edge and its reason as tooltip. An 11-px caption,
+then **Calibrate Recording Latency…** and **Reset…** (`danger` text) [text buttons](../components/text-button.md),
+and, for a calibrated device on a buffer without a correction, an 11-px `danger` warning with a triangle:
+"Recording latency not calibrated for this buffer" (also a second line in the record-arm tooltip). The calibration
+uses the kit [dialog](../components/dialog.md) in three steps: setup (buffer list, Output and Input choices,
+Start ↩), measuring (status line and one line per buffer, Stop) and results (Buffer, New correction, Now; refusals in
+`danger`; Apply ↩ / Cancel). Approved mockup: `UI/Mockups/D137/`; snapshots from `ProjectSessionTests --recording-latency-ui <dir>`.
 
 ## Appearance page (UI16)
 One row, **Theme**: a three-way [segmented control](../components/segmented-control.md)

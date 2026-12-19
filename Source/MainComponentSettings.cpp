@@ -138,6 +138,13 @@ std::unique_ptr<AudioSettingsPanel> MainComponent::makeAudioSettingsPanel()
     panel->setHints(commands.shortcut(command::selectAllAudioInputs), commands.shortcut(command::selectAllAudioOutputs));
     panel->setLatencyHints(commands.shortcut(command::lowLatencyManual), commands.shortcut(command::lowLatencyAutomatic),
         commands.shortcut(command::lowLatencyToggle), commands.shortcut(command::lowLatencyBuffer));
+    // D137: the table edits the corrections; its buttons run their commands.
+    panel->latencyTable.onEdit = [safe](int buffer, std::optional<int> samples)
+    { return safe ? safe->editRecordingLatency(buffer, samples) : juce::Result::ok(); };
+    panel->latencyTable.onCalibrate = [safe] { if (safe) safe->commands.invoke(command::calibrateRecordingLatency); };
+    panel->latencyTable.onReset = [safe] { if (safe) safe->commands.invoke(command::resetRecordingLatency); };
+    recordingLatencyShown.clear();
+    juce::MessageManager::callAsync([safe] { if (safe) safe->refreshRecordingLatency(); }); // once the panel is in its window
     return panel;
 }
 AudioSettingsPanel* MainComponent::audioSettingsPanel() const
@@ -186,7 +193,8 @@ void MainComponent::showSettings(int category)
         Setting { "Audio input groups", "Mono or stereo inputs", "groups mono stereo pair" },
         Setting { "Metronome click level", "dB", "click metronome level volume" },
         Setting { "Low latency", "Manual or while recording", "latency low monitoring recording" },
-        Setting { "Low-latency buffer", "samples", "latency buffer" } },
+        Setting { "Low-latency buffer", "samples", "latency buffer" },
+        Setting { "Recording latency", "Corrections per buffer size, Calibrate", "latency recording calibrate calibration loopback offset" } },
         [safe]() -> std::unique_ptr<juce::Component> { return safe ? safe->makeAudioSettingsPanel() : nullptr; } });
     categories.push_back({ "MIDI", {
         Setting { "Chase MIDI state on locate", "Controllers, pitch bend and pressure before the play position", "chase controllers locate" },

@@ -1,6 +1,7 @@
 #pragma once
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <functional>
+#include "RecordingLatencyViews.h"
 
 namespace composer
 {
@@ -12,7 +13,15 @@ public:
     explicit AudioSettingsPanel(std::unique_ptr<juce::AudioDeviceSelectorComponent> selector)
     {
         addAndMakeVisible(viewport);
-        viewport.setViewedComponent(selector.release(), true);
+        // D137: the recording-latency table scrolls with the device selector, under it.
+        column.selector = std::move(selector);
+        if (column.selector != nullptr)
+        {
+            column.addAndMakeVisible(*column.selector);
+            column.selector->addComponentListener(&column);
+        }
+        column.addAndMakeVisible(latencyTable);
+        viewport.setViewedComponent(&column, false);
         viewport.setScrollBarsShown(true, false);
         for (auto* button : {&allInputs, &allOutputs}) addAndMakeVisible(button);
         allInputs.setTitle("Select All Audio Inputs"); allOutputs.setTitle("Select All Audio Outputs");
@@ -129,8 +138,7 @@ public:
         modeRow.removeFromLeft(8); latencyToggle.setBounds(modeRow);
         area.removeFromBottom(12);
         viewport.setBounds(area);
-        if (auto* selector = viewport.getViewedComponent())
-            selector->setSize(std::max(500, viewport.getMaximumVisibleWidth()), selector->getHeight());
+        column.layout(std::max(500, viewport.getMaximumVisibleWidth()));
     }
     void setHints(const juce::String& inputs, const juce::String& outputs)
     {
@@ -146,10 +154,34 @@ public:
     std::function<void(double)> onMetronomeLevel;
     std::function<bool(const juce::KeyPress&)> onCommandKey;
     juce::TextButton allInputs {"Select All Inputs"}, allOutputs {"Select All Outputs"};
+    RecordingLatencyTable latencyTable; // D137
+    void setRecordingLatency(RecordingLatencyTable::State state)
+    {
+        latencyTable.setState(std::move(state));
+        column.layout(column.getWidth());
+    }
     juce::Viewport viewport;
     juce::Label metronomeLabel;
     juce::Slider metronome;
 private:
+    struct Column final : juce::Component, juce::ComponentListener
+    {
+        Column(RecordingLatencyTable& t) : table(t) {}
+        ~Column() override { if (selector) selector->removeComponentListener(this); }
+        void layout(int width)
+        {
+            if (!selector || width <= 0 || laying) return;
+            const juce::ScopedValueSetter<bool> guard(laying, true);
+            selector->setBounds(0, 0, width, selector->getHeight());
+            table.setBounds(0, selector->getHeight() + 16, width, table.preferredHeight());
+            setSize(width, table.getBottom() + 8);
+        }
+        void componentMovedOrResized(juce::Component&, bool, bool) override { layout(getWidth()); }
+        std::unique_ptr<juce::Component> selector;
+        RecordingLatencyTable& table;
+        bool laying = false;
+    };
+    Column column { latencyTable };
     bool keyPressed(const juce::KeyPress& key, juce::Component*) override { return onCommandKey && onCommandKey(key); }
     juce::Label guidance, feedback, latencyModeLabel, latencyBufferLabel, latencyStatus;
     juce::TextButton manualMode {"Manual"}, automaticMode {"While recording"}, latencyToggle {"Turn on"};

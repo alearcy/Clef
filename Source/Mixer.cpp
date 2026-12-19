@@ -1,4 +1,5 @@
 #include "Mixer.h"
+#include "EngineHost.h"
 #include <ComposerStyleChannel.h>
 #include "TrackFilter.h"
 #include "PresetList.h"
@@ -430,6 +431,8 @@ public:
             monitor.setMonitorMark(style::TrackStateButton::MonitorMark::manual);
             monitor.setTooltip("Audio Monitoring: " + juce::String(session.audioMonitoring(track) ? "On" : "Off"));
             arm.setTooltip(recording ? "Recording" : session.recordArmed(track) ? juce::String::fromUTF8("Armed — disarm recording") : "Arm recording");
+            if (session.engineHost().recordingLatency().uncalibratedBuffer()) // D137
+                arm.setTooltip(arm.getTooltip() + "\nRecording latency not calibrated for this buffer");
         }
         else monitor.setTooltip(showMonitorState(monitor, session, track));
         const bool frozen = hybrid && session.trackFrozen(track);

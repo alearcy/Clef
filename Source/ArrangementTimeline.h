@@ -2,6 +2,7 @@
 // Private to the arrangement files: the timeline inside Arrangement. Large members are defined in the
 // ArrangementTimeline*.cpp files.
 #include "Arrangement.h"
+#include "EngineHost.h"
 #include "TrackCreationMenu.h"
 #include "ColourPicker.h"
 #include "GridControls.h"
@@ -353,6 +354,9 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
                 power.setDescription("Disable or enable the track. A disabled track is silent and its plugins are unloaded; its parts stay editable.");
             }
             hint(arm, command::trackArm, recording ? "Recording" : armed ? "Armed — disarm recording" : "Arm recording");
+            // D137: an audio track records with the device's reported latency on a buffer the composer has not calibrated.
+            if (audio() && s.engineHost().recordingLatency().uncalibratedBuffer())
+                arm.setTooltip(arm.getTooltip() + "\nRecording latency not calibrated for this buffer");
             hint(monitor, audio() ? command::trackAudioMonitor : command::monitor, monitorState);
             notes.setToggleState(s.inlineEditing(target), juce::dontSendNotification);
             hint(notes, command::inlineEditing, s.inlineEditing(target) ? "Inline note editing on" : "Inline note editing off");
