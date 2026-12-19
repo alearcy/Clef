@@ -25,7 +25,7 @@ inline juce::PopupMenu build(const std::function<juce::String(int)>& shortcut, b
     if (emptySpace) menu.addSeparator();
     add(command::addFxTrack, "New FX Track");
     add(command::addBusTrack, "New Bus Track");
-    if (emptySpace) add(command::newFolder, "New Folder");
+    add(command::newFolder, "New Folder");
     menu.addSeparator();
     if (presets != nullptr) menu.addSubMenu(juce::String::fromUTF8("New from Track Preset"), *presets);
     add(command::addMultipleTracks, juce::String::fromUTF8("Add Multiple Tracks\xe2\x80\xa6"));

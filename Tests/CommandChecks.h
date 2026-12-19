@@ -666,8 +666,9 @@ struct CommandChecks
                 require(main.commands.find(id)->defaults.isEmpty(), "D27 folder actions do not steal existing keystrokes");
             }
             require(!main.commands.search("folder").empty(), "D27 folder actions discoverable in command search");
-            require(main.commands.invoke(command::newFolder) && main.session.folders().size() == 1,
-                "Group selection command creates a visual folder");
+            require(main.commands.invoke(command::newFolder) && main.session.folders().size() == 1
+                && main.session.folderTracks(main.session.folders().front().id).empty(),
+                "New folder command creates an empty visual folder even when a track is selected");
             const auto grouping = main.session.folders().front().id;
             require(main.session.selectedFolder() == grouping && main.commands.enabled(command::toggleFolder)
                 && main.commands.enabled(command::folderToBus) && !main.commands.enabled(command::folderToVisual),

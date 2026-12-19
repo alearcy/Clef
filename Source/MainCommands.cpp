@@ -1896,6 +1896,7 @@ void MainComponent::initialiseCommands()
                     session.selectTrack(i);
                 session.selectFolder({});
                 const juce::ScopedValueSetter<std::optional<CommandContext>> scope(commandContextOverride, CommandContext::tracks);
+                const juce::ScopedValueSetter<bool> groupScope(arrangement.groupTracksForNewFolder, id == command::newFolder);
                 commands.invoke(id);
                 return;
             }

@@ -811,7 +811,7 @@ void Arrangement::performFolderCommand(int id)
         case command::saveTrackPreset: if (onCommand) onCommand(id); return;
         case command::newFolder:
         {
-            const auto members = session.selectedTrackIdentities();
+            const auto members = groupTracksForNewFolder ? session.selectedTrackIdentities() : std::vector<juce::ValueTree>{};
             apply(session.createFolder("Folder " + juce::String(session.folders().size() + 1), members));
             return;
         }
