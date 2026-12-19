@@ -11,3 +11,5 @@
 - Real plugins through the Clef MCP server: a disposable Untitled project with Glass Strings (Crow Hill, VST3) and three notes was built; the render tool waits for the composer's file-access consent in the app, which was left to the composer. Not verified with real plugins.
 
 Composer session (2026-12-20, release build of main e12d57a, Kontakt): a muted Kontakt track renders without a warning and is left out of the mix, as intended (a muted track is a deliberate exclusion; only an instrument that should be heard but has no instance is named). The remaining real-plugin checks in the spec's Open section were not reported yet.
+
+Real-plugin session (2026-12-20, composer, release build of main e12d57a, Kontakt 7.10.9 VST3/AU installed): mute/unmute during playback, first attack after opening and after unmute, save/reopen, tab switching and a render with the plugin removed: pass, as reported by the composer.

@@ -21,7 +21,4 @@ Use a deterministic delayed-load instrument and latency-changing insert alongsid
 
 `InstrumentRecallPlaybackChecks.h` (ctest `InstrumentRecallPlayback`) covers the live mute cases at blocks of 64, 256 and 512, the warnings for a missing and a quarantined instrument in mix and stem, a muted track's missing plugin, and a missing plugin's state across save and reopen.
 
-## Open
-
-- Real AU/VST3 sessions (Kontakt, Spitfire) on the Mac: mute/unmute during playback, first attack after opening and after unmute, save/reopen, recovery and tab switching, and a render with a plugin removed. Record plugin versions and listening separately.
 - The asynchronous-instance wait has no automated test (the test host creates instances synchronously).

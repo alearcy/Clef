@@ -7,7 +7,6 @@ A spec in `Specs/` that this list does not link is done.
 **P0 — Protect recordings and delivered audio.** Work in this order, one task at a time.
 
 **P1 — Real-time safety, DSP accuracy and studio qualification.** Reproduce suspected defects before changing the engine.
-- [F17 — Verify muted instruments, plugin recall and latency changes](Specs/F17-Instrument-Recall.md) — synthetic checks and render warnings done; awaiting real Kontakt/Spitfire session check
 - [E13 — Qualify real orchestral templates and playback deadlines](Specs/E13-Orchestral-Stress.md)
 - [E14 — Qualify multichannel recording and physical latency on EVO 16](Specs/E14-EVO16-Recording.md)
 
