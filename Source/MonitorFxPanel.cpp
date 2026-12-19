@@ -95,8 +95,23 @@ void MonitorFxPanel::paint(juce::Graphics& g)
         g.setFont(13.0f);
         const auto name = slot.description.name + (slot.error.isNotEmpty() ? " (missing)" : "");
         g.drawText(name, r.withTrimmedLeft(10).withTrimmedRight(34), juce::Justification::centredLeft, true);
-        // The track inserts' power glyph: accent while on, secondary while bypassed.
-        style::PowerButton::paintGlyph(g, chip(r).toFloat(), !slot.bypassed, row.pair.available, false);
+        // The track inserts' power glyph: solid accent pill while active, muted field pill while bypassed.
+        const auto powerArea = chip(r).toFloat().reduced(1.0f);
+        const bool active = !slot.bypassed && row.pair.available;
+        if (active)
+        {
+            g.setColour(palette::accent);
+            g.fillRoundedRectangle(powerArea, 4.0f);
+            style::PowerButton::paintGlyph(g, powerArea, true, true, false, true);
+        }
+        else
+        {
+            g.setColour(palette::field);
+            g.fillRoundedRectangle(powerArea, 4.0f);
+            g.setColour(palette::divider);
+            g.drawRoundedRectangle(powerArea.reduced(0.5f), 4.0f, 1.0f);
+            style::PowerButton::paintGlyph(g, powerArea, false, row.pair.available, false);
+        }
     }
     if (dragging && dropIndex >= 0 && dragPair)
         for (const auto& row : rows)

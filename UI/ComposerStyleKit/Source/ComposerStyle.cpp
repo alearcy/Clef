@@ -766,10 +766,12 @@ void PowerButton::paintButton(juce::Graphics& g, bool over, bool down)
     if (onAccentFill && getToggleState() && isEnabled()) strokePowerGlyph(g, area, foregroundFor(colours::accent));
     else paintGlyph(g, area, getToggleState(), isEnabled(), over);
 }
-void PowerButton::paintGlyph(juce::Graphics& g, juce::Rectangle<float> area, bool on, bool available, bool over)
+void PowerButton::paintGlyph(juce::Graphics& g, juce::Rectangle<float> area, bool on, bool available, bool over, bool onAccent)
 {
     strokePowerGlyph(g, area, !available ? colours::disabled
-                              : on ? (over ? colours::accent.brighter(0.25f) : colours::accent) : colours::secondary);
+                              : on ? (onAccent ? foregroundFor(colours::accent)
+                                               : (over ? colours::accent.brighter(0.25f) : colours::accent))
+                                   : colours::secondary);
 }
 
 StepButton::StepButton(bool inc) : juce::Button(inc ? "Increase" : "Decrease"), increment(inc)

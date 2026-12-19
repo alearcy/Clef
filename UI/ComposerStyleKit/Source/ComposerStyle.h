@@ -267,7 +267,7 @@ public:
     // Set when the glyph sits inside a control that fills with accent while on (D60 MONITOR).
     bool onAccentFill = false;
     // The glyph alone, for surfaces that paint their rows instead of hosting buttons (D60).
-    static void paintGlyph(juce::Graphics&, juce::Rectangle<float> area, bool on, bool available, bool over);
+    static void paintGlyph(juce::Graphics&, juce::Rectangle<float> area, bool on, bool available, bool over, bool onAccent = false);
 };
 
 // UI10: the − / + of a stepped value field (JUCE IncDecButtons): a bare glyph like the power button,
