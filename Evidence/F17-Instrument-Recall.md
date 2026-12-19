@@ -12,4 +12,4 @@
 
 Composer session (2026-12-20, release build of main e12d57a, Kontakt): a muted Kontakt track renders without a warning and is left out of the mix, as intended (a muted track is a deliberate exclusion; only an instrument that should be heard but has no instance is named). The remaining real-plugin checks in the spec's Open section were not reported yet.
 
-Real-plugin session (2026-12-20, composer, release build of main e12d57a, Kontakt 7.10.9 VST3/AU installed): mute/unmute during playback, first attack after opening and after unmute, save/reopen, tab switching and a render with the plugin removed: pass, as reported by the composer.
+Real-plugin session (2026-12-20, composer, release build of main e12d57a, Kontakt 7.10.9 VST3/AU installed): mute/unmute during playback, first attack after opening and after unmute, save/reopen, tab switching and a render with the plugin removed: pass, as reported by the composer. Crash recovery with the real plugin was not part of the hand list; it rests on the automated recovery checks.
