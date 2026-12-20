@@ -515,6 +515,9 @@ juce::Result ProjectSession::render(const renderExport::Settings& settings, cons
                         }
                     }
                 }
+                engine->getDeviceManager().deviceManager.dispatchPendingMessages();
+                engine->getDeviceManager().dispatchPendingUpdates();
+                edit->dispatchPendingUpdatesSynchronously();
                 // Start 2 blocks before 0.0 so WaveNode is contiguous at sample 0 with no 40-sample live de-click ramp.
                 const double preRoll = rangeStart <= 0.0 ? (2.0 * static_cast<double>(captureBlock) / captureRate) : 0.0;
                 edit->getTransport().setPosition(te::TimePosition::fromSeconds(rangeStart - preRoll));
