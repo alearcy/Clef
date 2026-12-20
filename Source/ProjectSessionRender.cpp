@@ -490,6 +490,31 @@ juce::Result ProjectSession::render(const renderExport::Settings& settings, cons
             {
                 edit->getTransport().freePlaybackContext();
                 edit->getTransport().ensureContextAllocated(true);
+                // Wait briefly for AudioFileCache's background mapper to map live audio clips before starting capture,
+                // avoiding initial cache-miss zero blocks on loaded systems or virtual runners.
+                {
+                    std::vector<te::AudioFile> liveFiles;
+                    for (auto* track : channelTracks(*edit))
+                        for (auto* item : track->getClips())
+                            if (auto* wave = dynamic_cast<te::WaveAudioClip*>(item))
+                            {
+                                const auto file = wave->getPlaybackFile();
+                                if (file.getFile().existsAsFile()) liveFiles.push_back(file);
+                            }
+                    if (!liveFiles.empty())
+                    {
+                        const auto deadline = juce::Time::getMillisecondCounterHiRes() + 2000.0;
+                        auto& cache = engine->getAudioFileManager().cache;
+                        while (juce::Time::getMillisecondCounterHiRes() < deadline)
+                        {
+                            bool allMapped = true;
+                            for (const auto& file : liveFiles)
+                                if (!cache.hasMappedReader(file, 0)) { allMapped = false; break; }
+                            if (allMapped) break;
+                            juce::Thread::sleep(5);
+                        }
+                    }
+                }
                 // Start 2 blocks before 0.0 so WaveNode is contiguous at sample 0 with no 40-sample live de-click ramp.
                 const double preRoll = rangeStart <= 0.0 ? (2.0 * static_cast<double>(captureBlock) / captureRate) : 0.0;
                 edit->getTransport().setPosition(te::TimePosition::fromSeconds(rangeStart - preRoll));
