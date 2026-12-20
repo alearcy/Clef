@@ -13,7 +13,7 @@ A classic feed-forward compressor as a normal plugin, with a scrolling display o
 - Parameters: threshold, ratio, knee, attack, release, auto make-up (toggle), manual make-up, mix (parallel).
 - Sidechain: external sidechain input plus an internal sidechain high-pass filter. Lookahead was explained to Arcy and is **not** in v1 unless Arcy asks for it (it delays the signal by a few ms so the compressor reacts before a peak; needs plugin latency reported to PDC).
 - Display: a scrolling history of input level and gain reduction inside the plugin window (decided 2026-12-20; drawing it on the arrangement is not in scope).
-- Gain-reduction indicator: the mixer strip and channel strip show a yellow attenuation meter for every plugin that exposes gain reduction (this plugin and compatible hosted plugins). Needs a small "gain reduction" capability on the plugin interface; see Open points.
+- Gain-reduction indicator: the mixer strip and channel strip show a yellow attenuation bar drawn on the fader's level meter (hanging from the top) for every plugin that exposes gain reduction (this plugin and compatible hosted plugins). Needs a small "gain reduction" capability on the plugin interface; see Open points.
 
 ## DSP and quality
 

@@ -17,6 +17,7 @@ A simplified FabFilter Pro-Q style equalizer as a normal Tracktion plugin insert
 - **Auto gain** toggle: compensates the average gain of the curve so on/off comparison is level-matched.
 - Real-time spectrum analyzer behind the curve, selectable pre or post EQ (or off).
 - Mixer: a mini curve on the channel strip, always visible; click opens the full editor.
+- UI uses kit primitives only: knob cells (52/56 pitch), segmented controls, field buttons and node boxes like the FX rack.
 
 ## DSP and quality
 
