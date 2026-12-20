@@ -2,7 +2,7 @@
 
 Extends [D17](D17-Commands-And-Shortcuts.md). Same plugin family as D140 and D141.
 
-Status: spec draft, awaiting approval. UI mockup not yet approved.
+Status: spec approved by Arcy 2026-12-20 ("Procedi"). UI mockup not yet approved.
 
 ## Purpose
 

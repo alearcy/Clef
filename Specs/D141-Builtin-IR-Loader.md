@@ -2,7 +2,7 @@
 
 Extends [D139](D139-Builtin-Equalizer.md) (same family) and [D17](D17-Commands-And-Shortcuts.md).
 
-Status: spec draft, awaiting approval. UI mockup not yet approved.
+Status: spec approved by Arcy 2026-12-20 ("Procedi"). UI mockup not yet approved.
 
 ## Purpose
 
@@ -14,7 +14,7 @@ Convolution plugin that loads external impulse responses, with a waveform view o
 - Parameters: mix, pre-delay, low cut, high cut, output gain, length trim.
 - Waveform display of the loaded IR (with trim marker).
 - Import: drag and drop a file onto the plugin, or import a whole folder (list of IRs in the plugin).
-- The IR is copied into the project so it never breaks when the original moves (proposed default, confirm).
+- The IR is copied into the project so it never breaks when the original moves (confirmed 2026-12-20).
 
 ## DSP and quality
 

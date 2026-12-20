@@ -2,7 +2,7 @@
 
 Extends [D139](D139-Builtin-Equalizer.md) (same family) and [D17](D17-Commands-And-Shortcuts.md).
 
-Status: spec draft, awaiting approval. UI mockup not yet approved.
+Status: spec approved by Arcy 2026-12-20 ("Procedi"). UI mockup not yet approved.
 
 ## Purpose
 
@@ -12,7 +12,8 @@ A classic feed-forward compressor as a normal plugin, with a scrolling display o
 
 - Parameters: threshold, ratio, knee, attack, release, auto make-up (toggle), manual make-up, mix (parallel).
 - Sidechain: external sidechain input plus an internal sidechain high-pass filter. Lookahead was explained to Arcy and is **not** in v1 unless Arcy asks for it (it delays the signal by a few ms so the compressor reacts before a peak; needs plugin latency reported to PDC).
-- Display: a scrolling history of input level and gain reduction, time moving along the timeline (final form of "scrolling" — plugin-local history vs. drawn on the arrangement — to be confirmed in the mockup).
+- Display: a scrolling history of input level and gain reduction inside the plugin window (decided 2026-12-20; drawing it on the arrangement is not in scope).
+- Gain-reduction indicator: the mixer strip and channel strip show a yellow attenuation meter for every plugin that exposes gain reduction (this plugin and compatible hosted plugins). Needs a small "gain reduction" capability on the plugin interface; see Open points.
 
 ## DSP and quality
 
@@ -22,6 +23,8 @@ A classic feed-forward compressor as a normal plugin, with a scrolling display o
 - Audio-thread rules from AGENTS.md; the display reads gain reduction via a lock-free FIFO.
 
 ## Open points
+
+- Which hosted third-party plugins can expose gain reduction (most VST3/AU do not report it); v1 covers built-in plugins only unless a standard parameter is found.
 
 - A generic sidechain selector in every plugin window needs its own spec once the existing sidechain/routing implementation is reviewed.
 
