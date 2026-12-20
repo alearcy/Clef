@@ -324,8 +324,21 @@ void MainComponent::resized()
     browserButton.setToggleState(browserVisible, juce::dontSendNotification);
     assistantButton.setBounds(browserButton.getX() - gap - targetWidth(assistantButton), getHeight() - 34, targetWidth(assistantButton), 26);
     mcpIndicator.setBounds(assistantButton.getX() - 56, getHeight() - 33, 52, 24);
-    const int overviewRight = (mcpIndicator.isVisible() ? mcpIndicator.getX() : assistantButton.getX()) - 12;
+    int statusRight = mcpIndicator.isVisible() ? mcpIndicator.getX() : assistantButton.getX();
     const int overviewLeft = (viewsBelow ? mixerButton.getRight() : infoButton.getRight()) + 12;
+    if (updateBadge.isVisible())
+    {
+        const int badgeW = updateBadge.preferredWidth();
+        const int badgeX = statusRight - 8 - badgeW;
+        if (badgeW > 0 && badgeX - overviewLeft >= 80)
+        {
+            updateBadge.setBounds(badgeX, getHeight() - 32, badgeW, ReleaseUpdateBadge::height);
+            statusRight = badgeX;
+        }
+        else updateBadge.setBounds({});
+    }
+    else updateBadge.setBounds({});
+    const int overviewRight = statusRight - 12;
     projectOverview.setBounds(overviewLeft, getHeight() - 34, std::max(0, overviewRight - overviewLeft), 26);
     status.setBounds(0, 0, 0, 0);
     if (assistantQuestion) assistantQuestion->setBounds(getLocalBounds());

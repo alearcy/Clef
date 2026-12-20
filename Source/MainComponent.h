@@ -26,6 +26,8 @@
 #include "RecordingLatency.h"
 #include "ProjectOverview.h"
 #include "ArticulationLibraries.h"
+#include "ReleaseUpdateChecker.h"
+#include "ReleaseUpdateBadge.h"
 
 namespace composer
 {
@@ -56,6 +58,7 @@ public:
     virtual bool reopenTabs() = 0; // D97: the tabs remembered at the last quit
     virtual bool showRemainingRecoveries() = 0;
     virtual std::shared_ptr<McpServer> mcpServer() = 0;
+    virtual std::shared_ptr<releaseUpdate::ReleaseUpdateService> releaseUpdates() { return {}; }
     virtual bool holdsRecovery(const juce::File& slot) const = 0;
 };
 class MainComponent : public juce::Component, public juce::DragAndDropContainer, private juce::KeyListener, private juce::Timer
@@ -528,6 +531,8 @@ friend struct TemplateUIChecks;
     void installMacMenu();
     void zoomWindow();
     void showAboutDialog(bool licenses); // D125
+    void checkForUpdates(); // D138
+    releaseUpdate::ReleaseUpdateService& releaseUpdateService() { return *updateService; }
     juce::Rectangle<int> unzoomedBounds;
 
     struct EditorDivider : juce::Component
@@ -797,6 +802,12 @@ friend struct TemplateUIChecks;
     AssistantPanel assistantPanel { chat };
     style::TextToggle assistantButton { "ASSISTANT", palette::secondary, style::metrics::body, style::Icon::assistant };
     juce::Label mcpIndicator;
+    std::shared_ptr<releaseUpdate::ReleaseUpdateService> updateService; // D138
+    int updateListenerId = 0;
+    ReleaseUpdateBadge updateBadge;
+    void initialiseReleaseUpdates();
+    void shutdownReleaseUpdates();
+    void syncReleaseUpdateBadge();
     std::deque<std::pair<ToolLayer::Question, ToolLayer::Answer>> questions;
     std::unique_ptr<AssistantQuestion> assistantQuestion;
     juce::String assistantQuestionSource;

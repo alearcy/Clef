@@ -78,6 +78,103 @@ void MainComponent::showAboutDialog(bool licenses)
         .withContent(view, licenses ? AboutView::licensesHeight : AboutView::aboutHeight).withAssociatedComponent(this)
         .withButton("Close", 1), [view](int) {});
 }
+void MainComponent::initialiseReleaseUpdates()
+{
+    updateService = tabs != nullptr ? tabs->releaseUpdates() : nullptr;
+    if (!updateService) updateService = std::make_shared<releaseUpdate::ReleaseUpdateService>();
+    addChildComponent(updateBadge);
+    updateBadge.onOpen = [this]
+    {
+        if (const auto update = updateService ? updateService->visibleUpdate() : std::nullopt)
+            juce::URL(update->url).launchInDefaultBrowser();
+    };
+    updateBadge.onDismiss = [this]
+    {
+        if (updateService) updateService->dismiss();
+    };
+    updateListenerId = updateService->addListener([safe = juce::Component::SafePointer<MainComponent>(this)]
+    {
+        if (safe != nullptr) safe->syncReleaseUpdateBadge();
+    });
+    syncReleaseUpdateBadge();
+}
+void MainComponent::shutdownReleaseUpdates()
+{
+    if (updateService && updateListenerId != 0)
+    {
+        updateService->removeListener(updateListenerId);
+        updateListenerId = 0;
+    }
+}
+void MainComponent::syncReleaseUpdateBadge()
+{
+    if (const auto update = updateService ? updateService->visibleUpdate() : std::nullopt)
+    {
+        updateBadge.setReleaseTag(update->tag);
+        const bool changed = !updateBadge.isVisible();
+        updateBadge.setVisible(true);
+        if (changed) resized();
+        else updateBadge.repaint();
+    }
+    else
+    {
+        const bool changed = updateBadge.isVisible();
+        updateBadge.setVisible(false);
+        if (changed) resized();
+    }
+}
+void MainComponent::checkForUpdates()
+{
+    if (!updateService) return;
+    showStatus("Checking for updates...");
+    updateService->checkAsync(true, [safe = juce::Component::SafePointer<MainComponent>(this)](const releaseUpdate::CheckOutcome& outcome)
+    {
+        if (safe == nullptr) return;
+        if (outcome.status == releaseUpdate::CheckStatus::updateAvailable && outcome.release.has_value())
+        {
+            const auto url = outcome.release->url;
+            safe->showStatus("Clef " + outcome.release->tag + " is available");
+            safe->messageBox = style::Dialog::showScopedAsync(
+                style::Dialog::Options()
+                    .withTitle("Update available")
+                    .withMessage("Clef " + outcome.release->tag + " is available (you have v" + outcome.currentVersion + ").")
+                    .withAssociatedComponent(safe.getComponent())
+                    .withButton("Open Releases", 1)
+                    .withButton("Close", 0),
+                [url](int result)
+                {
+                    if (result == 1) juce::URL(url).launchInDefaultBrowser();
+                });
+        }
+        else if (outcome.status == releaseUpdate::CheckStatus::upToDate)
+        {
+            safe->showStatus("Clef is up to date");
+            safe->messageBox = style::Dialog::showScopedAsync(
+                style::Dialog::Options()
+                    .withTitle("Clef is up to date")
+                    .withMessage("You are running Clef v" + outcome.currentVersion + ", the latest release.")
+                    .withAssociatedComponent(safe.getComponent())
+                    .withButton("Close", 1),
+                [](int) {});
+        }
+        else
+        {
+            const auto reason = outcome.error.isNotEmpty() ? outcome.error : "Could not check GitHub for updates.";
+            safe->showStatus("Update check failed", true);
+            safe->messageBox = style::Dialog::showScopedAsync(
+                style::Dialog::Options()
+                    .withTitle("Could not check for updates")
+                    .withMessage(reason)
+                    .withAssociatedComponent(safe.getComponent())
+                    .withButton("Open Releases", 1)
+                    .withButton("Close", 0),
+                [](int result)
+                {
+                    if (result == 1) juce::URL(releaseUpdate::releasesPageUrl).launchInDefaultBrowser();
+                });
+        }
+    });
+}
 void MainComponent::zoomWindow()
 {
     auto* window = getTopLevelComponent();

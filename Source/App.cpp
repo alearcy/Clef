@@ -80,6 +80,7 @@ private:
             content->front().focusEditor();
             content->startup(); // D97
             content->front().startStartupPluginScan();
+            content->startStartupUpdateCheck(); // D138
         }
         void closeButtonPressed() override { requestClose(); }
         void requestClose() { editor->requestQuit([] { juce::JUCEApplication::quit(); }); }
