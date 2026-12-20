@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(Clef VERSION 0.1.1 LANGUAGES C CXX)
+project(Clef VERSION 0.1.2 LANGUAGES C CXX)
 # Hide internal JUCE/HarfBuzz/Tracktion symbols from loaded plugin bundles so plugins built
 # against another JUCE version cannot coalesce weak/template symbols with Clef at runtime.
 set(CMAKE_C_VISIBILITY_PRESET hidden)
