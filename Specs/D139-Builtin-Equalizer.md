@@ -1,6 +1,6 @@
 # D139 — Built-in equalizer
 
-Extends [D17](D17-Commands-And-Shortcuts.md). Lifts the "no built-in plugins" rule for D139–D141 only. Same plugin family as D140 and D141.
+Extends [D17](D17-Commands-And-Shortcuts.md). Same plugin family as D140 and D141.
 
 Status: spec draft, awaiting approval. UI mockup not yet approved.
 
