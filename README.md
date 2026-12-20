@@ -5,7 +5,7 @@ chords and a convenient piano roll first, then audio. Clef has no built-in instr
 plugins you already own (VST3 and Audio Units).
 
 Built with C++, [JUCE](https://juce.com) and [Tracktion Engine](https://github.com/Tracktion/tracktion_engine).
-Free software under the [AGPL-3.0](LICENSE.md). Version 0.1.1, macOS on Apple silicon.
+Free software under the [AGPL-3.0](LICENSE.md). Version 0.1.2, macOS on Apple silicon.
 
 ![The arrangement: tracks, tempo, markers and chord lanes, automation and the mixer strip](UI/Library/snapshots/window-d121-sequencer.png)
 

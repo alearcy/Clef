@@ -69,6 +69,7 @@ public:
     void changeProgramName(int, const juce::String&) override {}
     void getStateInformation(juce::MemoryBlock& block) override
     {
+        ++stateReads;
         const auto value = gain->get();
         block.replaceAll(&value, sizeof(value));
         // Like Kontakt: different bytes on every save with nothing changed.
@@ -76,6 +77,7 @@ public:
     }
     bool noisyState = false;
     int stateWrites = 0;
+    std::atomic<int> stateReads { 0 };
     void setStateInformation(const void* data, int size) override
     {
         if (size == sizeof(float)) { float value; std::memcpy(&value, data, sizeof(value)); gain->setValue(value); }
@@ -282,6 +284,49 @@ inline void checkHostedInstrument(const juce::File& directory, bool nativePlayba
     session.synchronisePluginState();
     check(!session.isModified(), "After the save, a closed editor no longer counts");
     processor->noisyState = false;
+    // F20: manual save and sync flush only newly created, open, shown-since-flush, or host-notified plugins.
+    check(session.setOpenPluginOnLoad(false).wasOk(), "F20: disable auto-open plugin windows");
+    check(session.addTrack().wasOk() && session.selectTrack(2) && session.loadInstrument(description).wasOk(),
+        "F20: add second hosted instrument");
+    auto* secondHosted = dynamic_cast<tracktion::ExternalPlugin*>(
+        tracktion::getAudioTracks(*engine.getActiveEdits().getEdits()[0])[2]->pluginList[0]);
+    auto* firstProc = dynamic_cast<HeldNoteInstrument*>(hosted->getAudioPluginInstance());
+    auto* secondProc = secondHosted ? dynamic_cast<HeldNoteInstrument*>(secondHosted->getAudioPluginInstance()) : nullptr;
+    check(firstProc != nullptr && secondProc != nullptr && firstProc != secondProc, "F20: locate both hosted instances");
+    check(session.save(project).wasOk(), "F20: baseline save writes initial plugin state");
+    firstProc->stateReads = 0;
+    secondProc->stateReads = 0;
+    if (!(session.save(project).wasOk() && firstProc->stateReads.load() == 0 && secondProc->stateReads.load() == 0))
+        throw std::runtime_error(("F20: repeat save skips untouched external plugins (first="
+            + juce::String(firstProc->stateReads.load()) + " show=" + juce::String(hosted->windowState && hosted->windowState->isWindowShowing() ? 1 : 0)
+            + ", second=" + juce::String(secondProc->stateReads.load()) + " show=" + juce::String(secondHosted->windowState && secondHosted->windowState->isWindowShowing() ? 1 : 0) + ")").toStdString());
+    hosted->showWindowExplicitly();
+    firstProc->gain->setValue(0.81f);
+    hosted->windowState->closeWindowExplicitly();
+    session.synchronisePluginState();
+    check(session.isModified() && firstProc->stateReads.load() == 1 && secondProc->stateReads.load() == 0,
+        "F20: closed edited plugin flushes once on sync");
+    session.synchronisePluginState();
+    check(session.save(project).wasOk() && firstProc->stateReads.load() == 1 && secondProc->stateReads.load() == 0,
+        "F20: already-flushed closed plugin is not flushed again on save");
+    secondProc->gain->setValueNotifyingHost(0.27f);
+    juce::MessageManager::getInstance()->runDispatchLoopUntil(50);
+    firstProc->stateReads = 0;
+    secondProc->stateReads = 0;
+    check(session.save(project).wasOk() && firstProc->stateReads.load() == 0 && secondProc->stateReads.load() == 1,
+        "F20: host-notified parameter change flushes only the changed plugin");
+    check(session.open(project).wasOk(), "F20: reopen saved project");
+    {
+        auto tracks = tracktion::getAudioTracks(*engine.getActiveEdits().getEdits()[0]);
+        auto* p1 = tracks[1]->pluginList.findFirstPluginOfType<tracktion::ExternalPlugin>();
+        auto* p2 = tracks[2]->pluginList.findFirstPluginOfType<tracktion::ExternalPlugin>();
+        auto* i1 = p1 ? dynamic_cast<HeldNoteInstrument*>(p1->getAudioPluginInstance()) : nullptr;
+        auto* i2 = p2 ? dynamic_cast<HeldNoteInstrument*>(p2->getAudioPluginInstance()) : nullptr;
+        check(i1 != nullptr && i2 != nullptr
+            && std::abs(i1->gain->get() - 0.81f) < 0.001f
+            && std::abs(i2->gain->get() - 0.27f) < 0.001f,
+            "F20: both selective-flushed plugins round-trip their exact state");
+    }
     manager.createPluginInstance = {};
 }
 }

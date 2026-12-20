@@ -25,9 +25,12 @@ public:
     }
     std::vector<Node*> getDirectInputNodes() override { return { input.get() }; }
     bool isReadyToProcess() override { return input->hasProcessed(); }
-    void prepareToPlay (const tracktion::graph::PlaybackInitialisationInfo&) override
+    void prepareToPlay (const tracktion::graph::PlaybackInitialisationInfo& info) override
     {
         latency = input->getNodeProperties().latencyNumSamples; // what the input delays still belongs to the range
+        if (auto* old = findNodeWithIDIfNonZero<ComposerSourceEndNode> (info.nodeGraphToReplace, getNodeProperties().nodeID))
+            state = old->state;
+        if (! state) state = std::make_shared<State>();
     }
 
     void process (ProcessContext& pc) override
@@ -56,14 +59,14 @@ public:
         {
             if (message.getTimeStamp() >= cut) continue;
             midi.add (message);
-            if (message.isNoteOn()) held[slot (message)] = message;
-            else if (message.isNoteOff()) held[slot (message)].reset();
+            if (message.isNoteOn()) state->held[slot (message)] = message;
+            else if (message.isNoteOff()) state->held[slot (message)].reset();
         }
-        if (released || boundary >= range.getEnd()) return;
+        if (state->released || boundary >= range.getEnd()) return;
 
-        released = true;
+        state->released = true;
         const auto at = static_cast<double> (juce::jmax<int64_t> (0, boundary - range.getStart())) / getSampleRate();
-        for (auto& note : held)
+        for (auto& note : state->held)
         {
             if (! note) continue;
             auto off = *note;
@@ -79,12 +82,17 @@ public:
 private:
     static size_t slot (const juce::MidiMessage& m) { return static_cast<size_t> ((m.getChannel() - 1) * 128 + m.getNoteNumber()); }
 
+    struct State
+    {
+        std::array<std::optional<MidiMessageWithSource>, 16 * 128> held;
+        bool released = false;
+    };
+
     std::unique_ptr<Node> input;
     const double end;
     const Kind kind;
     int64_t latency = 0;
-    std::array<std::optional<MidiMessageWithSource>, 16 * 128> held;
-    bool released = false;
+    std::shared_ptr<State> state;
 };
 
 // The node itself when this graph is not a bounded render.
@@ -92,7 +100,7 @@ inline std::unique_ptr<tracktion::graph::Node> composerSourceEnd (std::unique_pt
                                                                  ComposerSourceEndNode::Kind kind)
 {
     const auto end = composer::renderSourceEnd::seconds.load();
-    if (node == nullptr || ! params.forRendering || end < 0.0) return node;
+    if (node == nullptr || end < 0.0) return node;
     return tracktion::graph::makeNode<ComposerSourceEndNode> (std::move (node), params.processState, end, kind);
 }
 }

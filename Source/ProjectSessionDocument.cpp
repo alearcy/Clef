@@ -476,20 +476,89 @@ void ProjectSession::flushForSave()
 {
     endTrackStateGesture();
     releaseHeldAutomation(); // D61: a hand hold's bypass is never saved
-    stop();
+    if (isPlaying() || isRecording() || playlistOn || chordTake || !liveNotes.empty() || !recordingAudioTracks.empty())
+        stop();
+    else
+        auditionKeyUpAll();
     endTakeSolos(); // D76: the document keeps the comp
     writeDocumentViewState(edit->state);
+}
+
+void ProjectSession::flushStateSelectively(bool openPluginsAlreadyFlushed)
+{
+    JUCE_ASSERT_MESSAGE_THREAD
+    if (!edit) return;
+    edit->state.setProperty(te::IDs::appVersion, engine->getPropertyStorage().getApplicationVersion(), nullptr);
+    edit->state.setProperty(te::IDs::modifiedBy, engine->getPropertyStorage().getUserName(), nullptr);
+    for (auto* p : te::getAllPlugins(*edit, true))
+    {
+        if (auto* ext = dynamic_cast<te::ExternalPlugin*>(p))
+        {
+            const bool showing = ext->windowState != nullptr && ext->windowState->isWindowShowing();
+            const bool needsEditorFlush = (showing && !openPluginsAlreadyFlushed)
+                                       || (!showing && pluginsNeedingFlush.contains(ext->itemID));
+            const bool neverFlushed = !ext->state.hasProperty(te::IDs::state)
+                                   && ext->getAudioPluginInstance() != nullptr;
+            if (needsEditorFlush || neverFlushed)
+            {
+                ext->flushPluginStateToValueTree();
+                if (!showing) pluginsNeedingFlush.removeAllInstancesOf(ext->itemID);
+            }
+            else if (!showing)
+            {
+                edit->flushPluginStateIfNeeded(*ext);
+            }
+        }
+        else
+        {
+            p->flushPluginStateToValueTree();
+        }
+    }
+    for (auto* m : te::getAllModifiers(*edit)) m->flushPluginStateToValueTree();
+    bool hasAra = false;
+    for (auto* at : te::getAudioTracks(*edit))
+    {
+        // ClipTrack::flushStateToValueTree() calls Track::flushStateToValueTree() which would unconditionally
+        // flush every plugin on the track; plugins were already flushed selectively above, so flush clips and output.
+        for (auto* item : at->getClips())
+        {
+            item->flushStateToValueTree();
+            if (!hasAra)
+                if (auto* audio = dynamic_cast<te::AudioClipBase*>(item); audio != nullptr && audio->isUsingARA())
+                    hasAra = true;
+        }
+        at->getOutput().flushStateToValueTree();
+    }
+    if (hasAra) edit->getARADocument().flushStateToValueTree();
+}
+
+bool ProjectSession::writeXmlDirect(const juce::ValueTree& state, const juce::File& target, juce::int64* bytesWritten)
+{
+    const auto xml = state.createXml();
+    if (!xml) return false;
+    juce::FileOutputStream out(target, 1 << 18);
+    if (!out.openedOk()) return false;
+    out.setPosition(0);
+    out.truncate();
+    juce::XmlElement::TextFormat format;
+    format.lineWrapLength = std::numeric_limits<int>::max();
+    xml->writeTo(out, format);
+    out.flush();
+    if (out.getStatus().failed()) return false;
+    if (bytesWritten != nullptr) *bytesWritten = out.getPosition();
+    return true;
 }
 
 juce::Result ProjectSession::save(const juce::File& file)
 {
     if (audioImportJob) return juce::Result::fail("Wait for the audio import to finish, or cancel it, before saving.");
-    waitForRecoveryWorker();
+    waitForRecoveryWorker(true);
     flushForSave();
+    flushStateSelectively();
     // D05: the document is a package; a legacy flat file becomes one, its original kept as -legacy.
     const auto previousRoot = mediaRoot();
     if (auto result = projectPackage::save(file, previousRoot,
-            [this](const juce::File& xml) { return te::EditFileOperations(*edit).writeToFile(xml, false); });
+            [this](const juce::File& xml) { return writeXmlDirect(edit->state, xml); });
         result.failed())
         return result;
     edit->editFileRetriever = [xml = projectPackage::editFile(file)] { return xml; };
@@ -503,8 +572,13 @@ juce::Result ProjectSession::save(const juce::File& file)
     modified = false;
     retireRecovery();
     pluginsShownSinceSave.clear(); // plugin editors count again from here; an editor still open keeps counting
-    for (auto* p : te::getAllPlugins(*edit, false))
-        if (p->windowState != nullptr && p->windowState->isWindowShowing()) pluginsShownSinceSave.add(p->itemID);
+    pluginsNeedingFlush.clear();
+    for (auto* p : te::getAllPlugins(*edit, true))
+        if (p->windowState != nullptr && p->windowState->isWindowShowing())
+        {
+            pluginsShownSinceSave.add(p->itemID);
+            pluginsNeedingFlush.add(p->itemID);
+        }
     return juce::Result::ok();
 }
 
@@ -552,14 +626,20 @@ std::shared_ptr<te::EditLoader::Handle> ProjectSession::openAsync(const juce::Fi
     });
 }
 
-juce::Result ProjectSession::readDocument(const juce::File& file, juce::ValueTree& state)
+juce::Result ProjectSession::validateDocumentState(const juce::ValueTree& state)
 {
-    std::unique_ptr<juce::XmlElement> xml;
-    if (const auto result = documentXml::read(projectPackage::editFile(file), xml); result.failed()) return result;
-    if (!xml || !xml->hasTagName("EDIT")
-        || !juce::isPositiveAndNotGreaterThan(xml->getIntAttribute("composerSchemaVersion"), 3))
+    if (!state.isValid() || !state.hasType("EDIT")
+        || !juce::isPositiveAndNotGreaterThan(static_cast<int>(state["composerSchemaVersion"]), 3))
         return juce::Result::fail("Unrecognised format. Open a Clef project or a legacy .composer document.");
-    state = juce::ValueTree::fromXml(*xml);
+    const auto exceedsDepth = [](const auto& self, const juce::ValueTree& node, int depth) -> bool
+    {
+        if (depth > documentXml::maximumDepth) return true;
+        for (const auto& child : node)
+            if (self(self, child, depth + 1)) return true;
+        return false;
+    };
+    if (exceedsDepth(exceedsDepth, state, 1))
+        return juce::Result::fail("XML nesting exceeds the document/preset limit of 256 elements.");
     if (auto result = articulation::validate(state, state); result.failed()) return result;
     if (auto result = directions::validateTree(state); result.failed()) return result;
     // Validate audio positions before Tracktion constructs clips and normalises invalid values.
@@ -575,6 +655,17 @@ juce::Result ProjectSession::readDocument(const juce::File& file, juce::ValueTre
                         return juce::Result::fail("Invalid audio clip position, offset or length.");
                 }
     return juce::Result::ok();
+}
+
+juce::Result ProjectSession::readDocument(const juce::File& file, juce::ValueTree& state)
+{
+    std::unique_ptr<juce::XmlElement> xml;
+    if (const auto result = documentXml::read(projectPackage::editFile(file), xml); result.failed()) return result;
+    if (!xml || !xml->hasTagName("EDIT")
+        || !juce::isPositiveAndNotGreaterThan(xml->getIntAttribute("composerSchemaVersion"), 3))
+        return juce::Result::fail("Unrecognised format. Open a Clef project or a legacy .composer document.");
+    state = juce::ValueTree::fromXml(*xml);
+    return validateDocumentState(state);
 }
 
 juce::Result ProjectSession::adoptOpened(std::unique_ptr<te::Edit> candidate, const juce::File& file, const juce::File& recoveredFrom, bool untitled)
@@ -709,6 +800,7 @@ juce::Result ProjectSession::adoptOpened(std::unique_ptr<te::Edit> candidate, co
     // A migrated document stays modified until the added master, routes and marker lane are saved.
     modified = masterCreated || markersAdopted || recoveredFrom != juce::File();
     pluginsShownSinceSave.clear();
+    pluginsNeedingFlush.clear();
     refreshMidiChase();
     updateLowLatency();
     // Build the playback graph now (plugins prepared, sample libraries loading) instead of on Tracktion's

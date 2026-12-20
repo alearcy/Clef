@@ -969,7 +969,7 @@ juce::PopupMenu MainComponent::AppMenuModel::getMenuForIndex(int index, const ju
     else if (index == 4)
     {
         add(command::minimiseWindow); add(command::zoomWindow);
-        add(command::showAbout, true); add(command::showLicenses);
+        add(command::showAbout, true); add(command::showLicenses); add(command::checkForUpdates);
     }
     else
     {

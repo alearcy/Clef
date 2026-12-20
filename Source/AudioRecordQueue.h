@@ -110,6 +110,7 @@ public:
         return stopReason();
     }
     void setWriteFunction(WriteFunction function) noexcept { write.store(function, std::memory_order_release); }
+    WriteFunction writeFunction() const noexcept { return write.load(std::memory_order_acquire); }
 
     // Audio thread. `channels` null queues silence. False when the block was not queued.
     bool push(WriterState& state, void* writer, void* thumbnail, const float* const* channels, int numChannels, int start, int numSamples) noexcept

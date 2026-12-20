@@ -658,6 +658,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     showResult(session.initialisePlayback());
     updateTransport();
     initialiseAssistant(settingsDirectory);
+    initialiseReleaseUpdates();
     startTimerHz(30);
 }
 MainComponent::~MainComponent()
@@ -666,6 +667,7 @@ MainComponent::~MainComponent()
     stopStartupPluginScan();
     if (session.isFront()) session.engineHost().audioDiagnostics().finish(); // D135: closing the project ends its session
     style::removeThemeListener(this);
+    shutdownReleaseUpdates();
     shutdownAssistant();
     loadHandle.reset(); // cancels an open in flight and joins its thread while the session still exists
     removeMouseListener(&pressWatcher);

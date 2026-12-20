@@ -28,21 +28,27 @@ struct ProjectSession::RecoveryWorker
 {
     std::thread thread;
     std::atomic<bool> busy { false };
+    std::atomic<bool> cancel { false };
     std::mutex mutex;
     bool hasResult = false;
     juce::String error;
 
     ~RecoveryWorker()
     {
+        cancel.store(true, std::memory_order_relaxed);
         if (thread.joinable()) thread.join();
     }
 
     static juce::Result writeCheckpointFiles(const juce::File& slot, const juce::File& original,
                                              const juce::File& mediaRoot, const juce::ValueTree& state,
                                              const std::vector<std::pair<juce::String, juce::String>>& captureInputs,
-                                             juce::File& publishedOut)
+                                             juce::File& publishedOut,
+                                             const std::atomic<bool>* cancelFlag = nullptr)
     {
+        const auto cancelled = [&] { return cancelFlag != nullptr && cancelFlag->load(std::memory_order_relaxed); };
         const auto failed = juce::Result::fail("Could not write the session recovery copy. Any previous copy is still available.");
+        if (cancelled()) return failed;
+        if (ProjectSession::validateDocumentState(state).failed()) return failed;
         if (slot.createDirectory().failed()) return failed;
         const auto old = recovery::checkpoints(slot);
         const auto previous = old.empty() ? juce::File() : old.front().checkpoint;
@@ -56,16 +62,20 @@ struct ProjectSession::RecoveryWorker
         info.setAttribute("original", original == juce::File() ? juce::String() : original.getFullPathName());
         for (const auto& [id, name] : captureInputs)
         {
+            if (cancelled()) return rollback();
             juce::XmlElement input("INPUT");
             input.setAttribute("name", name);
             if (!input.writeTo(stage.getChildFile("Capture-" + id + ".xml"))) return rollback();
         }
-        const auto xml = state.createXml();
-        juce::ValueTree validated;
-        if (!xml || !xml->writeTo(projectPackage::editFile(stage))
-            || ProjectSession::readDocument(stage, validated).failed()
+        if (cancelled()) return rollback();
+        juce::int64 xmlBytes = 0;
+        if (!ProjectSession::writeXmlDirect(state, projectPackage::editFile(stage), &xmlBytes)
+            || xmlBytes <= 0 || xmlBytes > documentXml::maximumBytes
+            || cancelled()
             || !recovery::carryMedia(mediaRoot, stage, previous)
+            || cancelled()
             || !info.writeTo(stage.getChildFile("Recovery.xml"))
+            || cancelled()
             || !stage.moveFileTo(published))
             return rollback();
         for (const auto& entry : old) entry.checkpoint.deleteRecursively();
@@ -79,10 +89,12 @@ void ProjectSession::RecoveryWorkerDeleter::operator()(RecoveryWorker* worker) c
     delete worker;
 }
 
-void ProjectSession::waitForRecoveryWorker()
+void ProjectSession::waitForRecoveryWorker(bool cancel)
 {
     if (!recoveryWorker) return;
+    if (cancel) recoveryWorker->cancel.store(true, std::memory_order_relaxed);
     if (recoveryWorker->thread.joinable()) recoveryWorker->thread.join();
+    recoveryWorker->cancel.store(false, std::memory_order_relaxed);
     recoveryWorker->busy.store(false);
     const std::scoped_lock hold(recoveryWorker->mutex);
     recoveryWorker->hasResult = false;
@@ -96,7 +108,7 @@ juce::File ProjectSession::recoveryDirectory() const
 
 void ProjectSession::retireRecovery()
 {
-    waitForRecoveryWorker();
+    waitForRecoveryWorker(true);
     if (recoverySlot != juce::File() && recoverySlot.isDirectory()
         && !recovery::retire(recoverySlot) && onRecoveryWarning)
         onRecoveryWarning("The recovery copy could not be retired.");
@@ -134,7 +146,12 @@ juce::String ProjectSession::pollRecovery()
     if (!recoveryAfterStop && now < recoveryDue) return {};
     recoveryDue = now + 60000;
     const bool immediate = std::exchange(recoveryAfterStop, false);
-    if (!isModified()) synchronisePluginState();
+    bool flushedShown = false;
+    if (!isModified())
+    {
+        synchronisePluginState();
+        flushedShown = true;
+    }
     if (!isModified()) return {};
     if (immediate)
     {
@@ -144,47 +161,27 @@ juce::String ProjectSession::pollRecovery()
         return {};
     }
     // Periodic autosave: snapshot on the message thread without stalling on untouched external plugins,
-    // then run XML serialisation, validation and media carry on a background thread.
+    // then run XML serialisation, in-memory validation and media carry on a background thread.
     if (recoverySlot == juce::File())
     {
         recoverySlot = recoveryDirectory().getChildFile("Session-" + juce::Uuid().toString());
         recoveryOriginal = documentFile;
     }
-    edit->state.setProperty(te::IDs::appVersion, engine->getPropertyStorage().getApplicationVersion(), nullptr);
-    edit->state.setProperty(te::IDs::modifiedBy, engine->getPropertyStorage().getUserName(), nullptr);
-    for (auto* p : te::getAllPlugins(*edit, true))
-    {
-        if (dynamic_cast<te::ExternalPlugin*>(p) != nullptr)
-        {
-            if (pluginsShownSinceSave.contains(p->itemID)
-                || (p->windowState != nullptr && p->windowState->isWindowShowing()))
-                p->flushPluginStateToValueTree();
-            else
-                edit->flushPluginStateIfNeeded(*p);
-        }
-        else
-        {
-            p->flushPluginStateToValueTree();
-        }
-    }
-    for (auto* m : te::getAllModifiers(*edit)) m->flushPluginStateToValueTree();
-    for (auto* at : te::getAudioTracks(*edit))
-    {
-        at->flushStateToValueTree();
-        at->getOutput().flushStateToValueTree();
-    }
+    flushStateSelectively(flushedShown);
     auto state = edit->state.createCopy();
     writeDocumentViewState(state);
     clearHeldAutomationInSnapshot(state);
     if (!recoveryWorker) recoveryWorker.reset(new RecoveryWorker());
     if (recoveryWorker->thread.joinable()) recoveryWorker->thread.join();
+    recoveryWorker->cancel.store(false, std::memory_order_relaxed);
     recoveryWorker->busy.store(true);
     auto* worker = recoveryWorker.get();
     const auto slot = recoverySlot, original = recoveryOriginal, media = mediaRoot();
     worker->thread = std::thread([worker, slot, original, media, state = std::move(state)]() mutable
     {
         juce::File published;
-        const auto result = RecoveryWorker::writeCheckpointFiles(slot, original, media, state, {}, published);
+        const auto result = RecoveryWorker::writeCheckpointFiles(slot, original, media, state, {}, published, &worker->cancel);
+        if (!worker->cancel.load(std::memory_order_relaxed))
         {
             const std::scoped_lock hold(worker->mutex);
             worker->error = result.wasOk() ? juce::String() : result.getErrorMessage();
@@ -198,13 +195,13 @@ juce::String ProjectSession::pollRecovery()
 juce::Result ProjectSession::writeRecoveryCheckpoint(const std::vector<juce::ValueTree>& inputs)
 {
     JUCE_ASSERT_MESSAGE_THREAD
-    waitForRecoveryWorker();
+    waitForRecoveryWorker(true);
     if (recoverySlot == juce::File())
     {
         recoverySlot = recoveryDirectory().getChildFile("Session-" + juce::Uuid().toString());
         recoveryOriginal = documentFile;
     }
-    edit->flushState();
+    flushStateSelectively();
     auto state = edit->state.createCopy();
     writeDocumentViewState(state);
     clearHeldAutomationInSnapshot(state);

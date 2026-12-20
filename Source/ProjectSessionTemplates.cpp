@@ -81,7 +81,7 @@ juce::Result ProjectSession::saveAsTemplate(const juce::String& category, const 
         target = projectTemplate::fileFor(root, category, finalName);
     }
     flushForSave();
-    edit->flushState();
+    flushStateSelectively();
     auto state = edit->state.createCopy();
     if (!includeParts) stripParts(state);
     if (const auto made = target.getParentDirectory().createDirectory(); made.failed()) return made;

@@ -5,11 +5,61 @@
 // presets, names and cancelling are checked on the files. Included after GluePlaybackChecks.h (residualDb) and the
 // tone, import and part helpers it reuses.
 #include "RenderExport.h"
+#include "AudioRecordQueue.h"
+#include "MonitorGainEffect.h"
 #include "PcmQuantizationChecks.h"
 
 namespace
 {
 namespace rx = composer::renderExport;
+
+// F19: drives Tracktion's hosted software audio device synchronously from the render progress callback,
+// so audible real-time renders run deterministically on both macOS and headless CI without hardware audio.
+struct HostedRenderDriver
+{
+    composer::ProjectSession& session;
+    te::HostedAudioDeviceInterface& io;
+    juce::AudioBuffer<float> buffer;
+    juce::MidiBuffer noMidi;
+    float liveOutputPeak = 0.0f;
+    int blocksPumped = 0;
+
+    HostedRenderDriver(composer::ProjectSession& s, double sampleRate = 48000.0, int blockSize = 128, int outputChannels = 2)
+        : session(s), io(te::Engine::getEngines()[0]->getDeviceManager().getHostedAudioDeviceInterface()), buffer(outputChannels, blockSize)
+    {
+        te::HostedAudioDeviceInterface::Parameters params;
+        params.inputChannels = 0;
+        params.outputChannels = outputChannels;
+        params.sampleRate = sampleRate;
+        params.blockSize = blockSize;
+        io.initialise(params);
+        io.prepareToPlay(params.sampleRate, params.blockSize);
+        check(session.initialisePlayback().wasOk(), "F19 hosted audio device ready");
+        juce::MessageManager::getInstance()->runDispatchLoopUntil(20);
+    }
+
+    void resetPeaks() { liveOutputPeak = 0.0f; blocksPumped = 0; }
+
+    std::function<bool(const composer::ProjectSession::RenderProgress&)> progress(
+        std::function<bool(const composer::ProjectSession::RenderProgress&)> extra = {}, int blocksPerTick = 64)
+    {
+        return [this, extra = std::move(extra), blocksPerTick](const composer::ProjectSession::RenderProgress& p) -> bool
+        {
+            if (extra && !extra(p)) return false;
+            if (!p.preparing && !p.finishing && session.isPlaying())
+            {
+                for (int b = 0; b < blocksPerTick && session.isPlaying(); ++b)
+                {
+                    buffer.clear();
+                    io.processBlock(buffer, noMidi);
+                    liveOutputPeak = std::max(liveOutputPeak, buffer.getMagnitude(0, 0, buffer.getNumSamples()));
+                    ++blocksPumped;
+                }
+            }
+            return true;
+        };
+    }
+};
 
 juce::AudioBuffer<float> readAudio(const juce::File& file, double* rate = nullptr, int* bits = nullptr)
 {
@@ -190,6 +240,7 @@ void checkMonoStaysOutOfDeliveries(const juce::File& folder)
     writer.reset();
 
     composer::ProjectSession session(folder.getChildFile("MonoSettings"));
+    HostedRenderDriver driver(session, rate);
     check(session.addAudioTrack().wasOk(), "F11 an audio track");
     check(session.importAudio({ file }, session.selectedTrackIdentity(), 0).wasOk(), "F11 import");
     finishImport(session);
@@ -204,8 +255,10 @@ void checkMonoStaysOutOfDeliveries(const juce::File& folder)
         s.pattern = name;
         s.realTime = realTime;
         composer::ProjectSession::RenderOutcome outcome;
-        const auto result = session.render(s, session.renderPlan(s), {}, {}, outcome);
-        check(result.wasOk() && outcome.files.size() == 1 && session.masterMono() == mono, "F11 render, leaving MONO as it was");
+        const auto result = session.render(s, session.renderPlan(s), {}, realTime ? driver.progress() : std::function<bool(const composer::ProjectSession::RenderProgress&)>{}, outcome);
+        check(result.wasOk() && outcome.files.size() == 1 && session.masterMono() == mono,
+              ("F11 render, leaving MONO as it was (rt=" + juce::String(realTime ? 1 : 0) + " files=" + juce::String(static_cast<int>(outcome.files.size()))
+               + " mono=" + juce::String(session.masterMono() ? 1 : 0) + "): " + result.getErrorMessage()).toRawUTF8());
         return readAudio(outcome.files[0].file);
     };
     const auto stereo = mix("stereo", false, false);
@@ -309,11 +362,13 @@ void checkIsolatedTail(const juce::File& folder, double rate, bool compensated)
     s.range = rx::RangeKind::loop;
     s.tailSeconds = 1.0;
     s.sampleRate = rate;
-    s.realTime = !compensated && rate == 48000; // one paced pass; the others are offline
+    s.realTime = !compensated && rate == 48000; // one live pass; the others are offline
     s.bitDepth = 32;
     s.folder = folder.getChildFile("TailRenders " + label).getFullPathName();
+    std::optional<HostedRenderDriver> driver;
+    if (s.realTime) driver.emplace(session, rate);
     composer::ProjectSession::RenderOutcome outcome;
-    const auto result = session.render(s, session.renderPlan(s), {}, {}, outcome);
+    const auto result = session.render(s, session.renderPlan(s), {}, s.realTime ? driver->progress() : std::function<bool(const composer::ProjectSession::RenderProgress&)>{}, outcome);
     check(result.wasOk() && outcome.files.size() == 3, ("F12 render: " + result.getErrorMessage()).toRawUTF8());
     const auto range = session.renderRanges(rx::RangeKind::loop)[0];
     const auto boundary = static_cast<int>(std::llround(range.end * rate));
@@ -334,10 +389,205 @@ void checkIsolatedTail(const juce::File& folder, double rate, bool compensated)
     for (int i = release + 2; i < wet.getNumSamples() && rise < 0; ++i) if (x[i] > x[i - 1] + 1.0e-5f) rise = i;
     check(rise < 0, ("F12 nothing new is struck after the boundary " + label + "rise at " + juce::String(rise - release)).toRawUTF8());
     check(x[release + static_cast<int>(rate * 0.1)] > 0.05f && x[release + static_cast<int>(rate * 0.1)] < 0.1f,
-          ("F12 the release decays into the tail " + label + juce::String(x[release + static_cast<int>(rate * 0.1)])).toRawUTF8());
+          ("F12 the release decays into the tail " + label + juce::String(x[release + static_cast<int>(rate * 0.1)])
+           + " at release=" + juce::String(release) + " boundary=" + juce::String(boundary)
+           + " x[release]=" + juce::String(x[release]) + " x[release+10]=" + juce::String(x[release + 10])).toRawUTF8());
     // Past the render's first samples, where a mix and a stem ramp in differently.
     check(residualDb(mix, sumOf({ audio, wet }), 64, mix.getNumSamples()) < -90, ("F12 the mix has the same boundary " + label).toRawUTF8());
     std::cout << "F12 isolated tail PASS " << label << "\n";
+}
+
+// F19: audible real-time render through the live playback graph.
+void checkAudibleRealTimeRender(const juce::File& folder)
+{
+    const double rate = 48000.0;
+    composer::ProjectSession session(folder.getChildFile("F19Settings"));
+    auto& engine = *te::Engine::getEngines()[0];
+    engine.getPluginManager().createPluginInstance = [](const juce::PluginDescription&, double, int, juce::String&)
+        -> std::unique_ptr<juce::AudioPluginInstance>
+    {
+        return std::make_unique<composer::MonitorGainEffect>();
+    };
+    HostedRenderDriver driver(session, rate, 128, 2);
+
+    const auto addTone = [&](const juce::String& name, double hertz, float level) {
+        check(session.addAudioTrack().wasOk(), "F19 add track");
+        const auto track = session.selectedTrackIdentity();
+        check(session.importAudio({ writeToneWave(folder.getChildFile("f19-" + name + ".wav"), rate, 1.0, hertz, level) }, track, 0).wasOk(), "F19 import tone");
+        finishImport(session);
+        return track;
+    };
+    const auto a = addTone("A", 440, 0.15f), b = addTone("B", 660, 0.10f), c = addTone("C", 880, 0.08f);
+    check(session.routeToNewBus({ c }).wasOk(), "F19 route C to bus");
+    check(session.createFolder("Strings", { a, b }).wasOk(), "F19 create visual folder");
+
+    juce::String idA, idB, idC, idBus, idFolder, nameBus;
+    for (const auto& s : session.renderSources())
+    {
+        if (s.name == session.trackName(a)) idA = s.id;
+        else if (s.name == session.trackName(b)) idB = s.id;
+        else if (s.name == session.trackName(c)) idC = s.id;
+        else if (s.kind == composer::ProjectSession::RenderSource::Kind::bus) { idBus = s.id; nameBus = s.name; }
+        else if (s.kind == composer::ProjectSession::RenderSource::Kind::folder) idFolder = s.id;
+    }
+    check(idA.isNotEmpty() && idB.isNotEmpty() && idC.isNotEmpty() && idBus.isNotEmpty() && idFolder.isNotEmpty(), "F19 all sources found");
+
+    const auto outDir = folder.getChildFile("F19Renders");
+    rx::Settings offline;
+    offline.mix = true;
+    offline.sources = { idA, idB, idC, idBus, idFolder };
+    offline.range = rx::RangeKind::project;
+    offline.tailSeconds = 0.25;
+    offline.sampleRate = rate;
+    offline.bitDepth = 32;
+    offline.folder = outDir.getFullPathName();
+    offline.pattern = "off-$source";
+
+    composer::ProjectSession::RenderOutcome offOut, rtOut;
+    check(session.render(offline, session.renderPlan(offline), {}, {}, offOut).wasOk() && offOut.files.size() == 6, "F19 offline baseline");
+
+    // 1. Single-pass live capture of Mix + track stems + bus + visual folder matches offline within -90 dBFS.
+    auto rt = offline;
+    rt.realTime = true;
+    rt.pattern = "rt-$source";
+    driver.resetPeaks();
+    const auto rtRes = session.render(rt, session.renderPlan(rt), {}, driver.progress(), rtOut);
+    check(rtRes.wasOk() && rtOut.files.size() == 6, ("F19 live single-pass render: " + rtRes.getErrorMessage()).toRawUTF8());
+    const float dryLivePeak = driver.liveOutputPeak;
+    check(dryLivePeak > 0.1f, "F19 live output is audible during real-time render");
+    for (const auto& offFile : offOut.files)
+    {
+        const auto* rtFile = fileFor(rtOut.files, offFile.source);
+        check(rtFile != nullptr, ("F19 missing rt file for " + offFile.source).toRawUTF8());
+        const auto aOff = readAudio(offFile.file), aRt = readAudio(rtFile->file);
+        check(aOff.getNumSamples() == aRt.getNumSamples(), ("F19 aligned length for " + offFile.source).toRawUTF8());
+        check(residualDb(aRt, aOff, 0, aOff.getNumSamples()) < -90.0, ("F19 parity within -90 dBFS for " + offFile.source).toRawUTF8());
+    }
+
+    // 2. Monitor FX stays active on live audible output but is excluded from exported files.
+    auto& fx = session.monitorFx();
+    fx.refreshDevice();
+    const auto pairs = fx.pairs();
+    check(!pairs.empty() && pairs[0].available, "F19 Monitor FX pair available");
+    juce::PluginDescription monitorDesc;
+    composer::MonitorGainEffect().fillInPluginDescription(monitorDesc);
+    check(fx.addPlugin(pairs[0], monitorDesc).wasOk(), "F19 add x4 Monitor FX");
+    fx.setEnabled(true);
+    auto rtMon = rt;
+    rtMon.sources = { idA };
+    rtMon.pattern = "mon-$source";
+    driver.resetPeaks();
+    composer::ProjectSession::RenderOutcome monOut;
+    check(session.render(rtMon, session.renderPlan(rtMon), {}, driver.progress(), monOut).wasOk() && monOut.files.size() == 2, "F19 render with Monitor FX");
+    check(driver.liveOutputPeak > dryLivePeak * 3.0f, "F19 Monitor FX is active on live monitoring output");
+    const auto offMix = readAudio(fileFor(offOut.files, "Mix")->file);
+    const auto monMix = readAudio(fileFor(monOut.files, "Mix")->file);
+    check(residualDb(monMix, offMix, 0, offMix.getNumSamples()) < -90.0, "F19 Monitor FX is absent from exported mix");
+    fx.setEnabled(false);
+
+    // 3. Explicitly chosen muted stem is captured in isolation without leaking into the mix.
+    check(session.setTrackState({ b }, false, true).wasOk() && session.trackMuted(b), "F19 mute B");
+    auto mutedOff = offline;
+    mutedOff.sources = { idA, idB };
+    mutedOff.pattern = "moff-$source";
+    composer::ProjectSession::RenderOutcome mOffOut, mRtOut;
+    check(session.render(mutedOff, session.renderPlan(mutedOff), {}, {}, mOffOut).wasOk(), "F19 offline muted baseline");
+    auto mutedRt = mutedOff;
+    mutedRt.realTime = true;
+    mutedRt.pattern = "mrt-$source";
+    driver.resetPeaks();
+    check(session.render(mutedRt, session.renderPlan(mutedRt), {}, driver.progress(), mRtOut).wasOk() && mRtOut.files.size() == 3, "F19 live muted render");
+    check(session.trackMuted(b), "F19 B stays muted after render");
+    for (const auto& f : mOffOut.files)
+    {
+        const auto aOff = readAudio(f.file), aRt = readAudio(fileFor(mRtOut.files, f.source)->file);
+        check(residualDb(aRt, aOff, 0, aOff.getNumSamples()) < -90.0, ("F19 muted parity for " + f.source).toRawUTF8());
+    }
+    check(session.setTrackState({ b }, false, false).wasOk(), "F19 unmute B");
+
+    // 4. Different output sample rate (44100 Hz and 96000 Hz from 48000 Hz live capture).
+    const auto projRange = session.renderRanges(rx::RangeKind::project)[0];
+    const double projSeconds = projRange.end - projRange.start;
+    for (const double targetRate : { 44100.0, 96000.0 })
+    {
+        auto rs = rt;
+        rs.sources = {};
+        rs.tailSeconds = 0.0;
+        rs.sampleRate = targetRate;
+        rs.pattern = "rs-" + juce::String(juce::roundToInt(targetRate));
+        driver.resetPeaks();
+        composer::ProjectSession::RenderOutcome rsOut;
+        const auto res = session.render(rs, session.renderPlan(rs), {}, driver.progress(), rsOut);
+        check(res.wasOk() && rsOut.files.size() == 1, ("F19 resampled live render: " + res.getErrorMessage()).toRawUTF8());
+        double gotRate = 0;
+        const auto got = readAudio(rsOut.files[0].file, &gotRate);
+        check(std::abs(gotRate - targetRate) < 1.0 && std::abs(got.getNumSamples() - std::llround(projSeconds * targetRate)) <= 2
+              && got.getMagnitude(0, got.getNumSamples()) > 0.1f, "F19 resampled header, length and signal");
+    }
+
+    // 5. Simulated capture queue overflow aborts with explicit error and leaves existing target intact (F09).
+    auto ov = rt;
+    ov.sources = {};
+    ov.tailSeconds = 8.0; // exceeds the 6 s default capture pool when the writer is stalled
+    ov.pattern = "overflow-target";
+    const auto ovPlan = session.renderPlan(ov);
+    check(ovPlan.size() == 1, "F19 overflow plan");
+    ovPlan[0].file.getParentDirectory().createDirectory();
+    const juce::String sentinel = "F09-ORIGINAL-SENTINEL";
+    check(ovPlan[0].file.replaceWithText(sentinel), "F19 write sentinel");
+    composer::ProjectSession::RenderOutcome ovOut;
+    bool stalled = false;
+    const auto ovRes = session.render(ov, ovPlan, {}, driver.progress([&](const auto& p) {
+        if (!p.preparing && !p.finishing && session.isPlaying() && !stalled)
+        {
+            stalled = true;
+            composer::recording::Queue::instance().stallWriter.store(true, std::memory_order_release);
+        }
+        return true;
+    }, 512), ovOut);
+    composer::recording::Queue::instance().stallWriter.store(false, std::memory_order_release);
+    check(ovRes.failed() && ovRes.getErrorMessage().containsIgnoreCase("overflow"),
+          ("F19 overflow error reported: " + ovRes.getErrorMessage()).toRawUTF8());
+    check(ovPlan[0].file.loadFileAsString() == sentinel, "F19 overflow leaves existing target file untouched");
+
+    // 5b. Simulated audio device change mid-pass aborts with explicit error and leaves existing target intact (F09).
+    auto dc = rt;
+    dc.sources = {};
+    dc.pattern = "device-change-target";
+    const auto dcPlan = session.renderPlan(dc);
+    check(dcPlan.size() == 1 && dcPlan[0].file.replaceWithText(sentinel), "F19 device change sentinel");
+    composer::ProjectSession::RenderOutcome dcOut;
+    bool changedDevice = false;
+    const auto dcRes = session.render(dc, dcPlan, {}, driver.progress([&](const auto& p) {
+        if (!p.preparing && !p.finishing && session.isPlaying() && !changedDevice)
+        {
+            changedDevice = true;
+            composer::recording::Queue::instance().raise(composer::recording::Stop::deviceChanged);
+        }
+        return true;
+    }, 8), dcOut);
+    check(dcRes.failed() && dcRes.getErrorMessage().containsIgnoreCase("device"),
+          ("F19 device change error reported: " + dcRes.getErrorMessage()).toRawUTF8());
+    check(dcPlan[0].file.loadFileAsString() == sentinel, "F19 device change leaves existing target file untouched");
+
+    // 6. Cancel stops playback, cleans up partial files and preserves clean flag + playhead.
+    const auto savedDoc = folder.getChildFile("F19Clean.composer");
+    check(session.save(savedDoc).wasOk() && !session.isModified(), "F19 save clean doc");
+    check(session.seek(1.5).wasOk(), "F19 move playhead");
+    auto cancelSettings = rt;
+    cancelSettings.sources = {};
+    cancelSettings.pattern = "cancelled-rt";
+    int ticks = 0;
+    composer::ProjectSession::RenderOutcome cancelOut;
+    const auto cancelPlan = session.renderPlan(cancelSettings);
+    const auto cancelRes = session.render(cancelSettings, cancelPlan, {}, driver.progress([&](const auto& p) {
+        return p.preparing || ++ticks < 2;
+    }, 8), cancelOut);
+    check(cancelRes.failed() && cancelRes.getErrorMessage().containsIgnoreCase("cancel"), "F19 cancel fails cleanly");
+    check(!session.isPlaying() && !cancelPlan[0].file.exists() && !session.isModified()
+          && std::abs(session.positionInBeats() - 1.5) < 1.0e-3, "F19 cancel stops transport, removes partials and restores state");
+
+    std::cout << "F19 audible real-time render PASS\n";
 }
 
 void checkRenderPlayback()
@@ -352,6 +602,7 @@ void checkRenderPlayback()
     for (const double r : { 44100.0, 48000.0, 96000.0 })
         for (const bool compensated : { true, false })
             checkIsolatedTail(folder, r, compensated);
+    checkAudibleRealTimeRender(folder);
     const double rate = 48000;
     composer::ProjectSession session(folder.getChildFile("Settings"));
     const auto addTone = [&](const juce::String& name, double hertz, float level) {
@@ -448,12 +699,13 @@ void checkRenderPlayback()
     check(session.setTrackState({ b }, false, false).wasOk() && session.setTrackState({ a }, true, false).wasOk(), "D80 unmute and unsolo");
 
     // Real time renders the same files as offline.
+    HostedRenderDriver rtDriver(session, rate);
     auto realTime = settings;
     realTime.sources = { idA };
     realTime.realTime = true;
     realTime.pattern = "rt $source";
-    result = run(realTime, outcome);
-    check(result.wasOk() && outcome.files.size() == 2, "D80 real-time render");
+    result = session.render(realTime, session.renderPlan(realTime), rx::lameExecutable({}), rtDriver.progress(), outcome);
+    check(result.wasOk() && outcome.files.size() == 2 && rtDriver.liveOutputPeak > 0.1f, "D80 real-time render is audible");
     check(residualDb(readAudio(fileFor(outcome.files, "Mix")->file), mix, 0, total) < -90, "D80 real time equals offline");
 
     // Ranges: the loop locators, the selection and one set per range marker.

@@ -12,6 +12,7 @@ public:
     explicit ProjectTabs(const juce::File& settingsDirectory);
     ~ProjectTabs() override;
     void startup() { front().startup(); }
+    void startStartupUpdateCheck() { if (updates) updates->checkAsync(false); } // D138
     void openFromFinder(const juce::File& file) { front().openFromFinder(file); }
     void requestQuit(std::function<void()>);
     std::function<void(juce::String)> onTitleChanged;
@@ -35,6 +36,7 @@ public:
     bool showRemainingRecoveries() override;
     bool holdsRecovery(const juce::File& slot) const override;
     std::shared_ptr<McpServer> mcpServer() override { return mcp; }
+    std::shared_ptr<releaseUpdate::ReleaseUpdateService> releaseUpdates() override { return updates; }
 
 private:
     friend struct ProjectTabChecks;
@@ -51,6 +53,7 @@ private:
     juce::File settings;
     std::shared_ptr<EngineHost> engine;
     std::shared_ptr<McpServer> mcp;
+    std::shared_ptr<releaseUpdate::ReleaseUpdateService> updates = std::make_shared<releaseUpdate::ReleaseUpdateService>();
     style::ProjectTabRow row;
     std::vector<std::unique_ptr<MainComponent>> pages;
     int current = 0;
