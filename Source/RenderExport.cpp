@@ -278,6 +278,53 @@ bool validExport(const juce::File& file, const juce::AudioFormatReader& source, 
 }
 }
 
+juce::Result resample(const juce::File& sourceFloat, const juce::File& targetFloat, double targetSampleRate,
+                      const std::atomic<bool>* cancelled)
+{
+    if (targetSampleRate <= 0.0) return juce::Result::fail("Invalid target sample rate.");
+    juce::WavAudioFormat wav;
+    auto source = std::make_unique<RenderInput>(sourceFloat);
+    if (!source->openedOk()) return juce::Result::fail("Could not open the captured audio for resampling.");
+    auto& input = *source;
+    std::unique_ptr<juce::AudioFormatReader> reader(wav.createReaderFor(source.release(), true));
+    if (reader == nullptr || reader->lengthInSamples <= 0 || reader->sampleRate <= 0.0)
+        return juce::Result::fail("Could not read the captured audio for resampling.");
+    input.shortRead = false;
+
+    const int channels = static_cast<int>(reader->numChannels);
+    const auto targetSamples = std::max<juce::int64>(1, std::llround(static_cast<double>(reader->lengthInSamples) * targetSampleRate / reader->sampleRate));
+    std::unique_ptr<juce::OutputStream> stream(targetFloat.createOutputStream());
+    if (!stream) return juce::Result::fail("Could not create resampled audio file.");
+    auto writer = wav.createWriterFor(stream, juce::AudioFormatWriterOptions{}
+        .withSampleRate(targetSampleRate).withNumChannels(channels).withBitsPerSample(32)
+        .withSampleFormat(juce::AudioFormatWriterOptions::SampleFormat::floatingPoint));
+    if (!writer) return juce::Result::fail("Could not create resampled WAV writer.");
+
+    constexpr int block = 8192;
+    juce::AudioFormatReaderSource readerSource(reader.get(), false);
+    juce::ResamplingAudioSource resampler(&readerSource, false, channels);
+    resampler.setResamplingRatio(reader->sampleRate / targetSampleRate);
+    resampler.prepareToPlay(block, targetSampleRate);
+
+    juce::AudioBuffer<float> buffer(channels, block);
+    juce::AudioSourceChannelInfo info(&buffer, 0, block);
+    for (juce::int64 written = 0; written < targetSamples;)
+    {
+        if (cancelled && cancelled->load()) return juce::Result::fail("Render cancelled.");
+        const int n = static_cast<int>(std::min<juce::int64>(block, targetSamples - written));
+        info.startSample = 0;
+        info.numSamples = n;
+        buffer.clear(0, n);
+        resampler.getNextAudioBlock(info);
+        silenceInvalid(buffer, n);
+        if (!writer->writeFromAudioSampleBuffer(buffer, 0, n))
+            return juce::Result::fail("Could not write resampled audio.");
+        written += n;
+    }
+    resampler.releaseResources();
+    return juce::Result::ok();
+}
+
 juce::Result finish(const juce::File& floatFile, const juce::File& target, const Settings& s, double gainDb,
                     const juce::File& lame, juce::uint32 seed, const std::atomic<bool>* cancelled)
 {

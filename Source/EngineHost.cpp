@@ -7,6 +7,7 @@
 #include "ChannelMutePlugin.h"
 #include "InputTrimPlugin.h"
 #include "MasterMonoPlugin.h"
+#include "RenderTapPlugin.h"
 #include "PartGainPlugin.h"
 #include "PlaybackSequenceCache.h"
 #include "RackModulatorNodes.h"
@@ -182,6 +183,8 @@ struct EditorBehaviour : te::EngineBehaviour
             return new channelMute::ChannelMutePlugin(std::move(info));
         if (type == masterMono::xmlTypeName)
             return new masterMono::MasterMonoPlugin(std::move(info));
+        if (type == renderTap::xmlTypeName)
+            return new renderTap::RenderTapPlugin(std::move(info));
         if (rackNode::isModulatorType(type) || type == rackNode::morphType)
             return rackNode::createModulator(type, std::move(info));
         if (rackNode::isNativeType(type))

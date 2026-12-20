@@ -401,7 +401,7 @@ void RenderDialog::refresh()
         ? juce::String(static_cast<int>(ranges.size())) + " range marker" + (ranges.size() == 1 ? "" : "s") + ": " + names.joinIntoString(juce::String::fromUTF8(" \xc2\xb7 "))
         : ranges.empty() ? juce::String("Nothing to render in this range.")
         : clock(ranges[0].start) + juce::String::fromUTF8(" \xe2\x80\x93 ") + clock(ranges[0].end);
-    modeCaption = current.realTime ? "At play speed, for plugins that misbehave faster than real time. It is not heard."
+    modeCaption = current.realTime ? "Plays live and audibly at 1" + juce::String::fromUTF8("\xc3\x97") + " speed while capturing all chosen sources."
                                    : "Faster than real time.";
     juce::StringArray preview;
     for (size_t i = 0; i < std::min<size_t>(3, plan.size()); ++i) preview.add(plan[i].file.getFileName());

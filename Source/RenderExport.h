@@ -70,6 +70,10 @@ std::optional<Measure> measure(const juce::File& floatFile);
 // so no file passes the peak (peak mode) or true-peak (LUFS mode) ceiling.
 std::vector<double> gainsFor(const Settings&, const std::vector<Measure>&, int reference);
 
+// Resamples a 32-bit float WAV file to `targetSampleRate` into `targetFloat` (32-bit float WAV).
+juce::Result resample(const juce::File& sourceFloat, const juce::File& targetFloat, double targetSampleRate,
+                      const std::atomic<bool>* cancelled = nullptr);
+
 // Writes `floatFile` as `target` in the chosen format with `gainDb` applied and TPDF dither when it applies;
 // Publish only a verified sibling by atomic rename. Failure leaves an existing target untouched.
 juce::Result finish(const juce::File& floatFile, const juce::File& target, const Settings&, double gainDb,
