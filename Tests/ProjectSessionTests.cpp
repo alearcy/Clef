@@ -11,7 +11,9 @@
 #include "QuarantineChecks.h"
 #include "LibrarySnapshotChecks.h"
 namespace composer { struct StartupStorageChecks { static juce::PropertiesFile& properties(ProjectSession& s) { return s.engine->getPropertyStorage().getPropertiesFile(); }
-    static juce::Result checkpoint(ProjectSession& s) { return s.writeRecoveryCheckpoint(); } }; }
+    static juce::Result checkpoint(ProjectSession& s) { return s.writeRecoveryCheckpoint(); }
+    static void expireRecovery(ProjectSession& s) { s.recoveryDue = 1; }
+    static void waitRecovery(ProjectSession& s) { s.waitForRecoveryWorker(false); } }; }
 #include <iostream>
 #include <limits>
 #include <stdexcept>
@@ -176,6 +178,127 @@ int main(int argc, char** argv)
             if (argc > 3) composer::renderAssistant(directory, juce::File(argv[3]));
             directory.deleteRecursively();
             std::cout << "PASS: D89 assistant and MCP checks\n";
+            return 0;
+        }
+        if (argc > 1 && juce::String(argv[1]) == "--fast-save")
+        {
+            checkHostedInstrument(directory.getChildFile("Hosted"), false);
+            // F20: verify selective flush, periodic autosave background worker, and cancellation on manual save
+            // with 20 simulated heavy external plugins (each taking 10 ms and writing 128 KB of state).
+            struct HeavyInstrument : HeldNoteInstrument
+            {
+                std::atomic<int> heavyDelayMs { 10 };
+                size_t payloadBytes = 128 * 1024;
+                void getStateInformation(juce::MemoryBlock& block) override
+                {
+                    ++stateReads;
+                    if (const int ms = heavyDelayMs.load(); ms > 0) juce::Thread::sleep(ms);
+                    block.setSize(sizeof(float) + payloadBytes, true);
+                    const auto value = gain->get();
+                    std::memcpy(block.getData(), &value, sizeof(value));
+                }
+                void setStateInformation(const void* data, int size) override
+                {
+                    if (size >= static_cast<int>(sizeof(float)))
+                    {
+                        float value = 0.5f;
+                        std::memcpy(&value, data, sizeof(value));
+                        gain->setValue(value);
+                    }
+                }
+            };
+            ProjectSession session(directory.getChildFile("FastSaveStorage"));
+            auto& engine = *tracktion::Engine::getEngines().getLast();
+            std::vector<HeavyInstrument*> instances;
+            engine.getPluginManager().createPluginInstance = [&](const juce::PluginDescription& description, double, int, juce::String&)
+                -> std::unique_ptr<juce::AudioPluginInstance>
+            {
+                if (description.name != "D08 test instrument") return {};
+                auto inst = std::make_unique<HeavyInstrument>();
+                instances.push_back(inst.get());
+                return inst;
+            };
+            juce::PluginDescription description;
+            HeldNoteInstrument().fillInPluginDescription(description);
+            require(session.setOpenPluginOnLoad(false).wasOk(), "F20: disable auto-open plugin windows");
+            constexpr int count = 20;
+            for (int i = 0; i < count; ++i)
+            {
+                if (i > 0) require(session.addTrack().wasOk(), "F20: add track");
+                require(session.selectTrack(i) && session.loadInstrument(description).wasOk(), "F20: load heavy instrument");
+            }
+            require(static_cast<int>(instances.size()) == count, "F20: all 20 heavy instruments created");
+            const auto totalReads = [&]
+            {
+                int sum = 0;
+                for (auto* inst : instances) sum += inst->stateReads.load();
+                return sum;
+            };
+            const auto resetReads = [&] { for (auto* inst : instances) inst->stateReads = 0; };
+            const auto project = directory.getChildFile("Heavy20.clefproject");
+            resetReads();
+            const auto tInitial = juce::Time::getMillisecondCounterHiRes();
+            require(session.save(project).wasOk() && !session.isModified(), "F20: initial save of 20 heavy instruments");
+            const auto initialMs = juce::Time::getMillisecondCounterHiRes() - tInitial;
+            require(totalReads() == count, "F20: initial save flushes all 20 newly created instruments once");
+
+            // Add a MIDI note (no plugin touched) and save again: 0 plugin flushes.
+            std::vector<juce::ValueTree> notes;
+            require(session.selectTrack(0) && session.addNotes({ { 0, 1, 60, 90 } }, notes).wasOk(), "F20: edit MIDI note");
+            resetReads();
+            const auto tFast = juce::Time::getMillisecondCounterHiRes();
+            require(session.save(project).wasOk() && !session.isModified(), "F20: fast manual save after MIDI edit");
+            const auto fastSaveMs = juce::Time::getMillisecondCounterHiRes() - tFast;
+            require(totalReads() == 0, "F20: manual save skips all 20 untouched heavy plugins");
+
+            // Periodic autosave after MIDI edit: 0 plugin flushes on message thread, valid checkpoint in background.
+            require(session.addNotes({ { 1, 1, 62, 90 } }, notes).wasOk(), "F20: edit MIDI before periodic autosave");
+            resetReads();
+            StartupStorageChecks::expireRecovery(session);
+            const auto tAuto = juce::Time::getMillisecondCounterHiRes();
+            require(session.pollRecovery().isEmpty(), "F20: trigger periodic autosave");
+            const auto autoMessageThreadMs = juce::Time::getMillisecondCounterHiRes() - tAuto;
+            require(totalReads() == 0, "F20: periodic autosave skips all 20 untouched heavy plugins");
+            StartupStorageChecks::waitRecovery(session);
+            require(session.pollRecovery().isEmpty(), "F20: collect periodic autosave result");
+            require(recovery::available(session.recoveryDirectory()).size() == 1, "F20: periodic autosave published valid checkpoint");
+
+            // Manual save while a periodic autosave is in flight cancels the worker cleanly and retires recovery.
+            require(session.addNotes({ { 2, 1, 64, 90 } }, notes).wasOk(), "F20: edit MIDI before overlapping save");
+            StartupStorageChecks::expireRecovery(session);
+            require(session.pollRecovery().isEmpty(), "F20: start background autosave");
+            require(session.save(project).wasOk() && !session.isModified(), "F20: manual save cancels in-flight autosave");
+            require(recovery::available(session.recoveryDirectory()).empty(), "F20: recovery retired after manual save");
+
+            // Open 1 plugin editor, edit its state, close editor: periodic autosave flushes ONLY that 1 plugin once;
+            // subsequent autosave and manual save flush 0 plugins, and reopen preserves the edited gain.
+            auto& edit = *engine.getActiveEdits().getEdits().getLast();
+            auto* firstPlugin = tracktion::getAudioTracks(edit)[0]->pluginList.findFirstPluginOfType<tracktion::ExternalPlugin>();
+            require(firstPlugin != nullptr, "F20: locate first external plugin");
+            firstPlugin->showWindowExplicitly();
+            instances[0]->gain->setValue(0.91f);
+            firstPlugin->windowState->closeWindowExplicitly();
+            resetReads();
+            StartupStorageChecks::expireRecovery(session);
+            require(session.pollRecovery().isEmpty(), "F20: autosave detects closed edited plugin via sync");
+            StartupStorageChecks::waitRecovery(session);
+            require(session.isModified() && instances[0]->stateReads.load() == 1 && totalReads() == 1,
+                "F20: autosave flushes closed edited plugin once without double flush");
+            resetReads();
+            StartupStorageChecks::expireRecovery(session);
+            require(session.pollRecovery().isEmpty(), "F20: second autosave tick");
+            StartupStorageChecks::waitRecovery(session);
+            require(totalReads() == 0, "F20: second autosave does not re-flush already-flushed closed plugin");
+            require(session.save(project).wasOk() && totalReads() == 0, "F20: manual save does not re-flush already-flushed closed plugin");
+
+            instances.clear();
+            require(session.open(project).wasOk() && static_cast<int>(instances.size()) == count, "F20: reopen 20-plugin project");
+            require(std::abs(instances[0]->gain->get() - 0.91f) < 0.001f, "F20: edited plugin state survived fast save and reopen");
+            engine.getPluginManager().createPluginInstance = {};
+            directory.deleteRecursively();
+            std::cout << "PASS: F20 fast save and autosave (initial 20-plugin save=" << initialMs
+                      << " ms, untouched save=" << fastSaveMs
+                      << " ms, periodic autosave message thread=" << autoMessageThreadMs << " ms)\n";
             return 0;
         }
         if (argc > 1 && juce::String(argv[1]) == "--recovery-storage")

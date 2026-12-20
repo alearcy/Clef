@@ -132,7 +132,11 @@ void ProjectSession::activate()
     hooks.key = [this](const juce::KeyPress& key) { return onPluginWindowKey && onPluginWindowKey(key); };
     hooks.header = [this](const juce::ValueTree& plugin) -> std::unique_ptr<juce::Component>
     { return pluginWindowHeader && canSidechain(plugin) ? pluginWindowHeader(plugin) : nullptr; };
-    hooks.shown = [this](te::Plugin& plugin) { pluginsShownSinceSave.addIfNotAlreadyThere(plugin.itemID); };
+    hooks.shown = [this](te::Plugin& plugin)
+    {
+        pluginsShownSinceSave.addIfNotAlreadyThere(plugin.itemID);
+        pluginsNeedingFlush.addIfNotAlreadyThere(plugin.itemID);
+    };
     hooks.embed = [this](te::Plugin& plugin) { return embeddedPluginEditor ? embeddedPluginEditor(plugin) : nullptr; };
     hooks.recordingFile = [this](te::Track& track, const juce::String& extension) { return newRecordingFile(track, extension); };
     hooks.quarantined = [this](const juce::String& notice) { if (onPluginQuarantined) onPluginQuarantined(notice); };
@@ -241,7 +245,7 @@ ProjectSession::~ProjectSession()
     // The edit is destroyed after the members declared below it, and resolves its clips' files while it goes:
     // from here it resolves against the root as it is now, and reads no member that is already gone.
     if (edit) edit->filePathResolver = [root = mediaRoot()](const juce::String& stored) { return projectPackage::resolve(root, stored); };
-    waitForRecoveryWorker();
+    waitForRecoveryWorker(true);
     forgetUntitledMedia();
 }
 void ProjectSession::changeListenerCallback(juce::ChangeBroadcaster* source)
@@ -351,16 +355,18 @@ juce::String ProjectSession::pluginWarnings() const
 }
 void ProjectSession::synchronisePluginState()
 {
-    for (auto* p : te::getAllPlugins(*edit, false))
+    for (auto* p : te::getAllPlugins(*edit, true))
     {
         // Some plugins (Kontakt) write different bytes on every flush, and report parameter changes after
         // loading, with nothing changed. A state difference therefore counts only for a plugin whose editor
         // was open since the last save or open: the editor is where the composer changes a plugin itself.
-        const bool couldBeEdited = pluginsShownSinceSave.contains(p->itemID)
-                                || (p->windowState != nullptr && p->windowState->isWindowShowing());
+        const bool showing = p->windowState != nullptr && p->windowState->isWindowShowing();
+        const bool couldBeEdited = showing || pluginsShownSinceSave.contains(p->itemID);
         if (!couldBeEdited) continue;
+        if (!showing && !pluginsNeedingFlush.contains(p->itemID)) continue;
         const auto before = p->state.createCopy();
         p->flushPluginStateToValueTree();
+        if (!showing) pluginsNeedingFlush.removeAllInstancesOf(p->itemID);
         if (!before.isEquivalentTo(p->state)) modified = true;
     }
     edit->getUndoManager().dispatchPendingMessages();
@@ -745,7 +751,7 @@ juce::Result ProjectSession::newComposition(bool starterPianoPart)
     endTrackStateGesture(); tapSequence.reset(); tapInhibitor.reset(); // F06: no undo hold may outlive the old edit
     midiPreviewState.reset(); // D102: the preview's undo hold belongs to the old edit
     cancelAudioImport(); // D05: an import belongs to the old document
-    waitForRecoveryWorker();
+    waitForRecoveryWorker(true);
     forgetUntitledMedia();
     edit = std::move(candidate);
     emptyDocument = true;
@@ -777,6 +783,7 @@ juce::Result ProjectSession::newComposition(bool starterPianoPart)
     modified = false;
     retireRecovery();
     pluginsShownSinceSave.clear(); // plugin editors count again from here
+    pluginsNeedingFlush.clear();
     resetDocumentViewState();
     refreshMidiChase();
     updateLowLatency();

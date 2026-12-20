@@ -1240,12 +1240,18 @@ bool ProjectSession::undoTransaction()
     stop();
     endTakeSolos(); // D76: the history holds the comp, never a solo
     edit->getUndoManager().beginNewTransaction();
+    std::set<const te::Plugin*> externalBefore;
+    for (auto* p : te::getAllPlugins(*edit, true))
+        if (dynamic_cast<te::ExternalPlugin*>(p) != nullptr) externalBefore.insert(p);
     {
         // D87: an undone step may take a part out of ARA; its proxy must not outlive it in the playback graph.
         const std::optional<AraGraphRelease> release = captureAraEdits() ? std::optional<AraGraphRelease>(std::in_place, *this) : std::nullopt;
         if (!edit->getUndoManager().undo()) return false;
         reconcileAra(); // restored ARA parts get their plugin and its edits back
     }
+    for (auto* p : te::getAllPlugins(*edit, true))
+        if (dynamic_cast<te::ExternalPlugin*>(p) != nullptr && externalBefore.count(p) == 0)
+            pluginsNeedingFlush.addIfNotAlreadyThere(p->itemID);
     // Restored state can carry ordinal route numbers from another track order.
     reconcileRouting();
     reconnectRegionAutomation();
@@ -1272,11 +1278,17 @@ bool ProjectSession::redoTransaction()
     cancelInstrumentLoad();
     stop();
     endTakeSolos();
+    std::set<const te::Plugin*> externalBefore;
+    for (auto* p : te::getAllPlugins(*edit, true))
+        if (dynamic_cast<te::ExternalPlugin*>(p) != nullptr) externalBefore.insert(p);
     {
         const std::optional<AraGraphRelease> release = captureAraEdits() ? std::optional<AraGraphRelease>(std::in_place, *this) : std::nullopt;
         if (!edit->getUndoManager().redo()) return false;
         reconcileAra();
     }
+    for (auto* p : te::getAllPlugins(*edit, true))
+        if (dynamic_cast<te::ExternalPlugin*>(p) != nullptr && externalBefore.count(p) == 0)
+            pluginsNeedingFlush.addIfNotAlreadyThere(p->itemID);
     reconcileRouting();
     reconnectRegionAutomation();
     restoreSelection();

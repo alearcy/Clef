@@ -6,7 +6,6 @@ A spec in `Specs/` that this list does not link is done.
 
 **Current branch (`composer-fixes-2026-12-20`).**
 - [D138 — Release update notice](Specs/D138-Release-Update-Notice.md) — implemented on branch; manual Mac check pending
-- F20 — Speed up manual save (⌘S) and autosave
 
 **P0 — Protect recordings and delivered audio.** Work in this order, one task at a time.
 

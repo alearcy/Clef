@@ -1807,10 +1807,13 @@ private:
     bool redoTransaction();
     // D97 revision: open's halves around Tracktion's Edit construction. The first reads and validates the
     // file, the second validates the built Edit and makes it the session's document.
+    static juce::Result validateDocumentState(const juce::ValueTree& state);
     static juce::Result readDocument(const juce::File&, juce::ValueTree& state);
+    static bool writeXmlDirect(const juce::ValueTree& state, const juce::File& target, juce::int64* bytesWritten = nullptr);
     juce::Result adoptOpened(std::unique_ptr<tracktion::Edit>, const juce::File&, const juce::File& recoveredFrom = {}, bool untitled = false);
     // What save does before writing: ends gestures, holds and solos, stops, and flushes plugin and view state.
     void flushForSave();
+    void flushStateSelectively(bool openPluginsAlreadyFlushed = false);
     // Expires with the session, so a load that completes after it is dropped.
     std::shared_ptr<int> lifetime = std::make_shared<int>(0);
     // The Edit an async open built, parked until the message thread adopts it. The session's destructor
@@ -1865,7 +1868,7 @@ private:
     struct RecoveryWorker;
     struct RecoveryWorkerDeleter { void operator()(RecoveryWorker*) const; };
     std::unique_ptr<RecoveryWorker, RecoveryWorkerDeleter> recoveryWorker;
-    void waitForRecoveryWorker();
+    void waitForRecoveryWorker(bool cancel = false);
     juce::Result writeRecoveryCheckpoint(const std::vector<juce::ValueTree>& inputs = {});
     void registerRecoveryInput(const juce::String&, const juce::File&, double, double, int);
     juce::String restoreInterruptedAudio(const juce::File&);
@@ -2472,8 +2475,8 @@ private:
     };
     bool modified = false;
     // Plugins whose editor window was created since the last save, open or new document: only their flushed
-    // state can differ because of the composer.
-    juce::Array<tracktion::EditItemID> pluginsShownSinceSave;
+    // state can differ because of the composer. pluginsNeedingFlush drops closed editors once flushed.
+    juce::Array<tracktion::EditItemID> pluginsShownSinceSave, pluginsNeedingFlush;
     // F03 view state: saved with the document, restored on open, never in the dirty flag.
     bool documentEditorOpenState = false;
     int documentEditorHeightState = 480, documentRacksHeightState = 0;
