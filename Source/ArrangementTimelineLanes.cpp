@@ -938,6 +938,14 @@ void Arrangement::Timeline::rebuildRows()
     // D101: a search keeps the matching channels (a D54-hidden match included) and every folder that
     // encloses one, shown open; the bottom block is never filtered.
     const bool filtering = filter.isNotEmpty();
+    juce::StringArray nonEmptyFolders;
+    for (int i = 0; i < count; ++i)
+    {
+        const auto id = owner.session.trackIdentity(i);
+        if (trackRole::isPinned(owner.session.role(id))) continue;
+        for (auto f = owner.session.trackFolder(id); f.isNotEmpty() && !nonEmptyFolders.contains(f); f = folderByID(f).parent)
+            nonEmptyFolders.add(f);
+    }
     juce::StringArray emitted;
     std::function<void(const juce::String&)> emitFolder = [&](const juce::String& id)
     {
@@ -966,6 +974,13 @@ void Arrangement::Timeline::rebuildRows()
         const auto identity = owner.session.trackIdentity(i);
         // D54: a hidden channel keeps playing but has no row (unless a search matches it).
         if (filtering ? !trackFilter::matches(owner.session.trackName(identity), filter) : owner.session.trackHidden(identity)) continue;
+        if (!filtering)
+        {
+            const auto trackID = identity[tracktion::IDs::id].toString();
+            for (const auto& definition : folders)
+                if (!nonEmptyFolders.contains(definition.id) && definition.beforeTrack == trackID)
+                    emitFolder(definition.id);
+        }
         const auto folderID = owner.session.trackFolder(identity);
         if (folderID.isNotEmpty())
         {

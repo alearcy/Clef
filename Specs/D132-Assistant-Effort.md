@@ -1,6 +1,6 @@
 # D132 — Assistant reasoning effort
 
-Status: approved by Arcy (2026-12-17), implemented, awaiting the Mac check.
+Status: approved by Arcy (2026-12-17), implemented and verified on Mac (2026-12-20).
 
 ## Goal
 
@@ -12,6 +12,7 @@ control. Signing in with a ChatGPT subscription is out of scope: it needs a part
 - Settings › Assistant has an **Effort** row under Model: Provider default, Low, Medium, High. Medium is the
   default.
 - The setting is kept per provider (`ai.effort.anthropic`, `ai.effort.openai` in the application settings).
+- The drawer's model button shows the active effort alongside the provider and model (e.g. `Model: Anthropic · claude-opus-5-5 · Medium ▾`, or `Default` for Provider default).
 - The drawer's model menu has an **Effort** submenu with the same four choices and a tick on the current one.
 - Each choice is a registry command (`Assistant effort: …`), searchable and bindable, unavailable while a turn
   runs. The AI tool layer does not expose them.

@@ -916,8 +916,8 @@ void MainComponent::initialiseCommands()
                                && session.role(session.selectedTrackIdentity()) != ProjectSession::TrackRole::master; });
     for (int i = 0; i < static_cast<int>(trackHeight::presets.size()); ++i)
     {
-        const int id = command::trackMicro + i;
-        add(id, "Track Height: " + juce::String(trackHeight::names[i]), "Track", "Set the selected tracks' height", {},
+        const int id = command::trackHeightIds[static_cast<size_t>(i)];
+        add(id, "Track Height: " + juce::String(trackHeight::names[static_cast<size_t>(i)]), "Track", "Set the selected tracks' height", {},
             arrange(id), hasTrack);
     }
     add(command::trackHeightIncrease, "Increase Track Height", "Track", "Grow the selected tracks to the next preset height", {},
@@ -933,8 +933,8 @@ void MainComponent::initialiseCommands()
             if (const auto lane = arrangement.focusedTakeLane()) return session.takeLaneHeight(lane->first, lane->second) > trackHeight::minimum;
             return hasTrack() && session.trackHeight(session.selectedTrackIdentity()) > trackHeight::minimum;
         });
-    add(command::newFolder, "Group tracks in folder", "Folder", "Group the selected channels in a named visual folder", {},
-        arrange(command::newFolder), [this] { return !session.selectedTrackIdentities().empty(); });
+    add(command::newFolder, "Group tracks in folder", "Folder", "Create a named visual folder, grouping any selected channels", {},
+        arrange(command::newFolder));
     add(command::moveFolderMembership, "Move tracks to folder", "Folder", "Move selected channels into a folder, or out of one", {},
         arrange(command::moveFolderMembership), [this]
         { return !session.selectedTrackIdentities().empty() || !session.folderTarget().isEmpty(); });
@@ -1896,6 +1896,7 @@ void MainComponent::initialiseCommands()
                     session.selectTrack(i);
                 session.selectFolder({});
                 const juce::ScopedValueSetter<std::optional<CommandContext>> scope(commandContextOverride, CommandContext::tracks);
+                const juce::ScopedValueSetter<bool> groupScope(arrangement.groupTracksForNewFolder, id == command::newFolder);
                 commands.invoke(id);
                 return;
             }

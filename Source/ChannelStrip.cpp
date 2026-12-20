@@ -628,6 +628,7 @@ void ChannelStrip::rebuild()
 {
     if (gestureActive()) return;
     marked = nullptr;
+    liveSends.clear();
     owned.clear();
     blocks.clear();
     headingRows.clear();
@@ -1084,7 +1085,9 @@ void ChannelStrip::rebuild()
                     const auto current = findSend(session.sends(target), aux);
                     if (!current) return;
                     if (onResult) onResult(session.setSend(target, aux, current->enabled, knob->getValue(), current->preFader));
+                    if (onLiveChanged) onLiveChanged();
                 };
+                liveSends.push_back({ aux, &level, &readout });
                 // A send can be bypassed like an insert, so it ends in the same power glyph.
                 auto power = std::make_unique<style::PowerButton>("Send to " + bus.name + " power");
                 auto& toggle = *power;
@@ -1273,6 +1276,7 @@ void ChannelStrip::applyTrim()
     trimValue.setText(dbText(trimKnob.getValue()), juce::dontSendNotification);
     if (auto result = session.setInputTrimDb(target, trimKnob.getValue()); result.failed())
         if (onResult) onResult(result);
+    if (onLiveChanged) onLiveChanged();
     repaint();
 }
 
@@ -1282,6 +1286,7 @@ void ChannelStrip::applyPan()
     panValue.setText(panText(panKnob.getValue()), juce::dontSendNotification);
     if (auto result = session.setTrackPan(target, panKnob.getValue()); result.failed())
         if (onResult) onResult(result);
+    if (onLiveChanged) onLiveChanged();
 }
 
 void ChannelStrip::applyWidth()
@@ -1290,6 +1295,7 @@ void ChannelStrip::applyWidth()
     widthValue.setText(widthText(widthKnob.getValue()), juce::dontSendNotification);
     if (auto result = session.setTrackWidth(target, widthKnob.getValue()); result.failed())
         if (onResult) onResult(result);
+    if (onLiveChanged) onLiveChanged();
 }
 
 void ChannelStrip::applyFader()
@@ -1299,6 +1305,33 @@ void ChannelStrip::applyFader()
     faderValue.setText(dbText(db), juce::dontSendNotification);
     if (auto result = session.setTrackGainDb(target, db); result.failed())
         if (onResult) onResult(result);
+    if (onLiveChanged) onLiveChanged();
+}
+
+void ChannelStrip::syncValues()
+{
+    if (empty || !target.isValid() || gestureActive() || inControlCallback) return;
+    if (trimKnob.isVisible())
+    {
+        trimKnob.setValue(session.inputTrimDb(target), juce::dontSendNotification);
+        trimValue.setText(dbText(trimKnob.getValue()), juce::dontSendNotification);
+    }
+    panKnob.setValue(session.trackPan(target), juce::dontSendNotification);
+    panValue.setText(panText(panKnob.getValue()), juce::dontSendNotification);
+    if (widthKnob.isVisible())
+    {
+        widthKnob.setValue(session.trackWidth(target), juce::dontSendNotification);
+        widthValue.setText(widthText(widthKnob.getValue()), juce::dontSendNotification);
+    }
+    faderSlider.setValue(session.trackGainDb(target), juce::dontSendNotification);
+    faderValue.setText(dbText(faderSlider.getValue()), juce::dontSendNotification);
+    const auto current = session.sends(target);
+    for (const auto& entry : liveSends)
+        if (const auto found = findSend(current, entry.bus))
+        {
+            entry.level->setValue(found->levelDb, juce::dontSendNotification);
+            entry.readout->setText(dbText(found->levelDb, -60.0), juce::dontSendNotification);
+        }
 }
 
 void ChannelStrip::syncMode()

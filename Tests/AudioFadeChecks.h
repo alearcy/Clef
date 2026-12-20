@@ -119,6 +119,15 @@ struct AudioFadeChecks
         require(session.moveParts({ right }, 0, 1.0 * beatsPerSecond).wasOk() && session.crossfadeAudioParts({ left, right }).getErrorMessage() == "The parts do not touch.",
                 "D70 a gap is refused");
         require(session.undo(), "D70 back together");
+        // Moving the left part rightwards into the right part also forms a crossfade across their overlap.
+        require(session.moveParts({ right }, 0, 1.0 * beatsPerSecond).wasOk()
+                && view(session, right).overlapInSeconds == 0, "D70 separate parts again");
+        require(session.moveParts({ left }, 0, 1.0 * beatsPerSecond).wasOk()
+                && near(view(session, right).overlapInSeconds, 0.17, 1.0e-6)
+                && near(view(session, right).fadeInSeconds, 0.17, 1.0e-6)
+                && near(view(session, left).fadeOutSeconds, 0.17, 1.0e-6),
+                "D70 moving the left part rightwards onto the right part generates a crossfade");
+        require(session.undo() && session.undo(), "D70 restore before trim/delete checks");
 
         // ---- A trim that changes the overlap, and a delete that ends it ----
         require(session.trimPartStart(right, session.beatAtSeconds(view(session, right).startSeconds + 0.07)).wasOk()

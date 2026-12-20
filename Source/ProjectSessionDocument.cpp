@@ -478,13 +478,13 @@ void ProjectSession::flushForSave()
     releaseHeldAutomation(); // D61: a hand hold's bypass is never saved
     stop();
     endTakeSolos(); // D76: the document keeps the comp
-    for (auto* p : te::getAllPlugins(*edit, false)) p->flushPluginStateToValueTree();
     writeDocumentViewState(edit->state);
 }
 
 juce::Result ProjectSession::save(const juce::File& file)
 {
     if (audioImportJob) return juce::Result::fail("Wait for the audio import to finish, or cancel it, before saving.");
+    waitForRecoveryWorker();
     flushForSave();
     // D05: the document is a package; a legacy flat file becomes one, its original kept as -legacy.
     const auto previousRoot = mediaRoot();

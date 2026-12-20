@@ -112,6 +112,10 @@ juce::PopupMenu Arrangement::partMenu(const juce::ValueTree& identity) const
         addMuteItem();
         addSplitGlue();
         addAction(4, "Delete");
+        {
+            const auto audio = session.audioPart(identity);
+            menu.addItem(showInBrowserAction, "Show in Browser", audio && audio->file.existsAsFile());
+        }
         menu.addSeparator();
         // D70: the fade commands under their registry ids, with their live bindings and availability.
         const auto addCommand = [&](juce::PopupMenu& into, int id, const juce::String& label, bool ticked = false)
@@ -301,6 +305,12 @@ void Arrangement::performPartAction(int action, const juce::ValueTree& identity,
     if ((action == command::splitAtPlayhead || action == command::glueParts) && onCommand) { onCommand(action); return; } // D79
     if ((action == command::bounceInPlace || action == command::bounceAgain) && onCommand) { onCommand(action); return; } // D82
     if (action == command::transcribeToMidi && onCommand) { onCommand(action); return; } // D131
+    if (action == showInBrowserAction)
+    {
+        if (const auto audio = session.audioPart(identity); audio && audio->file.existsAsFile() && onShowInBrowser)
+            onShowInBrowser(audio->file);
+        return;
+    }
     if (action >= araPluginAction && action < araPluginAction + 256) // D87: the submenu's plugin rows
     {
         const auto plugins = session.araPlugins();
@@ -334,7 +344,7 @@ juce::PopupMenu Arrangement::heightMenu(const juce::ValueTree& identity) const
     for (int i = 0; i < static_cast<int>(trackHeight::presets.size()); ++i)
     {
         juce::PopupMenu::Item item(trackHeight::names[i]);
-        item.itemID = command::trackMicro + i;
+        item.itemID = command::trackHeightIds[static_cast<size_t>(i)];
         item.isEnabled = identity.isValid();
         item.isTicked = height == trackHeight::presets[i];
         if (commandShortcut) item.shortcutKeyDescription = commandShortcut(item.itemID);
@@ -349,8 +359,9 @@ void Arrangement::applyHeightCommand(int id, const std::vector<juce::ValueTree>&
     for (const auto& target : targets)
     {
         if (!target.isValid()) continue;
-        heights.emplace_back(target, id >= command::trackMicro && id <= command::trackJumbo
-            ? trackHeight::presets[static_cast<size_t>(id - command::trackMicro)]
+        const int preset = command::trackHeightPresetIndex(id);
+        heights.emplace_back(target, preset >= 0
+            ? trackHeight::presets[static_cast<size_t>(preset)]
             : trackHeight::stepped(session.trackHeight(target), id == command::trackHeightIncrease));
     }
     if (!heights.empty()) apply(session.setTrackHeights(heights));
@@ -548,11 +559,11 @@ void Arrangement::showTrackMenu(const juce::ValueTree& identity, juce::Point<int
             if (result == command::chooseTrackColour) safe->chooseTrackColours(targets);
             if (result == command::resetTrackColour) safe->apply(safe->session.resetTrackColours(targets));
             if (result == command::randomTrackColours) safe->apply(safe->session.randomiseTrackColours(targets));
-            if (result >= command::trackMicro && result <= command::trackJumbo)
+            if (command::trackHeightPresetIndex(result) >= 0)
                 safe->applyHeightCommand(result, targets);
             // Every other entry is a registry command on the clicked track.
             const bool local = result <= 2 || result == command::chooseTrackColour || result == command::resetTrackColour
-                            || result == command::randomTrackColours || (result >= command::trackMicro && result <= command::trackJumbo);
+                            || result == command::randomTrackColours || command::trackHeightPresetIndex(result) >= 0;
             if (!local && safe->onTrackCommand) safe->onTrackCommand(result, identity);
         });
 }
@@ -660,9 +671,19 @@ juce::PopupMenu Arrangement::folderMenu(const juce::String& id) const
         if (commandShortcut) item.shortcutKeyDescription = commandShortcut(command::toggleTrackEnabled);
         menu.addItem(std::move(item));
     }
+    const auto allFolders = session.folders();
+    const bool hasChildren = !session.folderTracks(id).empty()
+        || std::any_of(allFolders.begin(), allFolders.end(), [&](const auto& f) { return f.parent == id; });
     menu.addSeparator();
-    add(command::unfoldFolder, "Remove Folder (Keep Tracks)");
-    add(command::deleteFolder, "Delete Folder and Tracks...");
+    if (hasChildren)
+    {
+        add(command::unfoldFolder, "Remove Folder (Keep Tracks)");
+        add(command::deleteFolder, "Delete Folder and Tracks...");
+    }
+    else
+    {
+        add(command::deleteFolder, "Delete Folder");
+    }
     return menu;
 }
 void Arrangement::showFolderMenu(const juce::String& id, juce::Point<int> position)
@@ -810,8 +831,7 @@ void Arrangement::performFolderCommand(int id)
         case command::saveTrackPreset: if (onCommand) onCommand(id); return;
         case command::newFolder:
         {
-            const auto members = session.selectedTrackIdentities();
-            if (members.empty()) { if (onError) onError("Select one or more channels to group in a folder."); return; }
+            const auto members = groupTracksForNewFolder ? session.selectedTrackIdentities() : std::vector<juce::ValueTree>{};
             apply(session.createFolder("Folder " + juce::String(session.folders().size() + 1), members));
             return;
         }
@@ -900,6 +920,14 @@ void Arrangement::performFolderCommand(int id)
         {
             if (target.isEmpty()) { if (onError) onError("Select a folder to delete."); return; }
             const auto info = session.folder(target);
+            const auto allFolders = session.folders();
+            const bool hasChildren = !session.folderTracks(target).empty()
+                || std::any_of(allFolders.begin(), allFolders.end(), [&](const auto& f) { return f.parent == target; });
+            if (!hasChildren && !info.hasBus())
+            {
+                apply(session.removeFolder(target));
+                return;
+            }
             juce::StringArray names;
             for (const auto& identity : session.folderTracks(target)) names.add(session.trackName(identity));
             confirmFolderDecision(target, "Delete folder and its channels?",

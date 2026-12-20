@@ -93,6 +93,53 @@ void MainComponent::rescanAllPlugins()
     showSettings(settingsPlugins);
     if (triggerRescanAllPlugins) triggerRescanAllPlugins();
 }
+void MainComponent::startStartupPluginScan()
+{
+    if (startupPluginScanner) return;
+    auto targets = session.startupPluginScanTargets();
+    if (targets.empty()) return;
+    struct ScannerThread final : juce::Thread
+    {
+        ScannerThread(juce::KnownPluginList& known, juce::File pedal,
+                      std::vector<std::pair<juce::AudioPluginFormat*, juce::FileSearchPath>> scanTargets,
+                      juce::Component::SafePointer<MainComponent> owner)
+            : juce::Thread("Startup Plugin Scan"), knownList(known), deadMansPedal(std::move(pedal)),
+              targets(std::move(scanTargets)), main(owner)
+        {}
+        void run() override
+        {
+            for (const auto& [format, searchPath] : targets)
+            {
+                if (threadShouldExit()) return;
+                juce::PluginDirectoryScanner scanner(knownList, *format, searchPath, true, deadMansPedal, false);
+                juce::String pluginName;
+                while (!threadShouldExit() && scanner.scanNextFile(true, pluginName)) {}
+            }
+            if (!threadShouldExit())
+            {
+                auto owner = main;
+                juce::MessageManager::callAsync([owner]
+                {
+                    if (owner) owner->browser.rescan();
+                });
+            }
+        }
+        juce::KnownPluginList& knownList;
+        juce::File deadMansPedal;
+        std::vector<std::pair<juce::AudioPluginFormat*, juce::FileSearchPath>> targets;
+        juce::Component::SafePointer<MainComponent> main;
+    };
+    startupPluginScanner = std::make_unique<ScannerThread>(session.knownPluginList(), session.pluginScanDeadMansPedal(),
+        std::move(targets), juce::Component::SafePointer<MainComponent>(this));
+    startupPluginScanner->startThread(juce::Thread::Priority::low);
+}
+void MainComponent::stopStartupPluginScan()
+{
+    if (!startupPluginScanner) return;
+    startupPluginScanner->signalThreadShouldExit();
+    startupPluginScanner->stopThread(3000);
+    startupPluginScanner.reset();
+}
 void MainComponent::applyAppearanceTheme(style::Theme theme)
 {
     if (!showResult(saveAppearanceTheme(session.applicationSettings(), theme))) return;
@@ -454,6 +501,9 @@ void MainComponent::showSettings(int category)
             page->optionsButton.setColour(juce::TextButton::textColourOffId, palette::text);
             page->addAndMakeVisible(page->optionsButton);
 
+            // Stop any in-flight startup scan before PluginListComponent inspects PluginScanDeadMansPedal,
+            // so a plugin currently being scanned is not mistaken for a crash and blacklisted.
+            safe->stopStartupPluginScan();
             page->list = safe->session.createPluginSettings();
             if (page->list)
             {

@@ -55,7 +55,7 @@ public:
             {
                 g.setColour(palette::secondary);
                 g.setFont(style::font(11.0f));
-                g.drawText("FOLDERS", area.withTrimmedLeft(indent), juce::Justification::bottomLeft, false);
+                g.drawText(row.headingText.isNotEmpty() ? row.headingText : "FOLDERS", area.withTrimmedLeft(indent), juce::Justification::bottomLeft, false);
                 continue;
             }
             const bool picked = row.kind == Row::Kind::file ? browser.picked.count(row.file.getFullPathName()) > 0 : i == browser.selected;
@@ -207,6 +207,7 @@ juce::Array<juce::File> AudioFileList::filesFor(const juce::var& description)
 void AudioFileList::rescan()
 {
     scanned.clear();
+    projectFiles.clear();
     infos.clear();
     for (const auto& folder : session.audioFolders())
     {
@@ -217,6 +218,21 @@ void AudioFileList::rescan()
         std::sort(files.begin(), files.end(), [](const juce::File& a, const juce::File& b)
                   { return a.getFullPathName().compareNatural(b.getFullPathName()) < 0; });
     }
+    std::set<juce::String> seen;
+    const auto addProjectFile = [&](const juce::File& file)
+    {
+        if (file.existsAsFile() && audioMedia::listed(file) && seen.insert(file.getFullPathName()).second && projectFiles.size() < 5000)
+            projectFiles.push_back(file);
+    };
+    for (const auto& part : session.parts())
+        if (part.audio)
+            if (const auto view = session.audioPart(part.identity))
+                addProjectFile(view->file);
+    if (const auto audioDir = session.mediaRoot().getChildFile("Audio"); audioDir.isDirectory())
+        for (const auto& entry : juce::RangedDirectoryIterator(audioDir, true, "*", juce::File::findFiles | juce::File::ignoreHiddenFiles))
+            addProjectFile(entry.getFile());
+    std::sort(projectFiles.begin(), projectFiles.end(), [](const juce::File& a, const juce::File& b)
+              { return a.getFileName().compareNatural(b.getFileName()) < 0; });
     rebuildRows();
 }
 void AudioFileList::setSearch(const juce::String& text)
@@ -264,13 +280,22 @@ void AudioFileList::rebuildRows()
         };
         add(root, 0);
     }
+    std::vector<juce::File> shownProject;
+    for (const auto& file : projectFiles)
+        if (query.isEmpty() || file.getFileName().containsIgnoreCase(query)) shownProject.push_back(file);
+    if (!shownProject.empty())
+    {
+        list.push_back({ Row::Kind::heading, {}, {}, 0, 0, false, "PROJECT AUDIO" });
+        for (const auto& file : shownProject)
+            list.push_back({ Row::Kind::file, file, {}, 0 });
+    }
     selected = -1;
     for (int i = 0; i < static_cast<int>(list.size()); ++i)
         if (previous != juce::File() && list[static_cast<size_t>(i)].file == previous) selected = i;
     if (query.isNotEmpty() && selected < 0)
         for (int i = 0; i < static_cast<int>(list.size()); ++i)
             if (list[static_cast<size_t>(i)].kind == Row::Kind::file) { selectRow(i); break; }
-    addButton.setVisible(folders.isEmpty());
+    addButton.setVisible(folders.isEmpty() && projectFiles.empty());
     resized();
     if (body) body->repaint();
     repaint();
@@ -317,6 +342,24 @@ void AudioFileList::selectRow(int index, juce::ModifierKeys mods)
     scroller.setViewPosition(0, std::clamp(scroller.getViewPositionY(), rowBounds(selected).getBottom() - scroller.getHeight(), rowBounds(selected).getY()));
     if (body) body->repaint();
     repaint();
+}
+bool AudioFileList::selectFile(const juce::File& file)
+{
+    if (!file.existsAsFile()) return false;
+    if (search.getText().isNotEmpty())
+    {
+        search.setText({}, juce::dontSendNotification);
+        rebuildRows();
+    }
+    const auto targetPath = file.getFullPathName();
+    for (int i = 0; i < static_cast<int>(list.size()); ++i)
+        if (list[static_cast<size_t>(i)].kind == Row::Kind::file
+            && list[static_cast<size_t>(i)].file.getFullPathName() == targetPath)
+        {
+            selectRow(i);
+            return true;
+        }
+    return false;
 }
 juce::Array<juce::File> AudioFileList::selectedFiles() const
 {
@@ -470,7 +513,7 @@ void AudioFileList::showFolderMenu(int index)
 
 void AudioFileList::paint(juce::Graphics& g)
 {
-    if (session.audioFolders().isEmpty())
+    if (session.audioFolders().isEmpty() && projectFiles.empty())
     {
         g.setColour(palette::secondary);
         g.setFont(style::font(11.0f));

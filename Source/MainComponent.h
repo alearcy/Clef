@@ -71,6 +71,8 @@ public:
     void requestClose(std::function<void()>);
     // D97/D98: the launch session: the chooser over an empty session, the last document, or an empty one.
     void startup();
+    void startStartupPluginScan();
+    void stopStartupPluginScan();
     std::function<void(juce::String)> onTitleChanged;
     void refresh();
     // The piano roll when it shows, else the arrangement timeline: never left on whichever control JUCE picks.
@@ -460,6 +462,7 @@ friend struct TemplateUIChecks;
     // D94: the Browser in the right dock (exclusive with the Playlist and Monitor FX), shown on a segment;
     // shown already on that segment, it closes.
     void showBrowser(Browser::Segment);
+    void showInAudioBrowser(const juce::File&);
     // D94: inserting from the Browser. A track preset or instrument goes below the selected track (in its
     // folder), an effect into a new rack on it; an instrument dropped on a track asks before replacing.
     juce::ValueTree insertTrackPreset(const juce::ValueTree& preset, int beforeTrackIndex, const juce::String& folder);
@@ -552,6 +555,7 @@ friend struct TemplateUIChecks;
     // D59.4 review 3: the FX Racks tab's own height; 0 is the tallest the window allows.
     int racksHeight = 0;
     int lowerPanelHeight() const;
+    int lowerMaximum() const;
     composer::style::LookAndFeel look;
     // The kit look becomes the default before any child is built: controls that copy colours when
     // they are made (a slider's value box) would otherwise keep JUCE's V4 defaults.
@@ -826,6 +830,7 @@ friend struct TemplateUIChecks;
     juce::Component* lastDock = nullptr;
     int lastDockWidth = 0;
     juce::Point<int> laidOutSize;
+    std::unique_ptr<juce::Thread> startupPluginScanner;
     // Last, so it stops before anything it reads is destroyed.
     juce::VBlankAttachment readoutFrames { this, [this] { updatePositionReadouts(); } };
 };

@@ -58,6 +58,19 @@ struct InlineEditingChecks
             s.setInlineVelocityLane({ track }, true);
             s.setInlineVelocityHeight(track, 40);
             require(s.inlineEditing(track) && s.inlineVelocityLane(track) && !s.inlineEditing(fx), "Only MIDI-capable tracks switch");
+            require(s.trackHeight(track) == trackHeight::presets[4], "Entering inline editing grows tracks below Jumbo to Jumbo");
+            s.setInlineEditing({ track }, false);
+            require(!s.inlineEditing(track) && s.trackHeight(track) == trackHeight::normal,
+                "Exiting inline editing restores the smaller previous height");
+            s.setInlineEditing({ track }, true);
+            s.setInlineVelocityLane({ track }, true);
+            require(s.trackHeight(track) == trackHeight::presets[4], "Re-entering inline editing restores Jumbo");
+            require(s.setTrackHeight(track, trackHeight::presets[3]).wasOk() && s.inlineEditing(track),
+                "Shrinking to Big keeps inline editing open");
+            require(s.setTrackHeight(track, trackHeight::normal).wasOk() && !s.inlineEditing(track),
+                "Shrinking below Big closes inline editing");
+            s.setInlineEditing({ track }, true);
+            s.setInlineVelocityLane({ track }, true);
             require(s.save(file).wasOk(), "Save inline state");
         }
         ProjectSession reopened(directory.getChildFile("InlineReopen"));
@@ -188,6 +201,16 @@ struct InlineEditingChecks
         wheel(-0.5f);
         pitchOffset = 0;
 
+        // Arrow keys move selected notes in the inline editor, matching the piano roll.
+        require(timeline->keyPressed(juce::KeyPress(juce::KeyPress::upKey)) && noteAt(s, part, 0, 61).has_value(),
+                "Up arrow moves the selected inline note up one semitone");
+        require(timeline->keyPressed(juce::KeyPress(juce::KeyPress::rightKey)) && !noteAt(s, part, 0, 61).has_value(),
+                "Right arrow nudges the selected inline note forward");
+        require(timeline->keyPressed(juce::KeyPress(juce::KeyPress::leftKey)) && noteAt(s, part, 0, 61).has_value(),
+                "Left arrow nudges the selected inline note back");
+        require(timeline->keyPressed(juce::KeyPress(juce::KeyPress::downKey)) && noteAt(s, part, 0, 60).has_value(),
+                "Down arrow moves the selected inline note down one semitone");
+
         // The velocity lane's top edge resizes it; up grows it.
         const auto top = juce::Point<float>(lane.xOf(6), layoutNow().velocity.getY());
         drag(*timeline, top, top - juce::Point<float>(0, 20));
@@ -232,6 +255,15 @@ struct InlineEditingChecks
         const auto strip = juce::Point<float>(lane.xOf(8), lane.notes.getY() - 8);
         drag(*timeline, strip, strip + juce::Point<float>(static_cast<float>(4 * scale), 0));
         require(near(s.parts()[0].start, 4), "Dragging the label strip moves the part");
+
+        // Shrinking via track-height decrease keeps inline open at Big and closes it below Big.
+        require(s.inlineEditing(track) && s.trackHeight(track) == trackHeight::presets[4], "Inline track is at Jumbo");
+        main.arrangement.performCommand(command::trackHeightDecrease);
+        require(s.trackHeight(track) == trackHeight::presets[3] && s.inlineEditing(track),
+                "Decreasing from Jumbo to Big keeps inline editing open");
+        main.arrangement.performCommand(command::trackHeightDecrease);
+        require(s.trackHeight(track) == trackHeight::normal && !s.inlineEditing(track),
+                "Decreasing below Big closes inline editing");
     }
 
     static void readouts()

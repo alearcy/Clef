@@ -38,7 +38,7 @@ struct FitViewChecks
         require(session.newComposition().wasOk() && session.addTrack().wasOk() && session.addTrack().wasOk(), "Fit fixture tracks");
         require(session.addPart(0, 0, 16).wasOk() && session.addPart(1, 16, 24).wasOk(), "Parts end at beat 40");
         Arrangement view(session);
-        view.setSize(900, 500);
+        view.setSize(900, 700);
         view.onChanged = [&] { view.refresh(); };
         view.refresh();
         auto& viewport = view.viewport;
@@ -176,7 +176,7 @@ struct FitViewChecks
         ProjectSession session(directory.getChildFile("ZoomControls"));
         require(session.newComposition().wasOk() && session.addTrack().wasOk() && session.addPart(0, 0, 16).wasOk(), "Zoom controls fixture");
         Arrangement view(session);
-        view.setSize(900, 500);
+        view.setSize(900, 700);
         view.onChanged = [&] { view.refresh(); };
         view.refresh();
         auto& viewport = view.viewport;

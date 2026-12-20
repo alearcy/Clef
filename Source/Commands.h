@@ -1,5 +1,6 @@
 #pragma once
 #include <juce_gui_extra/juce_gui_extra.h>
+#include <array>
 #include <functional>
 #include <vector>
 
@@ -267,7 +268,20 @@ enum ID
     showAudioDiagnostics, resetAudioDiagnostics,
     // D137: recording-latency calibration.
     calibrateRecordingLatency, resetRecordingLatency,
+    trackHuge, // Retired: reserve its persisted ID; never register or reuse it.
 };
+
+inline constexpr std::array<int, 5> trackHeightIds { trackMicro, trackMini, trackNormal, trackBig, trackJumbo };
+inline constexpr int trackHeightPresetIndex(int id)
+{
+    for (int i = 0; i < static_cast<int>(trackHeightIds.size()); ++i)
+        if (trackHeightIds[static_cast<size_t>(i)] == id) return i;
+    return -1;
+}
+inline constexpr bool isTrackHeightCommand(int id)
+{
+    return trackHeightPresetIndex(id) >= 0 || id == trackHeightIncrease || id == trackHeightDecrease;
+}
 }
 
 // Appends a live binding to a label; an unbound command adds nothing.

@@ -31,15 +31,10 @@ Done.
 **5 Automation.** Done.
 
 **UI pass.**
-- [UI15 — Composer Dark refresh](Specs/UI15-Composer-Dark.md) — in progress
-- [UI16 — Appearance themes](Specs/UI16-Appearance-Themes.md) — implemented, automated checks green; awaiting GUI check and CI
-- [UI17 — Modern Studio](Specs/UI17-Modern-Studio.md) — revised, awaiting composer review and CI
-- UI19 — Disclosure arrows readable everywhere: expand and fold arrows (rack node fold, file, plugin and preset lists, render folders, assistant rows, take-lane menu, REC chip) now use the kit chevron; implemented, awaiting macOS build, GUI check and CI. Open: the "▾" text after menu-button labels, and the ▸ buttons of the rack modulation rows
-- [D125 — Project overview minimap and toggleable status info box](Specs/D125-Project-Overview-Footer.md) — implemented, automated checks green; awaiting GUI check and CI
+- UI19 — Disclosure arrows readable everywhere: expand and fold arrows (rack node fold, file, plugin and preset lists, render folders, assistant rows, take-lane menu, REC chip) now use the kit chevron; GUI checked on Mac. Open: the "▾" text after menu-button labels, and the ▸ buttons of the rack modulation rows
 
 
 **Fixes from the 2026-12-17 review (open).** Each needs a repro on the Mac before a change:
-- [D132 — Assistant reasoning effort](Specs/D132-Assistant-Effort.md): implemented; check on the Mac
 - Several selected tracks: move and fades apply to every selected track (cut and arm already do)
 
 **Templates and presets.** Done.
@@ -53,7 +48,7 @@ Done.
 **7c Inspector.** Done.
 
 **8 Audio** — needs its own `UI/` pass before implementation
-- [D123 — ARA with any plugin, on a part or on a whole track](Specs/D123-ARA-Any-Plugin-Track-Slot.md) — implemented, automated checks green; awaiting GUI and listening checks
+Done.
 
 **9 Render and resources.** Done.
 
@@ -65,7 +60,7 @@ Done.
 - [D09 — CLAP instruments](Specs/D09-CLAP-Instruments.md) — deferred until a hosting adapter exists
 
 **14 Suno stems to articulated orchestral MIDI** — one JSON map per sample library; articulations are D63 directions
-- [D127 — Settings › Articulation Libraries: import, view and edit maps in a form](Specs/D127-Articulation-Libraries-Settings.md) — implemented, CI green; awaiting GUI check
+Done.
 
 **Nice to have** — not in the first release
 - D64 — MPE with per-note automation

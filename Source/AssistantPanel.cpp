@@ -156,11 +156,12 @@ AssistantPanel::AssistantPanel(assistant::Assistant& a) : chat(a), conversation(
         else if (state == State::noKey && onAddKey) onAddKey();
     };
 }
-void AssistantPanel::setState(State next, const juce::String& modelName, const juce::String& provider)
+void AssistantPanel::setState(State next, const juce::String& modelName, const juce::String& provider, const juce::String& effort)
 {
     state = next;
     providerName = provider;
-    model.setButtonText("Model: " + provider + utf8(" \xc2\xb7 ") + modelName + utf8(" \xe2\x96\xbe"));
+    const auto suffix = effort.isNotEmpty() ? utf8(" \xc2\xb7 ") + effort : juce::String();
+    model.setButtonText("Model: " + provider + utf8(" \xc2\xb7 ") + modelName + suffix + utf8(" \xe2\x96\xbe"));
     caption.setText("Only tool results are sent to " + provider + ". Each step is one undo.", juce::dontSendNotification);
     refresh();
 }

@@ -204,6 +204,7 @@ float Arrangement::localXOfBeat(double beat) const
     return getLocalPoint(timeline.get(), juce::Point<float>(timeline->xOfBeat(beat), 0.0f)).x;
 }
 int Arrangement::bodyTop() const { return viewport.getY() + timeline->headerHeight(); }
+int Arrangement::rulerBottom() const { return viewport.getY() + timeline->rulerHeight(); }
 double Arrangement::axisWidth() const { return std::round(timeline->labelWidth + timeline->leadIn + timeline->axisEnd * timeline->scale); }
 double Arrangement::maxViewX() const { return std::max(0.0, axisWidth() - viewport.getMaximumVisibleWidth()); }
 void Arrangement::setLeadIn(int pixels)
@@ -641,32 +642,34 @@ void Arrangement::performCommand(int id)
     timeline->endStatePaint();
     if (performRangeCommand(id)) return;
     // D61: a lane pressed last takes the track height presets and steps, exactly like a track.
-    if (id >= command::trackMicro && id <= command::trackHeightDecrease && timeline->laneKeyboardTarget)
+    if (command::isTrackHeightCommand(id) && timeline->laneKeyboardTarget)
         if (const auto lane = focusedAutomationLane())
         {
             int height = session.automationLaneDefault;
             for (const auto& open : session.automationLanes(lane->first)) if (open.key == lane->second) height = open.height;
-            const int value = id >= command::trackMicro && id <= command::trackJumbo
-                ? trackHeight::presets[static_cast<size_t>(id - command::trackMicro)]
+            const int preset = command::trackHeightPresetIndex(id);
+            const int value = preset >= 0
+                ? trackHeight::presets[static_cast<size_t>(preset)]
                 : trackHeight::stepped(height, id == command::trackHeightIncrease);
             apply(session.setAutomationLaneHeight(lane->first, lane->second, value));
             refresh();
             return;
         }
     // D66 addition: and so does a take lane pressed last.
-    if (id >= command::trackMicro && id <= command::trackHeightDecrease)
+    if (command::isTrackHeightCommand(id))
         if (const auto lane = focusedTakeLane())
         {
             const int height = session.takeLaneHeight(lane->first, lane->second);
-            const int value = id >= command::trackMicro && id <= command::trackJumbo
-                ? trackHeight::presets[static_cast<size_t>(id - command::trackMicro)]
+            const int preset = command::trackHeightPresetIndex(id);
+            const int value = preset >= 0
+                ? trackHeight::presets[static_cast<size_t>(preset)]
                 : trackHeight::stepped(height, id == command::trackHeightIncrease);
             timeline->cancel();
             apply(session.setTakeLaneHeight(lane->first, lane->second, value));
             refresh();
             return;
         }
-    if (id >= command::trackMicro && id <= command::trackHeightDecrease)
+    if (command::isTrackHeightCommand(id))
     {
         timeline->cancel();
         auto targets = session.selectedTrackIdentities();
@@ -1012,7 +1015,7 @@ void Arrangement::showAutomationLaneMenu(const juce::ValueTree& track, const juc
     for (int i = 0; i < static_cast<int>(trackHeight::presets.size()); ++i)
     {
         juce::PopupMenu::Item item(trackHeight::names[static_cast<size_t>(i)]);
-        item.itemID = command::trackMicro + i;
+        item.itemID = command::trackHeightIds[static_cast<size_t>(i)];
         item.isTicked = height == trackHeight::presets[static_cast<size_t>(i)];
         if (commandShortcut) item.shortcutKeyDescription = commandShortcut(item.itemID);
         heights.addItem(std::move(item));

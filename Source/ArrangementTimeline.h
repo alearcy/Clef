@@ -1296,13 +1296,14 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     juce::String resizingFolder;
     int resizeOriginal = trackHeight::normal, resizePreview = trackHeight::normal;
     float resizeDownY = 0;
-    // Header drag: reorder channels and move them in or out of folders.
+    // Header drag: reorder channels and folders, and move them in or out of folders.
     juce::ValueTree draggedTrack;
+    juce::String draggedFolder;
     juce::Point<float> dragDownPoint;
     bool dragArmed = false, dragActive = false;
-    int dropRow = -1, dropTrackIndex = -1;
-    juce::String dropFolder;
-    void updateDropTarget(float y);
+    int dropRow = -1, dropTrackIndex = -1, dropDepth = 0, dropIntoFolderRow = -1;
+    juce::String dropFolder, dropBeforeFolder;
+    void updateDropTarget(juce::Point<float> point);
     // D94: a track preset or a plugin dragged from the Browser. A plugin over a channel's header, away
     // from its edges, goes to that channel; anything else lands between rows like a moved track, and an
     // effect over empty space lands nowhere.
@@ -1367,8 +1368,13 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     }
     // Plain vertical wheel over an inline part or its header keybed scrolls that track's pitches.
     bool wheelInline(juce::Point<float> position, const juce::MouseWheelDetails& wheel);
+    bool inlineTrackActive(const juce::ValueTree& track) const
+    {
+        if (!owner.session.inlineEditing(track)) return false;
+        return !(resizingTrack == track && resizePreview < trackHeight::presets[3]);
+    }
     bool inlinePart(const PartInfo& part) const
-    { return !part.audio && owner.session.inlineEditing(owner.session.trackIdentity(part.track)); }
+    { return !part.audio && inlineTrackActive(owner.session.trackIdentity(part.track)); }
     // One axis per track, fitted to the notes of all its parts, so the header keybed serves them all.
     inlineNotes::Axis trackAxis(int track) const;
     inlineNotes::Layout inlineLayout(const PartInfo& part) const
@@ -1378,7 +1384,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     static constexpr int inlineKeybedWidth = 20;
     int keybedWidthFor(int track) const
     {
-        return track >= 0 && owner.session.inlineEditing(trackAt(track)) ? inlineKeybedWidth : 0;
+        return track >= 0 && inlineTrackActive(trackAt(track)) ? inlineKeybedWidth : 0;
     }
     void paintInlineKeybeds(juce::Graphics& g, int left);
     // The note under the pointer in an inline part, and where on it the pointer is.
@@ -1649,8 +1655,12 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     };
     struct KeptOutline { WaveformOutline of; juce::Path path; std::uint64_t used = 0; };
     std::unordered_map<std::uint64_t, KeptOutline> waveformOutlines;
+    // Last settled (hashCode, numSamplesFinished) per file, so a transient SmartThumbnail reload on undo/cut
+    // keeps drawing the already-cached waveform outlines instead of blanking the part.
+    struct ThumbnailState { juce::int64 hash = 0, loaded = 0; int channels = 0; };
+    std::unordered_map<juce::String, ThumbnailState> lastThumbnailState;
     std::uint64_t outlinePaint = 0; // counts paints: an outline not drawn in the last two can go
-    void fillKeptWaveform(juce::Graphics& g, juce::Rectangle<int> into, juce::Rectangle<int> visible, WaveformOutline of, const waveform::ColumnPeaks& peaksOf);
+    void fillKeptWaveform(juce::Graphics& g, juce::Rectangle<int> into, juce::Rectangle<int> visible, WaveformOutline of, const waveform::ColumnPeaks& peaksOf, bool allowCompute = true);
     void paintAudioPart(juce::Graphics& g, const PartInfo& part, juce::Rectangle<float> rect, juce::Colour colour);
     // D76: " · 3 takes · linked 2" after an audio part's name.
     juce::String takesSuffix(const juce::ValueTree& identity) const
@@ -1833,6 +1843,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     // D106: an audio take's region as D15's (selection at 35 %, danger outline and label) with the incoming
     // waveform in the danger ink, the latest stretch of the file (a loop take shows its current pass).
     void paintAudioRecording(juce::Graphics& g, const ProjectSession::AudioRecordingPreview& recording);
+    bool captionCoveredByRecording(int track, juce::Rectangle<float> caption) const;
     // D106: " · Muted" and the crossed speaker after a muted part's name, in `text`.
     // A part's name stays at the left edge of the view while the part scrolls under it, never past its own end.
     float stickyLead(juce::Rectangle<float> part, float rest, const juce::String& name) const;

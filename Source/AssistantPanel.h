@@ -12,7 +12,7 @@ public:
     static constexpr int width = 340;
     enum class State { ready, off, noKey };
     explicit AssistantPanel(assistant::Assistant&);
-    void setState(State, const juce::String& modelName, const juce::String& provider);
+    void setState(State, const juce::String& modelName, const juce::String& provider, const juce::String& effort = {});
     void refresh();
     juce::TextEditor& message() { return input; }
     std::function<void()> onClose, onTurnOn, onAddKey, onStop, onNewConversation;

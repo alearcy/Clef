@@ -449,7 +449,7 @@ struct CommandChecks
             // controller-lane actions, F03 the two play-start modes and D43 the time signature;
             // existing IDs are never renumbered. D39 appends the six grid actions, D42 the four tempo-track actions,
             // D45 the twenty-four marker actions.
-            require(ids.size() == 630, "All principal actions are registered (Toggle out-of-chord notes and Focus note inspector retired), including the two D137 recording latency actions, the two D135 audio diagnostics actions, the four D132 Assistant effort actions, the D127 mono merge, track input sources and resample, the D134 Measure Levels action, the two D132 classify actions, the six D131 transcription actions, the two D128 library actions, the seven D129 articulation actions, the eight D127 articulation library actions, the two D125 About and Licenses actions, the D125 Status Info toggle, the Rescan AU & VST3 action, the three UI16 appearance theme actions, the five D123 track ARA actions, the two D121 MIDI | AUDIO actions, the three D120 printed score actions, the D119 MIDI import into the project, the ten D86 score actions, the eight D112 range actions, the twelve D111 project tab actions, the two D85 DAWproject actions, the six D110 template and track preset actions, the D109 second strip destination, the seven D89 assistant actions, the three D108 recovery actions, the three D83 disable actions, the two D82 bounce actions, the six D81 freeze actions, the three D80 render actions, the two D79 glue actions, the ten D78 transposition actions, the four D77 gain curve actions, the five D76 audio take actions, the fourteen D75 stretch mode actions, the eight D73 audio quantise actions, the D106 Mute Part, the three D87 ARA actions, the eight D05 audio actions, the four D05 waveform zoom actions, the fifteen D70 fade actions, the D71 Reset Stretch, the four D72 audio processing actions, the D100 New Audio Track, the twelve D102 MIDI function actions, the thirteen D103 step input actions, the D68 split, the D69 pitch quantise, the two D101 track-band actions, the seven D06.1, five D06.2 and five D06.3 chord actions, the D67 automatic monitoring mode, the four D88 quarantine actions, Settings, the D98 recent-session actions, the D99 Close, New take, count-in and General toggles, random colours, D63 lanes, sixteen per-row Advance, colour and reset actions, D28 curvature, D65 Capture MIDI and the D66 takes");
+            require(ids.size() == 630, "All principal actions are registered (Toggle out-of-chord notes, Focus note inspector and Track Height: Huge retired), including the two D137 recording latency actions, the two D135 audio diagnostics actions, the four D132 Assistant effort actions, the D127 mono merge, track input sources and resample, the D134 Measure Levels action, the two D132 classify actions, the six D131 transcription actions, the two D128 library actions, the seven D129 articulation actions, the eight D127 articulation library actions, the two D125 About and Licenses actions, the D125 Status Info toggle, the Rescan AU & VST3 action, the three UI16 appearance theme actions, the five D123 track ARA actions, the two D121 MIDI | AUDIO actions, the three D120 printed score actions, the D119 MIDI import into the project, the ten D86 score actions, the eight D112 range actions, the twelve D111 project tab actions, the two D85 DAWproject actions, the six D110 template and track preset actions, the D109 second strip destination, the seven D89 assistant actions, the three D108 recovery actions, the three D83 disable actions, the two D82 bounce actions, the six D81 freeze actions, the three D80 render actions, the two D79 glue actions, the ten D78 transposition actions, the four D77 gain curve actions, the five D76 audio take actions, the fourteen D75 stretch mode actions, the eight D73 audio quantise actions, the D106 Mute Part, the three D87 ARA actions, the eight D05 audio actions, the four D05 waveform zoom actions, the fifteen D70 fade actions, the D71 Reset Stretch, the four D72 audio processing actions, the D100 New Audio Track, the twelve D102 MIDI function actions, the thirteen D103 step input actions, the D68 split, the D69 pitch quantise, the two D101 track-band actions, the seven D06.1, five D06.2 and five D06.3 chord actions, the D67 automatic monitoring mode, the four D88 quarantine actions, Settings, the D98 recent-session actions, the D99 Close, New take, count-in and General toggles, random colours, D63 lanes, sixteen per-row Advance, colour and reset actions, D28 curvature, D65 Capture MIDI and the D66 takes");
             // D66: record modes and take actions are searchable, assignable, and act as their menus do.
             for (const auto id : { command::recordModeMerge, command::recordModeReplace, command::recordModeNewTake,
                                    command::trackRecordModeGlobal, command::trackRecordModeMerge, command::trackRecordModeReplace,
@@ -666,8 +666,9 @@ struct CommandChecks
                 require(main.commands.find(id)->defaults.isEmpty(), "D27 folder actions do not steal existing keystrokes");
             }
             require(!main.commands.search("folder").empty(), "D27 folder actions discoverable in command search");
-            require(main.commands.invoke(command::newFolder) && main.session.folders().size() == 1,
-                "Group selection command creates a visual folder");
+            require(main.commands.invoke(command::newFolder) && main.session.folders().size() == 1
+                && main.session.folderTracks(main.session.folders().front().id).empty(),
+                "New folder command creates an empty visual folder even when a track is selected");
             const auto grouping = main.session.folders().front().id;
             require(main.session.selectedFolder() == grouping && main.commands.enabled(command::toggleFolder)
                 && main.commands.enabled(command::folderToBus) && !main.commands.enabled(command::folderToVisual),
@@ -685,6 +686,16 @@ struct CommandChecks
             require(grouped.size() == 1 && main.session.folderTracks(grouped.front().id).size() == 2,
                 "Grouping from one selected channel groups the whole selection");
             require(main.session.removeFolder(grouped.front().id).wasOk(), "Remove the multi-selection folder");
+            // Creating a folder with no track selected still creates an empty visual folder.
+            main.session.clearTrackSelection();
+            main.refresh();
+            require(main.commands.enabled(command::newFolder), "New folder command is enabled without a track selection");
+            require(main.commands.invoke(command::newFolder) && main.session.folders().size() == 1
+                && main.session.folderTracks(main.session.folders().front().id).empty(),
+                "New folder command creates an empty folder when nothing is selected");
+            require(main.session.removeFolder(main.session.folders().front().id).wasOk(), "Remove the empty folder");
+            main.session.selectTrack(0);
+            main.refresh();
             main.commands.manager.getKeyMappings()->addKeyPress(command::trackAudioMonitor, juce::KeyPress(juce::KeyPress::F9Key));
             require(main.commands.shortcut(command::trackAudioMonitor).contains("F9"), "Audio monitor supports live assignable binding");
             main.commands.manager.getKeyMappings()->removeKeyPress(juce::KeyPress(juce::KeyPress::F9Key));
@@ -722,9 +733,9 @@ struct CommandChecks
                 require(!it.getItem().isTicked, "Custom height does not falsely tick a preset");
             const auto heightKey = cmdKey('J', juce::ModifierKeys::altModifier);
             main.commands.manager.getKeyMappings()->addKeyPress(command::trackHeightIncrease, heightKey);
-            require(main.commands.dispatch(heightKey) && main.session.trackHeight(heightTrack) == trackHeight::presets[4],
+            require(main.commands.dispatch(heightKey) && main.session.trackHeight(heightTrack) == trackHeight::presets[3],
                 "Remapped height command steps to the next preset");
-            require(main.commands.invoke(command::trackHeightDecrease) && main.session.trackHeight(heightTrack) == trackHeight::presets[3],
+            require(main.commands.invoke(command::trackHeightDecrease) && main.session.trackHeight(heightTrack) == trackHeight::presets[2],
                 "Decrease steps to the previous preset");
             require(main.session.setTrackHeight(heightTrack, trackHeight::maximum).wasOk()
                 && !main.commands.enabled(command::trackHeightIncrease), "Grow disabled at maximum");

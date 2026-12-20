@@ -150,6 +150,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     strip.onEffectMove = [this](int slot, int delta) { moveEffect(slot, delta); };
     strip.onResult = [this](const juce::Result& result) { showResult(result); };
     strip.onChanged = [this] { refresh(); };
+    strip.onLiveChanged = [this] { if (mixer.isVisible()) mixer.syncValues(); };
     strip.onLayoutChanged = [this] { resized(); };
     wireSecondStrip();
     // D56: the mixer's strips ask the same host menus as the inspector, on their own channel.
@@ -167,6 +168,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     mixer.onInstrumentBypass = strip.onInstrumentBypass;
     mixer.onResult = strip.onResult;
     mixer.onChanged = [this] { refresh(); };
+    mixer.onLiveChanged = [this] { if (inspectorVisible) { strip.syncValues(); secondStrip.syncValues(); } };
     mixer.onTrackMenu = [this](const juce::ValueTree& track, juce::Point<int> screen) { arrangement.showTrackMenu(track, screen); };
     mixer.onEmptySpaceMenu = [this](juce::Point<int> screen) { showTrackCreationMenu(screen); };
     // D62: every mode chip (header, strip, inspector) opens the same menu of registry commands.
@@ -322,7 +324,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     editorDivider.onDrag = [this](int delta)
     {
         if (delta == 0) dragStartHeight = lowerPanelHeight();
-        const int height = std::clamp(dragStartHeight - delta, editorMinimum(), std::max(editorMinimum(), getHeight() - 394));
+        const int height = std::clamp(dragStartHeight - delta, editorMinimum(), lowerMaximum());
         editorHeight = height; // D121: the lower panel holds only the Mixer
         lowerShown.jump(static_cast<float>(lowerPanelHeight())); // a drag stays one to one with the pointer
         resized();
@@ -334,6 +336,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
         showView(CentreView::editor);
     };
     arrangement.onEditWithAra = [this](const juce::String& plugin) { editWithAra(plugin); };
+    arrangement.onShowInBrowser = [this](const juce::File& file) { showInAudioBrowser(file); };
     arrangement.onError = [this](auto text) { showStatus(text, true); };
     roll.onLocatorsChanged = [this] { refresh(); };
     roll.onSeek = arrangement.onSeek = [this]
@@ -660,6 +663,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
 MainComponent::~MainComponent()
 {
     if (diagnosticsCallout) diagnosticsCallout->dismiss();
+    stopStartupPluginScan();
     if (session.isFront()) session.engineHost().audioDiagnostics().finish(); // D135: closing the project ends its session
     style::removeThemeListener(this);
     shutdownAssistant();
@@ -1566,6 +1570,7 @@ void MainComponent::wireSecondStrip()
     secondStrip.onEffectMove = [this, channel](int slot, int delta) { moveEffect(slot, delta, channel()); };
     secondStrip.onResult = strip.onResult;
     secondStrip.onChanged = strip.onChanged;
+    secondStrip.onLiveChanged = strip.onLiveChanged;
     secondStrip.onLayoutChanged = strip.onLayoutChanged;
     secondStrip.onAutomationModeMenu = [this](const juce::ValueTree& track, juce::Component& chip) { showAutomationModeMenu(track, chip, true); };
 }
@@ -1958,11 +1963,16 @@ void MainComponent::closeAraEditor()
     resized();
 }
 
+int MainComponent::lowerMaximum() const
+{
+    const int topLimit = contentTop > 0 ? contentTop + arrangement.bodyTop() : 160;
+    return std::max(editorMinimum(), getHeight() - 44 - topLimit);
+}
+
 int MainComponent::lowerPanelHeight() const
 {
     // D121: the lower panel holds only the Mixer; the editors and FX Racks take the arrangement's place.
-    const int tallest = std::max(editorMinimum(), getHeight() - 394);
-    return std::clamp(editorHeight, editorMinimum(), tallest);
+    return std::clamp(editorHeight, editorMinimum(), lowerMaximum());
 }
 
 void MainComponent::showView(CentreView view)
@@ -2254,6 +2264,7 @@ void MainComponent::refresh()
     mixerSectionsButton.setVisible(mixerTab && !araLower);
     mixer.setVisible(mixerTab && !araLower);
     if (mixer.isVisible()) mixer.refresh();
+    if (browser.isShowing() && browser.segment() == Browser::Segment::audio) browser.audioFiles().rescan();
     rackEditor.setVisible(visible && racksTab);
     if (rackEditor.isVisible() || rackEditor.hasWindows()) rackEditor.refresh(); // a detached rack window follows edits with the tab hidden
     inspectorViewport.setVisible(inspectorVisible);

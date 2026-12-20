@@ -24,6 +24,71 @@ juce::String legalStem(const juce::String& name)
 }
 }
 
+struct ProjectSession::RecoveryWorker
+{
+    std::thread thread;
+    std::atomic<bool> busy { false };
+    std::mutex mutex;
+    bool hasResult = false;
+    juce::String error;
+
+    ~RecoveryWorker()
+    {
+        if (thread.joinable()) thread.join();
+    }
+
+    static juce::Result writeCheckpointFiles(const juce::File& slot, const juce::File& original,
+                                             const juce::File& mediaRoot, const juce::ValueTree& state,
+                                             const std::vector<std::pair<juce::String, juce::String>>& captureInputs,
+                                             juce::File& publishedOut)
+    {
+        const auto failed = juce::Result::fail("Could not write the session recovery copy. Any previous copy is still available.");
+        if (slot.createDirectory().failed()) return failed;
+        const auto old = recovery::checkpoints(slot);
+        const auto previous = old.empty() ? juce::File() : old.front().checkpoint;
+        const auto previousNumber = previous.getFileNameWithoutExtension().fromFirstOccurrenceOf("Checkpoint-", false, false).getLargeIntValue();
+        const auto stage = slot.getChildFile("Writing-" + juce::Uuid().toString());
+        const auto published = slot.getChildFile("Checkpoint-" + juce::String(previousNumber + 1).paddedLeft('0', 12) + projectPackage::extension);
+        if (stage.createDirectory().failed()) return failed;
+        const auto rollback = [&] { stage.deleteRecursively(); return failed; };
+
+        juce::XmlElement info("RECOVERY");
+        info.setAttribute("original", original == juce::File() ? juce::String() : original.getFullPathName());
+        for (const auto& [id, name] : captureInputs)
+        {
+            juce::XmlElement input("INPUT");
+            input.setAttribute("name", name);
+            if (!input.writeTo(stage.getChildFile("Capture-" + id + ".xml"))) return rollback();
+        }
+        const auto xml = state.createXml();
+        juce::ValueTree validated;
+        if (!xml || !xml->writeTo(projectPackage::editFile(stage))
+            || ProjectSession::readDocument(stage, validated).failed()
+            || !recovery::carryMedia(mediaRoot, stage, previous)
+            || !info.writeTo(stage.getChildFile("Recovery.xml"))
+            || !stage.moveFileTo(published))
+            return rollback();
+        for (const auto& entry : old) entry.checkpoint.deleteRecursively();
+        publishedOut = published;
+        return juce::Result::ok();
+    }
+};
+
+void ProjectSession::RecoveryWorkerDeleter::operator()(RecoveryWorker* worker) const
+{
+    delete worker;
+}
+
+void ProjectSession::waitForRecoveryWorker()
+{
+    if (!recoveryWorker) return;
+    if (recoveryWorker->thread.joinable()) recoveryWorker->thread.join();
+    recoveryWorker->busy.store(false);
+    const std::scoped_lock hold(recoveryWorker->mutex);
+    recoveryWorker->hasResult = false;
+    recoveryWorker->error.clear();
+}
+
 juce::File ProjectSession::recoveryDirectory() const
 {
     return engine->getPropertyStorage().getAppPrefsFolder().getChildFile("Session Recovery");
@@ -31,6 +96,7 @@ juce::File ProjectSession::recoveryDirectory() const
 
 void ProjectSession::retireRecovery()
 {
+    waitForRecoveryWorker();
     if (recoverySlot != juce::File() && recoverySlot.isDirectory()
         && !recovery::retire(recoverySlot) && onRecoveryWarning)
         onRecoveryWarning("The recovery copy could not be retired.");
@@ -41,61 +107,114 @@ void ProjectSession::retireRecovery()
 
 juce::String ProjectSession::pollRecovery()
 {
+    if (recoveryWorker && !recoveryWorker->busy.load())
+    {
+        juce::String finishedError;
+        bool hadResult = false;
+        {
+            const std::scoped_lock hold(recoveryWorker->mutex);
+            if (recoveryWorker->hasResult)
+            {
+                hadResult = true;
+                finishedError = std::move(recoveryWorker->error);
+                recoveryWorker->hasResult = false;
+            }
+        }
+        if (hadResult)
+        {
+            if (finishedError.isEmpty()) recoveryFailed = false;
+            else if (!std::exchange(recoveryFailed, true)) return finishedError;
+        }
+    }
     if (!edit || pendingOpen || isRecording() || audioImportJob || midiPreviewState || warpRendersHeld)
         return {};
+    if (recoveryWorker && recoveryWorker->busy.load()) return {};
     const auto now = juce::Time::getMillisecondCounterHiRes();
     if (recoveryDue == 0) recoveryDue = now + 60000;
     if (!recoveryAfterStop && now < recoveryDue) return {};
     recoveryDue = now + 60000;
-    recoveryAfterStop = false;
+    const bool immediate = std::exchange(recoveryAfterStop, false);
     if (!isModified()) synchronisePluginState();
     if (!isModified()) return {};
-    auto result = writeRecoveryCheckpoint();
-    if (result.wasOk()) recoveryFailed = false;
-    else if (!std::exchange(recoveryFailed, true)) return result.getErrorMessage();
+    if (immediate)
+    {
+        auto result = writeRecoveryCheckpoint();
+        if (result.wasOk()) recoveryFailed = false;
+        else if (!std::exchange(recoveryFailed, true)) return result.getErrorMessage();
+        return {};
+    }
+    // Periodic autosave: snapshot on the message thread without stalling on untouched external plugins,
+    // then run XML serialisation, validation and media carry on a background thread.
+    if (recoverySlot == juce::File())
+    {
+        recoverySlot = recoveryDirectory().getChildFile("Session-" + juce::Uuid().toString());
+        recoveryOriginal = documentFile;
+    }
+    edit->state.setProperty(te::IDs::appVersion, engine->getPropertyStorage().getApplicationVersion(), nullptr);
+    edit->state.setProperty(te::IDs::modifiedBy, engine->getPropertyStorage().getUserName(), nullptr);
+    for (auto* p : te::getAllPlugins(*edit, true))
+    {
+        if (dynamic_cast<te::ExternalPlugin*>(p) != nullptr)
+        {
+            if (pluginsShownSinceSave.contains(p->itemID)
+                || (p->windowState != nullptr && p->windowState->isWindowShowing()))
+                p->flushPluginStateToValueTree();
+            else
+                edit->flushPluginStateIfNeeded(*p);
+        }
+        else
+        {
+            p->flushPluginStateToValueTree();
+        }
+    }
+    for (auto* m : te::getAllModifiers(*edit)) m->flushPluginStateToValueTree();
+    for (auto* at : te::getAudioTracks(*edit))
+    {
+        at->flushStateToValueTree();
+        at->getOutput().flushStateToValueTree();
+    }
+    auto state = edit->state.createCopy();
+    writeDocumentViewState(state);
+    clearHeldAutomationInSnapshot(state);
+    if (!recoveryWorker) recoveryWorker.reset(new RecoveryWorker());
+    if (recoveryWorker->thread.joinable()) recoveryWorker->thread.join();
+    recoveryWorker->busy.store(true);
+    auto* worker = recoveryWorker.get();
+    const auto slot = recoverySlot, original = recoveryOriginal, media = mediaRoot();
+    worker->thread = std::thread([worker, slot, original, media, state = std::move(state)]() mutable
+    {
+        juce::File published;
+        const auto result = RecoveryWorker::writeCheckpointFiles(slot, original, media, state, {}, published);
+        {
+            const std::scoped_lock hold(worker->mutex);
+            worker->error = result.wasOk() ? juce::String() : result.getErrorMessage();
+            worker->hasResult = true;
+        }
+        worker->busy.store(false);
+    });
     return {};
 }
 
 juce::Result ProjectSession::writeRecoveryCheckpoint(const std::vector<juce::ValueTree>& inputs)
 {
     JUCE_ASSERT_MESSAGE_THREAD
-    const auto failed = juce::Result::fail("Could not write the session recovery copy. Any previous copy is still available.");
+    waitForRecoveryWorker();
     if (recoverySlot == juce::File())
     {
         recoverySlot = recoveryDirectory().getChildFile("Session-" + juce::Uuid().toString());
         recoveryOriginal = documentFile;
     }
-    if (recoverySlot.createDirectory().failed()) return failed;
-    const auto old = recovery::checkpoints(recoverySlot);
-    const auto previous = old.empty() ? juce::File() : old.front().checkpoint;
-    const auto previousNumber = previous.getFileNameWithoutExtension().fromFirstOccurrenceOf("Checkpoint-", false, false).getLargeIntValue();
-    const auto stage = recoverySlot.getChildFile("Writing-" + juce::Uuid().toString());
-    const auto published = recoverySlot.getChildFile("Checkpoint-" + juce::String(previousNumber + 1).paddedLeft('0', 12) + projectPackage::extension);
-    if (stage.createDirectory().failed()) return failed;
-    const auto rollback = [&] { stage.deleteRecursively(); return failed; };
-
     edit->flushState();
     auto state = edit->state.createCopy();
     writeDocumentViewState(state);
     clearHeldAutomationInSnapshot(state);
-    juce::XmlElement info("RECOVERY");
-    info.setAttribute("original", recoveryOriginal == juce::File() ? juce::String() : recoveryOriginal.getFullPathName());
+    std::vector<std::pair<juce::String, juce::String>> captureInputs;
     for (const auto& target : inputs)
         if (auto* track = resolveTrack(target))
-        {
-            juce::XmlElement input("INPUT");
-            input.setAttribute("name", track->getName());
-            if (!input.writeTo(stage.getChildFile("Capture-" + track->itemID.toString() + ".xml"))) return rollback();
-        }
-    const auto xml = state.createXml();
-    juce::ValueTree validated;
-    if (!xml || !xml->writeTo(projectPackage::editFile(stage))
-        || readDocument(stage, validated).failed()
-        || !recovery::carryMedia(mediaRoot(), stage, previous)
-        || !info.writeTo(stage.getChildFile("Recovery.xml"))
-        || !stage.moveFileTo(published))
-        return rollback();
-    for (const auto& entry : old) entry.checkpoint.deleteRecursively();
+            captureInputs.emplace_back(track->itemID.toString(), track->getName());
+    juce::File published;
+    const auto result = RecoveryWorker::writeCheckpointFiles(recoverySlot, recoveryOriginal, mediaRoot(), state, captureInputs, published);
+    if (result.failed()) return result;
     captureCheckpoint = inputs.empty() ? juce::File() : published;
     return juce::Result::ok();
 }

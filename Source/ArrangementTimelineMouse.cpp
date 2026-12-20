@@ -546,14 +546,16 @@ void Arrangement::Timeline::mouseDown(const juce::MouseEvent& e)
             selectHeaderRow(e.position, e.mods.isShiftDown());
             // Selecting ran a refresh, which cancels gestures: arm the drag afterwards.
             const int row = rowAt(e.position.y);
-            if (row >= 0 && !rows[static_cast<size_t>(row)].isFolder && rows[static_cast<size_t>(row)].track >= 0
-                && !rows[static_cast<size_t>(row)].pinned)
+            if (row >= 0 && !rows[static_cast<size_t>(row)].pinned
+                && (rows[static_cast<size_t>(row)].isFolder || rows[static_cast<size_t>(row)].track >= 0))
             {
                 dragArmed = true;
                 dragActive = false;
-                draggedTrack = owner.session.trackIdentity(rows[static_cast<size_t>(row)].track);
+                draggedTrack = rows[static_cast<size_t>(row)].isFolder ? juce::ValueTree()
+                    : owner.session.trackIdentity(rows[static_cast<size_t>(row)].track);
+                draggedFolder = rows[static_cast<size_t>(row)].isFolder ? rows[static_cast<size_t>(row)].folderID : juce::String();
                 dragDownPoint = e.position;
-                updateDropTarget(e.position.y);
+                updateDropTarget(e.position);
             }
         }
         return;
@@ -748,7 +750,46 @@ bool Arrangement::Timeline::keyPressed(const juce::KeyPress& key)
         repaint();
         return true;
     }
-    if (owner.onCommandKey) return owner.onCommandKey(key, partKeyboardTarget);
+    if (owner.onCommandKey && owner.onCommandKey(key, partKeyboardTarget)) return true;
+    const int code = key.getKeyCode();
+    if (partKeyboardTarget && noteKeyboardTarget
+        && (code == juce::KeyPress::leftKey || code == juce::KeyPress::rightKey
+            || code == juce::KeyPress::upKey || code == juce::KeyPress::downKey))
+    {
+        const auto selection = noteSelection();
+        if (!selection.empty())
+        {
+            std::vector<NoteEdit> selected;
+            PartInfo targetPart = notePart;
+            if (targetPart.identity.isValid() && inlinePart(targetPart))
+                for (const auto& n : inlineNotesOf(targetPart))
+                    if (contains(selection, n.identity)) selected.push_back(n);
+            if (selected.empty())
+                for (const auto& part : owner.session.parts())
+                {
+                    if (!inlinePart(part)) continue;
+                    std::vector<NoteEdit> found;
+                    for (const auto& n : inlineNotesOf(part))
+                        if (contains(selection, n.identity)) found.push_back(n);
+                    if (!found.empty()) { targetPart = part; selected = std::move(found); break; }
+                }
+            if (!selected.empty())
+            {
+                notePart = targetPart;
+                const double grid = owner.session.gridStep(targetPart.start + selected.front().value.start, scale);
+                const double step = key.getModifiers().isShiftDown() ? 4.0 : (grid > 0.0 ? grid : 0.25);
+                const int pitchStep = key.getModifiers().isShiftDown() ? 12 : 1;
+                if (code == juce::KeyPress::leftKey || code == juce::KeyPress::rightKey)
+                    selected = movedNotes(selected, targetPart.length, code == juce::KeyPress::leftKey ? -step : step, 0, targetPart.start);
+                else
+                    selected = movedNotes(selected, targetPart.length, 0, code == juce::KeyPress::upKey ? pitchStep : -pitchStep, targetPart.start);
+                owner.apply(owner.session.editNotes(toFrame(std::move(selected))));
+                owner.refresh();
+                return true;
+            }
+        }
+    }
+    if (owner.onCommandKey) return false;
     for (int action = 1; action <= 5; ++action)
     {
         const bool alternateDelete = action == 4 && key == juce::KeyPress(juce::KeyPress::deleteKey);
@@ -872,9 +913,10 @@ void Arrangement::Timeline::mouseDrag(const juce::MouseEvent& e)
     }
     if (dragArmed)
     {
-        if (!dragActive && std::abs(e.position.y - dragDownPoint.y) < 4) return;
+        if (!dragActive && std::abs(e.position.y - dragDownPoint.y) < 4
+            && std::abs(e.position.x - dragDownPoint.x) < 6) return;
         dragActive = true;
-        updateDropTarget(e.position.y);
+        updateDropTarget(e.position);
         repaint();
         return;
     }
@@ -1189,7 +1231,10 @@ void Arrangement::Timeline::cancel()
     cancelGlue();
     dragArmed = dragActive = false;
     draggedTrack = {};
-    dropRow = -1;
+    draggedFolder.clear();
+    dropRow = dropIntoFolderRow = -1;
+    dropDepth = 0;
+    dropBeforeFolder.clear();
     dragging = scrubbingPlayhead = groupDrag = false;
     if (marqueeArmed) { marqueeArmed = false; marqueeHits.clear(); marqueeRect = {}; repaint(); }
     if (locatorGesture) { locatorGesture.reset(); lane.repaint(); }
@@ -1209,26 +1254,147 @@ void Arrangement::Timeline::cancel()
     }
 }
 
-void Arrangement::Timeline::updateDropTarget(float y)
+void Arrangement::Timeline::updateDropTarget(juce::Point<float> point)
 {
-    const int row = rowAt(y);
-    int insertion = row < 0 ? static_cast<int>(rows.size())
-        : (y < top(row) + height(row) * 0.5f ? row : row + 1);
+    const auto folderDepth = [this](juce::String id)
+    {
+        int depth = 0;
+        for (auto parent = folderOf(id).parent; parent.isNotEmpty(); parent = folderOf(parent).parent) ++depth;
+        return depth;
+    };
+    const auto isDescendantOf = [this](const juce::String& candidate, const juce::String& ancestor)
+    {
+        if (ancestor.isEmpty() || candidate.isEmpty()) return false;
+        if (candidate == ancestor) return true;
+        for (auto p = folderOf(candidate).parent; p.isNotEmpty(); p = folderOf(p).parent)
+            if (p == ancestor) return true;
+        return false;
+    };
+    const auto isSelfOrDescendant = [&](const juce::String& candidate)
+    {
+        return draggedFolder.isNotEmpty() && isDescendantOf(candidate, draggedFolder);
+    };
+    const auto rowFolder = [this](int r)
+    {
+        const auto& item = rows[static_cast<size_t>(r)];
+        return item.isFolder ? item.folderID : owner.session.trackFolder(owner.session.trackIdentity(item.owner()));
+    };
+    const auto trackIndexOfIdentity = [this](const juce::ValueTree& identity)
+    {
+        const int count = owner.session.trackNames().size();
+        for (int i = 0; i < count; ++i)
+            if (owner.session.trackIdentity(i) == identity) return i;
+        return -1;
+    };
+    const auto firstTrackIndexFrom = [&](int startRow)
+    {
+        for (int i = startRow; i < pinnedStart; ++i)
+        {
+            const auto& item = rows[static_cast<size_t>(i)];
+            if (!item.isFolder && item.track >= 0) return item.track;
+            if (item.isFolder)
+            {
+                const auto deep = owner.session.folderTracksDeep(item.folderID);
+                if (!deep.empty())
+                    if (const int idx = trackIndexOfIdentity(deep.front()); idx >= 0) return idx;
+                if (const auto anchor = folderOf(item.folderID).beforeTrack; anchor.isNotEmpty())
+                {
+                    const int count = owner.session.trackNames().size();
+                    for (int t = 0; t < count; ++t)
+                        if (owner.session.trackIdentity(t)[tracktion::IDs::id].toString() == anchor) return t;
+                }
+            }
+        }
+        return owner.session.trackNames().size();
+    };
+    const auto afterCollapsedFolderTrackIndex = [&](const juce::String& folderID, int fallbackRow)
+    {
+        const auto deep = owner.session.folderTracksDeep(folderID);
+        int highest = -1;
+        for (const auto& state : deep)
+            highest = std::max(highest, trackIndexOfIdentity(state));
+        if (highest >= 0) return highest + 1;
+        return firstTrackIndexFrom(fallbackRow);
+    };
+
+    const int row = rowAt(point.y);
+    // Dropping on the central band of a folder header targets the folder directly ("Into <Folder>").
+    if (!browserDrop && row >= 0 && row < pinnedStart && rows[static_cast<size_t>(row)].isFolder
+        && !isSelfOrDescendant(rows[static_cast<size_t>(row)].folderID))
+    {
+        const float relY = (point.y - static_cast<float>(top(row))) / std::max(1.0f, static_cast<float>(height(row)));
+        if (relY >= 0.25f && relY <= 0.75f)
+        {
+            const auto targetFolder = rows[static_cast<size_t>(row)].folderID;
+            dropIntoFolderRow = row;
+            dropRow = row + 1;
+            dropFolder = targetFolder;
+            dropDepth = rows[static_cast<size_t>(row)].depth + 1;
+            dropBeforeFolder.clear();
+            dropTrackIndex = afterCollapsedFolderTrackIndex(targetFolder, row + 1);
+            return;
+        }
+    }
+
+    dropIntoFolderRow = -1;
+    int insertion = row < 0 ? (point.y < bodyTop() ? 0 : pinnedStart)
+        : (point.y < top(row) + height(row) * 0.5f ? row : row + 1);
     // Pinned channels keep their block order, so a musical channel can never be dropped inside it.
     insertion = std::min(insertion, pinnedStart);
     dropRow = insertion;
+
+    const float relX = point.x - static_cast<float>(owner.viewport.getViewPositionX());
     juce::String folder;
     if (insertion > 0)
     {
-        const auto& above = rows[static_cast<size_t>(insertion - 1)];
-        // Dropping under a folder header joins that folder; dropping under a member
-        // inherits its folder, so dragging past the last member leaves the folder.
-        folder = above.isFolder ? above.folderID : owner.session.trackFolder(owner.session.trackIdentity(above.owner()));
+        const auto aboveFolder = rowFolder(insertion - 1);
+        const auto belowFolder = insertion < pinnedStart ? rowFolder(insertion) : juce::String();
+        const auto belowParent = insertion < pinnedStart
+            ? (rows[static_cast<size_t>(insertion)].isFolder
+                ? folderOf(rows[static_cast<size_t>(insertion)].folderID).parent
+                : belowFolder)
+            : juce::String();
+        if (aboveFolder.isNotEmpty())
+        {
+            const bool insideSameFolder = belowFolder.isNotEmpty()
+                && (belowFolder == aboveFolder || isDescendantOf(belowFolder, aboveFolder));
+            if (insideSameFolder)
+            {
+                folder = aboveFolder;
+            }
+            else if (row != insertion - 1 || (!browserDrop && rows[static_cast<size_t>(insertion - 1)].isFolder))
+            {
+                // Past the folder's last row (into empty space, onto a following row, or onto the
+                // bottom strip of a collapsed/empty folder header): place after/outside the folder.
+                folder = row != insertion - 1 ? belowParent : folderOf(aboveFolder).parent;
+            }
+            else
+            {
+                // On the bottom half of a folder's last child: cursor indented to the right stays
+                // inside the folder; pulled to the left places after/outside it.
+                const float insideThreshold = static_cast<float>((folderDepth(aboveFolder) + 1) * indentStep + 14);
+                if (relX >= insideThreshold)
+                    folder = aboveFolder;
+                else
+                    folder = relX < 14.0f ? juce::String() : folderOf(aboveFolder).parent;
+            }
+        }
     }
-    int trackIndex = owner.session.trackNames().size();
-    for (int i = insertion; i < static_cast<int>(rows.size()); ++i)
-        if (rows[static_cast<size_t>(i)].track >= 0) { trackIndex = rows[static_cast<size_t>(i)].track; break; }
+    while (isSelfOrDescendant(folder))
+        folder = folderOf(folder).parent;
+
     dropFolder = folder;
+    dropDepth = folder.isEmpty() ? 0 : folderDepth(folder) + 1;
+    dropBeforeFolder = insertion < pinnedStart && rows[static_cast<size_t>(insertion)].isFolder
+        ? rows[static_cast<size_t>(insertion)].folderID : juce::String();
+
+    int trackIndex = firstTrackIndexFrom(insertion);
+    if (insertion > 0 && rows[static_cast<size_t>(insertion - 1)].isFolder)
+    {
+        const auto& prev = rows[static_cast<size_t>(insertion - 1)];
+        if (owner.session.folderCollapsed(prev.folderID) && folder != prev.folderID && !isDescendantOf(folder, prev.folderID))
+            trackIndex = afterCollapsedFolderTrackIndex(prev.folderID, insertion);
+    }
     dropTrackIndex = trackIndex;
 }
 
@@ -1305,7 +1471,7 @@ void Arrangement::Timeline::itemDragMove(const SourceDetails& details)
     }
     browserDrop = true;
     if (browserTarget.isValid() || (plugin && !plugin->isInstrument)) dropRow = -1;
-    else updateDropTarget(at.y);
+    else updateDropTarget(at);
     repaint();
 }
 

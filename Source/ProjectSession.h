@@ -86,6 +86,8 @@ public:
     std::unique_ptr<juce::PluginListComponent> createPluginSettings();
     juce::AudioPluginFormatManager& pluginFormatManager();
     juce::KnownPluginList& knownPluginList();
+    juce::File pluginScanDeadMansPedal() const;
+    std::vector<std::pair<juce::AudioPluginFormat*, juce::FileSearchPath>> startupPluginScanTargets();
     juce::Array<juce::PluginDescription> instruments() const;
     juce::Result loadInstrument(const juce::PluginDescription&);
     // D93: loads one instance per track, one after another, through the same asynchronous loader.
@@ -1157,6 +1159,8 @@ public:
     std::vector<juce::ValueTree> folderTracksDeep(const juce::String&) const;
     // One undoable gesture: move a channel to a position and set its folder membership.
     juce::Result placeTrack(const juce::ValueTree&, int beforeTrackIndex, const juce::String& folder);
+    // One undoable gesture: move a folder (and its descendants) to a position and set its parent folder.
+    juce::Result placeFolder(const juce::String& folderID, int beforeTrackIndex, const juce::String& parentFolder, const juce::String& beforeFolder = {});
     std::vector<juce::String> childFolders(const juce::String& folder) const;
     juce::Result createFolder(const juce::String& name, const std::vector<juce::ValueTree>& members);
     juce::Result renameFolder(const juce::String&, const juce::String& name);
@@ -1803,7 +1807,7 @@ private:
     bool redoTransaction();
     // D97 revision: open's halves around Tracktion's Edit construction. The first reads and validates the
     // file, the second validates the built Edit and makes it the session's document.
-    juce::Result readDocument(const juce::File&, juce::ValueTree& state);
+    static juce::Result readDocument(const juce::File&, juce::ValueTree& state);
     juce::Result adoptOpened(std::unique_ptr<tracktion::Edit>, const juce::File&, const juce::File& recoveredFrom = {}, bool untitled = false);
     // What save does before writing: ends gestures, holds and solos, stops, and flushes plugin and view state.
     void flushForSave();
@@ -1858,6 +1862,10 @@ private:
     juce::String recoveryNotice;
     bool recoveryAfterStop = false, recoveryFailed = false;
     double recoveryDue = 0;
+    struct RecoveryWorker;
+    struct RecoveryWorkerDeleter { void operator()(RecoveryWorker*) const; };
+    std::unique_ptr<RecoveryWorker, RecoveryWorkerDeleter> recoveryWorker;
+    void waitForRecoveryWorker();
     juce::Result writeRecoveryCheckpoint(const std::vector<juce::ValueTree>& inputs = {});
     void registerRecoveryInput(const juce::String&, const juce::File&, double, double, int);
     juce::String restoreInterruptedAudio(const juce::File&);

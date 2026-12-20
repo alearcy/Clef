@@ -36,6 +36,7 @@ public:
     std::function<bool()> selectionIsGuide;   // D73: every selected audio part is a guide (ticks Guide Part)
     void showRefusal(juce::Point<int> screen, const juce::String& message); // D81, D82: a call-out at the pointer
     std::function<void(int, const juce::ValueTree&)> onTrackCommand;
+    bool groupTracksForNewFolder = false;
     // D59.2: a pinned macro moved in a header.
     std::function<void()> onMacrosChanged;
     // D61: the parameter picker for a channel, anchored to a component (its A chip when null); the chosen
@@ -100,6 +101,7 @@ public:
     // showing [start, end) after `leading` pixels, and a call when the scale or the view changes.
     float localXOfBeat(double beat) const;
     int bodyTop() const;
+    int rulerBottom() const;
     double axisWidth() const;
     double maxViewX() const;
     void zoomAt(double factor, int localX);
@@ -190,6 +192,8 @@ public:
     // D87: the audio part menu's "Edit with <plugin>" rows; the id is ProjectSession::AraPlugin::id.
     std::function<void(const juce::String& plugin)> onEditWithAra;
     static constexpr int araPluginAction = 0x7a00; // + the plugin's index in ProjectSession::araPlugins()
+    std::function<void(const juce::File&)> onShowInBrowser;
+    static constexpr int showInBrowserAction = 0x79ff;
     // D100: a right-click on empty track-column space; the owner shows the creation menu at the point.
     std::function<void(juce::Point<int>)> onEmptySpaceMenu;
     void showMeterMenuAtPlayhead();

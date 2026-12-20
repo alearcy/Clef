@@ -108,6 +108,15 @@ struct MixerChecks
                 "Show mixer is registered with a live default binding");
         require(main.commands.invoke(command::showMixer) && main.mixer.isVisible() && !main.roll.isVisible()
                 && main.mixerButton.getToggleState(), "The Mixer button's command opens the lower panel on the mixer");
+        // The mixer can expand all the way up to the same top edge as Editor and FX Racks (below the timeline header).
+        const int savedHeight = main.editorHeight;
+        main.editorHeight = 10000;
+        main.resized();
+        require(main.lowerPanelHeight() == main.lowerMaximum()
+                && main.mixer.getY() >= main.arrangement.getY() + main.arrangement.bodyTop(),
+                "Mixer expands up to cover the sequencer below the timeline header");
+        main.editorHeight = savedHeight;
+        main.resized();
         {
             // D93/D100: double-click on empty bank space adds one MIDI track; strips and the dock add none.
             const auto click = [](juce::Component& target, juce::Point<float> point)

@@ -241,6 +241,7 @@ ProjectSession::~ProjectSession()
     // The edit is destroyed after the members declared below it, and resolves its clips' files while it goes:
     // from here it resolves against the root as it is now, and reads no member that is already gone.
     if (edit) edit->filePathResolver = [root = mediaRoot()](const juce::String& stored) { return projectPackage::resolve(root, stored); };
+    waitForRecoveryWorker();
     forgetUntitledMedia();
 }
 void ProjectSession::changeListenerCallback(juce::ChangeBroadcaster* source)
@@ -299,6 +300,22 @@ std::unique_ptr<juce::PluginListComponent> ProjectSession::createPluginSettings(
 }
 juce::AudioPluginFormatManager& ProjectSession::pluginFormatManager() { return engine->getPluginManager().pluginFormatManager; }
 juce::KnownPluginList& ProjectSession::knownPluginList() { return engine->getPluginManager().knownPluginList; }
+juce::File ProjectSession::pluginScanDeadMansPedal() const
+{
+    return engine->getPropertyStorage().getAppCacheFolder().getChildFile("PluginScanDeadMansPedal");
+}
+std::vector<std::pair<juce::AudioPluginFormat*, juce::FileSearchPath>> ProjectSession::startupPluginScanTargets()
+{
+    std::vector<std::pair<juce::AudioPluginFormat*, juce::FileSearchPath>> targets;
+    auto& properties = engine->getPropertyStorage().getPropertiesFile();
+    for (auto* format : engine->getPluginManager().pluginFormatManager.getFormats())
+    {
+        const auto name = format->getName();
+        if (name == "AudioUnit" || name == "VST3")
+            targets.emplace_back(format, juce::PluginListComponent::getLastSearchPath(properties, *format));
+    }
+    return targets;
+}
 juce::Array<juce::PluginDescription> ProjectSession::instruments() const
 {
     juce::Array<juce::PluginDescription> result;
@@ -336,14 +353,15 @@ void ProjectSession::synchronisePluginState()
 {
     for (auto* p : te::getAllPlugins(*edit, false))
     {
-        const auto before = p->state.createCopy();
-        p->flushPluginStateToValueTree();
         // Some plugins (Kontakt) write different bytes on every flush, and report parameter changes after
         // loading, with nothing changed. A state difference therefore counts only for a plugin whose editor
         // was open since the last save or open: the editor is where the composer changes a plugin itself.
         const bool couldBeEdited = pluginsShownSinceSave.contains(p->itemID)
                                 || (p->windowState != nullptr && p->windowState->isWindowShowing());
-        if (couldBeEdited && !before.isEquivalentTo(p->state)) modified = true;
+        if (!couldBeEdited) continue;
+        const auto before = p->state.createCopy();
+        p->flushPluginStateToValueTree();
+        if (!before.isEquivalentTo(p->state)) modified = true;
     }
     edit->getUndoManager().dispatchPendingMessages();
 }
@@ -727,6 +745,7 @@ juce::Result ProjectSession::newComposition(bool starterPianoPart)
     endTrackStateGesture(); tapSequence.reset(); tapInhibitor.reset(); // F06: no undo hold may outlive the old edit
     midiPreviewState.reset(); // D102: the preview's undo hold belongs to the old edit
     cancelAudioImport(); // D05: an import belongs to the old document
+    waitForRecoveryWorker();
     forgetUntitledMedia();
     edit = std::move(candidate);
     emptyDocument = true;
@@ -1157,15 +1176,22 @@ juce::Result ProjectSession::setTrackHeights(const std::vector<std::pair<juce::V
     if (changes.empty()) return juce::Result::ok();
     auto& history = edit->getUndoManager();
     history.beginNewTransaction("Resize track");
-    for (const auto& [track, height] : changes) track->state.setProperty(trackHeight::property, height, &history);
+    std::vector<juce::ValueTree> closeInline;
+    for (const auto& [track, height] : changes)
+    {
+        track->state.setProperty(trackHeight::property, height, &history);
+        if (height < trackHeight::presets[3] && inlineEditing(track->state))
+            closeInline.push_back(track->state);
+    }
     history.beginNewTransaction();
+    if (!closeInline.empty()) setInlineEditing(closeInline, false);
     modified = true;
     return juce::Result::ok();
 }
 namespace
 {
 const juce::Identifier inlineEditingId ("composerInlineEditing"), inlineVelocityId ("composerInlineVelocity"),
-    inlineVelocityHeightId ("composerInlineVelocityHeight");
+    inlineVelocityHeightId ("composerInlineVelocityHeight"), inlinePreviousHeightId ("composerInlinePrevHeight");
 }
 int ProjectSession::inlineVelocityHeight(const juce::ValueTree& identity) const
 {
@@ -1192,11 +1218,35 @@ bool ProjectSession::inlineVelocityLane(const juce::ValueTree& identity) const
 }
 void ProjectSession::setInlineEditing(const std::vector<juce::ValueTree>& identities, bool on)
 {
+    constexpr int jumboHeight = trackHeight::presets[4];
     for (auto identity : identities)
         if (canAcceptMidiParts(identity) && inlineEditing(identity) != on)
         {
-            if (on) identity.setProperty(inlineEditingId, true, nullptr);
-            else identity.removeProperty(inlineEditingId, nullptr);
+            if (on)
+            {
+                const int current = trackHeight(identity);
+                if (current < jumboHeight)
+                {
+                    identity.setProperty(inlinePreviousHeightId, current, nullptr);
+                    identity.setProperty(trackHeight::property, jumboHeight, nullptr);
+                }
+                else
+                {
+                    identity.removeProperty(inlinePreviousHeightId, nullptr);
+                }
+                identity.setProperty(inlineEditingId, true, nullptr);
+            }
+            else
+            {
+                if (identity.hasProperty(inlinePreviousHeightId))
+                {
+                    const int previous = identity[inlinePreviousHeightId].toString().getIntValue();
+                    if (trackHeight(identity) == jumboHeight && previous >= trackHeight::minimum && previous < jumboHeight)
+                        identity.setProperty(trackHeight::property, previous, nullptr);
+                    identity.removeProperty(inlinePreviousHeightId, nullptr);
+                }
+                identity.removeProperty(inlineEditingId, nullptr);
+            }
             modified = true;
         }
 }

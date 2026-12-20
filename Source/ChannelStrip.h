@@ -61,6 +61,7 @@ public:
     void resized() override;
     // Rebuilds the strip for the current selection. Cheap and idempotent; a drag keeps its control.
     void refresh();
+    void syncValues();
     int timeOffsetTop() const { return timeOffset.getY(); }
     void editTimeOffset() { timeOffset.showTextBox(); }
     void setTimeOffsetHint(const juce::String& binding)
@@ -105,6 +106,7 @@ public:
     // D100: a registry command on this channel (the owner selects it first).
     std::function<void(int, const juce::ValueTree&)> onTrackCommand;
     std::function<void()> onChanged;
+    std::function<void()> onLiveChanged;
     // D62: the mode chip was pressed; the host shows the mode menu there.
     std::function<void(const juce::ValueTree&, juce::Component&)> onAutomationModeMenu;
     // D66: the Record row was pressed; the host shows the track record-mode menu there.
@@ -209,6 +211,8 @@ private:
     juce::Rectangle<int> meterArea;
     int contentHeight = 0;
     juce::ValueTree target;
+    struct LiveSend { int bus = 0; juce::Slider* level = nullptr; juce::Label* readout = nullptr; };
+    std::vector<LiveSend> liveSends;
     juce::String renderedSignature, renderedName;
     bool empty = true;
     // Display ballistics only; the session supplies raw dB peaks.

@@ -3,6 +3,7 @@
 #include "AppClipboard.h"
 #include "PluginWindow.h"
 #include "PluginQuarantine.h"
+#include "PluginScanGuard.h"
 #include "ChannelMutePlugin.h"
 #include "InputTrimPlugin.h"
 #include "MasterMonoPlugin.h"
@@ -196,6 +197,7 @@ EngineHost::EngineHost(const juce::File& settingsDirectory) : hooks(std::make_sh
     auto* installed = behaviour.get();
     engine = std::make_unique<te::Engine>(std::make_unique<EditorStorage>(settingsDirectory),
                                           std::make_unique<EditorUI>(hooks), std::move(behaviour));
+    pluginScan::installOutOfProcessScanner(*engine);
     // UI16: restore the saved appearance preference before any UI surface is built.
     style::setTheme(style::parseTheme(engine->getPropertyStorage().getPropertiesFile().getValue("appearanceTheme", "dark")));
     // D88: in place before any Edit exists. A marker left by the last launch has just quarantined the

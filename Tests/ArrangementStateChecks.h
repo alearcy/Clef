@@ -32,7 +32,7 @@ struct ArrangementStateChecks
         require(session.setPinnedTop({ session.masterTrackIdentity() }, {}, true).failed(), "The master stays in the bottom block");
 
         Arrangement view(session);
-        view.setSize(900, 480);
+        view.setSize(900, 720);
         view.onChanged = [&] { view.refresh(); };
         view.refresh();
         const auto lastIndex = session.musicalTrackCount() - 1;
@@ -49,9 +49,9 @@ struct ArrangementStateChecks
 
         // The block sticks under the header while the rest scrolls beneath it.
         const auto pinnedTop = view.rowTop(0), firstTop = view.rowTop(4);
-        view.viewport.setViewPosition(0, 60);
+        view.viewport.setViewPosition(0, 100);
         render(view, renders, "d50-pinned-top.png");
-        require(view.rowTop(0) == pinnedTop + 60, "Pinned rows follow the visible top");
+        require(view.rowTop(0) == pinnedTop + 100, "Pinned rows follow the visible top");
         require(view.rowTop(4) == firstTop, "Unpinned rows scroll");
         require(view.rowAt(view.rowTop(0) + 2) == 0, "Hit testing finds the pinned row over the scrolled ones");
         {
@@ -504,8 +504,20 @@ struct ArrangementStateChecks
         for (int i = 0; i < 100 && (panel.isVisible()); ++i) juce::MessageManager::getInstance()->runDispatchLoopUntil(20);
         require(!panel.isVisible() && !fx.enabled() && fx.chain(studio) == nullptr, "Close hides the panel; Monitor off and the chains gone");
     }
+    static void emptyFolderMenu(const juce::File& directory)
+    {
+        ProjectSession session(directory.getChildFile("EmptyFolderMenu"));
+        require(session.newComposition().wasOk() && session.createFolder("Empty", {}).wasOk(), "Create empty folder");
+        const auto emptyID = session.selectedFolder();
+        require(emptyID.isNotEmpty() && session.folderTracks(emptyID).empty(), "Folder starts empty");
+        Arrangement view(session);
+        require(view.folderMenu(emptyID).getNumItems() > 0, "Context menu builds cleanly for an empty folder");
+        view.performFolderCommand(command::deleteFolder);
+        require(session.folder(emptyID).id.isEmpty(), "Deleting an empty folder succeeds without crashing");
+    }
     static void run(const juce::File& directory, const juce::File& renders = {})
     {
+        emptyFolderMenu(directory);
         playlistPanel(directory, renders);
         monitorFxPanel(directory, renders);
         folderLayout(directory, renders);
