@@ -34,7 +34,7 @@ void Arrangement::Timeline::paintDragIndicator(juce::Graphics& g, int left)
         g.drawText(pillText, pill.toNearestInt().reduced(5, 0), juce::Justification::centred, true);
         return;
     }
-    const int y = top(dropRow);
+    const int y = dropRow >= pinnedStart ? std::min(normalContentBottom(), pinnedTop()) : top(dropRow);
     const int indent = dropDepth * indentStep;
     const int lineLeft = left + indent;
     const int lineWidth = std::max(12, labelWidth - indent);

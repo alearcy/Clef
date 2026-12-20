@@ -176,7 +176,9 @@ void MainComponent::refreshAssistant()
     const bool needsKey = settings.provider != "openai" || settings.endpoint.contains("api.openai.com");
     const auto state = !aiSetting("ai.chat") ? AssistantPanel::State::off
         : needsKey && !hasApiKey ? AssistantPanel::State::noKey : AssistantPanel::State::ready;
-    assistantPanel.setState(state, settings.model, assistant::providerName(settings.provider));
+    const auto effortLabel = settings.effort.isEmpty() ? juce::String("Default")
+        : effortLabels[juce::jmax(0, effortValues.indexOf(settings.effort))];
+    assistantPanel.setState(state, settings.model, assistant::providerName(settings.provider), effortLabel);
     const bool connected = mcp && !mcp->clients().isEmpty();
     if (mcpIndicator.isVisible() != connected) { mcpIndicator.setVisible(connected); resized(); }
     assistantButton.setToggleState(assistantVisible, juce::dontSendNotification);

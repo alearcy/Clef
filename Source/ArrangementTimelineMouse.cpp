@@ -1337,7 +1337,7 @@ void Arrangement::Timeline::updateDropTarget(juce::Point<float> point)
     }
 
     dropIntoFolderRow = -1;
-    int insertion = row < 0 ? static_cast<int>(rows.size())
+    int insertion = row < 0 ? (point.y < bodyTop() ? 0 : pinnedStart)
         : (point.y < top(row) + height(row) * 0.5f ? row : row + 1);
     // Pinned channels keep their block order, so a musical channel can never be dropped inside it.
     insertion = std::min(insertion, pinnedStart);
@@ -1349,6 +1349,11 @@ void Arrangement::Timeline::updateDropTarget(juce::Point<float> point)
     {
         const auto aboveFolder = rowFolder(insertion - 1);
         const auto belowFolder = insertion < pinnedStart ? rowFolder(insertion) : juce::String();
+        const auto belowParent = insertion < pinnedStart
+            ? (rows[static_cast<size_t>(insertion)].isFolder
+                ? folderOf(rows[static_cast<size_t>(insertion)].folderID).parent
+                : belowFolder)
+            : juce::String();
         if (aboveFolder.isNotEmpty())
         {
             const bool insideSameFolder = belowFolder.isNotEmpty()
@@ -1357,10 +1362,16 @@ void Arrangement::Timeline::updateDropTarget(juce::Point<float> point)
             {
                 folder = aboveFolder;
             }
+            else if (row != insertion - 1 || (!browserDrop && rows[static_cast<size_t>(insertion - 1)].isFolder))
+            {
+                // Past the folder's last row (into empty space, onto a following row, or onto the
+                // bottom strip of a collapsed/empty folder header): place after/outside the folder.
+                folder = row != insertion - 1 ? belowParent : folderOf(aboveFolder).parent;
+            }
             else
             {
-                // At the bottom edge of a folder (after its last child, or under an empty/collapsed folder):
-                // cursor indented to the right places inside the folder; to the left places after/outside it.
+                // On the bottom half of a folder's last child: cursor indented to the right stays
+                // inside the folder; pulled to the left places after/outside it.
                 const float insideThreshold = static_cast<float>((folderDepth(aboveFolder) + 1) * indentStep + 14);
                 if (relX >= insideThreshold)
                     folder = aboveFolder;

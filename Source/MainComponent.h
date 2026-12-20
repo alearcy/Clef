@@ -72,6 +72,7 @@ public:
     // D97/D98: the launch session: the chooser over an empty session, the last document, or an empty one.
     void startup();
     void startStartupPluginScan();
+    void stopStartupPluginScan();
     std::function<void(juce::String)> onTitleChanged;
     void refresh();
     // The piano roll when it shows, else the arrangement timeline: never left on whichever control JUCE picks.

@@ -1,5 +1,6 @@
 #include "ProjectTabs.h"
 #include "ProjectPackage.h"
+#include "PluginScanGuard.h"
 #include <algorithm>
 
 namespace composer
@@ -24,7 +25,7 @@ public:
     bool moreThanOneInstanceAllowed() override { return getCommandLineParameters().startsWith("--PluginScan:"); }
     void initialise(const juce::String& commandLine) override
     {
-        if (tracktion::PluginManager::startChildProcessPluginScan(commandLine)) return;
+        if (pluginScan::startChildProcessPluginScan(commandLine)) return;
         try { window = std::make_unique<Window>(); }
         catch (const std::exception& error)
         {

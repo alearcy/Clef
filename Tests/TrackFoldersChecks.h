@@ -344,5 +344,24 @@ static void checkTrackFolders(const juce::File& directory, const juce::File& ren
     require(session.placeFolder(emptyID, 0, emptyID).failed(), "Folder cannot be nested inside itself");
     require(session.placeFolder(folderID, session.trackNames().size(), "").wasOk(), "Move folder with children to end");
     require(session.undo(), "Undo folder move restores original position");
+
+    // ---- Dragging a folder's sole track out after vs before the folder ----
+    require(session.addTrack().wasOk(), "Add track for sole-child folder drag test");
+    const auto sole = session.trackIdentity(session.musicalTrackCount() - 1);
+    require(session.createFolder("Solo Folder", { sole }).wasOk(), "Group sole track in folder");
+    const auto soloFolder = session.selectedFolder();
+    require(soloFolder.isNotEmpty() && session.trackFolder(sole) == soloFolder, "Sole track starts inside folder");
+    require(session.placeTrack(sole, session.trackNames().size(), "").wasOk(), "Drag sole track out after its folder");
+    require(session.trackFolder(sole).isEmpty(), "Sole track left its folder");
+    require(session.trackNames()[session.musicalTrackCount() - 1] == session.trackName(sole),
+        "Sole track stays before the master channel");
+    require(session.folder(soloFolder).beforeTrack == sole[tracktion::IDs::id].toString(),
+        "Emptied folder anchors before the track dragged after it");
+    require(session.undo() && session.trackFolder(sole) == soloFolder && session.folder(soloFolder).beforeTrack.isEmpty(),
+        "Undo restores sole track into folder and clears empty anchor");
+    const int soleIndex = session.musicalTrackCount() - 1;
+    require(session.placeTrack(sole, soleIndex, "").wasOk(), "Drag sole track out before its folder");
+    require(session.trackFolder(sole).isEmpty() && session.folder(soloFolder).beforeTrack.isEmpty(),
+        "Dragging sole track before its folder leaves the emptied folder after it");
 }
 }

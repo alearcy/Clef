@@ -44,7 +44,7 @@ struct SampleZoomChecks
         const auto midiTrack = session.trackIdentity(0);
         require(session.addAudioTrack().wasOk() && session.setTrackColour(session.selectedTrackIdentity(), juce::Colour(0xff2e7d6e)).wasOk(), "D105 an audio track");
         const auto audioTrack = session.selectedTrackIdentity();
-        require(session.setTrackHeights({ { audioTrack, trackHeight::presets[3] } }).wasOk(), "D105 a Big row");
+        require(session.setTrackHeights({ { audioTrack, trackHeight::normal } }).wasOk(), "D105 a Normal (76 px) row");
         main.importAudioFiles({ probe }, audioTrack, endBeat);
         UI::settle(main);
         require(session.addPart(UI::indexOf(session, midiTrack), endBeat - 8, 4).wasOk(), "D105 a MIDI part just before it");

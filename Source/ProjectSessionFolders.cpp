@@ -324,8 +324,11 @@ juce::Result ProjectSession::placeTrack(const juce::ValueTree& identity, int bef
     if (from < 0) return juce::Result::fail("Track no longer exists.");
     juce::Array<te::AudioTrack*> without = tracks;
     without.remove(from);
+    int masterInWithout = without.size();
+    for (int i = 0; i < without.size(); ++i)
+        if (trackRole::read(without[i]->state) == TrackRole::master) { masterInWithout = i; break; }
     const int insertAt = std::clamp(beforeTrackIndex > from ? beforeTrackIndex - 1 : beforeTrackIndex,
-        0, without.size());
+        0, masterInWithout);
     const auto currentFolder = track->state[trackFolder::trackProperty].toString();
     if (insertAt == from && currentFolder == folderID) return juce::Result::ok();
     auto& history = edit->getUndoManager();
@@ -352,6 +355,34 @@ juce::Result ProjectSession::placeTrack(const juce::ValueTree& identity, int bef
         }
         else edit->moveTrack(track, te::TrackInsertPoint(nullptr, without[insertAt - 1]));
     }
+    // If leaving a folder emptied it, anchor the empty folder at its previous position so
+    // dragging its last track after it keeps the track below the folder rather than above it.
+    if (currentFolder.isNotEmpty() && currentFolder != folderID)
+    {
+        const auto postTracks = channelTracks(*edit);
+        const int anchorStart = beforeTrackIndex > from ? from : from + 1;
+        juce::String anchorID;
+        for (int i = std::max(0, anchorStart); i < postTracks.size(); ++i)
+        {
+            if (trackRole::isPinned(trackRole::read(postTracks[i]->state))) continue;
+            if (trackRole::read(postTracks[i]->state) == TrackRole::bus) continue;
+            anchorID = postTracks[i]->state[te::IDs::id].toString();
+            break;
+        }
+        for (auto f = currentFolder; f.isNotEmpty(); f = folder(f).parent)
+        {
+            if (!folderTracksDeep(f).empty()) break;
+            if (auto def = findFolderTree(f); def.isValid())
+            {
+                if (anchorID.isEmpty()) def.removeProperty(trackFolder::beforeTrack, &history);
+                else def.setProperty(trackFolder::beforeTrack, anchorID, &history);
+            }
+        }
+    }
+    // A folder that just gained a member no longer needs an empty-folder anchor.
+    for (auto f = folderID; f.isNotEmpty(); f = folder(f).parent)
+        if (auto def = findFolderTree(f); def.isValid() && def.hasProperty(trackFolder::beforeTrack))
+            def.removeProperty(trackFolder::beforeTrack, &history);
     reconcileRouting();
     modified = true;
     return juce::Result::ok();

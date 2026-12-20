@@ -671,8 +671,9 @@ juce::PopupMenu Arrangement::folderMenu(const juce::String& id) const
         if (commandShortcut) item.shortcutKeyDescription = commandShortcut(command::toggleTrackEnabled);
         menu.addItem(std::move(item));
     }
+    const auto allFolders = session.folders();
     const bool hasChildren = !session.folderTracks(id).empty()
-        || std::any_of(session.folders().begin(), session.folders().end(), [&](const auto& f) { return f.parent == id; });
+        || std::any_of(allFolders.begin(), allFolders.end(), [&](const auto& f) { return f.parent == id; });
     menu.addSeparator();
     if (hasChildren)
     {
@@ -919,8 +920,9 @@ void Arrangement::performFolderCommand(int id)
         {
             if (target.isEmpty()) { if (onError) onError("Select a folder to delete."); return; }
             const auto info = session.folder(target);
+            const auto allFolders = session.folders();
             const bool hasChildren = !session.folderTracks(target).empty()
-                || std::any_of(session.folders().begin(), session.folders().end(), [&](const auto& f) { return f.parent == target; });
+                || std::any_of(allFolders.begin(), allFolders.end(), [&](const auto& f) { return f.parent == target; });
             if (!hasChildren && !info.hasBus())
             {
                 apply(session.removeFolder(target));

@@ -133,6 +133,13 @@ void MainComponent::startStartupPluginScan()
         std::move(targets), juce::Component::SafePointer<MainComponent>(this));
     startupPluginScanner->startThread(juce::Thread::Priority::low);
 }
+void MainComponent::stopStartupPluginScan()
+{
+    if (!startupPluginScanner) return;
+    startupPluginScanner->signalThreadShouldExit();
+    startupPluginScanner->stopThread(3000);
+    startupPluginScanner.reset();
+}
 void MainComponent::applyAppearanceTheme(style::Theme theme)
 {
     if (!showResult(saveAppearanceTheme(session.applicationSettings(), theme))) return;
@@ -494,6 +501,9 @@ void MainComponent::showSettings(int category)
             page->optionsButton.setColour(juce::TextButton::textColourOffId, palette::text);
             page->addAndMakeVisible(page->optionsButton);
 
+            // Stop any in-flight startup scan before PluginListComponent inspects PluginScanDeadMansPedal,
+            // so a plugin currently being scanned is not mistaken for a crash and blacklisted.
+            safe->stopStartupPluginScan();
             page->list = safe->session.createPluginSettings();
             if (page->list)
             {
