@@ -54,6 +54,10 @@ if(BUILD_TESTING)
     target_link_libraries(ArticulationNodeRowsTests PRIVATE ComposerEditing)
     target_compile_definitions(ArticulationNodeRowsTests PRIVATE CLEF_FIXTURE_DIR="${CMAKE_SOURCE_DIR}/Tests/Fixtures")
     add_test(NAME ArticulationNodeRows COMMAND ArticulationNodeRowsTests) # D128
+    add_executable(BuiltinEqTests Tests/BuiltinEqTests.cpp)
+    target_compile_features(BuiltinEqTests PRIVATE cxx_std_20)
+    target_include_directories(BuiltinEqTests PRIVATE Source)
+    add_test(NAME BuiltinEq COMMAND BuiltinEqTests) # D139
 endif()
 
 # E06: the score probe (display quantisation and score rendering); needs Bravura from cmake/fetch-dependencies.sh.
