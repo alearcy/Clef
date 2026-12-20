@@ -2,7 +2,7 @@
 
 Extends [D17](D17-Commands-And-Shortcuts.md). Same plugin family as D140 and D141.
 
-Status: spec approved by Arcy 2026-12-20 ("Procedi"). UI mockup not yet approved.
+Status: spec approved by Arcy 2026-12-20 ("Procedi"). UI mockup approved by Arcy 2026-12-20: `/mnt/project-files/mockups/D139-D141-builtin-plugins-mockup.html` (project files), copied to `UI/Mockups/D139/`.
 
 ## Purpose
 
@@ -19,6 +19,7 @@ A simplified FabFilter Pro-Q style equalizer as a normal Tracktion plugin insert
 - Mixer: a mini curve on the channel strip, always visible; click opens the full editor.
 - UI uses kit primitives only: knob cells (52/56 pitch), segmented controls, field buttons and node boxes like the FX rack.
 
+- The mini curve spans 100 % of the mixer strip width and of the channel strip width.
 ## DSP and quality
 
 - Double-precision biquads (TDF-II), bilinear transform with frequency pre-warping near Nyquist so the cusp is not mirrored; coefficients are smoothed per sample to avoid zipper noise.

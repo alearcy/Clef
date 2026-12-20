@@ -2,7 +2,7 @@
 
 Extends [D139](D139-Builtin-Equalizer.md) (same family) and [D17](D17-Commands-And-Shortcuts.md).
 
-Status: spec approved by Arcy 2026-12-20 ("Procedi"). UI mockup not yet approved.
+Status: spec approved by Arcy 2026-12-20 ("Procedi"). UI mockup approved by Arcy 2026-12-20: `/mnt/project-files/mockups/D139-D141-builtin-plugins-mockup.html` (project files), copied to `UI/Mockups/D139/`.
 
 ## Purpose
 
@@ -15,6 +15,7 @@ A classic feed-forward compressor as a normal plugin, with a scrolling display o
 - Display: a scrolling history of input level and gain reduction inside the plugin window (decided 2026-12-20; drawing it on the arrangement is not in scope).
 - Gain-reduction indicator: the mixer strip and channel strip show a single yellow attenuation column right of the fader's level meter (filling from the top) for every plugin that exposes gain reduction (this plugin and compatible hosted plugins). Needs a small "gain reduction" capability on the plugin interface; see Open points.
 
+- The gain-reduction column is always visible on every strip, idle (empty) when no plugin on the channel reports gain reduction.
 ## DSP and quality
 
 - Peak/RMS detector in the log domain, smooth knee, attack/release ballistics independent of sample rate.

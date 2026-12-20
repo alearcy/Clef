@@ -7,6 +7,11 @@ A spec in `Specs/` that this list does not link is done.
 **Current branch (`composer-fixes-2026-12-20`).**
 - [D138 — Release update notice](Specs/D138-Release-Update-Notice.md) — implemented on branch; manual Mac check pending
 
+**Built-in plugins (`builtin-eq-comp-ir`)** — composer request 2026-12-20.
+- [D139 — Built-in equalizer](Specs/D139-Builtin-Equalizer.md)
+- [D140 — Built-in compressor](Specs/D140-Builtin-Compressor.md)
+- [D141 — Built-in IR loader](Specs/D141-Builtin-IR-Loader.md)
+
 **P0 — Protect recordings and delivered audio.** Work in this order, one task at a time.
 
 **P1 — Real-time safety, DSP accuracy and studio qualification.** Reproduce suspected defects before changing the engine.

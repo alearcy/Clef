@@ -2,7 +2,7 @@
 
 Extends [D139](D139-Builtin-Equalizer.md) (same family) and [D17](D17-Commands-And-Shortcuts.md).
 
-Status: spec approved by Arcy 2026-12-20 ("Procedi"). UI mockup not yet approved.
+Status: spec approved by Arcy 2026-12-20 ("Procedi"). UI mockup approved by Arcy 2026-12-20 (`UI/Mockups/D139/`).
 
 ## Purpose
 
