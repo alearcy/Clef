@@ -29,3 +29,42 @@
 ## 2026-12-21 — approval
 
 Arcy: "Approvo tutto" (spec, mockup, and the three open points with their recommendations).
+
+## 2026-12-21 — probe
+
+Environment: this Mac (Apple silicon), Python 3.14.6, torch 2.12.1, onnx 1.24.0, onnxruntime 1.27.0 (CoreML EP),
+Dettato 2.0.1 (GitHub `097b0bd`), weights at Hugging Face revisions: dettato `a0d1e354`, dettato-evidence `5633f28e`,
+dettato-grouper `5a94cea2`, dettato-drums `97801f23`. Scripts: `Tools/dettato/export_transcriber.py`,
+`export_others.py`, `compare_song.py`, `adjust_timing.py`.
+
+Baseline, unmodified Dettato on `olafur.wav` (223.9 s mix, 48 kHz): MPS 61.9 s whole pipeline (peak RSS 2.7 GB);
+stages on MPS / CPU: transcriber pass 28.5 / 87.8 s, decode + evidence 0.1 s, repairer 0.2 / 0.1 s, grouper
+1.05 / 2.32 s, drums 12.4 / 6.5 s.
+
+Transcriber graph (front end outside):
+- First export: CPU parity 4.6e-5 (logits), 2.7 s per window; Core ML with the default NeuralNetwork format fails,
+  ML Program runs but in 30 partitions (scalar Gather on rank-5 q/k/v, empty RoPE slice, Einsum in PitchMix).
+- After the three rewrites (exactly equal to the original in PyTorch, max difference 0.0): 477/480 nodes in Core ML,
+  4 partitions; per window 0.33 s (GRU on CPU 129 ms, Core ML 206 ms). Batch 4 or 8 is not faster per window.
+  Parity Core ML vs PyTorch: logits 5.1e-5, probabilities 1.4e-6.
+
+Other graphs on a real 60 s excerpt (CPU provider unless noted), max abs difference to PyTorch:
+- repairer: 5e-6 to 2.4e-5 at 53, 5 and 300 notes; 3 ms per window. Core ML: differences up to 11 (wrong).
+- grouper (batch 4): 1e-4 on the real batch, up to 1e-3 at 64 / 192 / 320 random notes; 0.73 s per batch
+  (PyTorch CPU 0.32 s). Core ML with dynamic shapes: 4.7e-2 and "unbounded dimension" errors. Core ML with a fixed
+  batch 4 × 192 notes: 4.4e-4, 0.33 s. A fixed batch-1 export gave wrong values on the CPU provider (2.1, at every
+  optimisation level) but right values on Core ML: not investigated further; Clef always runs batch 4.
+- drum embed / trunk: 2.4e-6 / 2.0e-5, Core ML equal; 0.11 s embed for 60 s.
+
+Whole songs, transcriber via ONNX (Core ML), rest unchanged, against PyTorch CPU:
+- `olafur.wav` 223.9 s: 42.2 s (network 37.1 s) vs 90.2 s; 1170 repaired notes both; final tracks identical
+  (1055 of 1055 notes with the same track).
+- `La via (demo).wav` 252.7 s: 48.3 s (network 41.6 s) vs 104.1 s; 6270 notes both; 4386 of 4428 grouped notes
+  identical incl. track (strings 293 vs 322). PyTorch MPS vs CPU on the same song: 4402 of 4428 (strings 332).
+
+Adjust from the cached pass (`olafur.wav`, repairer and grouper via ONNX on CPU): on_th 0.25 / 0.15 / 0.40 →
+1170 / 1234 / 1043 notes; decode + evidence 0.10–0.14 s, repairer 0.10–0.12 s, grouper 4.4–5.1 s (network
+3.4–3.8 s, its front end 0.9–1.0 s, which depends only on the audio and can be cached).
+
+Verdict: full pass go. Adjust under 1 s for the notes; with Detect instruments the grouper adds about 4.5 s
+(open point in the spec).

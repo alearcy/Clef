@@ -13,3 +13,4 @@ todo.txt
 # The composer's own fixtures for the score probe stay local (the repository is public).
 Research/ScoreProbe/fixtures/*.mid
 Research/ScoreProbe/fixtures/*.json
+__pycache__/

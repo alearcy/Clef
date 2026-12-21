@@ -1,7 +1,7 @@
 # D139 — Dettato transcription, adjustable, with tempo from the audio
 
 Status: spec and mockup approved by Arcy 2026-12-21 ("Approvo tutto"), including the three open points with their
-recommendations; probe in progress. Interview 2026-12-21.
+recommendations; probe done (full pass go), one open point on Adjust. Interview 2026-12-21.
 [Mockup](https://claude.ai/artifact/WcziNb8MGCByCDcbZTNNw7) (Claude Design, sources in `UI/Mockups/D139/`): board 1 the
 dialog (interactive), board 2 Advanced open with One instrument and Sections, board 3 Adjust with the live preview,
 board 4 progress and states, board 5 Settings › Transcription. History:
@@ -134,10 +134,20 @@ The settings used are stored with each transcribed part (re-opened by Adjust) an
   **decode** (analysis + settings → notes per track and drum hits). The MuScriptor backend, muscriptor.cpp, ggml,
   pffft, the Metal shader step and the D130 pins are removed; the `instruments`/`families` tables move to General
   MIDI programs (the grouper's 73 instruments).
-- **Runtime**: ONNX Runtime (MIT) with the Core ML execution provider, CPU as fallback, pinned in
-  `cmake/fetch-dependencies.sh`. The four networks are exported from Dettato's PyTorch code by a script in
-  `tools/dettato/` (pinned Dettato commit and Hugging Face revisions); the exported `.onnx` files are fetched,
-  hash-pinned, by `fetch-dependencies.sh` and copied into the app bundle. No Python at build or run time.
+- **Runtime**: ONNX Runtime 1.27.0 (MIT), pinned in `cmake/fetch-dependencies.sh`. Five graphs are exported from
+  Dettato's PyTorch code by `Tools/dettato/` (Dettato 2.0.1, Hugging Face revisions pinned in the scripts); the
+  `.onnx` files (about 125 MB together) are a pinned release asset, fetched hash-checked by `fetch-dependencies.sh`
+  and copied into the app bundle. No Python at build or run time.
+  - `transcriber.onnx`: one 8 s window, input the front end's output (1, 9, 800, 288), outputs the six head logits,
+    the hidden state and the stem output. Core ML (ML Program, all compute units) runs 477 of its 480 nodes; the three
+    GRUs run on the CPU provider. The export rewrites three spots without changing the arithmetic (attention split,
+    rotary embedding without an empty slice, pitch mixing as matrix products).
+  - `repairer.onnx`: one 8 s window of notes (any count), with the context and beat-grid features computed by Clef.
+    CPU provider (Core ML returns wrong values for it).
+  - `grouper.onnx`: four 24 s windows at a time (Clef pads the last batch), any note count, from the grouper's own
+    front end computed by Clef. CPU provider (Core ML fails on its dynamic shapes).
+  - `drum_embed.onnx` (run by Clef in chunks of 8000 frames with 200 frames of margin) and `drum_trunk.onnx` (the
+    whole part), both Core ML.
 - **Ported to C++** from Dettato's Python (Apache-2.0, "modified" noted in the file headers): the harmonic
   log-frequency front end (STFT 2048 and 512, 10 ms hop, 3 bins per semitone, harmonics 0.5–7), the tuning estimate
   and resampling, the 8 s windows every 2 s with the Hann taper, the peak-picking decoder, the repairer's note
@@ -168,9 +178,9 @@ approved before UI implementation.
 
 ## Order of work
 
-1. **Probe** (go / no-go, recorded in Evidence): export the four networks to ONNX, outputs within 1e-3 of PyTorch on
-   fixtures, time and memory with Core ML and CPU on this Mac for a 4-minute stem. Go if the full pass takes under
-   90 s and the adjust re-decode under 1 s. No-go: report and stop; the composer decides.
+1. **Probe**: done 2026-12-21. Full pass go (42–48 s for a 4-minute mix, under the 90 s limit; final notes match
+   PyTorch). Adjust: the notes take 0.25 s, re-running the grouper about 4.5 s, so the 1 s limit holds only without
+   the grouper (see Open point). Results in Evidence.
 2. Engine, decoders and cache behind the boundary, with the fake-backend tests updated.
 3. Tempo analysis and writing.
 4. Dialog, Adjust, Settings page, licences.
@@ -188,6 +198,13 @@ approved before UI implementation.
 - The composer transcribes strings, brass and woodwind stems of a Suno song, adjusts them with the preview, sets the
   tempo with Constant and warp on, and judges notes and grid usable for loops.
 - CI green on the merged commit.
+
+## Open point
+
+**Adjust with Detect instruments.** New notes appear in the preview within 1 s; the grouper needs about 4.5 s on
+the CPU (about 1.5 s if its windows are later run on Core ML at fixed sizes). Recommended: the preview shows the new
+notes at once on the tracks of the nearest previous note, the tracks refresh when the grouper finishes, and Apply
+waits for it. Alternative: the preview waits for the grouper.
 
 ## Resolved points (2026-12-21)
 
