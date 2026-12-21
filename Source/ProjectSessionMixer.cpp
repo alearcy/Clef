@@ -13,6 +13,7 @@
 #include "CountIn.h"
 #include "StereoWidthPlugin.h"
 #include "BuiltinFx.h"
+#include "BuiltinEqPlugin.h"
 #include "PartGainPlugin.h"
 #include "ChannelMutePlugin.h"
 #include "ParameterAction.h"
@@ -704,6 +705,43 @@ juce::StringArray ProjectSession::effectNames(const juce::ValueTree& identity) c
         for (auto* plugin : effectPlugins(*track))
             names.add(plugin->getName() + (missingPlugin(*plugin) ? " (missing)" : ""));
     return names;
+}
+ProjectSession::EqCurve ProjectSession::eqCurve(const juce::ValueTree& identity, int points) const
+{
+    EqCurve curve;
+    auto* track = resolveTrack(identity);
+    if (track == nullptr || points < 2) return curve;
+    const auto plugins = effectPlugins(*track);
+    for (size_t slot = 0; slot < plugins.size(); ++slot)
+        if (auto* eq = dynamic_cast<builtinFx::EqualizerPlugin*>(plugins[slot]))
+        {
+            curve.present = true;
+            curve.slot = static_cast<int>(slot);
+            curve.active = eq->isEnabled() && eq->anyBandOn();
+            curve.db.resize(static_cast<size_t>(points), 0.0f);
+            if (curve.active)
+            {
+                // One design per band, then the exact response at every point.
+                const auto rate = eq->currentSampleRate();
+                std::vector<composer::eq::Biquad> sections;
+                for (const auto& band : eq->allSettings())
+                {
+                    if (!band.enabled) continue;
+                    int count = 0;
+                    const auto designed = composer::eq::design(band, band.gainDb, rate, count);
+                    sections.insert(sections.end(), designed.begin(), designed.begin() + count);
+                }
+                for (int p = 0; p < points; ++p)
+                {
+                    const auto hz = std::min(20.0 * std::pow(1000.0, static_cast<double>(p) / (points - 1)), 0.4999 * rate);
+                    double db = 0.0;
+                    for (const auto& c : sections) db += composer::eq::magnitudeDb(c, 2.0 * composer::eq::pi * hz / rate);
+                    curve.db[static_cast<size_t>(p)] = static_cast<float>(db);
+                }
+            }
+            break;
+        }
+    return curve;
 }
 juce::Result ProjectSession::loadEffect(const juce::PluginDescription& description, const juce::ValueTree& identity,
                                          int beforeSlot)

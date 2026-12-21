@@ -3,6 +3,7 @@
 #include "ProjectSession.h"
 #include "ComposerTheme.h"
 #include "AutomationControls.h"
+#include "EqCurveView.h"
 #include <ComposerStyle.h>
 #include <ComposerStyleChannel.h>
 
@@ -144,6 +145,7 @@ private:
         std::array<Column, 5> columns {};
         int height = 24, gapAfter = 4;
         bool centred = false; // columns grouped in the middle of the strip
+        bool bleed = false;   // D139: the row spans the column's full width, without its gutters
     };
 
     void timerCallback() override;
@@ -194,6 +196,7 @@ public:
 private:
 
     ProjectSession& session;
+    EqCurveView eqCurve { session }; // D139
     juce::Label nameLabel, emptyLabel, trimValue, panValue, widthValue, faderValue;
     juce::Slider trimKnob, timeOffset;
     // D61: pan, fader, width and send levels open their automation menu on a right click.

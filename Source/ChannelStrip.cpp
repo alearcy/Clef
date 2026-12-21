@@ -217,7 +217,7 @@ ChannelStrip::ChannelStrip(ProjectSession& s) : session(s)
     for (auto* component : std::initializer_list<juce::Component*> {
             &nameLabel, &emptyLabel, &trimKnob, &panKnob, &widthKnob, &faderSlider,
             &trimValue, &panValue, &widthValue, &faderValue, &muteButton, &soloButton, &monoButton, &outputButton,
-            &armButton, &monitorButton, &timeOffset, &chainLatency, &pdcWait, &modeChip, &nameBox })
+            &armButton, &monitorButton, &timeOffset, &chainLatency, &pdcWait, &modeChip, &nameBox, &eqCurve })
     {
         addAndMakeVisible(component);
         makePointerOnly(*component);
@@ -330,7 +330,7 @@ void ChannelStrip::showEmptyState(bool shouldBeEmpty)
     for (auto* component : std::initializer_list<juce::Component*> {
             &nameLabel, &trimKnob, &panKnob, &widthKnob, &faderSlider,
             &trimValue, &panValue, &widthValue, &faderValue, &muteButton, &soloButton, &monoButton, &outputButton,
-            &armButton, &monitorButton, &timeOffset, &chainLatency, &pdcWait, &modeChip, &nameBox })
+            &armButton, &monitorButton, &timeOffset, &chainLatency, &pdcWait, &modeChip, &nameBox, &eqCurve })
         component->setVisible(!empty);
     emptyLabel.setVisible(empty && !channelSource); // D109: the second strip stays blank
 }
@@ -517,6 +517,12 @@ void ChannelStrip::layoutContent()
             if (column.component == nullptr) continue;
             ++present;
             if (column.width > 0) fixed += column.width; else ++fills;
+        }
+        if (block.bleed && block.columns[0].component != nullptr)
+        {
+            block.columns[0].component->setBounds(0, y, header ? getWidth() : chainWidth(), block.height);
+            y += block.height + block.gapAfter;
+            continue;
         }
         const int remaining = juce::jmax(0, width - fixed - columnGap * juce::jmax(0, present - 1));
         const int share = fills > 0 ? remaining / fills : 0;
@@ -870,6 +876,11 @@ void ChannelStrip::rebuild()
 
     // ---- Inserts: FX 1 is the instrument slot when a virtual instrument is loaded ----------
     pushHeading("Inserts");
+    // D139: the EQ curve heads the inserts, across the column's full width.
+    eqCurve.setTrack(target);
+    eqCurve.onOpen = [this](int slot) { if (onEffectOpen) onEffectOpen(slot); };
+    pushRow({ { &eqCurve, 0 } }, EqCurveView::height, 4);
+    blocks.back().bleed = true;
     // D100: the Plugin slot belongs to MIDI tracks; an audio track's inserts start at FX 1.
     const bool pluginSlot = trackKind::isMidi(target);
     if (pluginSlot)
