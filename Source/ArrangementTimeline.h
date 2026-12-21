@@ -1695,6 +1695,10 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     // mirrors a reversed part into its original file and draws it flipped, and scales the drawing by its gain.
     void paintPartWaveform(juce::Graphics& g, juce::Rectangle<float> area, const ProjectSession::AudioPartView& view, double from, double to,
                            juce::Colour ink, bool split, const std::pair<std::function<float(double)>, std::uint64_t>& curve = {});
+    // Audio seconds advance linearly with x only between tempo points (along a ramp or curve, only over a few
+    // pixels), so a waveform drawn over beats [fromBeat, toBeat] is drawn one such span at a time: `paint` gets
+    // each span's x range and its seconds since fromBeat. Inner cuts sit on whole pixels so spans abut exactly.
+    void forEachTempoSpan(double fromBeat, double toBeat, const std::function<void(float x0, float x1, double s0, double s1)>& paint) const;
     // D72 board 3: while the Strip silence call-out is open, every previewed part dims what would go with the canvas
     // at 60 %, marks each new piece edge with a 1-px capLight line and draws the threshold as a dashed accent pair.
     void paintStripPreview(juce::Graphics& g, const PartInfo& part, juce::Rectangle<float> rect, const ProjectSession::AudioPartView& view, bool split);
