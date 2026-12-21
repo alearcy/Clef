@@ -55,7 +55,7 @@ public:
         g.setColour(palette::accent);
         g.drawDashedLine({ area.getX(), ty, area.getRight(), ty }, dashes, 2, 1.0f);
         g.setColour(palette::secondary);
-        g.drawText("GR " + juce::String(plugin.liveReductionDb(), 1) + " dB", area.reduced(6.0f, 4.0f).removeFromTop(14.0f),
+        g.drawText("GR " + juce::String(juce::roundToInt(plugin.liveReductionDb())) + " dB", area.reduced(6.0f, 4.0f).removeFromTop(14.0f),
                    juce::Justification::right, false);
         g.drawText(juce::String::fromUTF8("Key level (grey) · gain reduction (yellow, from the top) · newest at the right"),
                    area.reduced(36.0f, 4.0f).removeFromBottom(14.0f), juce::Justification::left, false);
@@ -74,8 +74,9 @@ class CompressorEditor final : public tracktion::Plugin::EditorComponent, privat
 {
 public:
     explicit CompressorEditor(CompressorPlugin& p)
-        : plugin(p), display(p), autoMakeup(p.pAutoMakeup, "Auto makeup"), oversampling({ "Off", "2x", "4x" })
+        : plugin(p), display(p), bypass(p), autoMakeup(p.pAutoMakeup, "Auto makeup"), oversampling({ "Off", "2x", "4x" })
     {
+        addAndMakeVisible(bypass);
         addAndMakeVisible(autoMakeup);
         autoMakeup.setTooltip("Gives back half of what the curve takes from a full-scale signal; Makeup adds to it");
         addAndMakeVisible(oversampling);
@@ -130,6 +131,8 @@ public:
     {
         auto area = getLocalBounds().reduced(10);
         auto top = area.removeFromTop(24);
+        bypass.setBounds(top.removeFromLeft(24));
+        top.removeFromLeft(8);
         autoMakeup.setBounds(top.removeFromLeft(100));
         top.removeFromLeft(16);
         oversamplingLabel.setBounds(top.removeFromLeft(80));
@@ -149,6 +152,7 @@ private:
     {
         for (auto& k : knobs) k->refresh();
         autoMakeup.refresh();
+        bypass.refresh();
         if (oversampling.getSelected() != plugin.oversamplingFactorLog2()) oversampling.setSelected(plugin.oversamplingFactorLog2());
         key.setText(plugin.keyedExternally() ? "Key: sidechain" : "Key: track", juce::dontSendNotification);
         display.repaint();
@@ -156,6 +160,7 @@ private:
 
     CompressorPlugin& plugin;
     HistoryDisplay display;
+    BypassButton bypass;
     ParameterToggle autoMakeup;
     style::SegmentedControl oversampling;
     juce::Label oversamplingLabel, key;

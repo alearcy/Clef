@@ -39,4 +39,23 @@ inline juce::Array<juce::PluginDescription> descriptions()
 
 inline bool isBuiltin(const juce::PluginDescription& d) { return d.pluginFormatName == formatName && isType(d.fileOrIdentifier); }
 inline juce::String typeOf(const juce::PluginDescription& d) { return isBuiltin(d) ? d.fileOrIdentifier : juce::String(); }
+
+// Value texts: whole numbers (Arcy, 2026-12-21). Only where a whole number would hide the setting does
+// a value keep one decimal: a Q or ratio below 10 and a time below 1 ms.
+namespace text
+{
+inline juce::String whole(float v) { return juce::String(juce::roundToInt(v)); }
+inline juce::String db(float v) { return whole(v) + " dB"; }
+inline juce::String hz(float v) { return whole(v) + " Hz"; }
+inline juce::String ms(float v) { return (v < 1.0f ? juce::String(v, 1) : whole(v)) + " ms"; }
+inline juce::String percent(float v) { return whole(v * 100.0f) + " %"; }
+inline juce::String fine(float v) { return v < 10.0f ? juce::String(v, 1) : whole(v); }
+// Seconds as milliseconds below 10 s, so a length still reads in whole numbers.
+inline juce::String seconds(float v) { return v < 10.0f ? whole(v * 1000.0f) + " ms" : whole(v) + " s"; }
+// Reads a typed value back: "2.5k" and "2.5 kHz" are 2500.
+inline float number(const juce::String& s)
+{
+    return s.retainCharacters("-0123456789.").getFloatValue() * (s.containsIgnoreCase("k") ? 1000.0f : 1.0f);
+}
+}
 }

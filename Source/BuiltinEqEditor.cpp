@@ -289,9 +289,10 @@ class EqEditor final : public tracktion::Plugin::EditorComponent, private juce::
 {
 public:
     explicit EqEditor(EqualizerPlugin& p)
-        : plugin(p), display(p), autoGain(p.autoGainParam, "Auto gain"), analyzer({ "Off", "Pre", "Post" }), externalKey("External key"),
+        : plugin(p), display(p), bypass(p), autoGain(p.autoGainParam, "Auto gain"), analyzer({ "Off", "Pre", "Post" }), externalKey("External key"),
           types(typeLabels), slopes({ "12", "24", "48" }), output(p.outputParam, "Output", 0.0)
     {
+        addAndMakeVisible(bypass);
         addAndMakeVisible(autoGain);
         autoGain.setTooltip("Compensates the curve's average gain, so bypass compares at the same level");
         addAndMakeVisible(analyzer);
@@ -362,6 +363,8 @@ public:
     {
         auto area = getLocalBounds().reduced(10);
         auto top = area.removeFromTop(24);
+        bypass.setBounds(top.removeFromLeft(24));
+        top.removeFromLeft(8);
         autoGain.setBounds(top.removeFromLeft(84));
         top.removeFromLeft(8);
         analyzer.setBounds(top.removeFromLeft(150));
@@ -434,6 +437,7 @@ private:
         display.updateSpectrum();
         for (auto& k : bandKnobs) k->refresh();
         output.refresh();
+        bypass.refresh();
         autoGain.refresh();
         if (dynamicToggle) dynamicToggle->refresh();
         if (band >= 0)
@@ -449,6 +453,7 @@ private:
 
     EqualizerPlugin& plugin;
     EqDisplay display;
+    BypassButton bypass;
     ParameterToggle autoGain;
     style::SegmentedControl analyzer;
     juce::TextButton externalKey;

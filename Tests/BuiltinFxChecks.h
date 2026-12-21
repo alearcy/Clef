@@ -3,6 +3,7 @@
 #include "BuiltinEqPlugin.h"
 #include "BuiltinCompressorPlugin.h"
 #include "BuiltinIrLoaderPlugin.h"
+#include "BuiltinFxUi.h"
 
 // D139-D141: Clef's own effects in a real session: listed with the plugins, loaded into insert slots like a
 // VST3, their state saved, the EQ curve and the gain reduction the strips read, the sidechain input the
@@ -75,6 +76,29 @@ static void run(const juce::File& directory)
     wav.deleteFile();
     require(ir->hasResponse(), "The copy survives the original file");
     require(ir->loadFile(directory.getChildFile("missing.wav")).failed(), "A missing file is refused with a reason");
+
+    // Pre-delay in milliseconds, or a note value at the project tempo (read on the message thread).
+    ir->pPreDelay->setParameter(30.0f, juce::sendNotificationSync);
+    require(std::abs(ir->preDelayMs() - 30.0) < 1e-3, "Pre-delay in milliseconds follows the knob");
+    ir->pPreDelaySync->setParameter(1.0f, juce::sendNotificationSync);
+    ir->pPreDelayNote->setParameter(10.0f, juce::sendNotificationSync);
+    juce::MessageManager::getInstance()->runDispatchLoopUntil(400);
+    const auto bpm = ir->edit.tempoSequence.getTempoAt(ir->edit.getTransport().getPosition()).getBpm();
+    require(ir->pPreDelayNote->valueToString(10.0f) == "1/4" && std::abs(ir->preDelayMs() - 60000.0 / bpm) < 0.5,
+        "A synced pre-delay is a quarter note at the project tempo");
+
+    // Values read in whole numbers; a Q or a ratio below 10 keeps one decimal.
+    require(eq->outputParam->valueToString(6.04f) == "6 dB" && ir->pLength->valueToString(2.5f) == "2500 ms"
+            && ir->pLowCut->valueToString(2500.0f) == "2500 Hz" && compressor->pRatio->valueToString(1.5f) == "1.5:1",
+        "Effect values are whole numbers");
+
+    // The editors' power button bypasses the effect like the insert slot does.
+    builtinFx::BypassButton bypass(*ir);
+    require(bypass.getToggleState() && !session.effectBypassed(2, track), "The power button is lit while the effect runs");
+    bypass.onClick();
+    require(!bypass.getToggleState() && session.effectBypassed(2, track), "The power button bypasses the effect");
+    bypass.onClick();
+    require(!session.effectBypassed(2, track), "And turns it back on");
 }
 };
 }

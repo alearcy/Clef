@@ -27,9 +27,9 @@ public:
     explicit CompressorPlugin(tracktion::PluginCreationInfo info) : Plugin(info)
     {
         auto* um = getUndoManager();
-        const auto db = [](float v) { return juce::String(v, 1) + " dB"; };
-        const auto ms = [](float v) { return juce::String(v, v < 10.0f ? 1 : 0) + " ms"; };
-        const auto number = [](const juce::String& s) { return s.retainCharacters("-0123456789.").getFloatValue(); };
+        const auto db = text::db;
+        const auto ms = text::ms;
+        const auto number = text::number;
         const auto onOff = [](float v) { return v >= 0.5f ? juce::String("On") : juce::String("Off"); };
         const auto toggle = [](const juce::String& s) { return s.trim().equalsIgnoreCase("on") || s.getFloatValue() >= 0.5f ? 1.0f : 0.0f; };
         juce::NormalisableRange<float> ratioRange { 1.0f, 20.0f };
@@ -53,16 +53,16 @@ public:
         oversampling.referTo(state, "oversampling", um, 1);
 
         pThreshold = addParam("threshold", "Threshold", { -60.0f, 0.0f }, db, number);
-        pRatio = addParam("ratio", "Ratio", ratioRange, [](float v) { return juce::String(v, v < 10.0f ? 1 : 0) + ":1"; }, number);
+        pRatio = addParam("ratio", "Ratio", ratioRange, [](float v) { return text::fine(v) + ":1"; }, number);
         pKnee = addParam("knee", "Knee", { 0.0f, 24.0f }, db, number);
         pAttack = addParam("attack", "Attack", attackRange, ms, number);
         pRelease = addParam("release", "Release", releaseRange, ms, number);
         pMakeup = addParam("makeup", "Makeup", { -12.0f, 24.0f }, db, number);
-        pMix = addParam("mix", "Mix", { 0.0f, 1.0f }, [](float v) { return juce::String(juce::roundToInt(v * 100.0f)) + " %"; },
+        pMix = addParam("mix", "Mix", { 0.0f, 1.0f }, text::percent,
                         [](const juce::String& s) { return s.getFloatValue() / 100.0f; });
         pAutoMakeup = addParam("autoMakeup", "Auto Makeup", { 0.0f, 1.0f, 1.0f }, onOff, toggle);
         pHighPass = addParam("sidechainHighPass", "SC HPF", filterRange,
-                             [](float v) { return v < 20.0f ? juce::String("Off") : juce::String(juce::roundToInt(v)) + " Hz"; }, number);
+                             [](float v) { return v < 20.0f ? juce::String("Off") : text::hz(v); }, number);
         for (auto [p, v] : { std::pair { pThreshold, &threshold }, { pRatio, &ratio }, { pKnee, &knee }, { pAttack, &attack }, { pRelease, &release },
                              { pMakeup, &makeup }, { pMix, &mix }, { pAutoMakeup, &autoMakeup }, { pHighPass, &highPass } })
             p->attachToCurrentValue(*v);

@@ -29,10 +29,10 @@ public:
     explicit EqualizerPlugin(tracktion::PluginCreationInfo info) : Plugin(info)
     {
         auto* um = getUndoManager();
-        const auto hz = [](float v) { return v >= 1000.0f ? juce::String(v / 1000.0f, v >= 10000.0f ? 1 : 2) + " kHz" : juce::String(juce::roundToInt(v)) + " Hz"; };
-        const auto db = [](float v) { return juce::String(v, 1) + " dB"; };
-        const auto ms = [](float v) { return juce::String(v, v < 10.0f ? 1 : 0) + " ms"; };
-        const auto number = [](const juce::String& s) { return s.retainCharacters("-0123456789.").getFloatValue() * (s.containsIgnoreCase("k") ? 1000.0f : 1.0f); };
+        const auto hz = text::hz;
+        const auto db = text::db;
+        const auto ms = text::ms;
+        const auto number = text::number;
         const auto onOff = [](float v) { return v >= 0.5f ? juce::String("On") : juce::String("Off"); };
         const auto toggle = [](const juce::String& s) { return s.trim().equalsIgnoreCase("on") || s.getFloatValue() >= 0.5f ? 1.0f : 0.0f; };
         static const juce::StringArray typeNames { "Bell", "Low Shelf", "High Shelf", "Low Cut", "High Cut", "Notch" };
@@ -71,7 +71,7 @@ public:
             b.pType = addParam(prefix + "type", title + "Type", { 0.0f, static_cast<float>(eq::bandTypeCount - 1), 1.0f }, typeText, typeParse);
             b.pFrequency = addParam(prefix + "freq", title + "Frequency", frequencyRange, hz, number);
             b.pGain = addParam(prefix + "gain", title + "Gain", { -gainLimit, gainLimit }, db, number);
-            b.pQ = addParam(prefix + "q", title + "Q", qRange, [](float v) { return juce::String(v, 2); }, number);
+            b.pQ = addParam(prefix + "q", title + "Q", qRange, text::fine, number);
             b.pSlope = addParam(prefix + "slope", title + "Slope", { 0.0f, 2.0f, 1.0f }, slopeText, slopeParse);
             b.pDynamic = addParam(prefix + "dynamic", title + "Dynamic", { 0.0f, 1.0f, 1.0f }, onOff, toggle);
             b.pThreshold = addParam(prefix + "threshold", title + "Threshold", { -80.0f, 0.0f }, db, number);

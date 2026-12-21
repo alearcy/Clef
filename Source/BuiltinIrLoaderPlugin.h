@@ -22,15 +22,32 @@ class IrLoaderPlugin final : public tracktion::Plugin, private juce::Timer
 {
 public:
     static constexpr double maximumSeconds = 10.0, maximumPreDelayMs = 250.0;
+    // A synced pre-delay follows the tempo; the delay line holds up to this much (a half note at 60 BPM).
+    static constexpr double maximumDelayMs = 2000.0;
     static constexpr int overviewPoints = 512;
+    // Synced pre-delay values: note names and their length in quarter notes, shortest first.
+    static constexpr std::array<const char*, 13> noteNames { "1/64", "1/32T", "1/32", "1/16T", "1/16", "1/8T", "1/16D",
+                                                            "1/8", "1/4T", "1/8D", "1/4", "1/4D", "1/2" };
+    static constexpr std::array<double, 13> noteBeats { 1.0 / 16.0, 1.0 / 12.0, 1.0 / 8.0, 1.0 / 6.0, 1.0 / 4.0, 1.0 / 3.0, 3.0 / 8.0,
+                                                       1.0 / 2.0, 2.0 / 3.0, 3.0 / 4.0, 1.0, 1.5, 2.0 };
+    static constexpr int defaultNote = 4; // 1/16
 
     explicit IrLoaderPlugin(tracktion::PluginCreationInfo info) : Plugin(info)
     {
         auto* um = getUndoManager();
-        const auto db = [](float v) { return juce::String(v, 1) + " dB"; };
-        const auto ms = [](float v) { return juce::String(v, v < 10.0f ? 1 : 0) + " ms"; };
-        const auto hz = [](float v) { return v >= 1000.0f ? juce::String(v / 1000.0f, v >= 10000.0f ? 1 : 2) + " kHz" : juce::String(juce::roundToInt(v)) + " Hz"; };
-        const auto number = [](const juce::String& s) { return s.retainCharacters("-0123456789.").getFloatValue() * (s.containsIgnoreCase("k") ? 1000.0f : 1.0f); };
+        const auto db = text::db;
+        const auto ms = text::ms;
+        const auto hz = text::hz;
+        const auto number = text::number;
+        const auto onOff = [](float v) { return v >= 0.5f ? juce::String("On") : juce::String("Off"); };
+        const auto toggle = [](const juce::String& s) { return s.trim().equalsIgnoreCase("on") || s.getFloatValue() >= 0.5f ? 1.0f : 0.0f; };
+        const auto noteText = [](float v) { return juce::String(noteNames[static_cast<size_t>(noteIndex(v))]); };
+        const auto noteParse = [](const juce::String& s)
+        {
+            for (size_t i = 0; i < noteNames.size(); ++i)
+                if (s.trim().equalsIgnoreCase(noteNames[i])) return static_cast<float>(i);
+            return static_cast<float>(defaultNote);
+        };
         juce::NormalisableRange<float> lowRange { 20.0f, 2000.0f };
         lowRange.setSkewForCentre(200.0f);
         juce::NormalisableRange<float> highRange { 1000.0f, 20000.0f };
@@ -42,29 +59,34 @@ public:
 
         mix.referTo(state, "mix", um, 0.3f);
         preDelay.referTo(state, "preDelay", um, 0.0f);
+        preDelaySync.referTo(state, "preDelaySync", um, 0.0f);
+        preDelayNote.referTo(state, "preDelayNote", um, static_cast<float>(defaultNote));
         lowCut.referTo(state, "lowCut", um, 20.0f);
         highCut.referTo(state, "highCut", um, 20000.0f);
         gain.referTo(state, "gain", um, 0.0f);
         length.referTo(state, "length", um, static_cast<float>(maximumSeconds));
-        pMix = addParam("mix", "Mix", { 0.0f, 1.0f }, [](float v) { return juce::String(juce::roundToInt(v * 100.0f)) + " %"; },
-                        [](const juce::String& s) { return s.getFloatValue() / 100.0f; });
+        pMix = addParam("mix", "Mix", { 0.0f, 1.0f }, text::percent, [](const juce::String& s) { return s.getFloatValue() / 100.0f; });
         pPreDelay = addParam("preDelay", "Pre-delay", preRange, ms, number);
+        pPreDelaySync = addParam("preDelaySync", "Pre-delay Sync", { 0.0f, 1.0f, 1.0f }, onOff, toggle);
+        pPreDelayNote = addParam("preDelayNote", "Pre-delay Note", { 0.0f, static_cast<float>(noteNames.size() - 1), 1.0f }, noteText, noteParse);
         pLowCut = addParam("lowCut", "Low Cut", lowRange, [hz](float v) { return v <= 20.5f ? juce::String("Off") : hz(v); }, number);
         pHighCut = addParam("highCut", "High Cut", highRange, [hz](float v) { return v >= 19900.0f ? juce::String("Off") : hz(v); }, number);
         pGain = addParam("gain", "Gain", { -24.0f, 24.0f }, db, number);
-        pLength = addParam("length", "Length", lengthRange, [](float v) { return juce::String(v, v < 1.0f ? 2 : 1) + " s"; }, number);
-        for (auto [p, v] : { std::pair { pMix, &mix }, { pPreDelay, &preDelay }, { pLowCut, &lowCut }, { pHighCut, &highCut }, { pGain, &gain },
-                             { pLength, &length } })
+        pLength = addParam("length", "Length", lengthRange, text::seconds,
+                           [](const juce::String& s) { return s.getFloatValue() * (s.containsIgnoreCase("ms") ? 0.001f : 1.0f); });
+        for (auto [p, v] : { std::pair { pMix, &mix }, { pPreDelay, &preDelay }, { pPreDelaySync, &preDelaySync }, { pPreDelayNote, &preDelayNote },
+                             { pLowCut, &lowCut }, { pHighCut, &highCut }, { pGain, &gain }, { pLength, &length } })
             p->attachToCurrentValue(*v);
         decodeStoredResponse();
-        startTimer(150);
+        startTimer(150); // also reads the tempo (readTempo) for a synced pre-delay
     }
 
     ~IrLoaderPlugin() override
     {
         stopTimer();
         notifyListenersOfDeletion();
-        for (auto* p : { pMix.get(), pPreDelay.get(), pLowCut.get(), pHighCut.get(), pGain.get(), pLength.get() }) p->detachFromCurrentValue();
+        for (auto* p : { pMix.get(), pPreDelay.get(), pPreDelaySync.get(), pPreDelayNote.get(), pLowCut.get(), pHighCut.get(), pGain.get(), pLength.get() })
+            p->detachFromCurrentValue();
     }
 
     static const char* getPluginName() { return "Clef IR Loader"; }
@@ -78,11 +100,21 @@ public:
     bool takesMidiInput() override { return false; }
     bool producesAudioWhenNoAudioInput() override { return false; }
     bool noTail() override { return false; }
-    double getTailLength() const override { return responseSeconds.load(std::memory_order_relaxed) + maximumPreDelayMs * 0.001; }
+    double getTailLength() const override { return responseSeconds.load(std::memory_order_relaxed) + maximumDelayMs * 0.001; }
     BusLayout getBusses() const override { return BusLayout::singleStereoInOut(); }
     int getNumOutputChannelsGivenInputs(int) override { return 2; }
 
-    tracktion::AutomatableParameter::Ptr pMix, pPreDelay, pLowCut, pHighCut, pGain, pLength;
+    tracktion::AutomatableParameter::Ptr pMix, pPreDelay, pPreDelaySync, pPreDelayNote, pLowCut, pHighCut, pGain, pLength;
+
+    static int noteIndex(float v) { return juce::jlimit(0, static_cast<int>(noteNames.size()) - 1, juce::roundToInt(v)); }
+    bool preDelaySynced() const { return pPreDelaySync->getCurrentValue() >= 0.5f; }
+    // The pre-delay in use, in milliseconds: the knob's time, or the note at the tempo under the playhead.
+    double preDelayMs() const
+    {
+        if (!preDelaySynced()) return pPreDelay->getCurrentValue();
+        const auto beats = noteBeats[static_cast<size_t>(noteIndex(pPreDelayNote->getCurrentValue()))];
+        return std::min(maximumDelayMs, beats * 60000.0 / std::max(1.0, bpm.load(std::memory_order_relaxed)));
+    }
 
     // ---- Message thread -------------------------------------------------------------------------------
     // Reads an audio file and makes it this plugin's response, copied into the project. One undo step.
@@ -126,7 +158,7 @@ public:
         left.prepare(spec);
         right.prepare(spec);
         wet.setSize(4, maximumBlock, false, true, false);
-        const auto delayLength = static_cast<int>(std::ceil(maximumPreDelayMs * 0.001 * info.sampleRate)) + 1;
+        const auto delayLength = static_cast<int>(std::ceil(maximumDelayMs * 0.001 * info.sampleRate)) + 1;
         delay.setSize(2, delayLength, false, true, false);
         delayWrite = 0;
         for (auto& s : filters) s.reset();
@@ -149,7 +181,7 @@ public:
         if (!loaded.load(std::memory_order_acquire)) return; // no response yet: pass the signal through
         const auto mixAmount = juce::jlimit(0.0f, 1.0f, pMix->getCurrentValue());
         const auto wetGain = juce::Decibels::decibelsToGain(pGain->getCurrentValue());
-        const int delaySamples = juce::jlimit(0, delay.getNumSamples() - 1, juce::roundToInt(pPreDelay->getCurrentValue() * 0.001 * rate));
+        const int delaySamples = juce::jlimit(0, delay.getNumSamples() - 1, juce::roundToInt(preDelayMs() * 0.001 * rate));
         updateFilters();
         const bool trueStereo = engineChannels.load(std::memory_order_relaxed) == 4;
         for (int done = 0; done < fc.bufferNumSamples;)
@@ -214,7 +246,7 @@ public:
 
     void restorePluginStateFromValueTree(const juce::ValueTree& v) override
     {
-        tracktion::copyPropertiesToCachedValues(v, mix, preDelay, lowCut, highCut, gain, length);
+        tracktion::copyPropertiesToCachedValues(v, mix, preDelay, preDelaySync, preDelayNote, lowCut, highCut, gain, length);
         for (const auto& id : { irNameID, irDataID, irFolderFileID })
             if (v.hasProperty(id)) state.setProperty(id, v[id], nullptr);
     }
@@ -303,8 +335,16 @@ private:
         loaded.store(true, std::memory_order_release);
     }
 
+    // The tempo under the playhead, read on the message thread for the audio thread's synced pre-delay.
+    void readTempo()
+    {
+        const auto now = edit.tempoSequence.getTempoAt(edit.getTransport().getPosition()).getBpm();
+        if (now > 0.0) bpm.store(now, std::memory_order_relaxed);
+    }
+
     void timerCallback() override
     {
+        readTempo();
         // Length: reload once the value has rested (a drag or automation would otherwise reload constantly).
         const auto now = pLength->getCurrentValue();
         if (std::abs(now - loadedLength) < 1e-4f) { pendingLength = now; return; }
@@ -329,7 +369,8 @@ private:
         }
     }
 
-    juce::CachedValue<float> mix, preDelay, lowCut, highCut, gain, length;
+    juce::CachedValue<float> mix, preDelay, preDelaySync, preDelayNote, lowCut, highCut, gain, length;
+    std::atomic<double> bpm { 120.0 };
     juce::dsp::Convolution left, right;
     juce::AudioBuffer<float> response, wet, delay;
     double responseRate = 0.0, rate = 48000.0;

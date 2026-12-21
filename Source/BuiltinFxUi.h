@@ -96,6 +96,29 @@ private:
     tracktion::AutomatableParameter::Ptr parameter;
 };
 
+// The effect's own on/off: the kit power glyph, lit while the effect runs. It bypasses the plugin like the
+// insert slot's power button (one undo step), so the slot, the strip and this window always agree.
+class BypassButton final : public style::PowerButton
+{
+public:
+    explicit BypassButton(tracktion::Plugin& p) : style::PowerButton("Bypass"), plugin(p)
+    {
+        setTooltip("Turns this effect on or off (bypass)");
+        onClick = [this]
+        {
+            const bool enable = !plugin.isEnabled();
+            plugin.edit.getUndoManager().beginNewTransaction(enable ? "Enable audio effect" : "Bypass audio effect");
+            plugin.setEnabled(enable);
+            refresh();
+        };
+        refresh();
+    }
+    void refresh() { setToggleState(plugin.isEnabled(), juce::dontSendNotification); }
+
+private:
+    tracktion::Plugin& plugin;
+};
+
 // Log-frequency and dB mapping shared by the EQ display and the mixer's mini curve.
 struct FrequencyAxis
 {

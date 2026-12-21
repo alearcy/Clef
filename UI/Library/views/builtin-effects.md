@@ -2,7 +2,7 @@
 name: Built-in effects
 kind: view
 status: app-local
-source: [Source/BuiltinEqEditor.cpp, Source/BuiltinCompressorEditor.cpp, Source/BuiltinFxUi.h, Source/EqCurveView.h]
+source: [Source/BuiltinEqEditor.cpp, Source/BuiltinCompressorEditor.cpp, Source/BuiltinIrLoaderEditor.cpp, Source/BuiltinFxUi.h, Source/EqCurveView.h]
 components: [knob, knob-cell, segmented-control, text-button, level-meter]
 snapshot: pending
 ---
@@ -19,6 +19,9 @@ as on the [FX rack](fx-rack.md): a `field` box with a `divider` edge and 2 px co
 `secondary` caption, a mode row of segments, and one row of [knob cells](../components/knob-cell.md)
 (kit knob 34 px, 11 px caption in `text`, 10 px value in `secondary`, 56 px pitch). Knobs that do not
 apply dim to 45 % instead of disappearing. A knob drag is one undo step; double-click resets.
+Every top row starts with the kit power button (24 px), lit while the effect runs: it bypasses the effect
+like the insert slot's power button, one undo step. Values read in whole numbers (dB, Hz, ms, %); only a
+Q or a ratio below 10 and a time below 1 ms keep one decimal; Length reads in ms below 10 s.
 
 ## Clef EQ (D139)
 760 × 470. Top row: *Auto gain* toggle, analyzer *Off | Pre | Post*, *External key* toggle. Display 250 high:
@@ -38,6 +41,12 @@ a ten-second history scrolling right to left at 2 px per 10 ms: `grid` lines eve
 left), the key level as a 1 px `secondary` line, the gain reduction as a `solo` fill at 75 % hanging from the
 top (0…−24 dB over the height), the threshold as a dashed `accent` line, "GR −x.x dB" top right. Node box:
 Thresh, Ratio, Knee, Attack, Release, Makeup, Mix, SC HPF.
+
+## Clef IR Loader (D141)
+760 × 280. Top row: power button, ‹ response menu ›, *Load file…* and *Import folder…* right-aligned.
+Waveform display 120 high (length marker in `solo`). Node box: Mix, Pre-delay, the *Sync* toggle, Low cut,
+High cut, Gain, Length. With *Sync* on, the Pre-delay cell shows the note value (1/64 … 1/2, triplets and
+dotted) instead of milliseconds.
 
 ## EQ curve in the strips
 A 30 px `canvas` band at the top of the Inserts section of every mixer strip and of the channel strip,

@@ -69,7 +69,7 @@ public:
                 g.drawVerticalLine(juce::roundToInt(x), area.getY(), area.getBottom());
             }
             g.setColour(palette::secondary);
-            g.drawText(juce::String(total, 2) + " s  ·  " + (plugin.responseChannels() >= 4 ? juce::String("true stereo") : plugin.responseChannels() == 2 ? juce::String("stereo") : juce::String("mono")),
+            g.drawText(text::seconds(static_cast<float>(total)) + "  ·  " + (plugin.responseChannels() >= 4 ? juce::String("true stereo") : plugin.responseChannels() == 2 ? juce::String("stereo") : juce::String("mono")),
                        area.reduced(8.0f, 4.0f).removeFromBottom(14.0f), juce::Justification::left, false);
         }
         if (dropHighlight)
@@ -86,8 +86,14 @@ private:
 class IrEditor final : public tracktion::Plugin::EditorComponent, public juce::FileDragAndDropTarget, private juce::Timer
 {
 public:
-    explicit IrEditor(IrLoaderPlugin& p) : plugin(p), display(p)
+    explicit IrEditor(IrLoaderPlugin& p)
+        : plugin(p), display(p), bypass(p), sync(p.pPreDelaySync, "Sync"),
+          note(p.pPreDelayNote, "Pre-delay", static_cast<double>(IrLoaderPlugin::defaultNote))
     {
+        addAndMakeVisible(bypass);
+        sync.setTooltip("Pre-delay as a note value that follows the tempo, or in milliseconds");
+        addAndMakeVisible(sync);
+        addChildComponent(note);
         responseMenu.setTooltip("The impulse responses of the imported folder; the loaded one is ticked");
         responseMenu.onClick = [this] { showResponseMenu(); };
         addAndMakeVisible(responseMenu);
@@ -117,6 +123,7 @@ public:
         add(plugin.pHighCut, "High cut", 20000.0);
         add(plugin.pGain, "Gain", 0.0);
         add(plugin.pLength, "Length", IrLoaderPlugin::maximumSeconds);
+        showPreDelayMode();
         setSize(760, 280);
         startTimerHz(15);
         refreshName();
@@ -138,6 +145,8 @@ public:
     {
         auto area = getLocalBounds().reduced(10);
         auto top = area.removeFromTop(24);
+        bypass.setBounds(top.removeFromLeft(24));
+        top.removeFromLeft(8);
         importButton.setBounds(top.removeFromRight(118));
         top.removeFromRight(6);
         loadButton.setBounds(top.removeFromRight(90));
@@ -152,7 +161,17 @@ public:
         area.removeFromTop(8);
         nodeBox = area;
         auto row = area.reduced(8, 8);
-        for (auto& k : knobs) k->setBounds(row.removeFromLeft(cellWidth).withHeight(cellHeight));
+        // Mix, Pre-delay (milliseconds, or the note when synced, in the same cell), Sync, then the rest.
+        for (size_t i = 0; i < knobs.size(); ++i)
+        {
+            const auto cell = row.removeFromLeft(cellWidth).withHeight(cellHeight);
+            knobs[i]->setBounds(cell);
+            if (i != 1) continue;
+            note.setBounds(cell);
+            row.removeFromLeft(4);
+            sync.setBounds(row.removeFromLeft(48).withSizeKeepingCentre(48, 22).withY(row.getY() + (knobSize - 22) / 2));
+            row.removeFromLeft(8);
+        }
     }
 
     bool isInterestedInFileDrag(const juce::StringArray& files) override
@@ -236,15 +255,29 @@ private:
         if (result.failed()) style::Dialog::notify(this, "Clef IR Loader", result.getErrorMessage());
     }
 
+    void showPreDelayMode()
+    {
+        const bool synced = plugin.preDelaySynced();
+        note.setVisible(synced);
+        knobs[1]->setVisible(!synced);
+    }
+
     void timerCallback() override
     {
         for (auto& k : knobs) k->refresh();
+        note.refresh();
+        sync.refresh();
+        bypass.refresh();
+        showPreDelayMode();
         refreshName();
         display.repaint();
     }
 
     IrLoaderPlugin& plugin;
     WaveformDisplay display;
+    BypassButton bypass;
+    ParameterToggle sync;
+    ParameterKnob note;
     juce::TextButton responseMenu, previous, next, loadButton, importButton;
     std::vector<std::unique_ptr<ParameterKnob>> knobs;
     std::unique_ptr<juce::FileChooser> chooser;
