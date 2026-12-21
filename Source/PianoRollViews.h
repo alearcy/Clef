@@ -327,6 +327,11 @@ struct PianoRoll::Canvas : juce::Component
             owner.beginCut(e);
             return;
         }
+        if (owner.tool == Tool::glue)
+        {
+            owner.glueNoteAt(e.position);
+            return;
+        }
         auto notes = owner.session.notes();
         for (auto it = notes.rbegin(); it != notes.rend(); ++it)
         {

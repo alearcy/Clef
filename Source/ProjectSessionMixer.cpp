@@ -952,6 +952,44 @@ juce::Result ProjectSession::setEffectBypassed(int slot, const juce::ValueTree& 
     modified = true;
     return juce::Result::ok();
 }
+juce::Result ProjectSession::transferEffect(const juce::ValueTree& from, int slot, const juce::ValueTree& to, int beforeSlot, bool copy)
+{
+    auto* source = resolveTrack(from);
+    auto* destination = resolveTrack(to);
+    if (source == nullptr || destination == nullptr) return juce::Result::fail("Track no longer exists.");
+    const auto sources = effectPlugins(*source);
+    if (!juce::isPositiveAndBelow(slot, static_cast<int>(sources.size()))) return juce::Result::fail("Effect slot no longer exists.");
+    const auto targets = effectPlugins(*destination);
+    if (beforeSlot < -1 || beforeSlot > static_cast<int>(targets.size())) return juce::Result::fail("The insert slot no longer exists.");
+    if (!copy && insertFrozen(from, slot)) return juce::Result::fail(frozenMessage); // D81
+    if (beforeSlot >= 0 && insertFrozen(to, beforeSlot)) return juce::Result::fail(frozenMessage);
+    if (trackDisabled(destination->state) || (!copy && trackDisabled(source->state))) return juce::Result::fail(trackDisable::message); // D83
+    te::Plugin::Ptr plugin = sources[static_cast<size_t>(slot)];
+    if (dynamic_cast<te::RackInstance*>(plugin.get()) != nullptr) return juce::Result::fail("A rack is moved in the FX Racks tab.");
+    // The insert the plugin lands before; null lands last, before the fader.
+    te::Plugin* anchor = juce::isPositiveAndBelow(beforeSlot, static_cast<int>(targets.size())) ? targets[static_cast<size_t>(beforeSlot)] : nullptr;
+    if (!copy && source == destination && (anchor == plugin.get() || (anchor == nullptr && plugin.get() == sources.back())
+                                           || (slot + 1 < static_cast<int>(sources.size()) && anchor == sources[static_cast<size_t>(slot + 1)])))
+        return juce::Result::ok(); // dropped where it already is
+    auto& history = edit->getUndoManager();
+    history.beginNewTransaction(copy ? "Copy audio effect" : "Move audio effect");
+    if (copy)
+    {
+        plugin->flushPluginStateToValueTree();
+        auto state = plugin->state.createCopy();
+        te::EditItemID::remapIDs(state, nullptr, *edit);
+        plugin = edit->getPluginCache().createNewPlugin(state);
+        if (plugin == nullptr) { history.undoCurrentTransactionOnly(); return juce::Result::fail("The effect could not be copied."); }
+        plugin->initialiseFully();
+    }
+    else plugin->removeFromParent(); // the same instance moves: no reload, its window stays open
+    const int index = anchor != nullptr ? pluginListIndex(destination->pluginList, *anchor) : faderPluginIndex(*destination);
+    destination->pluginList.insertPlugin(plugin, index < 0 ? destination->pluginList.size() : index, nullptr);
+    pruneSidechains(); // a sidechain from the plugin's new track to itself would close a loop
+    history.beginNewTransaction();
+    modified = true;
+    return juce::Result::ok();
+}
 juce::Result ProjectSession::moveEffect(int slot, const juce::ValueTree& identity, int delta)
 {
     auto* track = resolveTrack(identity);

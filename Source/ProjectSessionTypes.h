@@ -98,7 +98,7 @@ struct ProjectSessionTypes
     // which of the files' tempo, time signatures and markers come too.
     struct MidiImportChoice { bool tempo = false, meters = false, markers = false; };
     // UI11: the open audio device's rate and bit depth; zeros without one.
-    struct DeviceFormat { double sampleRate = 0; int bitDepth = 0; };
+    struct DeviceFormat { double sampleRate = 0; int bitDepth = 0; int bufferSize = 0; };
     // D86: how a track is written. Transposition is the semitones the written part sits above concert pitch.
     struct ScoreTrackSettings { score::Settings display; int transposition = 0; };
     // D117: a track the MusicXML export can write, and one chosen for a file.

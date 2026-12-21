@@ -13,6 +13,51 @@ juce::Array<te::AudioTrack*> folderTestTracks()
 }
 }
 
+// Several selected tracks dragged by one of their headers move together, in order, in one undo step.
+static void checkMultiTrackDrag(const juce::File& directory)
+{
+    ProjectSession session(directory.getChildFile("TrackMultiDrag"));
+    for (int i = 0; i < 4; ++i) require(session.addTrack().wasOk(), "Tracks for the multi-track drag");
+    const char* names[] { "A", "B", "C", "D", "E" };
+    for (int i = 0; i < 5; ++i) require(session.renameTrack(session.trackIdentity(i), names[i]).wasOk(), "Name the tracks");
+    const auto b = session.trackIdentity(1), d = session.trackIdentity(3);
+    require(session.placeTracks({ d, b }, 0, {}).wasOk(), "Drag B and D to the top");
+    require(session.trackNames() == juce::StringArray { "B", "D", "A", "C", "E", "Master" }, "Both land at the drop, in their order");
+    require(session.undo() && session.trackNames() == juce::StringArray { "A", "B", "C", "D", "E", "Master" }, "The drag undoes in one step");
+    require(session.placeTracks({ b, d }, 5, {}).wasOk() && session.trackNames() == juce::StringArray { "A", "C", "E", "B", "D", "Master" },
+            "Both land at the end");
+    require(session.undo(), "Undo the drag to the end");
+    // Dropped between two of the dragged tracks: the drop is before the first track that stays put.
+    require(session.placeTracks({ b, d }, 3, {}).wasOk() && session.trackNames() == juce::StringArray { "A", "C", "B", "D", "E", "Master" },
+            "A drop inside the selection lands before the next unmoved track");
+}
+
+// Cmd-drag of parts: copies land at the offset, the originals stay, one undo step, the copies selected.
+static void checkCopyPartsDrag(const juce::File& directory)
+{
+    ProjectSession session(directory.getChildFile("PartCopyDrag"));
+    // A new project may already hold a part: only the two added here are copied and counted.
+    const auto initial = session.parts().size();
+    require(session.addTrack().wasOk() && session.addTrack().wasOk(), "Two empty tracks for the copy");
+    const int from = 1; // track 0 keeps whatever a new project starts with
+    const auto held = session.parts();
+    require(std::none_of(held.begin(), held.end(), [](const auto& p) { return p.track == 1 || p.track == 2; }), "Tracks 1 and 2 start empty");
+    require(session.addPart(from, 0, 4).wasOk() && session.addPart(from, 8, 4).wasOk(), "Two parts to copy");
+    std::vector<juce::ValueTree> sources;
+    for (const auto& p : session.parts()) if (p.track == from) sources.push_back(p.identity);
+    require(sources.size() == 2 && session.parts().size() == initial + 2, "Two parts before the copy");
+    require(session.copyParts(sources, 1, 16).wasOk(), "Cmd-drag both parts one track down");
+    const auto after = session.parts();
+    const auto on = [&](int track, double start)
+    { return std::count_if(after.begin(), after.end(), [&](const auto& p) { return p.track == track && std::abs(p.start - start) < 1.0e-6; }); };
+    require(after.size() == initial + 4 && on(from, 0) == 1 && on(from, 8) == 1 && on(from + 1, 16) == 1 && on(from + 1, 24) == 1,
+            "Copies land at the offset; originals stay");
+    require(session.selectedArrangementParts().size() == 2 && std::all_of(after.begin(), after.end(), [&](const auto& p)
+            { return session.isPartSelected(p.identity) == (p.track == from + 1); }), "The copies become the selection");
+    require(session.undo() && session.parts().size() == initial + 2, "The copy undoes in one step");
+    require(session.copyParts({ sources.front() }, 0, 0).wasOk() && session.parts().size() == initial + 2, "A copy dropped in place does nothing");
+}
+
 // Regression for the drag/multi-selection round: dragging with the mouse and grouping a
 // multi-channel selection both flow through the same session operations.
 static void checkFolderDragAndSelection(const juce::File& directory)

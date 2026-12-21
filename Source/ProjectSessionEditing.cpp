@@ -327,6 +327,55 @@ juce::Result ProjectSession::duplicatePart(const juce::ValueTree& identity)
     modified = true;
     return juce::Result::ok();
 }
+juce::Result ProjectSession::copyParts(const std::vector<juce::ValueTree>& identities, int trackOffset, double beatOffset)
+{
+    if (identities.empty() || (trackOffset == 0 && std::abs(beatOffset) < 1.0e-9)) return juce::Result::ok();
+    for (const auto& identity : identities)
+    {
+        if (partFrozen(identity)) return juce::Result::fail(frozenMessage); // D81
+        if (findAnyPart(identity) == nullptr) return juce::Result::fail("Part no longer exists.");
+    }
+    auto& history = edit->getUndoManager();
+    const bool own = !transactionHeld;
+    if (own) { history.beginNewTransaction("Copy parts"); transactionHeld = true; }
+    const auto fail = [&](const juce::Result& result)
+    {
+        if (own) { transactionHeld = false; history.undoCurrentTransactionOnly(); }
+        return result;
+    };
+    // Each copy is made in place, then all of them move together, so every check of a move applies.
+    std::vector<juce::ValueTree> copies;
+    for (const auto& identity : identities)
+    {
+        te::Clip* added = nullptr;
+        if (auto* audio = findAudioPart(identity))
+        {
+            const auto copied = te::ClipCopy::fromClipboardState(araCopyState(*audio), false).withNewItemID(*edit); // D87
+            added = te::insertClipCopy(*audio->getClipTrack(), te::ClipCopy::fromClipboardState(copied.getState().createCopy(), copied.wasInLauncher()));
+            if (added == nullptr) return fail(juce::Result::fail("Could not copy the part."));
+            added->setPosition(audio->getPosition());
+            added->state.removeProperty(audioTakes::groupID, &history); // D76: a copy comps on its own
+        }
+        else if (auto* source = findPart(identity))
+        {
+            const auto articulations = directions::describe(*source);
+            auto independent = te::ClipCopy::fromClip(*source).withNewItemID(*edit).getState().createCopy();
+            independent.removeProperty(te::IDs::linkID, nullptr);
+            independent.removeProperty(te::IDs::groupID, nullptr);
+            added = te::insertClipCopy(*source->getClipTrack(), te::ClipCopy::fromClipboardState(independent, false));
+            if (added == nullptr) return fail(juce::Result::fail("Could not copy the part."));
+            added->setPosition(source->getPosition());
+            directions::write(added->state, articulations.changes, &history, true);
+        }
+        if (added != nullptr) copies.push_back(added->state);
+    }
+    if (const auto moved = moveParts(copies, trackOffset, beatOffset); moved.failed()) return fail(moved);
+    reconcileAra(); // D87: a copied ARA part is live at once
+    if (own) { transactionHeld = false; history.beginNewTransaction(); }
+    selectParts(copies, copies.front());
+    modified = true;
+    return juce::Result::ok();
+}
 juce::Result ProjectSession::deletePart(const juce::ValueTree& identity)
 {
     if (partFrozen(identity)) return juce::Result::fail(frozenMessage); // D81
@@ -957,6 +1006,74 @@ std::vector<double> cutsInside(std::vector<double> beats, double start, double e
 }
 }
 
+juce::Result ProjectSession::glueNotes(const std::vector<juce::ValueTree>& identities)
+{
+    if (clip && partFrozen(clip->state)) return juce::Result::fail(frozenMessage); // D81
+    if (!clip) return juce::Result::fail("Select a MIDI part before editing notes.");
+    const auto selected = editorParts(true);
+    // Grouped by part and pitch, each group in start order.
+    std::map<std::pair<te::MidiClip*, int>, std::vector<te::MidiNote*>> groups;
+    for (const auto& identity : identities)
+        for (auto* part : selected)
+            if (auto* note = part->getSequence().getNoteFor(identity))
+            {
+                groups[{ part, note->getNoteNumber() }].push_back(note);
+                break;
+            }
+    std::erase_if(groups, [](const auto& entry) { return entry.second.size() < 2; });
+    if (groups.empty()) return juce::Result::ok();
+    auto& history = edit->getUndoManager();
+    TakeFocus focus(*this, history, clip.get());
+    focus.begin("Glue notes");
+    for (auto& [key, notes] : groups)
+    {
+        std::sort(notes.begin(), notes.end(), [](auto* a, auto* b) { return a->getStartBeat() < b->getStartBeat(); });
+        double end = 0;
+        for (auto* note : notes) end = std::max(end, (note->getStartBeat() + note->getLengthBeats()).inBeats());
+        auto* first = notes.front();
+        const auto start = first->getStartBeat().inBeats();
+        first->setStartAndLength(te::BeatPosition::fromBeats(start), te::BeatDuration::fromBeats(end - start), &history);
+        for (size_t i = 1; i < notes.size(); ++i) key.first->getSequence().removeNote(*notes[i], &history);
+    }
+    modified = true;
+    return juce::Result::ok();
+}
+juce::ValueTree ProjectSession::nextNoteOfPitch(const juce::ValueTree& identity) const
+{
+    for (auto* part : editorParts(true))
+        if (auto* note = part->getSequence().getNoteFor(identity))
+        {
+            te::MidiNote* next = nullptr;
+            for (auto* other : part->getSequence().getNotes())
+                if (other != note && other->getNoteNumber() == note->getNoteNumber() && other->getStartBeat() > note->getStartBeat()
+                    && (next == nullptr || other->getStartBeat() < next->getStartBeat()))
+                    next = other;
+            return next != nullptr ? next->state : juce::ValueTree();
+        }
+    return {};
+}
+juce::Result ProjectSession::copyNotes(const std::vector<juce::ValueTree>& identities)
+{
+    std::vector<NoteValue> values;
+    for (const auto& note : notes())
+        if (std::find(identities.begin(), identities.end(), note.identity) != identities.end()) values.push_back(note.value);
+    if (values.empty()) return juce::Result::fail("Select notes to copy.");
+    double first = values.front().start;
+    for (const auto& value : values) first = std::min(first, value.start);
+    auto& copied = host->clipboard->notes;
+    copied.clear();
+    for (const auto& value : values) copied.push_back({ value.start - first, value.duration, value.pitch, value.velocity });
+    return juce::Result::ok();
+}
+bool ProjectSession::canPasteNotes() const { return !host->clipboard->notes.empty() && clip != nullptr; }
+juce::Result ProjectSession::pasteNotes(double at, std::vector<juce::ValueTree>& added)
+{
+    const auto& copied = host->clipboard->notes;
+    if (copied.empty()) return juce::Result::fail("Copy notes first.");
+    std::vector<NoteValue> values;
+    for (const auto& note : copied) values.push_back({ std::max(0.0, at) + note.start, note.duration, note.pitch, note.velocity });
+    return addNotes(values, added, "Paste notes");
+}
 juce::Result ProjectSession::splitNotes(const std::vector<juce::ValueTree>& identities, const std::vector<double>& beats)
 {
     if (clip && partFrozen(clip->state)) return juce::Result::fail(frozenMessage); // D81

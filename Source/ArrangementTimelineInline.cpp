@@ -60,7 +60,13 @@ void Arrangement::Timeline::finishTrackDrag()
     if (active && movedFolder.isNotEmpty() && index >= 0)
         owner.apply(owner.session.placeFolder(movedFolder, index, folder, beforeFolder));
     else if (active && target.isValid() && index >= 0)
-        owner.apply(owner.session.placeTrack(target, index, folder));
+    {
+        // A track dragged from a multi-track selection carries every selected track with it.
+        const auto& selected = owner.session.selectedTrackIdentities();
+        const bool inSelection = std::find(selected.begin(), selected.end(), target) != selected.end();
+        owner.apply(inSelection && selected.size() > 1 ? owner.session.placeTracks(selected, index, folder)
+                                                       : owner.session.placeTrack(target, index, folder));
+    }
     repaint();
 }
 

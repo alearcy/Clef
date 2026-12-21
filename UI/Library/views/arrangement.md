@@ -37,7 +37,7 @@ keep their track colour, selected parts add the selection outline and handles. A
 from a 6-pixel end band in whole beats (Alt free); a trim that would cut a note is refused with a
 status message. Folder stripes carry members' parts as dimmed miniatures (45 %), one band per
 member, clipped to the stripe, never editable. A Select drag from empty space draws the
-[range overlay](../components/range-overlay.md). Parts lift with a shadow while dragged.
+[range overlay](../components/range-overlay.md). Parts lift with a shadow while dragged. Cmd-drag copies instead (the part, or the whole selection when the pressed part is in it, to any track that takes it): the originals stay drawn at 35 % of their track colour with a 1-pixel edge under the lifted copies; Cmd-click without a drag still toggles the part. Dragging a selected track's header moves every selected track with it, in their order; a click without a drag selects that track alone.
 - Motion (UI13): parts an edit only adds fade in (`base`), parts it only removes fade out (`fast`);
   a move, a split or their undo do not. Zoom commands and Fit glide the view (`base`); wheel and
   trackpad zoom stay direct.
@@ -62,7 +62,8 @@ Approved boards: [Timeline Selection (D113)](https://claude.ai/artifact/MymSN641
   rows, over the ruler, the global lanes and every row, from the label column rightwards, under the playhead. A `peacock`
   readout chip (the D70 fade chip) at the top of the rows, left-aligned to the start: "Timeline · 2.1.000 → 3.3.000 · 1.2.000".
 - **Gesture**: a drag on the ruler. The pointer over the ruler is the Range glyph; within 5 pixels of the playhead it is
-  the pointing hand, and a drag from there scrubs. A click without a drag locates the playhead on release.
+  the pointing hand, and a drag from there scrubs. A click without a drag locates the playhead on release. Locate and scrub land on the grid (the project grid at this
+  zoom; Free leaves them free); Alt places the playhead freely.
 - **Status bar**: "Timeline", then Delete, Delete and close gap, Cut, Copy and Duplicate with their live bindings, and "Esc Clear".
 
 ## Audio parts (D05)

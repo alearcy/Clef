@@ -293,6 +293,8 @@ public:
             }
             slot.onClick = [this, i] { ask(mixer.onEffectOpen, i); };
             slot.onMenu = [this, i] { ask(mixer.onEffectMenu, i); };
+            // Drag moves the insert to another slot of any strip; Cmd-drag copies it.
+            slot.onDragOut = [this, i, live = &slot] { mixer.startInsertDrag(track, i, *live); };
             menuAnchor::mark(slot, "effect:" + juce::String(i));
             auto& toggle = power("Insert " + juce::String(i + 1) + " power", !bypassed && !held);
             toggle.setEnabled(!held);
@@ -389,7 +391,7 @@ public:
             valueLabel->setInterceptsMouseClicks(false, false);
             valueLabel->setText(dbText(0.0, -60.0), juce::dontSendNotification);
             sections.addAndMakeVisible(*valueLabel);
-            sendRows.push_back({ &button("+", "Sends: create, edit or add an FX return", [this] { ask(mixer.onSendsMenu); }), knob.get() });
+            sendRows.push_back({ &button("+", "Sends: send to an FX or bus track, or create one", [this] { ask(mixer.onSendsMenu); }), knob.get() });
             menuAnchor::mark(*sendRows.back().first, "sends");
             sendSides.push_back({ tapButton.get(), nullptr });
             sendValues.push_back(valueLabel.get());
@@ -559,6 +561,8 @@ public:
         {
             arm.setBounds(x, y, row + 2, row);
             monitor.setBounds(x + row + 6, y, row + 2, row);
+            // D81: freeze sits beside monitoring, where the row has room, on part tracks.
+            if (trackRole::acceptsClips(role)) freeze.setBounds(x + 2 * (row + 6), y, row + 2, row);
             y += row + sectionGap;
         }
         else hide({ &arm, &monitor });
@@ -640,8 +644,9 @@ public:
         if (role == ProjectSession::TrackRole::master) mute.setBounds(states);
         else
         {
-            // D83, D81: disable, freeze, M, S in quarters on a part track; disable, M, S in thirds elsewhere.
-            const bool clips = trackRole::acceptsClips(role);
+            // D83, D81: disable, M, S in thirds; freeze joins them in quarters on a part track only when the
+            // TRACK row (where it sits beside monitoring) is hidden.
+            const bool clips = trackRole::acceptsClips(role) && !show(ProjectSession::mixerRecord);
             const int count = clips ? 4 : 3;
             const int each = (states.getWidth() - 2 * (count - 1)) / count;
             disable.setBounds(states.removeFromLeft(each));
@@ -1589,15 +1594,37 @@ Mixer::Strip* Mixer::stripAt(juce::Point<int> screen) const
     return nullptr;
 }
 
+void Mixer::startInsertDrag(const juce::ValueTree& track, int slot, juce::Component& source)
+{
+    auto* container = juce::DragAndDropContainer::findParentDragContainerFor(&source);
+    if (container == nullptr || session.isRecording()) return;
+    insertDrag = { track, slot };
+    container->startDragging(insertDragDescription, &source, juce::ScaledImage(source.createComponentSnapshot(source.getLocalBounds())), false);
+}
+
+bool Mixer::isInsertDrag(const SourceDetails& details) const
+{
+    return details.description.toString() == insertDragDescription && insertDrag.track.isValid();
+}
+
 bool Mixer::isInterestedInDragSource(const SourceDetails& details)
 {
-    return PresetList::isTrackPresetDrag(details.description) || PresetList::isPresetDrag(details.description)
+    return isInsertDrag(details) || PresetList::isTrackPresetDrag(details.description) || PresetList::isPresetDrag(details.description)
         || PluginList::pluginFor(details.description).has_value();
 }
 
 void Mixer::itemDragMove(const SourceDetails& details)
 {
     const auto screen = localPointToGlobal(details.localPosition);
+    if (isInsertDrag(details))
+    {
+        // An insert lands between the inserts of any strip that takes effects; the Plugin row means first.
+        auto* over = stripAt(screen);
+        for (auto* list : { &bank, &dock })
+            for (auto& other : *list)
+                other->setDropSlot(other.get() != over ? Strip::noDrop : std::max(-1, over->dropSlotAt(screen) == Strip::instrumentSlot ? 0 : over->dropSlotAt(screen)));
+        return;
+    }
     const auto plugin = PluginList::pluginFor(details.description);
     const bool rack = PresetList::isPresetDrag(details.description);
     auto* strip = plugin || rack ? stripAt(screen) : nullptr;
@@ -1624,6 +1651,19 @@ void Mixer::itemDragExit(const SourceDetails&)
 void Mixer::itemDropped(const SourceDetails& details)
 {
     const auto screen = localPointToGlobal(details.localPosition);
+    if (isInsertDrag(details))
+    {
+        const auto from = std::exchange(insertDrag, {});
+        auto* strip = stripAt(screen);
+        itemDragExit(details);
+        if (strip == nullptr) return;
+        const int at = strip->dropSlotAt(screen);
+        const bool copy = juce::ModifierKeys::currentModifiers.isCommandDown();
+        const auto result = session.transferEffect(from.track, from.slot, strip->identity(), at == Strip::instrumentSlot ? 0 : at, copy);
+        if (result.failed() && onResult) onResult(result);
+        changed();
+        return;
+    }
     const auto plugin = PluginList::pluginFor(details.description);
     const bool rack = PresetList::isPresetDrag(details.description);
     auto* strip = plugin || rack ? stripAt(screen) : nullptr;

@@ -953,7 +953,8 @@ void Arrangement::chooseColour(const juce::String& what, juce::Colour initial, s
 {
     if (colourDialog) return;
     timeline->cancel();
-    auto* chooser = new ColourPicker(what, initial);
+    auto* chooser = new ColourPicker(what, initial, session.favouriteColours());
+    chooser->onFavouritesChanged = [this](const std::vector<juce::Colour>& colours) { session.setFavouriteColours(colours); };
     chooser->onApply = [this](juce::Colour colour) { confirmColour(colour); };
     chooser->onCancel = [this] { cancelColour(); };
     auto* window = new ColourDialogWindow(*this, what + " Colour", palette::background);
@@ -961,7 +962,7 @@ void Arrangement::chooseColour(const juce::String& what, juce::Colour initial, s
     window->setResizable(true, false);
     window->setContentOwned(chooser, true);
     window->setAssociatedComponent(this);
-    window->centreAroundComponent(this, 470, 370);
+    window->centreAroundComponent(this, 470, 400);
     window->setVisible(true);
     colourDialog.reset(window);
     colourApply = std::move(applyColour);

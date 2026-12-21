@@ -58,6 +58,17 @@ void Arrangement::Timeline::paintTimeline(juce::Graphics& g, juce::Rectangle<int
     struct Painted { PartInfo part; juce::Rectangle<float> rect; juce::Colour colour; };
     std::vector<Painted> audioPainted; // D70: their overlaps paint over every part
     const auto shown = area.toFloat();
+    // A Cmd-drag copies: the originals stay where they are, drawn faint under the lifted copies.
+    if (copyDrag && lifting)
+        for (const auto& part : parts)
+            if (isMoving(part) && bounds(part).intersects(shown))
+            {
+                const auto rect = bounds(part).reduced(0.5f);
+                g.setColour(trackColourAt(part.track).withAlpha(0.35f));
+                g.fillRoundedRectangle(rect, 2.0f);
+                g.setColour(trackColourAt(part.track));
+                g.drawRoundedRectangle(rect, 2.0f, 1.0f);
+            }
     for (auto it = parts.begin(); it != parts.end(); ++it)
     {
         // A part outside the repaint that no gesture moves or reshapes is skipped before it is copied.
@@ -287,6 +298,19 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
             g.fillRect(0, top(i), getWidth(), height(i));
             continue;
         }
+        // A selected track's lane: a faint accent wash and accent hairlines, so the selection reads across the timeline.
+        if (!background.isFolder && background.track >= 0 && background.laneOf < 0 && !background.takeLane())
+        {
+            const auto& selectedTracks = owner.session.selectedTrackIdentities();
+            if (std::find(selectedTracks.begin(), selectedTracks.end(), trackAt(background.track)) != selectedTracks.end())
+            {
+                g.setColour(palette::canvas.interpolatedWith(palette::accent, style::isLightTheme() ? 0.07f : 0.09f));
+                g.fillRect(0, top(i), getWidth(), height(i));
+                g.setColour(palette::accent.withAlpha(0.45f));
+                g.fillRect(0, top(i), getWidth(), 1);
+                g.fillRect(0, top(i) + height(i) - 1, getWidth(), 1);
+            }
+        }
         if (background.takeLane())
         {
             g.setColour(style::colours::automationLane);
@@ -457,6 +481,9 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
             g.setColour(palette::divider);
             g.fillRect(x0, y, 1, rowHeight);
         }
+        // The library's selection edge over the tinted header (composer request 2026-12-21: the tint alone was
+        // hard to read); the track's lane carries a faint accent wash across the timeline too.
+        if (rowSelected) style::paintSelectionEdge(g, { x0, y, width0, rowHeight });
         int nameX = x0 + 10;
         const auto layout = headerLayout(width0 - keybedWidthFor(row.track), rowHeight, headerKind(role, row.isFolder));
         const int lineY = y + layout.line.getY();

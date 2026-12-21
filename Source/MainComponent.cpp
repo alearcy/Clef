@@ -52,7 +52,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
         addAndMakeVisible(button);
         button->setClickingTogglesState(false);
     }
-    for (auto* button : { &rollSelectButton, &rollDrawButton, &rollPaintButton, &rollEraseButton, &rollCutButton, &rollShapeButton })
+    for (auto* button : { &rollSelectButton, &rollDrawButton, &rollPaintButton, &rollEraseButton, &rollCutButton, &rollGlueButton, &rollShapeButton })
     {
         addAndMakeVisible(button);
         button->setClickingTogglesState(true);
@@ -63,6 +63,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     rollPaintButton.onClick = [this] { roll.setTool(PianoRoll::Tool::paint); roll.focusEditor(); updateToolStates(); };
     rollEraseButton.onClick = [this] { roll.setTool(PianoRoll::Tool::erase); roll.focusEditor(); updateToolStates(); };
     rollCutButton.onClick = [this] { roll.setTool(PianoRoll::Tool::cut); roll.focusEditor(); updateToolStates(); };
+    rollGlueButton.onClick = [this] { roll.setTool(PianoRoll::Tool::glue); roll.focusEditor(); updateToolStates(); };
     rollShapeButton.onClick = [this] { roll.setTool(PianoRoll::Tool::shape); roll.focusEditor(); updateToolStates(); };
     addAndMakeVisible(rollShapeMenu);
     rollShapeMenu.onCommand = [this](int id)
@@ -692,6 +693,7 @@ void MainComponent::updateToolStates()
     rollPaintButton.setToggleState(tool == PianoRoll::Tool::paint, juce::dontSendNotification);
     rollEraseButton.setToggleState(tool == PianoRoll::Tool::erase, juce::dontSendNotification);
     rollCutButton.setToggleState(tool == PianoRoll::Tool::cut, juce::dontSendNotification);
+    rollGlueButton.setToggleState(tool == PianoRoll::Tool::glue, juce::dontSendNotification);
     rollShapeButton.setToggleState(tool == PianoRoll::Tool::shape, juce::dontSendNotification);
 }
 // D06.2: the open part's track takes the chords, voiced with the last write settings; the conflict
@@ -1817,8 +1819,9 @@ void MainComponent::updateTransport()
     conductorButton.setToggleState(session.conductorEnabled(), juce::dontSendNotification);
     updatePositionReadouts();
     const auto format = session.deviceFormat();
-    formatDisplay.setFormat(format.sampleRate, format.bitDepth);
-    const auto described = format.sampleRate > 0 ? formatDisplay.rateText() + " kHz, " + formatDisplay.depthText() + " bit"
+    formatDisplay.setFormat(format.sampleRate, format.bitDepth, format.bufferSize);
+    const auto described = format.sampleRate > 0 ? formatDisplay.rateText() + " kHz, " + formatDisplay.depthText() + " bit, "
+                                                     + formatDisplay.bufferText() + " samples"
                                                  : juce::String("no audio device");
     formatDisplay.setTitle("Audio format: " + described);
     formatDisplay.setTooltip(withShortcut("Audio device: " + described + ". Click for Audio settings", commands.shortcut(command::audioSettings)));
@@ -2250,7 +2253,7 @@ void MainComponent::refresh()
     editorDivider.setVisible(mixerTab);
     for (auto* control : std::initializer_list<juce::Component*> {
             &roll, &functionsDrawer,
-            &rollSelectButton, &rollDrawButton, &rollPaintButton, &rollEraseButton, &rollCutButton, &rollShapeButton, &rollShapeMenu,
+            &rollSelectButton, &rollDrawButton, &rollPaintButton, &rollEraseButton, &rollCutButton, &rollGlueButton, &rollShapeButton, &rollShapeMenu,
             &snapLabel, &snapBox, &feelBox, &lengthLabel, &lengthBox,
             &rollFitWidthButton, &rollFitHeightButton,
             &rollScaleButton, &stepButton })

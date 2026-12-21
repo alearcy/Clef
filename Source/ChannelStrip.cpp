@@ -213,11 +213,18 @@ ChannelStrip::ChannelStrip(ProjectSession& s) : session(s)
         else session.cycleMonitorMode(target);
         notifyChanged();
     };
+    freezeButton.setTitle("Freeze");
+    freezeButton.setWantsKeyboardFocus(false);
+    freezeButton.onClick = [this]
+    {
+        if (target.isValid() && onTrackCommand) onTrackCommand(command::toggleFreeze, target);
+        notifyChanged();
+    };
 
     for (auto* component : std::initializer_list<juce::Component*> {
             &nameLabel, &emptyLabel, &trimKnob, &panKnob, &widthKnob, &faderSlider,
             &trimValue, &panValue, &widthValue, &faderValue, &muteButton, &soloButton, &monoButton, &outputButton,
-            &armButton, &monitorButton, &timeOffset, &chainLatency, &pdcWait, &modeChip, &nameBox })
+            &armButton, &monitorButton, &freezeButton, &timeOffset, &chainLatency, &pdcWait, &modeChip, &nameBox })
     {
         addAndMakeVisible(component);
         makePointerOnly(*component);
@@ -330,7 +337,7 @@ void ChannelStrip::showEmptyState(bool shouldBeEmpty)
     for (auto* component : std::initializer_list<juce::Component*> {
             &nameLabel, &trimKnob, &panKnob, &widthKnob, &faderSlider,
             &trimValue, &panValue, &widthValue, &faderValue, &muteButton, &soloButton, &monoButton, &outputButton,
-            &armButton, &monitorButton, &timeOffset, &chainLatency, &pdcWait, &modeChip, &nameBox })
+            &armButton, &monitorButton, &freezeButton, &timeOffset, &chainLatency, &pdcWait, &modeChip, &nameBox })
         component->setVisible(!empty);
     emptyLabel.setVisible(empty && !channelSource); // D109: the second strip stays blank
 }
@@ -657,7 +664,7 @@ void ChannelStrip::rebuild()
     nameBox.setTooltip(renderedName);
     // D109: the header belongs to the selected channel; the second column has none.
     if (columnOnly())
-        for (auto* component : std::initializer_list<juce::Component*> { &nameLabel, &armButton, &monitorButton, &timeOffset, &chainLatency, &pdcWait })
+        for (auto* component : std::initializer_list<juce::Component*> { &nameLabel, &armButton, &monitorButton, &freezeButton, &timeOffset, &chainLatency, &pdcWait })
             component->setVisible(false);
     else
     {
@@ -680,12 +687,21 @@ void ChannelStrip::rebuild()
             }
             else monitorButton.setTooltip(showMonitorState(monitorButton, session, target));
             monitorButton.setEnabled(!session.isRecording());
-            pushRow({ { &nameLabel, 0 }, { &armButton, iconSize }, { &monitorButton, iconSize } }, 24, 4);
+            const bool frozen = session.trackFrozen(target);
+            const bool stale = frozen && session.freezeStale(target);
+            const auto refusal = frozen ? juce::String() : session.freezeRefusal(target);
+            freezeButton.setVisible(true);
+            freezeButton.setToggleState(frozen, juce::dontSendNotification);
+            freezeButton.setStale(stale);
+            freezeButton.setEnabled(frozen || refusal.isEmpty());
+            freezeButton.setTooltip(stale ? "Freeze is out of date" : frozen ? "Unfreeze track" : refusal.isEmpty() ? "Freeze track" : refusal);
+            pushRow({ { &nameLabel, 0 }, { &armButton, iconSize }, { &monitorButton, iconSize }, { &freezeButton, iconSize } }, 24, 4);
         }
         else
         {
             armButton.setVisible(false);
             monitorButton.setVisible(false);
+            freezeButton.setVisible(false);
             pushControl(nameLabel, 24, 4);
         }
 
@@ -1006,28 +1022,13 @@ void ChannelStrip::rebuild()
         if (trackRole::acceptsSends(role))
         {
             const auto buses = session.fxBuses();
-            const auto open = session.sendDestinations(target);
             const auto existing = session.sends(target);
             for (const auto& bus : buses)
             {
                 const int aux = bus.bus;
                 const auto send = findSend(existing, aux);
-                // D93: no "Send to" row for itself or a destination that would close a feedback loop.
-                if (!send && std::none_of(open.begin(), open.end(), [aux](const auto& b) { return b.bus == aux; })) continue;
-                if (!send)
-                {
-                    // Choosing a destination creates the slot immediately: no second trip to a menu.
-                    auto& create = addButton("Send to " + bus.name,
-                                             "Create this send at 0 dB post-fader and show its level knob",
-                                             [this, aux]
-                                             {
-                                                 if (onResult) onResult(session.setSend(target, aux, true, 0.0, false));
-                                                 notifyChanged();
-                                             });
-                    create.setButtonText("+ " + bus.name);
-                    pushRow({ { &create, 0 } }, rowHeight, 3);
-                    continue;
-                }
+                // As on a mixer strip, only assigned sends get a row; the "+" below creates the others.
+                if (!send) continue;
                 auto slot = std::make_unique<style::SlotButton>(bus.name);
                 auto& name = *slot;
                 name.setTitle(bus.name);
@@ -1114,11 +1115,30 @@ void ChannelStrip::rebuild()
                     menuAnchor::mark(name, "sends");
                     pushRow({ { &name, 0 } }, rowHeight, 3);
                 }
-            // As on a mixer strip: the "+" opens the sends menu (new FX or bus track, or a send to an existing one).
+            // As on a mixer strip: an empty send keeps its upper row, disabled (placement, knob, dB), so the
+            // place of the next send reads before it exists; its "+" opens the sends menu, which sends to an
+            // existing FX or bus track or creates one.
+            auto emptyTap = std::make_unique<style::TapButton>("Empty send placement");
+            emptyTap->setTitle("Empty send placement");
+            emptyTap->setEnabled(false);
+            addAndMakeVisible(*emptyTap);
+            auto& emptyKnob = addKnob("Empty send level", "Add a send to set its level", -60.0, 24.0, 0.0, {});
+            emptyKnob.setEnabled(false);
+            auto emptyValue = std::make_unique<juce::Label>();
+            emptyValue->setFont(style::font(style::metrics::small));
+            emptyValue->setColour(juce::Label::textColourId, palette::secondary.withMultipliedAlpha(0.5f));
+            emptyValue->setJustificationType(juce::Justification::centredRight);
+            emptyValue->setText(dbText(0.0, -60.0), juce::dontSendNotification);
+            emptyValue->setTitle("Empty send level value");
+            makePointerOnly(*emptyValue);
+            addAndMakeVisible(*emptyValue);
+            pushRow({ { emptyTap.get(), placementColumnSend }, { &emptyKnob, sendKnobColumn }, { emptyValue.get(), 0 } }, sendKnobColumn, 2);
+            owned.push_back(std::move(emptyTap));
+            owned.push_back(std::move(emptyValue));
             auto& newSend = addButton("New send...",
-                                      "Sends: create, edit or add an FX return",
+                                      "Sends: send to an FX or bus track, or create one",
                                       [this] { if (onSendsMenu) onSendsMenu(); else if (onNewSend) onNewSend(); });
-            newSend.setButtonText("+ FX send");
+            newSend.setButtonText("+");
             menuAnchor::mark(newSend, "newSend");
             pushControl(newSend, rowHeight, 3);
         }
@@ -1223,7 +1243,8 @@ juce::String ChannelStrip::modelSignature() const
         + "|busy" + juce::String(session.isRecording() ? "1" : "0")
         + "|tf" + juce::String(session.ownFollowsTransposition(identity) ? "1" : "0")
         // D81: the freeze point's place and the frozen state rebuild the insert rows.
-        + "|fz" + juce::String(session.trackFrozen(identity) ? "1" : "0") + juce::String(session.freezePoint(identity))
+        + "|fz" + juce::String(session.trackFrozen(identity) ? (session.freezeStale(identity) ? "s" : "1") : "0")
+        + juce::String(session.freezePoint(identity)) + "|fr" + juce::String(session.trackFrozen(identity) ? 0 : session.freezeRefusal(identity).length())
         + "|off" + juce::String(session.trackDisabled(identity) ? "1" : "0"); // D83
     const auto effects = session.effectNames(identity);
     for (const auto& name : effects) signature += "|fx:" + name;

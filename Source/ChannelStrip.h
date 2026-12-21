@@ -205,6 +205,7 @@ private:
     juce::TextButton monoButton { "MONO" };
     style::SlotButton outputButton { "Output" };
     style::TrackStateButton armButton { style::TrackStateButton::Kind::record }, monitorButton { style::TrackStateButton::Kind::monitor };
+    style::FreezeButton freezeButton; // D81: beside monitoring, as on the mixer strip
     std::vector<std::unique_ptr<juce::Component>> owned;
     std::vector<Block> blocks;
     std::vector<std::pair<juce::String, int>> headingRows;
