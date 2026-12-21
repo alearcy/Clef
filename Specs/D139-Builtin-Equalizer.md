@@ -2,7 +2,7 @@
 
 Extends [D17](D17-Commands-And-Shortcuts.md). Same plugin family as D140 and D141.
 
-Status: spec approved by Arcy 2026-12-20 ("Procedi"). UI mockup approved by Arcy 2026-12-20: `/mnt/project-files/mockups/D139-D141-builtin-plugins-mockup.html` (project files), copied to `UI/Mockups/D139/`.
+Status: spec approved by Arcy 2026-12-20 ("Procedi"). UI mockup approved by Arcy 2026-12-20: `/mnt/project-files/mockups/D139-D141-builtin-plugins-mockup.html` (project files), copied to `UI/Mockups/D139/`. Implemented; accepted by Arcy in the app 2026-12-21.
 
 ## Purpose
 
