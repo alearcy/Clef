@@ -27,6 +27,13 @@ target_include_directories(ComposerEditing PUBLIC Source)
 target_compile_definitions(ComposerEditing PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
 target_link_libraries(ComposerEditing PUBLIC juce::juce_data_structures)
 
+# D139: Dettato's audio front ends and decoders (Apache-2.0, ported to C++); no JUCE, no network runtime.
+add_library(ClefDettato STATIC Source/DettatoFrontEnd.cpp Source/DettatoNotes.cpp Source/DettatoGrouper.cpp)
+target_compile_features(ClefDettato PUBLIC cxx_std_20)
+target_include_directories(ClefDettato PUBLIC Source)
+target_compile_definitions(ClefDettato PRIVATE ACCELERATE_NEW_LAPACK)
+target_link_libraries(ClefDettato PUBLIC "-framework Accelerate")
+
 include(CTest)
 if(BUILD_TESTING)
     add_executable(MidiEditingTests Tests/MidiEditingTests.cpp)
@@ -54,6 +61,10 @@ if(BUILD_TESTING)
     target_link_libraries(ArticulationNodeRowsTests PRIVATE ComposerEditing)
     target_compile_definitions(ArticulationNodeRowsTests PRIVATE CLEF_FIXTURE_DIR="${CMAKE_SOURCE_DIR}/Tests/Fixtures")
     add_test(NAME ArticulationNodeRows COMMAND ArticulationNodeRowsTests) # D128
+    add_executable(DettatoTests Tests/DettatoTests.cpp)
+    target_link_libraries(DettatoTests PRIVATE ClefDettato)
+    target_compile_definitions(DettatoTests PRIVATE CLEF_FIXTURE_DIR="${CMAKE_SOURCE_DIR}/Tests/Fixtures")
+    add_test(NAME DettatoParity COMMAND DettatoTests) # D139
 endif()
 
 # E06: the score probe (display quantisation and score rendering); needs Bravura from cmake/fetch-dependencies.sh.
