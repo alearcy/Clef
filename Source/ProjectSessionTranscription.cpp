@@ -1,11 +1,49 @@
 // D131: a transcription joins the document: under each audio track one MIDI track per instrument found, with one
 // MIDI part per transcribed audio part at its position and length, all in one undo step. Message thread only.
+// D139: optionally the tempo read from one of the parts replaces the map over its range, the parts move so its first
+// downbeat lands on a bar line, and warp markers put its beats on the grid (Spec D139 › Tempo).
 #include "ProjectSession.h"
 #include "ProjectSessionHelpers.h"
+#include "MeterMap.h"
 
 namespace composer
 {
-juce::Result ProjectSession::addTranscription(const std::vector<std::pair<juce::ValueTree, transcription::Result>>& transcribed)
+namespace
+{
+// conductor::punch, keeping the points' own curves: the original map before `from`, `points`, then the original
+// tempo from `end` on.
+std::vector<conductor::Point> replaced(const std::vector<conductor::Point>& original, const std::vector<conductor::Point>& points, double end)
+{
+    std::vector<conductor::Point> map;
+    for (const auto& p : original)
+        if (p.beat < points.front().beat - 1e-9) map.push_back(p);
+    map.insert(map.end(), points.begin(), points.end());
+    const conductor::Point* containing = nullptr;
+    for (const auto& p : original)
+        if (p.beat <= end) containing = &p;
+    if (end > points.back().beat + 1e-9 && (containing == nullptr || containing->beat < end))
+        map.push_back({ end, conductor::bpmAt(original, end), containing ? containing->curve : 1.0f });
+    for (const auto& p : original)
+        if (p.beat >= end && p.beat > points.back().beat + 1e-9) map.push_back(p);
+    return map;
+}
+
+// Piecewise linear through (0, 0), the pairs and (length, length): where a warped part plays a moment of its audio.
+double warped(const std::vector<std::pair<double, double>>& pairs, double length, double seconds)
+{
+    auto x0 = 0.0, y0 = 0.0;
+    for (const auto& [x, y] : pairs)
+    {
+        if (seconds < x) return y0 + (seconds - x0) * (y - y0) / std::max(1e-9, x - x0);
+        x0 = x;
+        y0 = y;
+    }
+    return y0 + (seconds - x0) * (length - y0) / std::max(1e-9, length - x0);
+}
+}
+
+juce::Result ProjectSession::addTranscription(const std::vector<std::pair<juce::ValueTree, transcription::Result>>& transcribed,
+                                              const transcription::Settings& settings, juce::String* tempoSummary)
 {
     if (!edit) return juce::Result::fail("No composition is open.");
     if (isRecording()) return juce::Result::fail("Stop recording before adding the transcription.");
@@ -30,6 +68,83 @@ juce::Result ProjectSession::addTranscription(const std::vector<std::pair<juce::
     const auto fail = [&](const juce::String& reason) { undo.undoCurrentTransactionOnly(); return juce::Result::fail(reason); };
     const auto beatAt = [this](double seconds)
     { return edit->tempoSequence.toBeats(te::TimePosition::fromSeconds(seconds)).inBeats(); };
+    const auto timeAt = [this](double beat) { return edit->tempoSequence.toTime(te::BeatPosition::fromBeats(beat)).inSeconds(); };
+
+    // D139: the tempo. Warped parts keep (their seconds, where they now play them) for the notes.
+    std::map<te::WaveAudioClip*, std::vector<std::pair<double, double>>> warps;
+    if (settings.tempo.set)
+    {
+        const auto& tempo = settings.tempo;
+        juce::StringArray notes;
+        int source = tempo.source >= 0 && tempo.source < static_cast<int>(transcribed.size()) ? tempo.source : -1;
+        if (source < 0)
+            for (size_t i = 0; i < transcribed.size(); ++i)
+                if (transcribed[i].second.beats.times.size() >= 8
+                    && (source < 0 || transcribed[i].second.beats.strength > transcribed[static_cast<size_t>(source)].second.beats.strength))
+                    source = static_cast<int>(i);
+        const auto* beats = source >= 0 ? &transcribed[static_cast<size_t>(source)].second.beats : nullptr;
+        std::vector<double> fromDownbeat;
+        if (beats != nullptr)
+            for (size_t k = static_cast<size_t>(beats->downbeat); k < beats->times.size(); ++k)
+                fromDownbeat.push_back(beats->times[k] - beats->times[static_cast<size_t>(beats->downbeat)]);
+        const auto quarter = 4.0 / tempo.denominator;
+        const auto fit = tempoAnalysis::fit(fromDownbeat, tempo.mode, tempo.roundWhole, tempo.numerator, quarter);
+        auto* sourceWave = source >= 0 ? findAudioPart(transcribed[static_cast<size_t>(source)].first) : nullptr;
+        if (fit.points.empty() || sourceWave == nullptr) notes.add("No steady beat was found: the tempo is unchanged.");
+        else
+        {
+            // The bar line nearest the fitted downbeat, at or after the part's start.
+            const auto partStart = sourceWave->getPosition().getStart().inSeconds();
+            const auto downbeat = partStart + beats->times[static_cast<size_t>(beats->downbeat)] + fit.offset;
+            const auto around = beatAt(downbeat);
+            double bar = -1;
+            for (const auto& b : meter::barsBetween(timeSignatures(), std::max(0.0, around - 64), around + 64))
+                if (timeAt(b.start) >= partStart - 1e-6 && (bar < 0 || std::abs(timeAt(b.start) - downbeat) < std::abs(timeAt(bar) - downbeat)))
+                    bar = b.start;
+            if (bar < 0) return fail("No bar line follows the part's start.");
+            const auto move = timeAt(bar) - downbeat;
+            std::vector<te::WaveAudioClip*> waves;
+            for (const auto& [identity, result] : transcribed)
+                if (auto* wave = findAudioPart(identity); wave && std::find(waves.begin(), waves.end(), wave) == waves.end()) waves.push_back(wave);
+            for (auto* wave : waves)
+                if (wave->getPosition().getStart().inSeconds() + move < -1e-9) return fail("A part would move before the start of the project.");
+            for (auto* wave : waves)
+                wave->setStart(te::TimePosition::fromSeconds(std::max(0.0, wave->getPosition().getStart().inSeconds() + move)), false, true);
+            auto points = fit.points;
+            for (auto& p : points) p.beat += bar;
+            writeTempoMap(replaced(tempoPoints(), points, bar + (static_cast<double>(fromDownbeat.size()) - 1) * quarter));
+            if (tempo.mode != tempoAnalysis::Mode::follow && tempo.warp)
+            {
+                std::vector<juce::ValueTree> identities;
+                for (auto* wave : waves) identities.push_back(wave->state);
+                if (const auto refusal = audioQuantiseRefusal(identities); refusal.isNotEmpty()) notes.add("Not warped: " + refusal);
+                else
+                    for (auto* wave : waves)
+                    {
+                        const auto start = wave->getPosition().getStart().inSeconds(), length = wave->getPosition().getLength().inSeconds();
+                        std::vector<audioQuantise::Marker> markers;
+                        std::vector<std::pair<double, double>> pairs;
+                        for (size_t k = 0; k < fromDownbeat.size(); ++k)
+                        {
+                            const auto heard = timeAt(bar) - fit.offset + fromDownbeat[k] - start, placed = timeAt(bar + static_cast<double>(k) * quarter) - start;
+                            if (heard <= 0 || placed <= 0 || heard >= length || placed >= length) continue;
+                            if (!pairs.empty() && (heard <= pairs.back().first + 1e-3 || placed <= pairs.back().second + 1e-3)) continue;
+                            markers.push_back({ sourceSecondsOf(wave->state, heard), warpSecondsAt(wave->state, placed), audioQuantise::MarkerKind::guided });
+                            pairs.push_back({ heard, placed });
+                        }
+                        writeWarp(*wave, markers);
+                        warps[wave] = pairs;
+                    }
+            }
+            if (std::abs(move) >= 0.005)
+                notes.add(juce::String::fromUTF8("The audio moved ") + juce::String(std::abs(move), 2) + (move > 0 ? " s later" : " s earlier")
+                          + " to put the first downbeat on bar " + juce::String(meter::barsBetween(timeSignatures(), bar, bar + 1e-6).front().number) + ".");
+            if (!fit.roundingNote.empty()) notes.add(fit.roundingNote + ".");
+            notes.insert(0, juce::String::fromUTF8(tempoAnalysis::summary(fit, tempo.mode, tempo.numerator, tempo.denominator,
+                                                                           beats->times[static_cast<size_t>(beats->downbeat)]).c_str()) + ".");
+        }
+        if (tempoSummary) *tempoSummary = notes.joinIntoString(" ");
+    }
     std::vector<juce::ValueTree> added;
     for (const auto& [sourceTrack, parts] : sources)
     {
@@ -59,7 +174,13 @@ juce::Result ProjectSession::addTranscription(const std::vector<std::pair<juce::
                 auto part = te::insertMIDIClip(*destination, name, position.time);
                 if (!part) return fail("Could not create a MIDI part.");
                 auto& sequence = part->getSequence();
-                const auto local = [&](double seconds) { return juce::jlimit(0.0, length, beatAt(startSeconds + seconds) - start); };
+                const auto found = warps.find(wave);
+                const auto partLength = position.getLength().inSeconds();
+                const auto local = [&](double seconds)
+                {
+                    const auto played = found == warps.end() ? seconds : warped(found->second, partLength, seconds);
+                    return juce::jlimit(0.0, length, beatAt(startSeconds + played) - start);
+                };
                 for (const auto& note : result->notes)
                 {
                     if (note.instrument != instrument) continue;

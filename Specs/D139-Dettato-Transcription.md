@@ -82,8 +82,9 @@ The settings used are stored with each transcribed part (re-opened by Adjust) an
 - **Mode**: **Follow the audio** (a tempo point per beat, lightly smoothed: the grid follows every drift),
   **Constant** (one tempo for the whole range), **Sections** (constant stretches with a change only where the tempo
   really moves). Default: Constant.
-- **Round to whole BPM** (Constant and Sections; on): 79.62 becomes 80 when that keeps every beat within 30 ms of
-  its detected time after warping, else the exact value is kept and the dialog says why.
+- **Round to whole BPM** (Constant and Sections; on): 79.62 becomes 80 when the rounded grid moves no detected beat
+  more than 30 ms further from the grid than the exact tempo does (per section), else the exact value is kept and
+  the dialog says why ("79.60 BPM kept: 80 BPM would move a beat 564 ms further from the audio").
 - **Meter**: the meter at the part's start (D43), changeable; Clef does not detect it.
 - **Warp audio to the grid** (Constant and Sections; on): warp markers (D73) on every detected beat move the audio
   onto the stabilised grid with each part's stretch mode (D75); Reset Warp removes them. Applied to the selected
@@ -114,10 +115,15 @@ The settings used are stored with each transcribed part (re-opened by Adjust) an
 - **Constant**: a robust line fit of beat index against time (Huber); its slope is the tempo.
 - **Sections**: piecewise-constant fit by dynamic programming, a section at least 8 bars, a change only when the
   tempo moves by 2 % or more.
-- **Follow the audio**: one point per beat, median of three beat intervals, linear ramps.
+- **Follow the audio**: one point per beat, median of three beat intervals pulled halfway back to each detected beat,
+  linear ramps; each point's tempo is corrected until the ramps, as Tracktion plays them (steps of a quarter beat),
+  put every beat where the smoothed grid has it.
+- **Local tempo**: the beat tracker follows a tempo per 6 s stretch (a Viterbi path over the autocorrelation lags,
+  one octave of change costing more than a strong peak gains), so Sections and Follow can find changes.
 - **Writing**: the map is replaced only over the tempo source's range, through `writeTempoMap` (D42), one undo step
-  with the rest. The audio parts move so the first downbeat lands on the nearest bar line at or after the part's
-  start (less than one bar); the summary shows the move.
+  with the rest. The transcribed audio parts move together so the source's fitted first downbeat lands on the nearest
+  bar line at or after the part's start (less than one bar); the summary shows the move. Warp markers are written
+  as markers that pull without a transient of their own (the kind guided parts use), so they are not pentagons.
 
 ### Analysis cache
 - One network pass per part keeps what the decoders need: the probability maps (six 88-key maps at 50 frames/s,

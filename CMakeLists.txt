@@ -65,6 +65,10 @@ if(BUILD_TESTING)
     target_link_libraries(DettatoTests PRIVATE ClefDettato)
     target_compile_definitions(DettatoTests PRIVATE CLEF_FIXTURE_DIR="${CMAKE_SOURCE_DIR}/Tests/Fixtures")
     add_test(NAME DettatoParity COMMAND DettatoTests) # D139
+    add_executable(TempoTests Tests/TempoTests.cpp Source/TempoAnalysis.cpp)
+    target_compile_features(TempoTests PRIVATE cxx_std_20)
+    target_include_directories(TempoTests PRIVATE Source)
+    add_test(NAME TempoAnalysis COMMAND TempoTests) # D139
 endif()
 
 # E06: the score probe (display quantisation and score rendering); needs Bravura from cmake/fetch-dependencies.sh.
@@ -89,7 +93,7 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
         set_target_properties(verovio PROPERTIES C_VISIBILITY_PRESET default CXX_VISIBILITY_PRESET default VISIBILITY_INLINES_HIDDEN OFF)
     endif()
     include(cmake/Transcription.cmake)
-    add_library(ComposerSession STATIC Source/ProjectSession.cpp Source/EngineHost.cpp Source/ProjectSessionDocument.cpp Source/ProjectSessionMidiImport.cpp Source/ProjectSessionTemplates.cpp Source/ProjectSessionEditing.cpp Source/ProjectSessionTransport.cpp Source/ProjectSessionDevices.cpp Source/ProjectSessionMixer.cpp Source/ProjectSessionFolders.cpp Source/ProjectSessionMarkers.cpp Source/ProjectSessionRacks.cpp Source/ProjectSessionMacros.cpp Source/ProjectSessionAutomation.cpp Source/ProjectSessionArticulations.cpp Source/ProjectSessionCapture.cpp Source/ProjectSessionTakes.cpp Source/ProjectSessionAudioTakes.cpp Source/ProjectSessionChords.cpp Source/ProjectSessionTransposition.cpp Source/ProjectSessionMidiFunctions.cpp Source/MonitorFx.cpp Source/AudioDiagnostics.cpp Source/RecordingLatency.cpp Source/PluginQuarantine.cpp Source/PluginScanGuard.cpp Source/ProjectSessionQuarantine.cpp Source/Latency.cpp Source/ArrangementTrack.cpp Source/ProjectSessionAudio.cpp Source/ProjectSessionFades.cpp Source/ProjectSessionStretch.cpp Source/ProjectSessionSlip.cpp Source/ProjectSessionRecording.cpp Source/ProjectSessionAudioProcess.cpp Source/ProjectSessionGainCurve.cpp Source/GainCurve.cpp Source/ProjectSessionAra.cpp Source/AudioAnalysis.cpp Source/AudioMedia.cpp Source/AudioQuantise.cpp Source/ProjectSessionQuantise.cpp Source/ProjectSessionGlue.cpp Source/ProjectSessionRender.cpp Source/RenderExport.cpp Source/ProjectSessionFreeze.cpp Source/ProjectSessionBounce.cpp Source/ProjectSessionMerge.cpp Source/ProjectSessionResample.cpp Source/ProjectSessionDisable.cpp Source/DawProject.cpp Source/ProjectSessionDawProject.cpp Source/ProjectSessionRange.cpp Source/ProjectSessionTimeline.cpp Source/ProjectSessionScore.cpp Source/ScoreTranscription.cpp Source/MusicXml.cpp Source/ScoreLayout.cpp Source/ProjectSessionTranscription.cpp Source/ProjectSessionClassify.cpp Source/ProjectSessionMeasure.cpp Source/TranscriptionJob.cpp)
+    add_library(ComposerSession STATIC Source/ProjectSession.cpp Source/EngineHost.cpp Source/ProjectSessionDocument.cpp Source/ProjectSessionMidiImport.cpp Source/ProjectSessionTemplates.cpp Source/ProjectSessionEditing.cpp Source/ProjectSessionTransport.cpp Source/ProjectSessionDevices.cpp Source/ProjectSessionMixer.cpp Source/ProjectSessionFolders.cpp Source/ProjectSessionMarkers.cpp Source/ProjectSessionRacks.cpp Source/ProjectSessionMacros.cpp Source/ProjectSessionAutomation.cpp Source/ProjectSessionArticulations.cpp Source/ProjectSessionCapture.cpp Source/ProjectSessionTakes.cpp Source/ProjectSessionAudioTakes.cpp Source/ProjectSessionChords.cpp Source/ProjectSessionTransposition.cpp Source/ProjectSessionMidiFunctions.cpp Source/MonitorFx.cpp Source/AudioDiagnostics.cpp Source/RecordingLatency.cpp Source/PluginQuarantine.cpp Source/PluginScanGuard.cpp Source/ProjectSessionQuarantine.cpp Source/Latency.cpp Source/ArrangementTrack.cpp Source/ProjectSessionAudio.cpp Source/ProjectSessionFades.cpp Source/ProjectSessionStretch.cpp Source/ProjectSessionSlip.cpp Source/ProjectSessionRecording.cpp Source/ProjectSessionAudioProcess.cpp Source/ProjectSessionGainCurve.cpp Source/GainCurve.cpp Source/ProjectSessionAra.cpp Source/AudioAnalysis.cpp Source/AudioMedia.cpp Source/AudioQuantise.cpp Source/ProjectSessionQuantise.cpp Source/ProjectSessionGlue.cpp Source/ProjectSessionRender.cpp Source/RenderExport.cpp Source/ProjectSessionFreeze.cpp Source/ProjectSessionBounce.cpp Source/ProjectSessionMerge.cpp Source/ProjectSessionResample.cpp Source/ProjectSessionDisable.cpp Source/DawProject.cpp Source/ProjectSessionDawProject.cpp Source/ProjectSessionRange.cpp Source/ProjectSessionTimeline.cpp Source/ProjectSessionScore.cpp Source/ScoreTranscription.cpp Source/MusicXml.cpp Source/ScoreLayout.cpp Source/ProjectSessionTranscription.cpp Source/ProjectSessionClassify.cpp Source/ProjectSessionMeasure.cpp Source/TranscriptionJob.cpp Source/TempoAnalysis.cpp)
     if(APPLE)
         target_sources(ComposerSession PRIVATE Source/AudioInputPermission.mm)
         target_link_libraries(ComposerSession PUBLIC "-framework AVFoundation")
@@ -223,6 +227,8 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
         set_tests_properties(ProjectSession PROPERTIES TIMEOUT 90)
         clef_link_transcription(ProjectSessionTests)
         add_test(NAME Transcription COMMAND ProjectSessionTests --transcription)
+        add_test(NAME TranscriptionTempo COMMAND ProjectSessionTests --transcription-tempo) # D139
+        set_tests_properties(TranscriptionTempo PROPERTIES TIMEOUT 120)
         add_test(NAME Classify COMMAND ProjectSessionTests --classify)
         add_test(NAME MeasureLevels COMMAND ProjectSessionTests --measure)
         set_tests_properties(MeasureLevels PROPERTIES TIMEOUT 300 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")

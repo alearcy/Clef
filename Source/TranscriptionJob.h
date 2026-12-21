@@ -14,6 +14,9 @@ juce::Result readRegion(const audioAnalysis::Region&, const std::atomic<bool>& c
 // Band-limited (Hann-windowed sinc) resampling without delay.
 std::vector<float> resample(const std::vector<float>&, double fromRate, double toRate);
 
+// D139: the beats of a part (its time) from its 16 kHz audio and its transcribed notes. Any thread.
+tempoAnalysis::Beats beatsOf(const std::vector<float>& samples, const std::vector<Note>& notes, double stretch, int beatsPerBar);
+
 class Job final : private juce::Thread
 {
 public:

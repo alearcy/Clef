@@ -1,4 +1,5 @@
 #include "TranscriptionJob.h"
+#include "AudioQuantise.h"
 #include <juce_audio_formats/juce_audio_formats.h>
 
 namespace composer::transcription
@@ -68,6 +69,21 @@ juce::Result readRegion(const audioAnalysis::Region& region, const std::atomic<b
     return juce::Result::ok();
 }
 
+// D139: the beats of a part (its time), from its attacks (D73's detector) and its transcribed notes.
+tempoAnalysis::Beats beatsOf(const std::vector<float>& samples, const std::vector<Note>& notes, double stretch, int beatsPerBar)
+{
+    juce::AudioBuffer<float> buffer(1, static_cast<int>(samples.size()));
+    buffer.copyFrom(0, 0, samples.data(), static_cast<int>(samples.size()));
+    tempoAnalysis::Events attacks, onsets, low;
+    for (const auto& onset : audioQuantise::detectOnsets(buffer, modelSampleRate)) attacks.push_back({ onset.seconds * stretch, onset.peak });
+    for (const auto& note : notes)
+    {
+        onsets.push_back({ note.onset, 1.0f });
+        if (note.instrument != drumKit && note.pitch < 52) low.push_back({ note.onset, 1.0f });
+    }
+    return tempoAnalysis::analyse(attacks, onsets, low, static_cast<double>(samples.size()) / modelSampleRate * stretch, beatsPerBar);
+}
+
 Job::Job(std::unique_ptr<TranscriptionBackend> engine, std::vector<audioAnalysis::Region> regions, Settings settings, juce::File folder)
     : juce::Thread("Audio to MIDI"), backend(std::move(engine)), inputs(std::move(regions)), wanted(std::move(settings)),
       cache(std::move(folder))
@@ -110,7 +126,9 @@ juce::Result Job::work()
         std::vector<Note> notes;
         if (const auto result = backend->decode(*analysis, wanted, cancel, notes); result.failed()) return result;
         report(1.0f);
-        transcribed.push_back(analyse(std::move(notes), audio.samples, modelSampleRate, inputs[i].stretch));
+        auto result = analyse(std::move(notes), audio.samples, modelSampleRate, inputs[i].stretch);
+        if (wanted.tempo.set) result.beats = beatsOf(audio.samples, result.notes, inputs[i].stretch, wanted.tempo.numerator);
+        transcribed.push_back(std::move(result));
         kept.push_back(std::move(analysis));
     }
     return juce::Result::ok();

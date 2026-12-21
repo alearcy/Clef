@@ -85,3 +85,15 @@ Verdict: full pass go. Adjust under 1 s for the notes; with Detect instruments t
   `dettato-models-2.0.1.tar.gz`, 86,758,755 bytes, sha256 `d23e0334…cb5597b8`; a clean hash-checked fetch gave files
   byte-identical to the local exports.
 - Open: the piano-and-bass grouper fixture with real weights is still to write.
+
+## Phase 3: tempo from the audio (2026-12-21)
+
+- `TempoAnalysis` (pure) with `TempoTests` on synthetic clicks (±3 ms jitter, accent every 4): 80 BPM ±2 BPM drift
+  → 256/256 beats within 3.1 ms, downbeat on the accent, Constant 79.978 → 80; 90 → 120 BPM → Sections split at
+  beat 97 (change at 96), 90 and 120; Follow (80 → 110 with ±3 BPM wobble) within 3.5 ms; 79.6 BPM over 300 beats
+  not rounded (80 would add 564 ms).
+- Session (`TranscriptionTempo`, click WAV imported at beat 4.3, fake engine with a note per click): Constant + warp
+  writes 80 BPM from bar 3, moves the part 1.54 s so the fitted downbeat is on the bar, a guided marker per beat,
+  every note on its grid beat (< 0.03 beat); without warp no marker and notes at real times (< 0.01 beat); one undo
+  restores map, position and warp. Follow on Tracktion's real map: worst beat 3 ms (25 ms before the ramp
+  integration mirrored Tracktion's quarter-beat steps).

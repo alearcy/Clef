@@ -1,6 +1,7 @@
 #pragma once
 // D131, D139: the parts of audio-to-MIDI transcription that need no model and no document: the instruments and the
 // settings, the cleaning of the model's notes, and the dynamics read from the audio. Times are seconds.
+#include "TempoAnalysis.h"
 #include <juce_core/juce_core.h>
 #include <algorithm>
 #include <cmath>
@@ -64,6 +65,16 @@ struct Settings
     int smallestTrack = 30;             // notes
     double drumThreshold = 0.5;
     int drumGap = 3;                    // frames of 20 ms
+    // The project tempo from the audio (Spec D139 › Tempo).
+    struct Tempo
+    {
+        bool set = false;
+        tempoAnalysis::Mode mode = tempoAnalysis::Mode::constant;
+        bool roundWhole = true, warp = true; // Constant and Sections only
+        int numerator = 4, denominator = 4;  // the meter at the part's start
+        int source = -1;                     // index of the part the tempo is read from; -1: the strongest attacks
+        bool operator== (const Tempo&) const = default;
+    } tempo;
     bool operator== (const Settings&) const = default;
 };
 
@@ -258,6 +269,7 @@ struct Result
 {
     std::vector<Note> notes;
     std::vector<Dynamic> dynamics;
+    tempoAnalysis::Beats beats; // in the part's time, when the tempo is to be set
 };
 
 // From the model's notes and the audio it heard (in the file's time) to the part's time, which is `stretch` part

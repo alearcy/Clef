@@ -149,10 +149,19 @@ void TranscriptionStrip::timerCallback()
                 heading = "No notes found";
                 message = "The selected audio gave no " + instruments + " notes. Nothing was added to the project.";
             }
-            else if (const auto result = session.addTranscription(found); result.failed())
+            else
             {
-                heading = "Transcription failed";
-                message = result.getErrorMessage();
+                juce::String tempo;
+                if (const auto result = session.addTranscription(found, finished->settings(), &tempo); result.failed())
+                {
+                    heading = "Transcription failed";
+                    message = result.getErrorMessage();
+                }
+                else if (tempo.isNotEmpty())
+                {
+                    heading = "Tempo set from the audio";
+                    message = tempo;
+                }
             }
         }
     }
