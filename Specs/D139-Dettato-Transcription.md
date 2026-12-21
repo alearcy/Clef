@@ -1,7 +1,7 @@
 # D139 — Dettato transcription, adjustable, with tempo from the audio
 
 Status: spec and mockup approved by Arcy 2026-12-21 ("Approvo tutto"), including the three open points with their
-recommendations; probe done (full pass go), one open point on Adjust. Interview 2026-12-21.
+recommendations; probe done (full pass go); Adjust timing decided 2026-12-21. Interview 2026-12-21.
 [Mockup](https://claude.ai/artifact/WcziNb8MGCByCDcbZTNNw7) (Claude Design, sources in `UI/Mockups/D139/`): board 1 the
 dialog (interactive), board 2 Advanced open with One instrument and Sections, board 3 Adjust with the live preview,
 board 4 progress and states, board 5 Settings › Transcription. History:
@@ -121,12 +121,12 @@ The settings used are stored with each transcribed part (re-opened by Adjust) an
 
 ### Analysis cache
 - One network pass per part keeps what the decoders need: the probability maps (six 88-key maps at 50 frames/s,
-  about 100 KB per second of audio), the transcriber's hidden states the repairer and grouper read (float16, about
-  3 MB per second), the tuning estimate and the drum-model outputs.
+  about 100 KB per second of audio), the three transcriber states the repairer and grouper read (float16, about
+  10 MB per second: 2.4 GB for a 4-minute part), the tuning estimate and the drum-model outputs.
 - Kept on disk under `~/Library/Caches/Clef/Transcription/<session id>/`, deleted when the project closes and at
-  launch; at most 4 GB, the oldest analysis dropped first (its parts lose Adjust).
-- Adjust re-runs decode, repairer, grouper and drum decode on the cache: the preview target is under one second for
-  a 4-minute part on an M-series Mac (measured in the probe).
+  launch; at most 8 GB, the oldest analysis dropped first (its parts lose Adjust).
+- Adjust re-runs decode, repairer, grouper and drum decode on the cache. For a 4-minute part on an M-series Mac the
+  preview updates within 1 s with One instrument and about 5 s with Detect instruments (resolved point 4).
 
 ## Engine
 
@@ -179,8 +179,8 @@ approved before UI implementation.
 ## Order of work
 
 1. **Probe**: done 2026-12-21. Full pass go (42–48 s for a 4-minute mix, under the 90 s limit; final notes match
-   PyTorch). Adjust: the notes take 0.25 s, re-running the grouper about 4.5 s, so the 1 s limit holds only without
-   the grouper (see Open point). Results in Evidence.
+   PyTorch). Adjust: the notes take 0.25 s, re-running the grouper about 4.5 s (resolved point 4). Results in
+   Evidence.
 2. Engine, decoders and cache behind the boundary, with the fake-backend tests updated.
 3. Tempo analysis and writing.
 4. Dialog, Adjust, Settings page, licences.
@@ -199,15 +199,10 @@ approved before UI implementation.
   tempo with Constant and warp on, and judges notes and grid usable for loops.
 - CI green on the merged commit.
 
-## Open point
-
-**Adjust with Detect instruments.** New notes appear in the preview within 1 s; the grouper needs about 4.5 s on
-the CPU (about 1.5 s if its windows are later run on Core ML at fixed sizes). Recommended: the preview shows the new
-notes at once on the tracks of the nearest previous note, the tracks refresh when the grouper finishes, and Apply
-waits for it. Alternative: the preview waits for the grouper.
-
 ## Resolved points (2026-12-21)
 
 1. The exported `.onnx` files are a pinned release asset of the Clef repository.
 2. Warp applies to the selected parts only; other audio parts in the range are named in a warning.
 3. Adjust is unavailable after the project is reopened.
+4. With Detect instruments the Adjust preview waits for the grouper: notes and tracks change together, about 5 s
+   after a control moves (a spinner shows meanwhile); with One instrument it updates within 1 s.
