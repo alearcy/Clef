@@ -223,6 +223,14 @@ juce::PopupMenu Arrangement::partMenu(const juce::ValueTree& identity) const
         addAction(11, "Transpose", !session.isRecording());
         addAction(12, "Note operator", !session.isRecording());
         addAction(13, "Strum", !session.isRecording());
+        {
+            // D139: only for a transcription of this session whose analysis is kept.
+            juce::PopupMenu::Item item(juce::String::fromUTF8("Adjust Transcription…"));
+            item.itemID = command::adjustTranscription;
+            item.isEnabled = !commandEnabled || commandEnabled(command::adjustTranscription);
+            if (commandShortcut) item.shortcutKeyDescription = commandShortcut(command::adjustTranscription);
+            menu.addItem(std::move(item));
+        }
         addTakesMenu(menu, identity);
         menu.addSeparator();
         addAction(4, "Delete");
@@ -304,7 +312,7 @@ void Arrangement::performPartAction(int action, const juce::ValueTree& identity,
     if ((action == command::araFollowTrack || action == command::araOpenEditor) && onCommand) { onCommand(action); return; } // D123
     if ((action == command::splitAtPlayhead || action == command::glueParts) && onCommand) { onCommand(action); return; } // D79
     if ((action == command::bounceInPlace || action == command::bounceAgain) && onCommand) { onCommand(action); return; } // D82
-    if (action == command::transcribeToMidi && onCommand) { onCommand(action); return; } // D131
+    if ((action == command::transcribeToMidi || action == command::adjustTranscription) && onCommand) { onCommand(action); return; } // D131, D139
     if (action == showInBrowserAction)
     {
         if (const auto audio = session.audioPart(identity); audio && audio->file.existsAsFile() && onShowInBrowser)

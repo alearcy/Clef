@@ -194,12 +194,13 @@ inline void checkDocument(const juce::File& directory)
     const auto tracks = session.trackNames().size();
     const auto parts = session.parts().size();
     transcription::Result nothing;
-    require(session.addTranscription({ { audio, nothing } }).failed() && session.trackNames().size() == tracks
+    transcription::Writing writing;
+    require(session.addTranscription({ { audio, nothing } }, writing).failed() && session.trackNames().size() == tracks
             && session.parts().size() == parts, "D131 no notes changes nothing");
     transcription::Result found;
     found.notes = { { 0.5, 1.0, 60, 9, 100 }, { 0.5, 1.5, 48, 11, 60 }, { 1.9, 9.0, 62, 9, 90 } };
     found.dynamics = { { 0.0, 0, 2 }, { 0.25, 0, 4 }, { 0.5, 1.0, 0 }, { 1.5, 0, 6 } };
-    require(session.addTranscription({ { audio, found } }).wasOk(), "D131 the transcription is added");
+    require(session.addTranscription({ { audio, found } }, writing).wasOk(), "D131 the transcription is added");
     require(session.trackNames().size() == tracks + 2 && session.parts().size() == parts + 2, "D131 one track and part per instrument");
     const auto selected = session.selectedArrangementParts();
     require(selected.size() == 2, "D131 the new parts are selected");
@@ -220,6 +221,68 @@ inline void checkDocument(const juce::File& directory)
             && violin[1].value.start + violin[1].value.duration <= 4.0 + 1.0e-6, "D131 notes in beats, kept inside the part");
     require(session.scoreRollView().dynamicsShown, "D131 the Dynamics lane is shown");
     require(session.undo() && session.trackNames().size() == tracks && session.parts().size() == parts, "D131 one undo step");
+
+    // D139 Adjust: a preview replaces the transcription's tracks in an open undo step; Cancel restores them, Apply is
+    // one step.
+    using Step = transcription::Writing::Step;
+    transcription::Writing first;
+    require(session.addTranscription({ { audio, found } }, first).wasOk() && first.tracks.size() == 2 && first.parts.size() == 2,
+            "D139 the writing names its tracks and parts");
+    const auto names = session.trackNames();
+    transcription::Result fewer;
+    fewer.notes = { { 0.5, 1.0, 60, 9, 100 } };
+    transcription::Writing adjust;
+    adjust.step = Step::preview;
+    adjust.replace = first.tracks;
+    require(session.addTranscription({ { audio, fewer } }, adjust).wasOk() && adjust.previewOpen && adjust.tracks.size() == 1
+            && session.trackNames().size() == tracks + 1, "D139 the preview replaces the tracks");
+    require(session.addTranscription({ { audio, found } }, adjust).wasOk() && adjust.tracks.size() == 2
+            && session.trackNames().size() == tracks + 2, "D139 a second preview replaces the first");
+    adjust.step = Step::cancel;
+    require(session.addTranscription({}, adjust).wasOk() && !adjust.previewOpen && session.trackNames() == names
+            && session.notes(first.parts.front()).size() == 2, "D139 Cancel restores the transcription");
+    adjust.step = Step::preview;
+    require(session.addTranscription({ { audio, fewer } }, adjust).wasOk(), "D139 a preview before Apply");
+    adjust.step = Step::apply;
+    require(session.addTranscription({}, adjust).wasOk() && !adjust.previewOpen && session.trackNames().size() == tracks + 1,
+            "D139 Apply keeps the preview");
+    require(session.undo() && session.trackNames() == names, "D139 Apply is one undo step");
+    require(session.undo() && session.trackNames().size() == tracks, "D139 the transcription is its own step");
+}
+
+// D139: the kept analyses stay under their limit, oldest first, and a record is found by its MIDI parts.
+inline void checkStore()
+{
+    struct Bytes final : Analysis { size_t n; explicit Bytes(size_t b) : n(b) {} size_t bytes() const override { return n; } };
+    Store store(100);
+    const auto record = [](size_t bytes, const juce::ValueTree& part)
+    {
+        Record r;
+        r.parts.push_back({ {}, {}, std::make_shared<Bytes>(bytes), {}, {} });
+        r.midiParts = { part };
+        return r;
+    };
+    const juce::ValueTree a("A"), b("B"), c("C");
+    const auto first = store.add(record(60, a));
+    require(store.find(first) != nullptr && store.recordOf(a) != nullptr && store.recordOf(b) == nullptr, "D139 a kept record");
+    const auto second = store.add(record(60, b));
+    require(store.find(first) == nullptr && store.find(second) != nullptr && store.bytes() == 60, "D139 over the limit the oldest goes");
+    store.add(record(200, c));
+    require(store.recordOf(c) != nullptr && store.recordOf(b) == nullptr, "D139 one record over the limit is still kept alone");
+    store.prune([&](const Record& r) { return r.midiParts.front() != c; });
+    require(store.bytes() == 0, "D139 a record whose parts are gone is dropped");
+    bool called = false;
+    store.decode(42, {}, [&](juce::Result result, std::vector<Result>, double) { called = result.failed(); });
+    require(called, "D139 decoding a dropped record fails at once");
+
+    using namespace transcription::macros;
+    require(std::abs(onset(0) - 0.60) < 1e-9 && std::abs(onset(50) - 0.25) < 1e-9 && std::abs(onset(100) - 0.08) < 1e-9
+            && std::abs(frame(50) - 0.40) < 1e-9 && std::abs(drum(0) - 0.80) < 1e-9 && percentOf(onset(30), onset) == 30
+            && percentOf(0.33, onset) == -1, "D139 the macros map to the model's values");
+    Settings stored;
+    stored.detectInstruments = false; stored.instrument = 61; stored.onset = 0.33; stored.repair = false; stored.shortestNote = 0.06;
+    stored.tempo.set = true; stored.tempo.mode = tempoAnalysis::Mode::sections; stored.tempo.warp = false;
+    require(settingsFromText(toText(stored)) == stored && settingsFromText("not json") == Settings {}, "D139 the last settings round-trip");
 }
 // The interface: the question's answers, the strip adding the result, and the Settings page with old models.
 // CLEF_SNAPSHOTS=<folder> writes the components as PNG, to compare with UI/Mockups/D131/.
@@ -230,24 +293,79 @@ inline void snapshot(juce::Component& view, const juce::String& name)
     const auto file = juce::File(folder).getChildFile(name + ".png");
     file.deleteFile();
     juce::FileOutputStream out(file);
-    juce::PNGImageFormat().writeImageToStream(view.createComponentSnapshot(view.getLocalBounds(), true, 2.0f), out);
+    // On the dialog box's panel colour, as it shows.
+    const auto drawn = view.createComponentSnapshot(view.getLocalBounds(), true, 2.0f);
+    juce::Image image(juce::Image::ARGB, drawn.getWidth(), drawn.getHeight(), true);
+    juce::Graphics g(image);
+    g.fillAll(palette::surface);
+    g.drawImageAt(drawn, 0, 0);
+    juce::PNGImageFormat().writeImageToStream(image, out);
 }
 
 inline void checkViews(const juce::File& directory)
 {
     style::LookAndFeel look;
-    InstrumentChooser chooser("Strings");
-    chooser.setLookAndFeel(&look);
-    chooser.setSize(440, InstrumentChooser::height);
-    const auto strings = InstrumentChooser::settings(chooser.answer());
-    require(chooser.answer() == "Strings" && strings && strings->detectInstruments && !strings->drums, "D131 the family is preselected");
-    const auto drums = InstrumentChooser::settings("Drums");
-    require(drums && drums->drums, "D139 the Drums family runs the drum model");
-    const auto cello = InstrumentChooser::settings("instrument:42");
-    require(InstrumentChooser("instrument:42").answer() == "instrument:42" && InstrumentChooser::label("instrument:42") == "Cello"
-            && cello && !cello->detectInstruments && cello->instrument == 42 && InstrumentChooser("").answer().isEmpty()
-            && !InstrumentChooser::settings(""), "D131 one instrument, or nothing chosen");
-    snapshot(chooser, "chooser");
+    Settings remembered;
+    remembered.detectInstruments = false;
+    remembered.instrument = 42;
+    TranscriptionPanel panel(TranscriptionPanel::Mode::transcribe, remembered, { { "Strings stem", "Brass stem" }, {}, 3, 4 });
+    panel.setLookAndFeel(&look);
+    panel.setSize(TranscriptionPanel::width, panel.preferredHeight());
+    require(!panel.settings().detectInstruments && panel.settings().instrument == 42 && panel.settings().tempo.numerator == 3,
+            "D139 the last settings are preselected, the meter is the part's");
+    require(panel.macroText(0) == "50 %" && panel.macroText(1) == "50 %" && panel.macroText(2) == "Off" && panel.cleanupShown() == 2,
+            "D139 the macros at their defaults");
+    snapshot(panel, "dialog");
+    {
+        // The real dialog box around it, as board 1 shows it.
+        juce::Component window;
+        window.setSize(1100, 1000);
+        auto shown = std::make_shared<TranscriptionPanel>(TranscriptionPanel::Mode::transcribe, Settings {},
+                                                          TranscriptionPanel::Context { { "Strings stem", "Brass stem" }, {}, 4, 4 });
+        auto box = style::Dialog::showScopedAsync(style::Dialog::Options().withTitle("Transcribe to MIDI")
+            .withMessage(juce::String::fromUTF8("Dettato, built in. The settings apply to the 2 selected parts.")).withWidth(720)
+            .withContent(shown, shown->preferredHeight()).withButton("Cancel", 0).withButton(juce::String::fromUTF8("Transcribe ↩"), 1)
+            .withAssociatedComponent(&window), [](int) {});
+        window.setLookAndFeel(&look);
+        if (auto* dialog = style::Dialog::frontmost())
+        {
+            require(dialog->box().getWidth() == 720, "D139 the dialog is 720 wide");
+            shown->setAdvancedOpen(true);
+            require(dialog->box().getHeight() > shown->preferredHeight(), "D139 the box grows with Advanced");
+            snapshot(window, "dialog-box");
+        }
+        window.setLookAndFeel(nullptr);
+    }
+    panel.sensitivitySlider().setValue(100, juce::sendNotificationSync);
+    require(std::abs(panel.settings().onset - 0.08) < 1e-9 && std::abs(panel.settings().secondVoice - 0.3 * 0.08 / 0.25) < 1e-9
+            && panel.macroText(0) == "100 %" && panel.advancedField(0)->getText() == "0.08", "D139 a macro drives its values");
+    const auto closed = panel.preferredHeight();
+    panel.setAdvancedOpen(true);
+    require(panel.preferredHeight() > closed, "D139 Advanced opens below the macros");
+    panel.advancedField(0)->setText("0.33", false);
+    panel.advancedField(0)->onTextChange(); // JUCE posts the change; a test runs it at once
+    require(std::abs(panel.settings().onset - 0.33) < 1e-9 && panel.macroText(0) == "Custom", "D139 an Advanced value shows Custom");
+    panel.advancedField(8)->setText("0.3", false);
+    panel.advancedField(8)->onTextChange();
+    require(panel.cleanupShown() == -1, "D139 Clean-up shows no level for a value edited by hand");
+    panel.setSize(TranscriptionPanel::width, panel.preferredHeight());
+    snapshot(panel, "dialog-advanced");
+    panel.reset();
+    require(std::abs(panel.settings().onset - 0.25) < 1e-9 && panel.macroText(0) == "50 %" && panel.cleanupShown() == 2
+            && panel.settings().instrument == 42, "D139 Reset restores the model's defaults, not the instrument");
+    Settings drumsWanted;
+    drumsWanted.drums = true;
+    require(!TranscriptionPanel(TranscriptionPanel::Mode::transcribe, drumsWanted, { { "a" }, "slow", 4, 4 }).settings().drums,
+            "D139 Drums off when a part is below 40 kHz");
+    TranscriptionPanel adjustPanel(TranscriptionPanel::Mode::adjust, Settings {}, {});
+    adjustPanel.setLookAndFeel(&look);
+    adjustPanel.setAdjustLines("You edited the notes of these tracks after transcribing. Apply replaces those edits.",
+                               juce::String::fromUTF8("356 notes (were 412) · Cello, Viola"),
+                               juce::String::fromUTF8("Tempo from this transcription, kept as it is: 80.0 BPM, steady within ±1.9 BPM → 80 BPM, 4/4."),
+                               "Preview updated in 0.4 s.");
+    adjustPanel.setSize(TranscriptionPanel::width, adjustPanel.preferredHeight());
+    require(adjustPanel.preferredHeight() < closed, "D139 Adjust shows the notes only");
+    snapshot(adjustPanel, "adjust");
 
     ProjectSession session(directory.getChildFile("TranscriptionViews"));
     require(session.newComposition().wasOk() && session.addAudioTrack().wasOk(), "D131 views: an audio track");
@@ -267,7 +385,7 @@ inline void checkViews(const juce::File& directory)
         auto engine = std::make_unique<FakeEngine>();
         engine->notes = std::move(notes);
         strip.start(std::make_unique<Job>(std::move(engine), std::vector<audioAnalysis::Region> { regions.front().second },
-                                          Settings {}, directory.getChildFile("Analyses")), { regions.front().first }, "Strings");
+                                          Settings {}, directory.getChildFile("Analyses")), { regions.front().first }, { "steps" });
         require(strip.running() && strip.isVisible(), "D131 the strip shows while running");
         snapshot(strip, "strip");
         if (cancel) strip.cancel();
@@ -290,7 +408,8 @@ inline void checkViews(const juce::File& directory)
     snapshot(page, "settings");
     page.setLookAndFeel(nullptr);
     strip.setLookAndFeel(nullptr);
-    chooser.setLookAndFeel(nullptr);
+    adjustPanel.setLookAndFeel(nullptr);
+    panel.setLookAndFeel(nullptr);
 }
 }
 
@@ -302,6 +421,7 @@ inline void checkTranscription(const juce::File& directory)
     transcriptionChecks::checkDynamics();
     transcriptionChecks::checkAudio(directory);
     transcriptionChecks::checkDocument(directory);
+    transcriptionChecks::checkStore();
     transcriptionChecks::checkViews(directory);
 }
 
@@ -344,6 +464,24 @@ inline int checkTranscriptionWeights(const juce::File& directory)
     std::cout << "D139 detect instruments: " << grouped.results().front().notes.size() << " note(s) on";
     for (const auto& name : names) std::cout << " " << name;
     std::cout << "\n";
+
+    // Adjust on the kept analysis: a lower sensitivity decodes again without a network pass.
+    Store store;
+    Record record;
+    record.parts.push_back({ {}, region, job.analyses().front(), job.audio().front(), {} });
+    const auto id = store.add(std::move(record));
+    auto stricter = piano;
+    stricter.onset = macros::onset(0);
+    bool answered = false;
+    juce::Result status = juce::Result::fail("no answer");
+    std::vector<Result> again;
+    double seconds = 0;
+    store.decode(id, stricter, [&](juce::Result r, std::vector<Result> results, double s)
+    { answered = true; status = r; again = std::move(results); seconds = s; });
+    for (int i = 0; i < 3000 && !answered; ++i) juce::MessageManager::getInstance()->runDispatchLoopUntil(10);
+    require(answered && status.wasOk() && again.size() == 1 && again.front().notes.size() <= notes.size(),
+            "D139 Adjust decodes the kept analysis again");
+    std::cout << "D139 adjust: " << again.front().notes.size() << " note(s) in " << juce::String(seconds, 2) << " s\n";
     return 0;
 }
 }

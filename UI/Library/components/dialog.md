@@ -47,7 +47,10 @@ messageBox = style::Dialog::showScopedAsync(style::Dialog::Options().withTitle("
 ```
 `withTextField(id, label, text, secret)` and `withChoice(id, label, items, selected)` add inputs, read back with
 `answer.text(id)` and `answer.index(id)`; `withContent(component, height)` puts a body of the caller's own under the
-message, 16 below it (the [MusicXML export](../views/musicxml-export.md)'s track list); a callback may take just an `int`. The owner keeps the returned
+message, 16 below it (the [MusicXML export](../views/musicxml-export.md)'s track list); `withWidth(w)` widens the box
+for such a body (the [transcription](../views/transcription.md) dialog, 720), and `Dialog::containing(body)->setContentHeight(h)`
+resizes the box when the body opens a section; the body gets at most what fits in the window less 24 and scrolls
+itself beyond that; a callback may take just an `int`. The owner keeps the returned
 `ScopedDialog`: dropping or overwriting it closes the box without calling back. `Dialog::notify(anchor, heading,
 message)` shows a one-button warning nobody keeps.
 

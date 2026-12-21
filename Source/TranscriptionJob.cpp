@@ -101,7 +101,7 @@ void Job::run()
 {
     status = work();
     if (cancel.load()) status = juce::Result::fail("Cancelled.");
-    if (status.failed()) { transcribed.clear(); kept.clear(); }
+    if (status.failed()) { transcribed.clear(); kept.clear(); heard.clear(); }
     finished.store(true, std::memory_order_release);
 }
 
@@ -116,20 +116,25 @@ juce::Result Job::work()
         const auto report = [this, i](float part)
         { fraction.store((static_cast<float>(i) + juce::jlimit(0.0f, 1.0f, part)) / static_cast<float>(inputs.size())); };
         Audio audio;
+        step.store(static_cast<int>(Stage::reading));
         if (const auto result = readRegion(inputs[i], cancel, audio.samples, wanted.drums ? &audio.drumSamples : nullptr); result.failed())
             return result;
         std::shared_ptr<Analysis> analysis;
+        step.store(static_cast<int>(Stage::finding));
         const auto folder = cache.getChildFile(juce::Uuid().toString());
         if (const auto result = backend->analyse(audio, folder, cancel, [&](float part) { report(part * analysing); }, analysis);
             result.failed())
             return result;
         std::vector<Note> notes;
+        step.store(static_cast<int>(wanted.detectInstruments ? Stage::detecting : Stage::cleaning));
         if (const auto result = backend->decode(*analysis, wanted, cancel, notes); result.failed()) return result;
         report(1.0f);
         auto result = analyse(std::move(notes), audio.samples, modelSampleRate, inputs[i].stretch);
+        if (wanted.tempo.set) step.store(static_cast<int>(Stage::tempo));
         if (wanted.tempo.set) result.beats = beatsOf(audio.samples, result.notes, inputs[i].stretch, wanted.tempo.numerator);
         transcribed.push_back(std::move(result));
         kept.push_back(std::move(analysis));
+        heard.push_back(std::move(audio.samples));
     }
     return juce::Result::ok();
 }

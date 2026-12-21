@@ -36,6 +36,11 @@ public:
     const juce::Result& outcome() const { jassert(done()); return status; }
     const std::vector<Result>& results() const { jassert(done()); return transcribed; }
     const std::vector<std::shared_ptr<Analysis>>& analyses() const { jassert(done()); return kept; }
+    // The 16 kHz audio each analysis heard, for Adjust (D139).
+    const std::vector<std::vector<float>>& audio() const { jassert(done()); return heard; }
+    const std::vector<audioAnalysis::Region>& regions() const { return inputs; }
+    enum class Stage { reading, finding, cleaning, detecting, tempo };
+    Stage stage() const { return static_cast<Stage>(step.load()); }
 
 private:
     void run() override;
@@ -46,6 +51,8 @@ private:
     juce::File cache;
     std::vector<Result> transcribed;
     std::vector<std::shared_ptr<Analysis>> kept;
+    std::vector<std::vector<float>> heard;
+    std::atomic<int> step { 0 };
     juce::Result status { juce::Result::ok() };
     std::atomic<bool> cancel { false }, finished { false }, loaded { false };
     std::atomic<float> fraction { 0 };

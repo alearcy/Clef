@@ -3,6 +3,7 @@
 // settings, the cleaning of the model's notes, and the dynamics read from the audio. Times are seconds.
 #include "TempoAnalysis.h"
 #include <juce_core/juce_core.h>
+#include <juce_data_structures/juce_data_structures.h>
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -38,15 +39,15 @@ inline juce::String instrumentName(int id)
     return "Instrument " + juce::String(id);
 }
 
-struct Family { const char* name; std::vector<int> ids; };
+// `program`: the instrument a family's notes are written as with One instrument.
+struct Family { const char* name; std::vector<int> ids; int program; };
 inline const std::vector<Family>& families()
 {
     static const std::vector<Family> result {
-        { "Strings", { 40, 41, 42, 32, 44, 50 } }, { "Brass", { 56, 57, 58, 60, 61, 62 } },
-        { "Woodwinds", { 72, 73, 74, 68, 69, 71, 70, 64, 65, 66, 67, 75, 77, 79 } },
-        { "Keyboards", { 0, 4, 6, 7, 8, 16, 19, 20, 21, 9, 11, 12, 13, 14 } }, { "Guitars", { 24, 26, 46, 104, 105, 106, 107 } },
-        { "Bass", { 32, 33, 38 } }, { "Drums", { drumKit, 47, 116, 117 } }, { "Voice", { 52, 54 } },
-        { "Synth", { 80, 88, 96, 38, 50, 62 } } };
+        { "Strings", { 40, 41, 42, 32, 44, 50 }, 44 }, { "Brass", { 56, 57, 58, 60, 61, 62 }, 61 },
+        { "Woodwinds", { 72, 73, 74, 68, 69, 71, 70, 64, 65, 66, 67, 75, 77, 79 }, 73 },
+        { "Keyboards", { 0, 4, 6, 7, 8, 16, 19, 20, 21, 9, 11, 12, 13, 14 }, 0 }, { "Guitars", { 24, 26, 46, 104, 105, 106, 107 }, 24 },
+        { "Bass", { 32, 33, 38 }, 33 }, { "Voice", { 52, 54 }, 52 }, { "Synth", { 80, 88, 96, 38, 50, 62 }, 80 } };
     return result;
 }
 
@@ -77,6 +78,93 @@ struct Settings
     } tempo;
     bool operator== (const Settings&) const = default;
 };
+
+// D139: how ProjectSession::addTranscription writes a result, and what it wrote.
+struct Writing
+{
+    // transcribe: one undo step of its own. preview (Adjust): removes `replace` and writes the notes in an undo step
+    // left open, rolled back by the next preview or by cancel and closed by apply.
+    enum class Step { transcribe, preview, apply, cancel } step = Step::transcribe;
+    Settings settings;
+    std::vector<juce::ValueTree> replace; // preview: the tracks the transcription wrote
+    // Each warped audio part's (heard, placed) part seconds: written by transcribe, read by preview.
+    std::vector<std::pair<juce::ValueTree, std::vector<std::pair<double, double>>>> warps;
+    bool previewOpen = false;             // kept by the caller between steps
+    juce::String tempoSummary;            // out: empty when the tempo was not set
+    std::vector<juce::ValueTree> tracks, parts; // out: the MIDI tracks and parts written
+};
+
+// D139: the dialog's macros (0–100 %, 50 % the default) and the values they drive, piecewise linear.
+namespace macros
+{
+inline double piecewise(int percent, double low, double middle, double high)
+{
+    const auto x = juce::jlimit(0, 100, percent);
+    return x <= 50 ? low + (middle - low) * x / 50.0 : middle + (high - middle) * (x - 50) / 50.0;
+}
+inline double onset(int sensitivity) { return piecewise(sensitivity, 0.60, 0.25, 0.08); }
+inline double secondVoice(int sensitivity) { return 0.3 * onset(sensitivity) / 0.25; }
+inline double frame(int noteLength) { return piecewise(noteLength, 0.65, 0.40, 0.15); }
+inline double drum(int sensitivity) { return piecewise(sensitivity, 0.80, 0.50, 0.20); }
+// The percent whose value is `value`, or -1 (Custom) when none is within 0.0005.
+inline int percentOf(double value, double (*mapping)(int))
+{
+    for (int p = 0; p <= 100; ++p)
+        if (std::abs(mapping(p) - value) < 5e-4) return p;
+    return -1;
+}
+// Clean-up: Off, Gentle, Standard, Strong as repairer keep / insert.
+inline constexpr double cleanupKeep[] { 0, 0.25, 0.40, 0.55 }, cleanupInsert[] { 0, 0.75, 0.60, 0.50 };
+inline int cleanupOf(const Settings& s) // -1: Custom
+{
+    if (!s.repair) return 0;
+    for (int i = 1; i < 4; ++i)
+        if (std::abs(s.keep - cleanupKeep[i]) < 5e-4 && std::abs(s.insert - cleanupInsert[i]) < 5e-4) return i;
+    return -1;
+}
+}
+
+// The last used settings, kept in the app's properties.
+inline juce::String toText(const Settings& s)
+{
+    auto* o = new juce::DynamicObject();
+    o->setProperty("detect", s.detectInstruments); o->setProperty("instrument", s.instrument); o->setProperty("drums", s.drums);
+    o->setProperty("onset", s.onset); o->setProperty("offset", s.offset); o->setProperty("frame", s.frame);
+    o->setProperty("secondVoice", s.secondVoice); o->setProperty("twoVoices", s.twoVoices); o->setProperty("lowFrames", s.lowFrames);
+    o->setProperty("suppression", s.suppression); o->setProperty("offsetStart", s.offsetStart); o->setProperty("repair", s.repair);
+    o->setProperty("keep", s.keep); o->setProperty("insert", s.insert); o->setProperty("shortest", s.shortestNote);
+    o->setProperty("smallestTrack", s.smallestTrack); o->setProperty("drumThreshold", s.drumThreshold); o->setProperty("drumGap", s.drumGap);
+    o->setProperty("tempo", s.tempo.set); o->setProperty("tempoMode", static_cast<int>(s.tempo.mode));
+    o->setProperty("round", s.tempo.roundWhole); o->setProperty("warp", s.tempo.warp);
+    return juce::JSON::toString(juce::var(o), true);
+}
+
+inline Settings settingsFromText(const juce::String& text)
+{
+    Settings s;
+    const auto v = juce::JSON::parse(text);
+    if (!v.isObject()) return s;
+    const auto get = [&](const char* key, auto fallback) -> decltype(fallback)
+    {
+        const auto x = v.getProperty(key, juce::var());
+        if (x.isVoid()) return fallback;
+        if constexpr (std::is_same_v<decltype(fallback), bool>) return static_cast<bool>(x);
+        else if constexpr (std::is_same_v<decltype(fallback), int>) return static_cast<int>(x);
+        else return static_cast<double>(x);
+    };
+    s.detectInstruments = get("detect", s.detectInstruments); s.instrument = get("instrument", s.instrument); s.drums = get("drums", s.drums);
+    s.onset = juce::jlimit(0.01, 0.99, get("onset", s.onset)); s.offset = juce::jlimit(0.01, 0.99, get("offset", s.offset));
+    s.frame = juce::jlimit(0.01, 0.99, get("frame", s.frame)); s.secondVoice = juce::jlimit(0.01, 0.99, get("secondVoice", s.secondVoice));
+    s.twoVoices = get("twoVoices", s.twoVoices); s.lowFrames = juce::jlimit(1, 20, get("lowFrames", s.lowFrames));
+    s.suppression = juce::jlimit(1, 20, get("suppression", s.suppression)); s.offsetStart = juce::jlimit(1, 20, get("offsetStart", s.offsetStart));
+    s.repair = get("repair", s.repair); s.keep = juce::jlimit(0.01, 0.99, get("keep", s.keep)); s.insert = juce::jlimit(0.01, 0.99, get("insert", s.insert));
+    s.shortestNote = juce::jlimit(0.0, 0.25, get("shortest", s.shortestNote)); s.smallestTrack = juce::jlimit(1, 500, get("smallestTrack", s.smallestTrack));
+    s.drumThreshold = juce::jlimit(0.01, 0.99, get("drumThreshold", s.drumThreshold)); s.drumGap = juce::jlimit(1, 20, get("drumGap", s.drumGap));
+    s.tempo.set = get("tempo", s.tempo.set);
+    s.tempo.mode = static_cast<tempoAnalysis::Mode>(juce::jlimit(0, 2, get("tempoMode", static_cast<int>(s.tempo.mode))));
+    s.tempo.roundWhole = get("round", s.tempo.roundWhole); s.tempo.warp = get("warp", s.tempo.warp);
+    return s;
+}
 
 struct Note
 {

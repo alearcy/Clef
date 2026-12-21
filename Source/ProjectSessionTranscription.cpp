@@ -43,10 +43,28 @@ double warped(const std::vector<std::pair<double, double>>& pairs, double length
 }
 
 juce::Result ProjectSession::addTranscription(const std::vector<std::pair<juce::ValueTree, transcription::Result>>& transcribed,
-                                              const transcription::Settings& settings, juce::String* tempoSummary)
+                                              transcription::Writing& writing)
 {
     if (!edit) return juce::Result::fail("No composition is open.");
+    using Step = transcription::Writing::Step;
+    auto& undo = edit->getUndoManager();
+    // D139 Adjust: close or roll back the open preview.
+    if (writing.step == Step::apply || writing.step == Step::cancel)
+    {
+        if (writing.previewOpen)
+        {
+            if (writing.step == Step::apply) undo.beginNewTransaction();
+            else undo.undoCurrentTransactionOnly();
+        }
+        writing.previewOpen = false;
+        return juce::Result::ok();
+    }
     if (isRecording()) return juce::Result::fail("Stop recording before adding the transcription.");
+    const auto preview = writing.step == Step::preview;
+    auto settings = writing.settings;
+    if (preview) settings.tempo.set = false; // Adjust keeps the tempo the transcription wrote
+    writing.tracks.clear();
+    writing.parts.clear();
     // Per source track, its parts in the given order.
     std::vector<std::pair<te::AudioTrack*, std::vector<std::pair<te::WaveAudioClip*, const transcription::Result*>>>> sources;
     for (const auto& [identity, result] : transcribed)
@@ -59,12 +77,13 @@ juce::Result ProjectSession::addTranscription(const std::vector<std::pair<juce::
         if (found == sources.end()) found = sources.insert(sources.end(), { track, {} });
         found->second.emplace_back(wave, &result);
     }
-    if (sources.empty()) return juce::Result::fail("No notes were found. Nothing was added to the project.");
+    if (sources.empty() && !preview) return juce::Result::fail("No notes were found. Nothing was added to the project.");
 
     stop();
     closeConductorPass();
-    auto& undo = edit->getUndoManager();
-    undo.beginNewTransaction("Transcribe to MIDI");
+    if (preview && writing.previewOpen) undo.undoCurrentTransactionOnly();
+    writing.previewOpen = false;
+    undo.beginNewTransaction(preview ? "Adjust Transcription" : "Transcribe to MIDI");
     const auto fail = [&](const juce::String& reason) { undo.undoCurrentTransactionOnly(); return juce::Result::fail(reason); };
     const auto beatAt = [this](double seconds)
     { return edit->tempoSequence.toBeats(te::TimePosition::fromSeconds(seconds)).inBeats(); };
@@ -72,6 +91,12 @@ juce::Result ProjectSession::addTranscription(const std::vector<std::pair<juce::
 
     // D139: the tempo. Warped parts keep (their seconds, where they now play them) for the notes.
     std::map<te::WaveAudioClip*, std::vector<std::pair<double, double>>> warps;
+    if (preview)
+    {
+        for (const auto& [identity, pairs] : writing.warps)
+            if (auto* wave = findAudioPart(identity)) warps[wave] = pairs;
+        if (const auto result = deleteTracksInTransaction(writing.replace, true); result.failed()) return fail(result.getErrorMessage());
+    }
     if (settings.tempo.set)
     {
         const auto& tempo = settings.tempo;
@@ -143,7 +168,7 @@ juce::Result ProjectSession::addTranscription(const std::vector<std::pair<juce::
             notes.insert(0, juce::String::fromUTF8(tempoAnalysis::summary(fit, tempo.mode, tempo.numerator, tempo.denominator,
                                                                            beats->times[static_cast<size_t>(beats->downbeat)]).c_str()) + ".");
         }
-        if (tempoSummary) *tempoSummary = notes.joinIntoString(" ");
+        writing.tempoSummary = notes.joinIntoString(" ");
     }
     std::vector<juce::ValueTree> added;
     for (const auto& [sourceTrack, parts] : sources)
@@ -162,6 +187,7 @@ juce::Result ProjectSession::addTranscription(const std::vector<std::pair<juce::
                 destination->state.setProperty(trackFolder::trackProperty, folder, &undo);
             reconcileRouting();
             previous = destination;
+            writing.tracks.push_back(destination->state);
             for (const auto& [wave, result] : parts)
             {
                 if (std::none_of(result->notes.begin(), result->notes.end(),
@@ -208,9 +234,16 @@ juce::Result ProjectSession::addTranscription(const std::vector<std::pair<juce::
             }
         }
     }
+    if (!preview)
+    {
+        writing.warps.clear();
+        for (const auto& [wave, pairs] : warps) writing.warps.push_back({ wave->state, pairs });
+    }
+    writing.parts = added;
+    if (preview) writing.previewOpen = true;
     rangeSelected.reset();
     partSelection = added;
-    clip = dynamic_cast<te::MidiClip*>(findPart(added.back()));
+    clip = added.empty() ? nullptr : dynamic_cast<te::MidiClip*>(findPart(added.back()));
     if (clip) setActiveTrack(clip->getTrack()->state);
     modified = true;
     refreshMidiChase();

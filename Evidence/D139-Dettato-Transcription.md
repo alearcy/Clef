@@ -97,3 +97,13 @@ Verdict: full pass go. Adjust under 1 s for the notes; with Detect instruments t
   every note on its grid beat (< 0.03 beat); without warp no marker and notes at real times (< 0.01 beat); one undo
   restores map, position and warp. Follow on Tracktion's real map: worst beat 3 ms (25 ms before the ramp
   integration mirrored Tracktion's quarter-beat steps).
+
+## Phase 4: dialog, Adjust, Settings (2026-12-21)
+
+- `TranscriptionPanel` replaces the D131 instrument question; the kit dialog gained `withWidth` and
+  `setContentHeight`. Snapshots (`ProjectSessionTests --transcription`, `CLEF_SNAPSHOTS`): the dialog in its box
+  (board 1, Advanced open: board 2), Adjust (board 3), Settings (board 5), compared by eye with the mockup.
+- Automated: macro mapping and Custom, Clean-up with values edited by hand, Reset, Drums off below 40 kHz, settings
+  round-trip; Adjust in the session (two previews, Cancel restores tracks and notes, Apply is one undo step after
+  the transcription's own); the store's limit, pruning and a decode of a dropped record; command count 630.
+- Not yet verified: Adjust with the real networks in the running app, and the composer's acceptance on Suno stems.

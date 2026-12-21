@@ -49,6 +49,9 @@ public:
         int contentHeight = 0;
         [[nodiscard]] Options withContent(std::shared_ptr<juce::Component> body, int height) const
         { auto copy = *this; copy.content = std::move(body); copy.contentHeight = height; return copy; }
+        // A wider box for a body that needs it (D139's Transcribe dialog: 720).
+        int boxWidth = 0;
+        [[nodiscard]] Options withWidth(int w) const { auto copy = *this; copy.boxWidth = w; return copy; }
 
         [[nodiscard]] Options withTitle(juce::String text) const { auto copy = *this; copy.heading = std::move(text); return copy; }
         [[nodiscard]] Options withMessage(juce::String text) const { auto copy = *this; copy.message = std::move(text); return copy; }
@@ -89,6 +92,11 @@ public:
     bool answer(int result);
     bool isOpen() const { return !finished; }
     juce::Rectangle<int> box() const;
+    // The body asks for a new height (a section opened); the box grows or shrinks around it. The body gets at most
+    // what fits in the window less 24: a taller body scrolls itself.
+    void setContentHeight(int);
+    // The body's caller-side handle to its dialog, for setContentHeight.
+    static Dialog* containing(juce::Component* body);
     const Options& options() const { return config; }
     juce::TextButton* button(int result);
     juce::TextEditor* editor(const juce::String& id);

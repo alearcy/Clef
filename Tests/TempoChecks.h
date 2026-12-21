@@ -89,8 +89,10 @@ inline void checkConstant(const juce::File& directory, bool warp)
     auto& s = *c.session;
     const auto before = s.tempoPoints();
     const auto start = partSeconds(s, c.audio);
-    juce::String summary;
-    require(s.addTranscription(c.found, settings, &summary).wasOk(), "D139 the transcription with the tempo is added");
+    Writing writing;
+    writing.settings = settings;
+    require(s.addTranscription(c.found, writing).wasOk(), "D139 the transcription with the tempo is added");
+    const auto summary = writing.tempoSummary;
     std::cout << "D139 " << summary << "\n";
     const auto map = s.tempoPoints();
     const auto bar = std::find_if(map.begin(), map.end(), [](const auto& p) { return std::abs(p.bpm - 80.0) < 1e-9; });
@@ -135,8 +137,10 @@ inline void checkFollow(const juce::File& directory)
     settings.tempo.mode = tempoAnalysis::Mode::follow;
     auto c = transcribe(directory, "Follow", [](int k) { return 80.0 + 30.0 * k / 96.0 + 3.0 * std::sin(2 * M_PI * k / 24.0); }, settings);
     auto& s = *c.session;
-    juce::String summary;
-    require(s.addTranscription(c.found, settings, &summary).wasOk(), "D139 Follow is added");
+    Writing writing;
+    writing.settings = settings;
+    require(s.addTranscription(c.found, writing).wasOk(), "D139 Follow is added");
+    const auto summary = writing.tempoSummary;
     std::cout << "D139 " << summary << "\n";
     const auto& beats = c.found.front().second.beats;
     const auto moved = partSeconds(s, c.audio);

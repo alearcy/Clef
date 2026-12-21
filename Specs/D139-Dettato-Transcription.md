@@ -40,9 +40,10 @@ transcription before and after running it, and to get a stable project tempo fro
   cancel or failure changes nothing.
 - **Adjust Transcription…** (new command, MIDI part menu too) is available on MIDI parts written by a transcription
   of this session whose analysis is still kept (see Analysis cache). It opens the same dialog in adjust mode; the
-  notes of those parts, and the tempo map if the transcription set it, update live while controls move. **Apply** is
-  one undo step; **Cancel** restores what was there. If notes were edited by hand since, the dialog says the edits
-  will be replaced.
+  notes of those parts update live while controls move (the tracks too with Detect instruments). Adjust shows the
+  Notes section only: the instruments and the tempo stay as the transcription wrote them, and a line names that
+  tempo. **Apply** keeps what the preview shows as one undo step; **Cancel** restores what was there. If notes were
+  edited by hand since, the dialog says the edits will be replaced.
 - After the project is reopened the analysis is gone: Adjust Transcription… is unavailable and its tooltip says
   "Transcribe again to adjust".
 
@@ -89,7 +90,10 @@ The settings used are stored with each transcribed part (re-opened by Adjust) an
 - **Warp audio to the grid** (Constant and Sections; on): warp markers (D73) on every detected beat move the audio
   onto the stabilised grid with each part's stretch mode (D75); Reset Warp removes them. Applied to the selected
   parts; other audio parts in the range are named in a warning, not warped. Off: the audio is untouched.
-- A one-line summary under the section: "79.6 BPM, steady within ±1.8 BPM → 80 BPM, 4/4, downbeat at 0:00.42".
+- A summary under the section says what the chosen options will do; the tempo found ("79.6 BPM, steady within
+  ±1.8 BPM → 80 BPM, 4/4, downbeat at 0:00.42", the part move, a rounding kept) is reported when the transcription
+  is added, as the dialog cannot know it before the audio is analysed.
+- The tempo source menu: "Strongest beat (automatic)", then the selected parts.
 
 ## Behaviour
 
@@ -130,7 +134,8 @@ The settings used are stored with each transcribed part (re-opened by Adjust) an
   about 100 KB per second of audio), the three transcriber states the repairer and grouper read (float16, about
   10 MB per second: 2.4 GB for a 4-minute part), the tuning estimate and the drum-model outputs.
 - Kept on disk under `~/Library/Caches/Clef/Transcription/<session id>/`, deleted when the project closes and at
-  launch; at most 8 GB, the oldest analysis dropped first (its parts lose Adjust).
+  launch; at most 8 GB, the oldest analysis dropped first (its parts lose Adjust). A transcription whose MIDI parts
+  or audio parts are no longer in the document is dropped too.
 - Adjust re-runs decode, repairer, grouper and drum decode on the cache. For a 4-minute part on an M-series Mac the
   preview updates within 1 s with One instrument and about 5 s with Detect instruments (resolved point 4).
 
@@ -178,6 +183,11 @@ The settings used are stored with each transcribed part (re-opened by Adjust) an
 default keys; in Actions, keyboard shortcuts and Commands search.
 
 ## UI contract
+
+Implemented as [transcription](../UI/Library/views/transcription.md) and [settings](../UI/Library/views/settings.md).
+Differences from the mockup, resolved: the pre-run tempo summary describes the options (see Tempo); Adjust has no
+"Change…" link for the tempo (the tempo is changed by transcribing again); the Advanced fields are in two columns of
+name and number.
 
 `UI/Library/` and `UI/ComposerStyleKit`: the dialog (both modes, Advanced folded and open, the tempo summary), the
 progress strip, Settings › Transcription. The dialog is a new view file in the library. A Claude Design mockup is

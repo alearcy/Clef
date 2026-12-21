@@ -271,6 +271,8 @@ enum ID
     // D137: recording-latency calibration.
     calibrateRecordingLatency, resetRecordingLatency,
     trackHuge, // Retired: reserve its persisted ID; never register or reuse it.
+    // D139: re-decode a transcription of this session with new settings.
+    adjustTranscription,
 };
 
 inline constexpr std::array<int, 5> trackHeightIds { trackMicro, trackMini, trackNormal, trackBig, trackJumbo };

@@ -1675,6 +1675,9 @@ void MainComponent::initialiseCommands()
     add(command::transcribeToMidi, juce::String::fromUTF8("Transcribe to MIDI…"), "Arrangement",
         "Write the notes of the selected audio parts on new MIDI tracks below them", {},
         [this] { showTranscribe(); }, [this] { return canTranscribe(); });
+    add(command::adjustTranscription, juce::String::fromUTF8("Adjust Transcription…"), "Arrangement",
+        "Change the notes of a transcription made since the project opened, from its kept analysis; after reopening, transcribe again to adjust", {},
+        [this] { showAdjustTranscription(); }, [this] { return canAdjustTranscription(); });
     add(command::cancelTranscription, "Cancel Transcription", "Arrangement", "Stop the running transcription; nothing is added", {},
         [this] { cancelTranscription(); }, [this] { return transcriptionRunning(); });
     add(command::openTranscriptionSettings, juce::String::fromUTF8("Settings: Transcription…"), "Settings",
