@@ -14,14 +14,19 @@ Convolution plugin that loads external impulse responses, with a waveform view o
 - Parameters: mix, pre-delay, low cut, high cut, output gain, length trim.
 - Waveform display of the loaded IR (with trim marker).
 - Import: drag and drop a file onto the plugin, or import a whole folder (list of IRs in the plugin).
-- The IR is copied into the project so it never breaks when the original moves (confirmed 2026-12-20).
+- The IR is copied into the project so it never breaks when the original moves (confirmed 2026-12-20): the plugin state stores it as 24-bit FLAC (base64), so it also travels with presets, copies and undo. At most 10 s are kept.
 
 ## DSP and quality
 
-- Uniformly partitioned FFT convolution, background-thread IR loading and resampling to the project rate, crossfade when swapping IR, latency reported to PDC.
-- Audio-thread rules from AGENTS.md.
+- JUCE's zero-latency convolution (non-uniform partitions): no PDC latency, so the dry path needs no delay. Loading happens on the message thread; the engine resamples the response to the session rate on its own background thread and swaps it in with a crossfade. A 4-channel file is true stereo (LL, LR, RL, RR) on two engines. Responses are energy-normalised so different IRs sit at a similar level.
+- Wet path: pre-delay (0–250 ms), convolution, low cut (off at 20 Hz) and high cut (off at 20 kHz), 12 dB/oct matched biquads, output gain; then mixed with the dry signal.
+- Length trims the tail with a 10 ms fade; the trimmed copy reloads 150–300 ms after the value rests.
+- Import: Load file…, Import folder… (lists the folder's WAV/AIFF/FLAC files in the response menu and loads the first), previous / next, and drag and drop of a file or a folder anywhere on the editor. Errors show as a dialog.
+- Audio-thread rules from AGENTS.md; the tail length is reported to Tracktion.
+- Listed as "Clef IR Loader" (maker Clef, format Clef).
 
 ## Acceptance
 
-- Unit tests: convolution against direct reference on test IRs; mix 0 bit-exact dry; sample-rate conversion; folder import; swap without clicks.
+- Session checks (Tests/BuiltinFxChecks.h): a WAV is loaded, stored in the project, survives deleting the original; a missing file is refused.
+- Listening on the Mac: convolution matches the IR, mix 0 is dry, swapping IRs does not click.
 - GUI: drag and drop, folder import, waveform (manual Mac check).

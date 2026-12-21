@@ -11,8 +11,9 @@ inline constexpr const char* formatName = "Clef";
 inline constexpr const char* makerName = "Clef";
 inline constexpr const char* equalizerType = "composerEqualizer";
 inline constexpr const char* compressorType = "composerCompressor";
+inline constexpr const char* irLoaderType = "composerIrLoader";
 
-inline juce::StringArray types() { return { equalizerType, compressorType }; }
+inline juce::StringArray types() { return { equalizerType, compressorType, irLoaderType }; }
 inline bool isType(const juce::String& type) { return types().contains(type); }
 
 inline juce::PluginDescription describe(const juce::String& type, const juce::String& name, const juce::String& category)
@@ -32,7 +33,8 @@ inline juce::PluginDescription describe(const juce::String& type, const juce::St
 
 inline juce::Array<juce::PluginDescription> descriptions()
 {
-    return { describe(equalizerType, "Clef EQ", "EQ"), describe(compressorType, "Clef Compressor", "Dynamics") };
+    return { describe(equalizerType, "Clef EQ", "EQ"), describe(compressorType, "Clef Compressor", "Dynamics"),
+             describe(irLoaderType, "Clef IR Loader", "Reverb") };
 }
 
 inline bool isBuiltin(const juce::PluginDescription& d) { return d.pluginFormatName == formatName && isType(d.fileOrIdentifier); }

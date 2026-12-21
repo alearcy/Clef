@@ -1,0 +1,347 @@
+#pragma once
+#include <tracktion_engine/tracktion_engine.h>
+#include <juce_dsp/juce_dsp.h>
+#include "BuiltinEqDsp.h"
+#include "BuiltinFx.h"
+#include <atomic>
+
+// D141: Clef IR Loader, convolution with an external impulse response.
+//
+// The impulse response is copied into the project: the plugin state carries it as FLAC (24-bit, base64),
+// so it never breaks when the original file moves, and it travels with presets, copies and undo. Loading
+// happens on the message thread; JUCE's zero-latency convolution (non-uniform partitions) swaps to the new
+// response with a crossfade and resamples it to the session rate in its own background thread, so the
+// audio thread never allocates. A 4-channel file is true stereo (LL, LR, RL, RR) and runs two engines.
+//
+// Wet path: pre-delay, convolution, low cut, high cut (12 dB/oct, matched biquads), output gain; then mix
+// with the dry signal, which needs no delay because the convolution has no latency. Length trims the
+// response's tail (the trimmed copy is reloaded a moment after the knob stops).
+namespace composer::builtinFx
+{
+class IrLoaderPlugin final : public tracktion::Plugin, private juce::Timer
+{
+public:
+    static constexpr double maximumSeconds = 10.0, maximumPreDelayMs = 250.0;
+    static constexpr int overviewPoints = 512;
+
+    explicit IrLoaderPlugin(tracktion::PluginCreationInfo info) : Plugin(info)
+    {
+        auto* um = getUndoManager();
+        const auto db = [](float v) { return juce::String(v, 1) + " dB"; };
+        const auto ms = [](float v) { return juce::String(v, v < 10.0f ? 1 : 0) + " ms"; };
+        const auto hz = [](float v) { return v >= 1000.0f ? juce::String(v / 1000.0f, v >= 10000.0f ? 1 : 2) + " kHz" : juce::String(juce::roundToInt(v)) + " Hz"; };
+        const auto number = [](const juce::String& s) { return s.retainCharacters("-0123456789.").getFloatValue() * (s.containsIgnoreCase("k") ? 1000.0f : 1.0f); };
+        juce::NormalisableRange<float> lowRange { 20.0f, 2000.0f };
+        lowRange.setSkewForCentre(200.0f);
+        juce::NormalisableRange<float> highRange { 1000.0f, 20000.0f };
+        highRange.setSkewForCentre(6000.0f);
+        juce::NormalisableRange<float> preRange { 0.0f, static_cast<float>(maximumPreDelayMs) };
+        preRange.setSkewForCentre(30.0f);
+        juce::NormalisableRange<float> lengthRange { 0.05f, static_cast<float>(maximumSeconds) };
+        lengthRange.setSkewForCentre(2.0f);
+
+        mix.referTo(state, "mix", um, 0.3f);
+        preDelay.referTo(state, "preDelay", um, 0.0f);
+        lowCut.referTo(state, "lowCut", um, 20.0f);
+        highCut.referTo(state, "highCut", um, 20000.0f);
+        gain.referTo(state, "gain", um, 0.0f);
+        length.referTo(state, "length", um, static_cast<float>(maximumSeconds));
+        pMix = addParam("mix", "Mix", { 0.0f, 1.0f }, [](float v) { return juce::String(juce::roundToInt(v * 100.0f)) + " %"; },
+                        [](const juce::String& s) { return s.getFloatValue() / 100.0f; });
+        pPreDelay = addParam("preDelay", "Pre-delay", preRange, ms, number);
+        pLowCut = addParam("lowCut", "Low Cut", lowRange, [hz](float v) { return v <= 20.5f ? juce::String("Off") : hz(v); }, number);
+        pHighCut = addParam("highCut", "High Cut", highRange, [hz](float v) { return v >= 19900.0f ? juce::String("Off") : hz(v); }, number);
+        pGain = addParam("gain", "Gain", { -24.0f, 24.0f }, db, number);
+        pLength = addParam("length", "Length", lengthRange, [](float v) { return juce::String(v, v < 1.0f ? 2 : 1) + " s"; }, number);
+        for (auto [p, v] : { std::pair { pMix, &mix }, { pPreDelay, &preDelay }, { pLowCut, &lowCut }, { pHighCut, &highCut }, { pGain, &gain },
+                             { pLength, &length } })
+            p->attachToCurrentValue(*v);
+        decodeStoredResponse();
+        startTimer(150);
+    }
+
+    ~IrLoaderPlugin() override
+    {
+        stopTimer();
+        notifyListenersOfDeletion();
+        for (auto* p : { pMix.get(), pPreDelay.get(), pLowCut.get(), pHighCut.get(), pGain.get(), pLength.get() }) p->detachFromCurrentValue();
+    }
+
+    static const char* getPluginName() { return "Clef IR Loader"; }
+    static constexpr const char* xmlTypeName = irLoaderType;
+    juce::String getName() const override { return getPluginName(); }
+    juce::String getPluginType() override { return irLoaderType; }
+    juce::String getShortName(int) override { return "IR"; }
+    juce::String getSelectableDescription() override { return getPluginName(); }
+    bool canBeAddedToClip() override { return false; }
+    bool canBeAddedToRack() override { return true; }
+    bool takesMidiInput() override { return false; }
+    bool producesAudioWhenNoAudioInput() override { return false; }
+    bool noTail() override { return false; }
+    double getTailLength() const override { return responseSeconds.load(std::memory_order_relaxed) + maximumPreDelayMs * 0.001; }
+    BusLayout getBusses() const override { return BusLayout::singleStereoInOut(); }
+    int getNumOutputChannelsGivenInputs(int) override { return 2; }
+
+    tracktion::AutomatableParameter::Ptr pMix, pPreDelay, pLowCut, pHighCut, pGain, pLength;
+
+    // ---- Message thread -------------------------------------------------------------------------------
+    // Reads an audio file and makes it this plugin's response, copied into the project. One undo step.
+    juce::Result loadFile(const juce::File& file)
+    {
+        juce::AudioFormatManager formats;
+        formats.registerBasicFormats();
+        std::unique_ptr<juce::AudioFormatReader> reader(formats.createReaderFor(file));
+        if (reader == nullptr) return juce::Result::fail("Clef IR Loader cannot read " + file.getFileName() + ".");
+        if (reader->sampleRate <= 0.0 || reader->lengthInSamples <= 0) return juce::Result::fail(file.getFileName() + " is empty.");
+        const auto frames = static_cast<int>(std::min<juce::int64>(reader->lengthInSamples, static_cast<juce::int64>(reader->sampleRate * maximumSeconds)));
+        const int channels = reader->numChannels >= 4 ? 4 : juce::jlimit(1, 2, static_cast<int>(reader->numChannels));
+        juce::AudioBuffer<float> audio(channels, frames);
+        reader->read(&audio, 0, frames, 0, true, channels > 1);
+        juce::MemoryBlock encoded;
+        if (!encode(audio, reader->sampleRate, encoded)) return juce::Result::fail("The impulse response could not be stored.");
+        getUndoManager()->beginNewTransaction("Load impulse response");
+        state.setProperty(irNameID, file.getFileNameWithoutExtension(), getUndoManager());
+        state.setProperty(irDataID, encoded.toBase64Encoding(), getUndoManager());
+        state.setProperty(irFolderFileID, file.getFullPathName(), nullptr);
+        // The property listener decodes and loads it.
+        return juce::Result::ok();
+    }
+
+    juce::String responseName() const { return state[irNameID].toString(); }
+    bool hasResponse() const { return response.getNumSamples() > 0; }
+    int responseChannels() const { return response.getNumChannels(); }
+    double responseLengthSeconds() const { return responseRate > 0.0 ? response.getNumSamples() / responseRate : 0.0; }
+    // Peak overview of the whole stored response, channels summed: overviewPoints values 0..1.
+    const std::array<float, overviewPoints>& overview() const { return peaks; }
+    // The file the response came from (for stepping through its folder); may no longer exist.
+    juce::File sourceFile() const { return juce::File(state[irFolderFileID].toString()); }
+
+    // ---- Audio ----------------------------------------------------------------------------------------
+    void initialise(const tracktion::PluginInitialisationInfo& info) override
+    {
+        rate = info.sampleRate;
+        const auto block = static_cast<juce::uint32>(juce::jmax(512, info.blockSizeSamples));
+        maximumBlock = static_cast<int>(block);
+        juce::dsp::ProcessSpec spec { info.sampleRate, block, 2 };
+        left.prepare(spec);
+        right.prepare(spec);
+        wet.setSize(4, maximumBlock, false, true, false);
+        const auto delayLength = static_cast<int>(std::ceil(maximumPreDelayMs * 0.001 * info.sampleRate)) + 1;
+        delay.setSize(2, delayLength, false, true, false);
+        delayWrite = 0;
+        for (auto& s : filters) s.reset();
+        loadIntoEngines();
+    }
+    void deinitialise() override {}
+    void reset() override
+    {
+        left.reset();
+        right.reset();
+        delay.clear();
+        for (auto& s : filters) s.reset();
+    }
+
+    void applyToBuffer(const tracktion::PluginRenderContext& fc) override
+    {
+        auto* buffer = fc.destBuffer;
+        if (buffer == nullptr || fc.bufferNumSamples <= 0) return;
+        if (buffer->getNumChannels() < 2) return; // the graph gives a stereo buffer (two outputs)
+        if (!loaded.load(std::memory_order_acquire)) return; // no response yet: pass the signal through
+        const auto mixAmount = juce::jlimit(0.0f, 1.0f, pMix->getCurrentValue());
+        const auto wetGain = juce::Decibels::decibelsToGain(pGain->getCurrentValue());
+        const int delaySamples = juce::jlimit(0, delay.getNumSamples() - 1, juce::roundToInt(pPreDelay->getCurrentValue() * 0.001 * rate));
+        updateFilters();
+        const bool trueStereo = engineChannels.load(std::memory_order_relaxed) == 4;
+        for (int done = 0; done < fc.bufferNumSamples;)
+        {
+            const int num = juce::jmin(maximumBlock, fc.bufferNumSamples - done);
+            const int start = fc.bufferStartSample + done;
+            // Pre-delay into the wet buffer.
+            for (int ch = 0; ch < 2; ++ch)
+            {
+                const auto* in = buffer->getReadPointer(ch, start);
+                auto* line = delay.getWritePointer(ch);
+                auto* out = wet.getWritePointer(ch);
+                int w = delayWrite;
+                const int size = delay.getNumSamples();
+                for (int i = 0; i < num; ++i)
+                {
+                    line[w] = in[i];
+                    int r = w - delaySamples;
+                    if (r < 0) r += size;
+                    out[i] = line[r];
+                    if (++w == size) w = 0;
+                }
+            }
+            delayWrite = (delayWrite + num) % delay.getNumSamples();
+            if (trueStereo)
+            {
+                // L feeds (LL, LR) in channels 2-3, R feeds (RL, RR) in channels 0-1; then L = LL + RL, R = LR + RR.
+                wet.copyFrom(2, 0, wet, 0, 0, num);
+                wet.copyFrom(3, 0, wet, 0, 0, num);
+                wet.copyFrom(0, 0, wet, 1, 0, num);
+                float* fromLeft[] { wet.getWritePointer(2), wet.getWritePointer(3) };
+                float* fromRight[] { wet.getWritePointer(0), wet.getWritePointer(1) };
+                juce::dsp::AudioBlock<float> a(fromLeft, 2, static_cast<size_t>(num)), b(fromRight, 2, static_cast<size_t>(num));
+                left.process(juce::dsp::ProcessContextReplacing<float>(a));
+                right.process(juce::dsp::ProcessContextReplacing<float>(b));
+                wet.addFrom(0, 0, wet, 2, 0, num);
+                wet.addFrom(1, 0, wet, 3, 0, num);
+            }
+            else
+            {
+                float* channels[] { wet.getWritePointer(0), wet.getWritePointer(1) };
+                juce::dsp::AudioBlock<float> block(channels, 2, static_cast<size_t>(num));
+                left.process(juce::dsp::ProcessContextReplacing<float>(block));
+            }
+            for (int ch = 0; ch < 2; ++ch)
+            {
+                auto* w = wet.getWritePointer(ch);
+                auto* io = buffer->getWritePointer(ch, start);
+                auto& low = filters[static_cast<size_t>(ch)];
+                auto& high = filters[static_cast<size_t>(ch + 2)];
+                for (int i = 0; i < num; ++i)
+                {
+                    double y = w[i];
+                    if (lowOn) y = low.process(lowCoefficients, y);
+                    if (highOn) y = high.process(highCoefficients, y);
+                    io[i] = static_cast<float>(io[i] * (1.0f - mixAmount) + static_cast<float>(y) * wetGain * mixAmount);
+                }
+            }
+            done += num;
+        }
+    }
+
+    void restorePluginStateFromValueTree(const juce::ValueTree& v) override
+    {
+        tracktion::copyPropertiesToCachedValues(v, mix, preDelay, lowCut, highCut, gain, length);
+        for (const auto& id : { irNameID, irDataID, irFolderFileID })
+            if (v.hasProperty(id)) state.setProperty(id, v[id], nullptr);
+    }
+
+    std::unique_ptr<EditorComponent> createEditor() override;
+
+protected:
+    void valueTreePropertyChanged(juce::ValueTree& tree, const juce::Identifier& id) override
+    {
+        Plugin::valueTreePropertyChanged(tree, id);
+        if (tree == state && id == irDataID) { decodeStoredResponse(); loadIntoEngines(); }
+    }
+
+private:
+    inline static const juce::Identifier irNameID { "irName" }, irDataID { "irData" }, irFolderFileID { "irSource" };
+
+    static bool encode(const juce::AudioBuffer<float>& audio, double sampleRate, juce::MemoryBlock& out)
+    {
+        juce::FlacAudioFormat flac;
+        std::unique_ptr<juce::OutputStream> stream = std::make_unique<juce::MemoryOutputStream>(out, false);
+        auto writer = flac.createWriterFor(stream, juce::AudioFormatWriterOptions {}.withSampleRate(sampleRate)
+                                                       .withNumChannels(audio.getNumChannels()).withBitsPerSample(24));
+        if (writer == nullptr) return false;
+        const bool written = writer->writeFromAudioSampleBuffer(audio, 0, audio.getNumSamples());
+        writer.reset(); // flushes the stream into `out`
+        return written;
+    }
+
+    // Message thread: the stored FLAC back into `response`, and the waveform overview.
+    void decodeStoredResponse()
+    {
+        response.setSize(0, 0);
+        responseRate = 0.0;
+        peaks.fill(0.0f);
+        juce::MemoryBlock data;
+        if (!data.fromBase64Encoding(state[irDataID].toString()) || data.getSize() == 0) { responseSeconds.store(0.0); return; }
+        juce::FlacAudioFormat flac;
+        std::unique_ptr<juce::AudioFormatReader> reader(flac.createReaderFor(new juce::MemoryInputStream(data, false), true));
+        if (reader == nullptr || reader->lengthInSamples <= 0) return;
+        response.setSize(static_cast<int>(reader->numChannels), static_cast<int>(reader->lengthInSamples));
+        reader->read(&response, 0, response.getNumSamples(), 0, true, true);
+        responseRate = reader->sampleRate;
+        responseSeconds.store(responseLengthSeconds(), std::memory_order_relaxed);
+        const int n = response.getNumSamples();
+        for (int p = 0; p < overviewPoints; ++p)
+        {
+            const int from = static_cast<int>(static_cast<juce::int64>(n) * p / overviewPoints);
+            const int to = juce::jmax(from + 1, static_cast<int>(static_cast<juce::int64>(n) * (p + 1) / overviewPoints));
+            float peak = 0.0f;
+            for (int ch = 0; ch < response.getNumChannels(); ++ch)
+                peak = juce::jmax(peak, response.getMagnitude(ch, from, juce::jmin(to, n) - from));
+            peaks[static_cast<size_t>(p)] = peak;
+        }
+        const auto top = *std::max_element(peaks.begin(), peaks.end());
+        if (top > 0.0f) for (auto& v : peaks) v /= top;
+    }
+
+    // Message thread: the response trimmed to Length, into the engines (they swap with a crossfade).
+    void loadIntoEngines()
+    {
+        loadedLength = pLength->getCurrentValue();
+        if (response.getNumSamples() == 0 || responseRate <= 0.0) { loaded.store(false, std::memory_order_release); return; }
+        const int frames = juce::jlimit(1, response.getNumSamples(), static_cast<int>(loadedLength * responseRate));
+        const auto take = [&](int a, int b)
+        {
+            juce::AudioBuffer<float> part(2, frames);
+            part.copyFrom(0, 0, response, juce::jmin(a, response.getNumChannels() - 1), 0, frames);
+            part.copyFrom(1, 0, response, juce::jmin(b, response.getNumChannels() - 1), 0, frames);
+            // A short fade at the cut keeps a trimmed tail from clicking.
+            const int fade = juce::jmin(frames, static_cast<int>(responseRate * 0.01));
+            if (frames < response.getNumSamples()) part.applyGainRamp(frames - fade, fade, 1.0f, 0.0f);
+            return part;
+        };
+        using C = juce::dsp::Convolution;
+        if (response.getNumChannels() >= 4)
+        {
+            left.loadImpulseResponse(take(0, 1), responseRate, C::Stereo::yes, C::Trim::no, C::Normalise::yes);
+            right.loadImpulseResponse(take(2, 3), responseRate, C::Stereo::yes, C::Trim::no, C::Normalise::yes);
+            engineChannels.store(4, std::memory_order_relaxed);
+        }
+        else
+        {
+            left.loadImpulseResponse(take(0, 1), responseRate, C::Stereo::yes, C::Trim::no, C::Normalise::yes);
+            engineChannels.store(2, std::memory_order_relaxed);
+        }
+        loaded.store(true, std::memory_order_release);
+    }
+
+    void timerCallback() override
+    {
+        // Length: reload once the value has rested (a drag or automation would otherwise reload constantly).
+        const auto now = pLength->getCurrentValue();
+        if (std::abs(now - loadedLength) < 1e-4f) { pendingLength = now; return; }
+        if (std::abs(now - pendingLength) > 1e-4f) { pendingLength = now; return; }
+        loadIntoEngines();
+    }
+
+    void updateFilters()
+    {
+        const auto low = pLowCut->getCurrentValue(), high = pHighCut->getCurrentValue();
+        lowOn = low > 20.5f;
+        highOn = high < 19900.0f;
+        if (lowOn && std::abs(low - designedLow) > 0.01f)
+        {
+            designedLow = low;
+            lowCoefficients = eq::matched({ 0.0, 0.0, 1.0, 1.0, 1.0 / 0.7071, 1.0 }, 2.0 * eq::pi * low / rate);
+        }
+        if (highOn && std::abs(high - designedHigh) > 0.01f)
+        {
+            designedHigh = high;
+            highCoefficients = eq::matched({ 1.0, 0.0, 0.0, 1.0, 1.0 / 0.7071, 1.0 }, 2.0 * eq::pi * std::min<double>(high, 0.45 * rate) / rate);
+        }
+    }
+
+    juce::CachedValue<float> mix, preDelay, lowCut, highCut, gain, length;
+    juce::dsp::Convolution left, right;
+    juce::AudioBuffer<float> response, wet, delay;
+    double responseRate = 0.0, rate = 48000.0;
+    std::atomic<double> responseSeconds { 0.0 };
+    std::array<float, overviewPoints> peaks {};
+    std::atomic<bool> loaded { false };
+    std::atomic<int> engineChannels { 2 };
+    float loadedLength = -1.0f, pendingLength = -1.0f;
+    int maximumBlock = 512, delayWrite = 0;
+    std::array<eq::Section, 4> filters {};
+    eq::Biquad lowCoefficients {}, highCoefficients {};
+    float designedLow = -1.0f, designedHigh = -1.0f;
+    bool lowOn = false, highOn = false;
+};
+}

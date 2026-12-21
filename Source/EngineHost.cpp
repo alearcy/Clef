@@ -14,6 +14,7 @@
 #include "StereoWidthPlugin.h"
 #include "BuiltinEqPlugin.h"
 #include "BuiltinCompressorPlugin.h"
+#include "BuiltinIrLoaderPlugin.h"
 #include <ComposerStyle.h>
 #include <stdexcept>
 #include "ProjectSessionHelpers.h"
@@ -192,6 +193,8 @@ struct EditorBehaviour : te::EngineBehaviour
             return new builtinFx::EqualizerPlugin(std::move(info));
         if (type == builtinFx::compressorType)
             return new builtinFx::CompressorPlugin(std::move(info));
+        if (type == builtinFx::irLoaderType)
+            return new builtinFx::IrLoaderPlugin(std::move(info));
         if (rackNode::isModulatorType(type) || type == rackNode::morphType)
             return rackNode::createModulator(type, std::move(info));
         if (rackNode::isNativeType(type))
