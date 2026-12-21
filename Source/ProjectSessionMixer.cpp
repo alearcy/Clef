@@ -12,6 +12,7 @@
 #include "MidiChaseState.h"
 #include "CountIn.h"
 #include "StereoWidthPlugin.h"
+#include "BuiltinFx.h"
 #include "PartGainPlugin.h"
 #include "ChannelMutePlugin.h"
 #include "ParameterAction.h"
@@ -664,6 +665,7 @@ juce::Array<juce::PluginDescription> ProjectSession::effects() const
     for (const auto& description : engine->getPluginManager().knownPluginList.getTypes())
         if (!description.isInstrument && (description.pluginFormatName == "VST3" || description.pluginFormatName == "AudioUnit"))
             result.add(description);
+    result.addArray(builtinFx::descriptions()); // D139-D141: Clef's own effects list like any plugin
     return result;
 }
 namespace
@@ -680,6 +682,8 @@ std::vector<te::Plugin*> effectPlugins(te::AudioTrack& track)
             if (!static_cast<bool>(external->state["composerInstrument"])) result.push_back(external);
         }
         else if (auto* rack = dynamic_cast<te::RackInstance*>(plugin); rack != nullptr && !static_cast<bool>(rack->state["composerInstrument"]))
+            result.push_back(plugin);
+        else if (builtinFx::isType(plugin->getPluginType())) // D139-D141
             result.push_back(plugin);
     }
     return result;
@@ -708,14 +712,16 @@ juce::Result ProjectSession::loadEffect(const juce::PluginDescription& descripti
     if (track == nullptr) return juce::Result::fail("Track no longer exists.");
     if (beforeSlot >= 0 && insertFrozen(identity, beforeSlot)) return juce::Result::fail(frozenMessage); // D81: live inserts only
     if (trackDisabled(track->state)) return juce::Result::fail(trackDisable::message); // D83
-    if (description.isInstrument || (description.pluginFormatName != "VST3" && description.pluginFormatName != "AudioUnit"))
+    const bool builtin = builtinFx::isBuiltin(description);
+    if (!builtin && (description.isInstrument || (description.pluginFormatName != "VST3" && description.pluginFormatName != "AudioUnit")))
         return juce::Result::fail("Choose a VST3 or Audio Unit audio effect.");
     const auto existing = effectPlugins(*track);
     if (beforeSlot < -1 || beforeSlot > static_cast<int>(existing.size()))
         return juce::Result::fail("The insert slot no longer exists.");
     // Loading keeps the transport running; Tracktion rebuilds the graph around the new insert.
-    engine->getPluginManager().knownPluginList.addType(description);
-    auto plugin = edit->getPluginCache().createNewPlugin(te::ExternalPlugin::xmlTypeName, description);
+    if (!builtin) engine->getPluginManager().knownPluginList.addType(description);
+    auto plugin = builtin ? edit->getPluginCache().createNewPlugin(te::createValueTree(te::IDs::PLUGIN, te::IDs::type, builtinFx::typeOf(description)))
+                          : edit->getPluginCache().createNewPlugin(te::ExternalPlugin::xmlTypeName, description);
     if (plugin == nullptr) return juce::Result::fail("Effect creation failed; the previous chain is retained.");
     // Serial inserts sit before the fader, so the trim, the meter and the sends see the processed
     // signal. The insertion index is a plugin position, not a list-state child index.
@@ -884,7 +890,8 @@ juce::Result ProjectSession::showEffectEditor(int slot, const juce::ValueTree& i
     auto* external = dynamic_cast<te::ExternalPlugin*>(plugin);
     if (external != nullptr && external->isDisabled())
         return juce::Result::fail(quarantineMessage(external->getName(), quarantine->reason(external->getIdentifierString())));
-    if (external == nullptr || !external->getAudioPluginInstance()) return juce::Result::fail("Effect unavailable. Scan plugins and load it again.");
+    if (!builtinFx::isType(plugin->getPluginType()) && (external == nullptr || !external->getAudioPluginInstance()))
+        return juce::Result::fail("Effect unavailable. Scan plugins and load it again.");
     plugin->showWindowExplicitly();
     return juce::Result::ok();
 }

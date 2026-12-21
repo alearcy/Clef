@@ -42,6 +42,12 @@ struct BandSettings
     double thresholdDb = -24.0, rangeDb = -6.0, attackMs = 10.0, releaseMs = 120.0;
 };
 
+inline bool operator==(const BandSettings& a, const BandSettings& b)
+{
+    return a.enabled == b.enabled && a.type == b.type && a.frequency == b.frequency && a.gainDb == b.gainDb && a.q == b.q && a.slope == b.slope
+        && a.dynamic == b.dynamic && a.thresholdDb == b.thresholdDb && a.rangeDb == b.rangeDb && a.attackMs == b.attackMs && a.releaseMs == b.releaseMs;
+}
+
 inline bool hasGain(BandType type) { return type == BandType::bell || type == BandType::lowShelf || type == BandType::highShelf; }
 
 struct Biquad
@@ -269,7 +275,10 @@ public:
             b.wasEnabled = settings[i].enabled;
             b.mix.jump(settings[i].enabled ? 1.0 : 0.0);
         }
-        output.jump(outputGainDb());
+        autoFor = settings;
+        cachedAutoDb = autoGainDb(settings, sampleRate);
+        autoCountdown = 0;
+        output.jump(liveOutputDb());
         counter = 0;
     }
 
@@ -381,7 +390,15 @@ private:
                 b.detectorCoefficients = matched({ 0.0, 1.0 / live.q, 0.0, 1.0, 1.0 / live.q, 1.0 }, w0);
             }
         }
-        output.target = outputGainDb();
+        // Auto gain is a 64-point curve evaluation: redone only when the settings changed, and at most
+        // every 1024 samples while they keep changing; the output glide hides the steps.
+        if (autoGain && autoCountdown-- <= 0 && !(autoFor == settings))
+        {
+            autoFor = settings;
+            cachedAutoDb = autoGainDb(settings, sampleRate);
+            autoCountdown = 1024 / updateInterval;
+        }
+        output.target = liveOutputDb();
         output.next(1);
     }
 
@@ -410,8 +427,13 @@ private:
         b.dynamicDb = range < 0 ? -std::min(over, -range) : std::min(over, range);
     }
 
+    double liveOutputDb() const { return outputTrimDb + (autoGain ? cachedAutoDb : 0.0); }
+
     double sampleRate = 48000.0;
     std::array<BandState, maximumBands> state {};
+    std::array<BandSettings, maximumBands> autoFor {};
+    double cachedAutoDb = 0.0;
+    int autoCountdown = 0;
     Glide output;
     double outputFrom = 0.0;
     int counter = 0;

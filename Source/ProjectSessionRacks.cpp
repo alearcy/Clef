@@ -3,6 +3,7 @@
 #include "RandomColours.h"
 #include "ArticulationValidation.h"
 #include "RackModulatorNodes.h"
+#include "BuiltinFx.h"
 
 // D59.1: the rack graph. Tracktion owns the model (RackType plugins, positions and channel
 // connections) and its undo history; this file only translates between Tracktion's channel pins
@@ -170,14 +171,16 @@ ProjectSession::RackNode describe(te::RackType& rack, int index)
     node.position = rack.getPluginPosition(index);
     node.bypassed = !plugin->isEnabled();
     auto* external = dynamic_cast<te::ExternalPlugin*>(plugin);
-    node.plugin = external != nullptr;
+    const bool builtin = builtinFx::isType(node.type); // D139-D141: drawn and opened like a hosted plugin
+    node.plugin = external != nullptr || builtin;
     node.missing = external != nullptr && external->isMissing();
     node.quarantined = external != nullptr && external->isDisabled();
     if (external != nullptr) node.pluginIdentifier = external->getIdentifierString();
+    else if (builtin) node.pluginIdentifier = node.type;
     juce::StringArray ins, outs;
     plugin->getChannelNames(&ins, &outs);
     const bool native = rackNode::isNativeType(node.type);
-    node.format = external != nullptr ? external->desc.pluginFormatName : juce::String();
+    node.format = external != nullptr ? external->desc.pluginFormatName : builtin ? juce::String(builtinFx::formatName) : juce::String();
     node.exposed = juce::StringArray::fromTokens(plugin->state["composerExposed"].toString(), "\n", {});
     node.modulator = rackNode::isModulatorType(node.type);
     node.folded = static_cast<bool>(plugin->state["composerFolded"]);
@@ -550,6 +553,17 @@ juce::Result ProjectSession::addRackPlugin(const juce::String& rackID, const juc
 {
     auto type = edit ? findRack(*edit, rackID) : nullptr;
     if (type == nullptr) return juce::Result::fail("The rack no longer exists.");
+    if (builtinFx::isBuiltin(description))
+    {
+        stop();
+        auto plugin = edit->getPluginCache().createNewPlugin(te::createValueTree(te::IDs::PLUGIN, te::IDs::type, builtinFx::typeOf(description)));
+        if (plugin == nullptr) return juce::Result::fail("Plugin creation failed; the rack is unchanged.");
+        edit->getUndoManager().beginNewTransaction("Add plugin to rack");
+        if (!type->addPlugin(plugin, position, false)) return juce::Result::fail("The plugin cannot live in a rack.");
+        modified = true;
+        showOnLoad(*plugin);
+        return juce::Result::ok();
+    }
     if (description.pluginFormatName != "VST3" && description.pluginFormatName != "AudioUnit")
         return juce::Result::fail("Choose a VST3 or Audio Unit plugin.");
     const bool instrumentRack = isInstrumentRack(*edit, *type);
@@ -793,6 +807,11 @@ juce::Result ProjectSession::setRackFolded(const juce::String& rackID, bool fold
 juce::Result ProjectSession::showRackNodeEditor(const juce::String& rackID, const juce::String& id)
 {
     auto type = edit ? findRack(*edit, rackID) : nullptr;
+    if (auto* node = type != nullptr ? findNode(*type, id) : nullptr; node != nullptr && builtinFx::isType(node->getPluginType()))
+    {
+        node->showWindowExplicitly();
+        return juce::Result::ok();
+    }
     auto* external = type != nullptr ? dynamic_cast<te::ExternalPlugin*>(findNode(*type, id)) : nullptr;
     if (external == nullptr) return juce::Result::fail("Only plugin nodes have their own window.");
     if (!external->getAudioPluginInstance()) return juce::Result::fail("Plugin unavailable. Scan plugins and load it again.");
