@@ -81,5 +81,7 @@ Verdict: full pass go. Adjust under 1 s for the notes; with Detect instruments t
   pitches at their times with One instrument (10.7 s for 5 s of audio on the first run, Core ML compiling);
   Detect instruments + Drums runs (4 notes, one track named Electric Guitar). Core ML logs E5RT shape errors while
   partitioning the drum graphs (dynamic time axis) and falls back; the run succeeds.
-- Open: the models are not yet a pinned release asset (CI and release builds warn and ship without them); the
-  piano-and-bass grouper fixture with real weights is still to write.
+- Models published 2026-12-21 (user's approval) as the prerelease `dettato-models-2.0.1` of alearcy/Clef:
+  `dettato-models-2.0.1.tar.gz`, 86,758,755 bytes, sha256 `d23e0334…cb5597b8`; a clean hash-checked fetch gave files
+  byte-identical to the local exports.
+- Open: the piano-and-bass grouper fixture with real weights is still to write.

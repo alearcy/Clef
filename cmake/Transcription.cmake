@@ -1,14 +1,12 @@
 # D139: audio-to-MIDI with Dettato (Apache-2.0) in ONNX Runtime 1.27 (MIT). The runtime comes from
-# cmake/fetch-dependencies.sh; the five networks and the grouper's track head from .dependencies/dettato-models
-# (exported by Tools/dettato/). Only Source/DettatoRuntime.cpp includes ONNX Runtime.
+# cmake/fetch-dependencies.sh, as do the five networks and the grouper's track head (.dependencies/dettato-models,
+# exported by Tools/dettato/). Only Source/DettatoRuntime.cpp includes ONNX Runtime.
 set(ONNXRUNTIME_DIR "${CMAKE_SOURCE_DIR}/.dependencies/onnxruntime" CACHE PATH "ONNX Runtime release")
 set(DETTATO_MODELS_DIR "${CMAKE_SOURCE_DIR}/.dependencies/dettato-models" CACHE PATH "Dettato's exported networks")
 set(ONNXRUNTIME_LIBRARY "${ONNXRUNTIME_DIR}/lib/libonnxruntime.1.27.0.dylib")
-if(NOT EXISTS "${ONNXRUNTIME_DIR}/include/onnxruntime_cxx_api.h" OR NOT EXISTS "${ONNXRUNTIME_LIBRARY}")
-    message(FATAL_ERROR "Run cmake/fetch-dependencies.sh: ONNX Runtime is missing.")
-endif()
-if(NOT EXISTS "${DETTATO_MODELS_DIR}/transcriber.onnx")
-    message(WARNING "${DETTATO_MODELS_DIR} has no models: Clef builds, but Transcribe to MIDI reports them missing.")
+if(NOT EXISTS "${ONNXRUNTIME_DIR}/include/onnxruntime_cxx_api.h" OR NOT EXISTS "${ONNXRUNTIME_LIBRARY}"
+   OR NOT EXISTS "${DETTATO_MODELS_DIR}/transcriber.onnx")
+    message(FATAL_ERROR "Run cmake/fetch-dependencies.sh: ONNX Runtime or Dettato's networks are missing.")
 endif()
 
 add_library(onnxruntime SHARED IMPORTED)
@@ -37,12 +35,8 @@ function(clef_link_transcription target)
             COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_BUNDLE_CONTENT_DIR:${target}>/Resources/onnxruntime"
             COMMAND ${CMAKE_COMMAND} -E copy_if_different "${ONNXRUNTIME_DIR}/LICENSE" "${ONNXRUNTIME_DIR}/ThirdPartyNotices.txt"
                     "$<TARGET_BUNDLE_CONTENT_DIR:${target}>/Resources/onnxruntime"
+            COMMAND ${CMAKE_COMMAND} -E copy_directory "${DETTATO_MODELS_DIR}" "$<TARGET_BUNDLE_CONTENT_DIR:${target}>/Resources/Dettato"
             VERBATIM)
-        if(EXISTS "${DETTATO_MODELS_DIR}/transcriber.onnx")
-            add_custom_command(TARGET ${target} POST_BUILD
-                COMMAND ${CMAKE_COMMAND} -E copy_directory "${DETTATO_MODELS_DIR}" "$<TARGET_BUNDLE_CONTENT_DIR:${target}>/Resources/Dettato"
-                VERBATIM)
-        endif()
     else()
         set_property(TARGET ${target} APPEND PROPERTY BUILD_RPATH "${ONNXRUNTIME_DIR}/lib")
     endif()

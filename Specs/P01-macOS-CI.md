@@ -27,6 +27,7 @@ runner, so the composer no longer has to check by hand that the project builds a
   - ARA SDK `releases/2.3.0` (`0005c532bb03eb210e7bb490329fc6d7ba1792c7`) with `ARA_API` and `ARA_Library` only;
   - melatonin_blur `fcc18578d9db3f9400c74ee1bb2eb1070ee959f9` (required by the style kit);
   - ONNX Runtime 1.27.0 for macOS arm64, a release archive checked by its sha256 ([D139](D139-Dettato-Transcription.md)).
+  - Dettato's ONNX networks, the `dettato-models-2.0.1` release asset of this repository, checked by its sha256 (D139).
   It fails if a checked-out commit or an archive differs from its pin.
 - `actions/cache` for `.dependencies/` (key: hash of the script) and for the compiler cache (`ccache`).
 - Configure as in `Research/TracktionProbe/README.md` (Debug, `JUCE_SOURCE_DIR` from the Tracktion submodule,

@@ -135,9 +135,10 @@ The settings used are stored with each transcribed part (re-opened by Adjust) an
   pffft, the Metal shader step and the D130 pins are removed; the `instruments`/`families` tables move to General
   MIDI programs (the grouper's 73 instruments).
 - **Runtime**: ONNX Runtime 1.27.0 (MIT), pinned in `cmake/fetch-dependencies.sh`. Five graphs are exported from
-  Dettato's PyTorch code by `Tools/dettato/` (Dettato 2.0.1, Hugging Face revisions pinned in the scripts); the
-  `.onnx` files (about 125 MB together) are a pinned release asset, fetched hash-checked by `fetch-dependencies.sh`
-  and copied into the app bundle. No Python at build or run time.
+  Dettato's PyTorch code by `Tools/dettato/` (Dettato 2.0.1; the Hugging Face weight revisions are in the archive's
+  README). The `.onnx` files and the grouper's track head (`grouper_track_head.bin`), with Dettato's LICENSE and
+  NOTICE, are the release asset `dettato-models-2.0.1` of alearcy/Clef (a prerelease, 87 MB packed), fetched
+  hash-checked by `fetch-dependencies.sh` and copied into the app bundle (`Contents/Resources/Dettato`). No Python at build or run time.
   - `transcriber.onnx`: one 8 s window, input the front end's output (1, 9, 800, 288), outputs the six head logits,
     the hidden state and the stem output. Core ML (ML Program, all compute units) runs 477 of its 480 nodes; the three
     GRUs run on the CPU provider. The export rewrites three spots without changing the arithmetic (attention split,

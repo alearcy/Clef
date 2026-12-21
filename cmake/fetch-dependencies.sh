@@ -76,3 +76,9 @@ fetch_archive() {
 fetch_archive "$root/onnxruntime" \
     https://github.com/microsoft/onnxruntime/releases/download/v1.27.0/onnxruntime-osx-arm64-1.27.0.tgz \
     545e81c58152353acb0d1e8bd6ce4b62f830c0961f5b3acfedc790ffd76e477a 2 # entries start with ./
+
+# D139: Dettato 2.0.1's networks exported to ONNX (Apache-2.0, KobiMusic) and the grouper's track head, bundled into
+# the app. Exported by Tools/dettato/ (provenance and weight revisions in the archive's README.md).
+fetch_archive "$root/dettato-models" \
+    https://github.com/alearcy/Clef/releases/download/dettato-models-2.0.1/dettato-models-2.0.1.tar.gz \
+    d23e0334887a7a6fb6917436681f8a60729d070c218454719785a257cb5597b8 1
