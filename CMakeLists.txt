@@ -174,6 +174,13 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
     clef_bundle_verovio(ClefApp)
     clef_link_transcription(ClefApp)
     target_link_libraries(ClefApp PRIVATE "-framework PDFKit")
+    if(APPLE)
+        # Code the compiler emits as weak default-visibility definitions in spite of -fvisibility=hidden
+        # (JUCE's CoreMidi helpers marked API_AVAILABLE above the deployment target, libc++ ABI-tagged
+        # inlines, rpmalloc) is made local at link time, so dyld cannot coalesce it with a hosted plugin's copy.
+        target_link_options(ClefApp PRIVATE "LINKER:-unexported_symbols_list,${CMAKE_SOURCE_DIR}/cmake/ClefApp.unexported")
+        set_property(TARGET ClefApp APPEND PROPERTY LINK_DEPENDS "${CMAKE_SOURCE_DIR}/cmake/ClefApp.unexported")
+    endif()
     if(BUILD_TESTING)
         if(APPLE)
             add_test(NAME AppSymbolVisibility
