@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Transcribe dialog, Advanced open</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;font-size:13px;color:#202829}
+button{font:inherit;color:#202829;border:0;border-radius:4px;background:#D5DADA;height:26px;padding:0 12px}
+input[type=range]{accent-color:#286C64;width:100%}
+input[type=checkbox]{accent-color:#286C64;margin:0}
+input[type=number]{font:inherit;width:64px;height:24px;box-sizing:border-box;border:1px solid #C1C7C7;border-radius:4px;background:#F1F2F2;color:#202829;padding:0 6px}
+select{font:inherit;height:26px;border-radius:4px;border:1px solid #C1C7C7;background:#F1F2F2;color:#202829;padding:0 6px}
+</style>
+</helmet>
+<div style="width:720px;height:1240px;box-sizing:border-box;padding:32px 80px;background:#E4E6E6">
+<div style="font-size:11px;color:#3D494B;margin-bottom:6px">One instrument · an Advanced value edited by hand · Drums unavailable · Sections without warp</div>
+<div style="background:#F1F2F2;border:1px solid #C1C7C7;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:16px">
+  <div style="display:flex;flex-direction:column;gap:4px"><b style="font-size:14px">Transcribe to MIDI</b><span style="font-size:11px;color:#3D494B">Dettato, built in. The settings apply to the 2 selected parts.</span></div>
+
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <div style="font-size:11px;font-weight:600;color:#3D494B;letter-spacing:.04em">INSTRUMENTS</div>
+    <div style="display:flex;gap:6px"><button>Detect instruments</button><button style="background:#286C64;color:#F1F2F2">One instrument</button></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap"><button style="background:#286C64;color:#F1F2F2">Strings</button><button>Brass</button><button>Woodwinds</button><button>Keyboards</button><button>Guitars</button><button>Bass</button><button>Voice</button><button>Synth</button></div>
+    <div style="display:flex;align-items:center;gap:12px"><label for="ins" style="font-size:12px;color:#3D494B">Or one instrument</label><select id="ins"><option>Cello</option></select><span style="font-size:11px;color:#3D494B">Every note on one track named Cello; the grouper does not run.</span></div>
+    <label style="display:flex;align-items:center;gap:8px;color:#667173"><input type="checkbox" disabled>Drums</label>
+    <span style="font-size:11px;color:#3D494B;margin-top:-4px">Unavailable: "Brass stem" was recorded at 32 kHz; the drum model needs 40 kHz or more.</span>
+  </div>
+
+  <div style="height:1px;background:#C1C7C7"></div>
+
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <div style="font-size:11px;font-weight:600;color:#3D494B;letter-spacing:.04em">NOTES</div>
+    <div style="display:grid;grid-template-columns:150px 1fr 64px;gap:10px 12px;align-items:center">
+      <label for="a1">Sensitivity</label><input id="a1" type="range" value="58"><span style="text-align:right;color:#286C64;font-weight:600">Custom</span>
+      <label for="a2">Note length</label><input id="a2" type="range" value="70"><span style="text-align:right">70 %</span>
+      <label for="a3">Shortest note</label><input id="a3" type="range" max="250" value="60"><span style="text-align:right">60 ms</span>
+      <span>Clean-up</span><div style="display:flex;gap:4px"><button>Off</button><button>Gentle</button><button style="background:#286C64;color:#F1F2F2">Standard</button><button>Strong</button></div><span></span>
+      <span>Two notes on one key</span><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" checked>Second voice per key</label><span></span>
+    </div>
+    <div style="display:flex;justify-content:space-between"><button aria-expanded="true" style="background:transparent;padding:0;color:#286C64">▾ Advanced</button><button style="background:transparent;padding:0;color:#286C64">Reset</button></div>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 20px;font-size:12px;background:#EAEBEB;border-radius:6px;padding:12px">
+      <label style="display:flex;justify-content:space-between;align-items:center">Onset threshold<input type="number" value="0.18" style="border-color:#286C64"></label>
+      <label style="display:flex;justify-content:space-between;align-items:center">Second-voice threshold<input type="number" value="0.22"></label>
+      <label style="display:flex;justify-content:space-between;align-items:center">Frame threshold<input type="number" value="0.30"></label>
+      <label style="display:flex;justify-content:space-between;align-items:center">Offset threshold<input type="number" value="0.30"></label>
+      <label style="display:flex;justify-content:space-between;align-items:center">Frames below frame threshold<input type="number" value="2"></label>
+      <label style="display:flex;justify-content:space-between;align-items:center">Onset suppression (frames)<input type="number" value="3"></label>
+      <label style="display:flex;justify-content:space-between;align-items:center">Offset search start (frames)<input type="number" value="2"></label>
+      <label style="display:flex;justify-content:space-between;align-items:center;color:#667173">Smallest track (notes)<input type="number" value="30" disabled></label>
+      <label style="display:flex;justify-content:space-between;align-items:center">Repairer keep<input type="number" value="0.40"></label>
+      <label style="display:flex;justify-content:space-between;align-items:center">Repairer insert<input type="number" value="0.60"></label>
+    </div>
+    <span style="font-size:11px;color:#3D494B">Frames are 20 ms. A value edited by hand shows its macro as Custom; Reset restores the model's defaults.</span>
+  </div>
+
+  <div style="height:1px;background:#C1C7C7"></div>
+
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <div style="font-size:11px;font-weight:600;color:#3D494B;letter-spacing:.04em">TEMPO</div>
+    <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" checked>Set the project tempo from this audio</label>
+    <div style="display:grid;grid-template-columns:150px 1fr;gap:10px 12px;align-items:center">
+      <label for="s1">Tempo source</label><select id="s1" style="width:220px"><option>Strings stem (strongest onsets)</option></select>
+      <span>Mode</span><div style="display:flex;gap:4px"><button>Follow the audio</button><button>Constant</button><button style="background:#286C64;color:#F1F2F2">Sections</button></div>
+      <label for="s2">Meter</label><select id="s2" style="width:80px"><option>4/4</option></select>
+      <span></span>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" checked>Round to whole BPM</label>
+        <label style="display:flex;align-items:center;gap:8px"><input type="checkbox">Warp audio to the grid</label>
+      </div>
+    </div>
+    <div style="font-size:12px;background:#EAEBEB;border-radius:6px;padding:8px 12px">Sections: 80 BPM (bars 1–48), 83.71 BPM (bars 49–80), 4/4; audio untouched, so notes stay at their real times and may drift from the grid by up to 0.21 s. Part moves 0.42 s later so bar 1 starts on the downbeat.</div>
+    <div style="font-size:12px;color:#9B2C24">Rounding kept 83.71 BPM in bars 49–80: 84 would move a beat 41 ms from where it sounds.</div>
+  </div>
+
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px"><button>Cancel</button><button style="background:#286C64;color:#F1F2F2">Transcribe</button></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":720,"height":1240}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

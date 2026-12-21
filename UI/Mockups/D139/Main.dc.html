@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Transcribe to MIDI dialog</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;font-size:13px;color:#202829}
+button{font:inherit;color:#202829;border:0;border-radius:4px;background:#D5DADA;height:26px;padding:0 12px;cursor:pointer}
+input[type=range]{accent-color:#286C64;width:100%}
+input[type=checkbox]{accent-color:#286C64;margin:0}
+select{font:inherit;height:26px;border-radius:4px;border:1px solid #C1C7C7;background:#F1F2F2;color:#202829;padding:0 6px}
+a{color:#286C64}
+</style>
+</helmet>
+<div style="width:720px;height:1240px;box-sizing:border-box;padding:32px 80px;background:#E4E6E6">
+<div style="font-size:11px;color:#3D494B;margin-bottom:6px">Transcribe to MIDI… · 2 audio parts selected (Strings stem, Brass stem)</div>
+<div style="background:#F1F2F2;border:1px solid #C1C7C7;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:16px">
+  <div style="display:flex;flex-direction:column;gap:4px"><b style="font-size:14px">Transcribe to MIDI</b><span style="font-size:11px;color:#3D494B">Dettato, built in. The settings apply to the 2 selected parts.</span></div>
+
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <div style="font-size:11px;font-weight:600;color:#3D494B;letter-spacing:.04em">INSTRUMENTS</div>
+    <div style="display:flex;gap:6px">
+      <button onClick="{{ pickDetect }}" style="background:{{ detectBg }};color:{{ detectFg }}">Detect instruments</button>
+      <button onClick="{{ pickOne }}" style="background:{{ oneBg }};color:{{ oneFg }}">One instrument</button>
+    </div>
+    <sc-if value="{{ isDetect }}" hint-placeholder-val="{{ true }}"><span style="font-size:11px;color:#3D494B">One MIDI track per instrument found, named with its General MIDI name.</span></sc-if>
+    <sc-if value="{{ isOne }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <sc-for list="{{ families }}" as="f" hint-placeholder-count="8"><button onClick="{{ f.pick }}" style="background:{{ f.bg }};color:{{ f.fg }}">{{ f.name }}</button></sc-for>
+      </div>
+    </sc-if>
+    <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" checked="{{ drums }}" onChange="{{ toggleDrums }}">Drums <span style="font-size:11px;color:#3D494B">· drum-kit model, adds a Drums track</span></label>
+  </div>
+
+  <div style="height:1px;background:#C1C7C7"></div>
+
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <div style="font-size:11px;font-weight:600;color:#3D494B;letter-spacing:.04em">NOTES</div>
+    <div style="display:grid;grid-template-columns:150px 1fr 64px;gap:10px 12px;align-items:center">
+      <label for="sens">Sensitivity</label><input id="sens" type="range" min="0" max="100" value="{{ sens }}" onInput="{{ setSens }}"><span style="text-align:right">{{ sens }} %</span>
+      <label for="hold">Note length</label><input id="hold" type="range" min="0" max="100" value="{{ hold }}" onInput="{{ setHold }}"><span style="text-align:right">{{ hold }} %</span>
+      <label for="short">Shortest note</label><input id="short" type="range" min="0" max="250" step="10" value="{{ shortest }}" onInput="{{ setShort }}"><span style="text-align:right">{{ shortLabel }}</span>
+      <span>Clean-up</span>
+      <div style="display:flex;gap:4px"><sc-for list="{{ cleanups }}" as="c" hint-placeholder-count="4"><button onClick="{{ c.pick }}" style="background:{{ c.bg }};color:{{ c.fg }}">{{ c.name }}</button></sc-for></div><span></span>
+      <span>Two notes on one key</span><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" checked="{{ voice2 }}" onChange="{{ toggleVoice2 }}">Second voice per key</label><span></span>
+      <sc-if value="{{ drums }}" hint-placeholder-val="{{ false }}"><label for="dsens">Drum sensitivity</label></sc-if>
+      <sc-if value="{{ drums }}" hint-placeholder-val="{{ false }}"><input id="dsens" type="range" min="0" max="100" value="{{ dsens }}" onInput="{{ setDsens }}"></sc-if>
+      <sc-if value="{{ drums }}" hint-placeholder-val="{{ false }}"><span style="text-align:right">{{ dsens }} %</span></sc-if>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <button onClick="{{ toggleAdv }}" aria-expanded="{{ advOpen }}" style="background:transparent;padding:0;color:#286C64">{{ advArrow }} Advanced</button>
+      <button onClick="{{ reset }}" style="background:transparent;padding:0;color:#286C64">Reset</button>
+    </div>
+    <sc-if value="{{ advOpen }}" hint-placeholder-val="{{ false }}">
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 20px;font-size:12px;background:#EAEBEB;border-radius:6px;padding:10px 12px">
+        <span>Onset threshold <b>{{ onTh }}</b></span><span>Second-voice threshold <b>{{ v2Th }}</b></span>
+        <span>Frame threshold <b>{{ frTh }}</b></span><span>Offset threshold <b>0.30</b></span>
+        <span>Frames below frame threshold <b>2</b></span><span>Onset suppression <b>3 frames</b></span>
+        <span>Offset search start <b>2 frames</b></span><span>Smallest track <b>30 notes</b></span>
+        <span>Repairer keep <b>{{ keep }}</b></span><span>Repairer insert <b>{{ insert }}</b></span>
+        <span>Drum threshold <b>{{ dTh }}</b></span><span>Drum peak gap <b>3 frames</b></span>
+      </div>
+    </sc-if>
+  </div>
+
+  <div style="height:1px;background:#C1C7C7"></div>
+
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <div style="font-size:11px;font-weight:600;color:#3D494B;letter-spacing:.04em">TEMPO</div>
+    <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" checked="{{ tempoOn }}" onChange="{{ toggleTempo }}">Set the project tempo from this audio</label>
+    <sc-if value="{{ tempoOn }}" hint-placeholder-val="{{ true }}">
+      <div style="display:grid;grid-template-columns:150px 1fr;gap:10px 12px;align-items:center">
+        <label for="src">Tempo source</label><select id="src" style="width:220px"><option>Strings stem (strongest onsets)</option><option>Brass stem</option></select>
+        <span>Mode</span>
+        <div style="display:flex;gap:4px"><sc-for list="{{ modes }}" as="m" hint-placeholder-count="3"><button onClick="{{ m.pick }}" style="background:{{ m.bg }};color:{{ m.fg }}">{{ m.name }}</button></sc-for></div>
+        <label for="meter">Meter</label><select id="meter" style="width:80px"><option>4/4</option><option>3/4</option><option>6/8</option></select>
+        <span></span>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <label style="display:flex;align-items:center;gap:8px;color:{{ stabFg }}"><input type="checkbox" checked="{{ round }}" disabled="{{ follow }}" onChange="{{ toggleRound }}">Round to whole BPM</label>
+          <label style="display:flex;align-items:center;gap:8px;color:{{ stabFg }}"><input type="checkbox" checked="{{ warp }}" disabled="{{ follow }}" onChange="{{ toggleWarp }}">Warp audio to the grid <span style="font-size:11px;color:#3D494B">· warp markers on every beat; Reset Warp removes them</span></label>
+        </div>
+      </div>
+      <div style="font-size:12px;background:#EAEBEB;border-radius:6px;padding:8px 12px;margin-top:10px">{{ summary }}</div>
+    </sc-if>
+  </div>
+
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px"><button>Cancel</button><button style="background:#286C64;color:#F1F2F2">Transcribe</button></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":720,"height":1240}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { inst:'detect', fam:'Strings', drums:false, sens:50, hold:50, shortest:0, clean:'Standard', voice2:true, dsens:50, adv:false, tempoOn:true, mode:'Constant', round:true, warp:true }; }
+  renderVals() {
+    const s = this.state, on = '#286C64', onF = '#F1F2F2', off = '#D5DADA', offF = '#202829';
+    const pw = (x, a, b, c) => x <= 50 ? a + (b - a) * x / 50 : b + (c - b) * (x - 50) / 50;
+    const onTh = pw(s.sens, 0.60, 0.25, 0.08), frTh = pw(s.hold, 0.65, 0.40, 0.15), dTh = pw(s.dsens, 0.80, 0.50, 0.20);
+    const cl = { Off:['—','—'], Gentle:['0.25','0.75'], Standard:['0.40','0.60'], Strong:['0.55','0.50'] }[s.clean];
+    const seg = (names, cur, key) => names.map(n => ({ name:n, bg: n === cur ? on : off, fg: n === cur ? onF : offF, pick: () => this.setState({ [key]: n }) }));
+    const follow = s.mode === 'Follow the audio';
+    const summary = follow ? 'Follows the audio: 412 tempo points, 76.8–83.1 BPM, 4/4, downbeat at 0:00.42; no warp.'
+      : s.mode === 'Sections' ? 'Sections: 80 BPM (bars 1–48), 84 BPM (bars 49–80), 4/4; audio warped; part moves 0.42 s later so bar 1 starts on the downbeat.'
+      : '79.6 BPM, steady within ±1.8 BPM → ' + (s.round ? '80 BPM' : '79.62 BPM') + ', 4/4' + (s.warp ? ', audio warped' : ', audio untouched') + '; part moves 0.42 s later so bar 1 starts on the downbeat.';
+    return {
+      isDetect: s.inst === 'detect', isOne: s.inst === 'one',
+      detectBg: s.inst === 'detect' ? on : off, detectFg: s.inst === 'detect' ? onF : offF,
+      oneBg: s.inst === 'one' ? on : off, oneFg: s.inst === 'one' ? onF : offF,
+      pickDetect: () => this.setState({ inst:'detect' }), pickOne: () => this.setState({ inst:'one' }),
+      families: seg(['Strings','Brass','Woodwinds','Keyboards','Guitars','Bass','Voice','Synth'], s.fam, 'fam'),
+      drums: s.drums, toggleDrums: () => this.setState({ drums: !s.drums }),
+      sens: s.sens, hold: s.hold, shortest: s.shortest, dsens: s.dsens,
+      shortLabel: s.shortest < 10 ? 'Off' : s.shortest + ' ms',
+      setSens: e => this.setState({ sens: +e.target.value }), setHold: e => this.setState({ hold: +e.target.value }),
+      setShort: e => this.setState({ shortest: +e.target.value }), setDsens: e => this.setState({ dsens: +e.target.value }),
+      cleanups: seg(['Off','Gentle','Standard','Strong'], s.clean, 'clean'),
+      voice2: s.voice2, toggleVoice2: () => this.setState({ voice2: !s.voice2 }),
+      advOpen: s.adv, advArrow: s.adv ? '▾' : '▸', toggleAdv: () => this.setState({ adv: !s.adv }),
+      reset: () => this.setState({ sens:50, hold:50, shortest:0, clean:'Standard', voice2:true, dsens:50 }),
+      onTh: onTh.toFixed(2), v2Th: (0.3 * onTh / 0.25).toFixed(2), frTh: frTh.toFixed(2), dTh: dTh.toFixed(2), keep: cl[0], insert: cl[1],
+      tempoOn: s.tempoOn, toggleTempo: () => this.setState({ tempoOn: !s.tempoOn }),
+      modes: seg(['Follow the audio','Constant','Sections'], s.mode, 'mode'),
+      follow, stabFg: follow ? '#667173' : '#202829',
+      round: s.round, warp: s.warp, toggleRound: () => this.setState({ round: !s.round }), toggleWarp: () => this.setState({ warp: !s.warp }),
+      summary
+    };
+  }
+}
+</script>
+</body>
+</html>
