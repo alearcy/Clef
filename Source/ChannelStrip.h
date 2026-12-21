@@ -211,7 +211,8 @@ private:
     std::vector<std::unique_ptr<juce::Component>> owned;
     std::vector<Block> blocks;
     std::vector<std::pair<juce::String, int>> headingRows;
-    juce::Rectangle<int> meterArea;
+    juce::Rectangle<int> meterArea, reductionArea;
+    float reduction = 0.0f; // D140: the live gain reduction the yellow column shows
     int contentHeight = 0;
     juce::ValueTree target;
     struct LiveSend { int bus = 0; juce::Slider* level = nullptr; juce::Label* readout = nullptr; };

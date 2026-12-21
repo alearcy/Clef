@@ -774,6 +774,9 @@ public:
     // `present` is false when the channel has no Clef EQ; the strips then draw a flat, disabled line.
     struct EqCurve { bool present = false, active = false; int slot = -1; std::vector<float> db; };
     EqCurve eqCurve(const juce::ValueTree& identity, int points) const;
+    // D140: the deepest live gain reduction (dB, <= 0) of the channel's inserts that report one (Clef Compressor);
+    // 0 when none does. The strips' yellow column reads it.
+    float gainReductionDb(const juce::ValueTree& identity) const;
     bool effectBypassed(int slot, const juce::ValueTree&) const;
     // FX 1 on a hybrid channel is an insert like any other, so it can be bypassed too.
     bool instrumentBypassed(const juce::ValueTree&) const;

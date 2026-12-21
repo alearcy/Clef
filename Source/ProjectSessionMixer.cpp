@@ -14,6 +14,7 @@
 #include "StereoWidthPlugin.h"
 #include "BuiltinFx.h"
 #include "BuiltinEqPlugin.h"
+#include "BuiltinCompressorPlugin.h"
 #include "PartGainPlugin.h"
 #include "ChannelMutePlugin.h"
 #include "ParameterAction.h"
@@ -742,6 +743,15 @@ ProjectSession::EqCurve ProjectSession::eqCurve(const juce::ValueTree& identity,
             break;
         }
     return curve;
+}
+float ProjectSession::gainReductionDb(const juce::ValueTree& identity) const
+{
+    float deepest = 0.0f;
+    if (auto* track = resolveTrack(identity))
+        for (auto* plugin : effectPlugins(*track))
+            if (auto* compressor = dynamic_cast<builtinFx::CompressorPlugin*>(plugin); compressor != nullptr && compressor->isEnabled())
+                deepest = juce::jmin(deepest, compressor->liveReductionDb());
+    return deepest;
 }
 juce::Result ProjectSession::loadEffect(const juce::PluginDescription& description, const juce::ValueTree& identity,
                                          int beforeSlot)

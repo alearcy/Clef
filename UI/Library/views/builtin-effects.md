@@ -2,7 +2,7 @@
 name: Built-in effects
 kind: view
 status: app-local
-source: [Source/BuiltinEqEditor.cpp, Source/BuiltinFxUi.h, Source/EqCurveView.h]
+source: [Source/BuiltinEqEditor.cpp, Source/BuiltinCompressorEditor.cpp, Source/BuiltinFxUi.h, Source/EqCurveView.h]
 components: [knob, knob-cell, segmented-control, text-button, level-meter]
 snapshot: pending
 ---
@@ -30,6 +30,14 @@ moves it (Shift: fine); wheel changes Q; double-click removes; right-click offer
 band title and type, type segments (Bell, Low shelf, High shelf, Low cut, High cut, Notch), slope segments
 (12, 24, 48) for cuts, then Freq, Gain, Q, the *Dynamic* toggle, Thresh, Range, Attack, Release and, at the
 right end, Output.
+
+## Clef Compressor (D140)
+760 × 300. Top row: *Auto makeup* toggle, "Oversampling" caption and *Off | 2x | 4x* segments, and right-aligned
+the key in use ("Key: track" or "Key: sidechain", chosen in the window's sidechain header). Display 150 high,
+a ten-second history scrolling right to left at 2 px per 10 ms: `grid` lines every 12 dB (−60…0, labelled
+left), the key level as a 1 px `secondary` line, the gain reduction as a `solo` fill at 75 % hanging from the
+top (0…−24 dB over the height), the threshold as a dashed `accent` line, "GR −x.x dB" top right. Node box:
+Thresh, Ratio, Knee, Attack, Release, Makeup, Mix, SC HPF.
 
 ## EQ curve in the strips
 A 30 px `canvas` band at the top of the Inserts section of every mixer strip and of the channel strip,

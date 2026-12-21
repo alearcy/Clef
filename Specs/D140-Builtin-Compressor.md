@@ -18,16 +18,18 @@ A classic feed-forward compressor as a normal plugin, with a scrolling display o
 - The gain-reduction column is always visible on every strip, idle (empty) when no plugin on the channel reports gain reduction.
 ## DSP and quality
 
-- Peak/RMS detector in the log domain, smooth knee, attack/release ballistics independent of sample rate.
-- Optional 2x/4x oversampling (default off) for the gain stage; latency reported when enabled.
-- Sidechain routing uses the shared sidechain support (see D17/PDC); the "sidechain input available in every plugin window" request is handled as its own item, see Open points.
-- Audio-thread rules from AGENTS.md; the display reads gain reduction via a lock-free FIFO.
+- Stereo-linked peak level in dB; static curve with a quadratic soft knee; gain reduction smoothed in the log domain by a smooth decoupled peak detector (attack when the reduction deepens, release otherwise), time constants independent of the sample rate (Giannoulis, Massberg, Reiss 2012).
+- Key: the track, or the plugin's "Sidechain L/R" input when a source is chosen in the plugin window's sidechain header ("Key: sidechain" in the editor). Optional key high-pass (SC HPF, off below 20 Hz).
+- Auto make-up gives back half of what the curve takes from a 0 dBFS signal; manual make-up adds to it. Mix blends dry and compressed (parallel), dry and wet mixed inside the oversampled block so they stay aligned.
+- Oversampling Off / 2x / 4x (default 2x): JUCE half-band equiripple FIR, maximum quality, integer latency reported to PDC; a change restarts playback. Detector and gain stage run at the higher rate, so fast attacks do not alias and inter-sample peaks are seen.
+- Lock-free publication: a held live gain reduction (recovers at 40 dB/s) for the strip column, a 10 ms frame history (key level, reduction) for the display.
+- Listed as "Clef Compressor" (maker Clef, format Clef).
 
 ## Open points
 
-- Which hosted third-party plugins can expose gain reduction (most VST3/AU do not report it); v1 covers built-in plugins only unless a standard parameter is found.
+- Which hosted third-party plugins can expose gain reduction (most VST3/AU do not report it); v1 covers Clef Compressor only.
 
-- A generic sidechain selector in every plugin window needs its own spec once the existing sidechain/routing implementation is reviewed.
+- Every plugin window already carries the sidechain header (D58) for plugins with a sidechain input; Clef Compressor and Clef EQ expose one, so the header appears for them too.
 
 ## Acceptance
 

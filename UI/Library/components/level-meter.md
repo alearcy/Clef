@@ -27,6 +27,12 @@ Strips draw a dB scale beside the meter (`ChannelStrip::paintMeterScale`), on th
 (ticks never are). Both strips use `ComposerStyleChannel.h` for the
 14 px stereo pair, its outline and 2 px centre gap. The scale sits between fader and meter.
 
+## Gain reduction (D140)
+Every mixer strip and the channel strip carry a 5-pixel gain-reduction column 3 pixels right of the stereo
+meter, on the same travel, in the same `divider` outline (`style::paintGainReduction`): a `background` well
+with a `solo` (yellow) bar falling from the top, 0 to −24 dB on a linear dB scale. It is always shown;
+with no plugin reporting gain reduction on the channel (today: Clef Compressor) it stays empty.
+
 ## Behaviour
 Smoothing, hold timing and dB conversion stay with the host on the message thread. A clip latches
 until clicked.

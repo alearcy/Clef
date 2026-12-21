@@ -10,8 +10,9 @@ namespace composer::builtinFx
 inline constexpr const char* formatName = "Clef";
 inline constexpr const char* makerName = "Clef";
 inline constexpr const char* equalizerType = "composerEqualizer";
+inline constexpr const char* compressorType = "composerCompressor";
 
-inline juce::StringArray types() { return { equalizerType }; }
+inline juce::StringArray types() { return { equalizerType, compressorType }; }
 inline bool isType(const juce::String& type) { return types().contains(type); }
 
 inline juce::PluginDescription describe(const juce::String& type, const juce::String& name, const juce::String& category)
@@ -31,7 +32,7 @@ inline juce::PluginDescription describe(const juce::String& type, const juce::St
 
 inline juce::Array<juce::PluginDescription> descriptions()
 {
-    return { describe(equalizerType, "Clef EQ", "EQ") };
+    return { describe(equalizerType, "Clef EQ", "EQ"), describe(compressorType, "Clef Compressor", "Dynamics") };
 }
 
 inline bool isBuiltin(const juce::PluginDescription& d) { return d.pluginFormatName == formatName && isType(d.fileOrIdentifier); }

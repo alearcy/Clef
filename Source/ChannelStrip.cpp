@@ -289,6 +289,7 @@ void ChannelStrip::paint(juce::Graphics& g)
             { onFader(ballistics.peakL), onFader(ballistics.holdL), clipTicks > 0 },
             { onFader(ballistics.peakR), onFader(ballistics.holdR), clipTicks > 0 });
         paintMeterScale(g, meterArea, true, [this](double db) { return faderFractionForDb(faderSlider, db); });
+        style::paintGainReduction(g, reductionArea, reduction);
     }
 }
 
@@ -507,7 +508,10 @@ void ChannelStrip::layoutContent()
             if (value.component != nullptr) value.component->setBounds(left, y + faderHeight + 2, width, 16);
             // The meter spans exactly the fader's travel (inside the cap's inset), so one scale reads both.
             const int inset = getLookAndFeel().getSliderThumbRadius(faderSlider);
-            meterArea = { left + width - style::meterWidth, y + inset, style::meterWidth, juce::jmax(0, faderHeight - inset * 2) };
+            // D140: the gain-reduction column sits right of the meter, always there.
+            const int travel = juce::jmax(0, faderHeight - inset * 2);
+            reductionArea = { left + width - style::reductionWidth, y + inset, style::reductionWidth, travel };
+            meterArea = { reductionArea.getX() - style::reductionGap - style::meterWidth, y + inset, style::meterWidth, travel };
             y += faderHeight + 20 + block.gapAfter;
             continue;
         }
@@ -1371,6 +1375,11 @@ void ChannelStrip::timerCallback()
     ballistics.update(reading);
     if (reading.clipped) clipTicks = 30;
     else if (clipTicks > 0) --clipTicks;
+    if (const auto r = session.gainReductionDb(target); !juce::approximatelyEqual(r, reduction))
+    {
+        reduction = r;
+        repaint(reductionArea.expanded(2));
+    }
     if (before == shown()) return; // a resting meter repaints nothing
     if (meterArea.isEmpty()) repaint();
     else repaint(meterArea.expanded(0, 18));

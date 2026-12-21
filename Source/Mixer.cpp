@@ -668,6 +668,9 @@ public:
         fader.setBounds(bottom.removeFromLeft(style::faderWidth));
         // The meter spans exactly the fader's travel (the cap's inset), so one scale reads both.
         const int inset = getLookAndFeel().getSliderThumbRadius(fader);
+        // D140: the gain-reduction column, right of the meter, always there.
+        reductionArea = bottom.removeFromRight(style::reductionWidth).withTrimmedTop(inset).withTrimmedBottom(inset);
+        bottom.removeFromRight(style::reductionGap);
         meterArea = bottom.removeFromRight(style::meterWidth).withTrimmedTop(inset).withTrimmedBottom(inset);
     }
 
@@ -705,6 +708,7 @@ public:
             { toFader(ballistics.peakL), toFader(ballistics.holdL), clipTicks > 0 },
             { toFader(ballistics.peakR), toFader(ballistics.holdR), clipTicks > 0 });
         ChannelStrip::paintMeterScale(g, meterArea, true, law);
+        style::paintGainReduction(g, reductionArea, reduction);
     }
 
     void pollMeter()
@@ -715,6 +719,11 @@ public:
         ballistics.update(reading);
         clipTicks = reading.clipped ? 30 : juce::jmax(0, clipTicks - 1);
         repaint(meterArea.expanded(2));
+        if (const auto r = session.gainReductionDb(track); !juce::approximatelyEqual(r, reduction))
+        {
+            reduction = r;
+            repaint(reductionArea.expanded(2));
+        }
     }
 
     void mouseDown(const juce::MouseEvent& e) override
@@ -993,7 +1002,8 @@ private:
     bool dragging = false, dragStarted = false;
     juce::String builtSignature;
     Metrics metrics;
-    juce::Rectangle<int> meterArea;
+    juce::Rectangle<int> meterArea, reductionArea;
+    float reduction = 0.0f; // D140
     ProjectSession::MeterBallistics ballistics;
     int clipTicks = 0;
 };
