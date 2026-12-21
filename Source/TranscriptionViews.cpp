@@ -43,12 +43,23 @@ juce::String InstrumentChooser::answer() const
     return {};
 }
 
-std::vector<int> InstrumentChooser::ids(const juce::String& answer)
+std::optional<transcription::Settings> InstrumentChooser::settings(const juce::String& answer)
 {
-    if (answer.startsWith("instrument:")) return { answer.fromFirstOccurrenceOf(":", false, false).getIntValue() };
+    transcription::Settings result;
+    if (answer.startsWith("instrument:"))
+    {
+        result.detectInstruments = false;
+        result.instrument = answer.fromFirstOccurrenceOf(":", false, false).getIntValue();
+        result.drums = result.instrument == transcription::drumKit;
+        return result;
+    }
     for (const auto& family : transcription::families())
-        if (answer == family.name) return family.ids;
-    return {};
+        if (answer == family.name)
+        {
+            result.drums = answer == "Drums";
+            return result;
+        }
+    return std::nullopt;
 }
 
 juce::String InstrumentChooser::label(const juce::String& answer)
@@ -175,141 +186,70 @@ void TranscriptionStrip::resized()
     cancelButton.setBounds(getLocalBounds().reduced(8, 0).removeFromRight(88).withSizeKeepingCentre(88, 26));
 }
 
-ModelDownloads::ModelDownloads() : juce::Thread("Model download") {}
-ModelDownloads::~ModelDownloads()
-{
-    stop.store(true);
-    stopThread(-1);
-}
-
-bool ModelDownloads::start(const transcription::Model& wanted, const juce::File& target)
-{
-    if (model != nullptr) return false;
-    stopThread(-1);
-    model = &wanted;
-    folder = target;
-    stop.store(false);
-    finished.store(false);
-    fraction.store(0);
-    startThread();
-    startTimerHz(4);
-    return true;
-}
-
-void ModelDownloads::run()
-{
-    result = transcription::download(*model, juce::URL(juce::String(transcription::modelSource) + model->file), folder, stop,
-                                     [this](float value) { fraction.store(value); });
-    finished.store(true, std::memory_order_release);
-}
-
-void ModelDownloads::timerCallback()
-{
-    if (!finished.load(std::memory_order_acquire)) return;
-    stopTimer();
-    const auto* done = std::exchange(model, nullptr);
-    if (result.wasOk()) { if (onDone) onDone(*done); }
-    else if (!stop.load() && onError) onError(result.getErrorMessage());
-}
-
-TranscriptionSettingsPage::TranscriptionSettingsPage(Services s) : services(std::move(s))
+TranscriptionSettingsPage::TranscriptionSettingsPage(juce::File oldModels) : folder(std::move(oldModels))
 {
     setTitle("Transcription");
-    intro.setText("Audio-to-MIDI runs on this Mac. Models are kept in ~/Library/Application Support/Clef/Models.",
-                  juce::dontSendNotification);
-    licence.setText(juce::String("The models are by Kyutai and Mirelo, licensed ") + transcription::licenceName
-                    + ": non-commercial use only. The licence is shown before every download.", juce::dontSendNotification);
-    for (auto* label : { &intro, &licence })
+    engine.setText(juce::String::fromUTF8("Audio-to-MIDI runs on this Mac with Dettato 2.0.1, built in: no download, "
+                                          "no network."), juce::dontSendNotification);
+    licence.setText("Dettato by KobiMusic is licensed", juce::dontSendNotification);
+    notice.setText("The instrument grouper was trained partly on recordings licensed for non-commercial research "
+                   "(MUSDB18, IRMAS).", juce::dontSendNotification);
+    for (auto* label : { &engine, &licence, &notice, &old })
     {
-        label->setColour(juce::Label::textColourId, palette::secondary);
+        label->setColour(juce::Label::textColourId, label == &engine ? palette::text : palette::secondary);
         label->setMinimumHorizontalScale(1.0f);
         addAndMakeVisible(label);
     }
-    for (const auto& model : transcription::models)
-    {
-        auto* row = rows.add(new Row);
-        row->name.setButtonText(model.name);
-        row->name.setTitle(juce::String("Use the ") + model.name + " model");
-        row->name.setColour(juce::TextButton::buttonOnColourId, palette::content);
-        row->name.onClick = [this, &model] { select(model); };
-        row->size.setText(model.size, juce::dontSendNotification);
-        row->action.onClick = [this, &model]
-        {
-            if (services.downloads->active() == &model) services.downloads->cancel();
-            else { select(model); if (canRemove()) remove(); else download(); }
-        };
-        for (auto* component : std::initializer_list<juce::Component*> { &row->name, &row->size, &row->state, &row->action })
-            addAndMakeVisible(component);
-    }
-    refresh();
-    startTimerHz(4);
-}
-
-const transcription::Model& TranscriptionSettingsPage::selected() const
-{
-    return transcription::modelById(services.settings->getValue("transcriptionModel", "medium"));
-}
-
-void TranscriptionSettingsPage::select(const transcription::Model& model)
-{
-    services.settings->setValue("transcriptionModel", juce::String(model.id));
+    licenceLink.setJustificationType(juce::Justification::centredLeft);
+    addAndMakeVisible(licenceLink);
+    removeButton.setTitle("Remove the old MuScriptor models");
+    removeButton.onClick = [this] { remove(); };
+    addChildComponent(removeButton);
     refresh();
 }
 
-bool TranscriptionSettingsPage::canDownload() const
+int64_t TranscriptionSettingsPage::oldModelBytes(const juce::File& folder)
 {
-    return services.downloads->active() == nullptr && !transcription::isDownloaded(selected(), services.folder);
+    int64_t total = 0;
+    for (const auto& file : folder.findChildFiles(juce::File::findFiles, false, "muscriptor*.gguf"))
+        total += file.getSize();
+    return total;
 }
 
-bool TranscriptionSettingsPage::canRemove() const
+bool TranscriptionSettingsPage::removeOldModels(const juce::File& folder)
 {
-    return transcription::isDownloaded(selected(), services.folder) && !(services.transcribing && services.transcribing());
+    bool moved = true;
+    for (const auto& file : folder.findChildFiles(juce::File::findFiles, false, "muscriptor*.gguf"))
+        moved = file.moveToTrash() && moved;
+    return moved;
 }
-
-void TranscriptionSettingsPage::download() { if (canDownload() && services.download) services.download(selected()); }
 
 void TranscriptionSettingsPage::remove()
 {
-    if (canRemove()) services.folder.getChildFile(selected().file).moveToTrash();
+    if (canRemove()) removeOldModels(folder);
     refresh();
 }
 
 void TranscriptionSettingsPage::refresh()
 {
-    const auto* active = services.downloads->active();
-    for (int i = 0; i < rows.size(); ++i)
-    {
-        const auto& model = transcription::models[i];
-        auto& row = *rows[i];
-        const auto here = transcription::isDownloaded(model, services.folder);
-        const auto chosen = &model == &selected();
-        row.name.setToggleState(chosen, juce::dontSendNotification);
-        juce::String state = here ? "Downloaded" : "Not downloaded";
-        if (active == &model) state = "Downloading " + juce::String(juce::roundToInt(services.downloads->progress() * 100.0f)) + " %";
-        else if (chosen && here) state << juce::String::fromUTF8(" · in use");
-        row.state.setText(state, juce::dontSendNotification);
-        row.action.setButtonText(active == &model ? juce::String("Cancel") : here ? juce::String("Remove") : juce::String::fromUTF8("Download…"));
-        row.action.setTitle(row.action.getButtonText() + " " + model.name);
-        row.action.setEnabled(active == &model || (here ? !(services.transcribing && services.transcribing()) : active == nullptr));
-    }
+    const auto bytes = oldModelBytes(folder);
+    old.setText(bytes > 0 ? "Old MuScriptor models (" + juce::File::descriptionOfSizeInBytes(bytes) + ") are no longer used."
+                          : juce::String(), juce::dontSendNotification);
+    removeButton.setVisible(bytes > 0);
 }
 
 void TranscriptionSettingsPage::resized()
 {
-    auto area = getLocalBounds().reduced(16, 8);
-    intro.setBounds(area.removeFromTop(40));
-    area.removeFromTop(8);
-    for (auto* row : rows)
-    {
-        auto line = area.removeFromTop(rowHeight).withTrimmedRight(std::max(0, area.getWidth() - 620)).reduced(0, 9);
-        row->name.setBounds(line.removeFromLeft(96));
-        line.removeFromLeft(12);
-        row->size.setBounds(line.removeFromLeft(80));
-        row->action.setBounds(line.removeFromRight(110));
-        row->state.setBounds(line);
-    }
+    auto area = getLocalBounds().reduced(16, 8).withTrimmedRight(std::max(0, getWidth() - 652));
+    engine.setBounds(area.removeFromTop(rowHeight));
+    auto line = area.removeFromTop(28);
+    licence.setBounds(line.removeFromLeft(juce::GlyphArrangement::getStringWidthInt(style::font(style::metrics::body), licence.getText()) + 12));
+    licenceLink.setBounds(line.removeFromLeft(100));
+    notice.setBounds(area.removeFromTop(44));
     area.removeFromTop(12);
-    licence.setBounds(area.removeFromTop(44));
+    line = area.removeFromTop(rowHeight).reduced(0, 9);
+    removeButton.setBounds(line.removeFromRight(110));
+    old.setBounds(line);
 }
 
 void TranscriptionSettingsPage::paint(juce::Graphics& g) { g.fillAll(palette::background); }

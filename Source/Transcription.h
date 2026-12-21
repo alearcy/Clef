@@ -1,6 +1,6 @@
 #pragma once
-// D131: the parts of audio-to-MIDI transcription that need no model and no document: the instruments the composer
-// can ask for, the cleaning of the model's notes, and the dynamics read from the audio. Times are seconds.
+// D131, D139: the parts of audio-to-MIDI transcription that need no model and no document: the instruments and the
+// settings, the cleaning of the model's notes, and the dynamics read from the audio. Times are seconds.
 #include <juce_core/juce_core.h>
 #include <algorithm>
 #include <cmath>
@@ -9,17 +9,26 @@
 
 namespace composer::transcription
 {
-// The model's instrument groups; the ids are msl::InstrumentGroup's values (checked in MuscriptorBackend.cpp).
+// D139: the instruments Dettato's grouper names (its 73), by the General MIDI program a track of each is written
+// with, and the drum kit. Families group them for the instrument menu.
+inline constexpr int drumKit = 128; // Note::instrument of a drum hit
 struct Instrument { int id; const char* name; };
 inline constexpr Instrument instruments[] = {
-    { 0, "Acoustic Piano" }, { 1, "Electric Piano" }, { 2, "Chromatic Percussion" }, { 3, "Organ" },
-    { 4, "Acoustic Guitar" }, { 5, "Clean Electric Guitar" }, { 6, "Distorted Electric Guitar" },
-    { 7, "Acoustic Bass" }, { 8, "Electric Bass" }, { 9, "Violin" }, { 10, "Viola" }, { 11, "Cello" },
-    { 12, "Contrabass" }, { 13, "Harp" }, { 14, "Timpani" }, { 15, "String Ensemble" }, { 16, "Synth Strings" },
-    { 17, "Voice" }, { 18, "Orchestra Hit" }, { 19, "Trumpet" }, { 20, "Trombone" }, { 21, "Tuba" },
-    { 22, "French Horn" }, { 23, "Brass Section" }, { 24, "Soprano and Alto Sax" }, { 25, "Tenor Sax" },
-    { 26, "Baritone Sax" }, { 27, "Oboe" }, { 28, "English Horn" }, { 29, "Bassoon" }, { 30, "Clarinet" },
-    { 31, "Flutes" }, { 32, "Synth Lead" }, { 33, "Synth Pad" }, { 36, "Drums" } };
+    { 0, "Piano" }, { 4, "Electric Piano" }, { 6, "Harpsichord" }, { 7, "Clavinet" }, { 46, "Harp" }, { 8, "Celesta" },
+    { 9, "Glockenspiel" }, { 10, "Music Box" }, { 11, "Vibraphone" }, { 12, "Marimba" }, { 13, "Xylophone" },
+    { 14, "Tubular Bells" }, { 15, "Dulcimer" }, { 108, "Kalimba" }, { 112, "Tinkle Bell" }, { 114, "Steel Drums" },
+    { 16, "Organ" }, { 19, "Church Organ" }, { 20, "Reed Organ" }, { 21, "Accordion" }, { 22, "Harmonica" },
+    { 24, "Acoustic Guitar" }, { 26, "Electric Guitar" }, { 104, "Sitar" }, { 105, "Banjo" }, { 106, "Shamisen" },
+    { 107, "Koto" }, { 32, "Double Bass" }, { 33, "Electric Bass" }, { 38, "Synth Bass" }, { 40, "Violin" },
+    { 41, "Viola" }, { 42, "Cello" }, { 44, "String Ensemble" }, { 50, "Synth Strings" }, { 52, "Voice" },
+    { 54, "Synth Voice" }, { 56, "Trumpet" }, { 57, "Trombone" }, { 58, "Tuba" }, { 60, "French Horn" },
+    { 61, "Brass Section" }, { 62, "Synth Brass" }, { 64, "Soprano Sax" }, { 65, "Alto Sax" }, { 66, "Tenor Sax" },
+    { 67, "Baritone Sax" }, { 68, "Oboe" }, { 69, "English Horn" }, { 70, "Bassoon" }, { 71, "Clarinet" },
+    { 109, "Bagpipe" }, { 111, "Shanai" }, { 72, "Piccolo" }, { 73, "Flute" }, { 74, "Recorder" }, { 75, "Pan Flute" },
+    { 76, "Blown Bottle" }, { 77, "Shakuhachi" }, { 78, "Whistle" }, { 79, "Ocarina" }, { 55, "Orchestra Hit" },
+    { 80, "Synth Lead" }, { 88, "Synth Pad" }, { 96, "Synth Effects" }, { 47, "Timpani" }, { 113, "Agogo" },
+    { 115, "Woodblock" }, { 116, "Taiko" }, { 117, "Melodic Tom" }, { 118, "Synth Drum" }, { 119, "Reverse Cymbal" },
+    { 120, "Sound Effect" }, { drumKit, "Drums" } };
 
 inline juce::String instrumentName(int id)
 {
@@ -32,12 +41,31 @@ struct Family { const char* name; std::vector<int> ids; };
 inline const std::vector<Family>& families()
 {
     static const std::vector<Family> result {
-        { "Strings", { 9, 10, 11, 12, 15 } }, { "Brass", { 19, 20, 21, 22, 23 } },
-        { "Woodwinds", { 24, 25, 26, 27, 28, 29, 30, 31 } }, { "Keyboards", { 0, 1, 2, 3 } },
-        { "Guitars", { 4, 5, 6 } }, { "Bass", { 7, 8 } }, { "Drums", { 14, 36 } }, { "Voice", { 17 } },
-        { "Synth", { 16, 32, 33 } } };
+        { "Strings", { 40, 41, 42, 32, 44, 50 } }, { "Brass", { 56, 57, 58, 60, 61, 62 } },
+        { "Woodwinds", { 72, 73, 74, 68, 69, 71, 70, 64, 65, 66, 67, 75, 77, 79 } },
+        { "Keyboards", { 0, 4, 6, 7, 8, 16, 19, 20, 21, 9, 11, 12, 13, 14 } }, { "Guitars", { 24, 26, 46, 104, 105, 106, 107 } },
+        { "Bass", { 32, 33, 38 } }, { "Drums", { drumKit, 47, 116, 117 } }, { "Voice", { 52, 54 } },
+        { "Synth", { 80, 88, 96, 38, 50, 62 } } };
     return result;
 }
+
+// What the composer can tune (Spec D139 › Dialog); the defaults are the models' own config.json values.
+struct Settings
+{
+    bool detectInstruments = true;      // the grouper: a track per instrument found; else every note on `instrument`
+    int instrument = 0;                 // a General MIDI program, for one instrument
+    bool drums = false;                 // the drum-kit model (sources of 40 kHz or more)
+    double onset = 0.25, offset = 0.3, frame = 0.4, secondVoice = 0.3;
+    bool twoVoices = true;              // the transcriber's second voice per key
+    int lowFrames = 2, suppression = 3, offsetStart = 2;
+    bool repair = true;                 // Clean-up: the evidence repairer
+    double keep = 0.4, insert = 0.6;
+    double shortestNote = 0;            // seconds; 0 keeps every note
+    int smallestTrack = 30;             // notes
+    double drumThreshold = 0.5;
+    int drumGap = 3;                    // frames of 20 ms
+    bool operator== (const Settings&) const = default;
+};
 
 struct Note
 {
@@ -139,11 +167,12 @@ inline double peakLevel(const std::vector<float>& env, double from, double to)
     return *std::max_element(env.begin() + static_cast<std::ptrdiff_t>(first), env.begin() + static_cast<std::ptrdiff_t>(last));
 }
 
+// Pitched notes only: drum hits keep the drum model's velocity (D139).
 inline void applyVelocities(std::vector<Note>& notes, const std::vector<float>& env)
 {
     const auto reference = referenceLevel(env);
     for (auto& note : notes)
-        note.velocity = levelValue(peakLevel(env, note.onset, std::min(note.offset, note.onset + 0.08)), reference);
+        if (note.instrument != drumKit) note.velocity = levelValue(peakLevel(env, note.onset, std::min(note.offset, note.onset + 0.08)), reference);
 }
 
 // The audio level as notation dynamics: the loudest passage is ff and each dynamicStep dB below is one level softer.

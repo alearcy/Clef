@@ -30,9 +30,11 @@ std::vector<float> resample(const std::vector<float>& input, double fromRate, do
     return output;
 }
 
-juce::Result readRegion(const audioAnalysis::Region& region, const std::atomic<bool>& cancel, std::vector<float>& samples)
+juce::Result readRegion(const audioAnalysis::Region& region, const std::atomic<bool>& cancel, std::vector<float>& samples,
+                        std::vector<float>* drumSamples)
 {
     samples.clear();
+    if (drumSamples) drumSamples->clear();
     juce::AudioFormatManager formats;
     formats.registerBasicFormats();
     std::unique_ptr<juce::AudioFormatReader> reader(formats.createReaderFor(region.file));
@@ -62,13 +64,13 @@ juce::Result readRegion(const audioAnalysis::Region& region, const std::atomic<b
     }
     if (region.reversed) std::reverse(mono.begin(), mono.end());
     samples = resample(mono, reader->sampleRate, modelSampleRate);
+    if (drumSamples && reader->sampleRate >= drumSourceRate) *drumSamples = resample(mono, reader->sampleRate, drumSampleRate);
     return juce::Result::ok();
 }
 
-Job::Job(std::unique_ptr<TranscriptionBackend> engine, juce::File modelFile, std::vector<audioAnalysis::Region> regions,
-         std::vector<int> ids)
-    : juce::Thread("Audio to MIDI"), backend(std::move(engine)), model(std::move(modelFile)), inputs(std::move(regions)),
-      instrumentIds(std::move(ids))
+Job::Job(std::unique_ptr<TranscriptionBackend> engine, std::vector<audioAnalysis::Region> regions, Settings settings, juce::File folder)
+    : juce::Thread("Audio to MIDI"), backend(std::move(engine)), inputs(std::move(regions)), wanted(std::move(settings)),
+      cache(std::move(folder))
 {
     startThread(juce::Thread::Priority::low);
 }
@@ -76,31 +78,40 @@ Job::Job(std::unique_ptr<TranscriptionBackend> engine, juce::File modelFile, std
 Job::~Job()
 {
     cancel.store(true);
-    stopThread(-1); // loading a model cannot be interrupted everywhere: never kill the thread
+    stopThread(-1); // loading the engine cannot be interrupted everywhere: never kill the thread
 }
 
 void Job::run()
 {
     status = work();
     if (cancel.load()) status = juce::Result::fail("Cancelled.");
-    if (status.failed()) transcribed.clear();
+    if (status.failed()) { transcribed.clear(); kept.clear(); }
     finished.store(true, std::memory_order_release);
 }
 
 juce::Result Job::work()
 {
-    if (const auto result = backend->load(model, cancel); result.failed()) return result;
+    if (const auto result = backend->load(cancel); result.failed()) return result;
     loaded.store(true, std::memory_order_release);
+    constexpr float analysing = 0.9f; // of a region's share; the decode takes the rest
     for (size_t i = 0; i < inputs.size() && !cancel.load(); ++i)
     {
         index.store(static_cast<int>(i));
-        std::vector<float> samples;
-        if (const auto result = readRegion(inputs[i], cancel, samples); result.failed()) return result;
-        std::vector<Note> notes;
         const auto report = [this, i](float part)
         { fraction.store((static_cast<float>(i) + juce::jlimit(0.0f, 1.0f, part)) / static_cast<float>(inputs.size())); };
-        if (const auto result = backend->transcribe(samples, instrumentIds, cancel, report, notes); result.failed()) return result;
-        transcribed.push_back(analyse(std::move(notes), samples, modelSampleRate, inputs[i].stretch));
+        Audio audio;
+        if (const auto result = readRegion(inputs[i], cancel, audio.samples, wanted.drums ? &audio.drumSamples : nullptr); result.failed())
+            return result;
+        std::shared_ptr<Analysis> analysis;
+        const auto folder = cache.getChildFile(juce::Uuid().toString());
+        if (const auto result = backend->analyse(audio, folder, cancel, [&](float part) { report(part * analysing); }, analysis);
+            result.failed())
+            return result;
+        std::vector<Note> notes;
+        if (const auto result = backend->decode(*analysis, wanted, cancel, notes); result.failed()) return result;
+        report(1.0f);
+        transcribed.push_back(analyse(std::move(notes), audio.samples, modelSampleRate, inputs[i].stretch));
+        kept.push_back(std::move(analysis));
     }
     return juce::Result::ok();
 }

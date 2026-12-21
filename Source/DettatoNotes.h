@@ -107,7 +107,7 @@ struct DrumHit
     int key = 0;
     double velocity = 0; // 0.05 ... 1
 };
-// drums.infer: onset and velocity logits [frame][61] at 50 fps -> hits, 3 frames apart per key at least.
+// drums.infer: onset and velocity logits [frame][61] at 50 fps -> hits, `gap` frames apart per key at least (3).
 std::vector<DrumHit> decodeDrums(const std::vector<float>& onsetLogits, const std::vector<float>& velocityLogits, int frames,
-                                 double threshold);
+                                 double threshold, int gap = 3);
 }

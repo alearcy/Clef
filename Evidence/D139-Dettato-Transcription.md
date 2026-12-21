@@ -68,3 +68,18 @@ Adjust from the cached pass (`olafur.wav`, repairer and grouper via ONNX on CPU)
 
 Verdict: full pass go. Adjust under 1 s for the notes; with Detect instruments the grouper adds about 4.5 s
 (open point in the spec).
+
+## Phase 2: engine behind the boundary (2026-12-21)
+
+- C++ ports checked by `DettatoParity` (`Tests/DettatoTests.cpp`, fixture `Tests/Fixtures/dettato-parity.bin` from
+  `Tools/dettato/make_fixtures.py`): 21 checks pass (front end 5e-5, notes and drum hits exact, repaired notes within
+  one 0.1 ms rounding step, grouper tracks equal on the 2-window fixture).
+- ONNX Runtime 1.27.0 (`ClefTranscription`: `DettatoRuntime`, `DettatoAnalysis`, `DettatoBackend`); the Job runs
+  analyse then decode; MuScriptor, ggml and the model downloads removed.
+- `ctest -R "DettatoParity|^Transcription$"`: pass. `TranscriptionWeights` (local, `CLEF_DETTATO_MODELS` =
+  `.dependencies/dettato-models`, exported from the scratchpad probe): the struck C4 E4 G4 C5 fixture gives the four
+  pitches at their times with One instrument (10.7 s for 5 s of audio on the first run, Core ML compiling);
+  Detect instruments + Drums runs (4 notes, one track named Electric Guitar). Core ML logs E5RT shape errors while
+  partitioning the drum graphs (dynamic time axis) and falls back; the run succeeds.
+- Open: the models are not yet a pinned release asset (CI and release builds warn and ship without them); the
+  piano-and-bass grouper fixture with real weights is still to write.

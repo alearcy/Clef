@@ -1,23 +1,25 @@
 #pragma once
-// D131: the interface of audio-to-MIDI: the instrument question, the progress strip that owns the running job,
-// the model downloads and Settings › Transcription. Mockup: UI/Mockups/D131/. Plain JUCE controls under the kit's
+// D131, D139: the interface of audio-to-MIDI: the instrument question, the progress strip that owns the running job
+// and Settings › Transcription. Mockup: UI/Mockups/D131/. Plain JUCE controls under the kit's
 // look and feel, and the kit's Dialog.
 #include "ComposerTheme.h"
 #include "ProjectSession.h"
 #include "TranscriptionJob.h"
-#include "TranscriptionModels.h"
 #include <ComposerStyle.h>
+#include <optional>
 
 namespace composer
 {
 // The dialog's body: one of the families, or one instrument. The answer is a family's name or "instrument:<id>".
+// Until D139's dialog: a family detects the instruments (Drums adds the drum model); one instrument puts every note
+// on it.
 class InstrumentChooser final : public juce::Component
 {
 public:
     static constexpr int height = 100;
     explicit InstrumentChooser(const juce::String& last);
     juce::String answer() const;
-    static std::vector<int> ids(const juce::String& answer); // empty for an unknown answer
+    static std::optional<transcription::Settings> settings(const juce::String& answer); // none for an unknown answer
     static juce::String label(const juce::String& answer);
     void resized() override;
 
@@ -53,60 +55,24 @@ private:
     juce::TextButton cancelButton { "Cancel" };
 };
 
-// One download at a time; it goes on when the Settings window closes.
-class ModelDownloads final : private juce::Thread, private juce::Timer
+// D139: the built-in engine, its licences, and the removal of D131's downloaded models.
+class TranscriptionSettingsPage final : public juce::Component
 {
 public:
-    ModelDownloads();
-    ~ModelDownloads() override;
-    bool start(const transcription::Model&, const juce::File& folder);
-    void cancel() { stop.store(true); }
-    const transcription::Model* active() const { return model; }
-    float progress() const { return fraction.load(); }
-    std::function<void(const transcription::Model&)> onDone;
-    std::function<void(juce::String)> onError;
-
-private:
-    void run() override;
-    void timerCallback() override;
-    const transcription::Model* model = nullptr;
-    juce::File folder;
-    juce::Result result { juce::Result::ok() };
-    std::atomic<bool> stop { false }, finished { false };
-    std::atomic<float> fraction { 0 };
-};
-
-class TranscriptionSettingsPage final : public juce::Component, private juce::Timer
-{
-public:
-    struct Services
-    {
-        juce::PropertiesFile* settings = nullptr;
-        ModelDownloads* downloads = nullptr;
-        juce::File folder;
-        std::function<void(const transcription::Model&)> download; // asks for the licence first
-        std::function<bool()> transcribing;
-    };
-    explicit TranscriptionSettingsPage(Services);
-    const transcription::Model& selected() const;
-    bool canDownload() const;
-    bool canRemove() const;
-    void download();
+    // oldModels: where D131 kept its downloads.
+    explicit TranscriptionSettingsPage(juce::File oldModels);
+    static int64_t oldModelBytes(const juce::File& folder); // 0 when none are left
+    static bool removeOldModels(const juce::File& folder);  // to the Trash
+    bool canRemove() const { return oldModelBytes(folder) > 0; }
     void remove();
+    void refresh();
     void resized() override;
     void paint(juce::Graphics&) override;
 
 private:
-    void timerCallback() override { refresh(); }
-    void refresh();
-    void select(const transcription::Model&);
-    Services services;
-    struct Row
-    {
-        juce::TextButton name, action;
-        juce::Label size, state;
-    };
-    juce::OwnedArray<Row> rows;
-    juce::Label intro, licence;
+    juce::File folder;
+    juce::Label engine, licence, notice, old;
+    juce::HyperlinkButton licenceLink { "Apache-2.0", juce::URL("https://www.apache.org/licenses/LICENSE-2.0") };
+    juce::TextButton removeButton { "Remove" };
 };
 }

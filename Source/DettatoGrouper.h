@@ -65,12 +65,12 @@ struct Track
 };
 // grouper.core.Grouper.predict (the averaging) + decode.decode + Grouper._tracks: the tracks, the largest first, on
 // the original time axis (times x ratio, the retune ratio). trackHead: the network's track head, linear layers as
-// (weights [out][in], bias [out]).
+// (weights [out][in], bias [out]). smallestTrack: decode.min_notes (30).
 struct LinearLayer
 {
     int out = 0, in = 0;
     std::vector<double> weights, bias;
 };
 std::vector<Track> groupTracks(const NoteFeatures&, const std::vector<GroupWindow>&, const std::vector<GroupOutput>&,
-                               const std::vector<LinearLayer>& trackHead, double ratio);
+                               const std::vector<LinearLayer>& trackHead, double ratio, int smallestTrack = 30);
 }

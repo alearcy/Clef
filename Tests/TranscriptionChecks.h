@@ -1,9 +1,8 @@
 #pragma once
-// D131: the pure analysis, the model download, the job with a fake engine and the insertion in the document.
+// D131, D139: the pure analysis, the job with a fake engine (analyse, then decode) and the insertion in the document.
+#include "DettatoRuntime.h"
 #include "TranscriptionJob.h"
-#include "TranscriptionModels.h"
 #include "TranscriptionViews.h"
-#include <juce_cryptography/juce_cryptography.h>
 
 namespace composer
 {
@@ -17,16 +16,34 @@ inline void wait(const Job& job)
     require(job.done(), "D131 the job finishes");
 }
 
+struct FakeAnalysis final : Analysis
+{
+    size_t samples = 0, drumSamples = 0;
+    juce::File folder;
+    size_t bytes() const override { return samples * sizeof(float); }
+};
+
 struct FakeEngine final : TranscriptionBackend
 {
     std::vector<Note> notes;
     bool fail = false;
-    juce::Result load(const juce::File&, const std::atomic<bool>&) override { return juce::Result::ok(); }
-    juce::Result transcribe(const std::vector<float>&, const std::vector<int>&, const std::atomic<bool>&,
-                            const std::function<void(float)>& progress, std::vector<Note>& out) override
+    std::shared_ptr<Settings> decoded = std::make_shared<Settings>(); // what decode was given
+    juce::Result load(const std::atomic<bool>&) override { return juce::Result::ok(); }
+    juce::Result analyse(const Audio& audio, const juce::File& folder, const std::atomic<bool>&,
+                         const std::function<void(float)>& progress, std::shared_ptr<Analysis>& out) override
     {
         progress(1.0f);
         if (fail) return juce::Result::fail("engine failure");
+        auto analysis = std::make_shared<FakeAnalysis>();
+        analysis->samples = audio.samples.size();
+        analysis->drumSamples = audio.drumSamples.size();
+        analysis->folder = folder;
+        out = std::move(analysis);
+        return juce::Result::ok();
+    }
+    juce::Result decode(const Analysis&, const Settings& settings, const std::atomic<bool>&, std::vector<Note>& out) override
+    {
+        *decoded = settings;
         out = notes;
         return juce::Result::ok();
     }
@@ -82,24 +99,16 @@ inline void checkNotes()
     require(std::abs(result[3].offset - 4.0) < 1.0e-9, "D131 a note ends where the next on its pitch starts");
 }
 
-inline void checkDownload(const juce::File& directory)
+// D139: D131's downloaded models are found, by name, for removal; other files are not counted.
+inline void checkOldModels(const juce::File& directory)
 {
-    const auto source = directory.getChildFile("source.bin");
-    require(source.replaceWithText("not really a model"), "D131 download fixture");
-    const auto hash = juce::SHA256(source).toHexString();
     const auto folder = directory.getChildFile("Models");
-    const std::atomic<bool> go { false }, stop { true };
-    const auto ignore = [](float) {};
-    Model model { "test", "Test", "1 KB", "test.gguf", hash.toRawUTF8() };
-    const juce::URL url(source);
-    require(download(model, url, folder, stop, ignore).failed() && folder.getNumberOfChildFiles(juce::File::findFiles) == 0,
-            "D131 a cancelled download leaves nothing");
-    Model wrong = model;
-    wrong.sha256 = "0000";
-    require(download(wrong, url, folder, go, ignore).failed() && folder.getNumberOfChildFiles(juce::File::findFiles) == 0,
-            "D131 a file with the wrong hash is discarded");
-    require(download(model, url, folder, go, ignore).wasOk() && isDownloaded(model, folder)
-            && folder.getNumberOfChildFiles(juce::File::findFiles) == 1, "D131 a checked download is kept");
+    folder.createDirectory();
+    require(TranscriptionSettingsPage::oldModelBytes(folder) == 0, "D139 no old models");
+    require(folder.getChildFile("other.txt").replaceWithText("kept"), "D139 old models fixture");
+    require(TranscriptionSettingsPage::oldModelBytes(folder) == 0, "D139 only MuScriptor models count");
+    require(folder.getChildFile("muscriptor-medium-f16.gguf").replaceWithText("not really a model"), "D139 old models fixture");
+    require(TranscriptionSettingsPage::oldModelBytes(folder) == 18, "D139 the old models' size");
 }
 
 // The level over time as marks and hairpins, on an envelope of 10 ms hops.
@@ -132,8 +141,9 @@ inline void checkAudio(const juce::File& directory)
 {
     const std::atomic<bool> go { false };
     const audioAnalysis::Region region { writeSteps(directory.getChildFile("steps.wav")), 0.5, 2.0, 1.0, false };
-    std::vector<float> samples;
-    require(readRegion(region, go, samples).wasOk() && samples.size() == 24000, "D131 the trimmed region at 16 kHz");
+    std::vector<float> samples, drums;
+    require(readRegion(region, go, samples, &drums).wasOk() && samples.size() == 24000 && drums.size() == 66150,
+            "D131 the trimmed region at 16 kHz, and at 44.1 kHz for the drum model (D139)");
     auto reversed = region;
     reversed.reversed = true;
     std::vector<float> backwards;
@@ -142,14 +152,23 @@ inline void checkAudio(const juce::File& directory)
             "D131 a reversed part is heard backwards");
 
     auto engine = std::make_unique<FakeEngine>();
-    engine->notes = { { 0.1, 0.4, 60, 9, 0 }, { 1.0, 1.4, 62, 9, 0 } };
+    engine->notes = { { 0.1, 0.4, 60, 9, 0 }, { 1.0, 1.4, 62, 9, 0 }, { 1.2, 1.3, 38, drumKit, 77 } };
+    const auto decoded = engine->decoded;
     auto stretched = region;
     stretched.stretch = 2.0;
-    Job job(std::move(engine), {}, { stretched }, { 9 });
+    Settings settings;
+    settings.drums = true;
+    settings.onset = 0.5;
+    Job job(std::move(engine), { stretched }, settings, directory.getChildFile("Analyses"));
     wait(job);
-    require(job.outcome().wasOk() && job.results().size() == 1, "D131 the job returns the part");
+    require(job.outcome().wasOk() && job.results().size() == 1 && job.analyses().size() == 1, "D131 the job returns the part");
+    const auto& analysis = dynamic_cast<const FakeAnalysis&>(*job.analyses().front());
+    require(analysis.samples == 24000 && analysis.drumSamples == 66150 && analysis.folder.isAChildOf(directory.getChildFile("Analyses")),
+            "D139 the engine gets the audio at both rates and a folder for its analysis");
+    require(*decoded == settings, "D139 the settings reach the decode");
     const auto& result = job.results().front();
-    require(result.notes.size() == 2 && std::abs(result.notes[0].onset - 0.2) < 1.0e-9, "D131 times follow the part's stretch");
+    require(result.notes.size() == 3 && std::abs(result.notes[0].onset - 0.2) < 1.0e-9, "D131 times follow the part's stretch");
+    require(result.notes[2].instrument == drumKit && result.notes[2].velocity == 77, "D139 a drum hit keeps the drum model's velocity");
     require(std::abs(result.notes[1].velocity - 120) <= 3 && std::abs(result.notes[0].velocity - 65) <= 4,
             "D131 velocity follows the audio level (-20 dB is 55 steps)");
     require(result.dynamics.size() == 2 && result.dynamics[0].value == 2 && result.dynamics[1].value == 6
@@ -158,9 +177,9 @@ inline void checkAudio(const juce::File& directory)
 
     auto failing = std::make_unique<FakeEngine>();
     failing->fail = true;
-    Job broken(std::move(failing), {}, { region }, { 9 });
+    Job broken(std::move(failing), { region }, {}, directory.getChildFile("Analyses"));
     wait(broken);
-    require(broken.outcome().failed() && broken.results().empty(), "D131 a failure gives no results");
+    require(broken.outcome().failed() && broken.results().empty() && broken.analyses().empty(), "D131 a failure gives no results");
 }
 
 inline void checkDocument(const juce::File& directory)
@@ -202,7 +221,7 @@ inline void checkDocument(const juce::File& directory)
     require(session.scoreRollView().dynamicsShown, "D131 the Dynamics lane is shown");
     require(session.undo() && session.trackNames().size() == tracks && session.parts().size() == parts, "D131 one undo step");
 }
-// The interface: the question's answers, the strip adding the result, and the Settings page on an empty folder.
+// The interface: the question's answers, the strip adding the result, and the Settings page with old models.
 // CLEF_SNAPSHOTS=<folder> writes the components as PNG, to compare with UI/Mockups/D131/.
 inline void snapshot(juce::Component& view, const juce::String& name)
 {
@@ -220,9 +239,14 @@ inline void checkViews(const juce::File& directory)
     InstrumentChooser chooser("Strings");
     chooser.setLookAndFeel(&look);
     chooser.setSize(440, InstrumentChooser::height);
-    require(chooser.answer() == "Strings" && InstrumentChooser::ids(chooser.answer()) == families().front().ids, "D131 the family is preselected");
-    require(InstrumentChooser("instrument:11").answer() == "instrument:11" && InstrumentChooser::label("instrument:11") == "Cello"
-            && InstrumentChooser("").answer().isEmpty(), "D131 one instrument, or nothing chosen");
+    const auto strings = InstrumentChooser::settings(chooser.answer());
+    require(chooser.answer() == "Strings" && strings && strings->detectInstruments && !strings->drums, "D131 the family is preselected");
+    const auto drums = InstrumentChooser::settings("Drums");
+    require(drums && drums->drums, "D139 the Drums family runs the drum model");
+    const auto cello = InstrumentChooser::settings("instrument:42");
+    require(InstrumentChooser("instrument:42").answer() == "instrument:42" && InstrumentChooser::label("instrument:42") == "Cello"
+            && cello && !cello->detectInstruments && cello->instrument == 42 && InstrumentChooser("").answer().isEmpty()
+            && !InstrumentChooser::settings(""), "D131 one instrument, or nothing chosen");
     snapshot(chooser, "chooser");
 
     ProjectSession session(directory.getChildFile("TranscriptionViews"));
@@ -242,8 +266,8 @@ inline void checkViews(const juce::File& directory)
     {
         auto engine = std::make_unique<FakeEngine>();
         engine->notes = std::move(notes);
-        strip.start(std::make_unique<Job>(std::move(engine), juce::File(), std::vector<audioAnalysis::Region> { regions.front().second },
-                                          std::vector<int> { 9 }), { regions.front().first }, "Strings");
+        strip.start(std::make_unique<Job>(std::move(engine), std::vector<audioAnalysis::Region> { regions.front().second },
+                                          Settings {}, directory.getChildFile("Analyses")), { regions.front().first }, "Strings");
         require(strip.running() && strip.isVisible(), "D131 the strip shows while running");
         snapshot(strip, "strip");
         if (cancel) strip.cancel();
@@ -258,21 +282,11 @@ inline void checkViews(const juce::File& directory)
     run({ { 0.1, 0.5, 60, 9, 0 } }, false);
     require(session.parts().size() == before + 1 && notice.isEmpty(), "D131 the result joins the project");
 
-    juce::PropertiesFile::Options options;
-    juce::PropertiesFile settings(directory.getChildFile("models.settings"), options);
-    ModelDownloads downloads;
-    juce::String asked;
-    TranscriptionSettingsPage::Services services;
-    services.settings = &settings;
-    services.downloads = &downloads;
-    services.folder = directory.getChildFile("NoModels");
-    services.download = [&](const Model& model) { asked = model.id; };
-    TranscriptionSettingsPage page(std::move(services));
+    TranscriptionSettingsPage page(directory.getChildFile("Models"));
     page.setLookAndFeel(&look);
     page.setSize(700, 320);
-    require(juce::String(page.selected().id) == "medium" && page.canDownload() && !page.canRemove(), "D131 Medium is the default, not downloaded");
-    page.download();
-    require(asked == "medium" && !directory.getChildFile("NoModels").exists(), "D131 asking precedes any download");
+    require(page.canRemove(), "D139 old models can be removed");
+    require(!TranscriptionSettingsPage(directory.getChildFile("NoModels")).canRemove(), "D139 nothing to remove");
     snapshot(page, "settings");
     page.setLookAndFeel(nullptr);
     strip.setLookAndFeel(nullptr);
@@ -284,30 +298,52 @@ inline void checkTranscription(const juce::File& directory)
 {
     directory.createDirectory();
     transcriptionChecks::checkNotes();
-    transcriptionChecks::checkDownload(directory);
+    transcriptionChecks::checkOldModels(directory);
     transcriptionChecks::checkDynamics();
     transcriptionChecks::checkAudio(directory);
     transcriptionChecks::checkDocument(directory);
     transcriptionChecks::checkViews(directory);
 }
 
-// The real engine on synthesized struck notes: the model loads and hears the four pitches at their times.
+// The real engine on synthesized struck notes: the networks load and hear the four pitches at their times, one
+// instrument, and the instrument grouper and the drum model run on the same audio.
 inline int checkTranscriptionWeights(const juce::File& directory)
 {
     using namespace transcription;
-    const auto& model = modelById("medium");
-    if (!isDownloaded(model, modelFolder())) { std::cout << "SKIP: the Medium transcription model is not downloaded\n"; return 77; }
+    if (!dettato::Runtime::complete(dettatoModelFolder().getFullPathName().toStdString()))
+    {
+        std::cout << "SKIP: Dettato's networks are not in " << dettatoModelFolder().getFullPathName() << " (CLEF_DETTATO_MODELS)\n";
+        return 77;
+    }
     directory.createDirectory();
     const audioAnalysis::Region region { transcriptionChecks::writeStruck(directory.getChildFile("struck.wav")), 0.0, 5.0, 1.0, false };
-    Job job(makeMuscriptorBackend(), modelFolder().getChildFile(model.file), { region }, families()[3].ids); // Keyboards
+    Settings piano;
+    piano.detectInstruments = false;
+    piano.instrument = 0;
+    const auto started = juce::Time::getMillisecondCounterHiRes();
+    Job job(makeDettatoBackend(), { region }, piano, directory.getChildFile("Analyses"));
     for (int i = 0; i < 50000 && !job.done(); ++i) juce::Thread::sleep(10);
-    require(job.done() && job.outcome().wasOk(), "D131 the engine transcribes");
+    if (job.done() && job.outcome().failed()) std::cout << job.outcome().getErrorMessage() << "\n";
+    require(job.done() && job.outcome().wasOk(), "D139 the engine transcribes");
     const auto& notes = job.results().front().notes;
     const int pitches[] { 60, 64, 67, 72 };
     for (int i = 0; i < 4; ++i)
         require(std::any_of(notes.begin(), notes.end(), [&](const Note& note)
-                { return note.pitch == pitches[i] && std::abs(note.onset - (0.5 + i)) < 0.06; }), "D131 the engine hears each note at its time");
-    std::cout << "D131 weights check passed: " << notes.size() << " note(s), " << instrumentName(notes.front().instrument) << "\n";
+                { return note.pitch == pitches[i] && note.instrument == 0 && std::abs(note.onset - (0.5 + i)) < 0.06; }),
+                "D139 the engine hears each note at its time");
+    std::cout << "D139 one instrument: " << notes.size() << " note(s) in " << juce::roundToInt(juce::Time::getMillisecondCounterHiRes() - started) << " ms\n";
+
+    Settings detect;
+    detect.drums = true;
+    Job grouped(makeDettatoBackend(), { region }, detect, directory.getChildFile("Analyses"));
+    for (int i = 0; i < 50000 && !grouped.done(); ++i) juce::Thread::sleep(10);
+    if (grouped.done() && grouped.outcome().failed()) std::cout << grouped.outcome().getErrorMessage() << "\n";
+    require(grouped.done() && grouped.outcome().wasOk(), "D139 the grouper and the drum model run");
+    std::set<juce::String> names;
+    for (const auto& note : grouped.results().front().notes) names.insert(instrumentName(note.instrument));
+    std::cout << "D139 detect instruments: " << grouped.results().front().notes.size() << " note(s) on";
+    for (const auto& name : names) std::cout << " " << name;
+    std::cout << "\n";
     return 0;
 }
 }

@@ -536,9 +536,9 @@ std::vector<Note> applyRepairs(const std::vector<RepairNote>& k, const RepairEdi
     return out;
 }
 
-std::vector<DrumHit> decodeDrums(const std::vector<float>& onsetLogits, const std::vector<float>& velocityLogits, int frames, double threshold)
+std::vector<DrumHit> decodeDrums(const std::vector<float>& onsetLogits, const std::vector<float>& velocityLogits, int frames, double threshold,
+                                 int gap)
 {
-    constexpr int gap = 3;
     const auto prob = [&](int t, int l) { return sigmoid(onsetLogits[static_cast<size_t>(t * drumKeys + l)]); };
     std::vector<int> last(drumKeys, -10);
     std::vector<DrumHit> hits;

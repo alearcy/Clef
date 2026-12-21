@@ -890,7 +890,7 @@ void MainComponent::showSettings(int category)
         Setting { "Gain compensation", "Level offset per articulation", "gain compensation offset db level" } },
         [safe]() -> std::unique_ptr<juce::Component> { return safe ? safe->makeArticulationLibrariesPage() : nullptr; } });
     categories.push_back({ "Transcription", {
-        Setting { "Model", "Which audio-to-MIDI model is used; download or remove models", "transcription audio midi model muscriptor download remove licence" } },
+        Setting { "Engine", "The built-in audio-to-MIDI engine, its licences, and old models to remove", "transcription audio midi model dettato licence muscriptor remove" } },
         [safe]() -> std::unique_ptr<juce::Component> { return safe ? safe->makeTranscriptionSettings() : nullptr; } });
     auto panel = std::make_unique<SettingsPanel>(std::move(categories), category);
     panel->onCategoryShown = [safe](int shown)

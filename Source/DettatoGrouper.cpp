@@ -726,10 +726,11 @@ std::vector<GroupWindow> groupWindows(const NoteFeatures& f, const std::vector<f
 }
 
 std::vector<Track> groupTracks(const NoteFeatures& f, const std::vector<GroupWindow>& windows, const std::vector<GroupOutput>& outputs,
-                               const std::vector<LinearLayer>& head, double ratio)
+                               const std::vector<LinearLayer>& head, double ratio, int smallestTrack)
 {
     constexpr double tau = 0.1, tau2 = 0.4, lam = 0.5, alpha = 0.5, absorb = 0.3, absorbFrac = 0.25;
-    constexpr int minNotes = 30, refine = 2;
+    constexpr int refine = 2;
+    const auto minNotes = std::max(1, smallestTrack);
     const auto n = f.count();
     if (n == 0) return {};
     // Grouper.predict: window predictions averaged, weighted towards the window centre.

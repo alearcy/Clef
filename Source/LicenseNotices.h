@@ -76,89 +76,33 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR TH
 SOFTWARE.
 
 ----------------------------------------------------------------------
-muscriptor.cpp
-https://github.com/DamRsn/muscriptor.cpp
-MIT License. Copyright (c) 2026 Damien Ronssin. A port of MuScriptor (https://github.com/muscriptor/muscriptor),
-MIT License. Copyright (c) 2026 Kyutai x Mirelo. It turns audio into MIDI. The model weights are not part of Clef:
-they are downloaded on request and licensed CC BY-NC 4.0 (non-commercial use) by their authors.
+Dettato 2.0.1
+https://github.com/kobimusic/dettato
+Copyright 2026 KobiMusic. Licensed under the Apache License, Version 2.0
+(https://www.apache.org/licenses/LICENSE-2.0). This product includes software and model weights developed by
+KobiMusic (https://github.com/kobimusic/dettato, https://huggingface.co/kobimusic). Clef ports parts of Dettato's
+Python code to C++ (modified: Source/Dettato*.cpp) and runs its networks exported to ONNX. The instrument grouper
+was trained partly on recordings licensed for non-commercial research (MUSDB18, IRMAS).
 
-ggml
-https://github.com/ggml-org/ggml
-MIT License. Copyright (c) 2023-2026 The ggml authors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-)NOTICE")
-        + juce::String::fromUTF8(R"NOTICE(
 ----------------------------------------------------------------------
-PFFFT
-Copyright (c) 2013  Julien Pommier ( pommier@modartt.com )
+ONNX Runtime 1.27.0
+https://github.com/microsoft/onnxruntime
+MIT License. Copyright (c) Microsoft Corporation. Its third-party notices (ThirdPartyNotices.txt) are in the app
+bundle, in Contents/Resources/onnxruntime.
 
-Based on original fortran 77 code from FFTPACKv4 from NETLIB
-(http://www.netlib.org/fftpack), authored by Dr Paul Swarztrauber
-of NCAR, in 1985.
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to the following conditions:
 
-As confirmed by the NCAR fftpack software curators, the following
-FFTPACKv5 license applies to FFTPACKv4 sources. My changes are
-released under the same terms.
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of
+the Software.
 
-FFTPACK license:
-
-http://www.cisl.ucar.edu/css/software/fftpack5/ftpk.html
-
-Copyright (c) 2004 the University Corporation for Atmospheric
-Research ("UCAR"). All rights reserved. Developed by NCAR's
-Computational and Information Systems Laboratory, UCAR,
-www.cisl.ucar.edu.
-
-Redistribution and use of the Software in source and binary forms,
-with or without modification, is permitted provided that the
-following conditions are met:
-
-- Neither the names of NCAR's Computational and Information Systems
-Laboratory, the University Corporation for Atmospheric Research,
-nor the names of its sponsors or contributors may be used to
-endorse or promote products derived from this Software without
-specific prior written permission.
-
-- Redistributions of source code must retain the above copyright
-notices, this list of conditions, and the disclaimer below.
-
-- Redistributions in binary form must reproduce the above copyright
-notice, this list of conditions, and the disclaimer below in the
-documentation and/or other materials provided with the
-distribution.
-
-THIS SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING, BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-NONINFRINGEMENT. IN NO EVENT SHALL THE CONTRIBUTORS OR COPYRIGHT
-HOLDERS BE LIABLE FOR ANY CLAIM, INDIRECT, INCIDENTAL, SPECIAL,
-EXEMPLARY, OR CONSEQUENTIAL DAMAGES OR OTHER LIABILITY, WHETHER IN AN
-ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
-CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS WITH THE
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-
-PFFFT : a Pretty Fast FFT.
-
-This file is largerly based on the original FFTPACK implementation, modified in
-order to take advantage of SIMD instructions of modern CPUs.
 )NOTICE");
 }
 }

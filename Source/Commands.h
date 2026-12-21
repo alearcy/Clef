@@ -253,8 +253,10 @@ enum ID
     // D128: the selected Articulation Split's library: None, and reload from Settings.
     clearArticulationLibrary, updateArticulationLibrary,
     // D131: audio-to-MIDI.
-    transcribeToMidi, cancelTranscription, openTranscriptionSettings, downloadTranscriptionModel,
-    removeTranscriptionModel, cancelModelDownload,
+    transcribeToMidi, cancelTranscription, openTranscriptionSettings,
+    downloadTranscriptionModel, // Retired (D139, models built in): reserve its persisted ID; never register or reuse it.
+    removeTranscriptionModel,   // D139: removes D131's old downloaded models.
+    cancelModelDownload,        // Retired (D139): reserve its persisted ID; never register or reuse it.
     // D132: articulations and dynamics from how the notes are played.
     classifyArticulations, writeDynamics,
     // D134: measure the loaded instrument's level per articulation.

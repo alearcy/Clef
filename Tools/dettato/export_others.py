@@ -116,6 +116,21 @@ def export_and_compare(name, mod, inputs, names, outs, dyn, out_dir, coreml=Fals
     return path
 
 
+def export_track_head(m, out_dir):
+    """The grouper's track head (grouper.core: self.th), which Clef evaluates in float64: DTH1, the layer count, then
+    per Linear layer out, in (uint32), weights [out][in] and bias [out] (float32, little-endian)."""
+    import struct
+    layers = [l for l in m.grouper.model.heads.th if isinstance(l, torch.nn.Linear)]
+    path = os.path.join(out_dir, "grouper_track_head.bin")
+    with open(path, "wb") as f:
+        f.write(b"DTH1" + struct.pack("<I", len(layers)))
+        for l in layers:
+            w = l.weight.detach().float().cpu().numpy().astype("<f4")
+            f.write(struct.pack("<II", w.shape[0], w.shape[1]) + w.tobytes()
+                    + l.bias.detach().float().cpu().numpy().astype("<f4").tobytes())
+    print("grouper track head", [tuple(l.weight.shape) for l in layers], path)
+
+
 def main():
     weights, out_dir, src = sys.argv[1], sys.argv[2], sys.argv[3]
     secs = float(sys.argv[4]) if len(sys.argv) > 4 else 60.0
@@ -126,6 +141,7 @@ def main():
     from dettato.evidence import model as EM
     from dettato.drums.features import features
     m = Dettato.from_pretrained("cpu")
+    export_track_head(m, out_dir)
     a = A.load(src)
     a = A.Audio(a.at(44100)[44100 * 30:int(44100 * (30 + secs))], 44100)
 
