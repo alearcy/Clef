@@ -14,9 +14,12 @@ snapshot: snapshots/kit-gallery.png
   directly under velocity; "+ Add lane" is the last strip of the stack; its menu also holds
   "Dynamics (notation)" and "Score", ticked while the [dynamics or score lane](score-lane.md) is shown.
 - Lane headers live in the keybed column (as wide as the longest name): name with number
-  ("Modulation CC1"; a custom name replaces only the controller part), top/bottom values, collapse
-  chevron, remove target when removable. Name click focuses, double-click renames, Tab moves on.
-  Resize by the header's top border. Collapsed lanes keep a curve preview.
+  ("Modulation CC1"; a custom name replaces only the controller part), top/bottom scale values
+  aligned vertically with the lane's plotted max/min (6 px inset from top and bottom) flush at the
+  right edge, collapse chevron, and remove target when removable (centred vertically on the right
+  edge when expanded so it never displaces the top scale label, and on the title row when collapsed).
+  Name click focuses, double-click renames, Tab moves on. Resize by the header's top border.
+  Collapsed lanes keep a curve preview.
 - Use 11 px bold names and 10 px range values. Paint the existing 4 px resize gutters in the workspace background across both header and data.
 - Headers on `automationHeader` (`panel` while focused) over an `automationLane` band.
 - Shape carries meaning: continuous = filled curve with points and bend handles; switch (64–69) =

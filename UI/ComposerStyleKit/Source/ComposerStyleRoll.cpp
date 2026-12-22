@@ -18,8 +18,9 @@ float beatToX(juce::Rectangle<int> area, double beat, double viewStart, double v
 }
 float levelToY(juce::Rectangle<int> area, float normalised)
 {
-    const auto usable = (float) juce::jmax(1, area.getHeight() - 2);
-    return (float) (area.getBottom() - 1) - juce::jlimit(0.0f, 1.0f, normalised) * usable;
+    const auto inset = juce::jmin(6.0f, (float) area.getHeight() * 0.25f);
+    const auto usable = std::max(1.0f, (float) area.getHeight() - 2.0f * inset);
+    return ((float) area.getBottom() - inset) - juce::jlimit(0.0f, 1.0f, normalised) * usable;
 }
 void fillLaneSurface(juce::Graphics& g, juce::Rectangle<int> area)
 {
@@ -545,11 +546,16 @@ LaneHeaderRects layoutLaneHeader(juce::Rectangle<int> area, bool removable)
     if (area.isEmpty()) return r;
     r.compact = area.getWidth() < 72;
     const auto side = juce::jmin(roll::laneHeaderButton, juce::jmax(0, area.getHeight() - 2));
+    const bool expanded = area.getHeight() >= 34;
     r.collapse = juce::Rectangle<int>(area.getX() + 4, area.getY() + 4, side, side).getIntersection(area);
     if (removable)
-        r.remove = juce::Rectangle<int>(area.getRight() - 4 - side, area.getY() + 4, side, side).getIntersection(area);
+    {
+        const auto removeY = expanded ? area.getCentreY() - side / 2 : area.getY() + 4;
+        r.remove = juce::Rectangle<int>(area.getRight() - 4 - side, removeY, side, side).getIntersection(area);
+    }
     const auto nameLeft = r.collapse.getRight() + 4;
-    const auto nameRight = area.getRight() - 4 - (removable ? side + 2 : 0);
+    const auto rightReserve = expanded ? 28 : (removable ? side + 6 : 4);
+    const auto nameRight = area.getRight() - rightReserve;
     r.name = juce::Rectangle<int>(nameLeft, area.getY() + 4, juce::jmax(0, nameRight - nameLeft), side)
                   .getIntersection(area);
     return r;
@@ -577,10 +583,11 @@ void paintLaneHeader(juce::Graphics& g, juce::Rectangle<int> area, const juce::S
     if (area.getHeight() >= 34)
     {
         g.setColour(colours::secondary); g.setFont(font(metrics::caption));
-        auto values = area.withTrimmedLeft(6).withTrimmedRight(removable ? roll::laneHeaderButton + 8 : 4);
-        g.drawText(topValue, values.withY(header.collapse.getBottom() + 3).withHeight(12),
+        const auto values = area.withTrimmedLeft(6).withTrimmedRight(4);
+        // Align scale labels directly with levelToY(1.0) and levelToY(0.0) (6 px inset from top/bottom).
+        g.drawText(topValue, values.withY(area.getY()).withHeight(12),
                    juce::Justification::centredRight, false);
-        g.drawText(bottomValue, values.withY(area.getBottom() - 14).withHeight(12),
+        g.drawText(bottomValue, values.withY(area.getBottom() - 12).withHeight(12),
                    juce::Justification::centredRight, false);
     }
 }

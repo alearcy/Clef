@@ -539,10 +539,19 @@ int main(int argc, char** argv)
 
     const auto removeHeader = layoutLaneHeader({ 0, 0, 120, 64 }, true);
     const auto plainHeader = layoutLaneHeader({ 0, 0, 56, 64 }, false);
+    const auto minExpandedHeader = layoutLaneHeader({ 0, 0, 120, 40 }, true);
     check(!removeHeader.remove.isEmpty() && !removeHeader.compact && plainHeader.remove.isEmpty()
           && plainHeader.compact, "Lane headers expose remove only when removable and compact when narrow");
     for (const auto& r : { removeHeader.collapse, removeHeader.name, removeHeader.remove, plainHeader.collapse, plainHeader.name })
         check(juce::Rectangle<int>(0, 0, 120, 64).contains(r), "Lane header geometry stays inside its bounds");
+    // Expanded headers keep the top/bottom scale labels (0..12 and h-12..h) aligned with plotted max/min without overlapping remove.
+    const auto topLanePos = controllerLanePosition({ 0, 0, 240, 64 }, 0, 1.0f, 0, 8);
+    const auto bottomLanePos = controllerLanePosition({ 0, 0, 240, 64 }, 0, 0.0f, 0, 8);
+    check(std::abs(topLanePos.y - 6.0f) < 0.01f && std::abs(bottomLanePos.y - 58.0f) < 0.01f,
+          "Controller lane max/min align vertically with the header's 12 px top/bottom scale labels");
+    check(!minExpandedHeader.remove.intersects(juce::Rectangle<int> { 0, 0, 120, 12 })
+          && !minExpandedHeader.remove.intersects(juce::Rectangle<int> { 0, 28, 120, 12 }),
+          "Expanded lane header remove target clears top and bottom scale labels even at minimum height");
 
     {
         // The close target the host hit-tests is the one the contract paints: a removable lane shows
