@@ -90,14 +90,20 @@ inline bool barAt(const std::vector<Change>& changes, double beat, Bar& result)
 
 // D48: at a low zoom only every 2nd, 4th, 8th... bar keeps its line or label, so they stay at least
 // `minPixels` apart; a bar that starts a new meter always stays.
-inline std::vector<Bar> thinned(std::vector<Bar> bars, double pixelsPerBeat, double minPixels)
+inline int thinningStride(const std::vector<Bar>& bars, double pixelsPerBeat, double minPixels)
 {
-    if (bars.empty() || !(pixelsPerBeat > 0)) return bars;
+    if (bars.empty() || !(pixelsPerBeat > 0)) return 1;
     double shortest = std::numeric_limits<double>::infinity();
     // Nominal lengths: a bar cut short by a meter change must not thin the whole ruler.
     for (const auto& bar : bars) shortest = std::min(shortest, barLength({ 0, bar.numerator, bar.denominator }));
     int stride = 1;
     while (stride < (1 << 20) && shortest * pixelsPerBeat * stride < minPixels) stride *= 2;
+    return stride;
+}
+
+inline std::vector<Bar> thinned(std::vector<Bar> bars, double pixelsPerBeat, double minPixels)
+{
+    const int stride = thinningStride(bars, pixelsPerBeat, minPixels);
     if (stride == 1) return bars;
     std::vector<Bar> kept;
     for (size_t i = 0; i < bars.size(); ++i)

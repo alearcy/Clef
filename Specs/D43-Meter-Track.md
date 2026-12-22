@@ -14,6 +14,9 @@ di tempo".
 2. **One bar grid everywhere.** The piano-roll canvas and ruler, the arrangement ruler and the
    pinned footer all read the same map: bar numbers, bar lines and the bar that contains a change.
    A change inside a bar ends that bar where it sits instead of stretching the previous meter.
+   In the arrangement every other bar is shaded; zoomed out, where only every 2nd, 4th... bar keeps its line,
+   the shading alternates by those groups. The pinned footer draws the same bars, subdivisions and shading.
+   Mockup (board "Griglia: battute alternate"): https://claude.ai/artifact/RECxAapUexhEQiqkCpYyhs.
 3. **Meters are visible.** The piano roll's left ruler label reports the meter in force at the
    playhead instead of a fixed `4/4`; a ruler bar that starts a change also prints its signature
    (`5  6/8`) in both rulers.

@@ -66,6 +66,7 @@ inline const juce::Colour& rollBarLine = activePalette().rollBarLine;
 // The content of a selected arrangement part, one neutral tone on every track; its title keeps the track colour.
 inline const juce::Colour& selectedPart = activePalette().selectedPart;
 inline const juce::Colour& selectedPartMuted = activePalette().selectedPartMuted;
+inline const juce::Colour& barShade = activePalette().barShade;
 // Nine muted hues. Minimum pairwise CIELAB distance is 19.4 so adjacent tracks never merge;
 // every colour keeps a >= 4.9:1 label and stays visible against the canvas.
 inline const std::array<juce::Colour, 9> tracks {{

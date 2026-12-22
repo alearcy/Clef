@@ -99,7 +99,7 @@ struct ArrangementStateChecks
             const auto y = view.viewport.getY() + view.rowTop(row) + (upper ? view.rowHeight(row) / 3 : view.rowHeight(row) * 2 / 3);
             return image.getPixelAt(view.viewport.getX() + view.trackColumnWidth() + juce::roundToInt(beat * session.viewZoom().arrangementPixelsPerBeat), y);
         };
-        const auto empty = sample(22, true);
+        const auto empty = sample(18, true); // a bar shaded like those of beats 2 and 10
         require(sample(2, true) != empty && sample(10, false) != empty, "Each member's part shows in its own band");
         require(sample(2, false) == empty, "A band shows only its member's parts");
         const auto colour = session.trackColour(session.trackIdentity(0));

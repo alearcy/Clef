@@ -17,6 +17,8 @@ Palette withDerived(Palette p)
     // A light canvas takes a deeper tone, so the content of a selected part still stands off it.
     p.selectedPart = juce::Colour(p.canvas.getPerceivedBrightness() > 0.5f ? 0xffb9e4ee : 0xffbcdde4);
     p.selectedPartMuted = p.selectedPart.interpolatedWith(p.canvas, 0.6f);
+    // Laid over the canvas on every other bar of the arrangement grid.
+    p.barShade = p.canvas.getPerceivedBrightness() > 0.5f ? juce::Colour(0x12202829) : juce::Colours::black.withAlpha(0.42f);
     return p;
 }
 

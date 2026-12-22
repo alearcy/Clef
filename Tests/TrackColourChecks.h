@@ -290,6 +290,50 @@ struct PartSelectionChecks
                 }
             }
         }
+        // The grid shades every other bar, and the pinned footer continues the same bars, subdivisions and shading.
+        for (const auto theme : { composer::style::Theme::dark, composer::style::Theme::light, composer::style::Theme::grey })
+        {
+            composer::style::setTheme(theme);
+            session.clearPartSelection();
+            session.setGridSetting({ grid::Mode::fixed, 4 }); // beats show at 18 px
+            for (const double zoom : { 18.0, 4.0 })
+            {
+                arrangement.restoreView(zoom, 0.0);
+                arrangement.refresh();
+                const auto image = arrangement.createComponentSnapshot(arrangement.getLocalBounds());
+                const auto& timeline = arrangement.timelineView();
+                const auto column = arrangement.getLocalArea(&timeline, juce::Rectangle<int>(arrangement.trackColumnWidth(), 0, 1, 1)).getX();
+                const int footer = arrangement.getHeight() - 30; // the master's row
+                const auto all = session.parts();
+                const auto guide = *std::find_if(all.begin(), all.end(), [&](const auto& part) { return part.identity == parts[5]; });
+                const int above = arrangement.getLocalArea(&timeline, arrangement.partBounds(guide).toNearestInt()).getBottom() - 6;
+                if (renders != juce::File())
+                {
+                    juce::FileOutputStream out(renders.getChildFile("alternate-bars-" + juce::String((int) zoom) + "-" + composer::style::themeKey(theme) + ".png"));
+                    out.setPosition(0);
+                    out.truncate();
+                    juce::PNGImageFormat().writeImageToStream(image, out);
+                }
+                // Beats past the parts, which end at 20; at 4 px a beat the lines stand two bars apart.
+                const int group = zoom * 4 < 28 ? 2 : 1;
+                const auto same = [](juce::Colour a, juce::Colour b)
+                { return std::abs(a.getRed() - b.getRed()) <= 1 && std::abs(a.getGreen() - b.getGreen()) <= 1 && std::abs(a.getBlue() - b.getBlue()) <= 1; };
+                for (int bar = 5; bar < 9; ++bar)
+                {
+                    const int x = column + juce::roundToInt((bar * 4 + 0.6) * zoom);
+                    const bool shaded = bar / group % 2 == 1;
+                    const auto canvas = composer::style::colours::canvas;
+                    const auto expected = shaded ? canvas.overlaidWith(composer::style::colours::barShade) : canvas;
+                    require(same(image.getPixelAt(x, footer), expected), "Alternate bars: the footer shades every other bar");
+                }
+                int different = 0, lines = 0;
+                for (int x = column + juce::roundToInt(24 * zoom); x < std::min(arrangement.getWidth() - 40, column + juce::roundToInt(40 * zoom)); ++x)
+                    if (!same(image.getPixelAt(x, footer), image.getPixelAt(x, above))) ++different;
+                    else if (!same(image.getPixelAt(x, footer), image.getPixelAt(x + 1, footer))) ++lines;
+                require(zoom < 18.0 || lines > 12, "Alternate bars: the footer draws the beats, not only the bars");
+                require(different == 0, "Alternate bars: the footer's grid matches the grid above it");
+            }
+        }
         composer::style::setTheme(previous);
     }
 };

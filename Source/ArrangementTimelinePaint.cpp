@@ -3,14 +3,27 @@
 
 namespace composer
 {
-void Arrangement::Timeline::paintTimeline(juce::Graphics& g, juce::Rectangle<int> area)
+void Arrangement::Timeline::paintGrid(juce::Graphics& g, juce::Rectangle<int> area, int gridTop, int gridBottom)
 {
     // D61.3 review: the project grid draws here as in the piano roll (`grid` lines, bars in `barLine`), so a
     // snap change shows; a grid finer than 8 px (twice the roll's limit: rows of parts, not notes) is left undrawn
     // but still snaps.
     const auto fromBeat = std::max(0.0, beatOfX(area.getX()));
     const auto toBeat = beatOfX(area.getRight()) + 1.0;
-    auto visibleBars = owner.session.barsInRange(fromBeat - 1.0, toBeat);
+    // The view decides how the bars thin, never the clip: a partial repaint keeps the same bars shaded.
+    const int left = owner.viewport.getViewPositionX();
+    const auto visibleBars = owner.session.barsInRange(std::max(0.0, std::min(fromBeat, beatOfX(left))) - 1.0,
+        std::max(toBeat, beatOfX(left + owner.viewport.getMaximumVisibleWidth()) + 1.0));
+    // Every other bar is shaded, or every other group of bars once the lines thin out.
+    const int stride = meter::thinningStride(visibleBars, scale, 28);
+    const auto y = static_cast<float>(gridTop), bottom = static_cast<float>(gridBottom);
+    g.setColour(style::colours::barShade);
+    for (const auto& bar : visibleBars)
+    {
+        if ((bar.number - 1) / stride % 2 == 0) continue;
+        const int x = xPixel(bar.start);
+        g.fillRect(x, gridTop, xPixel(bar.start + bar.length) - x, gridBottom - gridTop);
+    }
     if (const auto step = owner.session.gridStep(fromBeat, scale); step <= 0 || step * scale >= 14)
     {
         // Grid positions arrive in time order. Reuse the ruler's meter walk.
@@ -22,17 +35,17 @@ void Arrangement::Timeline::paintTimeline(juce::Graphics& g, juce::Rectangle<int
             if (bar->length * scale < 28.0) continue; // zoomed out: let the thinned bar lines carry the grid
             const auto pulse = (beat - bar->start) * bar->denominator / 4.0;
             g.setColour(palette::grid.withAlpha(std::abs(pulse - std::round(pulse)) < 1.0e-6 ? 1.0f : 0.45f));
-            g.drawVerticalLine(xPixel(beat), static_cast<float>(headerHeight()), static_cast<float>(getHeight()));
+            g.drawVerticalLine(xPixel(beat), y, bottom);
         }
     }
     // D43: bar lines follow the document's meter map; thin to 28 px so minimum zoom stays readable.
-    const auto bars = meter::thinned(std::move(visibleBars), scale, 28);
-    for (const auto& bar : bars)
-    {
-        const int x = xPixel(bar.start);
-        g.setColour(palette::barLine);
-        g.drawVerticalLine(x, static_cast<float>(headerHeight()), static_cast<float>(getHeight()));
-    }
+    g.setColour(palette::barLine);
+    for (const auto& bar : meter::thinned(visibleBars, scale, 28)) g.drawVerticalLine(xPixel(bar.start), y, bottom);
+}
+
+void Arrangement::Timeline::paintTimeline(juce::Graphics& g, juce::Rectangle<int> area)
+{
+    paintGrid(g, area, headerHeight(), getHeight());
     paintAutomationLanes(g, area);
     paintTakeLanes(g, area);
     const auto selection = owner.session.selectedArrangementParts();
@@ -745,13 +758,8 @@ void Arrangement::Timeline::paintPinnedBlock(juce::Graphics& g, int left)
     g.reduceClipRegion(laneX, y, laneWidth, band);
     g.setColour(palette::canvas);
     g.fillRect(laneX, y, laneWidth, band);
-    // D43: the footer's bar grid is the same meter map the ruler above it draws.
-    const auto bars = meter::thinned(owner.session.barsInRange(
-        std::max(0.0, beatOfX(owner.viewport.getViewPositionX())) - 1.0,
-        beatOfX(owner.viewport.getViewPositionX() + owner.viewport.getMaximumVisibleWidth()) + 1.0), scale, 28);
-    g.setColour(palette::grid);
-    for (const auto& bar : bars)
-        g.drawVerticalLine(xPixel(bar.start), static_cast<float>(y), static_cast<float>(y + band));
+    // The footer continues the grid above it: the same bars, subdivisions and shading.
+    paintGrid(g, g.getClipBounds(), y, y + band);
     for (int r = pinnedStart; r < count; ++r)
     {
         g.setColour(palette::divider);
