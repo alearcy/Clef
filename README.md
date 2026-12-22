@@ -59,7 +59,7 @@ The app is `Clef.app` under `build/`. Run the tests with `ctest --test-dir build
 - `Source/`: the application.
 - `UI/Library/`: the UI design library, and `UI/ComposerStyleKit/`, the code that implements it.
 - `Specs/`: one specification per feature; `TASKS.md` is the plan.
-- `Tests/`: automated checks, run by CI on macOS (`.github/workflows/ci.yml`).
+- `Tests/`: automated checks, run locally on macOS with `ctest`.
 
 ## Licence
 
