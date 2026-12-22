@@ -34,3 +34,20 @@
 ## Manual Mac verification (2026-12-20)
 
 - Composer tested `Clef.app` on Mac and confirmed live audible real-time render works ("ok funziona").
+
+## Render stopped by a MIDI device scan (2026-12-23)
+
+- Symptom: `RenderPlayback` failed rarely with "Real-time render stopped early." (`F12 isolated tail`, live pass).
+- Cause, from a stack trace: Tracktion's `DeviceManager::applyNewMidiDeviceList` runs from a timer. When the list
+  changed it clears every playback graph, which stops the playhead, and `TransportControl::timerCallback` then stops
+  the transport. In the test it was the first scan after the hosted device opened. In the app the same path runs when
+  a MIDI device is connected or removed during a real-time render (read in the code, not tried with a device).
+- Repeating only the live pass: the first render of each of 6 processes failed, the other 47 in each passed.
+- Fix: the scan is suspended for the render and runs in full afterwards.
+- Check: `F12 isolated tail` 48000 delay requests a changed scan before the live pass. Without the fix it failed 3 of 3
+  runs; with it 6 of 6 parallel runs passed.
+- Full local suite (`ctest -j 4`, 113 tests): the first run failed `AudioRecording` ("Everything up to the overflow,
+  with no gap", first break at sample 179328). This change does not touch recording; the test then passed 12 of 12
+  with the fix and 24 of 24 without it. A likely cause, not verified: Tracktion skips a whole device block, input
+  included, when its CPU measure is above the limit (`DeviceManager::audioDeviceIOCallbackInternal`).
+- The second full run passed (`LoadTemplate` skipped).

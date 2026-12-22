@@ -367,8 +367,27 @@ void checkIsolatedTail(const juce::File& folder, double rate, bool compensated)
     s.folder = folder.getChildFile("TailRenders " + label).getFullPathName();
     std::optional<HostedRenderDriver> driver;
     if (s.realTime) driver.emplace(session, rate);
+    // F19: a MIDI device change found during the live pass waits for its end; applying it stops the playhead.
+    auto& storage = engine.getPropertyStorage();
+    const auto midiDefault = storage.getProperty(te::SettingID::defaultMidiInDevice);
+    if (s.realTime)
+    {
+        storage.setProperty(te::SettingID::defaultMidiInDevice, "F19 changed");
+        engine.getDeviceManager().rescanMidiDeviceList();
+    }
     composer::ProjectSession::RenderOutcome outcome;
     const auto result = session.render(s, session.renderPlan(s), {}, s.realTime ? driver->progress() : std::function<bool(const composer::ProjectSession::RenderProgress&)>{}, outcome);
+    if (s.realTime)
+    {
+        // The scan replaces an unknown default with a device that exists.
+        const auto stored = [&] { return storage.getProperty(te::SettingID::defaultMidiInDevice).toString(); };
+        const auto afterRender = stored();
+        juce::MessageManager::getInstance()->runDispatchLoopUntil(100);
+        const auto afterScan = stored();
+        storage.setProperty(te::SettingID::defaultMidiInDevice, midiDefault);
+        check(result.failed() || afterRender == "F19 changed", "F19 no MIDI device scan during the live pass");
+        check(result.failed() || afterScan != "F19 changed", "F19 the MIDI device scan runs after the render");
+    }
     check(result.wasOk() && outcome.files.size() == 3, ("F12 render: " + result.getErrorMessage()).toRawUTF8());
     const auto range = session.renderRanges(rx::RangeKind::loop)[0];
     const auto boundary = static_cast<int>(std::llround(range.end * rate));

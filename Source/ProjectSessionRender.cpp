@@ -382,6 +382,8 @@ juce::Result ProjectSession::render(const renderExport::Settings& settings, cons
             auto& queue = recording::Queue::instance();
             savedWrite = queue.writeFunction();
             queue.setWriteFunction(renderTap::writeBlock);
+            // As in a take: a MIDI device scan that finds a change rebuilds the graph, which stops the playhead.
+            session.engine->getDeviceManager().setMidiDeviceScanIntervalSeconds(0);
         }
 
         ~LiveSessionScope()
@@ -395,6 +397,10 @@ juce::Result ProjectSession::render(const renderExport::Settings& settings, cons
             session.edit->getTransport().looping = savedLoop;
             session.edit->getTransport().setPosition(session.edit->tempoSequence.toTime(te::BeatPosition::fromBeats(savedPlayhead)));
             session.allocatePlayback();
+            // Then the scan runs in full, so a change made meanwhile (or a scan that was pending) is not lost.
+            auto& devices = session.engine->getDeviceManager();
+            devices.setMidiDeviceScanIntervalSeconds(1);
+            devices.rescanMidiDeviceList();
         }
     };
 
