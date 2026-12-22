@@ -121,6 +121,9 @@ selected track; Show Sequencer needs another view shown.
   where the ruler above does, and its horizontal zoom, scroll and fit move the arrangement's view.
   The timeline keeps a lead-in before beat 1 as wide as the drawer and the keybed, so bar 1 starts
   at the keybed's edge and follows it when the drawer collapses.
+- **Placing the playhead keeps the editor's keys.** A click on the shared ruler or a drag of the playhead
+  returns keyboard focus to the open editor (the grid, the articulation lanes or the audio editor); a ruler
+  drag that selects time leaves it with the arrangement.
 - **The MIDI functions drawer** sits at the left under the roll's header rows (articulations), so the
   header stays joined to the track column's.
 - **The Mixer is independent**: it can be open under any view; the divider and the close glyph belong

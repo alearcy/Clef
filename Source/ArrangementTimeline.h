@@ -1198,7 +1198,11 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
         const auto beat = std::max(0.0, free ? beatOfX(x) : owner.session.snapToGrid(beatOfX(x), scale));
         const auto result = press ? owner.session.seek(beat) : owner.session.scrub(beat);
         if (result.failed()) { if (owner.onError) owner.onError(result.getErrorMessage()); }
-        else if (owner.onSeek) owner.onSeek();
+        else
+        {
+            if (owner.onSeek) owner.onSeek();
+            if (owner.onRulerLocate) owner.onRulerLocate();
+        }
     }
     juce::Rectangle<float> bounds(const PartInfo& p) const;
     void paint(juce::Graphics& g) override;

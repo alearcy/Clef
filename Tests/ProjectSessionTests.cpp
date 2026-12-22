@@ -730,6 +730,7 @@ int main(int argc, char** argv)
         if (argc > 1 && juce::String(argv[1]) == "--d63-lanes")
         {
             composer::RackEditorChecks::runCompoundSendsUI(directory, argc > 2 ? juce::File(argv[2]) : juce::File());
+            composer::ArticulationLaneChecks::checkPasteAfterRulerLocate(directory);
             composer::ArticulationLaneChecks::run(directory, argc > 2 ? juce::File(argv[2]) : juce::File());
             directory.deleteRecursively();
             return 0;

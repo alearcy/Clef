@@ -1106,6 +1106,11 @@ void PianoRoll::extendPaint(const juce::MouseEvent& e)
 }
 void PianoRoll::leaveArticulations() { if (articulations) { articulations->focused = false; articulations->repaint(); } }
 void PianoRoll::focusEditor() { leaveArticulations(); if (isShowing()) canvas->grabKeyboardFocus(); }
+void PianoRoll::resumeFocus()
+{
+    if (!articulationFocus()) focusEditor();
+    else if (articulations->isShowing()) articulations->grabKeyboardFocus();
+}
 void PianoRoll::setKeyboardHelp(const juce::String& text) { canvas->setDescription(text); }
 double PianoRoll::quantise(double value, bool bypass, grid::Rounding rounding) const
 {

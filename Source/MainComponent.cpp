@@ -349,6 +349,14 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
         updateTransport();
         showStatus("Playhead moved | Playback stopped");
     };
+    // D121: the editors share the arrangement's ruler. Placing the playhead there must not take the keys from the
+    // editor, or a paste at the new position would go to the arrangement.
+    arrangement.onRulerLocate = [this]
+    {
+        if (!editorOpen) return;
+        if (audioEditorShown()) audioPanel.grabKeyboardFocus();
+        else if (roll.isShowing()) roll.resumeFocus();
+    };
     addAndMakeVisible(snapBox);
     addAndMakeVisible(feelBox);
     addAndMakeVisible(lengthBox);

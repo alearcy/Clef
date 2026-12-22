@@ -25,6 +25,51 @@ struct ArticulationLaneChecks
                     && main->hasKeyboardFocus(true), "Teardown: the editor has focus with the articulation band shown");
         main.reset(); // must not reach the inspector while the window is being destroyed
     }
+    // Copy a note, place the playhead on the shared ruler, paste: the ruler belongs to the arrangement (D121), but
+    // the keys stay with the editor. A ruler drag selects time, so there the arrangement keeps them.
+    static void checkPasteAfterRulerLocate(const juce::File& directory)
+    {
+        MainComponent main(directory.getChildFile("PasteAfterLocate"));
+        main.setSize(1280, 800);
+        auto& s = main.session;
+        const auto track = s.selectedPart().getParent();
+        require(s.addInstrumentRack(track).wasOk()
+                && s.addRackNode(s.instrumentRack(track), rackNode::articulationType, {}).wasOk(), "Paste after locate: Split");
+        std::vector<juce::ValueTree> added;
+        require(s.addNotes({ { 1, 0.5, 72, 90 } }, added).wasOk(), "Paste after locate: a note");
+        main.showView(MainComponent::CentreView::editor);
+        main.refresh();
+        main.addToDesktop(0);
+        main.setVisible(true);
+        juce::MessageManager::getInstance()->runDispatchLoopUntil(50);
+        auto& roll = main.roll;
+        auto& timeline = *LocatorChecks::timelineOf(main.arrangement);
+        const auto at = [&](double beat)
+        { return juce::Point<float>(timeline.getLocalPoint(&main.arrangement, juce::Point<float>(main.arrangement.localXOfBeat(beat), 0)).x, 6.0f); };
+        roll.focusEditor();
+        roll.setSelectedNotes(added);
+        require(main.commandContext() == MainComponent::CommandContext::notes && main.commands.invoke(command::copy),
+                "Paste after locate: copy from the grid");
+        timeline.mouseDown(LocatorChecks::event(timeline, at(3)));
+        timeline.mouseUp(LocatorChecks::event(timeline, at(3)));
+        const auto placed = s.positionInBeats();
+        require(placed > 1.5, "Paste after locate: the ruler click moves the playhead");
+        require(main.commandContext() == MainComponent::CommandContext::notes, "Paste after locate: the grid keeps the keys");
+        require(main.commands.enabled(command::paste) && main.commands.invoke(command::paste) && s.notes().size() == 2,
+                "Paste after locate: the note is pasted");
+        const auto notes = s.notes();
+        require(std::any_of(notes.begin(), notes.end(), [&](const auto& note)
+                { return std::abs(note.value.start + s.editorOriginInBeats() - placed) < 1.0e-6; }), "Paste after locate: at the playhead");
+        roll.articulationCommand(command::articulationFocus);
+        require(roll.articulationFocus(), "Paste after locate: articulation lanes focused");
+        timeline.mouseDown(LocatorChecks::event(timeline, at(5)));
+        timeline.mouseUp(LocatorChecks::event(timeline, at(5)));
+        require(roll.articulationFocus() && main.commandContext() == MainComponent::CommandContext::notes,
+                "Paste after locate: the articulation lanes keep the keys");
+        LocatorChecks::drag(timeline, at(8), at(12));
+        require(s.timelineSelection().has_value() && main.commandContext() == MainComponent::CommandContext::parts,
+                "Paste after locate: a ruler drag selects time and gives the arrangement the keys");
+    }
     // D129: a part says "staccato"; each track plays it on its own row.
     static void checkAbstract(const juce::File& directory)
     {

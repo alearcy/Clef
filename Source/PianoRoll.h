@@ -197,6 +197,7 @@ public:
     // D49: numeric velocity entry on the primary (else first) selected note's dot.
     void editVelocity();
     void focusEditor();
+    void resumeFocus(); // the keys return to the grid or the articulation lanes, whichever held them last
     void setKeyboardHelp(const juce::String&);
     void cancelGesture();
     std::function<void()> onSelectionChanged, onEdited, onSeek, onLocatorsChanged;

@@ -27,6 +27,7 @@ public:
     bool isGliding() const;
     bool isBeatVisible(double projectBeat) const;
     std::function<void()> onChanged, onSeek, onOpenEditor;
+    std::function<void()> onRulerLocate; // D121: the ruler moved the playhead; an open editor takes the keys back
     std::function<void(juce::String)> onError;
     std::function<bool(const juce::KeyPress&, bool partTarget)> onCommandKey;
     std::function<juce::String(int)> commandShortcut;
