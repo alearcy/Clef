@@ -26,7 +26,7 @@ When playback crackles, the composer should know at a glance whether it happened
 
 - **Device**: interface name, rate, buffer, budget per block in ms.
 - **Dropouts reported by the driver**: the interface's xrun count since the reset, or "Not reported by this driver" when CoreAudio gives none (never a zero that means unknown).
-- **Engine overruns**: blocks in which Clef's processing took longer than the budget, and blocks Tracktion silenced because its load passed its muting limit (heard as a gap), measured by Clef, counted since the reset, with the median, 99th percentile and worst processing time of recent blocks in ms.
+- **Engine overruns**: blocks in which Clef's processing took longer than the budget, and blocks Tracktion silenced because its load passed its muting limit (heard as a gap; never during an audio take, D106), measured by Clef, counted since the reset, with the median, 99th percentile and worst processing time of recent blocks in ms.
 - **Heaviest when it happened**: for the latest overruns or dropouts (up to five, newest first), the time, the kind (driver, engine) and the three plugins with the highest measured processing time at that moment, as "Plugin on Track — x.x ms" ("≥ x.x ms" when Tracktion's measurement is capped at the whole budget). Plugins hosted out of process or without measurement are not named.
 - **Reset** button; the date and time of the last reset.
 

@@ -91,6 +91,7 @@ and explicit monitoring), [D100](D100-MIDI-And-Audio-Tracks.md) (audio tracks), 
   allocated before the take starts; a writer thread writes them to disk.
 - [F10](F10-Recording-Final-Status.md) governs final status. Overflow, low disk space, a failed write or a device interruption stops capture. Drain each input through its last contiguous successful block and verify its WAV extent before placing audio. A failed file rejects later blocks while other files drain.
 - The first error survives Stop, save, close and a later take. The existing notice shows the reason and the placed frame count for each input, including an explicit empty result. It replaces Tracktion's generic disk warning.
+- When the engine load passes Tracktion's muting limit, a block is normally skipped whole, input included. During an audio take it is processed instead, even if it runs late, so the overload leaves no gap in the files. Input the driver itself drops cannot be recovered; the Performance readout counts those dropouts (D135).
 - A callback that cannot reach an active writer without waiting raises overflow. Once a context is closing, it accepts no further blocks.
 
 ## Real-time design

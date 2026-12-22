@@ -48,6 +48,6 @@
   runs; with it 6 of 6 parallel runs passed.
 - Full local suite (`ctest -j 4`, 113 tests): the first run failed `AudioRecording` ("Everything up to the overflow,
   with no gap", first break at sample 179328). This change does not touch recording; the test then passed 12 of 12
-  with the fix and 24 of 24 without it. A likely cause, not verified: Tracktion skips a whole device block, input
+  with the fix and 24 of 24 without it. The likely cause, fixed in [D106](D106-Audio-Recording.md): Tracktion skips a whole device block, input
   included, when its CPU measure is above the limit (`DeviceManager::audioDeviceIOCallbackInternal`).
 - The second full run passed (`LoadTemplate` skipped).

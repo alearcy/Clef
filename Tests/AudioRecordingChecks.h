@@ -405,6 +405,25 @@ inline void checkAudioRecording(const juce::File& directory, bool crashFixture =
     const auto full = session.checkAudioRecording();
     check(full && full->cause.startsWith("The disk is full"), "A full disk stops the take with its own cause");
     check(!session.checkAudioRecording(), "Nothing more to report");
+    // The engine load passes Tracktion's muting limit for a moment: a take loses no input.
+    check(session.seek(64).wasOk() && session.record().wasOk(), "Take through an overload");
+    render(0.5);
+    const auto beforeOverload = rendered;
+    devices.setCpuLimitBeforeMuting(1.0e-9);
+    render(0.05);
+    devices.setCpuLimitBeforeMuting(0.98);
+    const auto overloaded = rendered - beforeOverload;
+    render(0.5);
+    session.stop();
+    {
+        const auto parts = partsOn(room2);
+        const auto kept = std::find_if(parts.begin(), parts.end(), [](const auto& p) { return std::abs(p.start - 64) < 0.1; });
+        check(kept != parts.end(), "The overloaded take is in the project");
+        const auto [bits, samples] = readFile(session.audioPart(kept->identity)->file);
+        std::cout << "D106 overloaded take: " << samples.getNumSamples() << " samples, " << overloaded << " under overload" << std::endl;
+        check(samples.getNumSamples() > 48000 && contiguous(samples, 0, -0.5f), "An overload leaves no gap in the take");
+    }
+    check(!session.checkAudioRecording(), "The overloaded take is whole: nothing to report");
     // F10: a failed append before the timer, Stop twice, then a clean take before delivery.
     const auto failWrite = +[](void*, void*, juce::AudioBuffer<float>&) { return false; };
     const auto beforeFailure = partsOn(room2).size();

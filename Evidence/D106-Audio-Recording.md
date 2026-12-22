@@ -72,3 +72,17 @@ Debug macOS arm64, Tracktion 3.5.0 / JUCE 9.0.5 (`.dependencies/tracktion_engine
   the click, dropouts at 64/128 samples), a real disk that fills or fails, a device swap during a take, MIDI and audio
   recording together in one pass (needs CoreMIDI and the hosted device in the same test; the code path is shared), and
   a review of the real-time patch by a second model (done in the main agent only, as AGENTS asks).
+
+## Gap in a take under engine overload (2026-12-23)
+
+- Symptom: one `AudioRecording` failure in a parallel `ctest` run, "Everything up to the overflow, with no gap", first
+  break at sample 179328. Not seen again in 36 repeated runs.
+- Cause: `DeviceManager::audioDeviceIOCallbackInternal` skips the whole block when its load measure is above 98 %.
+  Playback pauses for that block and the input is not read, so the take continued in time with the music but with a
+  splice, and no notice. The original failure was not traced; this mechanism gives the same result.
+- Reproduced by lowering the limit during a take: 48128 samples recorded instead of 50560, exactly the 2432 played
+  under overload, 3 of 3 runs.
+- Fix: `recording::takeActive` (set from `beginTake` to `endTake`) keeps the block from being skipped. Real-time
+  renders use the same queue, so they are covered too. MIDI-only takes are not changed.
+- After: 50560 contiguous samples, 4 of 4 runs; full local suite 113 tests, `LoadTemplate` skipped, the rest pass.
+- Not done: a take on the EVO 16 with the processor overloaded.

@@ -16,6 +16,10 @@
 // ends at its last queued block with no gap inside it. The message thread polls the reason and stops.
 namespace composer::recording
 {
+// True from beginTake to endTake. The device callback reads it (a plain atomic, so it never creates the queue):
+// while it is set Tracktion does not skip a block for overload, which would lose that block's input.
+inline std::atomic<bool> takeActive { false };
+
 enum class Stop : int { none = 0, overflow, diskFull, writeFailed, deviceChanged };
 
 // JUCE's reader uses the WAV header length. Also bound it by bytes actually present so a short
@@ -100,13 +104,13 @@ public:
     {
         if (capacity == 0) reserve(2, 48000.0, 512);
         reason.store(static_cast<int>(Stop::none), std::memory_order_release);
-        active.store(true, std::memory_order_release);
+        takeActive.store(true, std::memory_order_release);
         if (!isThreadRunning() && !startThread(juce::Thread::Priority::high)) raise(Stop::writeFailed);
     }
     // Message thread: the take has stopped and its files are closed; the writer idles.
     Stop endTake() noexcept
     {
-        active.store(false, std::memory_order_release);
+        takeActive.store(false, std::memory_order_release);
         return stopReason();
     }
     void setWriteFunction(WriteFunction function) noexcept { write.store(function, std::memory_order_release); }
@@ -198,7 +202,7 @@ private:
         juce::FloatVectorOperations::disableDenormalisedNumberSupport();
         while (!threadShouldExit())
         {
-            if (stallWriter.load(std::memory_order_acquire) || !writeOne()) wait(active.load(std::memory_order_acquire) ? 2 : 100);
+            if (stallWriter.load(std::memory_order_acquire) || !writeOne()) wait(takeActive.load(std::memory_order_acquire) ? 2 : 100);
         }
         while (writeOne()) {}
     }
@@ -231,7 +235,6 @@ private:
     std::vector<Slot> slots;
     int capacity = 0, blockFrames = 512;
     std::atomic<WriteFunction> write { nullptr };
-    std::atomic<bool> active { false };
     std::atomic<int> reason { static_cast<int>(Stop::none) }, pushers { 0 };
     std::atomic<std::uint64_t> pushed { 0 }, written { 0 };
 };
