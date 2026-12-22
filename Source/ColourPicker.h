@@ -58,8 +58,11 @@ public:
     }
     void chooseFavourite(int index)
     {
-        if (juce::isPositiveAndBelow(index, static_cast<int>(favourites.size())))
-            selector.setCurrentColour(favourites[static_cast<size_t>(index)], juce::sendNotificationSync);
+        if (!juce::isPositiveAndBelow(index, static_cast<int>(favourites.size()))) return;
+        // Silent: with a synchronous notification JUCE's red slider writes back the new red with the old green
+        // and blue before those two sliders have moved.
+        selector.setCurrentColour(favourites[static_cast<size_t>(index)], juce::dontSendNotification);
+        syncSaveButton();
     }
 
     void resized() override

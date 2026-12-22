@@ -19,6 +19,22 @@ struct MixerChecks
         return nullptr;
     }
 
+    // The colour picker of strips and headers: a favourite is previewed exactly, whatever colour was shown.
+    static void colourFavourites()
+    {
+        const juce::Colour teal(0xff2f7d6e), yellow(0xffb3d12f), blue(0xff4a6ba8);
+        ColourPicker picker("Tracks", teal, { yellow, blue });
+        for (int i : { 0, 1, 0 })
+        {
+            picker.chooseFavourite(i);
+            require(picker.currentColour() == (i == 0 ? yellow : blue), "A favourite colour is selected exactly");
+        }
+        juce::Colour applied;
+        picker.onApply = [&applied](juce::Colour c) { applied = c; };
+        find<juce::TextButton>(picker, "Apply tracks colour")->onClick();
+        require(applied == yellow, "OK applies the favourite");
+    }
+
     static void layoutAndGang(const juce::File& directory)
     {
         ProjectSession session(directory.getChildFile("MixerLayout"));
@@ -334,6 +350,7 @@ struct MixerChecks
 
     static void run(const juce::File& directory, const juce::File& renders)
     {
+        colourFavourites();
         layoutAndGang(directory);
         bankInWindow(directory, renders);
     }
