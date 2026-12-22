@@ -66,3 +66,14 @@ Through the shared registry, in Actions/keyboard shortcuts and Commands search, 
 - Statistics, sessions, summary log, driver count, plugin attribution: `Source/AudioDiagnostics.{h,cpp}`, owned by `EngineHost`.
 - Readout: kit `PerformanceReadout`; call-out: `Source/AudioDiagnosticsView.h`; wiring and commands: `MainComponent`, `MainCommands.cpp`.
 - Checks: `ProjectSessionTests --audio-diagnostics` (ctest AudioDiagnostics), `--audio-diagnostics-ui [snapshot folder]` (ctest AudioDiagnosticsUI), `--audio-diagnostics-device [buffer] [instrument µs per 256 samples]` on the default device (not registered in ctest, like the other hardware modes; 77 = no device).
+
+## Audio worker priority
+
+- In live playback every Tracktion worker thread that processes plugins runs at macOS real-time priority, with the
+  current block length as its deadline, so other busy programs do not hold a block past its budget. The thread that
+  creates the workers (the message thread) keeps its ordinary priority.
+- Offline renders keep ordinary workers: a render runs without pause and must not hold the cores at real-time priority.
+- macOS runs real-time workers on the performance cores only. A project close to the limit of the whole machine has less
+  peak room than before on an idle computer, in exchange for steady blocks on a busy one.
+- Implemented as a build-time patch of Tracktion's thread pool (`cmake/TracktionMidiSafety.cmake`), checked by the
+  `NodePlayerQueue` test. History and measurements: `Evidence/D135-Audio-Diagnostics.md`.

@@ -371,6 +371,12 @@ composer_replace_unique(playbackContext "    {\n        InputDeviceInstance::Sto
 # starts on this block. Re-arming the pending position in nextBlockStarted makes both orderings identical.
 composer_replace_unique(playbackContext "        if (playPending.exchange (false, std::memory_order_acquire))\n            playHead.play();"
     "        if (playPending.exchange (false, std::memory_order_acquire))\n        {\n            const auto posSamples = playHead.getPosition();\n            playHead.play();\n            if (! positionUpdatePending.load (std::memory_order_acquire) && getSampleRate() > 0.0)\n            {\n                const auto pos = TimePosition::fromSamples (posSamples, getSampleRate());\n                if (playHead.isRollingIntoLoop())\n                    postRollInToLoop (pos.inSeconds());\n                else\n                    postPosition (pos, {});\n            }\n        }")
+# Live playback asks for the real-time worker pool below; offline renders keep the ordinary one.
+composer_replace_unique(playbackContext
+    "getPoolCreatorFunction (static_cast<tracktion::graph::ThreadPoolStrategy> (getThreadPoolStrategy()))"
+    "tracktion::graph::getLivePoolCreatorFunction()")
+string(PREPEND playbackContext
+    "namespace tracktion::inline graph { LockFreeMultiThreadedNodePlayer::ThreadPoolCreator getLivePoolCreatorFunction(); }\n\n")
 composer_write_if_changed("${_te_generated}/ComposerEditPlaybackContext.cpp" "${playbackContext}")
 composer_replace_unique(playback "#include \"playback/tracktion_EditPlaybackContext.cpp\""
     "#include \"${CMAKE_SOURCE_DIR}/Source/AudioRecordQueue.h\"\n#include \"${_te_generated}/ComposerEditPlaybackContext.cpp\"")
@@ -534,6 +540,77 @@ composer_write_if_changed("${_te_generated}/ComposerLockFreeMultiThreadedNodePla
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     "${_tg_module}/tracktion_graph/tracktion_LockFreeMultiThreadedNodePlayer.cpp")
 
+# Pool threads: createThreads called tryToUpgradeCurrentThreadToRealtime on the thread that creates the pool, so the
+# message thread became real-time and the workers that process the plugins did not: any busy program could hold a
+# worker, and the block, past its deadline. In the pool Clef uses (the default strategy, ThreadPoolSemHybrid) each
+# worker now upgrades itself, with the current block length, and only for live playback: a render runs for minutes
+# without pause and must not hold every core at real-time priority.
+file(READ "${_tg_module}/tracktion_graph/tracktion_NodePlayerThreadPools.cpp" threadPools)
+string(FIND "${threadPools}" "struct ThreadPoolSemHybrid" poolStart)
+if(poolStart EQUAL -1)
+    message(FATAL_ERROR "Tracktion thread pool anchor missing: ThreadPoolSemHybrid")
+endif()
+string(SUBSTRING "${threadPools}" 0 ${poolStart} poolsBefore)
+string(SUBSTRING "${threadPools}" ${poolStart} -1 hybridPool)
+composer_replace_unique(hybridPool
+    "    ThreadPoolSemHybrid (LockFreeMultiThreadedNodePlayer& p)\n        : ThreadPool (p)\n"
+    "    ThreadPoolSemHybrid (LockFreeMultiThreadedNodePlayer& p, bool liveToUse = false)\n        : ThreadPool (p), live (liveToUse)\n")
+composer_replace_unique(hybridPool
+    "        const auto rtOpts = juce::Thread::RealtimeOptions()\n                      .withPriority (10)\n                      .withApproximateAudioProcessingTime (player.getBlockSize(), player.getSampleRate());\n\n"
+    "        // Held until every worker has its ordinary priority, which would otherwise replace the real-time one.\n        const std::scoped_lock startLock (startMutex);\n\n")
+composer_replace_unique(hybridPool
+    "            setThreadPriority (threads.back(), 10);\n            tryToUpgradeCurrentThreadToRealtime (rtOpts);\n"
+    "            setThreadPriority (threads.back(), 10);\n")
+composer_replace_unique(hybridPool
+    "    juce::AudioWorkgroup workgroup;\n\n    void runThread()\n    {\n"
+    "    juce::AudioWorkgroup workgroup;
+    const bool live;
+    std::mutex startMutex;
+
+    // Follows the player's block length, which is known only after the pool is created and changes with the device.
+    void updateRealtimePriority (double& appliedBlockMs)
+    {
+        const auto sampleRate = player.getSampleRate();
+        const auto blockMs = sampleRate > 0.0 ? player.getBlockSize() * 1000.0 / sampleRate : 0.0;
+
+        if (blockMs <= 0.0 || blockMs == appliedBlockMs)
+            return;
+
+        appliedBlockMs = blockMs;
+        const auto processingMs = juce::jlimit (0.1, 50.0, blockMs * 0.5); // macOS refuses less than 50 us or more than 50 ms
+        tryToUpgradeCurrentThreadToRealtime (juce::Thread::RealtimeOptions()
+                                                 .withPriority (10)
+                                                 .withPeriodMs (blockMs)
+                                                 .withProcessingTimeMs (processingMs)
+                                                 .withMaximumProcessingTimeMs (std::max (processingMs, blockMs)));
+    }
+
+    void runThread()
+    {
+        { const std::scoped_lock startLock (startMutex); }
+        double appliedBlockMs = 0.0;
+
+")
+composer_replace_unique(hybridPool
+    "            if (shouldExit())\n                return;\n\n            if (! process())"
+    "            if (shouldExit())\n                return;\n\n            if (live)\n                updateRealtimePriority (appliedBlockMs);\n\n            if (! process())")
+string(FIND "${hybridPool}" "LockFreeMultiThreadedNodePlayer::ThreadPoolCreator getPoolCreatorFunction" creatorStart)
+if(creatorStart EQUAL -1)
+    message(FATAL_ERROR "Tracktion thread pool anchor missing: getPoolCreatorFunction")
+endif()
+string(SUBSTRING "${hybridPool}" 0 ${creatorStart} hybridOnly)
+string(SUBSTRING "${hybridPool}" ${creatorStart} -1 poolsAfter)
+composer_write_if_changed("${_te_generated}/ComposerNodePlayerThreadPools.cpp"
+    "${poolsBefore}${hybridOnly}// Clef: the pool of live playback, whose workers run at real-time priority.
+LockFreeMultiThreadedNodePlayer::ThreadPoolCreator getLivePoolCreatorFunction()
+{
+    return [] (LockFreeMultiThreadedNodePlayer& p) { return std::make_unique<ThreadPoolSemHybrid<LightweightSemaphore>> (p, true); };
+}
+
+${poolsAfter}")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    "${_tg_module}/tracktion_graph/tracktion_NodePlayerThreadPools.cpp")
+
 foreach(module tracktion_graph tracktion_engine)
     get_target_property(moduleSources ${module} INTERFACE_SOURCES)
     set(mirroredSources)
@@ -548,6 +625,8 @@ foreach(module tracktion_graph tracktion_engine)
             elseif(module STREQUAL "tracktion_graph" AND sourceName STREQUAL "tracktion_graph.cpp")
                 composer_replace_unique(tu "#include \"tracktion_graph/tracktion_LockFreeMultiThreadedNodePlayer.cpp\""
                     "#include \"${_te_generated}/ComposerLockFreeMultiThreadedNodePlayer.cpp\"")
+                composer_replace_unique(tu "#include \"tracktion_graph/tracktion_NodePlayerThreadPools.cpp\""
+                    "#include \"${_te_generated}/ComposerNodePlayerThreadPools.cpp\"")
             endif()
             composer_replace_unique(tu "#include \"${module}.h\"" "#include <${module}/${module}.h>")
             composer_absolute_includes(tu "${TRACKTION_ENGINE_SOURCE_DIR}/modules/${module}")

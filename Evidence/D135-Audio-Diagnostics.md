@@ -46,3 +46,27 @@ Before the HAL listener the same 64-sample run reported "driver dropouts not rep
 blocks it reported 758–872 overruns of ~1450 blocks.
 
 Hand check in the app (2026-12-20, composer, release build of main e12d57a): readout click and ⌥⌘D open and close the details, Reset clears, counts and named plugin plausible. Pass.
+
+## Audio worker priority (2026-12-22)
+
+- Report: 14 warnings on a light project ("Audio to midi new", four Kontakt 7, EVO 16, 48 kHz, 256 samples). Block median
+  0.3 ms, p99 0.6, worst 11.5 of 5.33 ms; the named plugins used 0.1 to 2.2 ms, so the time was spent waiting.
+- macOS log ("skipping cycle due to overload", process Clef), 21:02:56 to 21:33:13: 13 overloads. At least six fall inside
+  test builds running on the same computer (21:08:15, 21:09:57, 21:09:59, 21:14:38, 21:16:06, 21:33:00); the others do not.
+- Cause found: Tracktion's `createThreads` calls `tryToUpgradeCurrentThreadToRealtime` on the creating thread. Measured:
+  creator real-time after creating the pool, 11 workers not real-time.
+- Benchmark, isolated graph player driven by a real-time thread at 5.33 ms, no audio device, 12-core Mac (8 + 4),
+  900 blocks, RelWithDebInfo, milliseconds:
+
+| Graph load | Other busy threads | Version | Median | p99 | Worst | Over budget |
+| --- | --- | --- | --- | --- | --- | --- |
+| 60 x 0.4 | 12 | before | 3.49 | 9.75 | 12.06 | 125 |
+| 60 x 0.4 | 12 | after | 3.78 | 3.81 | 4.21 | 0 |
+| 8 x 0.1 | 0 | before | 0.90 | 1.77 | 2.57 | 0 |
+| 8 x 0.1 | 0 | after | 0.63 | 1.12 | 1.14 | 0 |
+| 60 x 0.5 | 0 | before | 3.48 | 3.90 | 3.99 | 0 |
+| 60 x 0.5 | 0 | after | 4.72 | 4.75 | 4.87 | 0 |
+
+- `NodePlayerQueueTests` fails when the workers are not upgraded and when the creator is upgraded; 12 of 12 runs pass
+  with the fix, four at a time.
+- Not done: playback on the EVO 16 with the project.
