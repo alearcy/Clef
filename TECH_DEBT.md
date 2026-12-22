@@ -6,6 +6,21 @@ starts to hurt); when it is taken up it becomes a task in `TASKS.md` and its ent
 
 One entry per item, newest first: what is slow or weak, what was measured, why it was postponed, where to start.
 
+## A real-time render rarely stops before its end (F19, 2026-12-22)
+
+- **What**: a real-time render can fail with "Real-time render stopped early.": the transport stopped before every
+  capture was complete. Seen only in `RenderPlayback` (`F12 isolated tail`, 48000 delay, the live pass). Not seen in
+  the app, where it would show as a failed render to start again. Offline renders do not use this code.
+- **Measured**: two failures, one in a full local `ctest -j 4` run and one in over 220 repeated runs under load. The
+  second had the real-time worker priority of D135 disabled, so that change is not the cause. `main` before this
+  branch was not tried. MIDI ports appearing during the render did not trigger it (8 runs). 170 runs with a stack
+  trace on transport changes did not reproduce it, so what stops the transport is unknown.
+- **Why postponed**: rare, and unrelated to the branch it was found on (composer, 2026-12-22).
+- **Where to start**: the live pass in `Source/ProjectSessionRender.cpp`. A failure needs `isPlaying()` false with
+  captures unfinished; the suspects are `TransportControl::timerCallback` and the callers of
+  `ProjectSession::stop()`. Make the failure message report the captured samples, playhead and device state, then
+  repeat only the live pass under load. `RenderPlayback` failing with this message is this entry; any other is new.
+
 ## Edits at 380 tracks still rebuild the whole playback graph (F07, 2026-12-07)
 
 - **What**: every edit, undo and track creation rebuilds Tracktion's whole playback graph. After F07 it is fast at
