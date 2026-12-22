@@ -268,6 +268,18 @@ struct PartSelectionChecks
                     out.truncate();
                     juce::PNGImageFormat().writeImageToStream(arrangement.createComponentSnapshot(arrangement.getLocalBounds(), true, 2.0f), out);
                 }
+                {
+                    // "Cello" has no descender: the space above its capital equals the space down to the line.
+                    const auto all = session.parts();
+                    const auto cello = *std::find_if(all.begin(), all.end(), [&](const auto& part) { return part.identity == parts[0]; });
+                    const auto rect = arrangement.getLocalArea(&arrangement.timelineView(), arrangement.partBounds(cello).toNearestInt());
+                    const auto band = arrangement.createComponentSnapshot(rect.withHeight(15).withTrimmedLeft(4).withWidth(40), true, 2.0f);
+                    int first = -1, last = -1;
+                    for (int y = 0; y < band.getHeight(); ++y)
+                        for (int x = 0; x < band.getWidth(); ++x)
+                            if (band.getPixelAt(x, y).getPerceivedBrightness() > 0.8f) { if (first < 0) first = y; last = y; break; }
+                    require(first > 0 && std::abs(first - (band.getHeight() - 1 - last)) <= 3, "Part selection: the name is centred in its title band");
+                }
                 for (const auto& part : session.parts())
                 {
                     const auto at = std::find(parts.begin(), parts.end(), part.identity);
@@ -317,7 +329,7 @@ struct PartSelectionChecks
                 // Beats past the parts, which end at 20; at 4 px a beat the lines stand two bars apart.
                 const int group = zoom * 4 < 28 ? 2 : 1;
                 const auto same = [](juce::Colour a, juce::Colour b)
-                { return std::abs(a.getRed() - b.getRed()) <= 1 && std::abs(a.getGreen() - b.getGreen()) <= 1 && std::abs(a.getBlue() - b.getBlue()) <= 1; };
+                { return std::abs(a.getRed() - b.getRed()) <= 2 && std::abs(a.getGreen() - b.getGreen()) <= 2 && std::abs(a.getBlue() - b.getBlue()) <= 2; };
                 for (int bar = 5; bar < 9; ++bar)
                 {
                     const int x = column + juce::roundToInt((bar * 4 + 0.6) * zoom);

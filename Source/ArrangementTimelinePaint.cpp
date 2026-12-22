@@ -188,7 +188,7 @@ void Arrangement::Timeline::paintTimeline(juce::Graphics& g, juce::Rectangle<int
         }
         g.setFont(selected ? style::font(11.0f).boldened() : style::font(11.0f));
         const float lead = stickyLead(rect, 7.0f, part.name);
-        const juce::Rectangle<float> caption(rect.getX() + lead, rect.getY() + 2, std::max(0.0f, rect.getWidth() - lead - 7), 13);
+        const auto caption = captionArea(rect, lead, look.band);
         if (!captionCoveredByRecording(part.track, caption))
         {
             if (part.muted)

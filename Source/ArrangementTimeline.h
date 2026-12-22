@@ -1681,6 +1681,11 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
         juce::Colour accent() const { return selected ? style::colours::peacock : palette::accent; }
     };
     static constexpr float titleBandHeight = 16.0f, titleBandMinimum = 28.0f;
+    // The name's row: its capitals sit midway between the band's top and its line; without a band it keeps 2 px above.
+    static juce::Rectangle<float> captionArea(juce::Rectangle<float> rect, float lead, bool band)
+    {
+        return { rect.getX() + lead, rect.getY() + (band ? 0.0f : 2.0f), std::max(0.0f, rect.getWidth() - lead - 7), 13 };
+    }
     static PartLook partLook(const PartInfo& part, juce::Rectangle<float> rect, juce::Colour colour, bool selected);
     static void paintPartBody(juce::Graphics& g, juce::Rectangle<float> rect, const PartLook& look);
     // Curves that cross the title take the ink of each colour they lie on.
@@ -1886,7 +1891,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     // D106: "N muted below" in a part's lower-left corner when it covers muted pieces; drops on a narrow or short part.
     void paintMutedBelow(juce::Graphics& g, juce::Rectangle<float> rect, int count, juce::Colour ink);
     void paintAudioCaption(juce::Graphics& g, const juce::String& name, juce::Rectangle<float> caption, juce::Colour ink, juce::Colour barInk,
-                           const std::optional<ProjectSession::AudioPartView>& view);
+                           const std::optional<ProjectSession::AudioPartView>& view, float barY);
     // D75: " · Tape" after the name of a part that plays a copy (stretched or warped) in a mode other than Polyphonic.
     static juce::String modeSuffix(const std::optional<ProjectSession::AudioPartView>& view)
     {

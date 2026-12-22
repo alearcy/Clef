@@ -197,7 +197,7 @@ void Arrangement::Timeline::paintAudioPart(juce::Graphics& g, const PartInfo& pa
     const auto layout = fadeLayout(part, rect);
     const float rest = layout ? std::max(12.0f, (layout->overlapIn > 0 ? layout->overlapEnd : layout->fadeIn > 0 ? layout->inEnd : rect.getX()) - rect.getX() + 6.0f) : 12.0f;
     const float lead = stickyLead(rect, rest, part.name);
-    const auto caption = juce::Rectangle<float>(rect.getX() + lead, rect.getY() + 2, std::max(0.0f, rect.getWidth() - lead - 7), 13);
+    const auto caption = captionArea(rect, lead, look.band);
     g.setFont(titleFont);
     if (part.missing)
     {
@@ -228,7 +228,7 @@ void Arrangement::Timeline::paintAudioPart(juce::Graphics& g, const PartInfo& pa
     // A repaint that misses the caption row (a playhead strip lower down) or a recording overlay over it skips its text.
     if (!g.getClipBounds().toFloat().intersects(caption) || captionCoveredByRecording(part.track, caption)) {}
     else if (part.muted) paintMutedCaption(g, part.name, caption);
-    else paintAudioCaption(g, part.name + (takes ? takesSuffix(part.identity) : modeSuffix(view)), caption, look.title, ink, view);
+    else paintAudioCaption(g, part.name + (takes ? takesSuffix(part.identity) : modeSuffix(view)), caption, look.title, ink, view, rect.getY() + 17.0f);
     if (!view) return;
     if (takes)
     {
@@ -849,7 +849,7 @@ void Arrangement::Timeline::paintMutedBelow(juce::Graphics& g, juce::Rectangle<f
 }
 
 void Arrangement::Timeline::paintAudioCaption(juce::Graphics& g, const juce::String& name, juce::Rectangle<float> caption, juce::Colour ink, juce::Colour barInk,
-                       const std::optional<ProjectSession::AudioPartView>& view)
+                       const std::optional<ProjectSession::AudioPartView>& view, float barY)
 {
     g.setColour(ink);
     // After the name, in this order: D72's reversed glyph, D71's stretch ratio, D72's gain. Badges drop from the
@@ -922,7 +922,7 @@ void Arrangement::Timeline::paintAudioCaption(juce::Graphics& g, const juce::Str
         // The stretched (or warped) copy is being prepared: the previous copy plays meanwhile (D75), or the part
         // is silent when there is none.
         audioPreparing = true;
-        const auto bar = juce::Rectangle<float>(caption.getX(), caption.getBottom() + 2.0f, std::max(0.0f, caption.getWidth() - 5.0f), 2.0f);
+        const auto bar = juce::Rectangle<float>(caption.getX(), barY, std::max(0.0f, caption.getWidth() - 5.0f), 2.0f);
         g.setColour(barInk.withAlpha(0.22f));
         g.fillRoundedRectangle(bar, 1.0f);
         g.setColour(barInk);

@@ -34,7 +34,7 @@ snapshot: snapshots/arrangement.png
 ## Timeline
 `canvas` with the project grid (`grid`, bar lines `barLine`, nothing closer than 8 pixels). The fixed column meets the canvas without a shadow. Subdivisions use 45% grid ink, meter beats full grid ink. Every other bar is
 darkened with `barShade` (zoomed out, every other group of bars between two lines); the bottom block continues the same grid and shading. Parts
-keep their track colour and carry their name in a 16-pixel title band closed by a 1-pixel line. A selected
+keep their track colour and carry their name in a 16-pixel title band closed by a 1-pixel line, its capitals centred between the band's top and the line. A selected
 part, alone or with others, keeps the band in the track colour with a bold name, and its content turns
 `selectedPart` (one neutral light blue on every track) with dark notes or waveform and a 1-pixel edge in the
 track colour. A muted or missing part takes the quieter `selectedPartMuted`. A part under 28 pixels high has
