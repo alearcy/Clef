@@ -69,4 +69,13 @@ Hand check in the app (2026-12-20, composer, release build of main e12d57a): rea
 
 - `NodePlayerQueueTests` fails when the workers are not upgraded and when the creator is upgraded; 12 of 12 runs pass
   with the fix, four at a time.
-- Not done: playback on the EVO 16 with the project.
+- EVO 16, same project, 48 kHz, 256 samples, from the session summaries on disk. The blocks include stopped time:
+
+| Session (2026-12-22) | Version | Minutes | Driver dropouts | Engine overruns | p99 ms | Worst ms |
+| --- | --- | --- | --- | --- | --- | --- |
+| 21:02:56 to 21:33:13 | before | 30 | 14 | 21 | 0.6 | 11.5 |
+| 22:22:52 to 22:28:51 | after | 6 | 0 | 0 | 0.4 | 4.3 |
+| 22:58:51 to 23:03:08 | after | 4 | 0 | 0 | 0.5 | 3.6 |
+
+- Arcy: "nessun dropout adesso, tutto ok". A test build ran on the computer during the last minute of the third session.
+  macOS logged one overload at 22:58:43, while the app was starting and before the project was open.
