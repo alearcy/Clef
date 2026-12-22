@@ -41,3 +41,7 @@ The composer did not want a second 40-minute run for the same code after every m
 because only `main`'s cache is readable by every branch (a branch cache is not), but it skips Test, the skipped-checks
 report and the log upload; they run only for `workflow_dispatch`. Not checkable before merging: the push path
 itself; the first merge to `main` after this shows the shorter run.
+
+## 2026-12-22 — GitHub CI removed (local builds and tests only)
+
+Several consecutive `workflow_dispatch` runs on `macos-26` (`50866516754`, `50870916257`, `50900222945`, `51115827271`) were cancelled after 15 minutes in queue with no runner assigned. The composer decided definitively to remove `.github/workflows/ci.yml` and rely solely on local builds and tests, pushing and merging to `main` without GitHub CI until the project reaches a very stable version and CI is restored. `.github/workflows/release.yml` (manual release packaging) was kept.

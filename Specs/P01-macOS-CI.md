@@ -1,8 +1,15 @@
 # P01 — CI on macOS
 
-Status: done (2026-11-29). Approved by the composer.
+Status: suspended (2026-12-22). Removed from GitHub Actions by the composer's definitive decision; builds and tests run locally only until a stable release restores CI.
 
-## Goal
+## Current decision
+
+- `.github/workflows/ci.yml` is removed. Do not re-enable GitHub CI or block pull requests / merges on GitHub Actions runs until the composer explicitly asks to restore it.
+- Push and merge to `main` happen without GitHub CI, after local build/test verification and required manual checks.
+- `.github/workflows/release.yml` (manual Release `.dmg` packaging) is kept because it is not CI.
+- To restore CI later, recover `.github/workflows/ci.yml` from git history and update `AGENTS.md` and this spec.
+
+## Goal (when CI is restored)
 
 Every branch about to be merged into `main` is built and tested, and every push to `main` is built, on a macOS arm64
 runner, so the composer no longer has to check by hand that the project builds and that the automated tests pass.
