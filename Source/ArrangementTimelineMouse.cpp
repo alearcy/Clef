@@ -769,6 +769,11 @@ bool Arrangement::Timeline::keyPressed(const juce::KeyPress& key)
         repaint();
         return true;
     }
+    if (key == juce::KeyPress(juce::KeyPress::escapeKey))
+    {
+        if (marqueeArmed) { cancel(); return true; }
+        if (clearPartSelection()) return true;
+    }
     if (owner.onCommandKey && owner.onCommandKey(key, partKeyboardTarget)) return true;
     const int code = key.getKeyCode();
     if (partKeyboardTarget && noteKeyboardTarget
@@ -1202,7 +1207,12 @@ void Arrangement::Timeline::mouseUp(const juce::MouseEvent& e)
         marqueeHits.clear();
         marqueeRect = {};
         repaint();
-        if (hits.empty()) return;
+        if (hits.empty())
+        {
+            // Empty space deselects the parts; Cmd adds to the selection, so it keeps it.
+            if (!marqueeExtend) clearPartSelection();
+            return;
+        }
         auto selection = marqueeExtend ? owner.session.selectedArrangementParts() : std::vector<juce::ValueTree>{};
         for (const auto& hit : hits)
             if (std::find(selection.begin(), selection.end(), hit) == selection.end()) selection.push_back(hit);
@@ -1243,6 +1253,16 @@ void Arrangement::Timeline::mouseUp(const juce::MouseEvent& e)
     }
     else if (dragMoved) owner.apply(owner.session.movePart(moving.identity, previewTrack, previewStart));
     repaint();
+}
+
+bool Arrangement::Timeline::clearPartSelection()
+{
+    if (owner.session.selectedArrangementParts().empty()) return false;
+    owner.session.clearPartSelection();
+    partKeyboardTarget = false;
+    if (owner.onChanged) owner.onChanged();
+    repaint();
+    return true;
 }
 
 void Arrangement::Timeline::cancel()

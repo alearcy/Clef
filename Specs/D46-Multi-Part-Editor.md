@@ -43,16 +43,18 @@ panel), [D16](D16-Part-Context-Menu.md) (part actions), [D22](D22-Track-Colours.
 ## Commands
 
 Through the registry, the Actions list and Commands search, with assignable keystrokes and live
-bindings in menus (D17): Select all parts of track, Next active part, Previous active part, Cycle
+bindings in menus (D17): Select all parts of track, Deselect all parts, Next active part, Previous active part, Cycle
 part visibility, Show all parts, Show only active part (others ghost), Toggle part column. Part
 commands are enabled only with an open editor holding more than one part, except Select all parts
-of track (needs a selected track with parts) and Toggle part column (needs an open editor).
+of track (needs a selected track with parts), Deselect all parts (needs a selected part) and Toggle part column (needs an open editor).
 
 ## Edge cases
 
 - A shift-click without a previous click behaves as a plain click.
-- A marquee that touches nothing leaves the part selection as it is (the model has no empty part
-  selection); the press still selects the track under it.
+- A click on the empty grid, or a marquee that touches nothing, deselects every part (one or several); the
+  press still selects the track under it. With Cmd the selection stays.
+- Escape deselects every part too, after it has cancelled a gesture. With no part selected the MIDI editor
+  shows none, and an edit or its undo does not pick a part again; a reopened document may.
 - A note edit touching notes of several parts grows each part on its own; one undo step for all.
 - Ghost notes are not hit targets: a click there acts on empty grid (Draw adds to the active part);
   they never enter a marquee.

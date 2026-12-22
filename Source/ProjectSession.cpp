@@ -1006,6 +1006,14 @@ bool ProjectSession::selectParts(const std::vector<juce::ValueTree>& identities,
     if (clip && partVisibility(editorPart) != PartVisibility::shown) setPartVisibility(editorPart, PartVisibility::shown);
     return true;
 }
+void ProjectSession::clearPartSelection()
+{
+    takeInEditor.reset();
+    partSelection.clear();
+    activeAudioPart = {};
+    clip = nullptr;
+    partsDeselected = true;
+}
 bool ProjectSession::setActivePart(const juce::ValueTree& identity)
 {
     // The whole selection, audio parts included (D73: double-click on one of several audio parts makes it the guide).
@@ -1157,7 +1165,8 @@ void ProjectSession::restoreSelection()
     partSelection.erase(std::remove_if(partSelection.begin(), partSelection.end(), [this](const auto& id) { return partFrozen(id); }), partSelection.end());
     if (clip && partFrozen(clip->state)) clip = nullptr;
     if (partFrozen(activeAudioPart)) activeAudioPart = {};
-    if (!clip || !findPart(clip->state))
+    partsDeselected = partsDeselected && !clip && partSelection.empty();
+    if (!partsDeselected && (!clip || !findPart(clip->state)))
     {
         clip = nullptr;
         // D46: the active part left the selection; the next remaining shown part takes its role.

@@ -452,6 +452,8 @@ void MainComponent::initialiseCommands()
         {
             if (session.selectParts(trackParts(), session.selectedPart())) { refresh(); showStatus("All parts of the track selected"); }
         }, [editable, trackParts] { return editable() && !trackParts().empty(); });
+    add(command::deselectParts, "Deselect all parts", "Edit", "Leave no part selected; Escape or a click on the empty grid does the same", {},
+        [this] { session.clearPartSelection(); refresh(); }, [this, editable] { return editable() && !session.selectedArrangementParts().empty(); });
     add(command::nextActivePart, "Next active part", "Piano Roll", "Make the next shown part of the MIDI editor active", {},
         [this] { roll.stepActivePart(1); }, multiPart);
     add(command::previousActivePart, "Previous active part", "Piano Roll", "Make the previous shown part of the MIDI editor active", {},

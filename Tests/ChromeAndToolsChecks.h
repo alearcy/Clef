@@ -1076,9 +1076,9 @@ struct ChromeChecks
             if (editIDs[i] == 0 && edit[i].second.text == "Parts")
             {
                 const auto parts = edit[i].second.subMenu ? items(*edit[i].second.subMenu) : decltype(edit) {};
-                require(parts.size() == 7 && parts.front().first == command::selectAllPartsOfTrack
+                require(parts.size() == 8 && parts.front().first == command::selectAllPartsOfTrack
                             && parts.back().first == command::togglePartColumn && parts.back().second.isTicked,
-                        "D46: Edit > Parts lists the seven part actions, the column ticked while it is not hidden");
+                        "D46: Edit > Parts lists the eight part actions, the column ticked while it is not hidden");
                 continue;
             }
             if (editIDs[i] == 0)

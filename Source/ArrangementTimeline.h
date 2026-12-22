@@ -1290,6 +1290,9 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     // The pinned block is an opaque footer: scrolled music never shows through it, and the same
     // beat grid and playhead continue across it so the footer still reads as part of the timeline.
     void paintPinnedBlock(juce::Graphics& g, int left);
+    // Alternate bars, subdivisions and bar lines between two heights, across the clip's `area`.
+    void paintGrid(juce::Graphics& g, juce::Rectangle<int> area, int top, int bottom);
+    bool clearPartSelection(); // false when no part was selected
     void mouseDoubleClick(const juce::MouseEvent& e) override;
     void setPlayhead(double beat);
     void selectHeaderRow(juce::Point<float> position, bool extend);

@@ -32,7 +32,8 @@ snapshot: snapshots/arrangement.png
 5. Bottom block: buses, FX returns and master, sticky at the bottom of the view; the music scrolls under it (a view too short for both lets it follow the content).
 
 ## Timeline
-`canvas` with the project grid (`grid`, bar lines `barLine`, nothing closer than 8 pixels). The fixed column meets the canvas without a shadow. Subdivisions use 45% grid ink, meter beats full grid ink. Parts
+`canvas` with the project grid (`grid`, bar lines `barLine`, nothing closer than 8 pixels). The fixed column meets the canvas without a shadow. Subdivisions use 45% grid ink, meter beats full grid ink. Every other bar is
+darkened with `barShade` (zoomed out, every other group of bars between two lines); the bottom block continues the same grid and shading. Parts
 keep their track colour and carry their name in a 16-pixel title band closed by a 1-pixel line. A selected
 part, alone or with others, keeps the band in the track colour with a bold name, and its content turns
 `selectedPart` (one neutral light blue on every track) with dark notes or waveform and a 1-pixel edge in the
@@ -41,7 +42,7 @@ no band: selected, it turns whole inside a 2-pixel edge in the track colour. A M
 from a 6-pixel end band in whole beats (Alt free); a trim that would cut a note is refused with a
 status message. Folder stripes carry members' parts as dimmed miniatures (45 %), one band per
 member, clipped to the stripe, never editable. A Select drag from empty space draws the
-[range overlay](../components/range-overlay.md). Parts lift with a shadow while dragged. Cmd-drag copies instead (the part, or the whole selection when the pressed part is in it, to any track that takes it): the originals stay drawn at 35 % of their track colour with a 1-pixel edge under the lifted copies; Cmd-click without a drag still toggles the part. Dragging a selected track's header moves every selected track with it, in their order; a click without a drag selects that track alone.
+[range overlay](../components/range-overlay.md); a click there, or Esc, deselects every part. Parts lift with a shadow while dragged. Cmd-drag copies instead (the part, or the whole selection when the pressed part is in it, to any track that takes it): the originals stay drawn at 35 % of their track colour with a 1-pixel edge under the lifted copies; Cmd-click without a drag still toggles the part. Dragging a selected track's header moves every selected track with it, in their order; a click without a drag selects that track alone.
 - Motion (UI13): parts an edit only adds fade in (`base`), parts it only removes fade out (`fast`);
   a move, a split or their undo do not. Zoom commands and Fit glide the view (`base`); wheel and
   trackpad zoom stay direct.

@@ -275,6 +275,8 @@ enum ID
     noteGlue, glueNotes,
     // D139: re-decode a transcription of this session with new settings.
     adjustTranscription,
+    // Composer fixes 2026-12-22: leave no part selected.
+    deselectParts,
 };
 
 inline constexpr std::array<int, 5> trackHeightIds { trackMicro, trackMini, trackNormal, trackBig, trackJumbo };

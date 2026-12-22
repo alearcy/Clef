@@ -700,6 +700,8 @@ public:
     bool isPartSelected(const juce::ValueTree&) const;
     // Replaces the selection; the active part must belong to it (an invalid one takes the first).
     bool selectParts(const std::vector<juce::ValueTree>&, const juce::ValueTree& active = {});
+    // Leaves no part selected: the MIDI editor shows none, and an edit or its undo does not pick one again.
+    void clearPartSelection();
     // Makes a selected part active, showing it if it was a ghost or hidden.
     bool setActivePart(const juce::ValueTree&);
     PartVisibility partVisibility(const juce::ValueTree&) const;
@@ -2343,6 +2345,7 @@ private:
     tracktion::MidiClip::Ptr clip;
     // D46: stale entries are dropped on read; a selection that lost the active clip reads as {clip}.
     std::vector<juce::ValueTree> partSelection;
+    bool partsDeselected = false; // clearPartSelection() was the last word on an empty selection
     // D73: the part chosen active in a selection of audio parts (the MIDI editor's `clip` stays empty then).
     juce::ValueTree activeAudioPart;
     juce::ValueTree activeTrack, trackAnchor;

@@ -999,7 +999,7 @@ juce::PopupMenu MainComponent::AppMenuModel::getMenuForIndex(int index, const ju
         menu.addSubMenu("Locators", owner.locatorMenu());
         // D46: the part selection and the multi-part editor.
         juce::PopupMenu parts;
-        for (const auto id : { command::selectAllPartsOfTrack, command::nextActivePart, command::previousActivePart,
+        for (const auto id : { command::selectAllPartsOfTrack, command::deselectParts, command::nextActivePart, command::previousActivePart,
                                command::cyclePartVisibility, command::showAllParts, command::showOnlyActivePart,
                                command::togglePartColumn })
             if (const auto* entry = owner.commands.find(id))

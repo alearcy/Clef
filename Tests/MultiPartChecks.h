@@ -162,6 +162,27 @@ struct MultiPartChecks
         drag(*timeline, { x(90), y }, { x(40), y + 4 });
         require(s.selectedParts() == std::vector<juce::ValueTree> { c, d }, "A Select marquee picks the parts it touches");
 
+        const auto none = [&] { return s.selectedArrangementParts().empty() && !s.selectedPart().isValid(); };
+        const juce::KeyPress escape(juce::KeyPress::escapeKey);
+        click(*timeline, { x(90), y }, juce::ModifierKeys::commandModifier);
+        require(s.selectedParts() == std::vector<juce::ValueTree> { c, d }, "Cmd-click on the empty grid keeps the selection");
+        click(*timeline, { x(90), y });
+        require(none() && s.selectedTrackIdentity() == s.trackIdentity(0), "A click on the empty grid deselects every part and keeps the track");
+        main.refresh();
+        require(none(), "A refresh does not pick a part again");
+        require(s.addTrack().wasOk() && none() && s.undo() && none(), "An edit and its undo do not pick a part again");
+        main.refresh();
+        require(s.selectParts({ a, d }) && timeline->keyPressed(escape) && none(), "Escape deselects every part");
+        require(s.selectParts({ a, d }) && main.commands.invoke(command::deselectParts) && none()
+                    && !main.commands.enabled(command::deselectParts), "Deselect all parts is a command");
+        timeline->mouseDown(event(*timeline, { x(90), y }));
+        timeline->mouseDrag(event(*timeline, { x(40), y + 4 }));
+        timeline->keyPressed(escape);
+        timeline->mouseUp(event(*timeline, { x(40), y + 4 }));
+        require(none(), "Escape cancels a marquee");
+        click(*timeline, { x(33), y }); // the marquee scrolled the view, which hides the first beats
+        require(s.selectedParts() == std::vector<juce::ValueTree> { c }, "A part is selected again by a click");
+
         main.commands.invoke(command::selectAllPartsOfTrack);
         require(s.selectedParts().size() == 3, "Select all parts of track");
         main.arrangement.performCommand(command::deleteSelection);
