@@ -2,8 +2,12 @@ cmake_minimum_required(VERSION 3.22)
 project(Clef VERSION 0.1.2 LANGUAGES C CXX)
 # Hide internal JUCE/HarfBuzz/Tracktion symbols from loaded plugin bundles so plugins built
 # against another JUCE version cannot coalesce weak/template symbols with Clef at runtime.
+# On macOS, JUCE compiles its core/graphics/GUI modules as Objective-C++ (.mm), so OBJC/OBJCXX
+# visibility must be hidden too; otherwise singletons like juce::TypefaceCache leak as weak external.
 set(CMAKE_C_VISIBILITY_PRESET hidden)
 set(CMAKE_CXX_VISIBILITY_PRESET hidden)
+set(CMAKE_OBJC_VISIBILITY_PRESET hidden)
+set(CMAKE_OBJCXX_VISIBILITY_PRESET hidden)
 set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
 if(APPLE)
     enable_language(OBJCXX)
@@ -178,7 +182,19 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
     clef_bundle_verovio(ClefApp)
     clef_link_transcription(ClefApp)
     target_link_libraries(ClefApp PRIVATE "-framework PDFKit")
+    if(APPLE)
+        # Code the compiler emits as weak default-visibility definitions in spite of -fvisibility=hidden
+        # (JUCE's CoreMidi helpers marked API_AVAILABLE above the deployment target, libc++ ABI-tagged
+        # inlines, rpmalloc) is made local at link time, so dyld cannot coalesce it with a hosted plugin's copy.
+        target_link_options(ClefApp PRIVATE "LINKER:-unexported_symbols_list,${CMAKE_SOURCE_DIR}/cmake/ClefApp.unexported")
+        set_property(TARGET ClefApp APPEND PROPERTY LINK_DEPENDS "${CMAKE_SOURCE_DIR}/cmake/ClefApp.unexported")
+    endif()
     if(BUILD_TESTING)
+        if(APPLE)
+            add_test(NAME AppSymbolVisibility
+                COMMAND ${CMAKE_COMMAND} -DAPP_BINARY=$<TARGET_FILE:ClefApp> -P ${CMAKE_SOURCE_DIR}/cmake/CheckAppSymbolVisibility.cmake)
+            set_tests_properties(AppSymbolVisibility PROPERTIES TIMEOUT 30)
+        endif()
         juce_add_console_app(EngravingTests)
         target_sources(EngravingTests PRIVATE Tests/EngravingTests.cpp Source/MusicXml.cpp Source/ScoreTranscription.cpp)
         target_compile_features(EngravingTests PRIVATE cxx_std_20)

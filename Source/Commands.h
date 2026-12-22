@@ -269,6 +269,8 @@ enum ID
     // D137: recording-latency calibration.
     calibrateRecordingLatency, resetRecordingLatency,
     trackHuge, // Retired: reserve its persisted ID; never register or reuse it.
+    // Composer fixes 2026-12-21: the piano roll's Glue tool and Glue Notes on the selection.
+    noteGlue, glueNotes,
 };
 
 inline constexpr std::array<int, 5> trackHeightIds { trackMicro, trackMini, trackNormal, trackBig, trackJumbo };

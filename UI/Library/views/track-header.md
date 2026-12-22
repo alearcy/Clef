@@ -29,7 +29,10 @@ FX return and master rows. It stays fixed during horizontal scroll.
   8 pixels clear of the last control, with no frame around its two bars.
 - The list always keeps the arm and monitor columns, since the master's MONO spans them; a list
   with only the master never lets MONO cover the mode chip.
-- Selected: the full header fills with a `peacock`-tinted `panel` surface (no selection-edge border), keeping the left track-colour stripe and controls clearly legible.
+- Selected: the full header fills with a `peacock`-tinted `panel` surface and carries the 1.5-pixel `accent`
+  [selection edge](../components/selection-edge.md), keeping the left track-colour stripe and controls legible. Its lane
+  across the timeline takes a faint `accent` wash (7 % light, 9 % dark) between `accent` hairlines at 45 %
+  (composer request 2026-12-21: the tint alone did not show which track was selected).
 - D78: a MIDI or audio track that plays as written (its own Follow off, or a folder around it) while the project is
   transposed shows `Icon::transpose` in `secondary`, crossed by a 1.3-pixel `danger` diagonal, 6 px after its name
   ([transpose lane](transpose-lane.md)).

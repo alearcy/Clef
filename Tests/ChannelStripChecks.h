@@ -236,6 +236,31 @@ struct ChannelStripChecks
     require(session.setEffectBypassed(5, bus, true).failed() && session.moveEffect(5, bus, 1).failed(),
         "A stale insert slot is rejected");
 
+    // ---- Drag an insert to another slot or channel: move keeps the instance, Cmd copies ---------------------
+    {
+        const auto movedFrom = [&] { return stripRawTrack(bus); };
+        te::Plugin* original = nullptr;
+        for (auto* plugin : movedFrom()->pluginList)
+            if (plugin->getName() == "D25 test effect") original = plugin;
+        require(session.transferEffect(bus, 0, hybrid, -1, false).wasOk() && session.effectNames(bus).size() == 1
+            && session.effectNames(hybrid).size() == 1 && session.effectNames(hybrid)[0] == "D25 test effect",
+            "Dragging an insert onto another channel moves it");
+        bool sameInstance = false;
+        for (auto* plugin : stripRawTrack(hybrid)->pluginList) sameInstance = sameInstance || plugin == original;
+        require(sameInstance, "A moved insert is the same plugin instance");
+        require(session.undo() && session.effectNames(bus).size() == 2 && session.effectNames(hybrid).isEmpty()
+            && session.effectNames(bus)[0] == "D25 test effect", "Moving an insert is one undo step");
+        require(session.transferEffect(bus, 1, hybrid, -1, true).wasOk() && session.effectNames(bus).size() == 2
+            && session.effectNames(hybrid).size() == 1 && session.effectNames(hybrid)[0] == "D25 test effect two",
+            "Cmd-dragging an insert copies it");
+        require(session.undo() && session.effectNames(hybrid).isEmpty(), "Copying an insert is one undo step");
+        require(session.transferEffect(bus, 0, bus, -1, false).wasOk() && session.effectNames(bus)[0] == "D25 test effect two"
+            && session.effectNames(bus)[1] == "D25 test effect", "Dragging an insert inside its channel reorders it");
+        require(session.undo() && session.effectNames(bus)[0] == "D25 test effect", "Reordering by drag undoes");
+        require(session.transferEffect(bus, 7, hybrid, -1, false).failed() && session.transferEffect(bus, 0, hybrid, 4, false).failed(),
+            "A stale slot refuses the drag");
+    }
+
     // ---- FX 1 can be bypassed like any other insert -------------------------------------
     require(session.setInstrumentBypassed(bus, true).failed(), "A channel without an instrument cannot be bypassed");
     require(session.setInstrumentBypassed(hybrid, true).failed(), "An empty FX 1 slot has nothing to bypass");
@@ -550,12 +575,22 @@ struct ChannelStripChecks
     main.session.selectTrack(0);
     main.refresh();
     {
-        auto* createSend = stripChild<juce::TextButton>(main.strip, "Send to FX 1");
-        require(createSend != nullptr, "An available FX return is offered as a one-click send slot");
-        createSend->onClick();
+        // As on a mixer strip: no row per unused return; an empty send shows its disabled upper row and a "+".
+        require(stripChild<juce::TextButton>(main.strip, "Send to FX 1") == nullptr, "An unused return gets no row of its own");
+        auto* emptyTap = stripChild<style::TapButton>(main.strip, "Empty send placement");
+        auto* emptyKnob = stripChild<juce::Slider>(main.strip, "Empty send level");
+        auto* plus = stripChild<juce::TextButton>(main.strip, "New send...");
+        require(emptyTap != nullptr && !emptyTap->isEnabled() && emptyKnob != nullptr && !emptyKnob->isEnabled()
+            && plus != nullptr && plus->getButtonText() == "+" && emptyKnob->getBottom() <= plus->getY(),
+            "The empty send previews placement and level, disabled, above its \"+\"");
     }
+    const auto returns = main.session.fxBuses();
+    const auto fx = std::find_if(returns.begin(), returns.end(), [](const auto& r) { return r.name == "FX 1"; });
+    require(fx != returns.end(), "The FX return is offered as a send destination");
+    require(main.session.setSend(main.session.trackIdentity(0), fx->bus, true, 0.0, false).wasOk(),
+        "Create the send as the sends menu does");
     require(main.session.sends(main.session.trackIdentity(0)).size() == 1,
-        "One click creates and activates the send");
+        "The send is created and active");
     main.refresh();
     {
         auto [placement, sendSlot, sendKnob, sendReadout, sendPower] = sendRow();

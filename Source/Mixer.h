@@ -43,6 +43,9 @@ public:
     std::function<void(const juce::ValueTree& preset, int beforeTrackIndex, const juce::String& folder)> onTrackPresetDropped;
     std::function<void(const juce::ValueTree& track, const juce::PluginDescription&)> onInstrumentDropped;
     std::function<void(const juce::ValueTree& preset, const juce::String& name, const juce::ValueTree& track, int beforeTrackIndex, const juce::String& folder)> onRackPresetDropped;
+    // An insert slot dragged onto another strip's inserts: moved, or copied with Cmd held at the drop.
+    void startInsertDrag(const juce::ValueTree& track, int slot, juce::Component& source);
+    static inline const juce::String insertDragDescription { "clef:insert" };
     bool isInterestedInDragSource(const SourceDetails&) override;
     void itemDragMove(const SourceDetails&) override;
     void itemDragExit(const SourceDetails&) override;
@@ -75,6 +78,9 @@ public:
     juce::Component* macroColumnFor(const juce::ValueTree& track) const;
 
 private:
+    struct InsertDrag { juce::ValueTree track; int slot = -1; };
+    InsertDrag insertDrag;
+    bool isInsertDrag(const SourceDetails&) const;
     friend class Strip;
     friend class MacroColumn;
     int columnWidth(const juce::ValueTree& track, int height) const;

@@ -41,6 +41,12 @@ void MainComponent::paint(juce::Graphics& g)
     }
     // The transport is one drawn surface, not a row of stock controls.
     style::paintTransportBar(g, transportBounds, transportBounds.getY() == 0 && tabs && tabs->frontTabAtLeft());
+    // Dividers between the counter groups: bars | time | device format.
+    g.setColour(palette::divider);
+    for (const auto& [left, right] : { std::pair<juce::Component*, juce::Component*> { &positionField, &secondaryPosition },
+                                       std::pair<juce::Component*, juce::Component*> { &secondaryPosition, &formatDisplay } })
+        if (left->isVisible() && right->isVisible() && right->getX() > left->getRight())
+            g.fillRect((left->getRight() + right->getX()) / 2, left->getY() + 4, 1, left->getHeight() - 8);
 }
 void MainComponent::paintOverChildren(juce::Graphics& g)
 {
@@ -188,16 +194,19 @@ void MainComponent::resized()
         performanceReadout.setBounds(rightGroup - readoutWidth, ty, readoutWidth, style::metrics::toolTarget);
     else performanceReadout.setBounds({});
     // D65: the time counter yields to the transport glyphs when the right-hand group would overlap it.
-    secondaryPosition.setVisible(!viewsBelow && x + 112 <= countersEnd);
-    if (secondaryPosition.isVisible()) transport(secondaryPosition, 112);
+    // The bars counter, the time counter and the device format read as three groups: a divider in a wider gap
+    // between them (painted in paint()).
+    constexpr int counterGap = 10;
+    secondaryPosition.setVisible(!viewsBelow && x + counterGap + 112 <= countersEnd);
+    if (secondaryPosition.isVisible()) { x += counterGap; transport(secondaryPosition, 112); }
     else secondaryPosition.setBounds({});
     // UI11: the device format follows the time counter, compact when the full form does not fit, and
     // yields before it.
     const int formatWidth = !secondaryPosition.isVisible() ? 0
-                          : x + style::FormatDisplay::wideWidth <= countersEnd ? style::FormatDisplay::wideWidth
-                          : x + style::FormatDisplay::compactWidth <= countersEnd ? style::FormatDisplay::compactWidth : 0;
+                          : x + counterGap + style::FormatDisplay::wideWidth <= countersEnd ? style::FormatDisplay::wideWidth
+                          : x + counterGap + style::FormatDisplay::compactWidth <= countersEnd ? style::FormatDisplay::compactWidth : 0;
     formatDisplay.setVisible(formatWidth > 0);
-    if (formatWidth > 0) transport(formatDisplay, formatWidth);
+    if (formatWidth > 0) { x += counterGap; transport(formatDisplay, formatWidth); }
     else formatDisplay.setBounds({});
     // D60: MONITOR and its on/off glyph sit at the right end of the transport bar
     // (F05: on macOS the Commands search glyph sits just before it; D93 removed the settings glyph, settings live in the app menu).
@@ -245,7 +254,7 @@ void MainComponent::resized()
     { return &panel == dock || (dock == nullptr && &panel == lastDock && rightShown > 0.0f); };
     mixerSectionsButton.setBounds(lowerLeft, lowerToolbarY + 2, 84, style::metrics::controlHeight);
     style::ToolRow tools(lowerLeft, toolbarY, lowerRight, rollFitWidthButton, rollFitHeightButton);
-    tools.group({ { rollSelectButton }, { rollDrawButton }, { rollPaintButton }, { rollEraseButton }, { rollCutButton }, { rollShapeButton } }, 4);
+    tools.group({ { rollSelectButton }, { rollDrawButton }, { rollPaintButton }, { rollEraseButton }, { rollCutButton }, { rollGlueButton }, { rollShapeButton } }, 4);
     tools.group({ { rollShapeMenu, 150 } });
     if (roll.foldButton.getParentComponent() == this)
         tools.group({ { rollScaleButton, 60 }, { roll.foldButton, 96 } });

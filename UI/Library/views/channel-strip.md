@@ -15,7 +15,7 @@ The selected channel and the channel it feeds, in the left drawer (`inspectorWid
 Approved mockup (D109): https://claude.ai/artifact/MYusqMeeByToUCuBPGRSbx
 
 ## Anatomy (D109)
-**Header**, 8 px side insets, full width, selected channel only: name row with arm and monitor (audio monitoring on an audio
+**Header**, 8 px side insets, full width, selected channel only: name row with arm, monitor and freeze (D81, on a part track; audio monitoring on an audio
 track, whose arm is unavailable); TRACK (record mode "Global (Merge) ▾" for MIDI and audio tracks, D78's
 "Transpose" caption with a *Follow* [checkbox](../components/checkbox.md), the "Delay" field and − / +,
 Chain and PDC wait readouts, Lanes). Captions use a 62-pixel column.
@@ -25,7 +25,8 @@ like [mixer](mixer.md) strips. Left: the selected channel. Right: its output (bu
 chosen on the left; empty for the master. Top to bottom: input (none on the master), the ARA slot on an audio track (D123, [slot button](../components/slot-button.md)), trim (34 knob + value),
 inserts (20-pixel slot + 14 power; the slot shows the plugin name, "FX n: name" in title and tooltip; a
 latency line only when the plugin declares one; "+"), sends (tap, level knob, dB above; slot and power below;
-"+ <bus>" and "+ FX send"), automation mode chip, pan and width (master: pan), fader 38 wide with its dB
+then the empty send as on a mixer strip: its upper row disabled at 0 dB and a "+" slot that opens the sends
+menu, to an FX or a bus track), automation mode chip, pan and width (master: pan), fader 38 wide with its dB
 scale and 14-pixel meter, dB readout, M / S (MONO on master), output, name box tinted like the mixer's.
 No written headings: sections are 12 px apart and start at the same height in both columns. The left send or
 Output button that feeds the right column carries the [selection edge](../components/selection-edge.md).

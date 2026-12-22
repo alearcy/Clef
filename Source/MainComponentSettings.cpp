@@ -815,7 +815,8 @@ void MainComponent::showSettings(int category)
         } });
     categories.push_back({ "General", {
         Setting { "Follow playhead", "Arrangement and piano roll scroll with the playhead", "follow playhead scroll sync arrangement piano roll" },
-        Setting { "Open plugin window on load", "A loaded plugin shows its window at once", "plugin window open load editor" } },
+        Setting { "Open plugin window on load", "A loaded plugin shows its window at once", "plugin window open load editor" },
+        Setting { "Autosave", "Minutes between crash-recovery snapshots", "autosave auto save recovery backup snapshot interval minutes crash" } },
         [safe]() -> std::unique_ptr<juce::Component>
         {
             if (!safe) return nullptr;
@@ -833,6 +834,18 @@ void MainComponent::showSettings(int category)
                    "During playback, recording and after a locate, the arrangement and the piano roll scroll to keep the playhead in view");
             toggle("Open plugin on load", command::toggleOpenPluginOnLoad, [safe] { return safe && safe->session.openPluginOnLoad(); },
                    "A loaded instrument or effect opens its window at once; off, a double-click on its slot opens it");
+            auto every = std::make_unique<juce::Slider>();
+            every->setRange(ProjectSession::minimumRecoveryMinutes, ProjectSession::maximumRecoveryMinutes, 1);
+            style::makeValueSlider(*every, ProjectSession::defaultRecoveryMinutes, false);
+            every->setTitle("Autosave every (min)");
+            every->textFromValueFunction = [](double v) { return juce::String(juce::roundToInt(v)) + " min"; };
+            every->setValue(safe->session.recoveryIntervalMinutes(), juce::dontSendNotification);
+            auto* slider = every.get();
+            const auto commitEvery = [safe, slider] { if (safe) safe->session.setRecoveryIntervalMinutes(juce::roundToInt(slider->getValue())); };
+            every->onValueChange = [slider, commitEvery] { if (!slider->isMouseButtonDown()) commitEvery(); };
+            every->onDragEnd = commitEvery;
+            rows->add("Autosave every", std::move(every),
+                      juce::String::fromUTF8("1\xe2\x80\x93" "30 min \xc2\xb7 saved for this computer. A crash-recovery snapshot of a modified project; stopping a recording still saves one at once."));
             return rows;
         } });
     // D80: the LAME encoder MP3 renders use.

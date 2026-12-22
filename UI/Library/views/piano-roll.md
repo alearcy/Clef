@@ -21,6 +21,9 @@ track column | MIDI functions drawer (under the articulation header) | keyboard 
 the arrangement's row (Fold after SCALE); its own ruler is hidden and the grid follows the arrangement's
 ruler, whose lead-in keeps bar 1 at the keybed's edge. Selecting tracks in the column opens all their MIDI parts
 (D46 states); entering fits the width; Esc with no gesture or note selection returns to the Sequencer.
+Notes copy, cut and paste with Cmd-C / Cmd-X / Cmd-V through the application clipboard: a paste lands at the
+playhead (the part's start when the playhead is outside it) and selects the pasted notes. Glue Notes (Cmd-J) joins the
+selected notes of each pitch in a part into one, first start to last end, first velocity.
 - **Parts column** (with more than one open part): 160 wide (100–320, hideable), 26-pixel rows with
   a 3-pixel stripe, a visibility mark (dot shown, ring ghost, dash hidden), part and track name;
   active row a 35 % selection fill.

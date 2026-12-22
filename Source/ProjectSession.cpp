@@ -578,6 +578,22 @@ juce::Result ProjectSession::setCountIn(CountIn bars)
         bars == CountIn::oneBar ? te::Edit::CountIn::oneBar : bars == CountIn::twoBars ? te::Edit::CountIn::twoBar : te::Edit::CountIn::none));
     return juce::Result::ok();
 }
+std::vector<juce::Colour> ProjectSession::favouriteColours() const
+{
+    std::vector<juce::Colour> colours;
+    for (const auto& token : juce::StringArray::fromTokens(applicationSettings().getValue("favouriteColours"), ",", ""))
+        if (token.trim().isNotEmpty() && colours.size() < static_cast<size_t>(maximumFavouriteColours))
+            colours.push_back(juce::Colour::fromString(token.trim()));
+    return colours;
+}
+void ProjectSession::setFavouriteColours(const std::vector<juce::Colour>& colours)
+{
+    juce::StringArray tokens;
+    for (const auto& colour : colours)
+        if (tokens.size() < maximumFavouriteColours && !tokens.contains(colour.toString())) tokens.add(colour.toString());
+    applicationSettings().setValue("favouriteColours", tokens.joinIntoString(","));
+    applicationSettings().saveIfNeeded();
+}
 bool ProjectSession::openPluginOnLoad() const
 {
     return engine->getPropertyStorage().getPropertiesFile().getBoolValue("openPluginOnLoad", true);
@@ -1056,9 +1072,18 @@ std::vector<te::MidiClip*> ProjectSession::editorParts(bool includeGhosts) const
 double ProjectSession::editorOriginInBeats() const
 {
     if (!clip) return 0;
-    auto origin = selectedPartStartInBeats();
-    for (auto* part : editorParts(true)) origin = std::min(origin, partStartInBeats(*part));
-    return origin;
+    const auto read = [this]
+    {
+        auto origin = selectedPartStartInBeats();
+        for (auto* part : editorParts(true)) origin = std::min(origin, partStartInBeats(*part));
+        return origin;
+    };
+    if (!juce::MessageManager::existsAndIsCurrentThread()) return read();
+    // Part positions, visibility and the tempo map are edit state: a change bumps the generation.
+    auto& cached = editorOriginRead;
+    if (const auto generation = editGeneration(); cached.generation != generation || cached.active != clip.get() || cached.selection != partSelection)
+        cached = { generation, clip.get(), partSelection, read() };
+    return cached.origin;
 }
 double ProjectSession::editorLengthInBeats() const
 {
@@ -1108,7 +1133,7 @@ juce::Result ProjectSession::moveParts(const std::vector<juce::ValueTree>& ident
     if (auto result = directions::preflight(*edit, articulationMoves); result.failed()) return result;
     const bool anyMidi = std::any_of(moves.begin(), moves.end(), [](const Move& m) { return m.midi != nullptr; });
     const bool anyAudio = std::any_of(moves.begin(), moves.end(), [](const Move& m) { return m.midi == nullptr; });
-    edit->getUndoManager().beginNewTransaction(anyMidi && anyAudio ? "Move parts" : anyAudio ? "Move audio parts" : "Move MIDI parts");
+    beginTransaction(anyMidi && anyAudio ? "Move parts" : anyAudio ? "Move audio parts" : "Move MIDI parts");
     for (const auto& move : moves)
     {
         // D05: an audio part keeps its length in seconds; a MIDI part its length in beats.

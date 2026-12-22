@@ -120,7 +120,7 @@ public:
     void refresh();
     // The four editing tools, independent from the arrangement's own tool state.
     // D61.3: Shape edits automation lanes only; elsewhere it acts as Select.
-    enum class Tool { select, draw, paint, erase, cut, shape };
+    enum class Tool { select, draw, paint, erase, cut, shape, glue };
     // D92: cut the selected notes (all notes crossing it when none) at the playhead.
     void splitAtPlayhead();
     void setTool(Tool);
@@ -178,6 +178,14 @@ public:
     void selectAll();
     void deleteSelection();
     void duplicateSelection();
+    // Glue: the selected notes of one pitch in a part become one note (the Glue tool's click glues a note to the
+    // next of its pitch). Copy and paste go through the application clipboard; a paste lands at the playhead.
+    void glueSelection();
+    void glueNoteAt(juce::Point<float> canvasPoint);
+    void copySelection();
+    void cutSelection();
+    void pasteAtPlayhead();
+    bool canPasteNotes() const { return session.canPasteNotes(); }
     void addNote();
     std::vector<NoteEdit> selectedNotes() const;
     // D129: the selected notes' abstract articulation.

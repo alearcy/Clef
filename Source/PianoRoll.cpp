@@ -17,6 +17,8 @@ namespace composer
 {
 PianoRoll::PianoRoll(ProjectSession& s) : session(s)
 {
+    // paint() fills the whole area: the arrangement timeline under the Editor is not painted again.
+    setOpaque(true);
     rowPitches = chord::foldedPitches(chord::Fold::off, {}, {});
     for (size_t i = 0; i < rowPitches.size(); ++i) pitchRows[(size_t) rowPitches[i]] = static_cast<int>(i);
     canvas = std::make_unique<Canvas>(*this);
@@ -956,6 +958,7 @@ style::Icon PianoRoll::currentToolIcon() const
         case Tool::erase: return style::Icon::erase;
         case Tool::cut: return style::Icon::scissors;
         case Tool::shape: return style::Icon::shape;
+        case Tool::glue: return style::Icon::glue;
         case Tool::select: break;
     }
     return style::Icon::select;
@@ -1520,6 +1523,60 @@ void PianoRoll::duplicateSelection()
     if (result.wasOk()) selection = std::move(added);
     refresh(); report(result);
 }
+void PianoRoll::glueSelection()
+{
+    cancelGesture();
+    const auto result = session.glueNotes(selection);
+    if (result.wasOk())
+    {
+        // The survivors are the first note of each glued run; keep those still in the part selected.
+        std::vector<juce::ValueTree> survivors;
+        for (const auto& note : session.notes())
+            if (std::find(selection.begin(), selection.end(), note.identity) != selection.end()) survivors.push_back(note.identity);
+        selection = std::move(survivors);
+    }
+    refresh(); report(result);
+}
+void PianoRoll::glueNoteAt(juce::Point<float> canvasPoint)
+{
+    const auto notes = session.notes();
+    for (auto it = notes.rbegin(); it != notes.rend(); ++it)
+        if (noteBounds(it->value).contains(canvasPoint))
+        {
+            // A note of a multi-note selection glues the selection; any other glues to the next note of its pitch.
+            if (isSelected(it->identity) && selection.size() > 1) { glueSelection(); return; }
+            const auto next = session.nextNoteOfPitch(it->identity);
+            if (!next.isValid()) { report(juce::Result::fail("No later note of this pitch to glue to.")); return; }
+            const auto result = session.glueNotes({ it->identity, next });
+            if (result.wasOk()) selection = { it->identity };
+            refresh(); report(result);
+            return;
+        }
+}
+void PianoRoll::copySelection()
+{
+    report(session.copyNotes(selection));
+}
+void PianoRoll::cutSelection()
+{
+    const auto copied = session.copyNotes(selection);
+    if (copied.failed()) { report(copied); return; }
+    cancelGesture();
+    const auto result = session.deleteNotes(selection, "Cut notes");
+    if (result.wasOk()) selection.clear();
+    refresh(); report(result);
+}
+void PianoRoll::pasteAtPlayhead()
+{
+    cancelGesture();
+    // At the playhead inside the part; a playhead outside it pastes at the part's start.
+    auto at = session.positionInBeats() - session.editorOriginInBeats();
+    if (at < 0 || at >= session.editorLengthInBeats()) at = 0;
+    std::vector<juce::ValueTree> added;
+    const auto result = session.pasteNotes(at, added);
+    if (result.wasOk()) selection = std::move(added);
+    refresh(); report(result);
+}
 void PianoRoll::addNote()
 {
     const auto length = proposedNoteLength();
@@ -1732,7 +1789,7 @@ void PianoRoll::popupNoteMenu(const juce::MouseEvent& e)
 }
 bool PianoRoll::beginChordGesture(const juce::MouseEvent& e)
 {
-    if (tool == Tool::erase || tool == Tool::cut) return false;
+    if (tool == Tool::erase || tool == Tool::cut || tool == Tool::glue) return false;
     const auto notes = session.notes();
     auto pressed = notes.rend();
     for (auto it = notes.rbegin(); it != notes.rend(); ++it)

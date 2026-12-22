@@ -88,6 +88,7 @@ struct UIPerformanceChecks
             const auto found = steps.find(profile);
             require(found != steps.end(), "UI performance: a known profile step");
             if (profile == "mixer-refresh") main.setMixerOpen(true);
+            if (profile.startsWith("editor-")) require(openEveryMidiPart(main), "UI performance: the project has MIDI parts");
             std::printf("profiling %s\n", profile.toRawUTF8());
             std::fflush(stdout);
             for (const auto until = juce::Time::getMillisecondCounterHiRes() + 20000; juce::Time::getMillisecondCounterHiRes() < until;)
@@ -192,6 +193,8 @@ struct UIPerformanceChecks
                 { "arrangement-strip", [&] { paintArea(main, strip); } },
                 { "arrangement-scroll", [&] { (void) scrollSideways(main, arrangement); } },
                 { "rack-drag", [&] { static const auto step = rackDrag(main); static int k = 0; if (step) step(k++); } },
+                { "editor-paint", [&] { paintArea(main, main.getLocalArea(&main.roll, main.roll.getLocalBounds())); } },
+                { "editor-hover", [&] { static const auto step = rollHover(main); static int k = 0; step(k++); } },
                 { "arrangement-refresh", [&] { main.arrangement.refresh(); } },
                 { "refresh", [&] { main.refresh(); } },
                 { "mixer-refresh", [&] { main.mixer.refresh(); } },
@@ -199,6 +202,7 @@ struct UIPerformanceChecks
             const auto found = steps.find(profile);
             require(found != steps.end(), "UI performance: a known profile step");
             if (profile == "mixer-refresh") main.setMixerOpen(true);
+            if (profile.startsWith("editor-")) require(openEveryMidiPart(main), "UI performance: the project has MIDI parts");
             std::printf("profiling %s\n", profile.toRawUTF8());
             std::fflush(stdout);
             for (const auto until = juce::Time::getMillisecondCounterHiRes() + 20000; juce::Time::getMillisecondCounterHiRes() < until;)
@@ -240,6 +244,17 @@ struct UIPerformanceChecks
         report("timerCallback (meters)", median(reps * 4, [&](int) { main.mixer.timerCallback(); }));
         report("refresh()", median(reps, [&](int) { main.mixer.refresh(); }));
         main.setMixerOpen(false);
+        if (openEveryMidiPart(main))
+        {
+            const auto roll = main.getLocalArea(&main.roll, main.roll.getLocalBounds());
+            std::printf("Editor, every MIDI part open (%zu notes)\n", main.session.notes().size());
+            report("full paint", median(reps, [&](int) { paintArea(main, roll); }));
+            report("refresh()", median(reps, [&](int) { main.roll.refresh(); }));
+            report("pointer move and its repaint", median(reps * 4, rollHover(main)));
+            report("MainComponent::timerCallback", median(reps * 4, [&](int i) { (void) s.seek(4.0 + i * 0.05); main.timerCallback(); }));
+            main.showView(MainComponent::CentreView::sequencer);
+            juce::MessageManager::getInstance()->runDispatchLoopUntil(600);
+        }
         viewSwitches(main);
         if (const auto step = rackDrag(main))
         {
@@ -247,6 +262,35 @@ struct UIPerformanceChecks
             report("one drag event and the repaint it asks for", median(reps * 4, step));
         }
         main.removeFromDesktop();
+    }
+    // Composer report 2026-12-21: every MIDI part of the project selected and open in the Editor felt slow. Opens them.
+    static bool openEveryMidiPart(MainComponent& main)
+    {
+        std::vector<juce::ValueTree> midi;
+        for (const auto& part : main.session.parts()) if (!part.audio) midi.push_back(part.identity);
+        if (midi.empty()) return false;
+        main.session.selectParts(midi, midi.front());
+        main.showView(MainComponent::CentreView::editor);
+        juce::MessageManager::getInstance()->runDispatchLoopUntil(1200);
+        return true;
+    }
+    // One pointer move over the roll's grid, as the window delivers it, and the repaint it asks for.
+    static std::function<void(int)> rollHover(MainComponent& main)
+    {
+        const auto area = main.getLocalArea(&main.roll, main.roll.getLocalBounds());
+        return [&main, area](int i)
+        {
+            const auto at = juce::Point<float>(static_cast<float>(area.getX() + 200 + (i * 7) % std::max(1, area.getWidth() - 260)),
+                                               static_cast<float>(area.getCentreY() + (i * 5) % 120 - 60));
+            auto* target = main.getComponentAt(at.toInt());
+            if (target == nullptr) return;
+            const auto local = target->getLocalPoint(&main, at);
+            const auto now = juce::Time::getCurrentTime();
+            juce::MouseEvent move(juce::Desktop::getInstance().getMainMouseSource(), local, {}, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                                  target, target, now, local, now, 0, false);
+            target->mouseMove(move);
+            paintArea(main, area);
+        };
     }
     // What a view switch costs the message thread before its transition can start: the call returns once the
     // old picture is taken and the new view laid out.

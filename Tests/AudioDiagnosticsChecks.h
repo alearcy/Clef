@@ -69,6 +69,9 @@ struct AudioDiagnosticsChecks
         s = d.snapshot();
         require(s.sinceReason == "reset" && s.blocks == 0 && s.overruns == 0 && s.driverDropouts == 0 && s.events.empty() && !s.load,
                 "D135: Reset starts from zero");
+        d.update(evo, "Cue 1M1", heaviest);
+        require(d.snapshot().driverDropouts == 0 && d.snapshot().problems() == 0 && d.snapshot().events.empty(),
+                "D135: after Reset, the driver's earlier dropouts do not come back");
         auto lines = juce::StringArray::fromLines(log.loadFileAsString().trim());
         std::cout << "D135 summary: " << lines.joinIntoString(" | ") << "\n";
         require(lines.size() == 1 && lines[0].contains("Cue 1M1") && lines[0].contains("Audient EVO16") && lines[0].contains("48000 Hz")

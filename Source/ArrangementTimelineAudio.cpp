@@ -218,17 +218,18 @@ void Arrangement::Timeline::paintAudioPart(juce::Graphics& g, const PartInfo& pa
     double from = view->offsetSeconds;
     if (trimmingPart.isValid() && part.identity == trimmingPart)
         from += owner.session.secondsAtBeat(part.start) - view->startSeconds;
-    auto to = from + owner.session.secondsAtBeat(part.start + part.length) - owner.session.secondsAtBeat(part.start);
-    // D105: a rect clipped to the axis window draws only its own share of the part's seconds.
-    if (const auto left = xOfBeatExact(part.start), right = left + part.length * scale; right > left)
-    {
-        const auto perPixel = (to - from) / (right - left);
-        from += std::max(0.0, rect.getX() - left) * perPixel;
-        to -= std::max(0.0, right - rect.getRight()) * perPixel;
-    }
+    // D105: a rect clipped to the axis window draws only its own share of the part's seconds, through the tempo map.
+    const auto firstBeat = std::max(part.start, beatOfX(rect.getX())), lastBeat = std::min(part.start + part.length, beatOfX(rect.getRight()));
+    from += owner.session.secondsAtBeat(firstBeat) - owner.session.secondsAtBeat(part.start);
     const int row = rowOfTrack(part.track);
     const bool split = row >= 0 && height(row) >= trackHeight::presets[3];
-    paintPartWaveform(g, previewBounds(rect), *view, from, to, ink.withAlpha(part.muted ? 0.4f : view->preparing ? 0.41f : 0.75f), split, gainScale(part));
+    const auto area = previewBounds(rect);
+    const auto partInk = ink.withAlpha(part.muted ? 0.4f : view->preparing ? 0.41f : 0.75f);
+    const auto curve = gainScale(part);
+    forEachTempoSpan(firstBeat, lastBeat, [&](float x0, float x1, double s0, double s1)
+    {
+        paintPartWaveform(g, area.withLeft(x0).withRight(x1), *view, from + s0, from + s1, partInk, split, curve);
+    });
     paintStripPreview(g, part, rect, *view, split);
     paintFades(g, part, rect, colour);
     if (owner.session.showGainLines()) paintGainLine(g, part, rect); // D77
@@ -241,11 +242,11 @@ void Arrangement::Timeline::paintAudioComp(juce::Graphics& g, const PartInfo& pa
     const auto area = previewBounds(rect);
     for (const auto& piece : owner.session.compAudio(part.identity))
     {
-        const float x0 = xOfBeat(piece.start), x1 = xOfBeat(piece.end);
-        if (x1 <= x0) continue;
-        const double seconds = owner.session.secondsAtBeat(piece.end) - owner.session.secondsAtBeat(piece.start);
-        paintWaveform(g, area.withLeft(x0).withRight(x1), piece.file, piece.fileOffset, piece.fileOffset + seconds,
-                      ink.withAlpha(part.muted ? 0.4f : 0.75f), split, static_cast<float>(audioAnalysis::dbToGain(piece.gainDb)));
+        forEachTempoSpan(piece.start, piece.end, [&](float x0, float x1, double s0, double s1)
+        {
+            paintWaveform(g, area.withLeft(x0).withRight(x1), piece.file, piece.fileOffset + s0, piece.fileOffset + s1,
+                          ink.withAlpha(part.muted ? 0.4f : 0.75f), split, static_cast<float>(audioAnalysis::dbToGain(piece.gainDb)));
+        });
     }
     paintCompMarks(g, part.identity, part.start, rect, ink);
     const auto solo = owner.session.soloTake(owner.session.trackIdentity(part.track));
@@ -328,6 +329,39 @@ auto Arrangement::Timeline::compFadeAt(juce::Point<float> point) const -> std::o
     return std::nullopt;
 }
 
+void Arrangement::Timeline::forEachTempoSpan(double fromBeat, double toBeat, const std::function<void(float, float, double, double)>& paint) const
+{
+    if (!(toBeat > fromBeat) || scale <= 0) return;
+    constexpr double rampStep = 8.0, shortest = 2.0; // pixels
+    const auto map = owner.session.tempoPoints();
+    std::vector<double> cuts { fromBeat };
+    const auto cutAt = [&](double beat)
+    {
+        // On a whole pixel, and never closer than `shortest` to the previous cut or the end.
+        const auto snapped = beatOfX(std::round(xOfBeatExact(beat)));
+        if ((snapped - cuts.back()) * scale >= shortest && (toBeat - snapped) * scale >= shortest) cuts.push_back(snapped);
+    };
+    for (size_t i = 0; i < map.size(); ++i)
+    {
+        const auto begin = map[i].beat, end = i + 1 < map.size() ? map[i + 1].beat : toBeat;
+        if (end <= fromBeat) continue;
+        if (begin >= toBeat) break;
+        if (begin > fromBeat) cutAt(begin);
+        // Seconds bend with the beats along a ramp or a curve: short linear pieces follow them.
+        if (i + 1 < map.size() && std::abs(map[i].curve) < 1.0f)
+            for (auto beat = std::max(begin, fromBeat) + rampStep / scale; beat < std::min(end, toBeat); beat += rampStep / scale) cutAt(beat);
+    }
+    cuts.push_back(toBeat);
+    const auto origin = owner.session.secondsAtBeat(fromBeat);
+    auto s0 = 0.0;
+    for (size_t i = 0; i + 1 < cuts.size(); ++i)
+    {
+        const auto s1 = owner.session.secondsAtBeat(cuts[i + 1]) - origin;
+        paint(static_cast<float>(xOfBeatExact(cuts[i])), static_cast<float>(xOfBeatExact(cuts[i + 1])), s0, s1);
+        s0 = s1;
+    }
+}
+
 void Arrangement::Timeline::paintPartWaveform(juce::Graphics& g, juce::Rectangle<float> area, const ProjectSession::AudioPartView& view, double from, double to,
                        juce::Colour ink, bool split, const std::pair<std::function<float(double)>, std::uint64_t>& curve)
 {
@@ -406,8 +440,11 @@ void Arrangement::Timeline::paintTrimmedAway(juce::Graphics& g, const PartInfo& 
         const juce::Graphics::ScopedSaveState saved(g);
         g.reduceClipRegion(rect.toNearestInt());
         const auto from = view->offsetSeconds;
-        paintPartWaveform(g, previewBounds(rect), *view, from,
-                          from + owner.session.secondsAtBeat(trimPreview) - owner.session.secondsAtBeat(part.start), colour.withAlpha(0.55f), false);
+        const auto area = previewBounds(rect);
+        forEachTempoSpan(part.start, trimPreview, [&](float x0, float x1, double s0, double s1)
+        {
+            paintPartWaveform(g, area.withLeft(x0).withRight(x1), *view, from + s0, from + s1, colour.withAlpha(0.55f), false);
+        });
     }
 }
 
@@ -704,14 +741,21 @@ void Arrangement::Timeline::paintAudioRecording(juce::Graphics& g, const Project
     const auto seconds = owner.session.secondsAtBeat(recording.part.start + recording.part.length) - owner.session.secondsAtBeat(recording.part.start);
     const auto area = previewBounds(rect);
     if (seconds <= 0 || area.getWidth() <= 0) return;
-    // Each column reads a fixed stretch of the file from the part's start, so the waveform never shifts as
-    // the file grows; columns past what has been written stay empty until their audio arrives.
-    const auto perPixel = seconds / area.getWidth();
+    // Each column reads a fixed stretch of the file from the part's start (through the tempo map), so the waveform
+    // never shifts as the file grows; columns past what has been written stay empty until their audio arrives.
+    const auto origin = owner.session.secondsAtBeat(recording.part.start);
+    const auto beatsPerPixel = recording.part.length / area.getWidth();
+    std::vector<double> edges { recording.fileStart };
+    for (int x = 1; x <= static_cast<int>(area.getWidth()); ++x)
+    {
+        const auto edge = recording.fileStart + owner.session.secondsAtBeat(recording.part.start + beatsPerPixel * x) - origin;
+        if (edge > thumb.getTotalLength()) break;
+        edges.push_back(edge);
+    }
     const int row = rowOfTrack(recording.part.track);
     const bool split = recording.channels > 1 && row >= 0 && height(row) >= trackHeight::presets[3];
     const auto lanes = split ? recording.channels : 1;
-    const auto columns = std::min(static_cast<int>(area.getWidth()),
-        static_cast<int>(std::floor((thumb.getTotalLength() - recording.fileStart) / perPixel)));
+    const auto columns = static_cast<int>(edges.size()) - 1;
     if (columns <= 0) return;
     for (int lane = 0; lane < lanes; ++lane)
     {
@@ -721,7 +765,7 @@ void Arrangement::Timeline::paintAudioRecording(juce::Graphics& g, const Project
         std::vector<float> lows(static_cast<size_t>(columns));
         for (int x = 0; x < columns; ++x)
         {
-            const auto t0 = recording.fileStart + perPixel * x, t1 = t0 + perPixel;
+            const auto t0 = edges[static_cast<size_t>(x)], t1 = edges[static_cast<size_t>(x) + 1];
             float lo = 0, hi = 0;
             for (int channel = split ? lane : 0; channel < (split ? lane + 1 : recording.channels); ++channel)
             {

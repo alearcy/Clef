@@ -1020,19 +1020,20 @@ void MainComponent::initialiseCommands()
     // D61.3: in a lane, the selected automation points come first (the roll's Region lane, the arrangement's lanes).
     const auto rollAutomation = [this] { return commandContext() == CommandContext::notes && roll.hasAutomationSelection(); };
     const auto laneAutomation = [this] { return commandContext() != CommandContext::notes && arrangement.hasAutomationSelection(); };
-    add(command::copy, "Copy selection", "Edit", "Copy the selected part, or the selected controller or automation points",
+    add(command::copy, "Copy selection", "Edit", "Copy the selected part, notes, or the selected controller or automation points",
         {key('C', cmd)}, [this, rollAutomation]
     {
         if (roll.articulationFocus() && commandContext() == CommandContext::notes) roll.articulationCommand(command::copy);
         else if (rollAutomation()) roll.automationClipboard(command::copy);
         else if (commandContext() == CommandContext::notes && roll.hasControllerSelection()) roll.copyControllerSelection();
+        else if (commandContext() == CommandContext::notes) roll.copySelection();
         else arrangement.performCommand(command::copy);
     }, [this, hasPart, rollAutomation, laneAutomation, hasRange] { if (commandContext() == CommandContext::notes && roll.articulationFocus()) return roll.hasArticulationSelection();
         if (commandContext() == CommandContext::chords) return arrangement.chordHasSelection();
         return hasRange() || rollAutomation() || laneAutomation()
         || (hasPart() && (commandContext() == CommandContext::parts
-                          || (commandContext() == CommandContext::notes && roll.hasControllerSelection()))); });
-    add(command::cutSelection, "Cut selection", "Edit", "Copy the selected controller or automation points and remove them in one undo step",
+                          || (commandContext() == CommandContext::notes && (roll.hasControllerSelection() || !roll.selectedNotes().empty())))); });
+    add(command::cutSelection, "Cut selection", "Edit", "Copy the selected notes, controller or automation points and remove them in one undo step",
         {key('X', cmd)}, [this, rollAutomation]
     {
         if (roll.articulationFocus() && commandContext() == CommandContext::notes) roll.articulationCommand(command::cutSelection);
@@ -1042,11 +1043,12 @@ void MainComponent::initialiseCommands()
             roll.copyControllerSelection();
             roll.deleteControllerSelection();
         }
+        else if (commandContext() == CommandContext::notes) roll.cutSelection();
         else arrangement.performCommand(command::cutSelection);
     }, [this, rollAutomation, laneAutomation, hasRange] { if (commandContext() == CommandContext::notes && roll.articulationFocus()) return roll.hasArticulationSelection();
         if (commandContext() == CommandContext::chords) return arrangement.chordHasSelection();
         return hasRange() || rollAutomation() || laneAutomation()
-        || (commandContext() == CommandContext::notes && roll.hasControllerSelection()); });
+        || (commandContext() == CommandContext::notes && (roll.hasControllerSelection() || !roll.selectedNotes().empty())); });
     add(command::openPart, "Open part in Piano Roll", "Arrangement", "Open the editor for the selected part: the piano roll, or an ARA part's plugin", {key(juce::KeyPress::returnKey)},
         [this] { if (araEditorPart().isValid()) openAraEditor(); else if (audioEditorPart().isValid()) showView(CentreView::editor); else arrangement.performCommand(command::openPart); },
         [this, hasPart, editable] { return (hasPart() || (editable() && (araEditorPart().isValid() || audioEditorPart().isValid()))) && commandContext() == CommandContext::parts; });
@@ -1089,12 +1091,13 @@ void MainComponent::initialiseCommands()
                                              || (commandContext() == CommandContext::chords && arrangement.chordHasSelection()); });
     add(command::renamePart, "Rename selected part", "Arrangement", "Edit the selected part name inline; Enter commits, Escape cancels",
         {key(juce::KeyPress::F2Key, shift)}, arrange(command::renamePart), hasArrangementPart);
-    add(command::paste, "Paste at playhead", "Edit", "Paste the copied part onto the selected track, or copied controller or automation points into the focused lane",
+    add(command::paste, "Paste at playhead", "Edit", "Paste the copied part onto the selected track, copied notes at the playhead, or copied controller or automation points into the focused lane",
         {key('V', cmd)}, [this]
     {
         if (commandContext() == CommandContext::notes && roll.articulationFocus()) roll.articulationCommand(command::paste);
         else if (commandContext() == CommandContext::notes && roll.canPasteAutomation()) roll.automationClipboard(command::paste);
         else if (commandContext() == CommandContext::notes && roll.canPasteControllerPoints()) roll.pasteControllerPoints();
+        else if (commandContext() == CommandContext::notes) roll.pasteAtPlayhead();
         else arrangement.performCommand(command::paste);
     }, [this, midiTrack] { if (commandContext() == CommandContext::notes && roll.articulationFocus()) return roll.canPasteArticulations();
         if (commandContext() == CommandContext::chords) return arrangement.chordCanPaste();
@@ -1102,7 +1105,7 @@ void MainComponent::initialiseCommands()
                              // D112: a copied range pastes from any track downward.
                              || ((session.canPasteRange() || session.canPasteTimeline()) && (commandContext() == CommandContext::parts || commandContext() == CommandContext::tracks))
                              || (commandContext() != CommandContext::notes && arrangement.canPasteAutomation())
-                             || (commandContext() == CommandContext::notes && (roll.canPasteAutomation() || roll.canPasteControllerPoints())); });
+                             || (commandContext() == CommandContext::notes && (roll.canPasteAutomation() || roll.canPasteControllerPoints() || roll.canPasteNotes())); });
     add(command::selectAll, "Select all", "Piano Roll", "Select every note in the part, or every point of the focused controller lane", {key('A', cmd)}, [this]
     {
         if (commandContext() == CommandContext::notes && roll.articulationFocus()) roll.articulationCommand(command::selectAll);
@@ -1457,6 +1460,8 @@ void MainComponent::initialiseCommands()
     { roll.setTool(PianoRoll::Tool::erase); updateToolStates(); }, rollTools);
     add(command::arrangementGlue, "Arrangement: Glue tool", "Arrangement", "Drag through parts; each track's crossed parts become one", {key('J')}, arrange(command::arrangementGlue), arrangementTools);
     add(command::arrangementCut, "Arrangement: Scissors tool", "Arrangement", "Cut parts at the pointer; drag to cut at every grid line (Alt: no snap)", {key('C')}, arrange(command::arrangementCut), arrangementTools);
+    add(command::noteGlue, "Piano Roll: Glue tool", "Piano Roll", "Click a note to join it to the next note of its pitch; on a selection, glue the selection",
+        {key('J')}, [this] { roll.setTool(PianoRoll::Tool::glue); updateToolStates(); }, rollTools);
     add(command::noteCut, "Piano Roll: Scissors tool", "Piano Roll", "Cut notes at the pointer; drag to cut at every grid line (Alt: no snap)", {key('C')}, [this]
     { roll.setTool(PianoRoll::Tool::cut); updateToolStates(); }, rollTools);
     add(command::arrangementShape, "Arrangement: Shape tool", "Arrangement",
@@ -1494,6 +1499,9 @@ void MainComponent::initialiseCommands()
         [setPeriod] { setPeriod([](auto& p) { p.triplet = !p.triplet; }); },
         [] { return automationLane::currentShapePeriod().value > 0; });
     // D79: the selected parts of each track become one (audio, and MIDI with audio, are rendered).
+    add(command::glueNotes, "Glue Notes", "Piano Roll", "Join the selected notes of each pitch in a part into one note", {key('J', cmd)},
+        [this] { roll.glueSelection(); },
+        [this, hasPart] { return hasPart() && editorOpen && commandContext() == CommandContext::notes && roll.selectedNotes().size() > 1; });
     add(command::glueParts, "Glue Parts", "Arrangement", "Glue the selected parts of each track into one part (audio and hybrid are rendered)", {key('J', cmd)},
         [this] { glueParts(session.selectedArrangementParts()); },
         [this, editable] { return editable() && commandContext() != CommandContext::notes && !session.isRecording()
@@ -2032,7 +2040,7 @@ void MainComponent::updateCommandHints()
     hint(infoButton, command::toggleStatusInfo);
     hint(rollSelectButton, command::noteSelect); hint(rollDrawButton, command::noteDraw);
     hint(rollPaintButton, command::notePaint); hint(rollEraseButton, command::noteErase); hint(rollCutButton, command::noteCut);
-    hint(rollShapeButton, command::noteShape);
+    hint(rollShapeButton, command::noteShape); hint(rollGlueButton, command::noteGlue);
     hint(rollFitWidthButton, command::fitRollWidth); hint(rollFitHeightButton, command::fitRollHeight);
     {
         juce::StringArray grid;
