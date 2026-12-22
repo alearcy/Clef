@@ -4,6 +4,7 @@
 #include "BuiltinCompressorPlugin.h"
 #include "BuiltinIrLoaderPlugin.h"
 #include "BuiltinFxUi.h"
+#include "EqCurveView.h"
 
 // D139-D141: Clef's own effects in a real session: listed with the plugins, loaded into insert slots like a
 // VST3, their state saved, the EQ curve and the gain reduction the strips read, the sidechain input the
@@ -42,6 +43,17 @@ static void run(const juce::File& directory)
     // D139: the strips' curve is flat until a band is on, then shows the band.
     auto curve = session.eqCurve(track, 64);
     require(curve.present && !curve.active && curve.slot == 0, "A fresh Clef EQ shows a flat curve");
+    EqCurveView view(session);
+    view.setSize(72, EqCurveView::height);
+    const auto draws = [&]
+    {
+        view.setTrack(track); // reads the curve
+        const auto image = view.createComponentSnapshot(view.getLocalBounds());
+        for (int y = 0; y < image.getHeight(); ++y)
+            for (int x = 0; x < image.getWidth(); ++x) if (image.getPixelAt(x, y).getAlpha() > 0) return true;
+        return false;
+    };
+    require(!draws(), "A flat Clef EQ draws no line across the strip");
     auto& band = eq->band(0);
     band.pFrequency->setParameter(1000.0f, juce::sendNotificationSync);
     band.pGain->setParameter(6.0f, juce::sendNotificationSync);
@@ -49,6 +61,7 @@ static void run(const juce::File& directory)
     curve = session.eqCurve(track, 64);
     const auto peak = *std::max_element(curve.db.begin(), curve.db.end());
     require(curve.active && peak > 5.5f && peak < 6.2f, "The curve shows a +6 dB bell");
+    require(draws(), "A Clef EQ with a bell draws its curve");
     require(eq->state.getProperty("band1Gain").toString().getFloatValue() == 6.0f, "The band is saved in the plugin state");
 
     // D140: the gain reduction column reads 0 with no signal; the compressor offers a sidechain input.

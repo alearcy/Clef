@@ -4,7 +4,7 @@
 
 // D139: the mini EQ curve of a mixer strip and of the inspector's channel strip. It spans the strip's full
 // width; a channel with a Clef EQ insert shows that EQ's exact response (±18 dB, log axis 20 Hz–20 kHz) in
-// accent (flat in `disabled` while no band is on), a channel without one nothing. A click opens the EQ's editor. It polls the
+// accent, a flat response or a channel without one nothing. A click opens the EQ's editor. It polls the
 // session ten times a second and repaints only when the curve changed.
 namespace composer
 {
@@ -23,20 +23,14 @@ public:
 
     void paint(juce::Graphics& g) override
     {
-        // Without an EQ the strip's surface shows through: a bare line would read as a divider.
-        if (!curve.present) return;
+        // Without a curve to show the strip's surface stays plain: a flat line would read as a divider.
+        if (std::none_of(curve.db.begin(), curve.db.end(), [](float db) { return std::abs(db) >= 0.05f; })) return;
         const auto area = getLocalBounds().toFloat();
         g.setColour(palette::canvas);
         g.fillRect(area);
         const auto mid = area.getCentreY();
         g.setColour(palette::grid);
         g.drawHorizontalLine(juce::roundToInt(mid), area.getX(), area.getRight());
-        if (!curve.active || curve.db.size() < 2)
-        {
-            g.setColour(palette::disabled);
-            g.drawLine(area.getX(), mid, area.getRight(), mid, 1.0f);
-            return;
-        }
         juce::Path path;
         const auto n = static_cast<int>(curve.db.size());
         for (int i = 0; i < n; ++i)
