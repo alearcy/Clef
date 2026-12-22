@@ -711,6 +711,9 @@ public:
     juce::Result setPartVisibility(const juce::ValueTree&, PartVisibility);
     // Moves every part by the same track and beat offset in one undo step, or none of them.
     juce::Result moveParts(const std::vector<juce::ValueTree>&, int trackOffset, double beatOffset);
+    // Cmd-drag of parts: copies of them land offset by tracks and beats, the originals stay; one undo step.
+    // The copies become the selection.
+    juce::Result copyParts(const std::vector<juce::ValueTree>&, int trackOffset, double beatOffset);
     // The editor frame: beats from the earliest shown or ghost part of the selection. With one part
     // it is that part's local time. notes(), addNotes(), editNotes() and deleteNotes() use it.
     double editorOriginInBeats() const;
@@ -769,6 +772,14 @@ public:
     // last insert, immediately before the fader. This is how a new FX lands between two others.
     juce::Result loadEffect(const juce::PluginDescription&, const juce::ValueTree&, int beforeSlot = -1);
     juce::StringArray effectNames(const juce::ValueTree&) const;
+    // D139: the channel's first Clef EQ insert as a curve for the mixer and the inspector: `points` dB values on a
+    // log axis from 20 Hz to 20 kHz (the exact digital response), its insert slot, and whether a band is on.
+    // `present` is false when the channel has no Clef EQ; the strips then draw a flat, disabled line.
+    struct EqCurve { bool present = false, active = false; int slot = -1; std::vector<float> db; };
+    EqCurve eqCurve(const juce::ValueTree& identity, int points) const;
+    // D140: the deepest live gain reduction (dB, <= 0) of the channel's inserts that report one (Clef Compressor);
+    // 0 when none does. The strips' yellow column reads it.
+    float gainReductionDb(const juce::ValueTree& identity) const;
     bool effectBypassed(int slot, const juce::ValueTree&) const;
     // FX 1 on a hybrid channel is an insert like any other, so it can be bypassed too.
     bool instrumentBypassed(const juce::ValueTree&) const;
@@ -776,6 +787,10 @@ public:
     juce::Result setEffectBypassed(int slot, const juce::ValueTree&, bool bypassed);
     // Moves an insert one position earlier (-1) or later (+1) inside the serial effect block.
     juce::Result moveEffect(int slot, const juce::ValueTree&, int delta);
+    // Drags an insert onto another place, on the same or another track: before `beforeSlot` (-1: last, before the
+    // fader). A move keeps the same instance (state, sound, window, automation); a copy is a new instance with the
+    // same state. One undo step. Racks stay where they are (they are edited in the FX Racks tab).
+    juce::Result transferEffect(const juce::ValueTree& from, int slot, const juce::ValueTree& to, int beforeSlot, bool copy);
     juce::Result showEffectEditor(int slot, const juce::ValueTree&);
     juce::Result removeEffect(int slot, const juce::ValueTree&);
 
@@ -1159,6 +1174,9 @@ public:
     std::vector<juce::ValueTree> folderTracksDeep(const juce::String&) const;
     // One undoable gesture: move a channel to a position and set its folder membership.
     juce::Result placeTrack(const juce::ValueTree&, int beforeTrackIndex, const juce::String& folder);
+    // Several selected tracks dragged together: they keep their order and land together before the track at
+    // beforeTrackIndex (the first one not moved), in one undo step.
+    juce::Result placeTracks(const std::vector<juce::ValueTree>&, int beforeTrackIndex, const juce::String& folder);
     // One undoable gesture: move a folder (and its descendants) to a position and set its parent folder.
     juce::Result placeFolder(const juce::String& folderID, int beforeTrackIndex, const juce::String& parentFolder, const juce::String& beforeFolder = {});
     std::vector<juce::String> childFolders(const juce::String& folder) const;
@@ -1550,6 +1568,10 @@ public:
     void settleTrackAra();
     // The application's settings file (never a document): the D72 call-outs' last values.
     juce::PropertiesFile& applicationSettings() const;
+    // The colour picker's favourite swatches, for every project on this computer, oldest first (at most 16).
+    static constexpr int maximumFavouriteColours = 16;
+    std::vector<juce::Colour> favouriteColours() const;
+    void setFavouriteColours(const std::vector<juce::Colour>&);
     // D70 Settings › Editing: a 5 ms fade on every audio part edge that has none, in playback and render.
     // An application setting: never in the document or its undo history.
     bool antiClickFades() const;
@@ -1673,6 +1695,16 @@ public:
     // D92 scissors, one transaction each. Note cuts are editor-frame beats; part cuts are project beats.
     // A cut closer than one tick to an edge, or to another cut, is ignored.
     juce::Result splitNotes(const std::vector<juce::ValueTree>& notes, const std::vector<double>& beats);
+    // Glue: within each part, the given notes of one pitch become one note from the first start to the last end,
+    // with the first note's velocity. One undo step "Glue notes"; nothing to glue is not an error.
+    juce::Result glueNotes(const std::vector<juce::ValueTree>& notes);
+    // The note of the same pitch and part that starts next after this one, if any (the Glue tool's click).
+    juce::ValueTree nextNoteOfPitch(const juce::ValueTree& note) const;
+    // Copy and paste of notes through the application clipboard. A paste lands with its earliest note at `at`
+    // (editor-frame beats) in the active part, one undo step; the pasted notes are returned.
+    juce::Result copyNotes(const std::vector<juce::ValueTree>& notes);
+    bool canPasteNotes() const;
+    juce::Result pasteNotes(double at, std::vector<juce::ValueTree>& added);
     bool splitCrossesNotes(const std::vector<juce::ValueTree>& parts, const std::vector<double>& beats) const;
     // cutNotes: notes crossing a cut are cut there; otherwise a crossing note stays whole in the left piece.
     juce::Result splitParts(const std::vector<juce::ValueTree>& parts, const std::vector<double>& beats, bool cutNotes);
@@ -1762,6 +1794,11 @@ public:
     juce::Result freezeTracks(const std::vector<juce::ValueTree>&, const std::function<bool(const FreezeProgress&)>& progress = {}, int* frozen = nullptr);
     juce::Result unfreezeTracks(const std::vector<juce::ValueTree>&);
     double freezeTailSeconds() const; // Settings › Render, 0–30 s
+    // Minutes between periodic crash-recovery checkpoints (Settings › General, 1–30, default 5). A stop after
+    // recording still checkpoints at once.
+    static constexpr int minimumRecoveryMinutes = 1, maximumRecoveryMinutes = 30, defaultRecoveryMinutes = 5;
+    int recoveryIntervalMinutes() const;
+    void setRecoveryIntervalMinutes(int);
     void setFreezeTailSeconds(double);
     // Frozen tracks whose file was not found when the document opened (or an undo step came back): they were
     // unfrozen. Reported once.
@@ -2238,6 +2275,10 @@ private:
     // deleted one falls back to a walk of the edit. Null off the message thread.
     mutable ChannelIndex channelIndexRead;
     mutable std::pair<std::uint64_t, double> contentEndRead { ~std::uint64_t {}, 0.0 }; // edit generation, last part end
+    // editorOriginInBeats() for one edit generation, active part and part selection: the roll asks it once per note
+    // in every paint and pointer move, and each read walks every part.
+    struct EditorOriginRead { std::uint64_t generation = ~std::uint64_t {}; const void* active = nullptr; std::vector<juce::ValueTree> selection; double origin = 0; };
+    mutable EditorOriginRead editorOriginRead;
     const ChannelIndex* channelIndex() const;
     tracktion::Clip* findClip(const juce::ValueTree&) const;
     tracktion::ExternalPlugin* instrument(tracktion::AudioTrack*) const;

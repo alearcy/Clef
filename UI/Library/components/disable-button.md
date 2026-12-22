@@ -32,8 +32,8 @@ The master has no disable button.
 
 ## Metrics
 22 × 20 in track headers, in its own column (`HeaderSlot::power`) between monitor and freeze, on every row kind but
-the master (visual folder rows too). In a mixer strip it leads the M / S row: quarters with freeze on a part track,
-thirds elsewhere.
+the master (visual folder rows too). In a mixer strip it leads the M / S row, in thirds (quarters with freeze only when the TRACK
+section is hidden on a part track).
 
 ## Behaviour
 Runs the registry command `Toggle Track Enabled` on the clicked track, or on every selected track when the clicked

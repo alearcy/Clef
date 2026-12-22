@@ -543,7 +543,14 @@ void Arrangement::Timeline::mouseDown(const juce::MouseEvent& e)
         }
         if (e.position.y >= bodyTop())
         {
-            selectHeaderRow(e.position, e.mods.isShiftDown());
+            // A plain press on a track already in a multi-track selection keeps the selection, so dragging moves
+            // them all; a release without a drag then selects that track alone.
+            const int pressed = rowAt(e.position.y);
+            const auto& selected = owner.session.selectedTrackIdentities();
+            deferredHeaderSelect = !e.mods.isShiftDown() && pressed >= 0 && !rows[static_cast<size_t>(pressed)].isFolder
+                && rows[static_cast<size_t>(pressed)].track >= 0 && selected.size() > 1
+                && std::find(selected.begin(), selected.end(), owner.session.trackIdentity(rows[static_cast<size_t>(pressed)].track)) != selected.end();
+            if (!deferredHeaderSelect) selectHeaderRow(e.position, e.mods.isShiftDown());
             // Selecting ran a refresh, which cancels gestures: arm the drag afterwards.
             const int row = rowAt(e.position.y);
             if (row >= 0 && !rows[static_cast<size_t>(row)].pinned
@@ -654,12 +661,24 @@ void Arrangement::Timeline::mouseDown(const juce::MouseEvent& e)
         if (bounds(*it).contains(e.position))
         {
             partKeyboardTarget = true;
-            // D46: Cmd toggles a part, Shift selects the range from the last clicked part.
-            if (e.mods.isCommandDown() || (e.mods.isShiftDown() && rangeAnchor.isValid()))
+            // D46: Shift selects the range from the last clicked part. Cmd toggles a part on release without a
+            // drag; Cmd-drag copies it (the selection, when it is part of one) to the drop.
+            if (e.mods.isShiftDown() && !e.mods.isCommandDown() && rangeAnchor.isValid())
             {
-                if (e.mods.isCommandDown()) togglePart(it->identity);
-                else selectRange(it->identity);
+                selectRange(it->identity);
                 if (owner.onChanged) owner.onChanged();
+                return;
+            }
+            if (e.mods.isCommandDown())
+            {
+                moving = *it;
+                down = e.position;
+                previewStart = moving.start;
+                previewTrack = moving.track;
+                groupDrag = owner.session.isPartSelected(moving.identity) && owner.session.selectedArrangementParts().size() > 1;
+                dragging = copyDrag = true;
+                dragMoved = false;
+                beginDragAutoRepeat(30);
                 return;
             }
             rangeAnchor = it->identity;
@@ -1157,9 +1176,12 @@ void Arrangement::Timeline::mouseUp(const juce::MouseEvent& e)
     }
     if (dragArmed)
     {
+        const bool dragged = dragActive;
         finishTrackDrag();
+        if (std::exchange(deferredHeaderSelect, false) && !dragged) selectHeaderRow(dragDownPoint, false);
         return;
     }
+    deferredHeaderSelect = false;
     scrubbingPlayhead = false;
     if (resizingTrack.isValid() || resizingFolder.isNotEmpty())
     {
@@ -1192,6 +1214,19 @@ void Arrangement::Timeline::mouseUp(const juce::MouseEvent& e)
     if (!dragging) return;
     dragging = false;
     beginDragAutoRepeat(0);
+    if (std::exchange(copyDrag, false))
+    {
+        const bool group = std::exchange(groupDrag, false);
+        if (!dragMoved)
+        {
+            togglePart(moving.identity);
+            if (owner.onChanged) owner.onChanged();
+        }
+        else owner.apply(owner.session.copyParts(group ? owner.session.selectedArrangementParts() : std::vector<juce::ValueTree> { moving.identity },
+                                                 previewTrack - moving.track, previewStart - moving.start));
+        repaint();
+        return;
+    }
     if (groupDrag)
     {
         groupDrag = false;
@@ -1235,7 +1270,7 @@ void Arrangement::Timeline::cancel()
     dropRow = dropIntoFolderRow = -1;
     dropDepth = 0;
     dropBeforeFolder.clear();
-    dragging = scrubbingPlayhead = groupDrag = false;
+    dragging = scrubbingPlayhead = groupDrag = copyDrag = false;
     if (marqueeArmed) { marqueeArmed = false; marqueeHits.clear(); marqueeRect = {}; repaint(); }
     if (locatorGesture) { locatorGesture.reset(); lane.repaint(); }
     resizingPart = {};

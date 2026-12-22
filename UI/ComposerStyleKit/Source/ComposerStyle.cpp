@@ -444,11 +444,12 @@ FormatDisplay::FormatDisplay() : juce::Button("Audio format")
     setTitle("Audio format");
     setMouseClickGrabsKeyboardFocus(false);
 }
-void FormatDisplay::setFormat(double sampleRate, int bitDepth)
+void FormatDisplay::setFormat(double sampleRate, int bitDepth, int bufferSize)
 {
-    if (sampleRate == rate && bitDepth == bits) return;
+    if (sampleRate == rate && bitDepth == bits && bufferSize == buffer) return;
     rate = sampleRate;
     bits = bitDepth;
+    buffer = bufferSize;
     repaint();
 }
 juce::String FormatDisplay::rateText() const
@@ -458,6 +459,7 @@ juce::String FormatDisplay::rateText() const
     return juce::String(rate / 1000.0, 2).trimCharactersAtEnd("0").trimCharactersAtEnd(".");
 }
 juce::String FormatDisplay::depthText() const { return bits > 0 ? juce::String(bits) : juce::String("--"); }
+juce::String FormatDisplay::bufferText() const { return buffer > 0 ? juce::String(buffer) : juce::String("--"); }
 void FormatDisplay::paintButton(juce::Graphics& g, bool over, bool)
 {
     const auto bounds = getLocalBounds().toFloat();
@@ -481,18 +483,21 @@ void FormatDisplay::paintButton(juce::Graphics& g, bool over, bool)
                    juce::Justification::bottomRight, false);
         row.removeFromRight(3.0f);
     };
-    if (wide) unit("bit", 13.0f);
-    digits(depthText());
-    if (wide)
-    {
-        row.removeFromRight(8.0f);
-        unit("kHz", 18.0f);
-    }
-    else
+    const auto divider = [&]
     {
         g.setColour(colours::divider);
-        g.fillRect(row.removeFromRight(9.0f).withSizeKeepingCentre(1.0f, 12.0f));
+        g.fillRect(row.removeFromRight(wide ? 11.0f : 9.0f).withSizeKeepingCentre(1.0f, 12.0f));
+    };
+    if (buffer > 0)
+    {
+        if (wide) unit("smp", 18.0f);
+        digits(bufferText());
+        divider();
     }
+    if (wide) unit("bit", 13.0f);
+    digits(depthText());
+    divider();
+    if (wide) unit("kHz", 18.0f);
     digits(rateText());
 }
 
@@ -810,10 +815,27 @@ void TapButton::paintButton(juce::Graphics& g, bool over, bool down)
              !isEnabled() ? colours::disabled : getToggleState() ? colours::accent : colours::secondary);
 }
 
+void SlotButton::mouseDown(const juce::MouseEvent& e)
+{
+    draggedOut = false;
+    juce::TextButton::mouseDown(e);
+}
+void SlotButton::mouseDrag(const juce::MouseEvent& e)
+{
+    if (!draggedOut && onDragOut && !e.mods.isPopupMenu() && e.getDistanceFromDragStart() >= 5)
+    {
+        draggedOut = true;
+        setState(juce::Button::buttonNormal);
+        onDragOut();
+        return;
+    }
+    if (!draggedOut) juce::TextButton::mouseDrag(e);
+}
 void SlotButton::mouseUp(const juce::MouseEvent& e)
 {
     // Left click is the everyday action; the option menu lives on the right button only.
     if (e.mods.isPopupMenu()) { if (onMenu) onMenu(); return; }
+    if (draggedOut) { draggedOut = false; setState(juce::Button::buttonNormal); return; } // a drag never clicks
     juce::TextButton::mouseUp(e);
 }
 

@@ -8,6 +8,7 @@
 #include "MonitorButtonState.h"
 #include "PinnedMacros.h"
 #include "AutomationControls.h"
+#include "EqCurveView.h"
 
 namespace composer
 {
@@ -82,6 +83,10 @@ public:
         role = session.role(track);
         setTitle("Mixer strip " + session.trackName(track));
         addAndMakeVisible(sections);
+        // D139: the EQ curve heads the Inserts section, across the strip's full width.
+        eqCurve.setTrack(track);
+        eqCurve.onOpen = [this](int slot) { ask(mixer.onEffectOpen, slot); };
+        addChildComponent(eqCurve);
         sections.setInterceptsMouseClicks(false, true);
         name.setBorderSize({ 0, 4, 0, 4 });
         name.setInterceptsMouseClicks(false, false);
@@ -293,6 +298,8 @@ public:
             }
             slot.onClick = [this, i] { ask(mixer.onEffectOpen, i); };
             slot.onMenu = [this, i] { ask(mixer.onEffectMenu, i); };
+            // Drag moves the insert to another slot of any strip; Cmd-drag copies it.
+            slot.onDragOut = [this, i, live = &slot] { mixer.startInsertDrag(track, i, *live); };
             menuAnchor::mark(slot, "effect:" + juce::String(i));
             auto& toggle = power("Insert " + juce::String(i + 1) + " power", !bypassed && !held);
             toggle.setEnabled(!held);
@@ -389,7 +396,7 @@ public:
             valueLabel->setInterceptsMouseClicks(false, false);
             valueLabel->setText(dbText(0.0, -60.0), juce::dontSendNotification);
             sections.addAndMakeVisible(*valueLabel);
-            sendRows.push_back({ &button("+", "Sends: create, edit or add an FX return", [this] { ask(mixer.onSendsMenu); }), knob.get() });
+            sendRows.push_back({ &button("+", "Sends: send to an FX or bus track, or create one", [this] { ask(mixer.onSendsMenu); }), knob.get() });
             menuAnchor::mark(*sendRows.back().first, "sends");
             sendSides.push_back({ tapButton.get(), nullptr });
             sendValues.push_back(valueLabel.get());
@@ -525,7 +532,7 @@ public:
         if (m.sections & ProjectSession::mixerRecord) height += rows(1);
         if (m.sections & ProjectSession::mixerInput) height += rows(2);
         if (m.sections & ProjectSession::mixerTrim) height += knobHeight + valueHeight + sectionGap;
-        if (m.sections & ProjectSession::mixerInserts) height += rows(m.inserts);
+        if (m.sections & ProjectSession::mixerInserts) height += EqCurveView::height + rowGap + rows(m.inserts);
         if (m.sections & ProjectSession::mixerSends) height += rows(juce::jmax(2, m.sends));
         return height;
     }
@@ -559,6 +566,8 @@ public:
         {
             arm.setBounds(x, y, row + 2, row);
             monitor.setBounds(x + row + 6, y, row + 2, row);
+            // D81: freeze sits beside monitoring, where the row has room, on part tracks.
+            if (trackRole::acceptsClips(role)) freeze.setBounds(x + 2 * (row + 6), y, row + 2, row);
             y += row + sectionGap;
         }
         else hide({ &arm, &monitor });
@@ -578,8 +587,13 @@ public:
             if (p.second != nullptr) p.second->setBounds(x + w - side, top, side, row);
         };
         for (auto& p : insertRows) for (auto* c : { p.first, p.second }) if (c) c->setVisible(show(ProjectSession::mixerInserts));
+        eqCurve.setVisible(show(ProjectSession::mixerInserts));
         if (show(ProjectSession::mixerInserts))
+        {
+            eqCurve.setBounds(0, y, getWidth(), EqCurveView::height);
+            y += EqCurveView::height + rowGap;
             rowsFor(insertRows, metrics.inserts, [&](const auto& p, int top) { pair(p, top, powerWidth); });
+        }
         for (auto& p : sendRows) for (auto* c : { p.first, p.second }) if (c) c->setVisible(show(ProjectSession::mixerSends));
         for (auto& p : sendSides) for (auto* c : { p.first, p.second }) if (c) c->setVisible(show(ProjectSession::mixerSends));
         for (auto* c : sendValues) if (c) c->setVisible(show(ProjectSession::mixerSends));
@@ -640,8 +654,9 @@ public:
         if (role == ProjectSession::TrackRole::master) mute.setBounds(states);
         else
         {
-            // D83, D81: disable, freeze, M, S in quarters on a part track; disable, M, S in thirds elsewhere.
-            const bool clips = trackRole::acceptsClips(role);
+            // D83, D81: disable, M, S in thirds; freeze joins them in quarters on a part track only when the
+            // TRACK row (where it sits beside monitoring) is hidden.
+            const bool clips = trackRole::acceptsClips(role) && !show(ProjectSession::mixerRecord);
             const int count = clips ? 4 : 3;
             const int each = (states.getWidth() - 2 * (count - 1)) / count;
             disable.setBounds(states.removeFromLeft(each));
@@ -658,6 +673,9 @@ public:
         fader.setBounds(bottom.removeFromLeft(style::faderWidth));
         // The meter spans exactly the fader's travel (the cap's inset), so one scale reads both.
         const int inset = getLookAndFeel().getSliderThumbRadius(fader);
+        // D140: the gain-reduction column, right of the meter, always there.
+        reductionArea = bottom.removeFromRight(style::reductionWidth).withTrimmedTop(inset).withTrimmedBottom(inset);
+        bottom.removeFromRight(style::reductionGap);
         meterArea = bottom.removeFromRight(style::meterWidth).withTrimmedTop(inset).withTrimmedBottom(inset);
     }
 
@@ -695,6 +713,7 @@ public:
             { toFader(ballistics.peakL), toFader(ballistics.holdL), clipTicks > 0 },
             { toFader(ballistics.peakR), toFader(ballistics.holdR), clipTicks > 0 });
         ChannelStrip::paintMeterScale(g, meterArea, true, law);
+        style::paintGainReduction(g, reductionArea, reduction);
     }
 
     void pollMeter()
@@ -705,6 +724,11 @@ public:
         ballistics.update(reading);
         clipTicks = reading.clipped ? 30 : juce::jmax(0, clipTicks - 1);
         repaint(meterArea.expanded(2));
+        if (const auto r = session.gainReductionDb(track); !juce::approximatelyEqual(r, reduction))
+        {
+            reduction = r;
+            repaint(reductionArea.expanded(2));
+        }
     }
 
     void mouseDown(const juce::MouseEvent& e) override
@@ -940,6 +964,7 @@ private:
     ProjectSession::TrackRole role = ProjectSession::TrackRole::hybrid;
     // Clips the scrolling sections between the name and the fixed bottom.
     juce::Component sections;
+    EqCurveView eqCurve { session };
     style::ChannelNameLabel name;
     // Tab commits the rename and edits the next strip's name (Shift-Tab the previous), as in the arrangement.
     struct TabKeys final : juce::KeyListener
@@ -982,7 +1007,8 @@ private:
     bool dragging = false, dragStarted = false;
     juce::String builtSignature;
     Metrics metrics;
-    juce::Rectangle<int> meterArea;
+    juce::Rectangle<int> meterArea, reductionArea;
+    float reduction = 0.0f; // D140
     ProjectSession::MeterBallistics ballistics;
     int clipTicks = 0;
 };
@@ -1589,15 +1615,37 @@ Mixer::Strip* Mixer::stripAt(juce::Point<int> screen) const
     return nullptr;
 }
 
+void Mixer::startInsertDrag(const juce::ValueTree& track, int slot, juce::Component& source)
+{
+    auto* container = juce::DragAndDropContainer::findParentDragContainerFor(&source);
+    if (container == nullptr || session.isRecording()) return;
+    insertDrag = { track, slot };
+    container->startDragging(insertDragDescription, &source, juce::ScaledImage(source.createComponentSnapshot(source.getLocalBounds())), false);
+}
+
+bool Mixer::isInsertDrag(const SourceDetails& details) const
+{
+    return details.description.toString() == insertDragDescription && insertDrag.track.isValid();
+}
+
 bool Mixer::isInterestedInDragSource(const SourceDetails& details)
 {
-    return PresetList::isTrackPresetDrag(details.description) || PresetList::isPresetDrag(details.description)
+    return isInsertDrag(details) || PresetList::isTrackPresetDrag(details.description) || PresetList::isPresetDrag(details.description)
         || PluginList::pluginFor(details.description).has_value();
 }
 
 void Mixer::itemDragMove(const SourceDetails& details)
 {
     const auto screen = localPointToGlobal(details.localPosition);
+    if (isInsertDrag(details))
+    {
+        // An insert lands between the inserts of any strip that takes effects; the Plugin row means first.
+        auto* over = stripAt(screen);
+        for (auto* list : { &bank, &dock })
+            for (auto& other : *list)
+                other->setDropSlot(other.get() != over ? Strip::noDrop : std::max(-1, over->dropSlotAt(screen) == Strip::instrumentSlot ? 0 : over->dropSlotAt(screen)));
+        return;
+    }
     const auto plugin = PluginList::pluginFor(details.description);
     const bool rack = PresetList::isPresetDrag(details.description);
     auto* strip = plugin || rack ? stripAt(screen) : nullptr;
@@ -1624,6 +1672,19 @@ void Mixer::itemDragExit(const SourceDetails&)
 void Mixer::itemDropped(const SourceDetails& details)
 {
     const auto screen = localPointToGlobal(details.localPosition);
+    if (isInsertDrag(details))
+    {
+        const auto from = std::exchange(insertDrag, {});
+        auto* strip = stripAt(screen);
+        itemDragExit(details);
+        if (strip == nullptr) return;
+        const int at = strip->dropSlotAt(screen);
+        const bool copy = juce::ModifierKeys::currentModifiers.isCommandDown();
+        const auto result = session.transferEffect(from.track, from.slot, strip->identity(), at == Strip::instrumentSlot ? 0 : at, copy);
+        if (result.failed() && onResult) onResult(result);
+        changed();
+        return;
+    }
     const auto plugin = PluginList::pluginFor(details.description);
     const bool rack = PresetList::isPresetDrag(details.description);
     auto* strip = plugin || rack ? stripAt(screen) : nullptr;

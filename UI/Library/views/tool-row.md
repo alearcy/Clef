@@ -18,7 +18,8 @@ ruler below the last line. Snap and Length use 12 px secondary text.
 
 Left: Select, in the arrangement only Range (D112,
 the `range` glyph, `X`), Draw, Paint, Erase,
-Scissors (D92), in the arrangement only Glue (D79, the `glue` glyph, `J`), Shape (sine glyph, `peacock` while armed) and the "Shape: Sine · Grid ▾" menu button. Then the snap
+Scissors (D92), Glue (the `glue` glyph, `J`: D79 in the arrangement; in the roll a click joins a note to the next note of
+its pitch, or glues a multi-note selection), Shape (sine glyph, `peacock` while armed) and the "Shape: Sine · Grid ▾" menu button. Then the snap
 controls: the arrangement shows the project grid after a `secondary` "Snap" label; the roll its value
 and feel boxes. Right end: `fitWidth` and `fitHeight` glyphs (lit `accent` while pressing again
 returns to the previous view). D121: in the Editor the roll's row takes the arrangement row's place. The arrangement's row adds, after the snap

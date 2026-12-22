@@ -28,13 +28,19 @@ band under the strips in role accents, lit when they touch the selection. Range 
 
 ## Strip, top to bottom
 Scrolling part, by the **Sections** toggles (saved view state, default Inserts + Output): TRACK
-(arm, monitor: MIDI monitoring on a MIDI track, audio monitoring on an audio track), Input (2 rows
+(arm, monitor, then freeze on a part track; monitor: MIDI monitoring on a MIDI track, audio monitoring on an audio track), Input (2 rows
 tall; one input of the track's kind, D100), Inserts start with the Plugin slot on a MIDI track and with the ARA slot on an audio track (D123, no power button; drops land after it), Trim (34 knob + value), Inserts (slot + power, 20-pixel rows), Sends
 (two rows each: tap glyph, level knob and dB above; slot and power below; the empty "+" keeps the
 upper row disabled). Fixed bottom, never scrolled: automation mode chip, Pan and Width (master: pan
-only), the fader 38 wide with its dB scale and a 14-pixel meter on its law, the shared bold dB readout, the D83 [disable button](../components/disable-button.md) then D81 freeze before M/S (MONO
+only), the fader 38 wide with its dB scale and a 14-pixel meter on its law, the shared bold dB readout, the D83 [disable button](../components/disable-button.md) before M/S (MONO
 on master) and ◆, output, and the name box tinted by the track or role colour (UI10.4). A macro column (72 wide, 3-pixel cap,
 ◂ to close) can open right of a strip.
+
+## Moving inserts
+Dragging a loaded insert slot (past 5 px) moves it onto any strip's inserts, the same strip included; the accent
+2-pixel bar shows where it lands, as for a Browser plugin. Cmd held at the drop copies it instead (a new instance
+with the same settings). A move keeps the instance, its window and automation. Racks and frozen slots refuse with a
+status message. One undo step either way.
 
 ## Disabled strip (D83)
 A disabled channel's strip dims its fader, knobs, readouts, mode chip, output and name box to 45 %; they stay
@@ -51,5 +57,6 @@ editable. Its meter is blank (the channel is out of the graph). Snapshot `snapsh
   Space toggles a section and the strips relayout at once; each toggle is a registry command.
 
 ## Freeze (D81)
-Strips of tracks that hold parts show the [freeze button](../components/freeze-button.md) in the M / S row, the three
-in thirds (freeze, M, S); other strips keep M and S in halves. A frozen strip's arm and monitor are disabled.
+Strips of tracks that hold parts show the [freeze button](../components/freeze-button.md) in the TRACK row, beside
+monitoring (composer request 2026-12-21: more room there than among M / S). When the TRACK section is hidden it falls
+back to the bottom row, in quarters (disable, freeze, M, S). A frozen strip's arm and monitor are disabled.

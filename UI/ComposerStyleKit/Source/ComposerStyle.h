@@ -151,20 +151,22 @@ void paintPanelCorners(juce::Graphics&, juce::Rectangle<int>);
 std::uint8_t segmentsFor(char);
 // D57: seven-segment counters in the current transport colour.
 void paintSegmentDisplay(juce::Graphics&, juce::Rectangle<int>, const juce::String&, juce::Colour);
-// UI11: the audio device's sample rate and bit depth beside the counters. Wide, it names its units
-// ("48 kHz 24 bit"); at compactWidth it shows the two numbers around a divider. 0 reads as unavailable.
+// UI11: the audio device's sample rate, bit depth and buffer beside the counters, each group apart behind a
+// divider. Wide, it names its units ("48 kHz | 24 bit | 256 smp"); at compactWidth it shows the three numbers
+// between dividers. 0 reads as unavailable; a buffer of 0 leaves its group out.
 class FormatDisplay final : public juce::Button
 {
 public:
-    static constexpr int wideWidth = 112, compactWidth = 72;
+    static constexpr int wideWidth = 176, compactWidth = 104;
     FormatDisplay();
-    void setFormat(double sampleRate, int bitDepth);
+    void setFormat(double sampleRate, int bitDepth, int bufferSize = 0);
     juce::String rateText() const;
     juce::String depthText() const;
+    juce::String bufferText() const;
     void paintButton(juce::Graphics&, bool over, bool down) override;
 private:
     double rate = 0;
-    int bits = 0;
+    int bits = 0, buffer = 0;
 };
 // The pointer carries the armed tool's own glyph (draw, paint, erase), so the mouse never hides
 // which tool is active; Select returns the platform arrow. Cursors are cached, so a host can
@@ -297,7 +299,15 @@ class SlotButton : public juce::TextButton
 public:
     using juce::TextButton::TextButton;
     std::function<void()> onMenu;
+    // Called once when a left-button drag leaves the slot's click slop (5 px); the host starts a
+    // drag-and-drop there. The press then never clicks.
+    std::function<void()> onDragOut;
+    void mouseDown(const juce::MouseEvent&) override;
+    void mouseDrag(const juce::MouseEvent&) override;
     void mouseUp(const juce::MouseEvent&) override;
+
+private:
+    bool draggedOut = false;
 };
 
 // Record arm, MIDI monitor and (D49) inline notes. UI10: the glyph is the lamp, as in the transport:

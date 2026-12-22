@@ -665,7 +665,8 @@ friend struct TemplateUIChecks;
         inspectorButton { style::Icon::panelLeft, "Channel strip" },
         infoButton { style::Icon::info, "Status info" },
         rollPaintButton { style::Icon::paint, "Paint tool" }, rollEraseButton { style::Icon::erase, "Erase tool" },
-        rollCutButton { style::Icon::scissors, "Scissors tool" }, rollShapeButton { style::Icon::shape, "Shape tool" };
+        rollCutButton { style::Icon::scissors, "Scissors tool" }, rollGlueButton { style::Icon::glue, "Glue tool" },
+        rollShapeButton { style::Icon::shape, "Shape tool" };
     ShapeMenuButton rollShapeMenu;
     // D66: the global record mode, "REC Merge ▾", after Capture MIDI. The word takes the D62 chip colours
     // (Merge secondary, New take accent, Replace danger); no fill of its own, no lamp.

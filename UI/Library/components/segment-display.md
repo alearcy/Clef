@@ -20,9 +20,14 @@ Each digit retains its own shape as adjacent digits change. Long sample
 values fit the available width. No inset well, bevel, ghost segments or border.
 
 ## Format display (UI11)
-`composer::style::FormatDisplay`: the audio device's rate and bit depth in 14 px seven-segment digits, 112 px
-("48 kHz 24 bit", units 10 px `secondary`) or 72 px (two numbers around a 1 × 12 `divider`). `disabled` "--"
-without a device, `controlEdge` edge on hover, never `danger`. A click runs Audio settings.
+`composer::style::FormatDisplay`: the audio device's rate, bit depth and buffer in 14 px seven-segment digits, 176 px
+("48 kHz | 24 bit | 256 smp", units 10 px `secondary`) or 104 px (three numbers), each group behind a 1 × 12
+`divider`. `disabled` "--" without a device (the buffer group is left out), `controlEdge` edge on hover, never
+`danger`. A click runs Audio settings.
+
+## Counter groups
+The bars counter, the time counter and the format display sit 16 px apart with a 1-pixel `divider` centred in each
+gap (composer request 2026-12-21), so the three read as separate groups.
 
 ## States
 `text` normally, `danger` only while the transport records. While typed into, the primary slot

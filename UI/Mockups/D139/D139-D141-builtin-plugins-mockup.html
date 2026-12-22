@@ -1,0 +1,59 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Clef D139-D141 mockup v2</title>
+<style>
+:root{--bg:#101A1C;--panel:#172326;--canvas:#111C1F;--field:#1F2F32;--text:#E3E8E5;--sec:#A4B5AE;--accent:#78B5AA;--peacock:#336A64;--div:#2B3B3D;--grid:#243236;--solo:#D8B23C;--edge:#3A4D50;--cap:#CCD3D1}
+body{margin:0;padding:24px;background:var(--bg);color:var(--text);font:12px -apple-system,Helvetica,sans-serif}
+h2{font-size:12px;color:var(--sec);font-weight:600;margin:26px 0 8px}
+.win{background:var(--panel);border:1px solid var(--div);border-radius:2px;padding:10px;width:740px}
+.hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.hd b{font-size:12px}
+.row{display:flex;gap:8px;align-items:flex-start;margin-top:8px}
+.seg{display:inline-flex;background:var(--field);border:1px solid var(--div);border-radius:3px;overflow:hidden}.seg span{padding:3px 9px;color:var(--sec)}.seg .on{background:var(--peacock);color:var(--text)}
+.btn{background:var(--field);border:1px solid var(--div);border-radius:3px;padding:3px 9px;color:var(--text)}.btn.on{background:var(--peacock)}
+.cell{width:52px;text-align:center}.cell.w{width:56px}.cell .c{color:var(--text);font-size:11px}.cell .v{color:var(--sec);font-size:10px}
+.node{background:var(--field);border:1px solid var(--div);border-radius:2px;padding:8px;margin-top:8px}.node .t{font-weight:700;margin-bottom:6px}.node .t small{font-weight:400;color:var(--sec);margin-left:6px}
+svg.d{display:block;background:var(--canvas);border-radius:2px}
+.strip{width:150px;background:var(--panel);border:1px solid var(--div);padding:8px}.strip .slot{background:var(--field);border:1px solid var(--div);border-radius:2px;padding:2px 6px;margin:3px 0;color:var(--sec);font-size:11px}
+.fd{display:flex;gap:6px;margin-top:8px;height:180px;align-items:stretch}.trav{width:6px;background:var(--field);border:1px solid var(--div);position:relative;margin:0 8px}.cap{position:absolute;left:-8px;width:22px;height:40px;background:var(--peacock);border-radius:4px;top:40px}
+.scale{display:flex;flex-direction:column;justify-content:space-between;color:var(--sec);font-size:10px}
+.m{width:14px;background:var(--bg);border:1px solid var(--div);position:relative}.m .lvl{position:absolute;bottom:0;left:0;right:0;background:var(--accent);height:62%}.m .gr{position:absolute;top:0;left:0;right:0;background:var(--solo);height:26%}
+.hl{font-size:10px;color:var(--solo)}
+</style></head><body>
+<h1 style="font-size:15px">Clef: built-in EQ, compressor, IR loader (mockup v2)</h1>
+<p style="color:var(--sec)">Uses kit primitives: knob cells (52/56 pitch, 11 px caption, 10 px value), segmented controls, field buttons, field node boxes. Static mockup.</p>
+<script>
+function knob(cap,val,frac,w){const a0=-144,a1=144,a=a0+(a1-a0)*frac,r=17,c=20;
+const pt=(d,rad)=>[c+rad*Math.sin(d*Math.PI/180),c-rad*Math.cos(d*Math.PI/180)];
+const [x0,y0]=pt(a0,r+1),[x1,y1]=pt(a,r+1),[px,py]=pt(a,.38*34);
+const big=(a-a0)>180?1:0;
+document.write(`<div class="cell ${w?'w':''}"><svg width="40" height="40"><circle cx="20" cy="20" r="16" fill="#172326" stroke="#2B3B3D"/><path d="M${x0} ${y0}A${r+1} ${r+1} 0 ${big} 1 ${x1} ${y1}" stroke="#78B5AA" stroke-width="2" fill="none"/><path d="M20 20L${px} ${py}" stroke="#E3E8E5" stroke-width="1.5"/></svg><div class="c">${cap}</div><div class="v">${val}</div></div>`)}
+</script>
+
+<h2>D139 Equalizer</h2>
+<div class="win"><div class="hd"><b>Equalizer</b><span style="display:flex;gap:8px"><span class="btn on">Auto gain</span><span class="seg"><span>Off</span><span>Pre</span><span class="on">Post</span></span><span class="btn">Oversampling: Off ▾</span></span></div>
+<svg class="d" width="718" height="240" viewBox="0 0 718 240"><g stroke="#243236"><path d="M0 120H718M0 60H718M0 180H718M110 0V240M230 0V240M350 0V240M470 0V240M590 0V240"/></g>
+<path d="M0 240L40 200L100 150L200 120L300 140L400 110L500 150L600 190L718 225V240Z" fill="#78B5AA" opacity=".12"/>
+<path d="M0 120C80 120 130 78 210 82S340 150 410 138S530 98 570 102S670 148 718 158" stroke="#E3E8E5" stroke-width="2" fill="none"/>
+<circle cx="210" cy="82" r="7" fill="#336A64" stroke="#E3E8E5"/><circle cx="410" cy="138" r="7" fill="#336A64" stroke="#E3E8E5"/><circle cx="570" cy="102" r="7" fill="#78B5AA" stroke="#E3E8E5"/>
+<text x="8" y="14" fill="#A4B5AE" font-size="10">Click empty space to add a band · wheel = Q · up to 8 bands</text></svg>
+<div class="node"><div class="t">Band 3<small>High shelf · 4.2 kHz</small></div>
+<div class="seg"><span>Bell</span><span>Low shelf</span><span class="on">High shelf</span><span>Cut</span><span>Notch</span></div>
+<div class="row"><script>knob('Freq','4.2 kHz',.72,1);knob('Gain','+2.0 dB',.58,1);knob('Q','0.71',.35,1);</script><div style="width:16px"></div><div><span class="btn on">Dynamic</span></div><script>knob('Thresh','-24 dB',.4,1);knob('Range','-6 dB',.45,1);knob('Attack','10 ms',.3,1);knob('Release','120 ms',.5,1);</script></div></div></div>
+
+<h2>Mixer strip: EQ mini curve, and compressor attenuation as one yellow column right of the fader meter</h2>
+<div style="display:flex;gap:8px"><div class="strip"><b>Strings</b>
+<svg width="150" height="34" viewBox="0 0 150 34" style="margin:6px -8px;background:#111C1F;display:block"><path d="M0 17C22 17 32 8 54 9S96 24 114 21S140 14 150 15" stroke="#78B5AA" fill="none" stroke-width="1.5"/></svg>
+<div class="slot">Equalizer</div><div class="slot">Compressor</div>
+<div class="fd"><div class="scale"><span>6</span><span>0</span><span>-6</span><span>-12</span><span>-24</span><span>-36</span><span>-48</span></div><div class="trav"><div class="cap"></div></div><div style="display:flex;gap:2px"><div class="m"><div class="lvl"></div></div><div class="m"><div class="lvl" style="height:58%"></div></div></div><div class="m" style="width:6px;margin-left:3px"><div class="gr"></div></div></div>
+<div class="hl" style="margin-top:6px">GR -4.1 dB</div></div><div class="strip"><b>Piano</b><svg width="150" height="34" viewBox="0 0 150 34" style="margin:6px -8px;background:#111C1F;display:block"><path d="M0 17H150" stroke="#74847D"/></svg><div class="slot">(no compressor)</div><div class="fd"><div class="scale"><span>6</span><span>0</span><span>-6</span><span>-12</span><span>-24</span><span>-36</span><span>-48</span></div><div class="trav"><div class="cap"></div></div><div style="display:flex;gap:2px"><div class="m"><div class="lvl" style="height:40%"></div></div><div class="m"><div class="lvl" style="height:44%"></div></div></div><div class="m" style="width:6px;margin-left:3px"></div></div><div class="hl" style="margin-top:6px;color:#74847D">GR column idle, always visible</div></div></div>
+
+<h2>D140 Compressor</h2>
+<div class="win"><div class="hd"><b>Compressor</b><span style="display:flex;gap:8px"><span class="btn on">Auto makeup</span><span class="btn">Sidechain: External ▾</span><span class="btn">SC HPF 80 Hz</span></span></div>
+<svg class="d" width="718" height="140" viewBox="0 0 718 140"><path d="M0 70L60 60L120 90L180 70L240 100L300 80L360 85L420 105L480 75L540 90L600 70L718 80" stroke="#A4B5AE" fill="none"/>
+<path d="M0 0L120 0L120 28L180 14L240 36L300 20L420 40L480 8L540 24L718 0Z" fill="#D8B23C" opacity=".75"/>
+<text x="8" y="132" fill="#A4B5AE" font-size="10">Scrolling history: input (grey), gain reduction (yellow from the top) · newest at the right</text></svg>
+<div class="node"><div class="row" style="margin-top:0"><script>knob('Thresh','-18 dB',.55,1);knob('Ratio','4:1',.4,0);knob('Knee','6 dB',.3,1);knob('Attack','12 ms',.35,1);knob('Release','140 ms',.5,1);knob('Makeup','+2 dB',.55,1);knob('Mix','100%',1,0);</script></div></div></div>
+
+<h2>D141 IR Loader</h2>
+<div class="win"><div class="hd"><b>IR Loader</b><span style="display:flex;gap:8px"><span class="btn">Hall_Vienna.wav ▾</span><span class="btn">Import folder…</span></span></div>
+<svg class="d" width="718" height="110" viewBox="0 0 718 110"><path d="M0 55L10 5L14 100L20 15L26 90L36 25L48 82L64 32L90 74L130 40L190 68L270 48L380 62L520 54L718 55" stroke="#78B5AA" fill="none"/><rect x="580" y="0" width="138" height="110" fill="#101A1C" opacity=".6"/><path d="M580 0V110" stroke="#D8B23C"/><text x="8" y="104" fill="#A4B5AE" font-size="10">Drop an IR file or folder here · waveform · trim marker</text></svg>
+<div class="node"><div class="row" style="margin-top:0"><script>knob('Mix','28%',.28,0);knob('Pre-delay','12 ms',.2,1);knob('Low cut','80 Hz',.25,0);knob('High cut','12 kHz',.8,1);knob('Gain','0 dB',.5,0);knob('Length','2.4 s',.6,0);</script></div></div></div>
+</body></html>

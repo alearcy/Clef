@@ -59,6 +59,7 @@ void AudioDiagnostics::update(const Device& device, const juce::String& projectN
     if (device.xruns && !xrunsBase) xrunsBase = *device.xruns; // the driver started reporting
     if (device.xruns && *device.xruns - *xrunsBase < dropoutsBefore) xrunsBase = *device.xruns - dropoutsBefore; // its counter restarted
     current.driverDropouts = device.xruns && xrunsBase ? std::optional<int>(*device.xruns - *xrunsBase) : std::nullopt;
+    current.device.xruns = device.xruns; // the latest count: a Reset counts from here, not from the session's start
     updateStatistics();
 
     const auto record = [&](bool driver, double duration)

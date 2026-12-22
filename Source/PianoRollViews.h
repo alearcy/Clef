@@ -327,6 +327,11 @@ struct PianoRoll::Canvas : juce::Component
             owner.beginCut(e);
             return;
         }
+        if (owner.tool == Tool::glue)
+        {
+            owner.glueNoteAt(e.position);
+            return;
+        }
         auto notes = owner.session.notes();
         for (auto it = notes.rbegin(); it != notes.rend(); ++it)
         {
@@ -890,7 +895,9 @@ struct PianoRoll::Velocity : juce::Component
     }
     void applyCursor() { setMouseCursor(style::toolCursor(owner.currentToolIcon())); }
     float xOf(const NoteValue& n) const { return static_cast<float>((n.start + owner.displayShiftInBeats()) * owner.pixelsPerQuarter - owner.viewport->getViewPositionX()); }
-    float yOf(int value) const { return getHeight() - (getHeight() - 12.0f) * value / 127.0f; }
+    static constexpr float verticalInset = 6.0f;
+    float usableHeight() const { return std::max(1.0f, getHeight() - 2.0f * verticalInset); }
+    float yOf(int value) const { return (getHeight() - verticalInset) - usableHeight() * (value - 1) / 126.0f; }
     void paint(juce::Graphics& g) override
     {
         g.fillAll(style::colours::automationLane); // the same darker ground as the controller lanes
@@ -906,14 +913,14 @@ struct PianoRoll::Velocity : juce::Component
             const float x = xOf(note.value);
             if ((x + 5 < clip.getX() || x - 2 > clip.getRight()) && !(shown.isValid() && note.identity == shown)) continue;
             if (!owner.isActivePartNote(note.identity)) continue;
-            const float height = (getHeight() - 12.0f) * note.value.velocity / 127.0f;
+            const float y = yOf(note.value.velocity);
             const auto selected = owner.isSelected(note.identity);
             const float alpha = owner.session.notePlays(note.identity) ? 1.0f : 0.35f;
             g.setColour(partColour.withMultipliedAlpha(alpha));
-            g.fillRect(x, getHeight() - height, 3.0f, height);
+            g.fillRect(x, y, 3.0f, static_cast<float>(getHeight()) - y);
             g.setColour(selected ? foregroundOn(partColour).withMultipliedAlpha(alpha) : partColour.withAlpha(0.85f * alpha));
-            g.fillEllipse(x - 2, getHeight() - height - 3, 7, 7);
-            if (note.identity.isValid() && note.identity == shown) bubble = std::pair { juce::Point<float>(x + 1.5f, getHeight() - height), note.value.velocity };
+            g.fillEllipse(x - 2, y - 3, 7, 7);
+            if (note.identity.isValid() && note.identity == shown) bubble = std::pair { juce::Point<float>(x + 1.5f, y), note.value.velocity };
         }
         // D49: the value of the dot under the pointer, or of the dot being dragged.
         if (bubble && !field.isVisible()) velocity::paintBubble(g, bubble->first, bubble->second, getLocalBounds().toFloat());
@@ -962,7 +969,7 @@ struct PianoRoll::Velocity : juce::Component
         if (owner.gesture != Gesture::velocity) return;
         int low = 127, high = 1;
         for (const auto& note : owner.starting) { low = std::min(low, note.value.velocity); high = std::max(high, note.value.velocity); }
-        const int delta = std::clamp(juce::roundToInt((owner.down.y - e.position.y) * 127 / (getHeight() - 12)), 1 - low, 127 - high);
+        const int delta = std::clamp(juce::roundToInt((owner.down.y - e.position.y) * 126.0f / usableHeight()), 1 - low, 127 - high);
         owner.preview = owner.starting;
         for (auto& note : owner.preview) note.value.velocity += delta;
         if (owner.onReadout) owner.onReadout(velocity::readout(owner.starting, owner.preview));
@@ -1038,12 +1045,12 @@ struct PianoRoll::Controller : juce::Component
     double quantise(double beat, bool alt) const { return owner.quantise(beat + owner.activeOffsetInBeats(), alt) - owner.activeOffsetInBeats(); }
     float yForValue(int value) const
     {
-        const auto inset = 5.0f;
+        const auto inset = std::min(6.0f, static_cast<float>(getHeight()) * 0.25f);
         return juce::jmap(1.0f - static_cast<float>(value) / static_cast<float>(maximum()), inset, getHeight() - inset);
     }
     int valueAt(float y) const
     {
-        const auto inset = 5.0f;
+        const auto inset = std::min(6.0f, static_cast<float>(getHeight()) * 0.25f);
         const auto fraction = 1.0f - juce::jlimit(0.0f, 1.0f, (y - inset) / std::max(1.0f, getHeight() - 2.0f * inset));
         return juce::jlimit(0, maximum(), juce::roundToInt(fraction * maximum()));
     }
@@ -1587,14 +1594,14 @@ struct PianoRoll::LaneHeaders : juce::Component
         g.fillRect(velocityRect().removeFromRight(1));
         g.setColour(palette::text);
         g.setFont(style::font(style::metrics::small).boldened());
-        g.drawText("Velocity", 6, 6, owner.keyWidth - 12, 16, juce::Justification::centredLeft);
-        // D49: the lane's range, top to bottom, as on every controller lane header.
+        g.drawText("Velocity", 6, 4, owner.keyWidth - 36, 16, juce::Justification::centredLeft);
+        // D49: the lane's range, aligned with Velocity::yOf(127) and yOf(1) (6 px inset from top/bottom).
         if (owner.velocityLaneHeight >= 34)
         {
             g.setColour(palette::secondary);
             g.setFont(style::font(style::metrics::caption));
-            g.drawText("127", 6, 22, owner.keyWidth - 12, 12, juce::Justification::centredRight);
-            g.drawText("1", 6, owner.velocityLaneHeight - 14, owner.keyWidth - 12, 12, juce::Justification::centredRight);
+            g.drawText("127", 6, 0, owner.keyWidth - 10, 12, juce::Justification::centredRight);
+            g.drawText("1", 6, owner.velocityLaneHeight - 12, owner.keyWidth - 10, 12, juce::Justification::centredRight);
             g.setFont(11.0f);
         }
         for (int i = 0; i < static_cast<int>(owner.laneRects.size()); ++i)

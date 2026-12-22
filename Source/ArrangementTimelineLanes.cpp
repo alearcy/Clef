@@ -746,11 +746,12 @@ void Arrangement::Timeline::paintTakeLanes(juce::Graphics& g, juce::Rectangle<in
                 {
                     const auto draw = [&](double shift, juce::Colour c)
                     {
-                        const float x0 = x(piece.start + shift), x1 = x(piece.end + shift);
-                        const auto area = wave.withLeft(x0).withRight(x1);
-                        const double seconds = owner.session.secondsAtBeat(piece.end) - owner.session.secondsAtBeat(piece.start);
-                        paintWaveform(g, area, piece.file, piece.fileOffset, piece.fileOffset + seconds, c, false,
-                                      static_cast<float>(audioAnalysis::dbToGain(piece.gainDb)));
+                        const auto dx = static_cast<float>(shift * scale);
+                        forEachTempoSpan(piece.start, piece.end, [&](float x0, float x1, double s0, double s1)
+                        {
+                            paintWaveform(g, wave.withLeft(x0 + dx).withRight(x1 + dx), piece.file, piece.fileOffset + s0, piece.fileOffset + s1, c, false,
+                                          static_cast<float>(audioAnalysis::dbToGain(piece.gainDb)));
+                        });
                     };
                     if (std::abs(slipBeats) > 1.0e-9) draw(0, ink.withAlpha(0.15f));
                     {

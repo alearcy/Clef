@@ -53,6 +53,7 @@ void require(bool condition, const char* message)
 #include "TrackCreationChecks.h"
 #include "TrackKindChecks.h"
 #include "SidechainChecks.h"
+#include "BuiltinFxChecks.h"
 #include "RackChecks.h"
 #include "RackMidiChecks.h"
 #include "RackPerformanceChecks.h"
@@ -772,6 +773,7 @@ int main(int argc, char** argv)
         checkTrackRouting(directory, argc > 2 && juce::String(argv[1]) == "--render-commands" ? juce::File(argv[2]) : juce::File());
         checkTrackCreation(directory);
         composer::SidechainChecks::run(directory);
+        composer::BuiltinFxChecks::run(directory); // D139-D141
         composer::RackChecks::run(directory);
         composer::RackMidiChecks::run(directory);
         composer::RackPerformanceChecks::run(directory);
@@ -780,6 +782,8 @@ int main(int argc, char** argv)
         composer::BrowserChecks::run(directory);
         composer::RackEditorChecks::run(directory);
         checkFolderDragAndSelection(directory);
+        checkMultiTrackDrag(directory);
+        checkCopyPartsDrag(directory);
         checkTrackFolders(directory, argc > 2 && juce::String(argv[1]) == "--render-commands" ? juce::File(argv[2]) : juce::File());
         checkPartRenameCommand(directory);
         ChannelStripChecks::run(directory, argc > 2 && juce::String(argv[1]) == "--render-commands" ? juce::File(argv[2]) : juce::File());
@@ -1292,6 +1296,29 @@ int main(int argc, char** argv)
                         && std::abs(session.lengthInBeats() - 17.0) < 1e-9
                         && std::abs(session.loopRangeInBeats().endBeats - 17.0) < 1e-9,
                     "D37: a whole-part loop follows note-driven growth");
+        }
+        {
+            // Glue, copy and paste of notes (composer fixes 2026-12-21).
+            ProjectSession session(directory.getChildFile("NoteGlue"));
+            require(session.addPart(0, 0, 16).wasOk(), "Glue fixture");
+            std::vector<juce::ValueTree> ids;
+            require(session.addNotes({ { 1, 1, 60, 70 }, { 3, 2, 60, 90 }, { 8, 1, 60, 80 }, { 2, 1, 64, 80 } }, ids).wasOk(), "Glue notes");
+            require(session.nextNoteOfPitch(ids[0]) == ids[1] && !session.nextNoteOfPitch(ids[2]).isValid()
+                    && !session.nextNoteOfPitch(ids[3]).isValid(), "The next note of the same pitch is found");
+            require(session.glueNotes({ ids[0], ids[1], ids[3] }).wasOk() && session.notes().size() == 3, "Two notes of one pitch become one");
+            const auto glued = session.notes();
+            require(std::any_of(glued.begin(), glued.end(), [](const auto& n)
+                    { return n.value.pitch == 60 && std::abs(n.value.start - 1) < 1e-6 && std::abs(n.value.duration - 4) < 1e-6 && n.value.velocity == 70; }),
+                    "The glued note runs from the first start to the last end with the first velocity");
+            require(session.undo() && session.notes().size() == 4, "Glue is one undo step");
+            require(session.copyNotes({ ids[0], ids[3] }).wasOk() && session.canPasteNotes(), "Copy two notes");
+            std::vector<juce::ValueTree> pasted;
+            require(session.pasteNotes(10, pasted).wasOk() && pasted.size() == 2 && session.notes().size() == 6, "Paste them");
+            const auto after = session.notes();
+            const auto has = [&](double start, int pitch)
+            { return std::any_of(after.begin(), after.end(), [&](const auto& n) { return n.value.pitch == pitch && std::abs(n.value.start - start) < 1e-6; }); };
+            require(has(10, 60) && has(11, 64), "The paste keeps the notes' spacing from its start");
+            require(session.undo() && session.notes().size() == 4, "Paste is one undo step");
         }
         {
             // D92 scissors.
@@ -1925,6 +1952,7 @@ int main(int argc, char** argv)
                         | (shift ? juce::ModifierKeys::shiftModifier : 0)), 1.0f, 0, 0, 0, 0,
                     timeline, timeline, juce::Time::getCurrentTime(), point, juce::Time::getCurrentTime(), 1, false);
                 timeline->mouseDown(event);
+                timeline->mouseUp(event); // a click inside a multi-selection selects on release
             };
             headerClick(0, false);
             headerClick(1, true);

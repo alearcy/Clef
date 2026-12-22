@@ -2,8 +2,12 @@ cmake_minimum_required(VERSION 3.22)
 project(Clef VERSION 0.1.2 LANGUAGES C CXX)
 # Hide internal JUCE/HarfBuzz/Tracktion symbols from loaded plugin bundles so plugins built
 # against another JUCE version cannot coalesce weak/template symbols with Clef at runtime.
+# On macOS, JUCE compiles its core/graphics/GUI modules as Objective-C++ (.mm), so OBJC/OBJCXX
+# visibility must be hidden too; otherwise singletons like juce::TypefaceCache leak as weak external.
 set(CMAKE_C_VISIBILITY_PRESET hidden)
 set(CMAKE_CXX_VISIBILITY_PRESET hidden)
+set(CMAKE_OBJC_VISIBILITY_PRESET hidden)
+set(CMAKE_OBJCXX_VISIBILITY_PRESET hidden)
 set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
 if(APPLE)
     enable_language(OBJCXX)
@@ -69,6 +73,14 @@ if(BUILD_TESTING)
     target_compile_features(TempoTests PRIVATE cxx_std_20)
     target_include_directories(TempoTests PRIVATE Source)
     add_test(NAME TempoAnalysis COMMAND TempoTests) # D139
+    add_executable(BuiltinEqTests Tests/BuiltinEqTests.cpp)
+    target_compile_features(BuiltinEqTests PRIVATE cxx_std_20)
+    target_include_directories(BuiltinEqTests PRIVATE Source)
+    add_test(NAME BuiltinEq COMMAND BuiltinEqTests) # D139
+    add_executable(BuiltinCompressorTests Tests/BuiltinCompressorTests.cpp)
+    target_compile_features(BuiltinCompressorTests PRIVATE cxx_std_20)
+    target_include_directories(BuiltinCompressorTests PRIVATE Source)
+    add_test(NAME BuiltinCompressor COMMAND BuiltinCompressorTests) # D140
 endif()
 
 # E06: the score probe (display quantisation and score rendering); needs Bravura from cmake/fetch-dependencies.sh.
@@ -93,7 +105,7 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
         set_target_properties(verovio PROPERTIES C_VISIBILITY_PRESET default CXX_VISIBILITY_PRESET default VISIBILITY_INLINES_HIDDEN OFF)
     endif()
     include(cmake/Transcription.cmake)
-    add_library(ComposerSession STATIC Source/ProjectSession.cpp Source/EngineHost.cpp Source/ProjectSessionDocument.cpp Source/ProjectSessionMidiImport.cpp Source/ProjectSessionTemplates.cpp Source/ProjectSessionEditing.cpp Source/ProjectSessionTransport.cpp Source/ProjectSessionDevices.cpp Source/ProjectSessionMixer.cpp Source/ProjectSessionFolders.cpp Source/ProjectSessionMarkers.cpp Source/ProjectSessionRacks.cpp Source/ProjectSessionMacros.cpp Source/ProjectSessionAutomation.cpp Source/ProjectSessionArticulations.cpp Source/ProjectSessionCapture.cpp Source/ProjectSessionTakes.cpp Source/ProjectSessionAudioTakes.cpp Source/ProjectSessionChords.cpp Source/ProjectSessionTransposition.cpp Source/ProjectSessionMidiFunctions.cpp Source/MonitorFx.cpp Source/AudioDiagnostics.cpp Source/RecordingLatency.cpp Source/PluginQuarantine.cpp Source/PluginScanGuard.cpp Source/ProjectSessionQuarantine.cpp Source/Latency.cpp Source/ArrangementTrack.cpp Source/ProjectSessionAudio.cpp Source/ProjectSessionFades.cpp Source/ProjectSessionStretch.cpp Source/ProjectSessionSlip.cpp Source/ProjectSessionRecording.cpp Source/ProjectSessionAudioProcess.cpp Source/ProjectSessionGainCurve.cpp Source/GainCurve.cpp Source/ProjectSessionAra.cpp Source/AudioAnalysis.cpp Source/AudioMedia.cpp Source/AudioQuantise.cpp Source/ProjectSessionQuantise.cpp Source/ProjectSessionGlue.cpp Source/ProjectSessionRender.cpp Source/RenderExport.cpp Source/ProjectSessionFreeze.cpp Source/ProjectSessionBounce.cpp Source/ProjectSessionMerge.cpp Source/ProjectSessionResample.cpp Source/ProjectSessionDisable.cpp Source/DawProject.cpp Source/ProjectSessionDawProject.cpp Source/ProjectSessionRange.cpp Source/ProjectSessionTimeline.cpp Source/ProjectSessionScore.cpp Source/ScoreTranscription.cpp Source/MusicXml.cpp Source/ScoreLayout.cpp Source/ProjectSessionTranscription.cpp Source/ProjectSessionClassify.cpp Source/ProjectSessionMeasure.cpp Source/TranscriptionJob.cpp Source/TranscriptionStore.cpp Source/TempoAnalysis.cpp)
+    add_library(ComposerSession STATIC Source/ProjectSession.cpp Source/EngineHost.cpp Source/BuiltinEqEditor.cpp Source/BuiltinCompressorEditor.cpp Source/BuiltinIrLoaderEditor.cpp Source/ProjectSessionDocument.cpp Source/ProjectSessionMidiImport.cpp Source/ProjectSessionTemplates.cpp Source/ProjectSessionEditing.cpp Source/ProjectSessionTransport.cpp Source/ProjectSessionDevices.cpp Source/ProjectSessionMixer.cpp Source/ProjectSessionFolders.cpp Source/ProjectSessionMarkers.cpp Source/ProjectSessionRacks.cpp Source/ProjectSessionMacros.cpp Source/ProjectSessionAutomation.cpp Source/ProjectSessionArticulations.cpp Source/ProjectSessionCapture.cpp Source/ProjectSessionTakes.cpp Source/ProjectSessionAudioTakes.cpp Source/ProjectSessionChords.cpp Source/ProjectSessionTransposition.cpp Source/ProjectSessionMidiFunctions.cpp Source/MonitorFx.cpp Source/AudioDiagnostics.cpp Source/RecordingLatency.cpp Source/PluginQuarantine.cpp Source/PluginScanGuard.cpp Source/ProjectSessionQuarantine.cpp Source/Latency.cpp Source/ArrangementTrack.cpp Source/ProjectSessionAudio.cpp Source/ProjectSessionFades.cpp Source/ProjectSessionStretch.cpp Source/ProjectSessionSlip.cpp Source/ProjectSessionRecording.cpp Source/ProjectSessionAudioProcess.cpp Source/ProjectSessionGainCurve.cpp Source/GainCurve.cpp Source/ProjectSessionAra.cpp Source/AudioAnalysis.cpp Source/AudioMedia.cpp Source/AudioQuantise.cpp Source/ProjectSessionQuantise.cpp Source/ProjectSessionGlue.cpp Source/ProjectSessionRender.cpp Source/RenderExport.cpp Source/ProjectSessionFreeze.cpp Source/ProjectSessionBounce.cpp Source/ProjectSessionMerge.cpp Source/ProjectSessionResample.cpp Source/ProjectSessionDisable.cpp Source/DawProject.cpp Source/ProjectSessionDawProject.cpp Source/ProjectSessionRange.cpp Source/ProjectSessionTimeline.cpp Source/ProjectSessionScore.cpp Source/ScoreTranscription.cpp Source/MusicXml.cpp Source/ScoreLayout.cpp Source/ProjectSessionTranscription.cpp Source/ProjectSessionClassify.cpp Source/ProjectSessionMeasure.cpp Source/TranscriptionJob.cpp Source/TranscriptionStore.cpp Source/TempoAnalysis.cpp)
     if(APPLE)
         target_sources(ComposerSession PRIVATE Source/AudioInputPermission.mm)
         target_link_libraries(ComposerSession PUBLIC "-framework AVFoundation")
@@ -185,7 +197,19 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
     clef_bundle_verovio(ClefApp)
     clef_link_transcription(ClefApp)
     target_link_libraries(ClefApp PRIVATE "-framework PDFKit")
+    if(APPLE)
+        # Code the compiler emits as weak default-visibility definitions in spite of -fvisibility=hidden
+        # (JUCE's CoreMidi helpers marked API_AVAILABLE above the deployment target, libc++ ABI-tagged
+        # inlines, rpmalloc) is made local at link time, so dyld cannot coalesce it with a hosted plugin's copy.
+        target_link_options(ClefApp PRIVATE "LINKER:-unexported_symbols_list,${CMAKE_SOURCE_DIR}/cmake/ClefApp.unexported")
+        set_property(TARGET ClefApp APPEND PROPERTY LINK_DEPENDS "${CMAKE_SOURCE_DIR}/cmake/ClefApp.unexported")
+    endif()
     if(BUILD_TESTING)
+        if(APPLE)
+            add_test(NAME AppSymbolVisibility
+                COMMAND ${CMAKE_COMMAND} -DAPP_BINARY=$<TARGET_FILE:ClefApp> -P ${CMAKE_SOURCE_DIR}/cmake/CheckAppSymbolVisibility.cmake)
+            set_tests_properties(AppSymbolVisibility PROPERTIES TIMEOUT 30)
+        endif()
         juce_add_console_app(EngravingTests)
         target_sources(EngravingTests PRIVATE Tests/EngravingTests.cpp Source/MusicXml.cpp Source/ScoreTranscription.cpp)
         target_compile_features(EngravingTests PRIVATE cxx_std_20)

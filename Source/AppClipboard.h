@@ -60,6 +60,9 @@ struct AppClipboard
     std::vector<chord::Event> chords;
     double chordLength = 0;
     std::vector<transpose::Event> transpositions;
+    // Copied piano-roll notes, starts in beats from the earliest one.
+    struct Note { double start = 0, duration = 1; int pitch = 60, velocity = 80; };
+    std::vector<Note> notes;
     struct ControllerPoints { int type = 1; std::vector<controller::Point> points; };
     std::optional<ControllerPoints> controllerPoints;
 };

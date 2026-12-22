@@ -142,9 +142,10 @@ juce::String ProjectSession::pollRecovery()
         return {};
     if (recoveryWorker && recoveryWorker->busy.load()) return {};
     const auto now = juce::Time::getMillisecondCounterHiRes();
-    if (recoveryDue == 0) recoveryDue = now + 60000;
+    const double interval = recoveryIntervalMinutes() * 60000.0;
+    if (recoveryDue == 0) recoveryDue = now + interval;
     if (!recoveryAfterStop && now < recoveryDue) return {};
-    recoveryDue = now + 60000;
+    recoveryDue = now + interval;
     const bool immediate = std::exchange(recoveryAfterStop, false);
     bool flushedShown = false;
     if (!isModified())
@@ -190,6 +191,19 @@ juce::String ProjectSession::pollRecovery()
         worker->busy.store(false);
     });
     return {};
+}
+
+int ProjectSession::recoveryIntervalMinutes() const
+{
+    return juce::jlimit(minimumRecoveryMinutes, maximumRecoveryMinutes,
+                        applicationSettings().getIntValue("recoveryIntervalMinutes", defaultRecoveryMinutes));
+}
+
+void ProjectSession::setRecoveryIntervalMinutes(int minutes)
+{
+    applicationSettings().setValue("recoveryIntervalMinutes", juce::jlimit(minimumRecoveryMinutes, maximumRecoveryMinutes, minutes));
+    applicationSettings().saveIfNeeded();
+    recoveryDue = 0; // the next checkpoint counts from now
 }
 
 juce::Result ProjectSession::writeRecoveryCheckpoint(const std::vector<juce::ValueTree>& inputs)
@@ -455,7 +469,7 @@ ProjectSession::DeviceFormat ProjectSession::deviceFormat() const
 {
     auto* device = engine != nullptr ? engine->getDeviceManager().deviceManager.getCurrentAudioDevice() : nullptr;
     if (!device || !device->isOpen()) return {};
-    return { device->getCurrentSampleRate(), device->getCurrentBitDepth() };
+    return { device->getCurrentSampleRate(), device->getCurrentBitDepth(), device->getCurrentBufferSizeSamples() };
 }
 
 juce::String ProjectSession::deviceFingerprint() const

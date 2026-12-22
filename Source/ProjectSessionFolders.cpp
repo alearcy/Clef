@@ -332,7 +332,7 @@ juce::Result ProjectSession::placeTrack(const juce::ValueTree& identity, int bef
     const auto currentFolder = track->state[trackFolder::trackProperty].toString();
     if (insertAt == from && currentFolder == folderID) return juce::Result::ok();
     auto& history = edit->getUndoManager();
-    history.beginNewTransaction("Move track in arrangement");
+    beginTransaction("Move track in arrangement");
     // Membership (and, in a bus folder, routing) changes with the drop position.
     if (currentFolder != folderID)
     {
@@ -385,6 +385,45 @@ juce::Result ProjectSession::placeTrack(const juce::ValueTree& identity, int bef
             def.removeProperty(trackFolder::beforeTrack, &history);
     reconcileRouting();
     modified = true;
+    return juce::Result::ok();
+}
+juce::Result ProjectSession::placeTracks(const std::vector<juce::ValueTree>& identities, int beforeTrackIndex, const juce::String& folderID)
+{
+    if (identities.size() <= 1)
+        return identities.empty() ? juce::Result::ok() : placeTrack(identities.front(), beforeTrackIndex, folderID);
+    const auto tracks = channelTracks(*edit);
+    std::vector<std::pair<int, juce::ValueTree>> moving;
+    for (const auto& identity : identities)
+        if (auto* track = resolveTrack(identity))
+        {
+            if (trackRole::read(track->state) == TrackRole::bus)
+                return juce::Result::fail("A bus channel already stands for its folder and cannot be dragged.");
+            if (trackRole::isPinned(trackRole::read(track->state)))
+                return juce::Result::fail("Pinned channels keep their place at the bottom and cannot be moved into a folder.");
+            moving.emplace_back(tracks.indexOf(track), identity);
+        }
+    if (moving.empty()) return juce::Result::fail("Track no longer exists.");
+    std::sort(moving.begin(), moving.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    const auto moved = [&](te::AudioTrack* track)
+    { return std::any_of(moving.begin(), moving.end(), [&](const auto& m) { return resolveTrack(m.second) == track; }); };
+    // The first track at or after the drop that stays put; none: the end of the list.
+    te::AudioTrack* anchor = nullptr;
+    for (int i = std::max(0, beforeTrackIndex); i < tracks.size() && anchor == nullptr; ++i)
+        if (!moved(tracks[i])) anchor = tracks[i];
+    auto& history = edit->getUndoManager();
+    const bool own = !transactionHeld;
+    if (own) { history.beginNewTransaction("Move tracks in arrangement"); transactionHeld = true; }
+    for (const auto& [index, identity] : moving)
+    {
+        const auto now = channelTracks(*edit);
+        const int before = anchor != nullptr ? now.indexOf(anchor) : now.size();
+        if (const auto result = placeTrack(identity, before, folderID); result.failed())
+        {
+            if (own) { transactionHeld = false; history.undoCurrentTransactionOnly(); }
+            return result;
+        }
+    }
+    if (own) { transactionHeld = false; history.beginNewTransaction(); }
     return juce::Result::ok();
 }
 juce::Result ProjectSession::placeFolder(const juce::String& folderID, int beforeTrackIndex,

@@ -12,6 +12,9 @@
 #include "PlaybackSequenceCache.h"
 #include "RackModulatorNodes.h"
 #include "StereoWidthPlugin.h"
+#include "BuiltinEqPlugin.h"
+#include "BuiltinCompressorPlugin.h"
+#include "BuiltinIrLoaderPlugin.h"
 #include <ComposerStyle.h>
 #include <stdexcept>
 #include "ProjectSessionHelpers.h"
@@ -185,6 +188,13 @@ struct EditorBehaviour : te::EngineBehaviour
             return new masterMono::MasterMonoPlugin(std::move(info));
         if (type == renderTap::xmlTypeName)
             return new renderTap::RenderTapPlugin(std::move(info));
+        // D139-D141: Clef's own effects.
+        if (type == builtinFx::equalizerType)
+            return new builtinFx::EqualizerPlugin(std::move(info));
+        if (type == builtinFx::compressorType)
+            return new builtinFx::CompressorPlugin(std::move(info));
+        if (type == builtinFx::irLoaderType)
+            return new builtinFx::IrLoaderPlugin(std::move(info));
         if (rackNode::isModulatorType(type) || type == rackNode::morphType)
             return rackNode::createModulator(type, std::move(info));
         if (rackNode::isNativeType(type))

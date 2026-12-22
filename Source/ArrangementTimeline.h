@@ -1193,7 +1193,9 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     void scrubTo(float x, bool press)
     {
         // The press relocates through seek() (playback continues there); later drag positions use scrub().
-        const auto beat = std::max(0.0, beatOfX(x));
+        // The playhead lands on the grid, as parts and notes do; Alt places it freely.
+        const auto free = juce::ModifierKeys::currentModifiers.isAltDown();
+        const auto beat = std::max(0.0, free ? beatOfX(x) : owner.session.snapToGrid(beatOfX(x), scale));
         const auto result = press ? owner.session.seek(beat) : owner.session.scrub(beat);
         if (result.failed()) { if (owner.onError) owner.onError(result.getErrorMessage()); }
         else if (owner.onSeek) owner.onSeek();
@@ -1301,6 +1303,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     juce::String draggedFolder;
     juce::Point<float> dragDownPoint;
     bool dragArmed = false, dragActive = false;
+    bool deferredHeaderSelect = false; // a press inside a multi-track selection selects on release, not on press
     int dropRow = -1, dropTrackIndex = -1, dropDepth = 0, dropIntoFolderRow = -1;
     juce::String dropFolder, dropBeforeFolder;
     void updateDropTarget(juce::Point<float> point);
@@ -1494,6 +1497,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     // D46: part multi-selection state: the last plain-clicked part anchors Shift ranges.
     juce::ValueTree rangeAnchor;
     bool groupDrag = false, dragMoved = false, marqueeArmed = false, marqueeExtend = false;
+    bool copyDrag = false; // Cmd-drag of parts: the drop copies them, the originals stay
     // D46/D73: the selection a click on one of its parts collapsed, kept for the double-click that may follow, so
     // the double-click opens the whole selection with that part active.
     std::vector<juce::ValueTree> collapsedSelection;
@@ -1695,6 +1699,10 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     // mirrors a reversed part into its original file and draws it flipped, and scales the drawing by its gain.
     void paintPartWaveform(juce::Graphics& g, juce::Rectangle<float> area, const ProjectSession::AudioPartView& view, double from, double to,
                            juce::Colour ink, bool split, const std::pair<std::function<float(double)>, std::uint64_t>& curve = {});
+    // Audio seconds advance linearly with x only between tempo points (along a ramp or curve, only over a few
+    // pixels), so a waveform drawn over beats [fromBeat, toBeat] is drawn one such span at a time: `paint` gets
+    // each span's x range and its seconds since fromBeat. Inner cuts sit on whole pixels so spans abut exactly.
+    void forEachTempoSpan(double fromBeat, double toBeat, const std::function<void(float x0, float x1, double s0, double s1)>& paint) const;
     // D72 board 3: while the Strip silence call-out is open, every previewed part dims what would go with the canvas
     // at 60 %, marks each new piece edge with a 1-px capLight line and draws the threshold as a dashed accent pair.
     void paintStripPreview(juce::Graphics& g, const PartInfo& part, juce::Rectangle<float> rect, const ProjectSession::AudioPartView& view, bool split);
