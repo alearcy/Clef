@@ -80,6 +80,9 @@ stored as an application preference independent of projects.
 | divider | #2B3B3D | #C1C7C7 | #3E4244 |
 | grid | #243236 | #D3D7D7 | #2D3032 |
 | barLine | #3A4D50 | #A8B0B0 | #4F5456 |
+| selectedPart | #BCDDE4 | #B9E4EE | #BCDDE4 |
+
+`selectedPartMuted` is `selectedPart` moved 60 % towards `canvas`.
 
 Text on filled `peacock` or `accent` controls uses `foregroundFor(fill)` so every theme meets at
 least 4.5:1 contrast. Piano-roll black keys stay dark on Composer Light, and white pitch rows stay
@@ -219,7 +222,7 @@ The pinned block retains its 2 px seam.
 | down | Glyph tone deepens |
 | active / on | Glyph turns `accent` (or its lamp colour); filled controls use `peacock` |
 | selected (row, header, strip) | The [selection edge](components/selection-edge.md): 1.5-pixel `accent` at 80 % inside the bounds; headers and strips keep `panel`, text-only rows add `field` |
-| selected (content) | Piano-roll notes: white outline over the track colour; inline notes: white fill; points, segments: oxblood fill |
+| selected (content) | Arrangement parts: `selectedPart` content under a title band in the track colour ([arrangement](views/arrangement.md)); piano-roll notes: white outline over the track colour; inline notes: white fill; points, segments: oxblood fill |
 | focus (keyboard) | A separate focus circle or ring, only for keyboard navigation (`showsFocusRing`: a focus given by a click draws none, since the click already changes the control's state and colour; text fields keep their focus edge while typing); never used as selected decoration |
 | disabled | `disabled` colour, still semantically disabled for accessibility |
 | unavailable data | Dash or "unavailable" in `disabled`/`secondary`, never a fake value |

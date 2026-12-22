@@ -953,7 +953,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     std::pair<std::function<float(double)>, std::uint64_t> gainScale(const PartInfo& part) const;
     // Paints the line over an audio part: the dashed 0 dB level, the total as it plays, the points (selected in oxblood),
     // the bend handles and, while a point or the flat line is dragged, its readout.
-    void paintGainLine(juce::Graphics& g, const PartInfo& part, juce::Rectangle<float> rect);
+    void paintGainLine(juce::Graphics& g, const PartInfo& part, juce::Rectangle<float> rect, juce::Colour ink, juce::Colour zero);
     // A press on a gain line (Show Gain Lines on): the armed tool edits the part's curve; Select only near the line
     // or a point, where a part without points drags its part gain. Name row, edges, fade handles and Scissors keep
     // their part gestures.
@@ -1669,7 +1669,27 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     std::unordered_map<juce::String, ThumbnailState> lastThumbnailState;
     std::uint64_t outlinePaint = 0; // counts paints: an outline not drawn in the last two can go
     void fillKeptWaveform(juce::Graphics& g, juce::Rectangle<int> into, juce::Rectangle<int> visible, WaveformOutline of, const waveform::ColumnPeaks& peaksOf, bool allowCompute = true);
-    void paintAudioPart(juce::Graphics& g, const PartInfo& part, juce::Rectangle<float> rect, juce::Colour colour);
+    // A part's title band always keeps the track colour; selecting the part turns its content into one neutral tone.
+    // A row too low for a band turns whole, inside a thicker frame of the track colour.
+    struct PartLook
+    {
+        juce::Colour track, body, title; // title: the ink of the name
+        bool selected = false, band = true;
+        juce::Colour accent() const { return selected ? style::colours::peacock : palette::accent; }
+    };
+    static constexpr float titleBandHeight = 16.0f, titleBandMinimum = 28.0f;
+    static PartLook partLook(const PartInfo& part, juce::Rectangle<float> rect, juce::Colour colour, bool selected);
+    static void paintPartBody(juce::Graphics& g, juce::Rectangle<float> rect, const PartLook& look);
+    // Curves that cross the title take the ink of each colour they lie on.
+    template <typename Paint> static void overBandAndBody(juce::Graphics& g, juce::Rectangle<float> rect, const PartLook& look, Paint&& paint)
+    {
+        if (look.track == look.body || !look.band) { paint(look.body); return; }
+        const auto area = rect.toNearestInt();
+        const auto split = juce::roundToInt(rect.getY() + titleBandHeight);
+        { const juce::Graphics::ScopedSaveState saved(g); if (g.reduceClipRegion(area.withBottom(split))) paint(look.track); }
+        { const juce::Graphics::ScopedSaveState saved(g); if (g.reduceClipRegion(area.withTop(split))) paint(look.body); }
+    }
+    void paintAudioPart(juce::Graphics& g, const PartInfo& part, juce::Rectangle<float> rect, const PartLook& look);
     // D76: " · 3 takes · linked 2" after an audio part's name.
     juce::String takesSuffix(const juce::ValueTree& identity) const
     {
@@ -1681,7 +1701,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     // D66's dashed cuts and captions, and each cut's crossfade: a small X while it is narrower than 8 px, else
     // D70's drawing (the shaded overlap, both curves and its edges) with an accent edge while hovered or dragged.
     // A solo shows "Solo Take n" in accent.
-    void paintAudioComp(juce::Graphics& g, const PartInfo& part, juce::Rectangle<float> rect, juce::Colour colour, juce::Colour ink);
+    void paintAudioComp(juce::Graphics& g, const PartInfo& part, juce::Rectangle<float> rect, const PartLook& look, juce::Colour ink);
     // A cut's crossfade on screen: it reaches half its length to each side of the cut.
     std::pair<float, float> fadeEdges(double beat, double seconds) const
     {
@@ -1709,7 +1729,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     void forEachTempoSpan(double fromBeat, double toBeat, const std::function<void(float x0, float x1, double s0, double s1)>& paint) const;
     // D72 board 3: while the Strip silence call-out is open, every previewed part dims what would go with the canvas
     // at 60 %, marks each new piece edge with a 1-px capLight line and draws the threshold as a dashed accent pair.
-    void paintStripPreview(juce::Graphics& g, const PartInfo& part, juce::Rectangle<float> rect, const ProjectSession::AudioPartView& view, bool split);
+    void paintStripPreview(juce::Graphics& g, const PartInfo& part, juce::Rectangle<float> rect, const ProjectSession::AudioPartView& view, bool split, juce::Colour threshold);
     void paintTrimmedAway(juce::Graphics& g, const PartInfo& part, juce::Colour colour);
     juce::ValueTree trimmingPart;
     double trimOriginal = 0, trimPreview = 0, trimEnd = 0, trimEarliest = 0;
@@ -1862,7 +1882,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     void paintMutedCaption(juce::Graphics& g, const juce::String& name, juce::Rectangle<float> caption);
     // D106: "N muted below" in a part's lower-left corner when it covers muted pieces; drops on a narrow or short part.
     void paintMutedBelow(juce::Graphics& g, juce::Rectangle<float> rect, int count, juce::Colour ink);
-    void paintAudioCaption(juce::Graphics& g, const juce::String& name, juce::Rectangle<float> caption, juce::Colour ink,
+    void paintAudioCaption(juce::Graphics& g, const juce::String& name, juce::Rectangle<float> caption, juce::Colour ink, juce::Colour barInk,
                            const std::optional<ProjectSession::AudioPartView>& view);
     // D75: " · Tape" after the name of a part that plays a copy (stretched or warped) in a mode other than Polyphonic.
     static juce::String modeSuffix(const std::optional<ProjectSession::AudioPartView>& view)

@@ -212,6 +212,12 @@ void Arrangement::Timeline::paintInline(juce::Graphics& g, const PartInfo& part,
             const auto fill = selected ? style::colours::capLight : ink.withAlpha(0.6f);
             g.setColour(fill);
             g.fillRoundedRectangle(rect, layout.row() >= 6 ? 2.0f : 0.0f);
+            if (selected && foregroundOn(colour) == juce::Colours::black && layout.row() >= 3)
+            {
+                // White alone is lost on a pale ground, which every selected part has.
+                g.setColour(ink);
+                g.drawRoundedRectangle(rect.reduced(0.5f), layout.row() >= 6 ? 2.0f : 0.0f, 1.0f);
+            }
             const auto text = foregroundOn(selected ? style::colours::capLight : ink);
             if (rect.getWidth() > 28 && layout.row() >= 9)
             {

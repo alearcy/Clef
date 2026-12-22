@@ -97,7 +97,7 @@ auto Arrangement::Timeline::gainScale(const PartInfo& part) const -> std::pair<s
              }, key };
 }
 
-void Arrangement::Timeline::paintGainLine(juce::Graphics& g, const PartInfo& part, juce::Rectangle<float> rect)
+void Arrangement::Timeline::paintGainLine(juce::Graphics& g, const PartInfo& part, juce::Rectangle<float> rect, juce::Colour ink, juce::Colour zero)
 {
     const auto frame = gainFrame(part);
     const auto band = frame.band;
@@ -107,13 +107,13 @@ void Arrangement::Timeline::paintGainLine(juce::Graphics& g, const PartInfo& par
     const bool live = owner.session.canEditGainCurve(part.identity);
     const auto zeroY = frame.y(gainCurve::unityPosition);
     {
-        juce::Path zero;
-        zero.startNewSubPath(rect.getX(), zeroY);
-        zero.lineTo(rect.getRight(), zeroY);
+        juce::Path unity;
+        unity.startNewSubPath(rect.getX(), zeroY);
+        unity.lineTo(rect.getRight(), zeroY);
         const float dashes[] { 3.0f, 3.0f };
         juce::Path dashed;
-        juce::PathStrokeType(1.0f).createDashedStroke(dashed, zero, dashes, 2);
-        g.setColour(palette::text.withAlpha(0.28f));
+        juce::PathStrokeType(1.0f).createDashedStroke(dashed, unity, dashes, 2);
+        g.setColour(zero.withAlpha(0.28f));
         g.fillPath(dashed);
     }
     const auto at = gainPositionAt(part);
@@ -136,11 +136,11 @@ void Arrangement::Timeline::paintGainLine(juce::Graphics& g, const PartInfo& par
         const float dashes[] { 4.0f, 3.0f };
         juce::Path dashed;
         juce::PathStrokeType(1.0f).createDashedStroke(dashed, trace(gainPositionAt(part, true)), dashes, 2);
-        g.setColour(style::colours::capLight.withAlpha(0.5f));
+        g.setColour(ink.withAlpha(0.5f));
         g.fillPath(dashed);
     }
     const auto line = trace(at);
-    g.setColour(live ? style::colours::capLight : palette::disabled);
+    g.setColour(live ? ink : palette::disabled);
     if (live) g.strokePath(line, juce::PathStrokeType(1.5f));
     else
     {
@@ -157,7 +157,7 @@ void Arrangement::Timeline::paintGainLine(juce::Graphics& g, const PartInfo& par
         if (automationLane::bendable(lane, i) && std::abs(lane[i].curve) > 1.0e-6)
         {
             const auto handle = automationLane::bendHandle(lane, i, frame);
-            g.setColour(style::colours::capLight.withAlpha(0.75f));
+            g.setColour(ink.withAlpha(0.75f));
             g.drawEllipse(juce::Rectangle<float>(6, 6).withCentre(handle), 1.0f);
         }
     for (size_t i = 0; i < lane.size(); ++i)
@@ -167,7 +167,7 @@ void Arrangement::Timeline::paintGainLine(juce::Graphics& g, const PartInfo& par
         const bool chosen = selected.count(i) > 0;
         g.setColour(doomed.count(i) ? palette::danger : chosen ? palette::selection : palette::canvas);
         g.fillEllipse(dot);
-        g.setColour(live ? style::colours::capLight : palette::disabled);
+        g.setColour(live ? ink : palette::disabled);
         g.drawEllipse(dot.reduced(0.75f), 1.5f);
     }
     // Readouts: the dragged (first selected) point, or the flat line's part gain.

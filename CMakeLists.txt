@@ -377,6 +377,8 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
         set_tests_properties(D63Directions PROPERTIES TIMEOUT 30)
         add_test(NAME D63Playback COMMAND ProjectSessionTests --d63-playback)
         set_tests_properties(D63Playback PROPERTIES TIMEOUT 60)
+        add_test(NAME PartSelection COMMAND ProjectSessionTests --part-selection)
+        set_tests_properties(PartSelection PROPERTIES TIMEOUT 60)
         add_test(NAME D63Lanes COMMAND ProjectSessionTests --d63-lanes)
         set_tests_properties(D63Lanes PROPERTIES TIMEOUT 30)
         # F13: the channel stages' smoothing ownership. JUCE and Tracktion only, so a ThreadSanitizer build of this

@@ -55,8 +55,10 @@ void Arrangement::Timeline::paintTimeline(juce::Graphics& g, juce::Rectangle<int
     { return dragging && (part.identity == moving.identity || (groupDrag && contains(selection, part.identity))); };
     const auto firstLifted = std::stable_partition(parts.begin(), parts.end(),
                                                    [&](const auto& part) { return !(lifting && isMoving(part)); });
-    struct Painted { PartInfo part; juce::Rectangle<float> rect; juce::Colour colour; };
+    struct Painted { PartInfo part; juce::Rectangle<float> rect; PartLook look; };
     std::vector<Painted> audioPainted; // D70: their overlaps paint over every part
+    struct Framed { juce::Rectangle<float> rect; juce::Colour colour; float width; };
+    std::vector<Framed> framed; // the selected parts' edges, over their content
     const auto shown = area.toFloat();
     // A Cmd-drag copies: the originals stay where they are, drawn faint under the lifted copies.
     if (copyDrag && lifting)
@@ -120,9 +122,16 @@ void Arrangement::Timeline::paintTimeline(juce::Graphics& g, juce::Rectangle<int
         const float arrival = owner.partArrival(part);
         struct Layer { juce::Graphics& g; bool on; ~Layer() { if (on) g.endTransparencyLayer(); } } layer { g, arrival < 1.0f };
         if (layer.on) g.beginTransparencyLayer(arrival);
-        // Selection keeps the track colour and adds an outline; the hue is never replaced.
+        // The title band keeps the track colour, selected or not; selection replaces only the content's fill.
+        const auto look = partLook(part, rect, colour, selected);
         g.setColour(part.missing ? colour.withAlpha(0.20f) : part.muted ? colour.withAlpha(0.22f) : colour);
         g.fillRoundedRectangle(rect, 2);
+        if (selected) paintPartBody(g, rect, look);
+        if (look.band && rect.getWidth() > 2.0f)
+        {
+            g.setColour(part.muted || part.missing ? colour : juce::Colours::black.withAlpha(0.4f));
+            g.fillRect(rect.getX(), std::round(rect.getY() + titleBandHeight) - 1.0f, rect.getWidth(), 1.0f);
+        }
         if (part.muted && !part.missing)
         {
             // D106: a muted part keeps a dashed outline in its track colour.
@@ -133,36 +142,16 @@ void Arrangement::Timeline::paintTimeline(juce::Graphics& g, juce::Rectangle<int
             g.setColour(colour);
             g.fillPath(dashed);
         }
-        g.setColour(part.missing ? colour : part.muted ? palette::text : foregroundOn(colour));
+        const auto ink = part.missing ? colour : part.muted ? palette::text : foregroundOn(look.body);
+        g.setColour(ink);
         if (part.missing)
             g.drawRoundedRectangle(rect.reduced(0.5f), 2, 1);
-        else if (selected)
-        {
-            const juce::Colour base = part.muted ? palette::background : colour;
-            const bool lightGlow = base.getPerceivedBrightness() < 0.62f;
-            const juce::Colour edge = (lightGlow ? juce::Colours::white : juce::Colour(0xff0a1014)).withAlpha(lightGlow ? 0.46f : 0.44f);
-            const juce::Colour clear = edge.withAlpha(0.0f);
-            const float depth = std::clamp(rect.getHeight() * 0.14f, 4.0f, 8.0f);
-            const float horiz = std::min(depth, rect.getWidth() * 0.25f);
-            const float vert = std::min(depth, rect.getHeight() * 0.25f);
-            juce::Graphics::ScopedSaveState state(g);
-            g.reduceClipRegion(rect.toNearestInt());
-            g.setGradientFill(juce::ColourGradient::vertical(edge, rect.getY(), clear, rect.getY() + vert));
-            g.fillRect(rect.withHeight(vert));
-            g.setGradientFill(juce::ColourGradient::vertical(clear, rect.getBottom() - vert, edge, rect.getBottom()));
-            g.fillRect(rect.withTop(rect.getBottom() - vert));
-            g.setGradientFill(juce::ColourGradient::horizontal(edge, rect.getX(), clear, rect.getX() + horiz));
-            g.fillRect(rect.withWidth(horiz));
-            g.setGradientFill(juce::ColourGradient::horizontal(clear, rect.getRight() - horiz, edge, rect.getRight()));
-            g.fillRect(rect.withLeft(rect.getRight() - horiz));
-            g.setColour(part.muted ? palette::text : foregroundOn(colour));
-        }
         if (stretchHover && stretchHover->part == part.identity)
         {
             // D71: the edge band Control would stretch lifts.
-            g.setColour(foregroundOn(colour).withAlpha(0.18f));
+            g.setColour(foregroundOn(look.body).withAlpha(0.18f));
             g.fillRect(stretchHover->fromLeft ? rect.withWidth(6.0f) : rect.withLeft(rect.getRight() - 6.0f));
-            g.setColour(part.missing ? colour : foregroundOn(colour));
+            g.setColour(ink);
         }
         if (isEraseTarget(part.identity))
         {
@@ -173,15 +162,18 @@ void Arrangement::Timeline::paintTimeline(juce::Graphics& g, juce::Rectangle<int
             g.drawRoundedRectangle(rect.reduced(0.5f), 2, 1);
             continue;
         }
+        // An edge in the track colour holds the pale content off a light canvas; a part of a few pixels keeps its fill.
+        if (selected && !part.muted && !part.missing && rect.getWidth() >= 5.0f)
+            framed.push_back({ rect, colour.withMultipliedAlpha(arrival), look.band ? 1.0f : 2.0f });
         if (part.audio)
         {
-            paintAudioPart(g, part, rect, colour);
-            if (stretched) paintStretchOrigin(g, *it, rect, foregroundOn(colour));
+            paintAudioPart(g, part, rect, look);
+            if (stretched) paintStretchOrigin(g, *it, rect, foregroundOn(look.body));
             if (const auto below = mutedBelow(part); below > 0) paintMutedBelow(g, rect, below, palette::text);
-            audioPainted.push_back({ part, rect, colour });
+            audioPainted.push_back({ part, rect, look });
             continue;
         }
-        g.setFont(11.0f);
+        g.setFont(selected ? style::font(11.0f).boldened() : style::font(11.0f));
         const float lead = stickyLead(rect, 7.0f, part.name);
         const juce::Rectangle<float> caption(rect.getX() + lead, rect.getY() + 2, std::max(0.0f, rect.getWidth() - lead - 7), 13);
         if (!captionCoveredByRecording(part.track, caption))
@@ -189,26 +181,38 @@ void Arrangement::Timeline::paintTimeline(juce::Graphics& g, juce::Rectangle<int
             if (part.muted)
             {
                 paintMutedCaption(g, part.name, caption);
-                g.setColour(palette::text.withAlpha(0.4f));
+                g.setColour(palette::text.withAlpha(selected ? 0.75f : 0.4f));
             }
-            else g.drawText(part.name, caption.toNearestInt(), juce::Justification::centredLeft);
+            else
+            {
+                g.setColour(look.title);
+                g.drawText(part.name, caption.toNearestInt(), juce::Justification::centredLeft);
+                g.setColour(ink);
+            }
         }
         else if (part.muted)
         {
-            g.setColour(palette::text.withAlpha(0.4f));
+            g.setColour(palette::text.withAlpha(selected ? 0.75f : 0.4f));
         }
         const juce::Graphics::ScopedSaveState saved(g);
         g.reduceClipRegion(rect.toNearestInt());
         const bool slipped = slipping(part.identity); // D104: the notes as the slip moves them
-        if (inlinePart(part) && !stretched && !slipped) { paintInline(g, part, colour); continue; }
+        if (inlinePart(part) && !stretched && !slipped) { paintInline(g, part, look.body); continue; }
         const auto previewArea = previewBounds(rect);
         for (const auto& mark : notePreview(slippedNotes(part.identity), stretched ? unstretchedLength : part.length, previewArea))
             g.fillRect(mark);
         if (slipped) continue;
-        if (!stretched) paintCompMarks(g, part.identity, it->start, rect, foregroundOn(colour));
-        else paintStretchOrigin(g, *it, rect, foregroundOn(colour));
+        if (!stretched) paintCompMarks(g, part.identity, it->start, rect, foregroundOn(look.body));
+        else paintStretchOrigin(g, *it, rect, foregroundOn(look.body));
     }
-    for (const auto& painted : audioPainted) paintOverlap(g, painted.part, painted.rect, painted.colour);
+    for (const auto& painted : audioPainted)
+        overBandAndBody(g, painted.rect, painted.look, [&](juce::Colour on)
+        { paintOverlap(g, painted.part, painted.rect, painted.part.missing ? painted.look.track : on); });
+    for (const auto& edge : framed)
+    {
+        g.setColour(edge.colour);
+        g.drawRoundedRectangle(edge.rect.reduced(edge.width / 2), 2.0f, edge.width);
+    }
     // UI13: parts an edit removed fade out where they were.
     if (owner.partLeavingFade && owner.partLeavingFade->moving())
         for (const auto& gone : owner.leavingParts)

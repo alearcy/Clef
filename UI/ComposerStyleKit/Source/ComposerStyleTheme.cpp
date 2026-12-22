@@ -14,6 +14,9 @@ Palette withDerived(Palette p)
     p.controlEdge = p.barLine;
     p.rollGrid = p.grid.withAlpha(0.45f);
     p.rollBarLine = p.barLine.withAlpha(0.60f);
+    // A light canvas takes a deeper tone, so the content of a selected part still stands off it.
+    p.selectedPart = juce::Colour(p.canvas.getPerceivedBrightness() > 0.5f ? 0xffb9e4ee : 0xffbcdde4);
+    p.selectedPartMuted = p.selectedPart.interpolatedWith(p.canvas, 0.6f);
     return p;
 }
 

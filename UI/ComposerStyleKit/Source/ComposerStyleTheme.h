@@ -11,7 +11,7 @@ struct Palette
     juce::Colour background, panel, canvas, field, text, secondary, disabled, accent, peacock, oxblood, danger, solo,
         divider, grid, barLine, cap, capLight, capDark, globalHeader, globalLane, automationHeader, automationLane,
         scoreStaff, scoreBar, scoreSelected, automationOutside, sidechain, midi, outOfScale, create;
-    juce::Colour controlEdge, rollGrid, rollBarLine;
+    juce::Colour controlEdge, rollGrid, rollBarLine, selectedPart, selectedPartMuted;
 };
 
 const Palette& paletteFor(Theme);

@@ -98,16 +98,19 @@ static void checkTrackColours(const juce::File& directory)
     require(colourCloseTo(headerStrip(0), blue) && colourCloseTo(headerStrip(1), pale),
         "Header strips show each track's colour");
     require(colourCloseTo(sample(row0), blue), "Part fill uses its track colour");
-    // part2 was created last and is selected: the fill keeps the track colour, the cue is the
-    // outline drawn by the arrangement, never a foreign or darkened selection fill.
-    require(colourCloseTo(sample(row1), pale), "Selected part keeps its track colour; the cue is an outline");
+    // part2 was created last and is selected: its title keeps the track colour, its content takes the selection tone.
+    const auto title = [&](int row) { return juce::Rectangle<int>(partX(30) + 150, 24 + locator::bandHeight + tempoRow + row * 76 + 6, 30, 6); };
+    const auto selectedFill = composer::style::colours::selectedPart;
+    require(colourCloseTo(sample(title(1)), pale) && colourCloseTo(sample(row1), selectedFill),
+        "A selected part keeps its track colour in the title and takes the selection tone in its content");
     require(session.movePart(part2, 0, 30).wasOk(), "Move part to coloured destination");
     arrangement.refresh();
-    require(colourCloseTo(sample(juce::Rectangle<int>(partX(30), 49 + tempoRow, 30, 60)), blue),
+    require(colourCloseTo(sample(juce::Rectangle<int>(partX(30), 49 + tempoRow, 30, 60)), selectedFill)
+            && colourCloseTo(sample(title(0)), blue),
         "A moved part adopts the destination track's colour and keeps its selection cue");
     require(session.undo(), "Undo part move");
     arrangement.refresh();
-    require(colourCloseTo(sample(row1), pale), "Undo re-adopts the original colour");
+    require(colourCloseTo(sample(title(1)), pale), "Undo re-adopts the original colour");
     require(colourCloseTo(sample(row0), blue), "Unselected part stays plain after the move round trip");
     require(session.resetTrackColour(first).wasOk(), "Reset first header for default look");
     require(session.selectTrack(1), "Leave the reset row unselected for the default pan");
@@ -215,4 +218,79 @@ static void checkTrackColours(const juce::File& directory)
             && juce::File("/tmp/d22-roll-colours.png").replaceWithData(rollOutput.getData(), rollOutput.getDataSize()),
             "Render piano-roll track colours");
     }
+}
+
+// Every part has a title band in its track colour; selecting one part or several turns only the content into one tone.
+namespace composer
+{
+struct PartSelectionChecks
+{
+    static void run(const juce::File& directory, const juce::File& renders)
+    {
+        ProjectSession session(directory.getChildFile("PartSelection"));
+        const std::vector<std::pair<juce::String, juce::Colour>> tracks {
+            { "Cello", juce::Colour(0xffa5570f) }, { "String Ensemble", juce::Colour(0xffa5570f) }, { "Accordion", juce::Colour(0xff2e7d6e) },
+            { "Basses", juce::Colour(0xff1b2340) }, { "Celli", juce::Colour(0xffa5570f) }, { "Guide", juce::Colour(0xffa9d934) },
+            { "Low row", juce::Colour(0xffa5570f) } };
+        std::vector<juce::ValueTree> parts;
+        for (size_t i = 0; i < tracks.size(); ++i)
+        {
+            const auto index = static_cast<int>(i);
+            require(i == 0 || session.addTrack().wasOk(), "Part selection: track");
+            require(session.setTrackColour(session.trackIdentity(index), tracks[i].second).wasOk(), "Part selection: colour");
+            require(session.addPart(index, 4).wasOk(), "Part selection: part");
+            parts.push_back(session.selectedPart());
+            require(session.renamePart(parts.back(), tracks[i].first).wasOk(), "Part selection: name");
+            std::vector<juce::ValueTree> added;
+            std::vector<NoteValue> notes;
+            for (int n = 0; n < 13; ++n) notes.push_back({ n * 1.1, 0.8, 55 + (n * 5) % 17, 90 });
+            require(session.addNotes(notes, added).wasOk(), "Part selection: notes");
+        }
+        require(session.setPartsMuted({ parts[4] }, true).wasOk(), "Part selection: mute");
+        require(session.setTrackHeight(session.trackIdentity(6), trackHeight::minimum).wasOk(), "Part selection: low row");
+        Arrangement arrangement(session);
+        arrangement.setSize(1000, 960);
+        const auto previous = composer::style::currentTheme();
+        for (const auto theme : { composer::style::Theme::dark, composer::style::Theme::light, composer::style::Theme::grey })
+        {
+            composer::style::setTheme(theme);
+            for (const auto& selected : { std::vector<juce::ValueTree> { parts[1] }, parts })
+            {
+                require(session.selectParts(selected), "Part selection: select");
+                arrangement.refresh();
+                const auto image = arrangement.createComponentSnapshot(arrangement.getLocalBounds());
+                if (renders != juce::File())
+                {
+                    renders.createDirectory();
+                    juce::FileOutputStream out(renders.getChildFile("part-selection-" + juce::String(selected.size() == 1 ? "one-" : "all-")
+                                                                    + composer::style::themeKey(theme) + ".png"));
+                    out.setPosition(0);
+                    out.truncate();
+                    juce::PNGImageFormat().writeImageToStream(arrangement.createComponentSnapshot(arrangement.getLocalBounds(), true, 2.0f), out);
+                }
+                for (const auto& part : session.parts())
+                {
+                    const auto at = std::find(parts.begin(), parts.end(), part.identity);
+                    if (at == parts.end()) continue;
+                    const auto rect = arrangement.getLocalArea(&arrangement.timelineView(), arrangement.partBounds(part).toNearestInt());
+                    const auto track = tracks[(size_t) (at - parts.begin())].second;
+                    const bool on = std::find(selected.begin(), selected.end(), part.identity) != selected.end();
+                    const auto body = image.getPixelAt(rect.getRight() - 5, rect.getBottom() - 4);
+                    const auto title = image.getPixelAt(rect.getRight() - 12, rect.getY() + 7);
+                    if (part.muted)
+                        require(on == colourCloseTo(body, composer::style::colours::selectedPartMuted), "Part selection: a muted part takes the quieter tone");
+                    else
+                    {
+                        const auto tone = composer::style::colours::selectedPart;
+                        if (!colourCloseTo(body, on ? tone : track)) std::cerr << part.name << " " << body.toString() << " " << rect.toString() << std::endl;
+                        require(colourCloseTo(body, on ? tone : track), "Part selection: only a selected part's content changes tone");
+                        require(colourCloseTo(title, on && rect.getHeight() < 28 ? tone : track),
+                                "Part selection: the title keeps the track colour; a low row turns whole");
+                    }
+                }
+            }
+        }
+        composer::style::setTheme(previous);
+    }
+};
 }

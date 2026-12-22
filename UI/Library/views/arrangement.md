@@ -33,7 +33,11 @@ snapshot: snapshots/arrangement.png
 
 ## Timeline
 `canvas` with the project grid (`grid`, bar lines `barLine`, nothing closer than 8 pixels). The fixed column meets the canvas without a shadow. Subdivisions use 45% grid ink, meter beats full grid ink. Parts
-keep their track colour, selected parts add the selection outline and handles. A MIDI part resizes
+keep their track colour and carry their name in a 16-pixel title band closed by a 1-pixel line. A selected
+part, alone or with others, keeps the band in the track colour with a bold name, and its content turns
+`selectedPart` (one neutral light blue on every track) with dark notes or waveform and a 1-pixel edge in the
+track colour. A muted or missing part takes the quieter `selectedPartMuted`. A part under 28 pixels high has
+no band: selected, it turns whole inside a 2-pixel edge in the track colour. A MIDI part resizes
 from a 6-pixel end band in whole beats (Alt free); a trim that would cut a note is refused with a
 status message. Folder stripes carry members' parts as dimmed miniatures (45 %), one band per
 member, clipped to the stripe, never editable. A Select drag from empty space draws the

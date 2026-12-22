@@ -167,8 +167,30 @@ void Arrangement::Timeline::fillKeptWaveform(juce::Graphics& g, juce::Rectangle<
     }
 }
 
-void Arrangement::Timeline::paintAudioPart(juce::Graphics& g, const PartInfo& part, juce::Rectangle<float> rect, juce::Colour colour)
+auto Arrangement::Timeline::partLook(const PartInfo& part, juce::Rectangle<float> rect, juce::Colour colour, bool selected) -> PartLook
 {
+    PartLook look { colour, colour, {}, selected, rect.getHeight() >= titleBandMinimum };
+    // A missing or muted part takes the quieter tone: its content is not heard.
+    if (selected) look.body = part.muted || part.missing ? style::colours::selectedPartMuted : style::colours::selectedPart;
+    look.title = part.missing || part.muted ? palette::text : foregroundOn(look.band ? colour : look.body);
+    return look;
+}
+
+void Arrangement::Timeline::paintPartBody(juce::Graphics& g, juce::Rectangle<float> rect, const PartLook& look)
+{
+    const juce::Graphics::ScopedSaveState saved(g);
+    if (look.band) g.reduceClipRegion(rect.toNearestInt().withTop(juce::roundToInt(rect.getY() + titleBandHeight)));
+    g.setColour(look.body);
+    g.fillRoundedRectangle(rect, 2.0f);
+}
+
+void Arrangement::Timeline::paintAudioPart(juce::Graphics& g, const PartInfo& part, juce::Rectangle<float> rect, const PartLook& look)
+{
+    const auto colour = look.track;
+    const auto gainInk = look.selected && !part.muted ? foregroundOn(look.body) : style::colours::capLight;
+    const auto gainZero = look.selected && !part.muted ? foregroundOn(look.body) : palette::text;
+    const auto titleFont = look.selected ? style::font(11.0f).boldened() : style::font(11.0f);
+    const auto fades = [&] { overBandAndBody(g, rect, look, [&](juce::Colour on) { paintFades(g, part, rect, part.missing ? colour : on); }); };
     const juce::Graphics::ScopedSaveState saved(g);
     g.reduceClipRegion(rect.toNearestInt());
     // D70: the name starts 12 px in, clear of the corner handle, or just past a fade in or crossfade.
@@ -176,7 +198,7 @@ void Arrangement::Timeline::paintAudioPart(juce::Graphics& g, const PartInfo& pa
     const float rest = layout ? std::max(12.0f, (layout->overlapIn > 0 ? layout->overlapEnd : layout->fadeIn > 0 ? layout->inEnd : rect.getX()) - rect.getX() + 6.0f) : 12.0f;
     const float lead = stickyLead(rect, rest, part.name);
     const auto caption = juce::Rectangle<float>(rect.getX() + lead, rect.getY() + 2, std::max(0.0f, rect.getWidth() - lead - 7), 13);
-    g.setFont(11.0f);
+    g.setFont(titleFont);
     if (part.missing)
     {
         // D05: no waveform; the warning glyph and "Not found" in danger, and what it does now.
@@ -196,22 +218,23 @@ void Arrangement::Timeline::paintAudioPart(juce::Graphics& g, const PartInfo& pa
                        juce::Rectangle<float>(rect.getX() + 7, rect.getBottom() - 15, rect.getWidth() - 14, 12).toNearestInt(),
                        juce::Justification::centredLeft, true);
         }
-        paintFades(g, part, rect, colour);
-        if (owner.session.showGainLines() && !owner.session.gainCurvePoints(part.identity).empty()) paintGainLine(g, part, rect); // D77: greyed
+        fades();
+        if (owner.session.showGainLines() && !owner.session.gainCurvePoints(part.identity).empty()) paintGainLine(g, part, rect, gainInk, gainZero); // D77: greyed
         return;
     }
-    const auto ink = part.muted ? palette::text : foregroundOn(colour);
+    const auto ink = part.muted ? palette::text : foregroundOn(look.body);
     const auto view = slippedView(part.identity, stretchedView(part.identity, audioView(part.identity)));
     const bool takes = owner.session.isAudioTakePart(part.identity); // D76
     // A repaint that misses the caption row (a playhead strip lower down) or a recording overlay over it skips its text.
     if (!g.getClipBounds().toFloat().intersects(caption) || captionCoveredByRecording(part.track, caption)) {}
     else if (part.muted) paintMutedCaption(g, part.name, caption);
-    else paintAudioCaption(g, part.name + (takes ? takesSuffix(part.identity) : modeSuffix(view)), caption, ink, view);
+    else paintAudioCaption(g, part.name + (takes ? takesSuffix(part.identity) : modeSuffix(view)), caption, look.title, ink, view);
     if (!view) return;
     if (takes)
     {
-        paintAudioComp(g, part, rect, colour, ink);
-        if (owner.session.showGainLines()) paintGainLine(g, part, rect); // D77
+        paintAudioComp(g, part, rect, look, ink);
+        fades();
+        if (owner.session.showGainLines()) paintGainLine(g, part, rect, gainInk, gainZero); // D77
         return;
     }
     // D71: offsets and lengths are in the part's (stretched) time; the file's own seconds divide by the stretch.
@@ -224,18 +247,19 @@ void Arrangement::Timeline::paintAudioPart(juce::Graphics& g, const PartInfo& pa
     const int row = rowOfTrack(part.track);
     const bool split = row >= 0 && height(row) >= trackHeight::presets[3];
     const auto area = previewBounds(rect);
-    const auto partInk = ink.withAlpha(part.muted ? 0.4f : view->preparing ? 0.41f : 0.75f);
+    const auto partInk = ink.withAlpha(part.muted ? (look.selected ? 0.75f : 0.4f) : view->preparing ? 0.41f
+                                       : look.selected && owner.session.showGainLines() ? 0.5f : 0.75f); // the gain line shares its ink
     const auto curve = gainScale(part);
     forEachTempoSpan(firstBeat, lastBeat, [&](float x0, float x1, double s0, double s1)
     {
         paintPartWaveform(g, area.withLeft(x0).withRight(x1), *view, from + s0, from + s1, partInk, split, curve);
     });
-    paintStripPreview(g, part, rect, *view, split);
-    paintFades(g, part, rect, colour);
-    if (owner.session.showGainLines()) paintGainLine(g, part, rect); // D77
+    paintStripPreview(g, part, rect, *view, split, look.accent());
+    fades();
+    if (owner.session.showGainLines()) paintGainLine(g, part, rect, gainInk, gainZero); // D77
 }
 
-void Arrangement::Timeline::paintAudioComp(juce::Graphics& g, const PartInfo& part, juce::Rectangle<float> rect, juce::Colour colour, juce::Colour ink)
+void Arrangement::Timeline::paintAudioComp(juce::Graphics& g, const PartInfo& part, juce::Rectangle<float> rect, const PartLook& look, juce::Colour ink)
 {
     const int row = rowOfTrack(part.track);
     const bool split = row >= 0 && height(row) >= trackHeight::presets[3];
@@ -245,7 +269,7 @@ void Arrangement::Timeline::paintAudioComp(juce::Graphics& g, const PartInfo& pa
         forEachTempoSpan(piece.start, piece.end, [&](float x0, float x1, double s0, double s1)
         {
             paintWaveform(g, area.withLeft(x0).withRight(x1), piece.file, piece.fileOffset + s0, piece.fileOffset + s1,
-                          ink.withAlpha(part.muted ? 0.4f : 0.75f), split, static_cast<float>(audioAnalysis::dbToGain(piece.gainDb)));
+                          ink.withAlpha(part.muted ? (look.selected ? 0.75f : 0.4f) : 0.75f), split, static_cast<float>(audioAnalysis::dbToGain(piece.gainDb)));
         });
     }
     paintCompMarks(g, part.identity, part.start, rect, ink);
@@ -261,7 +285,7 @@ void Arrangement::Timeline::paintAudioComp(juce::Graphics& g, const PartInfo& pa
         {
             // Narrower than the glyph: the X marks it (10 x 8, text ink) under the name row.
             const float top = rect.getHeight() >= 34 ? rect.getY() + 16.0f : rect.getY() + 2.0f;
-            g.setColour(hovered ? palette::accent : ink.withAlpha(0.9f));
+            g.setColour(hovered ? look.accent() : ink.withAlpha(0.9f));
             g.drawLine(cx - 5, top, cx + 5, top + 8, 1.2f);
             g.drawLine(cx - 5, top + 8, cx + 5, top, 1.2f);
             continue;
@@ -281,12 +305,15 @@ void Arrangement::Timeline::paintAudioComp(juce::Graphics& g, const PartInfo& pa
             if (i == 0) { out.startNewSubPath(px, yOut); in.startNewSubPath(px, yIn); }
             else { out.lineTo(px, yOut); in.lineTo(px, yIn); }
         }
-        g.setColour(ink);
-        g.strokePath(out, juce::PathStrokeType(1.5f));
-        g.strokePath(in, juce::PathStrokeType(1.5f));
+        overBandAndBody(g, rect, look, [&](juce::Colour on)
+        {
+            g.setColour(part.muted ? ink : foregroundOn(on));
+            g.strokePath(out, juce::PathStrokeType(1.5f));
+            g.strokePath(in, juce::PathStrokeType(1.5f));
+        });
         if (hovered)
         {
-            g.setColour(palette::accent);
+            g.setColour(look.accent());
             g.fillRect(box.getX() - 1, box.getY(), 2.0f, box.getHeight());
             g.fillRect(box.getRight() - 1, box.getY(), 2.0f, box.getHeight());
         }
@@ -301,11 +328,10 @@ void Arrangement::Timeline::paintAudioComp(juce::Graphics& g, const PartInfo& pa
     if (solo && rect.getHeight() >= 34)
     {
         g.setFont(10.0f);
-        g.setColour(palette::accent);
+        g.setColour(look.accent());
         g.drawText("Solo " + owner.session.takeLaneName(owner.session.trackIdentity(part.track), *solo),
                    juce::Rectangle<float>(rect.getX() + 7, rect.getBottom() - 14, rect.getWidth() - 14, 12).toNearestInt(), juce::Justification::centredRight, true);
     }
-    paintFades(g, part, rect, colour);
 }
 
 auto Arrangement::Timeline::compFadeAt(juce::Point<float> point) const -> std::optional<std::pair<CompFade, bool>>
@@ -386,7 +412,7 @@ void Arrangement::Timeline::paintPartWaveform(juce::Graphics& g, juce::Rectangle
                   {}, 0, curve.first, curve.second);
 }
 
-void Arrangement::Timeline::paintStripPreview(juce::Graphics& g, const PartInfo& part, juce::Rectangle<float> rect, const ProjectSession::AudioPartView& view, bool split)
+void Arrangement::Timeline::paintStripPreview(juce::Graphics& g, const PartInfo& part, juce::Rectangle<float> rect, const ProjectSession::AudioPartView& view, bool split, juce::Colour threshold)
 {
     if (!owner.stripPreview) return;
     const auto found = std::find_if(owner.stripPreview->parts.begin(), owner.stripPreview->parts.end(),
@@ -417,7 +443,7 @@ void Arrangement::Timeline::paintStripPreview(juce::Graphics& g, const PartInfo&
     const auto level = static_cast<float>(audioAnalysis::dbToGain(owner.stripPreview->thresholdDb + view.gainDb) * owner.session.waveformZoom());
     auto* thumb = thumbnailFor(view.file);
     const bool halves = split && thumb != nullptr && thumb->getNumChannels() >= 2;
-    g.setColour(palette::accent);
+    g.setColour(threshold);
     for (int channel = 0; channel < (halves ? 2 : 1); ++channel)
     {
         const auto box = halves ? (channel == 0 ? area.withHeight(area.getHeight() / 2) : area.withTrimmedTop(area.getHeight() / 2)) : area;
@@ -793,13 +819,12 @@ void Arrangement::Timeline::paintAudioRecording(juce::Graphics& g, const Project
 float Arrangement::Timeline::stickyLead(juce::Rectangle<float> part, float rest, const juce::String& name) const
 {
     const float hidden = static_cast<float>(owner.viewport.getViewPositionX() + labelWidth) + 7.0f - part.getX();
-    const float last = part.getWidth() - 7.0f - textWidth(style::font(11.0f), name) - 2.0f;
+    const float last = part.getWidth() - 7.0f - textWidth(style::font(11.0f).boldened(), name) - 2.0f; // bold while selected
     return std::max(rest, std::min(hidden, last));
 }
 
 void Arrangement::Timeline::paintMutedCaption(juce::Graphics& g, const juce::String& name, juce::Rectangle<float> caption)
 {
-    g.setFont(11.0f);
     const auto text = name + juce::String::fromUTF8(" · Muted");
     const auto width = std::min(std::max(0.0f, caption.getWidth() - 14.0f), textWidth(g.getCurrentFont(), text) + 2.0f);
     g.setColour(palette::text);
@@ -823,7 +848,7 @@ void Arrangement::Timeline::paintMutedBelow(juce::Graphics& g, juce::Rectangle<f
     drawCaption(g, text, box.withTrimmedLeft(19.0f).toNearestInt(), false);
 }
 
-void Arrangement::Timeline::paintAudioCaption(juce::Graphics& g, const juce::String& name, juce::Rectangle<float> caption, juce::Colour ink,
+void Arrangement::Timeline::paintAudioCaption(juce::Graphics& g, const juce::String& name, juce::Rectangle<float> caption, juce::Colour ink, juce::Colour barInk,
                        const std::optional<ProjectSession::AudioPartView>& view)
 {
     g.setColour(ink);
@@ -898,9 +923,9 @@ void Arrangement::Timeline::paintAudioCaption(juce::Graphics& g, const juce::Str
         // is silent when there is none.
         audioPreparing = true;
         const auto bar = juce::Rectangle<float>(caption.getX(), caption.getBottom() + 2.0f, std::max(0.0f, caption.getWidth() - 5.0f), 2.0f);
-        g.setColour(ink.withAlpha(0.22f));
+        g.setColour(barInk.withAlpha(0.22f));
         g.fillRoundedRectangle(bar, 1.0f);
-        g.setColour(ink);
+        g.setColour(barInk);
         g.fillRoundedRectangle(bar.withWidth(bar.getWidth() * view->prepared), 1.0f);
     }
 }
