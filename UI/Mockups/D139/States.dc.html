@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Transcription progress and states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;font-size:13px;color:#202829}
+button{font:inherit;color:#202829;border:0;border-radius:4px;background:#D5DADA;height:26px;padding:0 12px}
+</style>
+</helmet>
+<div style="width:1180px;height:560px;box-sizing:border-box;background:#E4E6E6;padding:24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-content:start">
+  <div style="display:flex;flex-direction:column;gap:6px">
+    <span style="font-size:11px;color:#3D494B">While it runs (bottom of the window; the project stays editable)</span>
+    <div style="background:#F1F2F2;border:1px solid #C1C7C7;border-radius:8px;padding:12px 16px;display:flex;align-items:center;gap:12px">
+      <span style="width:230px">Transcribing 1 of 2 · Strings stem</span>
+      <div style="flex:1;height:6px;background:#D5DADA;border-radius:3px"><div style="width:42%;height:6px;background:#286C64;border-radius:3px"></div></div>
+      <span style="font-size:11px;color:#3D494B">42 %</span><button>Cancel</button>
+    </div>
+    <span style="font-size:11px;color:#3D494B">Stages shown in turn: Reading the audio · Finding notes · Cleaning up · Detecting instruments · Drums · Tempo</span>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:6px">
+    <span style="font-size:11px;color:#3D494B">First run on this Mac, before progress starts</span>
+    <div style="background:#F1F2F2;border:1px solid #C1C7C7;border-radius:8px;padding:12px 16px;display:flex;align-items:center;gap:12px">
+      <span style="flex:1">Preparing the model for this Mac…</span><button>Cancel</button>
+    </div>
+    <span style="font-size:11px;color:#3D494B">Core ML compiles the networks once; later runs start at once.</span>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:6px">
+    <span style="font-size:11px;color:#3D494B">Nothing found</span>
+    <div style="background:#F1F2F2;border:1px solid #C1C7C7;border-radius:8px;padding:18px 20px;display:flex;flex-direction:column;gap:10px">
+      <b>No notes found</b>
+      <span style="font-size:12px;color:#3D494B">The selected audio gave no notes with these settings. Nothing was added to the project. Raising Sensitivity may help.</span>
+      <div style="display:flex;justify-content:flex-end"><button style="background:#286C64;color:#F1F2F2">OK</button></div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:6px">
+    <span style="font-size:11px;color:#3D494B">MIDI part menu after the project was reopened</span>
+    <div style="background:#F1F2F2;border:1px solid #C1C7C7;border-radius:6px;padding:4px 0;width:300px;box-shadow:0 4px 14px rgba(32,40,41,.18);position:relative">
+      <div style="padding:5px 14px">Rename Part</div>
+      <div style="padding:5px 14px">Quantize…</div>
+      <div style="padding:5px 14px;color:#667173;display:flex;justify-content:space-between">Adjust Transcription…<span></span></div>
+      <div style="position:absolute;left:240px;top:58px;width:200px;background:#202829;color:#F1F2F2;font-size:11px;border-radius:4px;padding:6px 8px">Transcribe again to adjust: the analysis is kept only while the project stays open.</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1180,"height":560}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

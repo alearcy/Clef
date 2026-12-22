@@ -1683,19 +1683,17 @@ void MainComponent::initialiseCommands()
     add(command::transcribeToMidi, juce::String::fromUTF8("Transcribe to MIDI…"), "Arrangement",
         "Write the notes of the selected audio parts on new MIDI tracks below them", {},
         [this] { showTranscribe(); }, [this] { return canTranscribe(); });
+    add(command::adjustTranscription, juce::String::fromUTF8("Adjust Transcription…"), "Arrangement",
+        "Change the notes of a transcription made since the project opened, from its kept analysis; after reopening, transcribe again to adjust", {},
+        [this] { showAdjustTranscription(); }, [this] { return canAdjustTranscription(); });
     add(command::cancelTranscription, "Cancel Transcription", "Arrangement", "Stop the running transcription; nothing is added", {},
         [this] { cancelTranscription(); }, [this] { return transcriptionRunning(); });
     add(command::openTranscriptionSettings, juce::String::fromUTF8("Settings: Transcription…"), "Settings",
-        "Open Settings on the audio-to-MIDI models", {}, [this] { showSettings(settingsTranscription); });
-    add(command::downloadTranscriptionModel, juce::String::fromUTF8("Transcription Model: Download…"), "Settings",
-        "Download the chosen model after accepting its licence", {},
-        [this] { if (!transcriptionSettingsPage()) showSettings(settingsTranscription); if (auto* page = transcriptionSettingsPage()) page->download(); },
-        [this] { auto* page = transcriptionSettingsPage(); return !modelDownloading() && (page == nullptr || page->canDownload()); });
-    add(command::removeTranscriptionModel, "Transcription Model: Remove", "Settings", "Move the chosen model to the Trash", {},
-        [this] { if (auto* page = transcriptionSettingsPage()) page->remove(); },
-        [this] { auto* page = transcriptionSettingsPage(); return page != nullptr && page->canRemove(); });
-    add(command::cancelModelDownload, "Transcription Model: Cancel Download", "Settings", "Stop the download; nothing is kept", {},
-        [this] { cancelModelDownload(); }, [this] { return modelDownloading(); });
+        "Open Settings on audio-to-MIDI", {}, [this] { showSettings(settingsTranscription); });
+    add(command::removeTranscriptionModel, "Transcription: Remove Old Models", "Settings",
+        "Move the MuScriptor models Clef no longer uses to the Trash", {},
+        [this] { if (TranscriptionSettingsPage::removeOldModels(oldTranscriptionModels())) refreshTranscriptionSettings(); },
+        [this] { return TranscriptionSettingsPage::oldModelBytes(oldTranscriptionModels()) > 0; });
     add(command::resetPartGain, "Reset Part Gain", "Arrangement", "Return the selected audio parts to 0 dB", {},
         [this, fades] { fades(session.resetAudioPartGain(session.selectedArrangementParts())); },
         [this, audioEditable] { return audioEditable() && session.canResetAudioPartGain(session.selectedArrangementParts()); });

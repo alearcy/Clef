@@ -1,46 +1,43 @@
-# D131: muscriptor.cpp (MIT), the audio-to-MIDI engine, from cmake/fetch-dependencies.sh (D130). Only
-# Source/MuscriptorBackend.cpp includes it; that file and the engine are C++23, the rest of Clef stays C++20.
-set(MUSCRIPTOR_DIR "${CMAKE_SOURCE_DIR}/.dependencies/muscriptor.cpp" CACHE PATH "muscriptor.cpp checkout")
-set(MUSCRIPTOR_GGML_DIR "${CMAKE_SOURCE_DIR}/.dependencies/ggml" CACHE PATH "ggml checkout muscriptor.cpp pins")
-if(NOT EXISTS "${MUSCRIPTOR_DIR}/cpp/CMakeLists.txt" OR NOT EXISTS "${MUSCRIPTOR_GGML_DIR}/CMakeLists.txt")
-    message(FATAL_ERROR "Run cmake/fetch-dependencies.sh: muscriptor.cpp or ggml is missing.")
+# D139: audio-to-MIDI with Dettato (Apache-2.0) in ONNX Runtime 1.27 (MIT). The runtime comes from
+# cmake/fetch-dependencies.sh, as do the five networks and the grouper's track head (.dependencies/dettato-models,
+# exported by Tools/dettato/). Only Source/DettatoRuntime.cpp includes ONNX Runtime.
+set(ONNXRUNTIME_DIR "${CMAKE_SOURCE_DIR}/.dependencies/onnxruntime" CACHE PATH "ONNX Runtime release")
+set(DETTATO_MODELS_DIR "${CMAKE_SOURCE_DIR}/.dependencies/dettato-models" CACHE PATH "Dettato's exported networks")
+set(ONNXRUNTIME_LIBRARY "${ONNXRUNTIME_DIR}/lib/libonnxruntime.1.27.0.dylib")
+if(NOT EXISTS "${ONNXRUNTIME_DIR}/include/onnxruntime_cxx_api.h" OR NOT EXISTS "${ONNXRUNTIME_LIBRARY}"
+   OR NOT EXISTS "${DETTATO_MODELS_DIR}/transcriber.onnx")
+    message(FATAL_ERROR "Run cmake/fetch-dependencies.sh: ONNX Runtime or Dettato's networks are missing.")
 endif()
 
-# ggml's Metal sources are Objective-C (.m), which the app's own targets do not enable.
-if(APPLE)
-    enable_language(OBJC)
-endif()
+add_library(onnxruntime SHARED IMPORTED)
+set_target_properties(onnxruntime PROPERTIES IMPORTED_LOCATION "${ONNXRUNTIME_LIBRARY}"
+    IMPORTED_SONAME "@rpath/libonnxruntime.1.dylib" INTERFACE_INCLUDE_DIRECTORIES "${ONNXRUNTIME_DIR}/include")
 
-function(clef_add_muscriptor)
-    set(FETCHCONTENT_SOURCE_DIR_GGML "${MUSCRIPTOR_GGML_DIR}" CACHE PATH "" FORCE)
-    # Without a deployment target the engine would force 11.0 on every target; keep this Mac's, as before it.
-    if(APPLE AND NOT CMAKE_OSX_DEPLOYMENT_TARGET)
-        execute_process(COMMAND sw_vers -productVersion OUTPUT_VARIABLE host OUTPUT_STRIP_TRAILING_WHITESPACE)
-        set(CMAKE_OSX_DEPLOYMENT_TARGET "${host}")
-    endif()
-    # Precompiled shaders need Xcode's Metal toolchain; without it they are compiled on the first run.
-    if(APPLE)
-        execute_process(COMMAND xcrun -sdk macosx metal --version RESULT_VARIABLE metal OUTPUT_QUIET ERROR_QUIET)
-        if(NOT metal EQUAL 0)
-            set(MUSCRIPTOR_METAL_PRECOMPILED OFF CACHE BOOL "" FORCE)
-        endif()
-    endif()
-    add_subdirectory("${MUSCRIPTOR_DIR}/cpp" "${CMAKE_BINARY_DIR}/muscriptor" EXCLUDE_FROM_ALL)
-endfunction()
-clef_add_muscriptor()
-
-add_library(ClefTranscription STATIC Source/MuscriptorBackend.cpp)
-set_target_properties(ClefTranscription PROPERTIES CXX_STANDARD 23 CXX_STANDARD_REQUIRED ON)
+add_library(ClefTranscription STATIC Source/DettatoRuntime.cpp Source/DettatoAnalysis.cpp Source/DettatoBackend.cpp)
+target_compile_features(ClefTranscription PUBLIC cxx_std_20)
 target_include_directories(ClefTranscription PUBLIC "${CMAKE_SOURCE_DIR}/Source")
-target_link_libraries(ClefTranscription PRIVATE muscriptor_ggml)
+target_link_libraries(ClefTranscription PUBLIC ClefDettato PRIVATE onnxruntime)
 # JUCE headers only: the modules are compiled once, by the executables that link this.
 target_include_directories(ClefTranscription PRIVATE $<TARGET_PROPERTY:ComposerSession,INCLUDE_DIRECTORIES>)
 target_compile_definitions(ClefTranscription PRIVATE $<TARGET_PROPERTY:ComposerSession,COMPILE_DEFINITIONS>)
 
-# The executables that transcribe: links the engine and ships its Metal shaders next to them.
+# The executables that transcribe. An app bundle gets the runtime in Frameworks and the models in Resources/Dettato;
+# other executables find the runtime in the release folder and the models through CLEF_DETTATO_MODELS.
 function(clef_link_transcription target)
-    target_link_libraries(${target} PRIVATE ClefTranscription)
-    if(APPLE)
-        muscriptor_add_metal_library(${target})
+    target_link_libraries(${target} PRIVATE ClefTranscription onnxruntime)
+    get_target_property(bundle ${target} MACOSX_BUNDLE)
+    if(bundle)
+        set_property(TARGET ${target} APPEND PROPERTY BUILD_RPATH "@executable_path/../Frameworks")
+        add_custom_command(TARGET ${target} POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_BUNDLE_CONTENT_DIR:${target}>/Frameworks"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${ONNXRUNTIME_LIBRARY}"
+                    "$<TARGET_BUNDLE_CONTENT_DIR:${target}>/Frameworks/libonnxruntime.1.dylib"
+            COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_BUNDLE_CONTENT_DIR:${target}>/Resources/onnxruntime"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${ONNXRUNTIME_DIR}/LICENSE" "${ONNXRUNTIME_DIR}/ThirdPartyNotices.txt"
+                    "$<TARGET_BUNDLE_CONTENT_DIR:${target}>/Resources/onnxruntime"
+            COMMAND ${CMAKE_COMMAND} -E copy_directory "${DETTATO_MODELS_DIR}" "$<TARGET_BUNDLE_CONTENT_DIR:${target}>/Resources/Dettato"
+            VERBATIM)
+    else()
+        set_property(TARGET ${target} APPEND PROPERTY BUILD_RPATH "${ONNXRUNTIME_DIR}/lib")
     endif()
 endfunction()

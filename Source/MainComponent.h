@@ -28,6 +28,7 @@
 #include "ArticulationLibraries.h"
 #include "ReleaseUpdateChecker.h"
 #include "ReleaseUpdateBadge.h"
+#include "TranscriptionStore.h"
 
 namespace composer
 {
@@ -35,9 +36,7 @@ class AudioSettingsPanel;
 class CalibrationRows;
 class ArticulationLibrariesPage;
 class TranscriptionStrip;
-class ModelDownloads;
 class TranscriptionSettingsPage;
-namespace transcription { struct Model; }
 class MainComponent;
 
 // D111: what a project's window asks of the tab row that holds it.
@@ -399,11 +398,12 @@ friend struct TemplateUIChecks;
     void showTranscribe();
     void cancelTranscription();
     bool transcriptionRunning() const;
-    void askModelLicence(const transcription::Model&);
+    bool canAdjustTranscription() const; // D139
+    void showAdjustTranscription();
     std::unique_ptr<juce::Component> makeTranscriptionSettings();
     TranscriptionSettingsPage* transcriptionSettingsPage() const;
-    void cancelModelDownload();
-    bool modelDownloading() const;
+    static juce::File oldTranscriptionModels(); // D131's downloads
+    void refreshTranscriptionSettings();
     // D132: Classify Articulations and Write Dynamics (MainComponentClassify.cpp).
     bool canClassify() const;
     void showClassify();
@@ -719,7 +719,8 @@ friend struct TemplateUIChecks;
     juce::ComboBox snapBox, feelBox, lengthBox;
     std::unique_ptr<juce::FileChooser> chooser;
     std::unique_ptr<TranscriptionStrip> transcriptionStrip; // D131
-    std::unique_ptr<ModelDownloads> modelDownloads;
+    juce::File analysisCache; // D139: this session's transcription analyses
+    std::unique_ptr<transcription::Store> transcriptions; // D139: what Adjust works from
     style::ScopedDialog transcriptionDialog, classifyDialog, measureDialog;
     std::unique_ptr<style::NoticeBox> measureNotice; // D134: the measured offsets before they are applied
     articulationmap::LibraryStore articulationLibraryStore; // D127: ~/Library/Application Support/Clef/ArticulationMaps

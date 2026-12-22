@@ -1631,8 +1631,8 @@ public:
     juce::Result addArticulationSplit(const juce::ValueTree& track, const articulationmap::Map& library);
     juce::String partName(const juce::ValueTree&) const;
     juce::Result importMidi(const juce::File&, int* overlaps = nullptr);
-    // D131: the notes and CC1 curve of each audio part become MIDI tracks and parts below its track, one undo step.
-    juce::Result addTranscription(const std::vector<std::pair<juce::ValueTree, composer::transcription::Result>>&);
+    // D131, D139: notes become MIDI tracks and parts below each audio track; with settings.tempo.set, the tempo too. One undo step.
+    juce::Result addTranscription(const std::vector<std::pair<juce::ValueTree, composer::transcription::Result>>&, composer::transcription::Writing&);
     juce::Result importMidiParts(const std::vector<midiFile::Content>&, const juce::ValueTree& track, double startBeat,
                                  const MidiImportChoice&);
     bool startsBar(double beat) const;

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings, Transcription page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;font-size:13px;color:#202829}
+button{font:inherit;color:#202829;border:0;border-radius:4px;background:#D5DADA;height:26px;padding:0 14px}
+a{color:#286C64}
+</style>
+</helmet>
+<div style="width:920px;height:620px;box-sizing:border-box;background:#E4E6E6;display:flex;border:1px solid #C1C7C7;border-radius:10px;overflow:hidden">
+  <div style="width:180px;background:#F1F2F2;border-right:1px solid #C1C7C7;padding:14px 8px;display:flex;flex-direction:column;gap:2px;font-size:12px">
+    <div style="background:#D5DADA;border-radius:4px;padding:5px 8px;color:#3D494B;margin-bottom:8px">Search settings</div>
+    <div style="padding:6px 8px">Audio</div><div style="padding:6px 8px">MIDI</div><div style="padding:6px 8px">Plugins</div><div style="padding:6px 8px">Editing</div>
+    <div style="padding:6px 8px">Render</div><div style="padding:6px 8px">Assistant</div><div style="padding:6px 8px">Articulation Libraries</div>
+    <div style="padding:6px 8px;background:#D5DADA;border:1px solid #286C64;border-radius:4px;font-weight:600">Transcription</div>
+  </div>
+  <div style="flex:1;padding:24px 32px;display:flex;flex-direction:column;gap:18px">
+    <b>Transcription</b>
+    <span>Audio-to-MIDI runs on this Mac with Dettato, built into Clef. Nothing to download.</span>
+    <div style="display:grid;grid-template-columns:140px 1fr;gap:10px 16px;background:#F1F2F2;border:1px solid #C1C7C7;border-radius:6px;padding:14px 16px;font-size:12px">
+      <span style="color:#3D494B">Engine</span><span>Dettato 2.0.1 · transcriber, repairer, instrument grouper, drum-kit model</span>
+      <span style="color:#3D494B">Model revisions</span><span>kobimusic/dettato @ [rev] · -evidence @ [rev] · -grouper @ [rev] · -drums @ [rev]</span>
+      <span style="color:#3D494B">Runs on</span><span>Core ML (Apple GPU and Neural Engine), CPU when unavailable</span>
+      <span style="color:#3D494B">Licence</span><span>Apache-2.0, KobiMusic · <a href="#">Licence and notice</a></span>
+    </div>
+    <span style="font-size:12px;color:#3D494B">The instrument grouper was trained partly on recordings licensed for non-commercial research (MUSDB18, IRMAS). The orchestral drum model is not included for the same reason.</span>
+    <div style="height:1px;background:#C1C7C7"></div>
+    <div style="display:flex;align-items:center;gap:16px">
+      <div style="flex:1;display:flex;flex-direction:column;gap:4px"><span>Old MuScriptor models (1.4 GB) are no longer used.</span><span style="font-size:11px;color:#3D494B">~/Library/Application Support/Clef/Models · they move to the Trash</span></div>
+      <button>Remove</button>
+    </div>
+    <span style="font-size:11px;color:#3D494B">The Remove row appears only while old model files are found.</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":920,"height":620}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

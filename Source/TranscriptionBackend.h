@@ -1,5 +1,6 @@
 #pragma once
-// D131: the boundary with the transcription engine. Audio in (16 kHz mono), notes out. Worker threads only.
+// D131, D139: the boundary with the transcription engine, in two steps: analyse (the part's audio -> an analysis,
+// the slow network pass) and decode (an analysis + settings -> notes; quick, repeated by Adjust). Worker threads only.
 #include "Transcription.h"
 #include <atomic>
 #include <functional>
@@ -7,19 +8,37 @@
 
 namespace composer::transcription
 {
-inline constexpr double modelSampleRate = 16000.0;
+inline constexpr double modelSampleRate = 16000.0, drumSampleRate = 44100.0, drumSourceRate = 40000.0;
+
+struct Audio
+{
+    std::vector<float> samples;      // mono at modelSampleRate
+    std::vector<float> drumSamples;  // mono at drumSampleRate when the drum model should run, else empty
+};
+
+// What one network pass kept (the analysis cache); engine-specific.
+class Analysis
+{
+public:
+    virtual ~Analysis() = default;
+    virtual size_t bytes() const = 0;
+};
 
 class TranscriptionBackend
 {
 public:
     virtual ~TranscriptionBackend() = default;
-    // Loads the weights; the first call on a Mac can take seconds before `cancel` is seen.
-    virtual juce::Result load(const juce::File& model, const std::atomic<bool>& cancel) = 0;
-    // `instrumentIds` restricts the notes to those groups. Note velocities are not set.
-    virtual juce::Result transcribe(const std::vector<float>& samples, const std::vector<int>& instrumentIds,
-                                    const std::atomic<bool>& cancel, const std::function<void(float)>& progress,
-                                    std::vector<Note>& notes) = 0;
+    // Prepares the engine; the first run on a Mac compiles its Core ML models, which can take seconds.
+    virtual juce::Result load(const std::atomic<bool>& cancel) = 0;
+    // `folder` holds the analysis's files and is removed with it. Cancelled: fails with "Cancelled.".
+    virtual juce::Result analyse(const Audio&, const juce::File& folder, const std::atomic<bool>& cancel,
+                                 const std::function<void(float)>& progress, std::shared_ptr<Analysis>& analysis) = 0;
+    // Notes in the audio's time; instrument: a General MIDI program, or drumKit. Only drum hits carry a velocity.
+    virtual juce::Result decode(const Analysis&, const Settings&, const std::atomic<bool>& cancel, std::vector<Note>& notes) = 0;
 };
 
-std::unique_ptr<TranscriptionBackend> makeMuscriptorBackend();
+// Dettato (Apache-2.0) in ONNX Runtime, its models from dettatoModelFolder().
+std::unique_ptr<TranscriptionBackend> makeDettatoBackend();
+// The app bundle's Resources/Dettato; the CLEF_DETTATO_MODELS environment variable overrides it (tests, development).
+juce::File dettatoModelFolder();
 }

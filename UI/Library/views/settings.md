@@ -97,13 +97,10 @@ Rows: Chat (On), Provider (two segments), API key (masked value, Add…/Replace�
 Endpoint (editable for OpenAI-compatible), Model, MCP server (On, with the connection state), Client
 configuration with Copy, Access token (New token).
 
-## Transcription page and audio-to-MIDI (D131)
-A `secondary` caption naming the model folder, then one 44-pixel row per model: its name as a radio
-[text button](../components/text-button.md) (on = in use, `peacock` fill), its size, its state, and **Download…**,
-**Remove** or **Cancel**; a `secondary` licence note below. Every download first asks with a
-[dialog](../components/dialog.md): the licence, its link, **Cancel** / **Accept and download**.
+## Transcription page (D139)
+`snapshots/transcription-settings.png` (board 5). The intro line in `text`, then four rows of a `secondary` name
+(130 wide) and a `text` value: Engine, Model revisions, Runs on, Licence (with its **Licence** link); the grouper's
+data note in `secondary`. When D131's downloaded models are still on disk, a row names them with their size, the
+folder in `secondary` and a **Remove** [text button](../components/text-button.md) (to the Trash).
 
-**Transcribe to MIDI…** is a kit dialog: the message and model, the families as radio text buttons (the last
-answer preselected), "Or one instrument" with a menu, **Cancel** / **Transcribe**. While it runs, a 40-pixel
-`panel` bar lies over the window's bottom edge: the step and family, a 6-pixel groove with the `accent` fill,
-the percentage and **Cancel**; "Preparing the model…" without a groove until the model is loaded.
+The Transcribe and Adjust dialogs and the progress strip: [transcription](transcription.md).

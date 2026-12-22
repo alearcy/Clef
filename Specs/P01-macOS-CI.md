@@ -26,8 +26,9 @@ runner, so the composer no longer has to check by hand that the project builds a
     `7ff644f65d7daa1428c34b9738ebb5c449dc9172`;
   - ARA SDK `releases/2.3.0` (`0005c532bb03eb210e7bb490329fc6d7ba1792c7`) with `ARA_API` and `ARA_Library` only;
   - melatonin_blur `fcc18578d9db3f9400c74ee1bb2eb1070ee959f9` (required by the style kit);
-  - muscriptor.cpp and its ggml fork ([D130](D130-Muscriptor-Dependencies.md)).
-  It fails if a checked-out commit differs from its pin.
+  - ONNX Runtime 1.27.0 for macOS arm64, a release archive checked by its sha256 ([D139](D139-Dettato-Transcription.md)).
+  - Dettato's ONNX networks, the `dettato-models-2.0.1` release asset of this repository, checked by its sha256 (D139).
+  It fails if a checked-out commit or an archive differs from its pin.
 - `actions/cache` for `.dependencies/` (key: hash of the script) and for the compiler cache (`ccache`).
 - Configure as in `Research/TracktionProbe/README.md` (Debug, `JUCE_SOURCE_DIR` from the Tracktion submodule,
   `TRACKTION_ENGINE_SOURCE_DIR`, `ARA_SDK_DIR`), build, then `ctest --output-on-failure -LE "needs-"`.

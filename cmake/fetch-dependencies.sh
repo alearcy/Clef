@@ -48,7 +48,37 @@ fetch "$root/bravura" https://github.com/steinbergmedia/bravura.git 37b194378b71
 # E10/D120: Verovio (LGPL-3.0), the engraving engine of the printed score (cmake/Verovio.cmake).
 fetch "$root/verovio" https://github.com/rism-digital/verovio.git fbe8f4695ab0a123cb096e0cf92354b44f7a2fb8 # version-6.4.1
 
-# D130: muscriptor.cpp (MIT), the audio-to-MIDI engine, and the ggml fork it pins in cpp/CMakeLists.txt.
-# Built against this checkout with -DFETCHCONTENT_SOURCE_DIR_GGML, so configuring needs no network. No model weights.
-fetch "$root/muscriptor.cpp" https://github.com/DamRsn/muscriptor.cpp.git 6edb16425d1d6b4c2a13f062659777066a2424c9
-fetch "$root/ggml" https://github.com/DamRsn/ggml.git b01bbb837ebb3a211e133566324fa7631ee723de
+# fetch_archive <directory> <url> <sha256> <leading path parts to drop>: unpacks a release archive once, after checking its hash.
+fetch_archive() {
+    if [ ! -e "$1/.sha256" ]; then
+        tmp="$(mktemp -d)"
+        curl -fsSL -o "$tmp/archive" "$2"
+        sum="$(shasum -a 256 "$tmp/archive" | cut -d' ' -f1)"
+        if [ "$sum" != "$3" ]; then
+            echo "$2 has sha256 $sum, expected $3" >&2
+            rm -rf "$tmp"
+            exit 1
+        fi
+        rm -rf "$1"
+        mkdir -p "$1"
+        tar -xzf "$tmp/archive" -C "$1" --strip-components "$4"
+        rm -rf "$tmp"
+        echo "$3" > "$1/.sha256"
+    fi
+    if [ "$(cat "$1/.sha256")" != "$3" ]; then
+        echo "$1 was unpacked from another archive; remove it and run again" >&2
+        exit 1
+    fi
+    echo "$1 from $3"
+}
+
+# D139: ONNX Runtime (MIT) with its Core ML execution provider, the runtime of the Dettato networks. Prebuilt for arm64.
+fetch_archive "$root/onnxruntime" \
+    https://github.com/microsoft/onnxruntime/releases/download/v1.27.0/onnxruntime-osx-arm64-1.27.0.tgz \
+    545e81c58152353acb0d1e8bd6ce4b62f830c0961f5b3acfedc790ffd76e477a 2 # entries start with ./
+
+# D139: Dettato 2.0.1's networks exported to ONNX (Apache-2.0, KobiMusic) and the grouper's track head, bundled into
+# the app. Exported by Tools/dettato/ (provenance and weight revisions in the archive's README.md).
+fetch_archive "$root/dettato-models" \
+    https://github.com/alearcy/Clef/releases/download/dettato-models-2.0.1/dettato-models-2.0.1.tar.gz \
+    d23e0334887a7a6fb6917436681f8a60729d070c218454719785a257cb5597b8 1

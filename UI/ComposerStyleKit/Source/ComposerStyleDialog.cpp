@@ -309,7 +309,7 @@ int Dialog::messageHeight(int textWidth) const
 Dialog::Layout Dialog::layout() const
 {
     Layout out;
-    const int boxWidth = std::max(240, std::min(width, getWidth() - 24));
+    const int boxWidth = std::max(240, std::min(config.boxWidth > 0 ? config.boxWidth : width, getWidth() - 24));
     const int textWidth = boxWidth - 2 * pad;
     const int message = messageHeight(textWidth);
     // Labels name the inputs only when there are several; one input is named by the heading and the text.
@@ -317,13 +317,15 @@ Dialog::Layout Dialog::layout() const
         && std::any_of(config.inputs.begin(), config.inputs.end(), [](const auto& input) { return input.label.isNotEmpty(); });
     const int heading = std::max(headingHeight, laidOutHeight(headingText(config.heading), textWidth) + 4);
     int height = pad + heading + (message > 0 ? 8 + message : 0) + 20 + rowHeight + pad;
-    if (config.content != nullptr) height += 16 + config.contentHeight;
     height += static_cast<int>(config.inputs.size()) * (12 + (captioned ? captionHeight : 0) + rowHeight);
+    const int body = config.content == nullptr ? 0
+        : std::max(0, std::min(config.contentHeight, getHeight() - 24 - height - 16));
+    if (config.content != nullptr) height += 16 + body;
     out.box = getLocalBounds().withSizeKeepingCentre(boxWidth, height);
     auto area = out.box.reduced(pad);
     out.heading = area.removeFromTop(heading);
     if (message > 0) { area.removeFromTop(8); out.message = area.removeFromTop(message); }
-    if (config.content != nullptr) { area.removeFromTop(16); out.content = area.removeFromTop(config.contentHeight); }
+    if (config.content != nullptr) { area.removeFromTop(16); out.content = area.removeFromTop(body); }
     for (size_t i = 0; i < config.inputs.size(); ++i)
     {
         area.removeFromTop(12);
@@ -336,6 +338,19 @@ Dialog::Layout Dialog::layout() const
 }
 
 juce::Rectangle<int> Dialog::box() const { return layout().box; }
+
+void Dialog::setContentHeight(int h)
+{
+    if (h == config.contentHeight) return;
+    config.contentHeight = h;
+    resized();
+    repaint();
+}
+
+Dialog* Dialog::containing(juce::Component* body)
+{
+    return body != nullptr ? body->findParentComponentOfClass<Dialog>() : nullptr;
+}
 
 void Dialog::resized()
 {

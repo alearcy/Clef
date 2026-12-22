@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Adjust Transcription with live preview</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;font-size:13px;color:#202829}
+button{font:inherit;color:#202829;border:0;border-radius:4px;background:#D5DADA;height:26px;padding:0 12px}
+input[type=range]{accent-color:#286C64;width:100%}
+input[type=checkbox]{accent-color:#286C64;margin:0}
+</style>
+</helmet>
+<div style="width:1180px;height:860px;box-sizing:border-box;background:#E4E6E6;padding:24px;display:flex;gap:20px">
+  <div style="flex:1;display:flex;flex-direction:column;gap:8px;min-width:0">
+    <div style="font-size:11px;color:#3D494B">Arrangement and piano roll show the preview while the controls move; nothing is committed until Apply.</div>
+    <div style="background:#F1F2F2;border:1px solid #C1C7C7;border-radius:6px;display:flex;flex-direction:column;flex:1;overflow:hidden">
+      <div style="height:28px;display:flex;align-items:center;gap:10px;padding:0 10px;border-bottom:1px solid #C1C7C7;font-size:12px">
+        <b>Cello</b><span style="color:#3D494B">transcribed from "Strings stem" · bars 9–16</span>
+        <span style="margin-left:auto;background:#286C64;color:#F1F2F2;border-radius:3px;padding:2px 8px;font-size:11px">PREVIEW</span>
+      </div>
+      <div style="flex:1;display:flex;min-height:0">
+        <div style="width:44px;background:#EAEBEB;border-right:1px solid #C1C7C7;display:flex;flex-direction:column;justify-content:space-between;padding:6px 4px;font-size:10px;color:#3D494B;text-align:right"><span>C4</span><span>C3</span><span>C2</span></div>
+        <div style="flex:1;position:relative;background:#EAEBEB">
+          <sc-for list="{{ bars }}" as="b" hint-placeholder-count="8"><div style="position:absolute;top:0;bottom:0;left:{{ b.x }}px;width:1px;background:#A8B0B0"></div><span style="position:absolute;top:4px;left:{{ b.lx }}px;font-size:10px;color:#3D494B">{{ b.n }}</span></sc-for>
+          <sc-for list="{{ notes }}" as="n" hint-placeholder-count="30"><div style="position:absolute;left:{{ n.x }}px;top:{{ n.y }}px;width:{{ n.w }}px;height:9px;border-radius:2px;background:{{ n.bg }};border:1px {{ n.bs }} {{ n.bd }};box-sizing:border-box"></div></sc-for>
+        </div>
+      </div>
+      <div style="height:30px;display:flex;align-items:center;gap:16px;padding:0 10px;border-top:1px solid #C1C7C7;font-size:11px;color:#3D494B">
+        <span style="display:flex;align-items:center;gap:6px"><span style="width:14px;height:8px;background:#9A6424;border-radius:2px"></span>preview notes</span>
+        <span style="display:flex;align-items:center;gap:6px"><span style="width:14px;height:8px;border:1px dashed #9A6424;border-radius:2px;box-sizing:border-box"></span>dropped by the new settings</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="width:380px;background:#F1F2F2;border:1px solid #C1C7C7;border-radius:8px;padding:18px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box;align-self:flex-start">
+    <div style="display:flex;flex-direction:column;gap:4px"><b style="font-size:14px">Adjust Transcription</b><span style="font-size:11px;color:#3D494B">2 parts · from the kept analysis, no new network pass</span></div>
+    <div style="font-size:12px;background:#F4E7DF;color:#7A2A22;border-radius:6px;padding:8px 10px">You edited notes in "Cello" after transcribing. Apply replaces those edits.</div>
+    <div style="display:grid;grid-template-columns:110px 1fr 52px;gap:10px;align-items:center">
+      <label for="j1">Sensitivity</label><input id="j1" type="range" value="{{ sens }}" onInput="{{ setSens }}"><span style="text-align:right">{{ sens }} %</span>
+      <label for="j2">Note length</label><input id="j2" type="range" value="50"><span style="text-align:right">50 %</span>
+      <label for="j3">Shortest note</label><input id="j3" type="range" max="250" value="0"><span style="text-align:right">Off</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px"><span style="width:110px">Clean-up</span><button>Off</button><button>Gentle</button><button style="background:#286C64;color:#F1F2F2">Standard</button><button>Strong</button></div>
+    <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" checked>Second voice per key</label>
+    <button aria-expanded="false" style="background:transparent;padding:0;color:#286C64;align-self:flex-start">▸ Advanced</button>
+    <div style="height:1px;background:#C1C7C7"></div>
+    <div style="display:flex;flex-direction:column;gap:6px;font-size:12px">
+      <span><b>{{ count }}</b> notes (were 412) · Cello, Viola</span>
+      <span style="color:#3D494B">Tempo from this transcription: Constant, 80 BPM, audio warped. <a href="#" style="color:#286C64">Change…</a></span>
+      <span style="color:#3D494B">Preview updated in 0.4 s.</span>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px"><button>Cancel</button><button style="background:#286C64;color:#F1F2F2">Apply</button></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1180,"height":860}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { sens: 40 }; }
+  renderVals() {
+    const W = 680, H = 720, bars = [];
+    for (let i = 0; i < 8; i++) bars.push({ x: i * W / 8, lx: i * W / 8 + 4, n: 9 + i });
+    const notes = []; let seed = 7;
+    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    for (let i = 0; i < 60; i++) {
+      const conf = rnd(), x = Math.floor(rnd() * (W - 60)), w = 20 + Math.floor(rnd() * 70), y = 30 + Math.floor(rnd() * (H - 60));
+      const kept = conf * 100 > (100 - this.state.sens) * 0.6;
+      notes.push({ x, y, w, bg: kept ? '#9A6424' : 'transparent', bd: kept ? '#7A4E1B' : '#9A6424', bs: kept ? 'solid' : 'dashed' });
+    }
+    const count = Math.round(260 + this.state.sens * 3.2);
+    return { bars, notes, sens: this.state.sens, setSens: e => this.setState({ sens: +e.target.value }), count };
+  }
+}
+</script>
+</body>
+</html>

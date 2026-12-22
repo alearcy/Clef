@@ -1,7 +1,9 @@
 #pragma once
-// D131: the parts of audio-to-MIDI transcription that need no model and no document: the instruments the composer
-// can ask for, the cleaning of the model's notes, and the dynamics read from the audio. Times are seconds.
+// D131, D139: the parts of audio-to-MIDI transcription that need no model and no document: the instruments and the
+// settings, the cleaning of the model's notes, and the dynamics read from the audio. Times are seconds.
+#include "TempoAnalysis.h"
 #include <juce_core/juce_core.h>
+#include <juce_data_structures/juce_data_structures.h>
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -9,17 +11,26 @@
 
 namespace composer::transcription
 {
-// The model's instrument groups; the ids are msl::InstrumentGroup's values (checked in MuscriptorBackend.cpp).
+// D139: the instruments Dettato's grouper names (its 73), by the General MIDI program a track of each is written
+// with, and the drum kit. Families group them for the instrument menu.
+inline constexpr int drumKit = 128; // Note::instrument of a drum hit
 struct Instrument { int id; const char* name; };
 inline constexpr Instrument instruments[] = {
-    { 0, "Acoustic Piano" }, { 1, "Electric Piano" }, { 2, "Chromatic Percussion" }, { 3, "Organ" },
-    { 4, "Acoustic Guitar" }, { 5, "Clean Electric Guitar" }, { 6, "Distorted Electric Guitar" },
-    { 7, "Acoustic Bass" }, { 8, "Electric Bass" }, { 9, "Violin" }, { 10, "Viola" }, { 11, "Cello" },
-    { 12, "Contrabass" }, { 13, "Harp" }, { 14, "Timpani" }, { 15, "String Ensemble" }, { 16, "Synth Strings" },
-    { 17, "Voice" }, { 18, "Orchestra Hit" }, { 19, "Trumpet" }, { 20, "Trombone" }, { 21, "Tuba" },
-    { 22, "French Horn" }, { 23, "Brass Section" }, { 24, "Soprano and Alto Sax" }, { 25, "Tenor Sax" },
-    { 26, "Baritone Sax" }, { 27, "Oboe" }, { 28, "English Horn" }, { 29, "Bassoon" }, { 30, "Clarinet" },
-    { 31, "Flutes" }, { 32, "Synth Lead" }, { 33, "Synth Pad" }, { 36, "Drums" } };
+    { 0, "Piano" }, { 4, "Electric Piano" }, { 6, "Harpsichord" }, { 7, "Clavinet" }, { 46, "Harp" }, { 8, "Celesta" },
+    { 9, "Glockenspiel" }, { 10, "Music Box" }, { 11, "Vibraphone" }, { 12, "Marimba" }, { 13, "Xylophone" },
+    { 14, "Tubular Bells" }, { 15, "Dulcimer" }, { 108, "Kalimba" }, { 112, "Tinkle Bell" }, { 114, "Steel Drums" },
+    { 16, "Organ" }, { 19, "Church Organ" }, { 20, "Reed Organ" }, { 21, "Accordion" }, { 22, "Harmonica" },
+    { 24, "Acoustic Guitar" }, { 26, "Electric Guitar" }, { 104, "Sitar" }, { 105, "Banjo" }, { 106, "Shamisen" },
+    { 107, "Koto" }, { 32, "Double Bass" }, { 33, "Electric Bass" }, { 38, "Synth Bass" }, { 40, "Violin" },
+    { 41, "Viola" }, { 42, "Cello" }, { 44, "String Ensemble" }, { 50, "Synth Strings" }, { 52, "Voice" },
+    { 54, "Synth Voice" }, { 56, "Trumpet" }, { 57, "Trombone" }, { 58, "Tuba" }, { 60, "French Horn" },
+    { 61, "Brass Section" }, { 62, "Synth Brass" }, { 64, "Soprano Sax" }, { 65, "Alto Sax" }, { 66, "Tenor Sax" },
+    { 67, "Baritone Sax" }, { 68, "Oboe" }, { 69, "English Horn" }, { 70, "Bassoon" }, { 71, "Clarinet" },
+    { 109, "Bagpipe" }, { 111, "Shanai" }, { 72, "Piccolo" }, { 73, "Flute" }, { 74, "Recorder" }, { 75, "Pan Flute" },
+    { 76, "Blown Bottle" }, { 77, "Shakuhachi" }, { 78, "Whistle" }, { 79, "Ocarina" }, { 55, "Orchestra Hit" },
+    { 80, "Synth Lead" }, { 88, "Synth Pad" }, { 96, "Synth Effects" }, { 47, "Timpani" }, { 113, "Agogo" },
+    { 115, "Woodblock" }, { 116, "Taiko" }, { 117, "Melodic Tom" }, { 118, "Synth Drum" }, { 119, "Reverse Cymbal" },
+    { 120, "Sound Effect" }, { drumKit, "Drums" } };
 
 inline juce::String instrumentName(int id)
 {
@@ -28,15 +39,131 @@ inline juce::String instrumentName(int id)
     return "Instrument " + juce::String(id);
 }
 
-struct Family { const char* name; std::vector<int> ids; };
+// `program`: the instrument a family's notes are written as with One instrument.
+struct Family { const char* name; std::vector<int> ids; int program; };
 inline const std::vector<Family>& families()
 {
     static const std::vector<Family> result {
-        { "Strings", { 9, 10, 11, 12, 15 } }, { "Brass", { 19, 20, 21, 22, 23 } },
-        { "Woodwinds", { 24, 25, 26, 27, 28, 29, 30, 31 } }, { "Keyboards", { 0, 1, 2, 3 } },
-        { "Guitars", { 4, 5, 6 } }, { "Bass", { 7, 8 } }, { "Drums", { 14, 36 } }, { "Voice", { 17 } },
-        { "Synth", { 16, 32, 33 } } };
+        { "Strings", { 40, 41, 42, 32, 44, 50 }, 44 }, { "Brass", { 56, 57, 58, 60, 61, 62 }, 61 },
+        { "Woodwinds", { 72, 73, 74, 68, 69, 71, 70, 64, 65, 66, 67, 75, 77, 79 }, 73 },
+        { "Keyboards", { 0, 4, 6, 7, 8, 16, 19, 20, 21, 9, 11, 12, 13, 14 }, 0 }, { "Guitars", { 24, 26, 46, 104, 105, 106, 107 }, 24 },
+        { "Bass", { 32, 33, 38 }, 33 }, { "Voice", { 52, 54 }, 52 }, { "Synth", { 80, 88, 96, 38, 50, 62 }, 80 } };
     return result;
+}
+
+// What the composer can tune (Spec D139 › Dialog); the defaults are the models' own config.json values.
+struct Settings
+{
+    bool detectInstruments = true;      // the grouper: a track per instrument found; else every note on `instrument`
+    int instrument = 0;                 // a General MIDI program, for one instrument
+    bool drums = false;                 // the drum-kit model (sources of 40 kHz or more)
+    double onset = 0.25, offset = 0.3, frame = 0.4, secondVoice = 0.3;
+    bool twoVoices = true;              // the transcriber's second voice per key
+    int lowFrames = 2, suppression = 3, offsetStart = 2;
+    bool repair = true;                 // Clean-up: the evidence repairer
+    double keep = 0.4, insert = 0.6;
+    double shortestNote = 0;            // seconds; 0 keeps every note
+    int smallestTrack = 30;             // notes
+    double drumThreshold = 0.5;
+    int drumGap = 3;                    // frames of 20 ms
+    // The project tempo from the audio (Spec D139 › Tempo).
+    struct Tempo
+    {
+        bool set = false;
+        tempoAnalysis::Mode mode = tempoAnalysis::Mode::constant;
+        bool roundWhole = true, warp = true; // Constant and Sections only
+        int numerator = 4, denominator = 4;  // the meter at the part's start
+        int source = -1;                     // index of the part the tempo is read from; -1: the strongest attacks
+        bool operator== (const Tempo&) const = default;
+    } tempo;
+    bool operator== (const Settings&) const = default;
+};
+
+// D139: how ProjectSession::addTranscription writes a result, and what it wrote.
+struct Writing
+{
+    // transcribe: one undo step of its own. preview (Adjust): removes `replace` and writes the notes in an undo step
+    // left open, rolled back by the next preview or by cancel and closed by apply.
+    enum class Step { transcribe, preview, apply, cancel } step = Step::transcribe;
+    Settings settings;
+    std::vector<juce::ValueTree> replace; // preview: the tracks the transcription wrote
+    // Each warped audio part's (heard, placed) part seconds: written by transcribe, read by preview.
+    std::vector<std::pair<juce::ValueTree, std::vector<std::pair<double, double>>>> warps;
+    bool previewOpen = false;             // kept by the caller between steps
+    juce::String tempoSummary;            // out: empty when the tempo was not set
+    std::vector<juce::ValueTree> tracks, parts; // out: the MIDI tracks and parts written
+};
+
+// D139: the dialog's macros (0–100 %, 50 % the default) and the values they drive, piecewise linear.
+namespace macros
+{
+inline double piecewise(int percent, double low, double middle, double high)
+{
+    const auto x = juce::jlimit(0, 100, percent);
+    return x <= 50 ? low + (middle - low) * x / 50.0 : middle + (high - middle) * (x - 50) / 50.0;
+}
+inline double onset(int sensitivity) { return piecewise(sensitivity, 0.60, 0.25, 0.08); }
+inline double secondVoice(int sensitivity) { return 0.3 * onset(sensitivity) / 0.25; }
+inline double frame(int noteLength) { return piecewise(noteLength, 0.65, 0.40, 0.15); }
+inline double drum(int sensitivity) { return piecewise(sensitivity, 0.80, 0.50, 0.20); }
+// The percent whose value is `value`, or -1 (Custom) when none is within 0.0005.
+inline int percentOf(double value, double (*mapping)(int))
+{
+    for (int p = 0; p <= 100; ++p)
+        if (std::abs(mapping(p) - value) < 5e-4) return p;
+    return -1;
+}
+// Clean-up: Off, Gentle, Standard, Strong as repairer keep / insert.
+inline constexpr double cleanupKeep[] { 0, 0.25, 0.40, 0.55 }, cleanupInsert[] { 0, 0.75, 0.60, 0.50 };
+inline int cleanupOf(const Settings& s) // -1: Custom
+{
+    if (!s.repair) return 0;
+    for (int i = 1; i < 4; ++i)
+        if (std::abs(s.keep - cleanupKeep[i]) < 5e-4 && std::abs(s.insert - cleanupInsert[i]) < 5e-4) return i;
+    return -1;
+}
+}
+
+// The last used settings, kept in the app's properties.
+inline juce::String toText(const Settings& s)
+{
+    auto* o = new juce::DynamicObject();
+    o->setProperty("detect", s.detectInstruments); o->setProperty("instrument", s.instrument); o->setProperty("drums", s.drums);
+    o->setProperty("onset", s.onset); o->setProperty("offset", s.offset); o->setProperty("frame", s.frame);
+    o->setProperty("secondVoice", s.secondVoice); o->setProperty("twoVoices", s.twoVoices); o->setProperty("lowFrames", s.lowFrames);
+    o->setProperty("suppression", s.suppression); o->setProperty("offsetStart", s.offsetStart); o->setProperty("repair", s.repair);
+    o->setProperty("keep", s.keep); o->setProperty("insert", s.insert); o->setProperty("shortest", s.shortestNote);
+    o->setProperty("smallestTrack", s.smallestTrack); o->setProperty("drumThreshold", s.drumThreshold); o->setProperty("drumGap", s.drumGap);
+    o->setProperty("tempo", s.tempo.set); o->setProperty("tempoMode", static_cast<int>(s.tempo.mode));
+    o->setProperty("round", s.tempo.roundWhole); o->setProperty("warp", s.tempo.warp);
+    return juce::JSON::toString(juce::var(o), true);
+}
+
+inline Settings settingsFromText(const juce::String& text)
+{
+    Settings s;
+    const auto v = juce::JSON::parse(text);
+    if (!v.isObject()) return s;
+    const auto get = [&](const char* key, auto fallback) -> decltype(fallback)
+    {
+        const auto x = v.getProperty(key, juce::var());
+        if (x.isVoid()) return fallback;
+        if constexpr (std::is_same_v<decltype(fallback), bool>) return static_cast<bool>(x);
+        else if constexpr (std::is_same_v<decltype(fallback), int>) return static_cast<int>(x);
+        else return static_cast<double>(x);
+    };
+    s.detectInstruments = get("detect", s.detectInstruments); s.instrument = get("instrument", s.instrument); s.drums = get("drums", s.drums);
+    s.onset = juce::jlimit(0.01, 0.99, get("onset", s.onset)); s.offset = juce::jlimit(0.01, 0.99, get("offset", s.offset));
+    s.frame = juce::jlimit(0.01, 0.99, get("frame", s.frame)); s.secondVoice = juce::jlimit(0.01, 0.99, get("secondVoice", s.secondVoice));
+    s.twoVoices = get("twoVoices", s.twoVoices); s.lowFrames = juce::jlimit(1, 20, get("lowFrames", s.lowFrames));
+    s.suppression = juce::jlimit(1, 20, get("suppression", s.suppression)); s.offsetStart = juce::jlimit(1, 20, get("offsetStart", s.offsetStart));
+    s.repair = get("repair", s.repair); s.keep = juce::jlimit(0.01, 0.99, get("keep", s.keep)); s.insert = juce::jlimit(0.01, 0.99, get("insert", s.insert));
+    s.shortestNote = juce::jlimit(0.0, 0.25, get("shortest", s.shortestNote)); s.smallestTrack = juce::jlimit(1, 500, get("smallestTrack", s.smallestTrack));
+    s.drumThreshold = juce::jlimit(0.01, 0.99, get("drumThreshold", s.drumThreshold)); s.drumGap = juce::jlimit(1, 20, get("drumGap", s.drumGap));
+    s.tempo.set = get("tempo", s.tempo.set);
+    s.tempo.mode = static_cast<tempoAnalysis::Mode>(juce::jlimit(0, 2, get("tempoMode", static_cast<int>(s.tempo.mode))));
+    s.tempo.roundWhole = get("round", s.tempo.roundWhole); s.tempo.warp = get("warp", s.tempo.warp);
+    return s;
 }
 
 struct Note
@@ -139,11 +266,12 @@ inline double peakLevel(const std::vector<float>& env, double from, double to)
     return *std::max_element(env.begin() + static_cast<std::ptrdiff_t>(first), env.begin() + static_cast<std::ptrdiff_t>(last));
 }
 
+// Pitched notes only: drum hits keep the drum model's velocity (D139).
 inline void applyVelocities(std::vector<Note>& notes, const std::vector<float>& env)
 {
     const auto reference = referenceLevel(env);
     for (auto& note : notes)
-        note.velocity = levelValue(peakLevel(env, note.onset, std::min(note.offset, note.onset + 0.08)), reference);
+        if (note.instrument != drumKit) note.velocity = levelValue(peakLevel(env, note.onset, std::min(note.offset, note.onset + 0.08)), reference);
 }
 
 // The audio level as notation dynamics: the loudest passage is ff and each dynamicStep dB below is one level softer.
@@ -229,6 +357,7 @@ struct Result
 {
     std::vector<Note> notes;
     std::vector<Dynamic> dynamics;
+    tempoAnalysis::Beats beats; // in the part's time, when the tempo is to be set
 };
 
 // From the model's notes and the audio it heard (in the file's time) to the part's time, which is `stretch` part

@@ -1,30 +1,62 @@
 #pragma once
-// D131: the interface of audio-to-MIDI: the instrument question, the progress strip that owns the running job,
-// the model downloads and Settings › Transcription. Mockup: UI/Mockups/D131/. Plain JUCE controls under the kit's
+// D131, D139: the interface of audio-to-MIDI: the instrument question, the progress strip that owns the running job
+// and Settings › Transcription. Mockup: UI/Mockups/D131/. Plain JUCE controls under the kit's
 // look and feel, and the kit's Dialog.
 #include "ComposerTheme.h"
 #include "ProjectSession.h"
 #include "TranscriptionJob.h"
-#include "TranscriptionModels.h"
+#include "TranscriptionStore.h"
 #include <ComposerStyle.h>
+#include <optional>
 
 namespace composer
 {
-// The dialog's body: one of the families, or one instrument. The answer is a family's name or "instrument:<id>".
-class InstrumentChooser final : public juce::Component
+// D139: the Transcribe to MIDI dialog's body, and Adjust Transcription's (Mockup UI/Mockups/D139/, boards 1–3):
+// Instruments, Notes with the macros and the folded Advanced values, Tempo. Adjust shows Notes only, with the
+// preview's lines. The settings are the truth; every control shows them and a moved control changes them.
+class TranscriptionPanel final : public juce::Component
 {
 public:
-    static constexpr int height = 100;
-    explicit InstrumentChooser(const juce::String& last);
-    juce::String answer() const;
-    static std::vector<int> ids(const juce::String& answer); // empty for an unknown answer
-    static juce::String label(const juce::String& answer);
+    enum class Mode { transcribe, adjust };
+    struct Context
+    {
+        juce::StringArray parts;             // the selected audio parts' names, for the tempo source
+        juce::String drumsUnavailable;       // why Drums cannot run, or empty
+        int numerator = 4, denominator = 4;  // the meter at the first part's start
+    };
+    static constexpr int width = 688;        // the 720 box less its padding
+    TranscriptionPanel(Mode, const transcription::Settings&, Context);
+    ~TranscriptionPanel() override;
+    const transcription::Settings& settings() const { return current; }
+    void setSettings(const transcription::Settings&);
+    std::function<void()> onChange;          // a control moved (Adjust previews it)
+    int preferredHeight() const;
+    void setAdvancedOpen(bool);
+    bool advancedOpen() const { return advanced; }
+    void reset();                            // the model's defaults for the notes
+    // Adjust: the lines under the controls.
+    void setAdjustLines(const juce::String& warning, const juce::String& counts, const juce::String& tempo, const juce::String& status);
+    // For tests: 0 Sensitivity, 1 Note length, 2 Shortest note, 3 Drum sensitivity, as their value labels read.
+    juce::String macroText(int which) const;
+    juce::String tempoText() const;
+    int cleanupShown() const;
+    juce::TextEditor* advancedField(int index);
+    juce::Slider& sensitivitySlider();
     void resized() override;
 
 private:
-    juce::OwnedArray<juce::TextButton> familyButtons;
-    juce::Label single;
-    juce::ComboBox instrument;
+    struct Content;
+    std::unique_ptr<Content> content;
+    juce::Viewport viewport;
+    Mode mode;
+    Context context;
+    transcription::Settings current;
+    bool advanced = false;
+    int shownHeight = 0; // the height last given to the dialog
+    void fitHeight();
+    void refresh();
+    void changed();
+    int layOut(bool place);
 };
 
 // The bar at the bottom of the window while a transcription runs; the project stays editable. It owns the job and
@@ -33,13 +65,15 @@ class TranscriptionStrip final : public juce::Component, private juce::Timer
 {
 public:
     explicit TranscriptionStrip(ProjectSession&);
-    void start(std::unique_ptr<transcription::Job>, std::vector<juce::ValueTree> parts, juce::String instruments);
+    // names: the parts' names, for the progress line.
+    void start(std::unique_ptr<transcription::Job>, std::vector<juce::ValueTree> parts, juce::StringArray names);
     bool running() const { return job != nullptr; }
     void cancel();
     // Tests: one poll of the job.
     void poll() { timerCallback(); }
     std::function<void()> onStarted, onFinished; // finished: the document may have changed
     std::function<void(juce::String, juce::String)> onNotice;
+    std::function<void(transcription::Record)> onKept; // D139: what Adjust needs, once the result joined the project
     void paint(juce::Graphics&) override;
     void resized() override;
 
@@ -49,64 +83,28 @@ private:
     ProjectSession& session;
     std::unique_ptr<transcription::Job> job;
     std::vector<juce::ValueTree> parts;
-    juce::String instruments;
+    juce::StringArray names;
     juce::TextButton cancelButton { "Cancel" };
 };
 
-// One download at a time; it goes on when the Settings window closes.
-class ModelDownloads final : private juce::Thread, private juce::Timer
+// D139: the built-in engine, its licences, and the removal of D131's downloaded models.
+class TranscriptionSettingsPage final : public juce::Component
 {
 public:
-    ModelDownloads();
-    ~ModelDownloads() override;
-    bool start(const transcription::Model&, const juce::File& folder);
-    void cancel() { stop.store(true); }
-    const transcription::Model* active() const { return model; }
-    float progress() const { return fraction.load(); }
-    std::function<void(const transcription::Model&)> onDone;
-    std::function<void(juce::String)> onError;
-
-private:
-    void run() override;
-    void timerCallback() override;
-    const transcription::Model* model = nullptr;
-    juce::File folder;
-    juce::Result result { juce::Result::ok() };
-    std::atomic<bool> stop { false }, finished { false };
-    std::atomic<float> fraction { 0 };
-};
-
-class TranscriptionSettingsPage final : public juce::Component, private juce::Timer
-{
-public:
-    struct Services
-    {
-        juce::PropertiesFile* settings = nullptr;
-        ModelDownloads* downloads = nullptr;
-        juce::File folder;
-        std::function<void(const transcription::Model&)> download; // asks for the licence first
-        std::function<bool()> transcribing;
-    };
-    explicit TranscriptionSettingsPage(Services);
-    const transcription::Model& selected() const;
-    bool canDownload() const;
-    bool canRemove() const;
-    void download();
+    // oldModels: where D131 kept its downloads.
+    explicit TranscriptionSettingsPage(juce::File oldModels);
+    static int64_t oldModelBytes(const juce::File& folder); // 0 when none are left
+    static bool removeOldModels(const juce::File& folder);  // to the Trash
+    bool canRemove() const { return oldModelBytes(folder) > 0; }
     void remove();
+    void refresh();
     void resized() override;
     void paint(juce::Graphics&) override;
 
 private:
-    void timerCallback() override { refresh(); }
-    void refresh();
-    void select(const transcription::Model&);
-    Services services;
-    struct Row
-    {
-        juce::TextButton name, action;
-        juce::Label size, state;
-    };
-    juce::OwnedArray<Row> rows;
-    juce::Label intro, licence;
+    juce::File folder;
+    juce::Label intro, names[4], values[4], notice, old, oldPath;
+    juce::HyperlinkButton licenceLink { "Licence", juce::URL("https://www.apache.org/licenses/LICENSE-2.0") };
+    juce::TextButton removeButton { "Remove" };
 };
 }
