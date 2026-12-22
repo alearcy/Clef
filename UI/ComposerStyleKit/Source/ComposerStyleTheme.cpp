@@ -18,7 +18,7 @@ Palette withDerived(Palette p)
     p.selectedPart = juce::Colour(p.canvas.getPerceivedBrightness() > 0.5f ? 0xffb9e4ee : 0xffbcdde4);
     p.selectedPartMuted = p.selectedPart.interpolatedWith(p.canvas, 0.6f);
     // Laid over the canvas on every other bar of the arrangement grid.
-    p.barShade = p.canvas.getPerceivedBrightness() > 0.5f ? juce::Colour(0x0a202829) : juce::Colours::black.withAlpha(0.20f);
+    p.barShade = p.canvas.getPerceivedBrightness() > 0.5f ? juce::Colour(0x06202829) : juce::Colours::black.withAlpha(0.10f);
     return p;
 }
 

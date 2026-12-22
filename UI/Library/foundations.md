@@ -83,7 +83,7 @@ stored as an application preference independent of projects.
 | selectedPart | #BCDDE4 | #B9E4EE | #BCDDE4 |
 
 `selectedPartMuted` is `selectedPart` moved 60 % towards `canvas`. `barShade` lies over the canvas on every
-other bar of the arrangement grid: black at 20 % on Dark and Grey, #202829 at 4 % on Light: a hint, quieter than the bar lines.
+other bar of the arrangement grid: black at 10 % on Dark and Grey, #202829 at 2.4 % on Light: just enough to tell the bars apart, never a visible stripe.
 
 Text on filled `peacock` or `accent` controls uses `foregroundFor(fill)` so every theme meets at
 least 4.5:1 contrast. Piano-roll black keys stay dark on Composer Light, and white pitch rows stay
