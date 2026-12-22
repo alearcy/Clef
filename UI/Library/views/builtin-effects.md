@@ -51,5 +51,6 @@ dotted) instead of milliseconds.
 ## EQ curve in the strips
 A 30 px `canvas` band at the top of the Inserts section of every mixer strip and of the channel strip,
 across the strip's (column's) full width, no gutters. A `grid` 0 dB line; the channel's first Clef EQ as a
-1.5 px `accent` curve over ±18 dB, 20 Hz–20 kHz on a log axis. No Clef EQ (or no band on): a flat 1 px
-`disabled` line. A click opens the EQ's window.
+1.5 px `accent` curve over ±18 dB, 20 Hz–20 kHz on a log axis. No band on: a flat 1 px
+`disabled` line. No Clef EQ: nothing is drawn, the strip's surface stays plain (a bare line reads as a divider); the
+space is kept, so rows never move. On a mixer strip it scrolls and clips with the sections. A click opens the EQ's window.

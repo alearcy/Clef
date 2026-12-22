@@ -86,7 +86,7 @@ public:
         // D139: the EQ curve heads the Inserts section, across the strip's full width.
         eqCurve.setTrack(track);
         eqCurve.onOpen = [this](int slot) { ask(mixer.onEffectOpen, slot); };
-        addChildComponent(eqCurve);
+        sections.addChildComponent(eqCurve);
         sections.setInterceptsMouseClicks(false, true);
         name.setBorderSize({ 0, 4, 0, 4 });
         name.setInterceptsMouseClicks(false, false);
@@ -141,7 +141,7 @@ public:
                 mixer.changed();
             };
         }
-        // D81: the freeze button beside M and S, on strips of tracks that hold parts.
+        // D81: the freeze button, on strips of tracks that hold parts. resized() gives it the parent of its row.
         freeze.setTitle("Freeze");
         freeze.setWantsKeyboardFocus(false);
         freeze.onClick = [this] { if (mixer.onTrackCommand) mixer.onTrackCommand(command::toggleFreeze, track); mixer.changed(); };
@@ -551,6 +551,9 @@ public:
         sections.setBounds(0, topGap, getWidth(), metrics.sectionHeight);
         const auto show = [&](int section) { return (metrics.sections & section) != 0; };
         int y = -metrics.scroll;
+        // Beside monitoring it scrolls and clips with the sections; among M and S it belongs to the fixed bottom.
+        auto& freezeParent = show(ProjectSession::mixerRecord) ? sections : static_cast<juce::Component&>(*this);
+        if (freeze.getParentComponent() != &freezeParent) freezeParent.addChildComponent(freeze);
         const auto rowsFor = [&](auto& list, int count, auto place)
         {
             for (int i = 0; i < count; ++i)

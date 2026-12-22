@@ -92,6 +92,43 @@ struct FreezeUIChecks
         UI::pump(50);
         const int partTracks = count(main.mixer, false);
         require(partTracks >= 4 && count(main.mixer, true) == 0, ("D81 UI: a live freeze button on every part track in mixer: " + juce::String(partTracks)).toRawUTF8());
+        // Freeze lines up with arm and monitor, and scrolls and clips with the sections like the EQ curve; without
+        // the TRACK row it sits in the fixed bottom beside M.
+        {
+            const auto sectionsBefore = session.mixerSections();
+            session.setMixerSections(ProjectSession::mixerSectionsAll);
+            main.refresh();
+            UI::pump(50);
+            const auto child = [&](const juce::String& title) { return MixerChecks::find<juce::Component>(*main.mixer.stripFor(violins), title); };
+            auto* arm = child("Arm");
+            auto* freeze = child("Freeze");
+            auto* curve = child("EQ curve");
+            require(arm != nullptr && freeze != nullptr && curve != nullptr && freeze->getParentComponent() == arm->getParentComponent()
+                    && freeze->getY() == arm->getY() && freeze->getHeight() == arm->getHeight(), "D81 UI: freeze lines up with arm and monitor");
+            require(curve->getParentComponent() == arm->getParentComponent(), "D139 UI: the EQ curve is clipped with the scrolling sections");
+            if (renders != juce::File())
+            {
+                renders.createDirectory();
+                main.setSize(1400, 1300);
+                const auto drag = [&](int delta) { main.editorDivider.onDrag(0); main.editorDivider.onDrag(delta); UI::pump(50); };
+                drag(-350);
+                UI::write(main.createComponentSnapshot(main.getLocalBounds()), renders.getChildFile("mixer-sections-all.png"));
+                drag(210); // cuts through the Inserts section
+                UI::write(main.createComponentSnapshot(main.getLocalBounds()), renders.getChildFile("mixer-sections-short.png"));
+                drag(140);
+                main.setSize(1400, 900);
+            }
+            session.setMixerSections(ProjectSession::mixerSectionsAll & ~ProjectSession::mixerRecord);
+            main.refresh();
+            UI::pump(50);
+            freeze = child("Freeze");
+            auto* muteButton = child("Mute");
+            require(freeze != nullptr && muteButton != nullptr && freeze->isVisible() && freeze->getParentComponent() == muteButton->getParentComponent()
+                    && freeze->getY() == muteButton->getY(), "D81 UI: without the TRACK row, freeze sits beside M");
+            session.setMixerSections(sectionsBefore);
+            main.refresh();
+            UI::pump(50);
+        }
         select({ violas });
         require(main.commands.enabled(command::freezeTrack) && main.commands.enabled(command::toggleFreeze) && !main.commands.enabled(command::unfreezeTrack)
                 && !main.commands.enabled(command::refreezeStale), "D81 UI: a live track can be frozen, not unfrozen");

@@ -16,7 +16,7 @@ A simplified FabFilter Pro-Q style equalizer as a normal Tracktion plugin insert
 - Per-band **Dynamic** toggle: threshold, range, attack, release; compresses (negative range) or expands (positive range) that band only, at 4:1 above the threshold up to the range. The detector hears a band-pass at the band's frequency and Q. A plugin-wide **External key** toggle makes every dynamic band listen to the plugin's sidechain input ("Sidechain L/R", routed with the window's sidechain header) instead of the track.
 - **Auto gain** toggle: compensates the average gain of the curve so on/off comparison is level-matched.
 - Real-time spectrum analyzer behind the curve, selectable pre or post EQ (or off).
-- Mixer: a mini curve on the channel strip, always visible; click opens the full editor.
+- Mixer: a mini curve on the channel strip, visible whenever the channel has a Clef EQ (its space is always reserved; without an EQ nothing is drawn); click opens the full editor.
 - UI uses kit primitives only: knob cells (52/56 pitch), segmented controls, field buttons and node boxes like the FX rack.
 
 - The mini curve spans 100 % of the mixer strip width and of the channel strip width.
