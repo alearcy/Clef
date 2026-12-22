@@ -5,6 +5,9 @@ namespace composer::style
 {
 // Shared geometry and readouts for mixer channels and both inspector columns.
 inline constexpr int faderWidth = 38, meterWidth = 14;
+// D140: the gain-reduction column right of the stereo meter, 2 px away; always shown, idle when empty.
+inline constexpr int reductionWidth = 5, reductionGap = 3;
+inline constexpr float reductionRangeDb = 24.0f;
 
 inline void configureChannelValue(juce::Label& label, bool level)
 {
@@ -81,5 +84,19 @@ inline void paintStereoMeter(juce::Graphics& g, juce::Rectangle<int> area, Level
     g.drawRect(area.expanded(1), 1);
     paintLevelMeter(g, area.withWidth(bar).toFloat(), left);
     paintLevelMeter(g, area.withTrimmedLeft(bar + 2).toFloat(), right);
+}
+
+// D140: gain reduction (dB, <= 0) as a `solo` (yellow) bar falling from the top of a `background` well,
+// 0 to −24 dB over the meter's height on a linear dB scale, in the stereo meter's `divider` outline.
+inline void paintGainReduction(juce::Graphics& g, juce::Rectangle<int> area, float reductionDb)
+{
+    g.setColour(colours::divider);
+    g.drawRect(area.expanded(1), 1);
+    g.setColour(colours::background);
+    g.fillRect(area);
+    const auto fraction = juce::jlimit(0.0f, 1.0f, -reductionDb / reductionRangeDb);
+    if (fraction <= 0.0f) return;
+    g.setColour(colours::solo);
+    g.fillRect(area.toFloat().withHeight(static_cast<float>(area.getHeight()) * fraction));
 }
 }

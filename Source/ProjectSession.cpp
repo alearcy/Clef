@@ -13,6 +13,7 @@
 #include "MidiChaseState.h"
 #include "CountIn.h"
 #include "StereoWidthPlugin.h"
+#include "BuiltinFx.h"
 #include "PartGainPlugin.h"
 #include "ChannelMutePlugin.h"
 #include "ParameterAction.h"
@@ -616,6 +617,14 @@ juce::Result ProjectSession::setFollowPlayhead(bool follow)
 void ProjectSession::showOnLoad(te::Plugin& plugin)
 {
     if (!isFront() || !openPluginOnLoad()) return;
+    // D139-D141: Clef's own effects have their editor at once. The picker closes asynchronously, and
+    // Tracktion refuses a window while it is still modal, so the window opens on the next message.
+    if (builtinFx::isType(plugin.getPluginType()))
+    {
+        juce::MessageManager::callAsync([alive = std::weak_ptr<int>(lifetime), safe = te::SafeSelectable<te::Plugin>(plugin)]
+        { if (!alive.expired() && safe != nullptr) safe->showWindowExplicitly(); });
+        return;
+    }
     auto* external = dynamic_cast<te::ExternalPlugin*>(&plugin);
     if (external == nullptr) return;
     if (external->getAudioPluginInstance() && juce::Component::getCurrentlyModalComponent() == nullptr)

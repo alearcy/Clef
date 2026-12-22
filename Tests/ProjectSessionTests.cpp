@@ -53,6 +53,7 @@ void require(bool condition, const char* message)
 #include "TrackCreationChecks.h"
 #include "TrackKindChecks.h"
 #include "SidechainChecks.h"
+#include "BuiltinFxChecks.h"
 #include "RackChecks.h"
 #include "RackMidiChecks.h"
 #include "RackPerformanceChecks.h"
@@ -764,6 +765,7 @@ int main(int argc, char** argv)
         checkTrackRouting(directory, argc > 2 && juce::String(argv[1]) == "--render-commands" ? juce::File(argv[2]) : juce::File());
         checkTrackCreation(directory);
         composer::SidechainChecks::run(directory);
+        composer::BuiltinFxChecks::run(directory); // D139-D141
         composer::RackChecks::run(directory);
         composer::RackMidiChecks::run(directory);
         composer::RackPerformanceChecks::run(directory);
