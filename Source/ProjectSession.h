@@ -769,6 +769,14 @@ public:
     // last insert, immediately before the fader. This is how a new FX lands between two others.
     juce::Result loadEffect(const juce::PluginDescription&, const juce::ValueTree&, int beforeSlot = -1);
     juce::StringArray effectNames(const juce::ValueTree&) const;
+    // D139: the channel's first Clef EQ insert as a curve for the mixer and the inspector: `points` dB values on a
+    // log axis from 20 Hz to 20 kHz (the exact digital response), its insert slot, and whether a band is on.
+    // `present` is false when the channel has no Clef EQ; the strips then draw a flat, disabled line.
+    struct EqCurve { bool present = false, active = false; int slot = -1; std::vector<float> db; };
+    EqCurve eqCurve(const juce::ValueTree& identity, int points) const;
+    // D140: the deepest live gain reduction (dB, <= 0) of the channel's inserts that report one (Clef Compressor);
+    // 0 when none does. The strips' yellow column reads it.
+    float gainReductionDb(const juce::ValueTree& identity) const;
     bool effectBypassed(int slot, const juce::ValueTree&) const;
     // FX 1 on a hybrid channel is an insert like any other, so it can be bypassed too.
     bool instrumentBypassed(const juce::ValueTree&) const;

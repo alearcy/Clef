@@ -12,6 +12,9 @@
 #include "MidiChaseState.h"
 #include "CountIn.h"
 #include "StereoWidthPlugin.h"
+#include "BuiltinFx.h"
+#include "BuiltinEqPlugin.h"
+#include "BuiltinCompressorPlugin.h"
 #include "PartGainPlugin.h"
 #include "ChannelMutePlugin.h"
 #include "ParameterAction.h"
@@ -664,6 +667,7 @@ juce::Array<juce::PluginDescription> ProjectSession::effects() const
     for (const auto& description : engine->getPluginManager().knownPluginList.getTypes())
         if (!description.isInstrument && (description.pluginFormatName == "VST3" || description.pluginFormatName == "AudioUnit"))
             result.add(description);
+    result.addArray(builtinFx::descriptions()); // D139-D141: Clef's own effects list like any plugin
     return result;
 }
 namespace
@@ -680,6 +684,8 @@ std::vector<te::Plugin*> effectPlugins(te::AudioTrack& track)
             if (!static_cast<bool>(external->state["composerInstrument"])) result.push_back(external);
         }
         else if (auto* rack = dynamic_cast<te::RackInstance*>(plugin); rack != nullptr && !static_cast<bool>(rack->state["composerInstrument"]))
+            result.push_back(plugin);
+        else if (builtinFx::isType(plugin->getPluginType())) // D139-D141
             result.push_back(plugin);
     }
     return result;
@@ -701,6 +707,52 @@ juce::StringArray ProjectSession::effectNames(const juce::ValueTree& identity) c
             names.add(plugin->getName() + (missingPlugin(*plugin) ? " (missing)" : ""));
     return names;
 }
+ProjectSession::EqCurve ProjectSession::eqCurve(const juce::ValueTree& identity, int points) const
+{
+    EqCurve curve;
+    auto* track = resolveTrack(identity);
+    if (track == nullptr || points < 2) return curve;
+    const auto plugins = effectPlugins(*track);
+    for (size_t slot = 0; slot < plugins.size(); ++slot)
+        if (auto* eq = dynamic_cast<builtinFx::EqualizerPlugin*>(plugins[slot]))
+        {
+            curve.present = true;
+            curve.slot = static_cast<int>(slot);
+            curve.active = eq->isEnabled() && eq->anyBandOn();
+            curve.db.resize(static_cast<size_t>(points), 0.0f);
+            if (curve.active)
+            {
+                // One design per band, then the exact response at every point.
+                const auto rate = eq->currentSampleRate();
+                std::vector<composer::eq::Biquad> sections;
+                for (const auto& band : eq->allSettings())
+                {
+                    if (!band.enabled) continue;
+                    int count = 0;
+                    const auto designed = composer::eq::design(band, band.gainDb, rate, count);
+                    sections.insert(sections.end(), designed.begin(), designed.begin() + count);
+                }
+                for (int p = 0; p < points; ++p)
+                {
+                    const auto hz = std::min(20.0 * std::pow(1000.0, static_cast<double>(p) / (points - 1)), 0.4999 * rate);
+                    double db = 0.0;
+                    for (const auto& c : sections) db += composer::eq::magnitudeDb(c, 2.0 * composer::eq::pi * hz / rate);
+                    curve.db[static_cast<size_t>(p)] = static_cast<float>(db);
+                }
+            }
+            break;
+        }
+    return curve;
+}
+float ProjectSession::gainReductionDb(const juce::ValueTree& identity) const
+{
+    float deepest = 0.0f;
+    if (auto* track = resolveTrack(identity))
+        for (auto* plugin : effectPlugins(*track))
+            if (auto* compressor = dynamic_cast<builtinFx::CompressorPlugin*>(plugin); compressor != nullptr && compressor->isEnabled())
+                deepest = juce::jmin(deepest, compressor->liveReductionDb());
+    return deepest;
+}
 juce::Result ProjectSession::loadEffect(const juce::PluginDescription& description, const juce::ValueTree& identity,
                                          int beforeSlot)
 {
@@ -708,14 +760,16 @@ juce::Result ProjectSession::loadEffect(const juce::PluginDescription& descripti
     if (track == nullptr) return juce::Result::fail("Track no longer exists.");
     if (beforeSlot >= 0 && insertFrozen(identity, beforeSlot)) return juce::Result::fail(frozenMessage); // D81: live inserts only
     if (trackDisabled(track->state)) return juce::Result::fail(trackDisable::message); // D83
-    if (description.isInstrument || (description.pluginFormatName != "VST3" && description.pluginFormatName != "AudioUnit"))
+    const bool builtin = builtinFx::isBuiltin(description);
+    if (!builtin && (description.isInstrument || (description.pluginFormatName != "VST3" && description.pluginFormatName != "AudioUnit")))
         return juce::Result::fail("Choose a VST3 or Audio Unit audio effect.");
     const auto existing = effectPlugins(*track);
     if (beforeSlot < -1 || beforeSlot > static_cast<int>(existing.size()))
         return juce::Result::fail("The insert slot no longer exists.");
     // Loading keeps the transport running; Tracktion rebuilds the graph around the new insert.
-    engine->getPluginManager().knownPluginList.addType(description);
-    auto plugin = edit->getPluginCache().createNewPlugin(te::ExternalPlugin::xmlTypeName, description);
+    if (!builtin) engine->getPluginManager().knownPluginList.addType(description);
+    auto plugin = builtin ? edit->getPluginCache().createNewPlugin(te::createValueTree(te::IDs::PLUGIN, te::IDs::type, builtinFx::typeOf(description)))
+                          : edit->getPluginCache().createNewPlugin(te::ExternalPlugin::xmlTypeName, description);
     if (plugin == nullptr) return juce::Result::fail("Effect creation failed; the previous chain is retained.");
     // Serial inserts sit before the fader, so the trim, the meter and the sends see the processed
     // signal. The insertion index is a plugin position, not a list-state child index.
@@ -884,7 +938,8 @@ juce::Result ProjectSession::showEffectEditor(int slot, const juce::ValueTree& i
     auto* external = dynamic_cast<te::ExternalPlugin*>(plugin);
     if (external != nullptr && external->isDisabled())
         return juce::Result::fail(quarantineMessage(external->getName(), quarantine->reason(external->getIdentifierString())));
-    if (external == nullptr || !external->getAudioPluginInstance()) return juce::Result::fail("Effect unavailable. Scan plugins and load it again.");
+    if (!builtinFx::isType(plugin->getPluginType()) && (external == nullptr || !external->getAudioPluginInstance()))
+        return juce::Result::fail("Effect unavailable. Scan plugins and load it again.");
     plugin->showWindowExplicitly();
     return juce::Result::ok();
 }
