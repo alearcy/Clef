@@ -20,7 +20,6 @@ A spec in `Specs/` that this list does not link is done.
 
 **Important findings of the 2026-12-23 audit** (composer, 2026-12-23: after the critical ones, before the minor ones in
 `TECH_DEBT.md`). E03/D136, E13 and E14 above belong to the same group.
-- [D143 — A smooth playhead and continuous scrolling](Specs/D143-Smooth-Playhead.md) — implemented on branch; check on the 144 Hz monitor pending
 - Track names that stay distinguishable when shortened, in the headers and the mixer
 - Text sizes: 11–12 px minimum from the kit's tokens, and an interface scale
 - Track header density: M, S and active states first, the rest on hover

@@ -1,6 +1,6 @@
 # D143 — A smooth playhead and continuous scrolling
 
-Status: approved 2026-12-23, implemented; the composer's check on the 144 Hz monitor is open. [History and evidence](../Evidence/D143-Smooth-Playhead.md).
+Status: DONE. [History and evidence](../Evidence/D143-Smooth-Playhead.md).
 
 Builds on [D04](D04-Transport.md) (moving playhead), [D121](D121-Editor-In-Place.md) (one ruler for Sequencer and
 Editor), [D125](D125-Project-Overview-Footer.md) (following yields to a manual pan) and

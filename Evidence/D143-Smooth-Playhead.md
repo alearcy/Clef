@@ -25,4 +25,5 @@
 - `ctest` in `build-release`: 113 of 114 with `-j 4`, `ProjectSession` failing only on the number of registered commands (633 → 634
   for the new one; it passes after the update); `LoadTest100` and `Transport` alone: pass; `LoadTemplate` skipped (no template given).
   `PlayheadUI` also passes in the Debug tree.
-- Open: the composer's check on the 144 Hz monitor (Acceptance 4).
+- Composer's check on the 144 Hz monitor, `build-release` app: "Fluida, chiudi" (Acceptance 4). No dropouts or other problems
+  were reported; the mouse-held case was not commented on separately.
