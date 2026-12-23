@@ -384,6 +384,7 @@ struct LoadTestChecks
             print("playhead tick while playing", frames(reps * 4, [&](int)
             {
                 advance();
+                main.updatePlayheads(now() * 0.001);
                 main.timerCallback();
                 UIPerformanceChecks::paintArea(main, strip);
                 UIPerformanceChecks::paintArea(main, rollStrip);

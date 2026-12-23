@@ -83,6 +83,11 @@ void PianoRoll::paint(juce::Graphics& g)
 
 void PianoRoll::setPlayhead(double projectBeat)
 {
+    movePlayhead(projectBeat);
+    updateAtPlayhead(projectBeat);
+}
+void PianoRoll::updateAtPlayhead(double projectBeat)
+{
     const auto beat = projectBeat - session.editorOriginInBeats();
     // Keybed feedback: live-held input, a key the pointer is holding down, plus committed notes under
     // a running playhead.
@@ -126,8 +131,12 @@ void PianoRoll::setPlayhead(double projectBeat)
     // D06.3: the keybed's scale marks follow the scale at the playhead.
     if (const auto scale = session.scaleAt(projectBeat); scale != markScale) { markScale = scale; if (keyboard) keyboard->repaint(); }
     if (scoreShown()) scoreLane->setSounding(beat);
+    if (std::exchange(updatedBeat, beat) != beat && onHarmonyChanged) onHarmonyChanged();
+}
+void PianoRoll::movePlayhead(double projectBeat)
+{
+    const auto beat = projectBeat - session.editorOriginInBeats();
     if (beat == playheadBeat) return;
-    if (onHarmonyChanged) onHarmonyChanged();
     const auto invalidate = [this](double position)
     {
         const auto left = leftWidth();

@@ -697,6 +697,20 @@ double ProjectSession::displayPositionInBeats() const
     const auto heard = std::max(0.0, edit->getTransport().getPosition().inSeconds() - latency);
     return edit->tempoSequence.toBeats(te::TimePosition::fromSeconds(heard)).inBeats();
 }
+double ProjectSession::playheadSeconds() const
+{
+    const auto& transport = edit->getTransport();
+    auto position = transport.getPosition();
+    if (!isPlaying()) return position.inSeconds();
+    // The same audible time the transport copies at 50 Hz. A locate still on its way to the audio thread counts as done;
+    // a playlist's jump, posted ahead of the end of its block (D53), does not.
+    if (auto* context = transport.getCurrentPlaybackContext(); context != nullptr && context->isPlaybackGraphAllocated())
+    {
+        const auto locate = playlistPosted ? std::nullopt : context->getPendingPositionChange();
+        position = locate.value_or(context->getAudibleTimelineTime());
+    }
+    return std::max(0.0, position.inSeconds() - host->monitorFx().compensationSeconds());
+}
 int ProjectSession::masterOutputPair() const
 {
     auto* track = edit != nullptr ? resolveTrack(masterTrackIdentity()) : nullptr;

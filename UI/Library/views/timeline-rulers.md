@@ -26,6 +26,8 @@ Shared by the arrangement and the piano roll.
   cancels. The band never scrubs.
 - **Playhead**: one unbroken `accent` line with a white edge and a single triangle at the top of the visible
   ruler, drawn over every lane below it (global lanes, track band, track rows, pinned tracks) and never over the
-  header column. Lanes draw none of their own.
+  header column. Lanes draw none of their own. While the transport runs it moves on every display frame (D143). Settings ›
+  General chooses how the views follow it: by pages, or continuously, with the playhead still at the centre of the visible
+  time area while the music scrolls.
 - Grid tiers are suppressed, not aliased: bars always; beats above 7 px per beat; subdivision above
   7 px per subdivision (`minimumGridPixels`).

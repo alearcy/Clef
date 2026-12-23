@@ -203,6 +203,19 @@ float Arrangement::localXOfBeat(double beat) const
 {
     return getLocalPoint(timeline.get(), juce::Point<float>(timeline->xOfBeat(beat), 0.0f)).x;
 }
+double Arrangement::localXOfBeatExact(double beat) const
+{
+    return viewport.getX() + timeline->xOfBeatExact(beat) - viewport.getViewPositionX();
+}
+int Arrangement::timeAreaX() const { return viewport.getX() + timeline->labelWidth; }
+int Arrangement::timeAreaWidth() const { return std::max(0, viewport.getMaximumVisibleWidth() - timeline->labelWidth); }
+void Arrangement::followTo(double x)
+{
+    const auto visible = viewport.getMaximumVisibleWidth();
+    if (const auto end = (x + visible - timeline->labelWidth - timeline->leadIn) / timeline->scale; end > timeline->axisEnd)
+        timeline->axisEnd = end + visible / timeline->scale;
+    layoutAxis(x);
+}
 int Arrangement::bodyTop() const { return viewport.getY() + timeline->headerHeight(); }
 int Arrangement::rulerBottom() const { return viewport.getY() + timeline->rulerHeight(); }
 double Arrangement::axisWidth() const { return std::round(timeline->labelWidth + timeline->leadIn + timeline->axisEnd * timeline->scale); }
@@ -1260,7 +1273,12 @@ juce::Rectangle<int> Arrangement::importAnchor() const
 }
 void Arrangement::setPlayhead(double projectBeat)
 {
-    timeline->setPlayhead(projectBeat);
+    movePlayhead(projectBeat);
+    updateAtPlayhead(projectBeat);
+}
+void Arrangement::movePlayhead(double projectBeat) { timeline->setPlayhead(projectBeat); }
+void Arrangement::updateAtPlayhead(double projectBeat)
+{
     timeline->lane.setPlayhead(projectBeat);
     timeline->markers.setPlayhead(projectBeat);
     timeline->chords.setPlayhead(projectBeat);
@@ -1337,6 +1355,7 @@ void Arrangement::refresh(bool trackControls)
         noteLengthBox.setVisible(inlineTrack && toolRow);
         layoutTools();
     }
+    const juce::ScopedValueSetter<bool> setting(settingView, true);
     if (!(scaleGlide && scaleGlide->moving())) timeline->setScale(session.viewZoom().arrangementPixelsPerBeat);
     updateWaveformZoomButton();
     gainLinesButton.setToggleState(session.showGainLines(), juce::dontSendNotification);
@@ -1395,6 +1414,7 @@ float Arrangement::partArrival(const PartInfo& p) const
 }
 void Arrangement::setScale(double pixelsPerBeat, double view, bool glide)
 {
+    const juce::ScopedValueSetter<bool> setting(settingView, true);
     const double fromScale = timeline->scale, fromView = horizontalView();
     if (scaleGlide) scaleGlide->jump(1.0f); // a glide in flight retargets from where it is shown
     auto zoom = session.viewZoom();
@@ -1410,6 +1430,7 @@ void Arrangement::setScale(double pixelsPerBeat, double view, bool glide)
         if (!scaleGlide)
             scaleGlide = std::make_unique<style::motion::Tween>(*this, [this]
             {
+                const juce::ScopedValueSetter<bool> gliding(settingView, true);
                 const auto p = static_cast<double>(scaleGlide->value());
                 timeline->setScale(glideFromScale + (glideToScale - glideFromScale) * p);
                 layoutAxis(glideFromView + (glideToView - glideFromView) * p);

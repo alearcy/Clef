@@ -15,6 +15,7 @@
 #include "StepInput.h"
 #include "ChannelStrip.h"
 #include "Mixer.h"
+#include "PlayheadMotion.h"
 #include "RackEditor.h"
 #include "PlaylistPanel.h"
 #include "AssistantPanel.h"
@@ -111,6 +112,7 @@ private:
     friend struct RecordingLatencyDeviceChecks;
     friend struct LoadTestChecks; // E08: measures the window at project scale
 friend struct TemplateUIChecks;
+    friend struct PlayheadUIChecks; // D143
     friend struct AudioFadeUIChecks;
     friend struct AudioTakesUIChecks;
     friend struct UIPerformanceChecks;
@@ -286,6 +288,14 @@ friend struct TemplateUIChecks;
     void showRecordModeMenu();
     void showCountInMenu();
     void followPlayhead(double beat);
+    // D143: MainComponentPlayhead.cpp.
+    void updatePlayheads(double frameSeconds);
+    double followContinuously(double beat, double frameSeconds, ScrollFollow::Jump);
+    void timelineViewMoved();
+    PlayheadClock playheadClock;
+    ScrollFollow scrollFollow;
+    bool playheadRolling = false;
+    double shownBeat = 0, shownFrame = 0, lastTimelineView = 0;
     void updateCountInButton();
     void showTrackRecordModeMenu(const juce::ValueTree& track, juce::Component& anchor);
     void showAutomationSettings();
@@ -845,6 +855,6 @@ friend struct TemplateUIChecks;
     juce::Point<int> laidOutSize;
     std::unique_ptr<juce::Thread> startupPluginScanner;
     // Last, so it stops before anything it reads is destroyed.
-    juce::VBlankAttachment readoutFrames { this, [this] { updatePositionReadouts(); } };
+    juce::VBlankAttachment readoutFrames { this, [this](double seconds) { updatePlayheads(seconds); updatePositionReadouts(); } };
 };
 }

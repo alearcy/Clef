@@ -253,7 +253,9 @@ UI13, `composer::style::motion` (`ComposerStyleMotion.h`, on `juce_animation`), 
 - macOS Reduce Motion makes every move instant and keeps the `fast` colour fades.
 - Off screen (renders, snapshots, tests) every transition lands at once, so snapshots stay
   deterministic. Above 500 notes or parts a change is instant.
-- Not animated: the playhead, meters, audio-driven displays, scrolling during playback, plugin windows.
+- Not animated: the playhead, meters, audio-driven displays, scrolling during playback, plugin windows. The playhead and
+  continuous scrolling move with the engine on every display frame (D143); only the catch-up that centres a playhead away
+  from the centre glides, over `slow`.
 - Use the kit: `motion::shown` for state fades in a painter, `Tween` for a value, `crossFade` for a
   content switch, `reveal` for a view that opens out of a region (D121), `fadeIn` for a window or overlay. No ad-hoc timers.
   `crossFade` and `reveal` blend a before and an after picture on an opaque overlay: the content

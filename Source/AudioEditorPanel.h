@@ -1,5 +1,6 @@
 #pragma once
 #include "ComposerTheme.h"
+#include "PlayheadMotion.h"
 #include "ProjectSession.h"
 #include "WaveformDrawing.h"
 #include "AutomationLane.h"
@@ -47,6 +48,14 @@ public:
     // The host's status row and the registry's Delete for the panel's selection.
     std::function<void(const juce::String&)> onStatus;
     std::function<void()> onDeleteKey;
+    // D143: the host moves the playhead on every display frame and scrolls the view under it, both in seconds
+    // (the view in pixels along the time axis). onScrolled: the composer scrolled in time by hand.
+    void movePlayhead(double seconds);
+    ScrollFollow::Axis followAxis(double seconds) const;
+    double timeScale() const { return pixelsPerSecond; }
+    bool showsTime(double seconds) const; // the shown parts sound there
+    void followTo(double x);
+    std::function<void()> onScrolled;
     // D75: the Stretch section's Mode menu (the part menu's Stretch Mode rows, bound to the registry).
     std::function<juce::PopupMenu()> stretchModeMenu;
     // D77: the lanes' Gain lines toggle runs the registry's Show Gain Lines in Audio Editor (the editor's own).
@@ -65,6 +74,7 @@ public:
                          handleHeight = 14, minimumLane = 96;
 
 private:
+    friend struct PlayheadUIChecks; // D143
     friend struct AudioQuantiseUIChecks;
     friend struct GainCurveUIChecks;
     friend struct StretchModeUIChecks;
@@ -167,7 +177,7 @@ private:
     void showThreshold(double db);
     void commitThreshold(double from, double to);
     bool wasDetecting = false;
-    double playheadSeconds = 0; // where the playhead is drawn; the timer moves it
+    double playheadSeconds = 0; // where the playhead is drawn; movePlayhead moves it
     std::unique_ptr<Drawer> drawer;
     // D77: every lane shows its part's gain line, edited as the arrangement's (the lane runs in seconds). Select
     // near the line or a point; Cmd-click adds a point, Alt-click on a point removes it; a part without points drags

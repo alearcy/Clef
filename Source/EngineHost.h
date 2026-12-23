@@ -2,6 +2,7 @@
 #include <tracktion_engine/tracktion_engine.h>
 #include <functional>
 #include <memory>
+#include <optional>
 #include "MonitorFx.h"
 #include "AudioDiagnostics.h"
 #include "RecordingLatency.h"
@@ -46,6 +47,8 @@ public:
     std::shared_ptr<AppClipboard> clipboard; // after the engine: it goes before it
     ProjectSession* front = nullptr;
     bool playbackInitialised = false;
+    // D143: read on every display frame, so kept here once read from the settings file.
+    std::optional<bool> followPlayhead, continuousScrolling;
     bool launchChecked = false; // D97/D88: the interrupted-load marker is judged once per launch
 
 private:

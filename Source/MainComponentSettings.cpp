@@ -815,6 +815,7 @@ void MainComponent::showSettings(int category)
         } });
     categories.push_back({ "General", {
         Setting { "Follow playhead", "Arrangement and piano roll scroll with the playhead", "follow playhead scroll sync arrangement piano roll" },
+        Setting { "Scrolling", "Page, or continuous under a still playhead", "scrolling continuous page playhead centre center follow" },
         Setting { "Open plugin window on load", "A loaded plugin shows its window at once", "plugin window open load editor" },
         Setting { "Autosave", "Minutes between crash-recovery snapshots", "autosave auto save recovery backup snapshot interval minutes crash" } },
         [safe]() -> std::unique_ptr<juce::Component>
@@ -830,8 +831,27 @@ void MainComponent::showSettings(int category)
                 button->onClick = [safe, raw, id, state] { if (!safe) return; safe->commands.invoke(id); raw->setToggleState(state(), juce::dontSendNotification); };
                 rows->add(label, std::move(button), caption);
             };
-            toggle("Follow playhead", command::toggleFollowPlayhead, [safe] { return safe && safe->session.followPlayhead(); },
+            // D143: how the views follow, while Follow playhead is on.
+            auto scrolling = std::make_unique<style::SegmentedControl>(juce::StringArray { "Page", "Continuous" });
+            scrolling->setTitle("Scrolling");
+            scrolling->setSelected(safe->session.continuousScrolling() ? 1 : 0);
+            scrolling->setEnabled(safe->session.followPlayhead());
+            scrolling->segment(1).setTooltip(withShortcut("Continuous", safe->commands.shortcut(command::toggleContinuousScrolling), "  ("));
+            scrolling->onSelect = [safe, control = scrolling.get()](int index)
+            {
+                if (!safe) return;
+                if ((index == 1) != safe->session.continuousScrolling()) safe->commands.invoke(command::toggleContinuousScrolling);
+                control->setSelected(safe->session.continuousScrolling() ? 1 : 0);
+            };
+            toggle("Follow playhead", command::toggleFollowPlayhead, [safe, control = juce::Component::SafePointer<juce::Component>(scrolling.get())]
+                   {
+                       const bool on = safe && safe->session.followPlayhead();
+                       if (control != nullptr) control->setEnabled(on);
+                       return on;
+                   },
                    "During playback, recording and after a locate, the arrangement and the piano roll scroll to keep the playhead in view");
+            rows->add("Scrolling", std::move(scrolling),
+                      "Page jumps when the playhead leaves the view; Continuous keeps it at the centre and scrolls the music");
             toggle("Open plugin on load", command::toggleOpenPluginOnLoad, [safe] { return safe && safe->session.openPluginOnLoad(); },
                    "A loaded instrument or effect opens its window at once; off, a double-click on its slot opens it");
             auto every = std::make_unique<juce::Slider>();

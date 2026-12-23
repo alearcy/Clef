@@ -39,8 +39,6 @@ Taken up before the other entries, in this order, once the important ones in `TA
    `Source/MainComponentDocument.cpp`.
 9. **Painting muted parts is quadratic in their number** (read). Start: `mutedBelow` in
    `Source/ArrangementTimelinePaint.cpp`.
-10. **Following the playhead reads the settings file's property on every tick** (read). Start:
-    `MainComponent::followPlayhead`, keep the value and update it when the setting changes.
 
 ## Large plugin state in separate files of the package
 

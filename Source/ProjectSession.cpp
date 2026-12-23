@@ -606,12 +606,28 @@ juce::Result ProjectSession::setOpenPluginOnLoad(bool open)
 }
 bool ProjectSession::followPlayhead() const
 {
-    return engine->getPropertyStorage().getPropertiesFile().getBoolValue("followPlayhead", true);
+    if (!host->followPlayhead)
+        host->followPlayhead = engine->getPropertyStorage().getPropertiesFile().getBoolValue("followPlayhead", true);
+    return *host->followPlayhead;
 }
 juce::Result ProjectSession::setFollowPlayhead(bool follow)
 {
     auto& properties = engine->getPropertyStorage().getPropertiesFile();
     properties.setValue("followPlayhead", follow);
+    host->followPlayhead = follow;
+    return properties.saveIfNeeded() ? juce::Result::ok() : juce::Result::fail("The playhead setting could not be saved.");
+}
+bool ProjectSession::continuousScrolling() const
+{
+    if (!host->continuousScrolling)
+        host->continuousScrolling = engine->getPropertyStorage().getPropertiesFile().getBoolValue("continuousScrolling", false);
+    return *host->continuousScrolling;
+}
+juce::Result ProjectSession::setContinuousScrolling(bool continuous)
+{
+    auto& properties = engine->getPropertyStorage().getPropertiesFile();
+    properties.setValue("continuousScrolling", continuous);
+    host->continuousScrolling = continuous;
     return properties.saveIfNeeded() ? juce::Result::ok() : juce::Result::fail("The playhead setting could not be saved.");
 }
 void ProjectSession::showOnLoad(te::Plugin& plugin)

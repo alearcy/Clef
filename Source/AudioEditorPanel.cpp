@@ -242,14 +242,33 @@ void AudioEditorPanel::timerCallback()
     if (detecting || preparing || wasDetecting) reload();
     wasDetecting = detecting;
     if (detecting) repaint(bandBounds()); // the detection sweep
-    // Only the playhead moves by itself: its old and new column repaint, never the waveforms.
-    const auto now = session.secondsAtBeat(session.positionInBeats());
-    if (now == playheadSeconds) return;
+}
+void AudioEditorPanel::movePlayhead(double seconds)
+{
+    if (seconds == playheadSeconds) return;
+    // Only its old and new column repaint, never the whole waveforms.
     const auto t = timeline();
-    const auto column = [&](double seconds) { return juce::Rectangle<int>(juce::roundToInt(std::floor(xOf(seconds))) - 1, t.getY(), 3, t.getHeight()); };
+    const auto column = [&](double at) { return juce::Rectangle<int>(juce::roundToInt(std::floor(xOf(at))) - 1, t.getY(), 3, t.getHeight()); };
     repaint(column(playheadSeconds));
-    playheadSeconds = now;
+    playheadSeconds = seconds;
     repaint(column(playheadSeconds));
+}
+ScrollFollow::Axis AudioEditorPanel::followAxis(double seconds) const
+{
+    const auto view = std::round(viewStart * pixelsPerSecond);
+    return { seconds * pixelsPerSecond, view, timeline().getWidth(), std::min(0.0, view), {} };
+}
+bool AudioEditorPanel::showsTime(double seconds) const
+{
+    return std::any_of(lanes.begin(), lanes.end(), [seconds](const Lane& l) { return seconds >= l.start && seconds <= l.start + l.length; });
+}
+void AudioEditorPanel::followTo(double x)
+{
+    const auto start = x / pixelsPerSecond;
+    if (start == viewStart) return;
+    viewStart = start;
+    viewFitted = true;
+    repaint();
 }
 
 juce::Rectangle<int> AudioEditorPanel::timeline() const
@@ -971,7 +990,10 @@ void AudioEditorPanel::mouseWheelMove(const juce::MouseEvent& e, const juce::Mou
         clampLaneScroll();
     }
     else
+    {
         viewStart -= (std::abs(wheel.deltaX) > std::abs(wheel.deltaY) ? wheel.deltaX : wheel.deltaY) * 200.0 / pixelsPerSecond;
+        if (onScrolled) onScrolled();
+    }
     viewFitted = true;
     repaint();
 }

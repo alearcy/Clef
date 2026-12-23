@@ -22,6 +22,10 @@ public:
     // F08: trackControls false leaves the track headers to the caller, which refreshes them once right after.
     void refresh(bool trackControls = true);
     void setPlayhead(double projectBeat);
+    // D143: movePlayhead draws the line, on every display frame; updateAtPlayhead refreshes what depends on the
+    // position (lane headers, the takes being recorded), at the status rate. setPlayhead does both.
+    void movePlayhead(double projectBeat);
+    void updateAtPlayhead(double projectBeat);
     // Follow playhead: scrolls by a page when the playhead leaves the visible time range.
     void revealPlayhead(double projectBeat);
     bool isGliding() const;
@@ -112,6 +116,13 @@ public:
     void restoreView(double pixelsPerBeat, double view, bool glide = false) { setScale(pixelsPerBeat, view, glide); }
     double viewScale() const { return timelineScale(); }
     double viewX() const { return horizontalView(); }
+    double localXOfBeatExact(double beat) const; // localXOfBeat, exact at any zoom
+    int timeAreaX() const;                        // D143: the visible time area, right of the track column
+    int timeAreaWidth() const;
+    // D143: a scroll that follows the playhead; past the content the timeline grows by a page.
+    void followTo(double x);
+    // True while a refresh, a zoom or its glide moves the view, so the move is not a scroll by hand.
+    bool isSettingView() const { return settingView; }
     void scrollViewTo(double x) { scrollHorizontally(x); }
     std::pair<double, double> visibleBeatRange() const;
     void scrollToBeat(double startBeat);
@@ -280,6 +291,7 @@ private:
     friend struct TrackKindChecks; // D100: empty-space gestures and the track menu
     friend struct AudioEditingUIChecks; // D05: drops, trims, pending import and snapshots
     friend struct StretchModeUIChecks; // D75: the Stretch Mode submenus
+    friend struct PlayheadUIChecks; // D143
     friend struct AudioFadeUIChecks; // D70: fade handles, gestures, chips and snapshots
     friend struct AudioTakesUIChecks; // D76: take lanes, cut crossfades and slip
     friend struct AudioQuantiseUIChecks; // D73: the audio part menu rows
@@ -374,6 +386,7 @@ private:
     // UI13: a command (no pointer anchor) or a fit glides the view over `base`; the session holds the
     // target at once.
     void setScale(double pixelsPerBeat, double view, bool glide = false);
+    bool settingView = false;
     std::unique_ptr<style::motion::Tween> scaleGlide;
 public:
     // UI14: how long the next fit or zoom command glides; the Editor's switch makes it as long as the switch.

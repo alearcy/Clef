@@ -86,8 +86,13 @@ the document.
 The Render category's second row, **Freeze tail**: a [value slider](../components/fader.md#value-slider), 0–30 s in
 0.1 s steps, default 2.0 s, with its caption. An application setting; it applies to the next freeze.
 
+## Scrolling (D143)
+The General category's second row, under Follow playhead: a two-segment
+[segmented control](../components/segmented-control.md), *Page | Continuous*, default Page, disabled while Follow
+playhead is off, with its caption. An application setting, also the command Continuous scrolling.
+
 ## Autosave
-The General category's third row, **Autosave every**: a value slider, 1–30 min in whole minutes, default 5, with its
+The General category's fourth row, **Autosave every**: a value slider, 1–30 min in whole minutes, default 5, with its
 caption. An application setting: the interval between crash-recovery snapshots of a modified project (composer
 request 2026-12-21: one minute was too often). There is no Off: the recovery snapshot protects unsaved work.
 

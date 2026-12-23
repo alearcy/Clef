@@ -114,6 +114,10 @@ public:
     void paint(juce::Graphics&) override;
     void paintOverChildren(juce::Graphics&) override;
     void setPlayhead(double projectBeat);
+    // D143: movePlayhead draws the line, on every display frame; updateAtPlayhead refreshes what depends on the
+    // position (lit keys, lane values, the score, the take being recorded), at the status rate. setPlayhead does both.
+    void movePlayhead(double projectBeat);
+    void updateAtPlayhead(double projectBeat);
     // Follow playhead: scrolls by a page when the playhead leaves the visible time range.
     void revealPlayhead(double projectBeat);
     void resized() override;
@@ -448,6 +452,7 @@ private:
     Gesture gesture = Gesture::none;
     Tool tool = Tool::select;
     double playheadBeat = 0;
+    std::optional<double> updatedBeat; // where updateAtPlayhead last read the harmony
     // Pitches whose key is lit: live input held plus committed notes under a running playhead.
     std::array<bool, 128> sounding {};
     // The key a pointer press is currently holding down, and the pitch row under the pointer.

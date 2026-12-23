@@ -133,6 +133,7 @@ void require(bool condition, const char* message)
 #include "TempoChecks.h"
 #include "ClassifyChecks.h"
 #include "MeasureChecks.h"
+#include "PlayheadUIChecks.h"
 #if ! JUCE_WINDOWS
  #include <sys/stat.h>
 #endif
@@ -606,6 +607,12 @@ int main(int argc, char** argv)
         if (argc > 1 && juce::String(argv[1]) == "--recording-latency-ui")
         {
             composer::RecordingLatencyUIChecks::run(directory, argc > 2 ? juce::File(argv[2]) : juce::File());
+            directory.deleteRecursively();
+            return 0;
+        }
+        if (argc > 1 && juce::String(argv[1]) == "--playhead-ui")
+        {
+            composer::PlayheadUIChecks::run(directory, argc > 2 ? juce::File(argv[2]) : juce::File());
             directory.deleteRecursively();
             return 0;
         }

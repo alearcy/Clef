@@ -393,6 +393,9 @@ void MainComponent::initialiseCommands()
             [this] { return !session.isPlaying() && !session.isRecording(); });
     add(command::toggleFollowPlayhead, "Follow playhead", "View", juce::String::fromUTF8("Arrangement and piano roll scroll to keep the playhead in view (Settings › General)"), {},
         [this] { showResult(session.setFollowPlayhead(!session.followPlayhead())); showStatus(session.followPlayhead() ? "Follow playhead on" : "Follow playhead off"); });
+    add(command::toggleContinuousScrolling, "Continuous scrolling", "View", juce::String::fromUTF8("Following keeps the playhead at the centre and scrolls the music, instead of jumping by pages (Settings › General)"), {},
+        [this] { showResult(session.setContinuousScrolling(!session.continuousScrolling())); scrollFollow.restart(); showStatus(session.continuousScrolling() ? "Continuous scrolling on" : "Continuous scrolling off"); },
+        [this] { return session.followPlayhead(); });
     // UI16: application-wide appearance themes (Settings › Appearance).
     for (const auto& [id, theme, label] : { std::tuple { command::themeComposerDark, style::Theme::dark, "Appearance: Composer Dark" },
                                             std::tuple { command::themeComposerLight, style::Theme::light, "Appearance: Composer Light" },

@@ -277,6 +277,9 @@ public:
     juce::Result setOpenPluginOnLoad(bool);
     bool followPlayhead() const;
     juce::Result setFollowPlayhead(bool);
+    // D143: following scrolls continuously under a still playhead instead of by pages. Default off.
+    bool continuousScrolling() const;
+    juce::Result setContinuousScrolling(bool);
     PlayStartMode playStartMode() const { return playStartModeState; }
     void setPlayStartMode(PlayStartMode);
     // F03: document view state written at save time: the MIDI editor panel, its height and the
@@ -588,6 +591,8 @@ public:
     // D60: what the composer hears while playing, late by the master pair's Monitor FX latency.
     // Only playhead drawing and position readouts use it; editing and transport keep positionInBeats.
     double displayPositionInBeats() const;
+    // D143: the same position in seconds, read from the engine at once rather than at its 50 Hz refresh. For drawing only.
+    double playheadSeconds() const;
     juce::Result seek(double beat);
     juce::Result seekInSelectedPart(double localBeat);
     // Ruler drag: same validated target as seek(), without halting an already stopped transport on every mouse move.

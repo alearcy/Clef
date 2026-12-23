@@ -165,6 +165,47 @@ struct UIPerformanceChecks
         std::sort(steps.begin(), steps.end());
         return steps;
     }
+    // D143: what a display frame costs while the transport runs, at 2560x1440: the playhead alone (its old and new
+    // strips) and continuous scrolling (the whole view). The playhead is moved by hand: nothing sounds.
+    static void playingFrames(MainComponent& main, bool inRoll)
+    {
+        const auto size = main.getBounds();
+        main.setSize(2560, 1440);
+        juce::MessageManager::getInstance()->runDispatchLoopUntil(300);
+        juce::Component& shown = inRoll ? static_cast<juce::Component&>(main.roll) : main.arrangement;
+        const auto area = main.getLocalArea(&shown, shown.getLocalBounds());
+        const auto step = 0.55 / main.arrangement.viewScale(); // half a pixel: 80 px/s at 144 Hz
+        const auto move = [&](double beat)
+        {
+            main.roll.movePlayhead(beat);
+            main.arrangement.movePlayhead(beat);
+            main.projectOverview.setPlayhead(beat);
+        };
+        std::printf("%s at 2560x1440, one playing frame\n", inRoll ? "Editor" : "Sequencer");
+        report("the playhead alone", median(200, [&](int i)
+        {
+            move(8.0 + i * step);
+            const auto x = juce::roundToInt(main.arrangement.localXOfBeatExact(main.shownBeat)) + main.arrangement.getX();
+            paintArea(main, area.withX(x - 6).withWidth(12));
+        }));
+        main.scrollFollow.restart();
+        double beat = main.arrangement.visibleBeatRange().second, frame = 1000;
+        for (int i = 0; i < 100; ++i) move(main.followContinuously(beat, frame += 0.007, ScrollFollow::Jump::none)); // centred
+        std::vector<double> times;
+        for (int i = 0; i < 400; ++i)
+        {
+            const auto start = juce::Time::getMillisecondCounterHiRes();
+            move(main.followContinuously(beat += step * 2, frame += 0.007, ScrollFollow::Jump::none));
+            paintArea(main, area);
+            times.push_back(juce::Time::getMillisecondCounterHiRes() - start);
+        }
+        require(main.scrollFollow.pinned(), "D143: the view scrolls under the playhead");
+        std::sort(times.begin(), times.end());
+        report("continuous scrolling, median", times[times.size() / 2]);
+        report("continuous scrolling, 99th percentile", times[times.size() * 99 / 100]);
+        main.scrollFollow.restart();
+        main.setBounds(size);
+    }
     // The same measures on a real project (a copy: opening may write caches next to it).
     static void runProject(const juce::File& document, const juce::String& profile = {})
     {
@@ -236,6 +277,7 @@ struct UIPerformanceChecks
             for (size_t i = steps.size(); i-- > 0 && i + 4 > steps.size();)
                 std::printf("    %8.3f ms at x %d\n", steps[i].first, steps[i].second);
         }
+        playingFrames(main, false);
         std::printf("Mixer\n");
         main.setMixerOpen(true);
         juce::MessageManager::getInstance()->runDispatchLoopUntil(100);
@@ -252,6 +294,7 @@ struct UIPerformanceChecks
             report("refresh()", median(reps, [&](int) { main.roll.refresh(); }));
             report("pointer move and its repaint", median(reps * 4, rollHover(main)));
             report("MainComponent::timerCallback", median(reps * 4, [&](int i) { (void) s.seek(4.0 + i * 0.05); main.timerCallback(); }));
+            playingFrames(main, true);
             main.showView(MainComponent::CentreView::sequencer);
             juce::MessageManager::getInstance()->runDispatchLoopUntil(600);
         }

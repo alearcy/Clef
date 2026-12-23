@@ -227,6 +227,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     araPanel.onFloatingClosed = [this] { closeAraEditor(); };
     addChildComponent(audioPanel);
     audioPanel.onStatus = [this](const juce::String& text) { showStatus(text); };
+    audioPanel.onScrolled = [this] { if (!session.isRecording()) scrollFollow.pause(); }; // D143
     audioPanel.onDeleteKey = [this] { commands.invoke(command::deleteAudioMarkers); };
     audioPanel.onToggleGainLines = [this] { commands.invoke(command::showEditorGainLines); }; // D77: the editor's own
     audioPanel.stretchModeMenu = [this] { auto menu = arrangement.stretchModeMenu(); bindToRegistry(menu); return menu; }; // D75
@@ -289,11 +290,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     {
         syncRollTimeline();
         projectOverview.repaint();
-        if ((session.isPlaying() || session.isRecording()) && !inFollowPlayhead && !inEditorTransition && !arrangement.isGliding())
-        {
-            const auto beat = session.displayPositionInBeats();
-            if (!arrangement.isBeatVisible(beat)) followPausedByUserScroll = true;
-        }
+        timelineViewMoved();
     };
     arrangement.onHeaderChanged = [this] { if (editorOpen) resized(); };
     arrangement.onTrackColumnWidthChanged = [this] { resized(); repaint(); };
@@ -345,7 +342,9 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
         const auto beat = session.positionInBeats();
         roll.setPlayhead(beat);
         arrangement.setPlayhead(beat);
-        followPlayhead(beat);
+        // D143: under continuous scrolling the next frame moves the view to a running playhead.
+        if ((session.isPlaying() || session.isRecording()) && session.continuousScrolling()) scrollFollow.restart();
+        else followPlayhead(beat);
         updateTransport();
         showStatus("Playhead moved | Playback stopped");
     };
@@ -1587,31 +1586,6 @@ void MainComponent::wireSecondStrip()
     secondStrip.onAutomationModeMenu = [this](const juce::ValueTree& track, juce::Component& chip) { showAutomationModeMenu(track, chip, true); };
 }
 // D109: the strip keeps the drawer's width; its second column starts under the header.
-void MainComponent::followPlayhead(double beat)
-{
-    // shortcut: reads the setting from the properties file each tick; cache it if profiling shows the cost.
-    if (!session.followPlayhead()) return;
-    if (arrangement.isGliding()) return;
-    if (editorOpen && editorFollowWaitRange)
-    {
-        if (beat >= editorFollowWaitRange->first && beat <= editorFollowWaitRange->second)
-            editorFollowWaitRange.reset();
-        else
-            return;
-    }
-    // While recording the composer must see the take grow: a scroll the view made itself must not pause the follow.
-    if (session.isRecording()) followPausedByUserScroll = false;
-    if (followPausedByUserScroll)
-    {
-        if (arrangement.isBeatVisible(beat))
-            followPausedByUserScroll = false;
-        else
-            return;
-    }
-    const juce::ScopedValueSetter<bool> following(inFollowPlayhead, true);
-    arrangement.revealPlayhead(beat);
-    if (editorOpen) roll.revealPlayhead(beat);
-}
 void MainComponent::timerCallback()
 {
     if (!session.isFront())
@@ -1652,11 +1626,9 @@ void MainComponent::timerCallback()
     // 4 ticks at 30 Hz: the 120 ms tap flash.
     if (tapFlashTicks > 0 && --tapFlashTicks == 0) tapButton.setToggleState(false, juce::dontSendNotification);
     const auto beat = session.displayPositionInBeats();
-    roll.setPlayhead(beat);
-    arrangement.setPlayhead(beat);
-    projectOverview.setPlayhead(beat);
-    if (session.isPlaying() || session.isRecording()) followPlayhead(beat);
-    else { editorFollowWaitRange.reset(); followPausedByUserScroll = false; }
+    // D143: the playhead's line and the view move in updatePlayheads, on every display frame.
+    roll.updateAtPlayhead(beat);
+    arrangement.updateAtPlayhead(beat);
     if (++statusTicks < 6) return;
     statusTicks = 0;
     const auto status = session.instrumentLoadStatus();
@@ -2004,9 +1976,8 @@ void MainComponent::syncRollTimeline()
     if (locked && roll.foldButton.getParentComponent() != this) addAndMakeVisible(roll.foldButton);
     if (!locked && roll.foldButton.getParentComponent() != &roll) roll.addAndMakeVisible(roll.foldButton);
     if (!locked) { roll.lockTimeline(std::nullopt); return; }
-    const auto zero = arrangement.localXOfBeat(0.0), one = arrangement.localXOfBeat(1.0);
-    roll.lockTimeline(PianoRoll::TimelineLock { static_cast<double>(one - zero),
-                                                static_cast<double>(zero) + arrangement.getX() - roll.getX() });
+    roll.lockTimeline(PianoRoll::TimelineLock { arrangement.viewScale(),
+                                                arrangement.localXOfBeatExact(0.0) + arrangement.getX() - roll.getX() });
 }
 std::vector<juce::ValueTree> MainComponent::editorTrackSelection() const
 {
@@ -2124,6 +2095,7 @@ void MainComponent::setEditorOpen(bool open, std::optional<CentreView> shown)
     const auto before = shown.value_or(centreView());
     const bool next = open && (session.racksShown() || session.selectedPart().isValid() || audioEditorPart().isValid());
     const auto after = !next ? CentreView::sequencer : session.racksShown() ? CentreView::racks : CentreView::editor;
+    if (after != before) scrollFollow.restart(); // D143
     // D121: the view switch is one transition. The old picture is taken before the change; the new
     // view is laid out at once underneath it, so the first switch costs what the later ones do.
     // UI14: between the Sequencer and the piano roll the grid really glides (the ruler's zoom runs from the

@@ -277,6 +277,8 @@ enum ID
     adjustTranscription,
     // Composer fixes 2026-12-22: leave no part selected.
     deselectParts,
+    // D143: following scrolls under a still playhead.
+    toggleContinuousScrolling,
 };
 
 inline constexpr std::array<int, 5> trackHeightIds { trackMicro, trackMini, trackNormal, trackBig, trackJumbo };
