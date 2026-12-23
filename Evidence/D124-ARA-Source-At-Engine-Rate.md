@@ -60,7 +60,8 @@ Report: "sto cercando di editare una parte nella quale era applicato Vocalign AR
 - The same session showed 3 driver dropouts and 14 blocks over budget, the worst 5928 ms. They came from `sample`, run
   twice on that Clef while checking it (13:02:55 and 13:03:28): it pauses the whole process. The same project opened with
   a simulated 48 kHz / 512 device and the real plugins: 0 late blocks of about 1,800 in two openings; with `sample`
-  started 2 s into the opening, one block of 3725 ms. Not repeated on the physical device.
+  started 2 s into the opening, one block of 3725 ms. On the EVO 16, opened again without `sample` (13:26:30 to 13:29:00):
+  13,975 blocks, 0 driver dropouts, 0 overruns, worst block 4.5 ms.
 
 ## 2026-12-23 — grey notes, and edits lost at another rate
 
@@ -78,5 +79,6 @@ selezionata, tutte le note sono grigie".
   96 kHz after the fix 86/43/43/91 (0), no analysis. 25 s of the same voice analysed afresh overlap at both rates.
 - Of the projects on this Mac with ARA parts, none but the D142 test copy held a rate copy, so the rule for older
   documents is right for all of them; Violoncello JW is 48 kHz throughout.
+- By hand, the composer in the rebuilt app: the Melodyne edits of Voce Giulia are back ("Sì, ci sono").
 - Known limit: an older document whose edits were made on a copy, and that moved or was saved only once, is read as if
   made on the original and analysed again.

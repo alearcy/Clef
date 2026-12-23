@@ -27,6 +27,13 @@
   plugin after reopening: PASS.
 - Copy of `Audio.clefproject`, plugins not loaded: 834 parts; whole save 0.27 s instead of 0.51 s; 42.7 MB; compared
   outside the app, the 16 states still in use are identical to the original's and only the 8 leftovers are gone.
-- Not checked: the project with its plugins loaded, by hand (acceptance 5).
 - With Melodyne, RePitch and VocAlign loaded: 40.0 MB, whole save about 0.5 s, part of it the plugins producing their state.
   This run found the slow opening and the lost edits recorded in [D87](D87-ARA-Support.md), both older than this change.
+- By hand, composer, 2026-12-23, on "Audio prova D142" with the plugins loaded and the EVO 16 at 48 kHz: asked whether the
+  Melodyne edits of Voce Giulia are back, "Sì, ci sono". Saved at 13:28:58 (40.0 MB) and closed.
+- That saved file, reopened by a harness on a clone with the real plugins at 48 kHz: Melodyne 86/43/43/91/16 notes, no new
+  analysis. Compared with the original: 837 parts, the 13 rendered parts' kept edits identical; the 8 leftovers removed
+  were RePitch edits of parts already out of ARA.
+- Acceptance 5, still open: the composer has not said that they edited, saved and reopened by hand. No part of the project
+  is in RePitch any more, so RePitch cannot be checked there.
+- Found: the project still stores RePitch's whole document (28.8 MB of the 40.0) though no part names RePitch.
