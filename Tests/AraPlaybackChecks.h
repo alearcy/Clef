@@ -296,6 +296,19 @@ int checkAraPlayback()
         check(session.save(document).wasOk() && document.copyDirectoryTo(moved) && session.open(moved).wasOk(), "D87 open the project from another place");
         bothRestored("after the project moved");
         check(session.save(moved).wasOk(), "D87 save the moved project");
+        // VocAlign loses a part whose ID changes, even when it is told the old one: a project that moves keeps its IDs.
+        const auto savedIds = [](const juce::File& project)
+        {
+            juce::StringArray ids;
+            const std::function<void(const juce::XmlElement&)> visit = [&](const juce::XmlElement& element)
+            {
+                if (element.hasAttribute("araModID")) ids.add(element.getStringAttribute("araSourceID") + " " + element.getStringAttribute("araModID"));
+                for (const auto* child : element.getChildIterator()) visit(*child);
+            };
+            if (const auto xml = juce::parseXML(project.getChildFile("Project.xml"))) visit(*xml);
+            return ids;
+        };
+        check(savedIds(moved).size() == 2 && savedIds(moved) == savedIds(document), "D124 a project that moved keeps its parts' IDs");
         for (const auto& description : plugins.getARACompatiblePlugDescriptions()) plugins.knownPluginList.removeType(description);
         check(session.open(moved).wasOk() && session.save(moved).wasOk(), "D87 open and save without the plugin");
         scanMelodyne(melodyne);
@@ -311,13 +324,19 @@ int checkAraPlayback()
         bothRestored("after the next save");
 
         // ---- D124: edits keep the file they were made on, whatever the device's rate when the project opens ----
-        const auto forgetRate = [](const juce::File& project) // as saved before the rate was kept
+        const auto withoutHome = [](const juce::String& text) // as saved before the IDs named the project's first folder
+        {
+            const juce::String start(" composerAraHome=\"");
+            return text.replace(start + text.fromFirstOccurrenceOf(start, false, false).upToFirstOccurrenceOf("\"", false, false) + "\"", "");
+        };
+        const auto forgetRate = [&withoutHome](const juce::File& project) // as saved before the rate was kept
         {
             const auto xml = project.getChildFile("Project.xml");
             const auto text = xml.loadFileAsString();
             juce::String older = text;
             for (const auto* value : { "0", "44100" }) older = older.replace(" composerAraSourceRate=\"" + juce::String(value) + "\"", "");
-            check(older != text && !older.contains("composerAraSourceRate") && xml.replaceWithText(older), "D124 an older document");
+            older = withoutHome(older);
+            check(older != text && !older.contains("composerAraSourceRate") && !older.contains("composerAraHome") && xml.replaceWithText(older), "D124 an older document");
         };
         session.araRateForTests = 44100;
         check(session.open(moved).wasOk(), "D124 open at another device rate");
@@ -341,6 +360,16 @@ int checkAraPlayback()
         check(session.save(copied).wasOk() && copied.getChildFile("Audio").getChildFile("voice 44100 Hz.wav").existsAsFile(), "D124 it reads a copy at the device's rate");
         session.araRateForTests = 0;
         check(session.open(copied).wasOk() && araNotes(onlyAudioPart(session), analysed) == onCopy && !analysed, "D124 its edits come back at the file's own rate");
+        // The first save moved an untitled project; saving it as another, and again, moves an open one.
+        const auto firstIds = savedIds(copied);
+        const auto savedAs = folder.getChildFile("SavedAs.composer");
+        check(session.save(savedAs).wasOk() && session.save(savedAs).wasOk() && firstIds.size() == 1 && savedIds(savedAs) == firstIds, "D124 a project saved as another keeps its parts' IDs");
+        check(session.open(savedAs).wasOk() && araNotes(onlyAudioPart(session), analysed) == onCopy && !analysed, "D124 and its edits");
+        check(session.open(copied).wasOk() && session.save(copied).wasOk() && savedIds(copied) == firstIds, "D124 the first save keeps the IDs of the untitled project");
+        // Without its first folder a document's IDs name the place it is in, as they always did.
+        const auto copiedXml = copied.getChildFile("Project.xml");
+        check(copiedXml.replaceWithText(withoutHome(copiedXml.loadFileAsString())) && session.open(copied).wasOk()
+              && araNotes(onlyAudioPart(session), analysed) == onCopy && !analysed, "D124 a document without its first folder keeps its edits");
         check(session.save(copied).wasOk(), "D124 save it in its place: older documents name the copy by its path");
         forgetRate(copied);
         check(session.open(copied).wasOk() && araNotes(onlyAudioPart(session), analysed) == onCopy && !analysed, "D124 also from an older document");

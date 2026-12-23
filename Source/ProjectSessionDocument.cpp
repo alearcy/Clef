@@ -2,6 +2,7 @@
 #include "TrackDisable.h"
 #include "AudioRecordQueue.h"
 #include "SessionRecovery.h"
+#include "AraSourceRate.h"
 #include "DocumentState.h"
 #include "TrackFilter.h"
 #include "ChordPlayback.h"
@@ -406,6 +407,7 @@ std::vector<ProjectSession::PluginPlace> ProjectSession::activePlugins(const juc
 void ProjectSession::writeDocumentViewState(juce::ValueTree state)
 {
     state.setProperty("composerSchemaVersion", 3, nullptr);
+    if (!state.hasProperty(araSource::homeId)) state.setProperty(araSource::homeId, mediaRoot().getFullPathName(), nullptr); // D124
     // F03 view state: on the document root, with no undo manager, so it reopens with the project
     // without entering the history or the dirty flag.
     state.setProperty("composerEditorOpen", documentEditorOpenState, nullptr);

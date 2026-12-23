@@ -79,11 +79,8 @@ void ProjectSession::adoptMediaRoot(const juce::File& previousRoot)
         for (auto* item : track->getClips())
             if (auto* wave = dynamic_cast<te::WaveAudioClip*>(item)) wave->sourceMediaChanged();
     if (!frozenTracks().empty()) edit->restartPlayback(); // D81: frozen files are read from the new root
-    if (previousRoot == untitledMedia)
-    {
-        araSource::movedFolders[previousRoot.getFullPathName()] = mediaRoot(); // D124: ARA plugins still name it
-        forgetUntitledMedia();
-    }
+    araSource::movedFolders[previousRoot.getFullPathName()] = mediaRoot(); // D124: ARA plugins still name it
+    if (previousRoot == untitledMedia) forgetUntitledMedia();
 }
 void ProjectSession::forgetUntitledMedia()
 {

@@ -440,9 +440,16 @@ composer_replace_unique(araReader "                if (c == nullptr)\n          
     "                if (c == nullptr || ! c->isUsingARA())\n                    return true;\n\n                auto hashString = c->getAudioFile().getHashString();")
 composer_replace_unique(araReader "        jassert (file.getFile().existsAsFile());"
     "        jassert (file.getFile().existsAsFile());\n        composerAraRememberSource (clip, file);")
+# The parts' persistent IDs do not change when the project moves (composerAraHash, Source/AraSourceRate.h).
+composer_replace_unique(araReader "return clip.getAudioFile().getHashString();" "return composerAraID (clip);")
+composer_replace_unique(araReader "HashCode newModificationID = file.getHash()" "HashCode newModificationID = composerAraHash (clip)")
+composer_replace_unique(araReader "auto hashString = audioFile.getHashString();" "auto hashString = composerAraID (*c);")
+composer_replace_unique(araReader "auto fileHash = audioFile.getHash();" "auto fileHash = composerAraHash (*c);")
+composer_replace_unique(araReader "auto hashString = c->getAudioFile().getHashString();" "auto hashString = composerAraID (*c);")
 # D124: the plugin reads the part's audio at the engine's rate: every place that names the clip's file asks
 # composerAraAudioFile (Source/AraSourceRate.h), which maps it to the session's copy at that rate.
 file(READ "${_te_module}/plugins/ARA/tracktion_ARAWrapperInterfaces.h" araWrapper)
+string(REPLACE "audioClip.getAudioFile().getHashString()" "composerAraID (audioClip)" araWrapper "${araWrapper}")
 foreach(araText araReader araWrapper)
     string(REGEX REPLACE "([A-Za-z_][A-Za-z0-9_]*)\\.getAudioFile\\(\\)" "composerAraAudioFile(\\1)" ${araText} "${${araText}}")
     string(REGEX REPLACE "([A-Za-z_][A-Za-z0-9_]*)->getAudioFile\\(\\)" "composerAraAudioFile(*\\1)" ${araText} "${${araText}}")

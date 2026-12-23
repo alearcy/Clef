@@ -16,6 +16,10 @@ inline std::map<juce::String, juce::File> movedFolders;
 // On a part: the rate of the file its plugin was given, 0 for the original itself. A plugin throws edits away when their
 // source comes back at another rate, so a part goes on reading the file its edits were made on, whatever the device.
 inline const juce::Identifier rateId { "composerAraSourceRate" };
+// On the Edit: the folder of the project when its parts' IDs were first saved. A plugin finds a part's edits by an ID made
+// from the file's path; VocAlign loses them when the ID changes, even if the host says which one it was. So the IDs of a
+// project that is saved elsewhere, moved or renamed go on naming that folder.
+inline const juce::Identifier homeId { "composerAraHome" };
 inline juce::String copyName(const juce::File& original, int rate) { return original.getFileNameWithoutExtension() + " " + juce::String(rate) + " Hz.wav"; }
 }
 
@@ -53,6 +57,22 @@ auto composerAraAudioFile(Clip& clip)
             return decltype(file)(*file.engine, mapped);
     return file;
 }
+
+// The number a part's persistent IDs are made from: Tracktion's hash of the path, seen from the project's first folder.
+template <typename Clip>
+juce::int64 composerAraHash(Clip& clip)
+{
+    const auto file = composerAraAudioFile(clip);
+    const auto home = clip.edit.state[composer::araSource::homeId].toString();
+    if (home.isEmpty() || !clip.edit.filePathResolver) return file.getHash();
+    const auto path = file.getFile().getFullPathName();
+    const auto here = clip.edit.filePathResolver("Audio").getParentDirectory();
+    if (here != juce::File() && file.getFile().isAChildOf(here)) return (home + path.substring(here.getFullPathName().length())).hashCode64();
+    // A file of the folder the project left is not the project's own copy of it.
+    return path.startsWith(home + "/") ? ("outside " + path).hashCode64() : file.getHash();
+}
+template <typename Clip>
+juce::String composerAraID(Clip& clip) { return juce::String::toHexString(composerAraHash(clip)); }
 
 // The plugin has just been given `file` for the part.
 template <typename Clip, typename AudioFileType>

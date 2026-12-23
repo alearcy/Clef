@@ -22,6 +22,10 @@ sources already at the engine's rate it does not resample and does not crash.
   never into the folder of the project it replaces.
 - A plugin keeps the source it was given when an untitled project gets its first save; it goes on reading the same
   file inside the saved package.
+- A plugin finds a part's edits by an ID made from its file's path. VocAlign loses a part whose ID changes, even when it is
+  told the old one. So the IDs do not follow the project: its document keeps the folder it was in when they were first
+  saved (`composerAraHome`, an absolute path) and they go on naming it after a first save, Save As, a move or a rename.
+  A project saved before this keeps the IDs of the place it is in; one that has already moved is told the old IDs, as before.
 - A source that cannot be read costs one wait of at most five seconds, not one per block the plugin asks for: some
   plugins (VocAlign) read the whole file on the message thread.
 - The original stays the part's original: Remove ARA, Render ARA to audio and leaving the plugin go back to it
@@ -53,6 +57,8 @@ sources already at the engine's rate it does not resample and does not crash.
 - After the first save of an untitled project a plugin's new reader finds the file in the package.
 - Edits made on the original, and edits made on a copy, come back without a new analysis when the project opens at
   another device rate, also from an older document and from one that moved.
+- A project that moved, one saved as another and an untitled one after its first save keep their parts' IDs and edits; a
+  document without `composerAraHome` too keeps its edits.
 - A failing conversion (read-only folder): the part stays out of ARA with a notice.
 - Automated checks with Melodyne; RePitch checked by hand on the 44.1 kHz example project on a 48 kHz device: the
   project opens, no freeze, no crash.

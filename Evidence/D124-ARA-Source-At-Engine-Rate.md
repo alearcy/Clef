@@ -82,3 +82,18 @@ selezionata, tutte le note sono grigie".
 - By hand, the composer in the rebuilt app: the Melodyne edits of Voce Giulia are back ("Sì, ci sono").
 - Known limit: an older document whose edits were made on a copy, and that moved or was saved only once, is read as if
   made on the original and analysed again.
+
+## 2026-12-23 — VocAlign loses its part when the project moves
+
+- Seen in VocAlign's own data (readable XML inside its archive): "Audio prova D142" lists the part "Voce Giulia Raw".
+  Opened in its place (writes to it blocked) VocAlign gives the part back; opened from a clone in another folder it does not.
+- Cause: a part's ARA IDs are a hash of its file's full path, so they change when the project moves, and with its first save.
+  Clef tells the plugins which ID was which. Melodyne follows; VocAlign 7.0.33 drops the part, also when the host says it in
+  one call holding only VocAlign's own parts (tried in a private build), so the host's calls were not the reason.
+- Fix: the IDs stay the same (`composerAraHash`, `Source/AraSourceRate.h`).
+- A clone of the project with the real plugins at 48 kHz, its document naming its first folder: saved in a new place, moved
+  and saved again, VocAlign still lists the part; Melodyne 86/43/43/91/16 notes, no new analysis.
+- Automatic, with Melodyne (`AraPlayback`): the IDs after a move, a Save As and a first save, and the edits with them. VocAlign
+  itself is not in the automatic checks.
+- Not known: whether a finished alignment came back or was lost with its part; no project here holds one.
+- Release suite 112/112 (not run: `LoadTemplate`, `TranscriptionWeights`); the 10 ARA, import and recovery tests in Debug: PASS.

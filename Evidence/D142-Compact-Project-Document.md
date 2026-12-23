@@ -49,4 +49,5 @@
 - Found while comparing, not caused by this change (the same with the previous rule): the project saved by the composer lists
   the part taken into VocAlign ("Voce Giulia Raw"); opened and saved again by the harness, VocAlign's own data lists none.
   The same without a device, with a simulated one, after playing the part, and with VocAlign's editor created off screen.
-  Cause not known. This project holds no finished alignment, so whether one would be lost too is not known.
+  Cause: the harness worked on clones in another folder; reopened in its own place the project keeps the part. Fixed in
+  [D124](D124-ARA-Source-At-Engine-Rate.md), "VocAlign loses its part when the project moves".
