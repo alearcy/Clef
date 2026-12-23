@@ -1,5 +1,6 @@
 #include "ProjectSession.h"
 #include "ProjectPackage.h"
+#include "AraSourceRate.h"
 
 // D05 audio parts and media: the package's media root, audio part views and trims, the off-thread import
 // and relink, and the real-time lock that keeps audio parts in place through tempo and meter edits.
@@ -78,7 +79,11 @@ void ProjectSession::adoptMediaRoot(const juce::File& previousRoot)
         for (auto* item : track->getClips())
             if (auto* wave = dynamic_cast<te::WaveAudioClip*>(item)) wave->sourceMediaChanged();
     if (!frozenTracks().empty()) edit->restartPlayback(); // D81: frozen files are read from the new root
-    if (previousRoot == untitledMedia) forgetUntitledMedia();
+    if (previousRoot == untitledMedia)
+    {
+        araSource::movedFolders[previousRoot.getFullPathName()] = mediaRoot(); // D124: ARA plugins still name it
+        forgetUntitledMedia();
+    }
 }
 void ProjectSession::forgetUntitledMedia()
 {

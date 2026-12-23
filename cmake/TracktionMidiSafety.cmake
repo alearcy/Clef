@@ -445,6 +445,15 @@ foreach(araText araReader araWrapper)
     string(REGEX REPLACE "([A-Za-z_][A-Za-z0-9_]*)\\.getAudioFile\\(\\)" "composerAraAudioFile(\\1)" ${araText} "${${araText}}")
     string(REGEX REPLACE "([A-Za-z_][A-Za-z0-9_]*)->getAudioFile\\(\\)" "composerAraAudioFile(*\\1)" ${araText} "${${araText}}")
 endforeach()
+# A plugin reads its source in small blocks, some on the message thread, and each block of a file that is gone waited five
+# seconds: Clef stood still for as long as the plugin kept asking. A new reader follows a project's folder that moved, and
+# after one failed read the next ones do not wait until a read succeeds again.
+composer_replace_unique(araWrapper "        return new NodeReader (audioFile, use64BitSamples);"
+    "        return new NodeReader (composerAraReadableFile (audioFile), use64BitSamples);")
+composer_replace_unique(araWrapper "channels, 0, channels, 5000);"
+    "channels, 0, channels, composerReadFailed ? 0 : 5000);\n        composerReadFailed = ! ok;")
+composer_replace_unique(araWrapper "    juce::AudioBuffer<float> buffer;\n    const bool use64BitSamples;"
+    "    juce::AudioBuffer<float> buffer;\n    bool composerReadFailed = false;\n    const bool use64BitSamples;")
 composer_write_if_changed("${_te_generated}/ComposerARAWrapperInterfaces.h" "${araWrapper}")
 composer_replace_unique(araReader "#include \"tracktion_ARAWrapperInterfaces.h\""
     "#include \"${_te_generated}/ComposerARAWrapperInterfaces.h\"")

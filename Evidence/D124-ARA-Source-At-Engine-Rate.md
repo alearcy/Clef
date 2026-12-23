@@ -38,3 +38,21 @@ every frame inside RePitch: `juce::MessageQueue::runLoopCallback` of RePitch's o
   thread, from the hook itself (memo keyed by rate and media folder).
 - Release build, a clone of Examples/Audio.composer, 48 kHz device, 44.1 kHz files: the app stayed open for 2.5
   minutes (process CPU ~39 % at the end, RePitch busy; not judged). Before: crash at ~30 s, every run.
+
+## 2026-12-23 — VocAlign loading forever
+
+Report: "sto cercando di editare una parte nella quale era applicato Vocalign ARA che rimane il loading senza fare nulla"
+(copy of the Audio example, 44.1 kHz file, 48 kHz device).
+
+- Seen in the stuck Clef (`sample`, `lldb`): the message thread in VocAlign's callback, `NodeReader::readAudioSamples`,
+  waiting in `AudioFileCache` 5 s for each block of 4096 samples. The source was
+  `Session Recovery/Work-…/Audio/… 48000 Hz.wav`, in a folder that no longer existed.
+- Cause: while a project opens, Tracktion sets its ARA parts up before the session adopts it, so `mediaRoot()` was still
+  the untitled project's folder. The copy was written there and deleted a moment later. The first save of an untitled
+  project removed the plugin's source the same way.
+- Fix: the copy goes beside its original in the package (`makeAraRateCopy`); a new reader follows the untitled folder into
+  the package (`araSource::movedFolders`); after a failed read the next ones do not wait (`cmake/TracktionMidiSafety.cmake`).
+- Checks: `TransportTests --track-ara` covers opening over an untitled project and the first save; with the first part of
+  the fix taken out it fails on "each copy made while opening is in the opened project". On a disposable copy of the
+  project with the real plugins at 48 kHz: the source is in the project, all 2770 blocks of 4096 read in 9 ms, none failed.
+- Not covered automatically: Capture and Process in VocAlign's own window (by hand), and the shortened wait after a failed read.

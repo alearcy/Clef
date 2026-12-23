@@ -484,7 +484,11 @@ juce::Result ProjectSession::makeAraRateCopy(const juce::File& original)
     if (!reader || reader->sampleRate <= 0 || reader->numChannels < 1) return juce::Result::ok(); // Tracktion's own reader decides
     if (std::abs(reader->sampleRate - rate) < 0.5) return juce::Result::ok();
 
-    const auto folder = mediaRoot().getChildFile(projectPackage::audioFolder);
+    // The copy goes beside an original that is in a project's own Audio folder: while a project opens, mediaRoot() is
+    // still the previous one's, and an untitled one's folder is deleted as soon as the opened project takes its place.
+    const auto home = original.getParentDirectory();
+    const bool inPackage = home.getFileName() == projectPackage::audioFolder && projectPackage::exists(home.getParentDirectory());
+    const auto folder = inPackage ? home : mediaRoot().getChildFile(projectPackage::audioFolder);
     const auto rateText = juce::String(juce::roundToInt(rate));
     const auto stem = original.getFileNameWithoutExtension();
     const auto target = folder.getChildFile(stem + " " + rateText + " Hz.wav");

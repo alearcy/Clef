@@ -18,6 +18,12 @@ sources already at the engine's rate it does not resample and does not crash.
 - The copy lives **inside the project**, in `Audio/`, named `<original name> <rate> Hz.wav`: 32-bit float WAV,
   same channels, the length in seconds of the original. It is kept like every other project audio file (saved,
   packaged, exported with the project).
+- The copy goes into the project the original belongs to, also while that project is still opening over another one:
+  never into the folder of the project it replaces.
+- A plugin keeps the source it was given when an untitled project gets its first save; it goes on reading the same
+  file inside the saved package.
+- A source that cannot be read costs one wait of at most five seconds, not one per block the plugin asks for: some
+  plugins (VocAlign) read the whole file on the message thread.
 - The original stays the part's original: Remove ARA, Render ARA to audio and leaving the plugin go back to it
   as they do today (the same original reference the warp copies use). The part's name, position, length, stretch
   and gain do not change.
@@ -39,6 +45,8 @@ sources already at the engine's rate it does not resample and does not crash.
 - A file at 44.1 kHz on a 48 kHz engine enters ARA: the copy exists, is 48 kHz, has the original's duration, the
   part reads it; Remove ARA returns to the original; undo and redo keep both consistent; save and reopen.
 - A file already at the engine's rate: no copy.
+- A project opened over an untitled one at another rate: every copy made while it opens is in its own package and exists.
+- After the first save of an untitled project a plugin's new reader finds the file in the package.
 - A failing conversion (read-only folder): the part stays out of ARA with a notice.
 - Automated checks with Melodyne; RePitch checked by hand on the 44.1 kHz example project on a 48 kHz device: the
   project opens, no freeze, no crash.

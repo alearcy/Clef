@@ -1,4 +1,5 @@
 #pragma once
+#include "../Source/AraSourceRate.h"
 // D123: ARA with any plugin, on a part or on a whole track. The plugin list holds every scanned VST3 ARA factory;
 // the track's ARA slot puts its plain parts in the plugin and leaves own plugins alone, in one undo step; parts
 // that land on the track later enter; a part keeps its plugin when it leaves; Remove ARA excludes a part; Follow
@@ -166,7 +167,38 @@ int checkTrackAra()
 
         // ---- Save and reopen ----
         const auto document = folder.getChildFile("TrackAra.composer");
-        check(session.save(document).wasOk() && session.open(document).wasOk(), "D123 save and reopen");
+        const auto untitledSource = session.audioOriginalFile(a); // the file Melodyne was given, in the untitled folder
+        check(composerAraReadableFile(te::AudioFile(*te::Engine::getEngines()[0], untitledSource)).getFile() == untitledSource, "D124 a file still in place is read there");
+        check(session.save(document).wasOk(), "D123 save");
+        {
+            const auto now = composerAraReadableFile(te::AudioFile(*te::Engine::getEngines()[0], untitledSource)).getFile();
+            check(!untitledSource.existsAsFile() && now.existsAsFile() && now.isAChildOf(document), "D124 after the first save a plugin's reader follows the file into the package");
+        }
+        check(session.open(document).wasOk(), "D123 reopen");
+        {
+            // A project opens from an untitled one, at another rate: its copies are its own, never in the folder that goes away.
+            session.araRateForTests = 44100;
+            const auto other44 = folder.getChildFile("AtAnotherRate.composer");
+            check(session.newComposition().wasOk() && session.addAudioTrack().wasOk(), "D124 a project to open at another rate");
+            check(session.importAudio({ folder.getChildFile("a.wav") }, session.selectedTrackIdentity(), 0).wasOk(), "D124 import a 48 kHz file into it");
+            finishImport(session);
+            for (const auto& p : session.parts()) if (p.audio) check(session.editWithAra({ p.identity }, plugin).wasOk(), "D124 its part enters Melodyne");
+            check(session.save(other44).wasOk() && session.newComposition().wasOk(), "D124 save it and start an untitled project");
+            std::vector<juce::File> copies;
+            const auto ask = composer::araSource::atEngineRate;
+            composer::araSource::atEngineRate = [&copies, ask](const juce::File& original)
+            {
+                const auto file = ask(original);
+                if (file != original) copies.push_back(file);
+                return file;
+            };
+            check(session.open(other44).wasOk(), "D124 open the project over the untitled one");
+            composer::araSource::atEngineRate = ask;
+            check(!copies.empty(), "D124 the opened project's ARA parts read copies at the engine's rate");
+            for (const auto& copy : copies) check(copy.isAChildOf(other44) && copy.existsAsFile(), "D124 each copy made while opening is in the opened project");
+            session.araRateForTests = 0;
+            check(session.open(document).wasOk(), "D124 back to the first project, at its files' rate");
+        }
         {
             const auto track = session.trackIdentity(firstIndex);
             const auto slot = session.trackAra(track);
