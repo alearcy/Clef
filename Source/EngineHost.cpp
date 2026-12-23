@@ -211,6 +211,7 @@ EngineHost::EngineHost(const juce::File& settingsDirectory) : hooks(std::make_sh
     engine = std::make_unique<te::Engine>(std::make_unique<EditorStorage>(settingsDirectory),
                                           std::make_unique<EditorUI>(hooks), std::move(behaviour));
     pluginScan::installOutOfProcessScanner(*engine);
+    te::EditPlaybackContext::enableAudioWorkgroup(true); // D135: before any playback context exists
     // UI16: restore the saved appearance preference before any UI surface is built.
     style::setTheme(style::parseTheme(engine->getPropertyStorage().getPropertiesFile().getValue("appearanceTheme", "dark")));
     // D88: in place before any Edit exists. A marker left by the last launch has just quarantined the

@@ -79,3 +79,43 @@ Hand check in the app (2026-12-20, composer, release build of main e12d57a): rea
 
 - Arcy: "nessun dropout adesso, tutto ok". A test build ran on the computer during the last minute of the third session.
   macOS logged one overload at 22:58:43, while the app was starting and before the project was open.
+
+## Audio workgroup (2026-12-23)
+
+- Composer: "Sì, parti con il gruppo audio di macOS" (an important finding of the 2026-12-23 audit).
+- Before: Tracktion can join the workgroup (`EditPlaybackContext::enableAudioWorkgroup`) but the option was off, and it read
+  the workgroup and the number of threads once, when the playback context was created: after a device change the workers
+  would have joined the old device's.
+- Clef's worker pool alone, driven by the built-in speakers (silence, 44.1 kHz, 12-core Mac, 8 + 4, otherwise idle),
+  synthetic work, random order; percent of the block's time, 3 runs each at 128 samples. "Load" is the work divided by
+  what 8 fast cores can do:
+
+| Load | Workers | Workgroup | Median | p99 | Worst | Late blocks |
+| --- | --- | --- | --- | --- | --- | --- |
+| 15 % | 11 | no | 48 | 65 | 75 | 0 |
+| 15 % | 7 | yes | 23 | 24 | 24 | 0 |
+| 35 % | 11 | no | 60 | 90 | 114 | 30 of 1464 |
+| 35 % | 7 | yes | 42 | 44 | 46 | 0 |
+| 60 % | 11 | no | 75 | 84 | 118 | 4 of 1458 |
+| 60 % | 7 | yes | 71 | 73 | 80 | 0 |
+| 95 % | 11 | no | 118 | 124 | 126 | all |
+| 95 % | 7 | yes | 111 | 113 | 115 | all |
+
+- The gain is on a Mac that is not busy: macOS keeps the cores slow between blocks unless it knows of the deadline. With 12
+  busy threads beside it the two versions measured the same (one run).
+- Clef's engine on the same device, 24 tracks with the silent load instrument, 4 s per row, before and after (range of the
+  two passes at 128 samples, one at 512):
+
+| Instrument cost (us per 256) | Buffer | Median before | Worst before | Median after | Worst after |
+| --- | --- | --- | --- | --- | --- |
+| 60 | 128 | 13-18 % | 23-41 % | 8 % | 10-11 % |
+| 200 | 128 | 28-30 % | 49-54 % | 15-18 % | 21 % |
+| 400 | 128 | 47 % | 79-82 % | 30 % | 34 % |
+| 60 | 512 | 16 % | 25 % | 18 % | 23 % |
+| 200 | 512 | 15 % | 37 % | 21 % | 27 % |
+| 400 | 512 | 31 % | 51 % | 35 % | 38 % |
+
+- All 8 threads (7 workers and the device's) were in a workgroup, also after each change of buffer; before, only the device's.
+- `NodePlayerQueue` fails when the workers do not join and when they keep the first device's workgroup; it passes with the fix.
+- Not measured: the EVO 16, and a computer with a different number of cores.
+- Release suite: 112 of 112 PASS (`PartGainLifetime` alone); 19 affected Debug tests PASS. Not run: `LoadTemplate`, `TranscriptionWeights`.

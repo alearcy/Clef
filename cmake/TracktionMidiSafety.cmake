@@ -379,9 +379,14 @@ composer_replace_unique(playbackContext "        if (playPending.exchange (false
 # Live playback asks for the real-time worker pool below; offline renders keep the ordinary one.
 composer_replace_unique(playbackContext
     "getPoolCreatorFunction (static_cast<tracktion::graph::ThreadPoolStrategy> (getThreadPoolStrategy()))"
-    "tracktion::graph::getLivePoolCreatorFunction()")
+    "tracktion::graph::getLivePoolCreatorFunction ([&engineToUse = epc.edit.engine] { return EditPlaybackContextInternal::getAudioWorkgroupIfEnabled (engineToUse); })")
 string(PREPEND playbackContext
-    "namespace tracktion::inline graph { LockFreeMultiThreadedNodePlayer::ThreadPoolCreator getLivePoolCreatorFunction(); }\n\n")
+    "namespace tracktion::inline graph { LockFreeMultiThreadedNodePlayer::ThreadPoolCreator getLivePoolCreatorFunction (std::function<juce::AudioWorkgroup()>); }\n\n")
+# The number of workers also follows the device in use: its workgroup says how many threads it can run in parallel.
+# Tracktion read it once, when the playback context was created.
+composer_replace_unique(playbackContext "        player.setNumThreads (std::min (numThreads, maxNumThreads));"
+    "        if (numThreads > 0)\n            maxNumThreads = EditPlaybackContextInternal::getMaxNumThreadsToUse (editPlaybackContext.edit);\n\n        player.setNumThreads (std::min (numThreads, maxNumThreads));")
+composer_replace_unique(playbackContext "    const size_t maxNumThreads;" "    size_t maxNumThreads;")
 composer_write_if_changed("${_te_generated}/ComposerEditPlaybackContext.cpp" "${playbackContext}")
 composer_replace_unique(playback "#include \"playback/tracktion_EditPlaybackContext.cpp\""
     "#include \"${CMAKE_SOURCE_DIR}/Source/AudioRecordQueue.h\"\n#include \"${_te_generated}/ComposerEditPlaybackContext.cpp\"")
@@ -580,6 +585,9 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
 # worker, and the block, past its deadline. In the pool Clef uses (the default strategy, ThreadPoolSemHybrid) each
 # worker now upgrades itself, with the current block length, and only for live playback: a render runs for minutes
 # without pause and must not hold every core at real-time priority.
+# Those workers also join the audio device's workgroup, which tells macOS that they share the device's deadline: without
+# it a lightly loaded Mac keeps the cores slow and a block takes twice as long. The pool asks for the workgroup each time
+# it creates its threads, as they are recreated whenever the device starts; Tracktion kept the first device's.
 file(READ "${_tg_module}/tracktion_graph/tracktion_NodePlayerThreadPools.cpp" threadPools)
 string(FIND "${threadPools}" "struct ThreadPoolSemHybrid" poolStart)
 if(poolStart EQUAL -1)
@@ -589,7 +597,8 @@ string(SUBSTRING "${threadPools}" 0 ${poolStart} poolsBefore)
 string(SUBSTRING "${threadPools}" ${poolStart} -1 hybridPool)
 composer_replace_unique(hybridPool
     "    ThreadPoolSemHybrid (LockFreeMultiThreadedNodePlayer& p)\n        : ThreadPool (p)\n"
-    "    ThreadPoolSemHybrid (LockFreeMultiThreadedNodePlayer& p, bool liveToUse = false)\n        : ThreadPool (p), live (liveToUse)\n")
+    "    ThreadPoolSemHybrid (LockFreeMultiThreadedNodePlayer& p, std::function<juce::AudioWorkgroup()> deviceWorkgroupToUse = {})\n        : ThreadPool (p), deviceWorkgroup (std::move (deviceWorkgroupToUse)), live (deviceWorkgroup != nullptr)\n")
+composer_replace_unique(hybridPool "        workgroup = workgroupToUse;" "        workgroup = live ? deviceWorkgroup() : workgroupToUse;")
 composer_replace_unique(hybridPool
     "        const auto rtOpts = juce::Thread::RealtimeOptions()\n                      .withPriority (10)\n                      .withApproximateAudioProcessingTime (player.getBlockSize(), player.getSampleRate());\n\n"
     "        // Held until every worker has its ordinary priority, which would otherwise replace the real-time one.\n        const std::scoped_lock startLock (startMutex);\n\n")
@@ -599,6 +608,7 @@ composer_replace_unique(hybridPool
 composer_replace_unique(hybridPool
     "    juce::AudioWorkgroup workgroup;\n\n    void runThread()\n    {\n"
     "    juce::AudioWorkgroup workgroup;
+    const std::function<juce::AudioWorkgroup()> deviceWorkgroup;
     const bool live;
     std::mutex startMutex;
 
@@ -636,10 +646,10 @@ endif()
 string(SUBSTRING "${hybridPool}" 0 ${creatorStart} hybridOnly)
 string(SUBSTRING "${hybridPool}" ${creatorStart} -1 poolsAfter)
 composer_write_if_changed("${_te_generated}/ComposerNodePlayerThreadPools.cpp"
-    "${poolsBefore}${hybridOnly}// Clef: the pool of live playback, whose workers run at real-time priority.
-LockFreeMultiThreadedNodePlayer::ThreadPoolCreator getLivePoolCreatorFunction()
+    "${poolsBefore}${hybridOnly}// Clef: the pool of live playback, whose workers run at real-time priority in the workgroup of the device in use.
+LockFreeMultiThreadedNodePlayer::ThreadPoolCreator getLivePoolCreatorFunction (std::function<juce::AudioWorkgroup()> deviceWorkgroup)
 {
-    return [] (LockFreeMultiThreadedNodePlayer& p) { return std::make_unique<ThreadPoolSemHybrid<LightweightSemaphore>> (p, true); };
+    return [deviceWorkgroup] (LockFreeMultiThreadedNodePlayer& p) { return std::make_unique<ThreadPoolSemHybrid<LightweightSemaphore>> (p, deviceWorkgroup); };
 }
 
 ${poolsAfter}")

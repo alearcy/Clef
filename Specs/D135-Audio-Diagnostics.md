@@ -72,6 +72,10 @@ Through the shared registry, in Actions/keyboard shortcuts and Commands search, 
 - In live playback every Tracktion worker thread that processes plugins runs at macOS real-time priority, with the
   current block length as its deadline, so other busy programs do not hold a block past its budget. The thread that
   creates the workers (the message thread) keeps its ordinary priority.
+- Those workers belong to the audio workgroup of the device in use, so macOS runs them for the device's deadline. They ask
+  for it each time they start, and they restart whenever the device does (another device, rate or buffer). Their number is
+  what the device's workgroup can run in parallel, less one for the device's own thread. A device without a workgroup
+  leaves them as they were: real-time, one per core less one.
 - Offline renders keep ordinary workers: a render runs without pause and must not hold the cores at real-time priority.
 - macOS runs real-time workers on the performance cores only. A project close to the limit of the whole machine has less
   peak room than before on an idle computer, in exchange for steady blocks on a busy one.

@@ -5,6 +5,7 @@
 // every node must be processed exactly once per block and the sum must stay exact.
 // The pool's threads carry the audio deadline: in live playback each worker runs at real-time priority for the
 // current block length, in a render none does, and the thread that creates the pool never changes priority.
+// Live workers also belong to the workgroup of the audio device in use, and to the new one when the device changes.
 #include <tracktion_graph/tracktion_graph.h>
 #include <atomic>
 #include <chrono>
@@ -15,13 +16,15 @@
  #include <mach/mach.h>
  #include <mach/mach_time.h>
  #include <pthread.h>
+ #include <AudioToolbox/AudioWorkInterval.h>
+ #include <juce_audio_basics/native/juce_AudioWorkgroup_mac.h>
  #include <map>
  #include <mutex>
 #endif
 
 namespace tg = tracktion::graph;
 
-namespace tracktion::inline graph { LockFreeMultiThreadedNodePlayer::ThreadPoolCreator getLivePoolCreatorFunction(); }
+namespace tracktion::inline graph { LockFreeMultiThreadedNodePlayer::ThreadPoolCreator getLivePoolCreatorFunction (std::function<juce::AudioWorkgroup()>); }
 
 namespace
 {
@@ -139,7 +142,7 @@ void checkPriority(bool live)
     const std::string pool = live ? "live pool: " : "render pool: ";
     std::thread([&]
     {
-        tg::LockFreeMultiThreadedNodePlayer player { live ? tg::getLivePoolCreatorFunction()
+        tg::LockFreeMultiThreadedNodePlayer player { live ? tg::getLivePoolCreatorFunction([] { return juce::AudioWorkgroup {}; })
                                                           : tg::getPoolCreatorFunction(tg::ThreadPoolStrategy::lightweightSemHybrid) };
         player.setNumThreads(4); // before the device is known, as Tracktion's playback context does
         for (const int blockSize : { 256, 1024 })
@@ -173,6 +176,82 @@ void checkPriority(bool live)
         player.clearNode();
     }).join();
 }
+
+// A thread that belongs to a workgroup cannot join an unrelated one.
+struct GroupProbe final : tg::Node
+{
+    GroupProbe(os_workgroup_t other, std::atomic<int>& in, std::atomic<int>& out) : unrelated(other), members(in), others(out) {}
+    tg::NodeProperties getNodeProperties() override
+    {
+        tg::NodeProperties props;
+        props.hasAudio = true;
+        props.numberOfChannels = 1;
+        return props;
+    }
+    bool isReadyToProcess() override { return true; }
+    void process(ProcessContext&) override
+    {
+        if (std::this_thread::get_id() != audioThread)
+        {
+            os_workgroup_join_token_s token {};
+            const bool joined = os_workgroup_join(unrelated, &token) == 0;
+            if (joined) os_workgroup_leave(unrelated, &token);
+            ++(joined ? others : members);
+        }
+        std::this_thread::sleep_for(std::chrono::microseconds(300));
+    }
+    os_workgroup_t unrelated;
+    std::atomic<int>&members, &others;
+    const std::thread::id audioThread { std::this_thread::get_id() };
+};
+
+void checkWorkgroup()
+{
+    const auto makeGroup = [](const char* name) { return AudioWorkIntervalCreate(name, OS_CLOCK_MACH_ABSOLUTE_TIME, nullptr); };
+    const auto first = makeGroup("first device"), second = makeGroup("second device"), unrelated = makeGroup("unrelated");
+    require(first != nullptr && second != nullptr && unrelated != nullptr, "workgroup: created");
+    os_workgroup_t device = first;
+    std::atomic<int> members { 0 }, others { 0 };
+    const auto run = [&](tg::LockFreeMultiThreadedNodePlayer& player, bool expected, const std::string& what)
+    {
+        members = 0;
+        others = 0;
+        std::vector<std::unique_ptr<tg::Node>> probes;
+        for (int i = 0; i < 16; ++i) probes.push_back(std::make_unique<GroupProbe>(unrelated, members, others));
+        player.setNode(std::make_unique<Sum>(std::move(probes)), 48000.0, 256);
+        choc::buffer::ChannelArrayBuffer<float> audio(1, 256);
+        tracktion_engine::MidiMessageArray midi;
+        for (int block = 0; block < 40; ++block)
+        {
+            audio.clear();
+            player.process({ 256, juce::Range<int64_t>::withStartAndLength(block * 256, 256), { audio.getView(), midi } });
+        }
+        require((expected ? members : others) > 0 && (expected ? others : members) == 0,
+                "workgroup: " + what + ", members " + std::to_string(members) + ", others " + std::to_string(others));
+    };
+    {
+        tg::LockFreeMultiThreadedNodePlayer player { tg::getLivePoolCreatorFunction([&] { return juce::makeRealAudioWorkgroup(device); }) };
+        player.setNumThreads(4);
+        run(player, true, "live workers join the device's");
+        // Another device: the playback context stops its threads and starts them again; the old workgroup is gone.
+        device = second;
+        os_workgroup_cancel(first);
+        player.setNumThreads(0);
+        player.setNumThreads(4);
+        run(player, true, "live workers follow the device");
+        device = nullptr;
+        player.setNumThreads(0);
+        player.setNumThreads(4);
+        run(player, false, "a device without one");
+        player.clearNode();
+    }
+    device = second;
+    tg::LockFreeMultiThreadedNodePlayer render { tg::getPoolCreatorFunction(tg::ThreadPoolStrategy::lightweightSemHybrid) };
+    render.setNumThreads(4);
+    run(render, false, "render workers join none");
+    render.clearNode();
+    for (auto group : { first, second, unrelated }) os_release(group);
+}
 #endif
 
 int main()
@@ -180,6 +259,7 @@ int main()
    #if JUCE_MAC
     checkPriority(true);
     checkPriority(false);
+    checkWorkgroup();
    #endif
     constexpr int chains = 48, blockSize = 16;
     constexpr int nodesPerBlock = chains * 2 + 1;

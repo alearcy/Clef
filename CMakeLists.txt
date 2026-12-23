@@ -408,6 +408,8 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
         # (cmake/TracktionMidiSafety.cmake). JUCE and tracktion_graph only.
         juce_add_console_app(NodePlayerQueueTests PRODUCT_NAME "Clef Node Player Queue Tests")
         target_sources(NodePlayerQueueTests PRIVATE Tests/NodePlayerQueueTests.cpp)
+        # JUCE's modules see workgroups as Objective-C objects, which changes the names of its functions that take one.
+        set_source_files_properties(Tests/NodePlayerQueueTests.cpp PROPERTIES COMPILE_OPTIONS "-xobjective-c++")
         target_compile_features(NodePlayerQueueTests PRIVATE cxx_std_20)
         target_compile_definitions(NodePlayerQueueTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
         target_link_libraries(NodePlayerQueueTests PRIVATE tracktion::tracktion_core tracktion::tracktion_graph)
