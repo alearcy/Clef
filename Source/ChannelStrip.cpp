@@ -567,10 +567,11 @@ struct FreezePointRow final : juce::Component, juce::SettableTooltipClient
         g.setColour(palette::accent);
         style::drawIcon(g, style::Icon::freeze, area.removeFromLeft(11).toFloat().withSizeKeepingCentre(11.0f, 11.0f), palette::accent);
         area.removeFromLeft(5);
-        g.setFont(style::font(10.0f).boldened());
+        g.setFont(style::font(style::metrics::small).boldened());
         const auto text = juce::String("FREEZE POINT");
         const auto width = juce::GlyphArrangement::getStringWidthInt(g.getCurrentFont(), text) + 6;
         g.drawText(text, area.removeFromLeft(width), juce::Justification::centredLeft, false);
+        if (area.getWidth() < 8) return; // a strip too narrow for the line shows the words alone
         const auto y = static_cast<float>(getHeight() / 2);
         juce::Path line;
         line.startNewSubPath(static_cast<float>(area.getX()), y);
@@ -757,7 +758,7 @@ void ChannelStrip::rebuild()
                 auto note = std::make_unique<juce::Label>();
                 note->setText("Overrides global " + takes::name(session.recordMode()), juce::dontSendNotification);
                 note->setTitle(note->getText());
-                note->setFont(style::font(10.0f));
+                note->setFont(style::font(style::metrics::small));
                 note->setColour(juce::Label::textColourId, palette::secondary);
                 makePointerOnly(*note);
                 addAndMakeVisible(*note);

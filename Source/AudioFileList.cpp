@@ -86,9 +86,9 @@ public:
                 continue;
             }
             const auto caption = browser.captionFor(row.file);
-            g.setFont(style::font(10.0f));
+            g.setFont(style::font(style::metrics::small));
             g.setColour(palette::secondary);
-            const int captionWidth = juce::roundToInt(juce::TextLayout::getStringWidth(style::font(10.0f), caption)) + 6;
+            const int captionWidth = juce::roundToInt(juce::TextLayout::getStringWidth(style::font(style::metrics::small), caption)) + 6;
             g.drawText(caption, text.removeFromRight(captionWidth), juce::Justification::centredRight, false);
             g.setColour(palette::text);
             g.setFont(style::font(12.0f));
@@ -554,18 +554,18 @@ void AudioFileList::paint(juce::Graphics& g)
                 style::drawIcon(g, style::Icon::warning, row.removeFromLeft(10).withSizeKeepingCentre(10, 10).toFloat(), style::colours::solo);
                 row.removeFromLeft(4);
                 g.setColour(palette::secondary);
-                g.setFont(style::font(10.0f));
+                g.setFont(style::font(style::metrics::small));
                 g.drawText(line.text, row, juce::Justification::centredLeft, true);
                 break;
             }
             case Tone::note:
                 g.setColour(palette::secondary);
-                g.setFont(style::font(lines.size() == 1 ? 11.0f : 10.0f)); // alone: the empty selection's hint
+                g.setFont(style::font(style::metrics::small));
                 g.drawText(line.text, area.removeFromTop(14), juce::Justification::centredLeft, true);
                 break;
             case Tone::path:
                 g.setColour(palette::secondary);
-                g.setFont(style::font(10.0f));
+                g.setFont(style::font(style::metrics::small));
                 g.drawText(line.text, area.removeFromTop(17).withTrimmedTop(3), juce::Justification::centredLeft, true);
                 break;
         }

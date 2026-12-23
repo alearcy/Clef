@@ -85,10 +85,10 @@ Approved boards: [Audio Editing (D05)](https://claude.ai/artifact/YAjpNzUt5aBSYY
   variant A).
 - **Missing file**: the track colour at 20 % with a 1-pixel outline in the track colour, no waveform, the
   `warning` glyph (11 px, `danger`), the name in `text` and " · Not found" in `danger`; from 34 px of height
-  a second line "Plays silence · Relink Missing Audio…" in 10-px `secondary`.
+  a second line "Plays silence · Relink Missing Audio…" in 11-px `secondary`.
 - **Trim**: the left and right 6-pixel bands of an audio part resize it (Alt free). While the left edge drags,
   the audio being cut away shows at 22 % of the track colour with its waveform at 55 %, and a `peacock` readout
-  chip (10 px, 18 high, 21 px above the part) reads "Start h:mm:ss.mmm · offset +s.sss s". Neither edge passes
+  chip (11 px, 18 high, 21 px above the part) reads "Start h:mm:ss.mmm · offset +s.sss s". Neither edge passes
   the file's start or end.
 - **Drops** (Finder, Browser Audio): the target lane gets a 1.5-pixel `accent` outline; a 2-pixel `accent` bar
   marks the start from the first ghost to the last; each file is a dashed `accent` ghost (10 % fill) as long as
@@ -136,7 +136,7 @@ Approved board: [D106 Audio Recording](https://claude.ai/artifact/Fog4bUWpYRKwRA
   neither overlap nor crossfade (D70 ignores them). Both part menus (audio and MIDI) list **Mute Part** after Duplicate,
   ticked while the part is muted, a registry command with its live binding (unassigned by default).
 - **"N muted below"**: a part that covers muted pieces shows, in its lower-left corner, a `background` 55 % box (15 high,
-  4 in) with the `layers` glyph and "N muted below" in 10-px `text` at 75 %. It drops on a part under 34 px or too
+  4 in) with the `layers` glyph and "N muted below" in 11-px `text` at 75 %. It drops on a part under 34 px or too
   narrow for it.
 
 ## Fades and crossfades (D70)
@@ -185,7 +185,7 @@ Approved boards: [D71 Part-Edge Stretch](https://claude.ai/artifact/MunZusFeJH89
   button opens a menu on the arrangement timeline).
   The preview scales the content into the new bounds (notes drawn from the unstretched length, the waveform
   over the same file range, the fades scaled), a dashed 1-px ink line at 50 % marks where the dragged edge was,
-  and a `peacock` readout chip (the D70 fade chip, 10 px, 18 high, 21 px above the part, inside its top on the
+  and a `peacock` readout chip (the D70 fade chip, 11 px, 18 high, 21 px above the part, inside its top on the
   first visible row) sits at the dragged edge, left-aligned to a left edge and right-aligned to a right one:
   "Stretch 125 % · 2.2.000 · grid" for MIDI (bars.beats.ticks length), "Stretch 125 % · 6.250 s" for audio,
   "· limit" once the 25–400 % bound stops it. A snapped edge lights its grid line in `accent` (1 px, the
@@ -273,7 +273,7 @@ Approved board 1 and 4 of [ARA Support (D87)](https://claude.ai/artifact/348XW3K
   `ARA:` chip names the plugin); its tooltip reads "· ARA: Melodyne (track)". A part with its own plugin keeps it.
 - **Plugin unavailable** (not scanned, or quarantined): the part plays its original file and the badge leads the
   row instead (it drops last): a 14-px `field` pill, 2-px corners, with the D88 1.5-px `danger` outline, the kit
-  `warning` glyph (10 px) and the plugin's name at 10 px, both in `danger`.
+  `warning` glyph (10 px) and the plugin's name at 11 px, both in `danger`.
 - **Rendered** (Render ARA to Audio, while the part can still return to the plugin's edits): the plugin's name
   stays, in the part's ink at 45 %; the tooltip ends "· ARA: Melodyne, rendered" (`snapshots/ara-rendered-part.png`).
   Edit with that plugin returns the part to its edits; Remove ARA forgets them and the badge goes.

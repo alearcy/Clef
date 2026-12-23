@@ -475,10 +475,11 @@ void FormatDisplay::paintButton(juce::Graphics& g, bool over, bool)
     const float gap = juce::jmax(1.5f, row.getHeight() * 0.13f);
     const auto digits = [&](const juce::String& text)
     { row.removeFromRight(paintSegments(g, row.withRight(row.getRight() + gap), text, ink) - gap); };
-    const auto unit = [&](const char* word, float width)
+    const auto unit = [&](const char* word)
     {
         g.setColour(known ? colours::secondary : colours::disabled);
-        g.setFont(font(10.0f));
+        g.setFont(font(metrics::small));
+        const auto width = std::ceil(juce::GlyphArrangement::getStringWidth(g.getCurrentFont(), word)) + 1.0f;
         g.drawText(word, row.removeFromRight(width).withBottom(bounds.getBottom() - 3.0f).withTrimmedTop(4.0f),
                    juce::Justification::bottomRight, false);
         row.removeFromRight(3.0f);
@@ -490,14 +491,14 @@ void FormatDisplay::paintButton(juce::Graphics& g, bool over, bool)
     };
     if (buffer > 0)
     {
-        if (wide) unit("smp", 18.0f);
+        if (wide) unit("smp");
         digits(bufferText());
         divider();
     }
-    if (wide) unit("bit", 13.0f);
+    if (wide) unit("bit");
     digits(depthText());
     divider();
-    if (wide) unit("kHz", 18.0f);
+    if (wide) unit("kHz");
     digits(rateText());
 }
 
@@ -593,7 +594,7 @@ void SearchField::paintOverChildren(juce::Graphics& g)
     else if (shortcutHint.isNotEmpty())
     {
         g.setColour(colours::disabled);
-        g.setFont(font(10.0f));
+        g.setFont(font(metrics::small));
         g.drawText(shortcutHint, getLocalBounds().withTrimmedRight(7), juce::Justification::centredRight, false);
     }
 }
@@ -896,7 +897,7 @@ void TrackStateButton::paintButton(juce::Graphics& g, bool over, bool down)
         if (automatic)
         {
             // D67: Auto replaces the wave with a bold A after the speaker.
-            g.setFont(font(9.0f).boldened());
+            g.setFont(font(metrics::glyphMark).boldened());
             g.drawText("A", juce::Rectangle<float>(cx + 2, cy - 5, 8, 10), juce::Justification::centred, false);
         }
         else if (getToggleState())
@@ -916,7 +917,7 @@ void TrackStateButton::paintButton(juce::Graphics& g, bool over, bool down)
     {
         // The mark sits in the glyph's lower-right corner, inside the target, over a panel knock-out
         // so it stays legible over the speaker.
-        g.setFont(font(metrics::tiny).boldened());
+        g.setFont(font(metrics::glyphMark).boldened());
         const auto w = juce::GlyphArrangement::getStringWidthInt(g.getCurrentFont(), badge) + 2;
         const auto mark = getLocalBounds().removeFromBottom(9).removeFromRight(w);
         g.setColour(colours::panel); g.fillRect(mark);
@@ -1023,7 +1024,7 @@ void FreezeButton::paintButton(juce::Graphics& g, bool over, bool down)
         g.setColour(colours::panel);
         g.fillRect(mark);
         g.setColour(colours::danger);
-        g.setFont(font(metrics::tiny).boldened());
+        g.setFont(font(metrics::glyphMark).boldened());
         g.drawText("!", mark, juce::Justification::centred, false);
     }
     if (showsFocusRing(*this, true)) { g.setColour(colours::accent); g.drawRect(getLocalBounds(), 1); }
@@ -1614,7 +1615,7 @@ void LookAndFeel::drawButtonText(juce::Graphics& g, juce::TextButton& b, bool, b
     {
         // D123: the tag at the caption's left; an empty slot's "+" stays centred on the whole slot.
         const bool held = static_cast<bool>(b.getProperties()["composerQuarantine"]);
-        const auto tagFont = font(9.0f).boldened();
+        const auto tagFont = font(metrics::small).boldened();
         const int tagWidth = juce::roundToInt(juce::GlyphArrangement::getStringWidth(tagFont, "ARA")) + 6;
         const auto chip = juce::Rectangle<int>(r.getX() + 3, r.getCentreY() - 6, tagWidth, 12);
         const auto chipFill = held ? colours::danger : tag == AraTag::loaded && b.isEnabled() ? colours::accent : colours::divider;
@@ -1756,7 +1757,7 @@ void paintAutomationModeChip(juce::Graphics& g, juce::Rectangle<int> area, Autom
                     : mode == AutomationModeLook::write ? "Write" : "Read";
     auto r = caption.reduced(4, 0);
     // The mode word is ordinary small text (11 px), like every other chip caption.
-    g.setFont(font(area.getHeight() >= 16 ? (float) metrics::small : 9.0f));
+    g.setFont(font(metrics::small));
     const auto text = juce::String(word) + juce::String::fromUTF8(" \xe2\x96\xbe");
     const int textWidth = menuCaptionWidth(g.getCurrentFont(), text);
     const bool dot = writing && enabled;

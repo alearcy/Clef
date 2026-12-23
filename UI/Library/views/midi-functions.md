@@ -25,7 +25,7 @@ https://claude.ai/artifact/5BCECRPQKTsLA6D4ZeugKa (boards 1–2, revised after t
 - Seven accordion sections (Quantize, Humanize, Transpose, Scale quantize — board 5 — Note operator,
   Strum, Legato — board 4, added 2026-11-13): a 28-pixel header with the
   chevron (down open, right closed), the name in 11 bold and, while that section previews, PREVIEW in
-  10 bold `accent` at the right. Rows are 28 high: a 64-pixel `secondary` caption, then the control.
+  11 bold `accent` at the right. Rows are 28 high: a 64-pixel `secondary` caption, then the control.
 - Choices share space equally where possible. Longer labels such as Nearest borrow space from shorter ones. Choices are flat [text buttons](../components/text-button.md) side by side, the chosen one
   `peacock` (Keep · End · Fixed, Chromatic · In scale, Nearest · Up · Down, Count · Grid, Up · Down) — never the recessed segmented
   well (composer, 2026-11-12). Feels are a [glyph toggle](../components/glyph-toggle.md) pair.
@@ -39,7 +39,7 @@ https://claude.ai/artifact/5BCECRPQKTsLA6D4ZeugKa (boards 1–2, revised after t
 - Bottom of each open section: Cancel and Apply (Humanize: Random and Apply). Apply is lit `peacock`
   while its section previews; Cancel shows only then. Other sections' Apply is disabled meanwhile.
 - **Collapsed** (snapshot `midi-functions-collapsed.png`): a 24-pixel `surface` rail by the keybed with
-  the expand chevron and "MIDI FUNCTIONS" (10 bold `secondary`, vertical). A click on the rail opens it.
+  the expand chevron and "MIDI FUNCTIONS" (11 bold `secondary`, vertical). A click on the rail opens it.
 
 ## Behaviour
 Changing a value previews (the roll and playback show the result, recomputed from the original

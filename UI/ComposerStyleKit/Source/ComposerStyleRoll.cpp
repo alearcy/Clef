@@ -274,7 +274,7 @@ void paintKeybed (juce::Graphics& g, juce::Rectangle<int> area, int lowestPitch,
         paintHover (pitch, key);
     }
     // One name per octave: a label on every semitone row is noise, not information.
-    g.setFont (font (compactLabels ? 9.0f : metrics::small));
+    g.setFont (font (metrics::small));
     for (int pitch = lowestPitch; pitch <= highestPitch; ++pitch)
     {
         if ((((pitch % 12) + 12) % 12) != 0 || isBlackKey (pitch)) continue;
@@ -582,7 +582,7 @@ void paintLaneHeader(juce::Graphics& g, juce::Rectangle<int> area, const juce::S
     }
     if (area.getHeight() >= 34)
     {
-        g.setColour(colours::secondary); g.setFont(font(metrics::caption));
+        g.setColour(colours::secondary); g.setFont(font(metrics::small));
         const auto values = area.withTrimmedLeft(6).withTrimmedRight(4);
         // Align scale labels directly with levelToY(1.0) and levelToY(0.0) (6 px inset from top/bottom).
         g.drawText(topValue, values.withY(area.getY()).withHeight(12),

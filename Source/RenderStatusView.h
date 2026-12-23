@@ -87,7 +87,7 @@ struct RenderStatusView final : juce::Component, private juce::Timer
         g.setColour(palette::divider);
         g.drawRoundedRectangle(frame.toFloat().reduced(0.5f), 8.0f, 1.0f);
         auto area = frame.reduced(20, 16);
-        g.setFont(style::font(10.0f));
+        g.setFont(style::font(style::metrics::small));
         g.setColour(palette::secondary);
         const auto tag = summary ? juce::String("SUMMARY") : progress.preparing ? juce::String("PREPARING") : tagText;
         g.drawText(tag, area.removeFromTop(14), juce::Justification::centredLeft, false);

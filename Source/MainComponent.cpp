@@ -403,7 +403,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
         addAndMakeVisible(*c);
     // D06.3: the harmony controls; the chips and the menu only invoke registry commands.
     rollHarmonyCaption.setText("Selection", juce::dontSendNotification);
-    rollHarmonyCaption.setFont(style::font(10.0f));
+    rollHarmonyCaption.setFont(style::font(style::metrics::small));
     rollHarmonyCaption.setColour(juce::Label::textColourId, palette::secondary);
     rollHarmonyCaption.setJustificationType(juce::Justification::centredRight);
     rollHarmony.setTitle("Chord of the selected notes");

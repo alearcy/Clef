@@ -20,7 +20,7 @@ public:
     {
         const auto area = getLocalBounds().toFloat().reduced(0.0f, 2.0f);
         g.fillAll(palette::canvas);
-        g.setFont(style::font(10.0f));
+        g.setFont(style::font(style::metrics::small));
         // Level grid every 12 dB, labelled on the left; reduction scale on the right.
         for (float db = 0.0f; db >= levelFloorDb; db -= 12.0f)
         {

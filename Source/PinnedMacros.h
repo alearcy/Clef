@@ -159,7 +159,7 @@ private:
             g.setFont(style::font(11.0f));
             g.setColour(palette::text);
             g.drawText(macro.name, 1, 38, getWidth() - 2, 13, juce::Justification::centred, true);
-            g.setFont(style::font(10.0f));
+            g.setFont(style::font(style::metrics::small));
             g.setColour(palette::secondary);
             g.drawText(grid.session.macroValueText(rack, macro), 1, 51, getWidth() - 2, 12, juce::Justification::centred, true);
         }

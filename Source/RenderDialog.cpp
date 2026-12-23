@@ -101,7 +101,7 @@ struct RenderDialog::SourceList final : juce::Component
                      : s.kind == K::fx ? juce::String("FX return") : juce::String("track");
                 if (muted) kind = "muted";
             }
-            g.setFont(style::font(10.0f));
+            g.setFont(style::font(style::metrics::small));
             const auto kindWidth = juce::roundToInt(juce::GlyphArrangement::getStringWidth(g.getCurrentFont(), kind)) + 18;
             auto kindArea = line.removeFromRight(kindWidth);
             g.setColour(palette::secondary);
@@ -118,7 +118,7 @@ struct RenderDialog::SourceList final : juce::Component
                 g.setColour(palette::selection);
                 g.fillRoundedRectangle(badge, 2.0f);
                 g.setColour(foregroundOn(palette::selection));
-                g.setFont(style::font(10.0f).boldened());
+                g.setFont(style::font(style::metrics::small).boldened());
                 g.drawText("M", badge, juce::Justification::centred, false);
             }
         }
@@ -543,7 +543,7 @@ void RenderDialog::resized()
         auto tokenRow = row.removeFromTop(18);
         for (auto& t : tokens)
         {
-            const auto w = juce::roundToInt(juce::GlyphArrangement::getStringWidth(style::font(10.0f), t.getButtonText())) + 14;
+            const auto w = juce::roundToInt(juce::GlyphArrangement::getStringWidth(style::font(style::metrics::small), t.getButtonText())) + 14;
             t.setBounds(tokenRow.removeFromLeft(w));
             tokenRow.removeFromLeft(4);
         }

@@ -14,7 +14,7 @@ snapshot: snapshots/automation-mode-chip.png
 A channel's automation mode, Read / Touch / Latch / Write.
 
 ## Anatomy
-A `field` chip with the mode's full word and ▾ in 10-px text, never a letter. Read `secondary`,
+A `field` chip with the mode's full word and ▾ in 11-px text, never a letter. Read `secondary`,
 Touch and Latch `accent`, Write `danger`; text colour only, no fill. While writing, a 6-pixel
 `danger` dot leads the word. With global read off it dims to `disabled`.
 
@@ -28,4 +28,4 @@ to Read"; each a registry command with its live binding.
 
 Use the shared flat body and states from [foundations](../foundations.md#depth).
 
-The mode word and its ▾ are 11-px `metrics::small` text on chips 16 px and taller (9 px below).
+The mode word and its ▾ are 11-px `metrics::small` text.

@@ -24,7 +24,7 @@ the roll's Transpose row (composer, 2026-11-19).
   "N notes out of range" in 11 px `danger` while notes of following MIDI tracks in view sound outside 0–127
   (they are not played); its tooltip says so.
 - **Events**: a 2-pixel `accent` edge at the event's bar, the offset in bold 12 px `text` ("+3", "−2", "0", a real
-  minus sign) and the sounding key in 10 px `secondary` ("E♭ major" is printed "Eb major", the chord spelling).
+  minus sign) and the sounding key in 11 px `secondary` ("E♭ major" is printed "Eb major", the chord spelling).
   Selected: a `field` box with a 1-pixel `text` outline. Erase marks crossed events with a 1.5-pixel `danger`
   outline. Collapsed: only the edges.
 - **Tint**: a non-zero range is washed at 8 %: `accent` going up, `midi` going down.
@@ -40,7 +40,7 @@ Default height 34, 26–80 by its lower edge, 20 collapsed (`transpose::defaultH
   adds one. An event moved onto another's bar replaces it. Escape cancels. Each gesture is one undo step.
 - **Call-out** (board 2, `TransposeLane::makeEditor`; snapshot `transpose-editor.png`): bold 13 px
   "Transposition", "Bar N" right; one bipolar [value slider](../components/fader.md#value-slider) −12…+12 ("+3 st"),
-  range captions "−12 · 0 · +12" in 10 px `secondary`, then "Sounds in E♭ major (written C major)." It commits when a
+  range captions "−12 · 0 · +12" in 11 px `secondary`, then "Sounds in E♭ major (written C major)." It commits when a
   drag ends (a typed value or a wheel step commits at once): one undo step each. Return, Escape or a click outside
   closes.
 - Menus are registry projections: on an event Edit Transposition…, Transpose Up/Down a Semitone, Copy, Cut,

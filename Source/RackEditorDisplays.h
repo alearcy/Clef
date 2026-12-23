@@ -260,7 +260,7 @@ public:
             g.setColour(b % 2 == 0 ? palette::canvas : palette::accent.withAlpha(0.07f));
             g.fillRect(juce::Rectangle<float>(left, 0, right - left, area.getHeight()));
             g.setColour(palette::secondary);
-            g.setFont(style::font(9.0f));
+            g.setFont(style::font(style::metrics::small));
             g.drawText(rackNode::CrossoverNode::bandName(b, count), juce::Rectangle<float>(left + 3, 2, std::max(0.0f, right - left - 6), 11),
                        juce::Justification::centredLeft, true);
             left = right;
@@ -456,7 +456,7 @@ private:
             g.setColour(z % 2 == 0 ? palette::canvas.withAlpha(0.0f) : style::colours::midi.withAlpha(0.10f));
             g.fillRect(juce::Rectangle<float>(left, 0, std::max(0.0f, right - left), area.getHeight()));
             g.setColour(palette::secondary);
-            g.setFont(style::font(9.0f));
+            g.setFont(style::font(style::metrics::small));
             const auto name = zones == 2 ? juce::String(z == 0 ? "Low" : "High") : "Zone " + juce::String(z + 1);
             g.drawText(name, juce::Rectangle<float>(left + 3, 2, std::max(0.0f, right - left - 6), 11), juce::Justification::centredLeft, true);
             left = right;
@@ -469,7 +469,7 @@ private:
                 g.fillRect(juce::Rectangle<float>(xFor(s - overlap * 0.5), 12, xFor(s + overlap * 0.5) - xFor(s - overlap * 0.5), area.getHeight() - 12));
             }
         g.setColour(palette::secondary);
-        g.setFont(style::font(style::metrics::tiny));
+        g.setFont(style::font(style::metrics::small));
         for (int octave = 0; octave <= 8; octave += 2)
         {
             const int n = 24 + octave * 12;
@@ -482,11 +482,11 @@ private:
         g.setColour(style::colours::midi.withAlpha(0.22f));
         g.fillRect(juce::Rectangle<float>(xFor(low), 0, std::max(1.0f, xFor(high) - xFor(low)), area.getHeight()));
         g.setColour(palette::secondary);
-        g.setFont(style::font(9.0f));
+        g.setFont(style::font(style::metrics::small));
         g.drawText("Soft", area.withRight(xFor(low)).reduced(3, 0), juce::Justification::centredLeft, true);
         g.drawText("Loud", area.withLeft(xFor(high)).reduced(3, 0), juce::Justification::centredRight, true);
         g.drawText(juce::String(juce::roundToInt(low)) + juce::String::fromUTF8(" · ") + juce::String(juce::roundToInt(high)),
-                   juce::Rectangle<float>(xFor(low), 0, std::max(30.0f, xFor(high) - xFor(low)), area.getHeight()), juce::Justification::centred, false);
+                   juce::Rectangle<float>(46.0f, area.getHeight()).withCentre({ (xFor(low) + xFor(high)) * 0.5f, area.getCentreY() }), juce::Justification::centred, false);
     }
     RackEditor& editor;
     ProjectSession& session;
@@ -526,7 +526,7 @@ public:
         g.drawLine(x(low), 0, x(low), area.getBottom(), 1.5f);
         g.drawLine(x(high + 1), 0, x(high + 1), area.getBottom(), 1.5f);
         g.setColour(palette::secondary);
-        g.setFont(style::font(style::metrics::tiny));
+        g.setFont(style::font(style::metrics::small));
         for (int octave = 0; octave <= 8; octave += 2)
         {
             const int n = 24 + octave * 12;
@@ -566,7 +566,7 @@ public:
     void paint(juce::Graphics& g) override
     {
         const int steps = count();
-        g.setFont(style::font(9.0f));
+        g.setFont(style::font(style::metrics::small));
         for (int i = 0; i < rackNode::ArpeggiatorNode::maximumSteps; ++i)
         {
             const bool used = i < steps;
@@ -829,7 +829,7 @@ public:
         const auto area = getLocalBounds().toFloat().reduced(4.0f, 5.0f);
         const auto value = [&](const char* key) { return session.rackNodeValue(rack, node, key); };
         const int mode = juce::roundToInt(value("mode"));
-        g.setFont(style::font(10.0f));
+        g.setFont(style::font(style::metrics::small));
         if (mode == rackNode::EnvelopeNode::follow)
         {
             const auto live = juce::jlimit(0.0, 1.0, value("live"));

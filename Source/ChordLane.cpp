@@ -261,7 +261,7 @@ std::optional<chord::ScaleEvent> ChordLane::scaleChangeAt(juce::Point<float> p) 
     std::optional<chord::ScaleEvent> found;
     for (const auto& s : session.scaleChanges())
     {
-        const auto width = juce::GlyphArrangement::getStringWidth(juce::Font(juce::FontOptions(9.0f)), chord::scaleName(s.scale)) + 10;
+        const auto width = juce::GlyphArrangement::getStringWidth(juce::Font(juce::FontOptions(float(style::metrics::small))), chord::scaleName(s.scale)) + 10;
         if (p.x >= xOf(s.start) - 3 && p.x <= xOf(s.start) + width) found = s;
     }
     return found;
@@ -339,7 +339,7 @@ void ChordLane::paint(juce::Graphics& g)
             for (const auto& t : session.transpositions()) starts.push_back(t.start);
             std::sort(starts.begin(), starts.end());
             starts.erase(std::unique(starts.begin(), starts.end(), [](double a, double b) { return std::abs(a - b) < chord::epsilon; }), starts.end());
-            g.setFont(9.0f);
+            g.setFont(float(style::metrics::small));
             for (const auto start : starts)
             {
                 const bool scaleChange = std::any_of(changes.begin(), changes.end(), [start](const chord::ScaleEvent& s) { return std::abs(s.start - start) < chord::epsilon; });
@@ -390,7 +390,7 @@ void ChordLane::paint(juce::Graphics& g)
             if (label.getHeight() >= 26)
             {
                 g.setColour(selected ? palette::text : palette::secondary);
-                g.setFont(10.0f);
+                g.setFont(float(style::metrics::small));
                 // A locked inversion says so beside the numeral.
                 auto second = numeralOf(e);
                 if (e.lockInversion) second = (second.isEmpty() ? juce::String() : second + juce::String::fromUTF8(" \xc2\xb7 ")) + "locked";
@@ -410,14 +410,14 @@ void ChordLane::paint(juce::Graphics& g)
     g.setFont(juce::Font(juce::FontOptions(12.0f, juce::Font::bold)));
     g.drawText(played, box, juce::Justification::centred, true);
     g.setColour(palette::secondary);
-    g.setFont(10.0f);
+    g.setFont(float(style::metrics::small));
     g.drawText("Played", box.getX() - 44, box.getY(), 40, box.getHeight(), juce::Justification::centredRight);
     style::drawIcon(g, style::Icon::record, armButton().toFloat().withSizeKeepingCentre(12, 12),
                     session.chordLaneArmed() ? palette::danger : palette::secondary);
     if (!session.chordLaneCollapsed() && height >= 38)
     {
         g.setColour(palette::secondary);
-        g.setFont(10.0f);
+        g.setFont(float(style::metrics::small));
         // After the Play via button: the scale in force at the playhead.
         const int x = playViaButton.isVisible() ? playViaButton.getRight() + 8 : viewX + 24;
         g.drawText(soundingScaleName(playheadBeat), x, 22, std::max(0, viewX + labelWidth - 8 - x), 16,

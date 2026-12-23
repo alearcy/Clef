@@ -108,7 +108,7 @@ struct MidiFunctionsDrawer::SectionHeader final : juce::Button
         if (previewing)
         {
             g.setColour(palette::accent);
-            g.setFont(style::font(10.0f).boldened());
+            g.setFont(style::font(style::metrics::small).boldened());
             g.drawText("PREVIEW", getLocalBounds(), juce::Justification::centredRight);
         }
     }
@@ -702,7 +702,7 @@ void MidiFunctionsDrawer::paint(juce::Graphics& g)
     juce::Graphics::ScopedSaveState keep(g);
     g.addTransform(juce::AffineTransform::rotation(-juce::MathConstants<float>::halfPi, 12.0f, 120.0f));
     g.setColour(palette::secondary);
-    g.setFont(style::font(10.0f).boldened());
+    g.setFont(style::font(style::metrics::small).boldened());
     g.drawText("MIDI FUNCTIONS", -48, 113, 120, 14, juce::Justification::centred);
 }
 

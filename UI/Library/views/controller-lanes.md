@@ -20,10 +20,10 @@ snapshot: snapshots/kit-gallery.png
   edge when expanded so it never displaces the top scale label, and on the title row when collapsed).
   Name click focuses, double-click renames, Tab moves on. Resize by the header's top border.
   Collapsed lanes keep a curve preview.
-- Use 11 px bold names and 10 px range values. Paint the existing 4 px resize gutters in the workspace background across both header and data.
+- Use 11 px bold names and range values. Paint the existing 4 px resize gutters in the workspace background across both header and data.
 - Headers on `automationHeader` (`panel` while focused) over an `automationLane` band.
 - Shape carries meaning: continuous = filled curve with points and bend handles; switch (64–69) =
   held steps, no handles. Every lane uses the part's track colour; `accent` marks only focus and
   selection. No data renders an explicit empty state.
-- Region automation lanes of the shown part follow, with a REGION caption (9-px `accent`).
+- Region automation lanes of the shown part follow, with a REGION caption (11-px `accent`).
 - Values crossing the kit are normalised 0…1; the host converts 0…127.

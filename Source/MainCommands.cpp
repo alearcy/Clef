@@ -402,6 +402,16 @@ void MainComponent::initialiseCommands()
                                             std::tuple { command::themeComposerGrey, style::Theme::grey, "Appearance: Composer Grey" } })
         add(id, label, "View", juce::String::fromUTF8("Switch the application appearance (Settings › Appearance)"), {},
             [this, theme = theme] { applyAppearanceTheme(theme); });
+    // D145: how large Clef draws itself; 100 % is the reset.
+    for (const auto& [id, percent] : { std::pair { command::interfaceScale100, 100 }, std::pair { command::interfaceScale110, 110 },
+                                       std::pair { command::interfaceScale125, 125 }, std::pair { command::interfaceScale150, 150 } })
+        add(id, "Interface scale: " + interfaceScale::name(percent), "View", juce::String::fromUTF8("Enlarge text, controls and tracks in every Clef window (Settings › Appearance)"), {},
+            [this, percent = percent] { applyInterfaceScale(percent); }, [this, percent = percent] { return interfaceScaleFits(percent); });
+    for (const auto& [id, direction, label] : { std::tuple { command::interfaceScaleUp, 1, "Increase interface scale" },
+                                                std::tuple { command::interfaceScaleDown, -1, "Decrease interface scale" } })
+        add(id, label, "View", juce::String::fromUTF8("Move to the next interface scale: 100, 110, 125 or 150 % (Settings › Appearance)"), {},
+            [this, direction = direction] { applyInterfaceScale(interfaceScale::step(interfaceScale::current(), direction)); },
+            [this, direction = direction] { const int next = interfaceScale::step(interfaceScale::current(), direction); return next != 0 && interfaceScaleFits(next); });
     add(command::toggleOpenPluginOnLoad, "Open plugin window on load", "Track", juce::String::fromUTF8("A loaded instrument or effect opens its window at once (Settings › General)"), {},
         [this] { showResult(session.setOpenPluginOnLoad(!session.openPluginOnLoad()));
                  showStatus(session.openPluginOnLoad() ? "Plugin windows open on load" : "Plugin windows open on double-click only"); });

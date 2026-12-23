@@ -11,7 +11,7 @@ constexpr int indent = 10;
 juce::Image dragChip(const juce::String& name, const juce::String& caption)
 {
     const auto font = style::font(12.0f).boldened();
-    const auto small = style::font(10.0f);
+    const auto small = style::font(style::metrics::small);
     const int textWidth = juce::roundToInt(juce::TextLayout::getStringWidth(font, name));
     const int captionWidth = caption.isEmpty() ? 0 : juce::roundToInt(juce::TextLayout::getStringWidth(small, caption)) + 6;
     const int w = textWidth + captionWidth + 16;
@@ -79,9 +79,9 @@ public:
             {
                 style::drawDisclosure(g, text.removeFromLeft(18).toFloat(), browser.foldedCategories.count(row.name) == 0, palette::text);
             }
-            g.setFont(style::font(10.0f));
+            g.setFont(style::font(style::metrics::small));
             g.setColour(palette::secondary);
-            const int captionWidth = juce::roundToInt(juce::TextLayout::getStringWidth(style::font(10.0f), caption)) + 6;
+            const int captionWidth = juce::roundToInt(juce::TextLayout::getStringWidth(style::font(style::metrics::small), caption)) + 6;
             g.drawText(caption, text.removeFromRight(captionWidth), juce::Justification::centredRight, false);
             g.setFont(row.kind == Row::Kind::category ? style::font(12.0f).boldened() : style::font(12.0f));
             g.setColour(palette::text);
@@ -422,7 +422,7 @@ void PresetList::showRowMenu(int index)
 void PresetList::paint(juce::Graphics& g)
 {
     g.setColour(palette::secondary);
-    g.setFont(style::font(10.0f));
+    g.setFont(style::font(style::metrics::small));
     g.drawText(root().getFullPathName().replace(juce::File::getSpecialLocation(juce::File::userHomeDirectory).getFullPathName(), "~"),
                10, getHeight() - footerHeight, getWidth() - 20, footerHeight - 4, juce::Justification::centredLeft, true);
 }

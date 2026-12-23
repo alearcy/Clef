@@ -1,5 +1,6 @@
 #include "ProjectTabs.h"
 #include "ProjectPackage.h"
+#include "InterfaceScale.h"
 #include "PluginScanGuard.h"
 #include <algorithm>
 
@@ -16,6 +17,7 @@ juce::Rectangle<int> launchArea()
     if (display == nullptr) display = displays.getPrimaryDisplay();
     return display != nullptr ? display->userBounds.toNearestInt() : juce::Rectangle<int>(0, 0, 1240, 864);
 }
+juce::Rectangle<float> launchDisplayArea() { return launchArea().toFloat() * juce::Desktop::getInstance().getGlobalScaleFactor(); }
 }
 class ClefApplication : public juce::JUCEApplication
 {
@@ -70,10 +72,13 @@ private:
             setContentOwned(content, true);
             content->onTitleChanged = [this](const auto& title) { setName(title); };
             setResizable(true, true);
+            // D145: before the window has its bounds, which are in scaled units.
+            interfaceScale::apply(interfaceScale::largestFitting(launchDisplayArea(),
+                interfaceScale::load(content->front().projectSession().applicationSettings())), this);
             // The project opens at the usable size of the screen without entering a fullscreen
             // space: the native title bar stays and the composer can resize freely afterwards.
             const auto area = launchArea();
-            setResizeLimits(1040, 740 + style::ProjectTabRow::height, std::max(4096, area.getWidth()), std::max(2160, area.getHeight()));
+            setResizeLimits(interfaceScale::minimumWidth, interfaceScale::minimumHeight, std::max(4096, area.getWidth()), std::max(2160, area.getHeight()));
             setBounds(area);
             setVisible(true);
             content->front().refresh();

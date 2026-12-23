@@ -94,7 +94,8 @@ static void checkTrackColours(const juce::File& directory)
     const auto partX = [column](double beat) { return column + juce::roundToInt(beat * 18) + 4; };
     const int tempoRow = session.tempoTrackHeight() + style::trackBandHeight; // D42: the tempo row sits under the ruler, then the band seam
     const auto headerStrip = [&](int row) { return sample(juce::Rectangle<int>(2, 24 + locator::bandHeight + tempoRow + row * 76 + 30, 2, 2)); };
-    const auto row0 = juce::Rectangle<int>(partX(0), 29 + tempoRow, 30, 60), row1 = juce::Rectangle<int>(partX(30), 125 + tempoRow, 30, 60);
+    const int rowTop = 24 + locator::bandHeight + tempoRow;
+    const auto row0 = juce::Rectangle<int>(partX(0), rowTop - 25, 30, 60), row1 = juce::Rectangle<int>(partX(30), rowTop + 71, 30, 60);
     require(colourCloseTo(headerStrip(0), blue) && colourCloseTo(headerStrip(1), pale),
         "Header strips show each track's colour");
     require(colourCloseTo(sample(row0), blue), "Part fill uses its track colour");
@@ -105,7 +106,7 @@ static void checkTrackColours(const juce::File& directory)
         "A selected part keeps its track colour in the title and takes the selection tone in its content");
     require(session.movePart(part2, 0, 30).wasOk(), "Move part to coloured destination");
     arrangement.refresh();
-    require(colourCloseTo(sample(juce::Rectangle<int>(partX(30), 49 + tempoRow, 30, 60)), selectedFill)
+    require(colourCloseTo(sample(juce::Rectangle<int>(partX(30), rowTop - 5, 30, 60)), selectedFill)
             && colourCloseTo(sample(title(0)), blue),
         "A moved part adopts the destination track's colour and keeps its selection cue");
     require(session.undo(), "Undo part move");

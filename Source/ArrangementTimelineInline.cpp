@@ -123,7 +123,7 @@ void Arrangement::Timeline::paintInlineKeybeds(juce::Graphics& g, int left)
         {
             const auto lane = layout.velocity.withX(static_cast<float>(area.getX())).withWidth(static_cast<float>(area.getWidth()));
             g.setColour(palette::secondary);
-            g.setFont(9.0f);
+            g.setFont(float(style::metrics::small));
             g.drawText("127", lane.withHeight(10), juce::Justification::centredRight, false);
             g.drawText("1", lane.withTrimmedTop(lane.getHeight() - 10), juce::Justification::centredRight, false);
         }
@@ -219,10 +219,10 @@ void Arrangement::Timeline::paintInline(juce::Graphics& g, const PartInfo& part,
                 g.drawRoundedRectangle(rect.reduced(0.5f), layout.row() >= 6 ? 2.0f : 0.0f, 1.0f);
             }
             const auto text = foregroundOn(selected ? style::colours::capLight : ink);
-            if (rect.getWidth() > 28 && layout.row() >= 9)
+            if (rect.getWidth() > 28 && layout.row() >= 10) // lower rows have no room for the name
             {
                 g.setColour(text);
-                g.setFont(std::min(11.0f, layout.row() - 1));
+                g.setFont(float(style::metrics::small));
                 g.drawText(style::pitchName(note.value.pitch), rect.reduced(3, 0), juce::Justification::centredLeft, false);
             }
             if (selected && rect.getWidth() > 10 && layout.row() >= 6)
@@ -843,7 +843,7 @@ void Arrangement::Timeline::paintTrimReadout(juce::Graphics& g)
             part.length = part.start + part.length - trimPreview;
             part.start = trimPreview;
             const auto rect = bounds(part);
-            g.setFont(style::font(10.0f));
+            g.setFont(style::font(style::metrics::small));
             const int w = juce::roundToInt(juce::GlyphArrangement::getStringWidth(g.getCurrentFont(), trimReadout)) + 12;
             const auto chip = juce::Rectangle<float>(rect.getX() + 6, rect.getY() - 21, static_cast<float>(w), 18.0f);
             g.setColour(palette::content);

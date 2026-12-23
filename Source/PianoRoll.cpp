@@ -1920,7 +1920,7 @@ void PianoRoll::updateStrum(const juce::MouseEvent& e)
 void PianoRoll::paintBuild(juce::Graphics& g) const
 {
     if (gesture != Gesture::build && built.empty()) return;
-    g.setFont(style::font(10.0f));
+    g.setFont(style::font(style::metrics::small));
     for (size_t i = 0; i < built.size(); ++i)
     {
         const auto bounds = noteBounds(built[i]).reduced(0.5f, 1.0f);

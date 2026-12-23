@@ -17,9 +17,9 @@ Shared by the arrangement and the piano roll.
   click; its context menu is the registry's ticked row list.
 - **Chord band** (D06.3, piano roll only): 16 pixels between the marker row and the locator band,
   present while the project has chords. Each chord is a `field` box over its range with a 2-pixel
-  `accent` left edge and "name · numeral" in 10 px `text`; read-only, a click locates to its start.
+  `accent` left edge and "name · numeral" in 11 px `text`; read-only, a click locates to its start.
   Caption "Chords" in the column.
-- **Locator band** (D90): three 10-pixel rows, Loop, Punch, Project, with 9-px `secondary` names.
+- **Locator band** (D90): three 12-pixel rows, Loop, Punch, Project, with 11-px `secondary` names.
   Loop `solo` yellow (2026-12-02), Punch `danger`: 60 % while their toggle is on, 25 % off, 2-pixel edges. Project is a
   faint `secondary` span with 2-pixel `text` grips (`secondary` when following content). Drag empty
   space to draw, the body to move, within 5 pixels of an edge to resize; snap, Alt free, Escape

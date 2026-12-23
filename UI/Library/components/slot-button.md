@@ -32,7 +32,7 @@ from bypass (`disabled` label on the loaded fill). Snapshots: `snapshots/quarant
 [Plugin Quarantine (D88)](https://claude.ai/artifact/5W86cB31xSVHVKFFW5Q2UE).
 
 ## ARA slot (D123)
-An audio track's ARA slot (`setAraTag`) carries a bold 9-pixel "ARA" tag, 12 high, 3 px from the
+An audio track's ARA slot (`setAraTag`) carries a bold 11-pixel "ARA" tag, 12 high, 3 px from the
 left edge. Empty (`AraTag::empty`): `field` body, `divider` tag with a `secondary` word, the "+"
 centred on the whole slot. Loaded (`AraTag::loaded`): `peacock` body, `accent` tag with a
 `background` word, the plugin's name left-aligned 4 px after the tag. Missing or quarantined

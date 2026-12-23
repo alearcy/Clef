@@ -81,7 +81,7 @@ public:
         const auto area = plot();
         g.fillAll(palette::canvas);
         // Grid: decades and their 2 and 5, and 6 dB lines.
-        g.setFont(style::font(10.0f));
+        g.setFont(style::font(style::metrics::small));
         for (double hz : { 20.0, 50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10000.0, 20000.0 })
         {
             const auto x = axis.xFor(hz, area);
@@ -157,7 +157,7 @@ public:
             g.fillEllipse(r);
             g.setColour(palette::text);
             g.drawEllipse(r, 1.0f);
-            g.setFont(style::font(9.0f).boldened());
+            g.setFont(style::font(style::metrics::small).boldened());
             g.setColour(style::foregroundFor(i == selected ? palette::accent : palette::content));
             g.drawText(juce::String(i + 1), r, juce::Justification::centred, false);
         }

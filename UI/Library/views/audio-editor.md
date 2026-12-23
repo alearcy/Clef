@@ -58,7 +58,7 @@ Quantise audio to the grid by warping or slicing at its transients, and edit tra
   names when the parts come from several tracks; hidden while scrolled under the rulers.
 - **Threshold**: on each lane whose transients count, a dashed 1-px `accent` pair (5 on, 3 off) around the waveform's
   centre at the threshold's level, scaled like the waveform (D72's strip silence threshold); its level in an
-  `accent` chip at the right ("−30 dB", 10 bold `background`); the candidates under it ticked `secondary` above
+  `accent` chip at the right ("−30 dB", 11 bold `background`); the candidates under it ticked `secondary` above
   the upper line.
 - **Preparing**: "<part> · Preparing warp…" at the lane's top left and the waveform at 45 % only while the part
   has nothing to play (its copy missing). A marker edit never dims it: the waveform redraws through the new map at
@@ -68,7 +68,7 @@ Quantise audio to the grid by warping or slicing at its transients, and edit tra
   while Show Gain Lines is on (a "Gain lines" [text button](../components/text-button.md), 92 × 22, `peacock` while
   on, at the foot of each lane's label column, left-aligned with Guide — composer, 2026-11-19; registry **Show Gain Lines
   in Audio Editor**, its own document view state `composerShowEditorGainLines`, independent of the arrangement's), every lane shows its part's gain line as the arrangement draws it (see [arrangement](arrangement.md#gain-lines-d77)),
-  with "0 dB" in 10-px `secondary` at the right end of the dashed 0 dB level; the waveform is scaled by the curve. The
+  with "0 dB" in 11-px `secondary` at the right end of the dashed 0 dB level; the waveform is scaled by the curve. The
   lane runs in seconds (key `ProjectSession::gainLaneSecondsKey`). Select near the line or a point edits it (D61
   gestures); **Cmd-click** adds a point, **Alt-click** on a point removes it; a part without points drags its part
   gain. Select on empty waveform drags a marquee over the lane's points (Shift or Cmd adds); Delete removes the

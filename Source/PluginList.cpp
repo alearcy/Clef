@@ -72,9 +72,9 @@ public:
                 g.setColour(palette::accent);
                 g.drawLine(plus.getCentreX(), plus.getY(), plus.getCentreX(), plus.getBottom(), 1.5f);
                 g.drawLine(plus.getX(), plus.getCentreY(), plus.getRight(), plus.getCentreY(), 1.5f);
-                g.setFont(style::font(10.0f));
+                g.setFont(style::font(style::metrics::small));
                 g.setColour(palette::secondary);
-                const int captionWidth = juce::roundToInt(juce::TextLayout::getStringWidth(style::font(10.0f), browser.actionCaption)) + 6;
+                const int captionWidth = juce::roundToInt(juce::TextLayout::getStringWidth(style::font(style::metrics::small), browser.actionCaption)) + 6;
                 g.drawText(browser.actionCaption, text.removeFromRight(captionWidth), juce::Justification::centredRight, false);
                 g.setColour(palette::text);
                 g.setFont(style::font(12.0f));
@@ -85,7 +85,7 @@ public:
             {
                 style::drawDisclosure(g, text.removeFromLeft(18).toFloat(), browser.foldedMakers.count(row.group + "/" + row.name) == 0, palette::text);
                 g.setColour(palette::secondary);
-                g.setFont(style::font(10.0f));
+                g.setFont(style::font(style::metrics::small));
                 g.drawText(juce::String(row.count), text.removeFromRight(24), juce::Justification::centredRight, false);
                 g.setColour(palette::text);
                 g.setFont(style::font(12.0f).boldened());
@@ -104,9 +104,9 @@ public:
             const bool quarantined = row.kind == Row::Kind::plugin
                 && browser.session.quarantineReason(row.plugin.createIdentifierString()).isNotEmpty();
             const auto caption = (quarantined ? juce::String("Quarantined · ") : juce::String()) + browser.captionFor(row);
-            g.setFont(style::font(10.0f));
+            g.setFont(style::font(style::metrics::small));
             g.setColour(quarantined ? style::colours::solo : palette::secondary);
-            const int captionWidth = juce::roundToInt(juce::TextLayout::getStringWidth(style::font(10.0f), caption)) + 6;
+            const int captionWidth = juce::roundToInt(juce::TextLayout::getStringWidth(style::font(style::metrics::small), caption)) + 6;
             g.drawText(caption, text.removeFromRight(captionWidth), juce::Justification::centredRight, false);
             g.setColour(quarantined ? palette::disabled : palette::text);
             g.setFont(style::font(12.0f));
@@ -481,7 +481,7 @@ void PluginList::toggleFavourite(int index)
 void PluginList::paint(juce::Graphics& g)
 {
     g.setColour(palette::secondary);
-    g.setFont(style::font(10.0f));
+    g.setFont(style::font(style::metrics::small));
     g.drawText(juce::String(installed) + (installed == 1 ? " plugin" : " plugins"),
                10, getHeight() - footerHeight, getWidth() - 20, footerHeight - 4, juce::Justification::centredLeft, true);
 }

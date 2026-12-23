@@ -37,7 +37,7 @@ public:
         const auto mid = area.getCentreY();
         g.setColour(palette::grid);
         g.drawHorizontalLine(juce::roundToInt(mid), area.getX(), area.getRight());
-        g.setFont(style::font(10.0f));
+        g.setFont(style::font(style::metrics::small));
         if (!plugin.hasResponse())
         {
             g.setColour(palette::secondary);

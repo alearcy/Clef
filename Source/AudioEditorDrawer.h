@@ -145,7 +145,7 @@ struct AudioEditorPanel::Drawer final : juce::Component, private juce::ScrollBar
         if (previewing)
         {
             g.setColour(palette::accent);
-            g.setFont(style::font(10.0f).boldened());
+            g.setFont(style::font(style::metrics::small).boldened());
             g.drawText("PREVIEW", padX, quantizeY, getWidth() - 2 * padX, rowHeight, juce::Justification::centredRight);
         }
         g.setColour(palette::secondary);

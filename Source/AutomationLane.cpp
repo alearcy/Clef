@@ -296,7 +296,7 @@ void paintShape(juce::Graphics& g, const std::vector<Point>& points, const Frame
     g.fillPath(dashed);
     g.setColour(palette::accent.withAlpha(0.6f));
     for (const auto x : { left, right }) g.drawVerticalLine(juce::roundToInt(x), frame.band.getY() - 1.0f, frame.band.getBottom() + 1.0f);
-    g.setFont(style::font(10.0f));
+    g.setFont(style::font(style::metrics::small));
     const auto width = static_cast<float>(juce::GlyphArrangement::getStringWidthInt(g.getCurrentFont(), readout) + 6);
     const juce::Rectangle<float> label(std::max(left + 2.0f, right - width - 4.0f), frame.band.getY() - 2.0f, width, 13.0f);
     g.setColour(style::colours::automationLane);

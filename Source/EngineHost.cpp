@@ -1,6 +1,7 @@
 #include "EngineHost.h"
 #include "ProjectSession.h"
 #include "AppClipboard.h"
+#include "InterfaceScale.h"
 #include "PluginWindow.h"
 #include "PluginQuarantine.h"
 #include "PluginScanGuard.h"
@@ -38,11 +39,12 @@ struct EditorStorage : te::PropertyStorage
 };
 
 // D58: a host header bar above the plugin's untouched editor; the content follows the editor's size.
-class HeaderedEditor final : public juce::Component, private juce::ComponentListener
+// D145: in a window at the plugin's own size the header alone takes the interface scale.
+class HeaderedEditor final : public juce::Component, public interfaceScale::Dependent, private juce::ComponentListener
 {
 public:
-    HeaderedEditor(std::unique_ptr<juce::Component> top, std::unique_ptr<juce::Component> body)
-        : header(std::move(top)), editor(std::move(body))
+    HeaderedEditor(std::unique_ptr<juce::Component> top, std::unique_ptr<juce::Component> body, bool windowAtOwnSize)
+        : header(std::move(top)), editor(std::move(body)), ownSize(windowAtOwnSize)
     {
         addAndMakeVisible(*header);
         addAndMakeVisible(*editor);
@@ -52,17 +54,24 @@ public:
     ~HeaderedEditor() override { editor->removeComponentListener(this); }
     void resized() override
     {
-        header->setBounds(getLocalBounds().removeFromTop(height));
+        const float scale = headerScale();
+        const int height = headerHeight();
+        header->setTransform(juce::AffineTransform::scale(scale));
+        header->setBounds(0, 0, juce::roundToInt(static_cast<float>(getWidth()) / scale), baseHeight);
         // A resizable editor (the plugin says so) fills what the window gives it; the others keep their size.
         if (editor->getWidth() != getWidth() || editor->getHeight() != getHeight() - height)
             editor->setBounds(0, height, getWidth(), getHeight() - height);
         else editor->setTopLeftPosition(0, height);
     }
-    static constexpr int height = 28;
+    void interfaceScaleChanged() override { if (ownSize) follow(); }
     std::unique_ptr<juce::Component> header, editor;
 private:
-    void follow() { setSize(juce::jmax(editor->getWidth(), 320), editor->getHeight() + height); }
+    static constexpr int baseHeight = 28;
+    float headerScale() const { return ownSize ? juce::Desktop::getInstance().getGlobalScaleFactor() : 1.0f; }
+    int headerHeight() const { return juce::roundToInt(baseHeight * headerScale()); }
+    void follow() { setSize(juce::jmax(editor->getWidth(), juce::roundToInt(320 * headerScale())), editor->getHeight() + headerHeight()); }
     void componentMovedOrResized(juce::Component&, bool, bool resizedNow) override { if (resizedNow) follow(); }
+    const bool ownSize;
 };
 
 class InstrumentWindow : public PluginWindow
@@ -70,7 +79,9 @@ class InstrumentWindow : public PluginWindow
 public:
     InstrumentWindow(te::Plugin& p, std::function<bool(const juce::KeyPress&)> forwardKey,
                      std::unique_ptr<juce::Component> header)
-        : PluginWindow(p.getName(), style::colours::background, std::move(forwardKey)), plugin(p)
+        // Clef's own effects (EQ, compressor, IR Loader) are Clef's interface and follow its scale.
+        : PluginWindow(p.getName(), style::colours::background, std::move(forwardKey),
+                       dynamic_cast<te::ExternalPlugin*>(&p) != nullptr ? Size::ownSize : Size::followsInterfaceScale), plugin(p)
     {
         std::unique_ptr<juce::Component> editor = p.createEditor();
         if (!editor)
@@ -88,15 +99,15 @@ public:
         const bool resizable = editorComponent != nullptr
             && (editorComponent->allowWindowResizing() || (!vst3 && editorComponent->isEditorResizable()));
         auto* constrainer = resizable ? editorComponent->getBoundsConstrainer() : nullptr;
-        if (editor && header) setContentOwned(new HeaderedEditor(std::move(header), std::move(editor)), true);
+        if (editor && header) setContentOwned(new HeaderedEditor(std::move(header), std::move(editor), external != nullptr), true);
         else if (editor) setContentOwned(editor.release(), true);
         if (resizable)
         {
             setResizable(true, false);
             if (constrainer != nullptr) setConstrainer(constrainer);
-            else setResizeLimits(240, 160, 8192, 8192);
+            else limitSize(240, 160, 8192, 8192);
         }
-        centreWithSize(getWidth(), getHeight());
+        centreOnDisplay(getWidth(), getHeight());
         setVisible(true);
     }
     ~InstrumentWindow() override { setConstrainer(nullptr); clearContentComponent(); }

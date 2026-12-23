@@ -36,7 +36,7 @@ public:
         slider.onDragEnd = [this] { commit(); };
         for (auto* range : { &low, &zero, &high })
         {
-            range->setFont(style::font(10.0f));
+            range->setFont(style::font(style::metrics::small));
             range->setColour(juce::Label::textColourId, palette::secondary);
             addAndMakeVisible(*range);
         }
@@ -167,7 +167,7 @@ juce::Rectangle<float> TransposeLane::boundsOf(const transpose::Event& e) const
     const auto row = eventRow().toFloat();
     const auto x = xOf(e.start);
     const auto width = 18.0f + juce::GlyphArrangement::getStringWidth(juce::Font(juce::FontOptions(12.0f, juce::Font::bold)), transpose::offsetText(e.semitones))
-                     + juce::GlyphArrangement::getStringWidth(juce::Font(juce::FontOptions(10.0f)), keyText(e));
+                     + juce::GlyphArrangement::getStringWidth(juce::Font(juce::FontOptions(float(style::metrics::small))), keyText(e));
     const auto height = std::min(24.0f, std::max(4.0f, row.getHeight() - 6));
     return { x, row.getCentreY() - height / 2, width, height };
 }
@@ -250,7 +250,7 @@ void TransposeLane::paint(juce::Graphics& g)
                 g.setFont(bold);
                 g.drawText(offset, box.withTrimmedLeft(7).withWidth(offsetWidth + 2), juce::Justification::centredLeft, false);
                 g.setColour(palette::secondary);
-                g.setFont(10.0f);
+                g.setFont(float(style::metrics::small));
                 g.drawText(keyText(e), box.withTrimmedLeft(7 + offsetWidth + 6), juce::Justification::centredLeft, false);
             }
         else

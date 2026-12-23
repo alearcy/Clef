@@ -223,10 +223,10 @@ struct PianoRoll::ScoreLane : juce::Component
         const auto kind = (track.source.settings.display.clef == score::ClefChoice::automatic ? juce::String::fromUTF8("auto · ") : juce::String()) + clef;
         g.setColour(style::colours::text);
         g.setFont(style::font(style::metrics::small));
-        g.drawText(track.source.name, 6, above, owner.keyWidth - 62, 14, juce::Justification::centredLeft);
+        const int kindWidth = juce::GlyphArrangement::getStringWidthInt(g.getCurrentFont(), kind) + 2;
+        g.drawText(track.source.name, 6, above, std::max(0, owner.keyWidth - kindWidth - 14), 14, juce::Justification::centredLeft);
         g.setColour(style::colours::secondary);
-        g.setFont(style::font(9.0f));
-        g.drawText(kind, owner.keyWidth - 58, above, 54, 14, juce::Justification::centredRight);
+        g.drawText(kind, owner.keyWidth - kindWidth - 4, above, kindWidth, 14, juce::Justification::centredRight);
     }
 
     // Under the staff, or between the two staves of a grand staff.

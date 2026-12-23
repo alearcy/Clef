@@ -17,7 +17,7 @@ struct Range
 };
 
 // The locator band at the bottom of both rulers: one row per kind, in this order.
-inline constexpr int rowHeight = 10, bandHeight = 3 * rowHeight;
+inline constexpr int rowHeight = 12, bandHeight = 3 * rowHeight;
 inline Kind kindAtRow(int y) { return static_cast<Kind>(std::clamp(y / rowHeight, 0, 2)); }
 inline int rowTop(Kind kind) { return static_cast<int>(kind) * rowHeight; }
 

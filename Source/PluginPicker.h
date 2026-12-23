@@ -24,7 +24,7 @@ public:
         addAndMakeVisible(heading);
         context.setText(note, juce::dontSendNotification);
         context.setColour(juce::Label::textColourId, palette::secondary);
-        context.setFont(style::font(10.0f));
+        context.setFont(style::font(style::metrics::small));
         context.setJustificationType(juce::Justification::centredRight);
         addAndMakeVisible(context);
         grouping.onSelect = [this](int i)
@@ -36,7 +36,7 @@ public:
         grouping.setSelected(0);
         addAndMakeVisible(grouping);
         caption.setColour(juce::Label::textColourId, palette::secondary);
-        caption.setFont(style::font(10.0f));
+        caption.setFont(style::font(style::metrics::small));
         caption.setJustificationType(juce::Justification::centredRight);
         addAndMakeVisible(caption);
         list.setShowRecent(true);
@@ -47,7 +47,7 @@ public:
         addAndMakeVisible(list);
         hint.setText("Return loads " + juce::String::fromUTF8("· double-click loads · Esc closes"), juce::dontSendNotification);
         hint.setColour(juce::Label::textColourId, palette::secondary);
-        hint.setFont(style::font(10.0f));
+        hint.setFont(style::font(style::metrics::small));
         addAndMakeVisible(hint);
         cancel.onClick = [this] { close(); };
         addAndMakeVisible(cancel);

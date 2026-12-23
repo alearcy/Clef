@@ -1,5 +1,6 @@
 #pragma once
 #include "ComposerTheme.h"
+#include "InterfaceScale.h"
 #include "ProjectSession.h"
 
 namespace composer
@@ -206,16 +207,18 @@ public:
     void resized() override
     {
         // The header leaves the panel's close button its place at the right end.
-        if (auto* editor = embedded.getComponent()) editor->setBounds(getLocalBounds().withTrimmedTop(headerHeight));
+        if (auto* editor = embedded.getComponent()) editor->place(getLocalBounds().withTrimmedTop(headerHeight));
         layoutNotice();
     }
 
 private:
     friend struct AraUIChecks;
+    friend struct InterfaceScaleChecks; // D145
     static constexpr int rightInset = 36;
 
     // The plugin's editor inside the panel. Tracktion owns it as the plugin's window.
-    struct Embedded final : juce::Component
+    // D145: the holder undoes the interface scale, so the editor keeps its own size inside a scaled window.
+    struct Embedded final : juce::Component, interfaceScale::Dependent
     {
         Embedded(AraEditorPanel& p, juce::AudioProcessorEditor* e) : panel(&p), editor(e) { addAndMakeVisible(*editor); }
         ~Embedded() override { editor.reset(); }
@@ -233,8 +236,15 @@ private:
         {
             if (panel == nullptr || editor == nullptr) return;
             // Taller than the panel: the plugin's minimum, which the panel grows to.
-            if (!editor->isResizable() || editor->getHeight() > getHeight()) panel->setBodyMinimum(editor->getHeight());
+            if (!editor->isResizable() || editor->getHeight() > getHeight()) panel->setBodyMinimum(juce::roundToInt(std::ceil(static_cast<float>(editor->getHeight()) / scale())));
         }
+        static float scale() { return juce::Desktop::getInstance().getGlobalScaleFactor(); }
+        void place(juce::Rectangle<int> area)
+        {
+            setTransform(juce::AffineTransform::scale(1.0f / scale()));
+            setBounds((area.toFloat() * scale()).toNearestInt());
+        }
+        void interfaceScaleChanged() override { if (panel != nullptr) panel->resized(); report(); }
         juce::Component::SafePointer<AraEditorPanel> panel;
         std::unique_ptr<juce::AudioProcessorEditor> editor;
         bool fitting = false;

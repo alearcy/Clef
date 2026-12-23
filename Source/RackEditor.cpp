@@ -99,7 +99,7 @@ public:
             g.setColour(palette::accent.withAlpha(0.8f));
             g.drawRoundedRectangle(area.reduced(0.75f), 2.0f, 1.5f);
         }
-        g.setFont(style::font(10.0f));
+        g.setFont(style::font(style::metrics::small));
         g.setColour(palette::secondary);
         const auto learning = editor.session.learningMacro() == macro.id;
         auto value = learning ? juce::String::fromUTF8("learn…") : armed ? juce::String("MAP")
@@ -390,7 +390,7 @@ public:
     }
     void paint(juce::Graphics& g) override
     {
-        g.setFont(style::font(10.0f));
+        g.setFont(style::font(style::metrics::small));
         g.setColour(palette::secondary);
         for (const auto& [text, x] : headers) g.drawText(text, x, 62, 120, 14, juce::Justification::centredLeft, false);
         if (rows == 0)
@@ -670,7 +670,8 @@ class RackEditor::Window final : public PluginWindow
 {
 public:
     Window(RackEditor& owner, const juce::String& rackID)
-        : PluginWindow("Rack", palette::background, [&owner](const juce::KeyPress& key) { return owner.onWindowKey && owner.onWindowKey(key); }),
+        : PluginWindow("Rack", palette::background, [&owner](const juce::KeyPress& key) { return owner.onWindowKey && owner.onWindowKey(key); },
+                       Size::followsInterfaceScale),
           editor(owner), id(rackID)
     {
         // A top-level window does not inherit the app's look and feel; without it the scroll bars fall back to JUCE blue.
@@ -740,7 +741,7 @@ public:
             g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(0.75f), 2.0f, 1.5f);
         }
         // Name, then slot, reading upward from under the power glyph.
-        const auto bold = style::font(12.0f).boldened(), small = style::font(10.0f);
+        const auto bold = style::font(12.0f).boldened(), small = style::font(style::metrics::small);
         const int nameLength = juce::roundToInt(juce::TextLayout::getStringWidth(bold, rack.name)) + 2;
         const int slotLength = juce::roundToInt(juce::TextLayout::getStringWidth(small, rack.slotName)) + 2;
         const auto upward = [&](const juce::String& text, const juce::Font& font, juce::Colour colour, int top, int length)
@@ -794,7 +795,7 @@ public:
     }
     void paint(juce::Graphics& g) override
     {
-        g.setFont(style::font(10.0f));
+        g.setFont(style::font(style::metrics::small));
         g.setColour(palette::secondary);
         g.drawText(title, 10, 6, width - 20, 16, juce::Justification::centredLeft, true);
         for (const auto& [text, x] : std::initializer_list<std::pair<const char*, int>> { { "SOURCE", 10 }, { "AMOUNT", 130 }, { "CURVE", 290 }, { "INVERT", 404 } })

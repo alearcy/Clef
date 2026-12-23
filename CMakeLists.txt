@@ -242,6 +242,7 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
         target_sources(ProjectSessionTests PRIVATE Tests/ProjectSessionTests.cpp Source/Arrangement.cpp Source/ArrangementMenus.cpp Source/ArrangementTimelineHeaders.cpp Source/ArrangementTimelineLanes.cpp Source/ArrangementTimelineMouse.cpp Source/ArrangementTimelinePaint.cpp Source/ArrangementTimelineInline.cpp Source/ArrangementTimelineAudio.cpp Source/ArrangementTimelineRange.cpp Source/TransposeLane.cpp Source/AutomationLane.cpp Source/AutomationControls.cpp Source/TempoLane.cpp Source/MarkerLanes.cpp Source/ChordLane.cpp Source/ArrangementLane.cpp Source/PlaylistPanel.cpp Source/MonitorFxPanel.cpp Source/MarkerList.cpp Source/MainComponent.cpp Source/MainComponentTimelineMenus.cpp Source/MainComponentDocument.cpp Source/MainComponentTemplates.cpp Source/MainComponentMenus.cpp Source/MainComponentLayout.cpp Source/MainComponentAddTracks.cpp Source/MainComponentTabs.cpp Source/ProjectTabs.cpp Source/MainComponentRender.cpp Source/MainComponentSettings.cpp Source/MainComponentRecordingLatency.cpp Source/MainComponentTranscription.cpp Source/MainComponentClassify.cpp Source/MainComponentMeasure.cpp Source/MainComponentPlayhead.cpp Source/TranscriptionViews.cpp Source/MainCommands.cpp Source/Commands.cpp Source/PianoRoll.cpp Source/MidiFunctionsDrawer.cpp Source/AudioEditorPanel.cpp Source/ChannelStrip.cpp Source/Mixer.cpp Source/RackEditor.cpp Source/RackEditorNodeView.cpp Source/PresetList.cpp Source/PluginList.cpp Source/Browser.cpp Source/AudioFileList.cpp Source/RenderDialog.cpp Source/BounceDialog.cpp ${ASSISTANT_SOURCES} ${SCORE_PRINT_SOURCES})
         target_link_libraries(ProjectSessionTests PRIVATE ComposerSession Composer::Style ClefScoreData verovio "-framework PDFKit")
         target_compile_definitions(ProjectSessionTests PRIVATE VEROVIO_RESOURCES="${VEROVIO_RESOURCES}")
+        target_compile_definitions(ProjectSessionTests PRIVATE CLEF_SOURCE_ROOT="${CMAKE_SOURCE_DIR}")
         if(APPLE)
             target_sources(ProjectSessionTests PRIVATE Source/AraKeyMonitor.mm)
         endif()
@@ -291,6 +292,8 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
         set_tests_properties(RecordingLatencyUI PROPERTIES TIMEOUT 120)
         add_test(NAME PlayheadUI COMMAND ProjectSessionTests --playhead-ui) # D143
         set_tests_properties(PlayheadUI PROPERTIES TIMEOUT 120)
+        add_test(NAME InterfaceScale COMMAND ProjectSessionTests --interface-scale) # D145
+        set_tests_properties(InterfaceScale PROPERTIES TIMEOUT 120)
         add_test(NAME AudioDiagnosticsUI COMMAND ProjectSessionTests --audio-diagnostics-ui)
         set_tests_properties(AudioDiagnosticsUI PROPERTIES TIMEOUT 120)
         # E08: the composer's own template with the real device and plugins (CLEF_LOAD_TEMPLATE); 77 = skipped.

@@ -243,6 +243,17 @@ void MainComponent::applyAppearanceTheme(style::Theme theme)
     showStatus("Appearance: " + style::themeName(theme));
     commands.manager.commandStatusChanged();
 }
+bool MainComponent::interfaceScaleFits(int percent) const
+{
+    return interfaceScale::fits(interfaceScale::usableArea(getTopLevelComponent()), percent);
+}
+void MainComponent::applyInterfaceScale(int percent)
+{
+    if (!interfaceScaleFits(percent) || !showResult(interfaceScale::save(session.applicationSettings(), percent))) return;
+    interfaceScale::apply(percent, getTopLevelComponent());
+    showStatus("Interface scale: " + interfaceScale::name(percent));
+    commands.manager.commandStatusChanged();
+}
 std::unique_ptr<AudioSettingsPanel> MainComponent::makeAudioSettingsPanel()
 {
     auto panel = std::make_unique<AudioSettingsPanel>(session.createAudioSettings());
@@ -771,27 +782,28 @@ void MainComponent::showSettings(int category)
             return rows;
         } });
     categories.push_back({ "Appearance", {
-        Setting { "Theme", "Composer Dark, Composer Light or Composer Grey", "theme appearance dark light grey gray colour color" } },
+        Setting { "Theme", "Composer Dark, Composer Light or Composer Grey", "theme appearance dark light grey gray colour color" },
+        Setting { "Interface scale", "Size of text, controls and tracks in every Clef window", "interface scale size zoom text larger bigger font display hidpi" } },
         [safe]() -> std::unique_ptr<juce::Component>
         {
             if (!safe) return nullptr;
-            struct AppearancePage final : juce::Component
+            struct AppearancePage final : juce::Component, interfaceScale::Dependent
             {
-                AppearancePage(juce::Component::SafePointer<MainComponent> owner)
+                explicit AppearancePage(juce::Component::SafePointer<MainComponent> o) : owner(o)
                 {
                     auto control = std::make_unique<style::SegmentedControl>(juce::StringArray {
                         style::themeName(style::Theme::dark), style::themeName(style::Theme::light), style::themeName(style::Theme::grey) });
                     themes = control.get();
                     themes->setTitle("Theme");
                     themes->setSelected(static_cast<int>(style::currentTheme()));
-                    const auto tip = [owner](style::Theme theme, int id)
+                    const auto tip = [owner = owner](style::Theme theme, int id)
                     {
                         return owner ? withShortcut(style::themeName(theme), owner->commands.shortcut(id), "  (") : style::themeName(theme);
                     };
                     themes->segment(0).setTooltip(tip(style::Theme::dark, command::themeComposerDark));
                     themes->segment(1).setTooltip(tip(style::Theme::light, command::themeComposerLight));
                     themes->segment(2).setTooltip(tip(style::Theme::grey, command::themeComposerGrey));
-                    themes->onSelect = [owner](int index)
+                    themes->onSelect = [owner = owner](int index)
                     {
                         if (!owner) return;
                         const int id = index == 1 ? command::themeComposerLight
@@ -800,6 +812,14 @@ void MainComponent::showSettings(int category)
                     };
                     rows.add("Theme", std::move(control),
                              "Applies across open Clef windows immediately and is saved for this computer without affecting projects.");
+                    juce::StringArray names;
+                    for (const int percent : interfaceScale::percents) names.add(interfaceScale::name(percent));
+                    auto sizes = std::make_unique<style::SegmentedControl>(names);
+                    scale = sizes.get();
+                    scale->setTitle("Interface scale");
+                    scale->onSelect = [owner = owner](int index) { if (owner) owner->commands.invoke(command::interfaceScale100 + index); };
+                    rows.add("Interface scale", std::move(sizes), "Enlarges text, controls and tracks in every Clef window. Plugin windows keep their own size.");
+                    interfaceScaleChanged();
                     addAndMakeVisible(rows);
                     style::addThemeListener(this, [this](style::Theme next)
                     {
@@ -808,8 +828,30 @@ void MainComponent::showSettings(int category)
                 }
                 ~AppearancePage() override { style::removeThemeListener(this); }
                 void resized() override { rows.setBounds(getLocalBounds()); }
+                void interfaceScaleChanged() override
+                {
+                    if (!owner) return;
+                    juce::StringArray tooLarge;
+                    for (int i = 0; i < scale->size(); ++i)
+                    {
+                        const int percent = interfaceScale::percents[static_cast<size_t>(i)];
+                        const bool available = owner->interfaceScaleFits(percent);
+                        if (!available) tooLarge.add(interfaceScale::name(percent));
+                        auto& segment = scale->segment(i);
+                        segment.setEnabled(available);
+                        segment.setTooltip(available ? withShortcut(interfaceScale::name(percent), owner->commands.shortcut(command::interfaceScale100 + i), "  (")
+                                                     : interfaceScale::name(percent) + " needs a larger display.");
+                        if (percent == interfaceScale::current()) scale->setSelected(i);
+                    }
+                    juce::String caption = "Enlarges text, controls and tracks in every Clef window. Plugin windows keep their own size.";
+                    if (!tooLarge.isEmpty())
+                        caption << " " << tooLarge.joinIntoString(", ") << (tooLarge.size() == 1 ? " needs" : " need") << " a larger display.";
+                    rows.setCaption(1, caption);
+                }
+                juce::Component::SafePointer<MainComponent> owner;
                 SettingsRows rows;
                 style::SegmentedControl* themes = nullptr;
+                style::SegmentedControl* scale = nullptr;
             };
             return std::make_unique<AppearancePage>(safe);
         } });

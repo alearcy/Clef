@@ -23,7 +23,7 @@ colour) over a 22 % fill, ringed points, oxblood selected points, a hollow 7-pix
 each segment's middle, held steps for discrete parameters, `disabled` when R is off. Region lanes
 paint each part as a 10 % band, `automationOutside` elsewhere with the Track curve as a dashed
 `disabled` guide. While writing: a 2-pixel `danger` stroke behind the playhead, "· writing" in the
-header. "+ Add lane" sits alone in a 28-pixel gap under the last lane, flat 10-px `secondary` text.
+header. "+ Add lane" sits alone in a 28-pixel gap under the last lane, flat 11-px `secondary` text.
 
 ## Take lane (D66)
 40-pixel `automationLane` band, header indented with the 2-pixel stripe, "Take n" (11 bold) and
@@ -33,7 +33,7 @@ it. Comp by Select drag (range overlay with an `accent` readout chip), cuts drag
 ### Audio take lanes (D76)
 The same lane for audio parts with takes (and for MIDI and audio takes together on a MIDI track). The band
 draws the take's waveform in the track colour brightened 35 %, at full strength where the comp plays it and
-at 35 % elsewhere; a take gain other than 0 dB repeats as a 10-px `field` chip at the lane's right edge. The
+at 35 % elsewhere; a take gain other than 0 dB repeats as an 11-px `field` chip at the lane's right edge. The
 header adds, right to left before ▾: S (Solo take, an 18 × 16 flat `field` body, lit `peacock` with a
 `text` S) and, on two-line lanes, the take gain as the kit
 [value slider](../components/fader.md#value-slider) (bipolar, −30…+12 dB, text "−1.5 dB"); a take group shows the link

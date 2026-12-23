@@ -416,7 +416,7 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
                        nameLine, juce::Justification::centredLeft);
             if (visualSubtitle)
             {
-                g.setFont(10.0f);
+                g.setFont(float(style::metrics::small));
                 g.setColour(palette::secondary);
                 g.drawText("visual folder", x0 + 21, folderLineY + nameLine - 1,
                            std::max(20, labelWidth - 30 - indent), 12, juce::Justification::centredLeft);
@@ -470,7 +470,7 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
             g.setColour(trackColourAt(row.laneOf));
             g.fillRect(x0, y, 3, rowHeight);
             g.setColour(palette::secondary);
-            g.setFont(style::font(9.0f).boldened());
+            g.setFont(style::font(style::metrics::small).boldened());
             g.drawText("MACROS", x0 + 8, y + 3, width0 - 16, laneCaption - 4, juce::Justification::centredLeft, false);
             g.setFont(13.0f);
             g.setColour(palette::divider);
@@ -510,14 +510,14 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
         if (const auto badge = trackRole::label(role); badge.isNotEmpty())
         {
             // The master badge carries a longer word, so its chip grows instead of clipping.
-            const int chipWidth = badge == "MASTER" ? 46 : 26;
+            g.setFont(float(style::metrics::small));
+            const int chipWidth = std::max(26, juce::GlyphArrangement::getStringWidthInt(g.getCurrentFont(), badge) + 8);
             const juce::Rectangle<int> chip(nameX, lineY + std::max(2, (nameLine - 13) / 2),
                                             chipWidth, 13);
             const auto chipColour = roleColour(role);
             g.setColour(chipColour);
             g.fillRoundedRectangle(chip.toFloat(), 3);
             g.setColour(foregroundOn(chipColour));
-            g.setFont(9.0f);
             g.drawText(badge, chip, juce::Justification::centred);
             g.setFont(13.0f);
             nameX = chip.getRight() + 4;
@@ -527,7 +527,7 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
         if (const auto own = owner.session.trackRecordMode(identity); own && rowHeight >= 70 && trackRole::acceptsClips(role))
         {
             const auto word = takes::name(*own);
-            g.setFont(10.0f);
+            g.setFont(float(style::metrics::small));
             const int wordWidth = juce::roundToInt(juce::GlyphArrangement::getStringWidth(g.getCurrentFont(), word)) + 2;
             const int capWidth = juce::roundToInt(juce::GlyphArrangement::getStringWidth(g.getCurrentFont(), "REC")) + 5;
             const int right = nameX + nameWidth;
@@ -565,7 +565,7 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
             style::drawIcon(g, style::Icon::hidden, juce::Rectangle<float>(14.0f, 14.0f)
                                 .withPosition(static_cast<float>(nameX), lineY + (nameLine - 14) * 0.5f), palette::secondary);
             nameX += 18;
-            g.setFont(9.0f);
+            g.setFont(float(style::metrics::small));
             const int wordWidth = juce::roundToInt(juce::GlyphArrangement::getStringWidth(g.getCurrentFont(), "HIDDEN")) + 2;
             nameWidth = std::max(0, nameWidth - 18);
             if (nameWidth >= wordWidth + 26)

@@ -17,7 +17,7 @@ Full-height drawers from below the transport to the status row. Left: the
   own search. Racks: TEMPLATES and MY RACKS groups, bold categories with ▾/▸ and counts, indented
   presets with FX/Instrument captions. Plugins: FAVOURITES, INSTRUMENTS, EFFECTS by maker, format
   caption, ☆/★ (`solo`). Drags outline their target in `accent` or show a 2-pixel `accent` bar where
-  they land. Library path as a 10-px `secondary` footer.
+  they land. Library path as an 11-px `secondary` footer.
 - **Browser › Audio** (D05, `snapshots/browser-audio.png`): a FOLDERS heading, then each folder the composer
   added (per-user settings) as a bold ▾/▸ row with its file count, subfolders indented 12 px, files as
   22-pixel rows captioned "m:ss · FORMAT" (rate and channels in the tooltip). The search filters file names and
@@ -28,9 +28,9 @@ Full-height drawers from below the transport to the status row. Left: the
   under a 1-pixel `divider`, replaces the path footer. The selected file's name (12-px bold), then 16-pixel
   label/value rows (label 62 px in `secondary`, value in `text`): Format ("WAV · 24-bit integer", "WAV · 32-bit
   float", "M4A · compressed"), Rate, Channels, Length (h:mm:ss.mmm), Size. A rate other than the project's adds a
-  10-px line under Rate: the `warning` glyph in `solo` and "Project runs at 48 kHz: resampled" in `secondary`;
+  11-px line under Rate: the `warning` glyph in `solo` and "Project runs at 48 kHz: resampled" in `secondary`;
   more than two channels shows "N · can't be imported" in `danger`; a converted format adds "Converted to a 32-bit
-  float WAV on import". The folder (home as ~) closes the panel in 10-px `secondary`. Several files: the count and
+  float WAV on import". The folder (home as ~) closes the panel in 11-px `secondary`. Several files: the count and
   the totals of length and size; nothing selected: "Select a file to see its details."
 - **Playlist**: `inspectorWidth`, 26-pixel entries (index, colour bar, name, length); the playing
   entry an `accent` outline.

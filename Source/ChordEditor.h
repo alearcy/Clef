@@ -113,7 +113,7 @@ public:
                    juce::Justification::centredLeft);
         paintKeys(g, { preview.getRight() - 262, preview.getY() + 26, 252, 32 });
         g.setColour(palette::secondary);
-        g.setFont(10.0f);
+        g.setFont(float(style::metrics::small));
         for (const auto& [y, caption] : rowCaptions()) g.drawText(caption, 16, y, 90, 22, juce::Justification::centredLeft);
         g.drawText("DIATONIC IN " + chord::scaleName(scaleInForce).toUpperCase() + juce::String::fromUTF8(" · TRIADS / SEVENTHS"),
                    16, diatonicTop - 18, 400, 16, juce::Justification::centredLeft);

@@ -48,11 +48,14 @@ uses the kit [dialog](../components/dialog.md) in three steps: setup (buffer lis
 Start ↩), measuring (status line and one line per buffer, Stop) and results (Buffer, New correction, Now; refusals in
 `danger`; Apply ↩ / Cancel). Approved mockup: `UI/Mockups/D137/`; snapshots from `ProjectSessionTests --recording-latency-ui <dir>`.
 
-## Appearance page (UI16)
-One row, **Theme**: a three-way [segmented control](../components/segmented-control.md)
+## Appearance page (UI16, D145)
+Two rows. **Theme**: a three-way [segmented control](../components/segmented-control.md)
 (`Composer Dark`, `Composer Light`, `Composer Grey`) with a caption. Applying a choice updates all
 open Clef windows immediately, saves as an application preference independent of projects, and
 matches the three Appearance theme commands in the shared registry.
+**Interface scale**: a four-way segmented control (100 %, 110 %, 125 %, 150 %) with a caption. It applies at once to every Clef
+window and matches the Interface scale commands. A value the main window's display cannot hold (its smallest size, 1040 × 770, at that scale) is
+disabled, and the caption adds "150 % needs a larger display." Snapshot: `snapshots/settings-appearance.png`.
 
 ## Plugins › Quarantined plugins (D88)
 Between Preferred format and the scanned list: the 160-pixel `secondary` label with an 11-px caption,

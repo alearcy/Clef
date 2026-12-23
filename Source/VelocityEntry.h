@@ -50,7 +50,7 @@ inline void paintBubble(juce::Graphics& g, juce::Point<float> dot, int value, ju
     g.setColour(palette::accent);
     g.drawRoundedRectangle(box, 3, 1);
     g.setColour(palette::text);
-    g.setFont(10.0f);
+    g.setFont(float(style::metrics::small));
     g.drawText(text, box, juce::Justification::centred, false);
 }
 

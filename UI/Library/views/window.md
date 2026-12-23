@@ -40,7 +40,8 @@ The active tab touches the transport. Leave 12 px below the transport and
 between the Inspector and track column. Use 6 px outer corners on the main
 panels, keeping internal joins square. The reserved scrollbar column uses the Inspector surface so the gap remains 12 px when the bar is hidden.
 The native window has a 1040 × 770 minimum,
-including the 30 px tab row. Tests also exercise the project content at 1024 px.
+including the 30 px tab row, in Clef's units: 1560 × 1155 on the screen at 150 % ([interface scale](../foundations.md)). Changing
+the scale leaves the window where it is. Tests also exercise the project content at 1024 px.
 
 ## Rules
 - Regions are separated by spacing and background roles only, never rules.

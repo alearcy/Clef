@@ -21,7 +21,7 @@ https://claude.ai/artifact/9cYmQzSQ6rYjV4nLYXUV7P (boards 1–3).
 - **Sources** (left, 300 wide): 11-px uppercase caption, **Selected tracks** and **None** text buttons; a `canvas`
   list of 24-pixel rows: checkbox box (`field`, `controlEdge` edge, `accent` tick), indentation 16 per folder level,
   a folder's ▾/▸ disclosure (view state only), the 3-pixel colour stripe, the name (the mix row bold "Master mix" on
-  `field`), the 10-px `secondary` kind on the right ("stereo", "track", "bus · N", "FX return", "folder · N"). A muted
+  `field`), the 11-px `secondary` kind on the right ("stereo", "track", "bus · N", "FX return", "folder · N"). A muted
   channel: name and stripe dimmed, an oxblood **M** badge, kind "muted"; it starts unticked. Under the list:
   "N files per range · muted tracks start unticked · solo is ignored".
 - **Settings** (right): a 120-pixel `secondary` label per row, controls after 12, rows 13 apart.
@@ -43,7 +43,7 @@ https://claude.ai/artifact/9cYmQzSQ6rYjV4nLYXUV7P (boards 1–3).
 
 ## While and after (board 2)
 `RenderStatusView` covers the window (35 % black) with a 440-wide `panel` card, 8-pixel corners and a `divider` edge:
-a 10-px tag (PREPARING, OFFLINE · RENDERING, REAL TIME · RENDERING, SUMMARY), the bold heading ("Preparing audio…",
+an 11-px tag (PREPARING, OFFLINE · RENDERING, REAL TIME · RENDERING, SUMMARY), the bold heading ("Preparing audio…",
 "Rendering N of M" with "about … left", then "Finishing N of M" while the range's files are measured and encoded), a 4-pixel bar (`content` fill), four file rows (✓ done in `accent`, › the
 current one with its own bar, · waiting in `disabled`), **Cancel** (Escape) and its caption. The card owns the keyboard: it takes the focus as soon as its window is active (a key must never reach the control that had focus before, such as a track's S button). The summary: "N files
 rendered", time and size, the format line, warnings in `danger`, **Reveal in Finder** and **Done ↩**. Snapshot:

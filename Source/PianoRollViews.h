@@ -776,7 +776,7 @@ struct PianoRoll::Ruler : juce::Component
             std::vector<std::pair<double, chord::Scale>> segments { { 0.0, owner.session.scaleAt(0.0) } };
             for (const auto& change : owner.session.scaleChanges())
                 if (change.start > chord::epsilon) segments.push_back({ change.start, change.scale });
-            g.setFont(style::font(10.0f));
+            g.setFont(style::font(style::metrics::small));
             for (size_t i = 0; i < segments.size(); ++i)
             {
                 const auto left = static_cast<float>(canvas(segments[i].first) * owner.pixelsPerQuarter - offset);
@@ -796,7 +796,7 @@ struct PianoRoll::Ruler : juce::Component
             const auto top = static_cast<float>(owner.chordRowTop());
             g.setColour(palette::globalLane);
             g.fillRect(0.0f, top, static_cast<float>(getWidth()), static_cast<float>(PianoRoll::chordRowHeight));
-            g.setFont(style::font(10.0f));
+            g.setFont(style::font(style::metrics::small));
             for (const auto& c : owner.bandChords)
             {
                 const auto left = static_cast<float>(canvas(c.start) * owner.pixelsPerQuarter - offset);
@@ -824,7 +824,7 @@ struct PianoRoll::Ruler : juce::Component
             const auto height = static_cast<float>(PianoRoll::transposeRowHeight);
             g.setColour(palette::globalLane);
             g.fillRect(0.0f, top, static_cast<float>(getWidth()), height);
-            g.setFont(style::font(10.0f));
+            g.setFont(style::font(style::metrics::small));
             const auto track = owner.session.selectedPart().getParent();
             if (track.isValid() && !owner.session.followsTransposition(track))
             {
@@ -1195,7 +1195,7 @@ struct PianoRoll::Controller : juce::Component
             const auto y = yForValue(*inherited);
             g.setColour(colour.withAlpha(0.45f));
             g.drawHorizontalLine(juce::roundToInt(y), 0.0f, static_cast<float>(getWidth()));
-            g.setFont(10.0f);
+            g.setFont(float(style::metrics::small));
             g.drawText("PRE " + juce::String(*inherited), 4, juce::roundToInt(y) - 13, 80, 12,
                        juce::Justification::centredLeft);
         }
@@ -1599,7 +1599,7 @@ struct PianoRoll::LaneHeaders : juce::Component
         if (owner.velocityLaneHeight >= 34)
         {
             g.setColour(palette::secondary);
-            g.setFont(style::font(style::metrics::caption));
+            g.setFont(style::font(style::metrics::small));
             g.drawText("127", 6, 0, owner.keyWidth - 10, 12, juce::Justification::centredRight);
             g.drawText("1", 6, owner.velocityLaneHeight - 12, owner.keyWidth - 10, 12, juce::Justification::centredRight);
             g.setFont(11.0f);
@@ -1616,7 +1616,7 @@ struct PianoRoll::LaneHeaders : juce::Component
             paintRegionHeader (g, i);
         const auto add = addBounds (getHeight());
         g.setColour(palette::secondary);
-        g.setFont(10.0f);
+        g.setFont(float(style::metrics::small));
         g.drawText("+ Add lane", add.reduced (6, 0), juce::Justification::centredLeft);
     }
     // D61.2, the board: name, REGION and the value at the playhead; ✕ hides the lane (its curve plays on).
@@ -1639,12 +1639,12 @@ struct PianoRoll::LaneHeaders : juce::Component
         const auto target = owner.session.automationTarget (owner.regionTrack, lane.key);
         auto text = rect.reduced (6, 4).withTrimmedRight (style::roll::laneHeaderButton + 4);
         g.setColour (palette::text);
-        g.setFont (style::font (10.0f));
+        g.setFont (style::font (style::metrics::small));
         g.drawFittedText (target ? automationMenu::displayName (*target) : lane.key, text.removeFromTop (13), juce::Justification::centredLeft, 1);
         if (rect.getHeight() >= 34)
         {
             g.setColour (palette::accent);
-            g.setFont (style::font (9.0f));
+            g.setFont (style::font (style::metrics::small));
             g.drawText ("REGION", text.removeFromTop (12), juce::Justification::centredLeft, false);
         }
         if (rect.getHeight() >= 46)
@@ -1897,7 +1897,7 @@ struct PianoRoll::PartColumn : juce::Component
             // D66 addition: the edited take replaces the track name, in accent.
             const auto take = part == active ? owner.session.editedTake() : std::nullopt;
             g.setColour(take ? palette::accent : palette::secondary);
-            g.setFont(take ? juce::Font(juce::FontOptions(10.0f)).boldened() : juce::Font(juce::FontOptions(10.0f)));
+            g.setFont(take ? juce::Font(juce::FontOptions(float(style::metrics::small))).boldened() : juce::Font(juce::FontOptions(float(style::metrics::small))));
             const auto takeName = take ? owner.session.takeLaneName(part.getParent(), *take) : juce::String();
             const auto number = take ? "Take " + juce::String(*take + 1) : juce::String();
             g.drawText(take ? (takeName == number ? number : number + juce::String::fromUTF8(" \xc2\xb7 ") + takeName)

@@ -40,7 +40,7 @@ Output button that feeds the right column carries the [selection edge](../compon
 
 ## Freeze point (D81)
 On a track that holds parts the INSERTS list carries one **freeze point** row (16 high): the `freeze` icon (11 px),
-"FREEZE POINT" in 10-px bold `accent` and a 1-px `accent` line to the right edge, dashed while the track is live and
+"FREEZE POINT" in 11-px bold `accent` and a 1-px `accent` line to the right edge, dashed while the track is live and
 solid while it is frozen. It sits after the last insert by default and is dragged between the inserts like a slot (a
 2-pixel `accent` bar shows where it lands; right under the Plugin slot freezes the instrument only); `Move Freeze
 Point Earlier / Later` do the same from the keyboard. One undo step; it does not move while the track is frozen.

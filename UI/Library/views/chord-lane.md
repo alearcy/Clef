@@ -22,16 +22,16 @@ board 3 (Write chords to track, conflict prompt).
 ## Anatomy
 - **Header** (`paintGlobalHeader`, `Icon::chord`, caption "CHORDS"): chevron (collapse), the
   **Played** display (a `canvas` well, the chord on any MIDI input in bold 12 px `accent`, caption
-  "Played" in 10 px `secondary`), and the arm glyph (`Icon::record`, `danger` when armed,
+  "Played" in 11 px `secondary`), and the arm glyph (`Icon::record`, `danger` when armed,
   `secondary` otherwise). The second line, when the lane is at least 40 px tall, holds the
   **Play via** [menu button](../components/menu-button.md) ("Play via: Strings pad ▾", "Play via:
-  None ▾"; 18 px high, up to 150 wide) and after it the scale at the playhead in 10 px `secondary`.
+  None ▾"; 18 px high, up to 150 wide) and after it the scale at the playhead in 11 px `secondary`.
 - **Scale row**: 15 px at the top of the lane. Each change is a 2-pixel `accent` edge and its scale
-  name in 9 px `secondary`; with no change, "C major" from bar 1. Hidden while collapsed. D78: the row reads
+  name in 11 px `secondary`; with no change, "C major" from bar 1. Hidden while collapsed. D78: the row reads
   the sounding scale, and a transposition change gets its own edge: "Eb major (C major +3)"; the header's scale
   at the playhead reads the same way. Chord names are the sounding chords; numerals stay relative (unchanged).
 - **Chord row**: one rounded (2 px) event per chord on `field`; name bold 12 px `text`, numeral
-  10 px `secondary` below when the lane is at least 26 px tall inside (a locked inversion adds
+  11 px `secondary` below when the lane is at least 26 px tall inside (a locked inversion adds
   "· locked" there). Selected: `selection`
   (oxblood) fill, 1-pixel `text` outline and 3-pixel `text` edge handles. While drawing, the range is a
   50 % `field` ghost with an `accent` outline. Erase marks crossed chords with a
@@ -82,7 +82,7 @@ Escape or a click outside cancels. A chord played on any MIDI input fills the ed
 ## Write chords to track (dialog)
 Snapshot: `snapshots/chord-write-dialog.png`. A 640 × 498 dialog window (not modal). Bold 13 px
 title; right, in 11 px `secondary`, "track · bars a–b · Dm9 → G7sus4 → G7". Three sections under
-[section headings](../components/caption-and-heading.md) with 10 px `secondary` row captions:
+[section headings](../components/caption-and-heading.md) with 11 px `secondary` row captions:
 - **Voicing** — INVERSION: a [segmented control](../components/segmented-control.md) Root | 1st |
   2nd | 3rd with the hint "first chord; voice leading picks the rest"; SPREAD: a row of lit
   [text buttons](../components/text-button.md) Close, Drop-2, Drop-3, Drop-2+4, Open; TOP NOTE: a
@@ -96,7 +96,7 @@ title; right, in 11 px `secondary`, "track · bars a–b · Dm9 → G7sus4 → G
   Straight | Triplet | Dotted; GATE · VELOCITY: two stepper fields ("90 %", "72") with the hint
   "Gate applies to grid values only". Sustain disables the feel and the gate.
 - **Preview** — a `canvas` well: the real voicing, read-only, one rounded bar per note in the target
-  track's colour, a `grid` line and the chord name (10 px `secondary`) at each chord, and
+  track's colour, a `grid` line and the chord name (11 px `secondary`) at each chord, and
   "Total movement: N semitones" bottom right. It follows every control live.
 Bottom: what the write does in 11 px `secondary` ("Creates a part over bars 4–6", "Extends “name” to
 cover bars 4–6", "Writes into “name”, bars 4–6", "Creates 3 tracks below Strings, bars 4–6", "Creates 3 tracks

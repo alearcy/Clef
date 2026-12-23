@@ -130,7 +130,7 @@ struct FitViewChecks
         std::vector<juce::ValueTree> added;
         require(session.addNotes({ { 0, 1, 60, 80 }, { 4, 1, 64, 80 } }, added).wasOk(), "A narrow range");
         PianoRoll roll(session);
-        roll.setSize(900, 520);
+        roll.setSize(900, 526);
         roll.refresh();
         juce::Viewport* viewport = nullptr;
         for (auto* child : roll.getChildren()) if (auto* v = dynamic_cast<juce::Viewport*>(child)) viewport = v;

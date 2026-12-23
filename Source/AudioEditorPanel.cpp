@@ -487,7 +487,7 @@ void AudioEditorPanel::paint(juce::Graphics& g)
     g.setColour(style::colours::automationLane);
     g.fillRect(band);
     g.setColour(palette::secondary);
-    g.setFont(style::font(10.0f));
+    g.setFont(style::font(style::metrics::small));
     g.drawText("Markers", t.getX() - labelWidth, band.getY(), labelWidth - 8, bandHeight, juce::Justification::centredRight);
     {
         // The candidates under a threshold, grey and short; then the transients that count.
@@ -590,7 +590,7 @@ void AudioEditorPanel::paintRuler(juce::Graphics& g, juce::Rectangle<int> r) con
         g.setFont(style::font(11.0f));
         g.drawText(juce::String(bar.number), static_cast<int>(x) + 4, r.getY() + 3, 40, 16, juce::Justification::centredLeft);
         g.setColour(palette::secondary);
-        g.setFont(style::font(10.0f));
+        g.setFont(style::font(style::metrics::small));
         const auto seconds = session.secondsAtBeat(bar.start);
         g.drawText(juce::String(static_cast<int>(seconds) / 60) + ":" + juce::String(std::fmod(seconds, 60.0), 3).paddedLeft('0', 6), static_cast<int>(x) + 4,
                    r.getY() + 24, 80, 16, juce::Justification::centredLeft);
@@ -680,7 +680,7 @@ void AudioEditorPanel::paintLane(juce::Graphics& g, const Lane& lane, juce::Rect
         g.setColour(palette::accent);
         g.fillRoundedRectangle(chip, 3.0f);
         g.setColour(palette::background);
-        g.setFont(style::font(10.0f).boldened());
+        g.setFont(style::font(style::metrics::small).boldened());
         g.drawText(text, chip, juce::Justification::centred);
     }
     paintGainLine(g, laneIndex, body); // D77
@@ -1219,7 +1219,7 @@ void AudioEditorPanel::paintGainLine(juce::Graphics& g, size_t index, juce::Rect
     g.setColour(palette::text.withAlpha(0.28f));
     for (float x = x0; x < x1; x += 6.0f) g.fillRect(x, zeroY, std::min(3.0f, x1 - x), 1.0f);
     g.setColour(palette::secondary);
-    g.setFont(style::font(10.0f));
+    g.setFont(style::font(style::metrics::small));
     g.drawText("0 dB", juce::Rectangle<float>(x1 - 40, zeroY - 14, 34, 12), juce::Justification::centredRight, false);
     const auto at = gainPositionAt(lane);
     juce::Path line;
@@ -1257,7 +1257,7 @@ void AudioEditorPanel::paintGainLine(juce::Graphics& g, size_t index, juce::Rect
         const auto& p = points[*selected.begin()];
         const auto text = ProjectSession::gainText(gainCurve::dbOf(p.value)) + audioEditor::middot()
                         + session.formatPosition(timecode::Format::bars, session.beatAtSeconds(lane.start + p.beat));
-        g.setFont(style::font(10.0f));
+        g.setFont(style::font(style::metrics::small));
         const auto w = juce::GlyphArrangement::getStringWidth(g.getCurrentFont(), text) + 12.0f;
         const juce::Rectangle<float> chip(frame.x(p.beat) + 8, std::max(frame.band.getY(), frame.y(p.value) - 26), w, 18);
         g.setColour(palette::content);

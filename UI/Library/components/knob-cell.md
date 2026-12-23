@@ -16,7 +16,7 @@ The one way a knob is shown with its meaning: knob, then caption, then value, st
 
 ## Anatomy
 A [knob](knob.md); under it the caption (11 px `text`) and under that the value with its unit
-(10 px `secondary`). A toggle or hold button can replace the knob in macro cells.
+(11 px `secondary`). A toggle or hold button can replace the knob in macro cells.
 
 ## Metrics
 Fixed pitch 52 pixels (56 for dB and ms values); pinned macro cells 56 × 64; rows 8 pixels apart.

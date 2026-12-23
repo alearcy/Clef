@@ -1272,7 +1272,7 @@ public:
         g.setColour(mixer.session.trackColour(track));
         g.fillRect(1, 0, getWidth() - 2, 3);
         g.setColour(palette::secondary);
-        g.setFont(style::font(9.0f).boldened());
+        g.setFont(style::font(style::metrics::small).boldened());
         g.drawText("MACROS", 4, 6, getWidth() - 24, 14, juce::Justification::centredLeft, false);
     }
     void resized() override

@@ -127,10 +127,17 @@ surface may fall back to Lucida Grande or ship a web font. `composer::style::fon
 | --- | --- | --- |
 | heading | 13 | Bold panel titles and track names, regular popup rows and list names |
 | body | 12 | Buttons, editable values, shortcuts and control text |
-| small | 11 | Labels, ruler rows and bold section headings |
-| caption | 10 | Secondary details, scale values and footers |
-| tiny | 9 | Compact indicators and locator band labels |
+| small | 11 | Labels, ruler rows, bold section headings, secondary details, chips and scale values; the smallest text |
 | — | 16 / 14 | Seven-segment position / device readouts |
+
+**Nothing is smaller than 11** (D145). Where 11 does not fit, the room grows; a text whose size follows the zoom is hidden when its
+row is too low. Only letters that are part of a glyph (the "A" of automatic monitoring, the "!" marks) take
+`metrics::glyphMark` (9), beside music engraving and the seven-segment counters. `ProjectSessionTests --interface-scale`
+reads the sources and fails on a smaller literal size.
+
+**Interface scale** (D145). The composer enlarges the whole interface to 110, 125 or 150 % (Settings › Appearance). Every size
+in this library is in Clef's own units at 100 %: draw at them and never multiply by the scale. Third-party plugin editors keep
+their own size; a component that holds one undoes the scale (`interfaceScale::Dependent`, `Source/InterfaceScale.h`). At 150 %: `snapshots/interface-scale-150.png`.
 
 Numbers that the composer reads (dB, ms, samples, beats) always carry their unit and stay readable
 beside the control; nothing is truncated — a node or column grows instead, and an ellipsised name has

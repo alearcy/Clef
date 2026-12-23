@@ -115,7 +115,7 @@ public:
         style::paintSectionHeading(g, { 16, voicingTop - 20, 200, 16 }, "Voicing");
         style::paintSectionHeading(g, { 16, rhythmTop - 20, 200, 16 }, "Rhythm");
         style::paintSectionHeading(g, { 16, previewArea.getY() - 20, 200, 16 }, "Preview");
-        g.setFont(10.0f);
+        g.setFont(float(style::metrics::small));
         for (const auto& [y, caption] : captions) g.drawText(caption, 16, y, 96, 22, juce::Justification::centredLeft);
         g.drawText("first chord; voice leading picks the rest", inversion.getRight() + 10, inversion.getY(), 260, 22,
                    juce::Justification::centredLeft);
@@ -234,7 +234,7 @@ private:
         const auto xOf = [&](double beat) { return plot.getX() + static_cast<float>((beat - from) / (to - from)) * plot.getWidth(); };
         const juce::Graphics::ScopedSaveState saved(g);
         g.reduceClipRegion(previewArea);
-        g.setFont(10.0f);
+        g.setFont(float(style::metrics::small));
         for (const auto& e : events)
         {
             g.setColour(palette::grid);

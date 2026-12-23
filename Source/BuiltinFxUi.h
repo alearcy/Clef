@@ -61,7 +61,7 @@ public:
         g.setFont(style::font(11.0f));
         g.drawText(caption, 0, knobSize + 2, getWidth(), 14, juce::Justification::centred, false);
         g.setColour(palette::secondary);
-        g.setFont(style::font(10.0f));
+        g.setFont(style::font(style::metrics::small));
         g.drawText(parameter->valueToString(parameter->getCurrentValue()), 0, knobSize + 16, getWidth(), 12, juce::Justification::centred, false);
     }
 

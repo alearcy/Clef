@@ -768,7 +768,7 @@ void Arrangement::Timeline::paintTakeLanes(juce::Graphics& g, juce::Rectangle<in
                 if (const double db = owner.session.takeGain(track, row.take); std::abs(db) > 1.0e-9 && band.getWidth() > 80)
                 {
                     const auto text = (db > 0 ? juce::String("+") : juce::String::fromUTF8("\xe2\x88\x92")) + juce::String(std::abs(db), 1) + " dB";
-                    g.setFont(10.0f);
+                    g.setFont(float(style::metrics::small));
                     const float w = juce::GlyphArrangement::getStringWidth(g.getCurrentFont(), text) + 10;
                     const auto chip = juce::Rectangle<float>(std::min(band.getRight(), static_cast<float>(getWidth())) - w - 6, bandTop + 1, w, 14);
                     g.setColour(palette::field);
@@ -780,7 +780,7 @@ void Arrangement::Timeline::paintTakeLanes(juce::Graphics& g, juce::Rectangle<in
                 {
                     const auto sign = takeSlip->beats > 1.0e-9 ? juce::String("+") : takeSlip->beats < -1.0e-9 ? juce::String::fromUTF8("\xe2\x88\x92") : juce::String();
                     const double ms = (owner.session.secondsAtBeat(takeSlip->downBeat + std::abs(takeSlip->beats)) - owner.session.secondsAtBeat(takeSlip->downBeat)) * 1000.0;
-                    g.setFont(style::font(10.0f));
+                    g.setFont(style::font(style::metrics::small));
                     paintFadeChip(g, std::max(band.getX(), x(takeSlip->downBeat + takeSlip->beats)) + 4, bandTop + 1,
                                   "Slip " + sign + barsLength(part.start, std::abs(takeSlip->beats)) + juce::String::fromUTF8(" \xc2\xb7 ") + sign
                                   + juce::String(juce::roundToInt(ms)) + " ms" + (takeSlip->snapped ? juce::String::fromUTF8(" \xc2\xb7 grid") : juce::String()));
@@ -814,7 +814,7 @@ void Arrangement::Timeline::paintTakeLanes(juce::Graphics& g, juce::Rectangle<in
                 if (draggingCut && row.take == draggingCut->take)
                 {
                     const auto text = "Cut " + owner.session.formatPosition(timecode::Format::bars, beat);
-                    g.setFont(10.0f);
+                    g.setFont(float(style::metrics::small));
                     const auto chip = juce::Rectangle<float>(x(beat) + 4, bandTop + 1, juce::GlyphArrangement::getStringWidth(g.getCurrentFont(), text) + 12, 16);
                     g.setColour(palette::field);
                     g.fillRoundedRectangle(chip, 2);
@@ -832,7 +832,7 @@ void Arrangement::Timeline::paintTakeLanes(juce::Graphics& g, juce::Rectangle<in
             const auto text = owner.session.takeLaneName(owner.session.trackIdentity(row.laneOf), row.take) + juce::String::fromUTF8(" \xc2\xb7 ")
                 + owner.session.formatPosition(timecode::Format::bars, a) + juce::String::fromUTF8(" \xe2\x86\x92 ")
                 + owner.session.formatPosition(timecode::Format::bars, b);
-            g.setFont(10.0f);
+            g.setFont(float(style::metrics::small));
             const auto chip = juce::Rectangle<float>(range.getX() + 4, range.getY() + 3, juce::GlyphArrangement::getStringWidth(g.getCurrentFont(), text) + 12, 16);
             g.setColour(palette::field);
             g.fillRoundedRectangle(chip, 2);
@@ -850,7 +850,7 @@ void Arrangement::Timeline::paintCompMarks(juce::Graphics& g, const juce::ValueT
     for (int take = 0; take < takes; ++take)
         for (const auto& [a, b] : shownTakeRanges(identity, take)) sections.emplace_back(a, take);
     std::sort(sections.begin(), sections.end());
-    g.setFont(10.0f);
+    g.setFont(float(style::metrics::small));
     const float dashes[] { 3.0f, 3.0f };
     for (const auto& [beat, take] : sections)
     {

@@ -77,11 +77,13 @@ inline const std::array<juce::Colour, 9> tracks {{
 }
 namespace metrics
 {
-inline constexpr int body = 12, small = 11, heading = 13, caption = 10, tiny = 9, toolTarget = 28,
+// D145: `small` is the smallest text. Letters drawn as part of a glyph take `glyphMark` instead.
+inline constexpr int body = 12, small = 11, heading = 13, toolTarget = 28,
     controlHeight = 24, toolGlyph = 18, controlRadius = 4, panelRadius = 6, sectionGap = 12, nesting = 16, stripe = 3, channelWidth = 92,
     channelGap = 1, minimumHeaderWidth = 160, folderHeight = 24,
     transportHeight = 46, menuBarHeight = 28, inspectorWidth = 208, statusHeight = 24, tabHeight = 28,
     workspacePadding = 12, minimumWindowWidth = 1024, minimumWindowHeight = 640, railWidth = 2;
+inline constexpr float glyphMark = 9.0f;
 }
 
 // Piano-roll layout. The host owns zoom, scroll and the chosen grid value.

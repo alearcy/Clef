@@ -40,7 +40,7 @@ wave lit while on, the X when off) and shows a `danger` **A!** while it monitors
 a MIDI track never monitors audio, so it carries no badge; `disabled` while the button is disabled.
 
 ## Monitor Auto / On / Off (D67, approved 2026-11-12)
-`setMonitorMark(MonitorMark::automatic)` replaces the wave with a bold 9-px **A** after the speaker:
+`setMonitorMark(MonitorMark::automatic)` replaces the wave with a bold 9-px **A** (`metrics::glyphMark`, part of the glyph) after the speaker:
 `accent` while the Auto track monitors (toggle on), `secondary` while it waits. With the manual mark,
 On draws the wave and Off an **X** after the speaker (it was a slash). A recording take draws On.
 Disabled draws `disabled`: the wave when on, else the X, never the A, so it cannot read as Auto idle.

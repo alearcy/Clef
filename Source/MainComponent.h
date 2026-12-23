@@ -113,6 +113,7 @@ private:
     friend struct LoadTestChecks; // E08: measures the window at project scale
 friend struct TemplateUIChecks;
     friend struct PlayheadUIChecks; // D143
+    friend struct InterfaceScaleChecks; // D145
     friend struct AudioFadeUIChecks;
     friend struct AudioTakesUIChecks;
     friend struct UIPerformanceChecks;
@@ -397,6 +398,9 @@ friend struct TemplateUIChecks;
     void showSettings(int category = -1);
     void rescanAllPlugins();
     void applyAppearanceTheme(style::Theme);
+    // D145: a value the main window's display cannot hold is unavailable.
+    bool interfaceScaleFits(int percent) const;
+    void applyInterfaceScale(int percent);
     std::unique_ptr<AudioSettingsPanel> makeAudioSettingsPanel();
     AudioSettingsPanel* audioSettingsPanel() const;
     // D127: the open Settings page of articulation libraries, else null.
@@ -788,7 +792,7 @@ friend struct TemplateUIChecks;
             g.setColour(palette::surface);
             g.fillRoundedRectangle(area.toFloat(), style::metrics::panelRadius);
             g.setColour(palette::secondary);
-            g.setFont(style::font(9.5f).boldened());
+            g.setFont(style::font(style::metrics::small).boldened());
             g.drawText("STATUS", 10, 6, area.getWidth() - 36, 16, juce::Justification::centredLeft, false);
         }
         void resized() override

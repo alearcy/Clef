@@ -1054,7 +1054,7 @@ int main(int argc, char** argv)
         window.removeFromDesktop();
     }
     for (const auto& [name, number] : std::array<std::pair<const char*, int>, 26> {{
-        { "caption", metrics::caption }, { "tiny", metrics::tiny },
+
         { "body", metrics::body }, { "small", metrics::small }, { "heading", metrics::heading },
         { "toolGlyph", metrics::toolGlyph }, { "controlRadius", metrics::controlRadius }, { "panelRadius", metrics::panelRadius }, { "sectionGap", metrics::sectionGap },
         { "toolTarget", metrics::toolTarget }, { "controlHeight", metrics::controlHeight },

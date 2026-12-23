@@ -121,7 +121,7 @@ AssistantPanel::AssistantPanel(assistant::Assistant& a) : chat(a), conversation(
     empty.setJustificationType(juce::Justification::centred);
     empty.setColour(juce::Label::textColourId, palette::secondary);
     caption.setColour(juce::Label::textColourId, palette::secondary);
-    caption.setFont(style::font(10.0f));
+    caption.setFont(style::font(style::metrics::small));
     caption.setMinimumHorizontalScale(1.0f);
     model.setTitle("Assistant model");
     fresh.setTitle("New conversation");

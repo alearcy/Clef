@@ -115,14 +115,14 @@ struct MonitorFx::Processor final : juce::AudioProcessor
 struct MonitorFx::EditorWindow final : PluginWindow
 {
     EditorWindow(MonitorFx& o, juce::AudioPluginInstance& p, const juce::String& title)
-        : PluginWindow(title, juce::Colours::black, [&o](const juce::KeyPress& key) { return o.forwardKey && o.forwardKey(key); }),
+        : PluginWindow(title, juce::Colours::black, [&o](const juce::KeyPress& key) { return o.forwardKey && o.forwardKey(key); }, Size::ownSize),
           owner(o), plugin(p)
     {
         auto* editor = plugin.hasEditor() ? plugin.createEditorAndMakeActive() : nullptr;
         if (editor == nullptr) editor = new juce::GenericAudioProcessorEditor(plugin);
         setContentOwned(editor, true);
         setResizable(editor->isResizable(), false);
-        centreWithSize(getWidth(), getHeight());
+        centreOnDisplay(getWidth(), getHeight());
         setVisible(true);
     }
     void closeButtonPressed() override

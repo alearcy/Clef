@@ -213,7 +213,7 @@ void Arrangement::Timeline::paintAudioPart(juce::Graphics& g, const PartInfo& pa
         if (rect.getHeight() >= 34)
         {
             g.setColour(palette::secondary);
-            g.setFont(10.0f);
+            g.setFont(float(style::metrics::small));
             g.drawText(juce::String::fromUTF8("Plays silence · Relink Missing Audio…"),
                        juce::Rectangle<float>(rect.getX() + 7, rect.getBottom() - 15, rect.getWidth() - 14, 12).toNearestInt(),
                        juce::Justification::centredLeft, true);
@@ -319,7 +319,7 @@ void Arrangement::Timeline::paintAudioComp(juce::Graphics& g, const PartInfo& pa
         }
         if (dragged)
         {
-            g.setFont(style::font(10.0f));
+            g.setFont(style::font(style::metrics::small));
             // Inside the part: its painting is clipped to it.
             paintFadeChip(g, box.getRight() + 4, rect.getY() + 2.0f, "Crossfade " + juce::String(juce::roundToInt(seconds * 1000.0)) + " ms"
                           + juce::String::fromUTF8(" \xc2\xb7 ") + (cut.equalGain ? "Equal gain" : "Equal power"));
@@ -327,7 +327,7 @@ void Arrangement::Timeline::paintAudioComp(juce::Graphics& g, const PartInfo& pa
     }
     if (solo && rect.getHeight() >= 34)
     {
-        g.setFont(10.0f);
+        g.setFont(float(style::metrics::small));
         g.setColour(look.accent());
         g.drawText("Solo " + owner.session.takeLaneName(owner.session.trackIdentity(part.track), *solo),
                    juce::Rectangle<float>(rect.getX() + 7, rect.getBottom() - 14, rect.getWidth() - 14, 12).toNearestInt(), juce::Justification::centredRight, true);
@@ -736,7 +736,7 @@ void Arrangement::Timeline::paintSlipOverlay(juce::Graphics& g)
         g.setColour(palette::accent);
         g.fillRect(xOfBeat(slipDrag->snapBeat) - 0.5f, rect.getY() - 3.0f, 1.0f, rect.getHeight() + 6.0f);
     }
-    g.setFont(style::font(10.0f));
+    g.setFont(style::font(style::metrics::small));
     paintFadeChip(g, rect.getX(), chipTop(rect, 21.0f), slipReadout());
 }
 
@@ -836,7 +836,7 @@ void Arrangement::Timeline::paintMutedCaption(juce::Graphics& g, const juce::Str
 void Arrangement::Timeline::paintMutedBelow(juce::Graphics& g, juce::Rectangle<float> rect, int count, juce::Colour ink)
 {
     const auto text = juce::String(count) + " muted below";
-    const auto font = style::font(10.0f);
+    const auto font = style::font(style::metrics::small);
     const auto box = juce::Rectangle<float>(rect.getX() + 4.0f, rect.getBottom() - 19.0f,
                                             textWidth(font, text) + 26.0f, 15.0f);
     if (rect.getHeight() < 34.0f || box.getRight() > rect.getRight() - 4.0f) return;
@@ -859,7 +859,7 @@ void Arrangement::Timeline::paintAudioCaption(juce::Graphics& g, const juce::Str
     const auto font = g.getCurrentFont();
     // D87: an ARA part whose plugin is unavailable leads with it (dropped last): a `field` pill with the
     // D88 danger outline, the warning glyph and the plugin's name.
-    const auto smallFont = style::font(10.0f);
+    const auto smallFont = style::font(style::metrics::small);
     if (view && view->araProblem.isNotEmpty())
         badges.push_back({ view->araPlugin, textWidth(smallFont, view->araPlugin) + 10.0f + 4.0f + 12.0f, true });
     if (view && view->reversed) badges.push_back({ {}, 11.0f });
@@ -959,7 +959,7 @@ void Arrangement::Timeline::paintStretchOverlay(juce::Graphics& g)
         g.fillRect(xOfBeat(s.snapBeat) - 0.5f, rect.getY() - 3.0f, 1.0f, rect.getHeight() + 6.0f);
     }
     const auto text = stretchReadout();
-    g.setFont(style::font(10.0f));
+    g.setFont(style::font(style::metrics::small));
     const auto width = juce::GlyphArrangement::getStringWidth(g.getCurrentFont(), text) + 12.0f;
     paintFadeChip(g, s.fromLeft ? rect.getX() : rect.getRight() - width, chipTop(rect, 21.0f), text);
 }
@@ -1253,7 +1253,7 @@ void Arrangement::Timeline::updateFadeHover(juce::Point<float> position)
 
 void Arrangement::Timeline::paintFadeChip(juce::Graphics& g, float x, float y, const juce::String& text)
 {
-    g.setFont(style::font(10.0f));
+    g.setFont(style::font(style::metrics::small));
     const int w = juce::roundToInt(juce::GlyphArrangement::getStringWidth(g.getCurrentFont(), text)) + 12;
     const auto chip = juce::Rectangle<float>(std::max(x, static_cast<float>(owner.viewport.getViewPositionX() + labelWidth)), y, static_cast<float>(w), 18.0f);
     g.setColour(palette::content);
@@ -1273,7 +1273,7 @@ auto Arrangement::Timeline::shapeChip() const -> std::optional<ShapeChip>
     const auto label = (shapeDrag->edge == Edge::crossfade ? juce::String("Crossfade") : shapeDrag->edge == Edge::in ? juce::String("Fade in") : juce::String("Fade out"))
                      + juce::String::fromUTF8(" · ") + shapeName(shapeDrag->edge, shape);
     const auto slots = static_cast<float>(shapeDrag->choices.size()) * 18.0f;
-    const auto width = 3.0f + slots + 4.0f + juce::GlyphArrangement::getStringWidth(style::font(10.0f), label) + 6.0f;
+    const auto width = 3.0f + slots + 4.0f + juce::GlyphArrangement::getStringWidth(style::font(style::metrics::small), label) + 6.0f;
     const auto x = shapeDrag->edge == Edge::out ? layout->outStart : layout->rect.getX() + 6.0f;
     return ShapeChip { { std::max(x, static_cast<float>(owner.viewport.getViewPositionX() + labelWidth)), chipTop(layout->rect, 24.0f), width, 22.0f },
                        shape, label };
@@ -1313,7 +1313,7 @@ void Arrangement::Timeline::paintFadeOverlay(juce::Graphics& g)
             g.strokePath(fadePath(slot.reduced(2.0f), slot.getX() + 2.0f, slot.getRight() - 2.0f, choice, true, false), juce::PathStrokeType(1.2f));
             slot.translate(18.0f, 0.0f);
         }
-        g.setFont(style::font(10.0f));
+        g.setFont(style::font(style::metrics::small));
         g.setColour(palette::text);
         g.drawText(chip->label, juce::Rectangle<float>(slot.getX() + 2.0f, box.getY(), box.getRight() - slot.getX() - 2.0f, box.getHeight()).toNearestInt(),
                    juce::Justification::centredLeft, false);
@@ -1471,7 +1471,7 @@ void Arrangement::Timeline::paintAudioDrop(juce::Graphics& g)
         // The drag badge: how many files, where they start.
         const auto bars = owner.session.barsInRange(audioDrop.beat, audioDrop.beat + 1.0e-6);
         const auto label = juce::String(count) + juce::String::fromUTF8(audioDrop.midi ? " parts · bar " : " files · bar ") + juce::String(bars.empty() ? 1 : bars.front().number);
-        g.setFont(style::font(10.0f));
+        g.setFont(style::font(style::metrics::small));
         const int w = juce::roundToInt(juce::GlyphArrangement::getStringWidth(g.getCurrentFont(), label)) + 16;
         const auto chip = juce::Rectangle<float>(audioDrop.at.x + 14, audioDrop.at.y + 8, static_cast<float>(w), 20.0f);
         g.setColour(palette::field);

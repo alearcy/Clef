@@ -1049,7 +1049,7 @@ juce::Label* RackEditor::NodeView::valueLine(juce::Slider& slider, const juce::S
     line->setTooltip(title + ": double-click to type a value");
     line->setEditable(false, true, false);
     line->setJustificationType(juce::Justification::centred);
-    line->setFont(style::font(10.0f));
+    line->setFont(style::font(style::metrics::small));
     line->setColour(juce::Label::textColourId, palette::text);
     line->setBorderSize({});
     line->setText(slider.getTextFromValue(slider.getValue()), juce::dontSendNotification);
@@ -1581,7 +1581,7 @@ void RackEditor::NodeView::paint(juce::Graphics& g)
         g.fillRect(area);
         g.setColour(palette::divider);
         g.fillRect(input ? area.getRight() - 1.0f : 0.0f, 0.0f, 1.0f, area.getHeight());
-        g.setFont(style::font(10.0f));
+        g.setFont(style::font(style::metrics::small));
         g.setColour(palette::secondary);
         const auto& pins = input ? node.outputs : node.inputs;
         for (size_t i = 0; i < pins.size(); ++i)
@@ -1592,7 +1592,7 @@ void RackEditor::NodeView::paint(juce::Graphics& g)
                                    input ? juce::Justification::centredRight : juce::Justification::centredLeft,
                                    pins[i].sidechain && !graph.sidechainLinked ? palette::disabled : palette::secondary);
         }
-        g.setFont(style::font(9.0f).boldened());
+        g.setFont(style::font(style::metrics::small).boldened());
         g.drawText(input ? "IN" : "OUT", 0, 6, getWidth(), 12, juce::Justification::centred, false);
         return;
     }
@@ -1633,11 +1633,11 @@ void RackEditor::NodeView::paint(juce::Graphics& g)
     }
     // The kind on the right takes the room its text needs ("FX · modulator"), the name the rest.
     const auto kind = kindOf(node);
-    const int kindWidth = std::max(56, juce::roundToInt(juce::TextLayout::getStringWidth(style::font(10.0f), kind)) + 4);
+    const int kindWidth = std::max(56, juce::roundToInt(juce::TextLayout::getStringWidth(style::font(style::metrics::small), kind)) + 4);
     g.setColour(node.quarantined ? palette::danger : node.bypassed ? palette::secondary : palette::text);
     g.setFont(style::font(12.0f).boldened());
     g.drawText(node.name, 24, 3, getWidth() - kindWidth - 46, 16, juce::Justification::centredLeft, true);
-    g.setFont(style::font(10.0f));
+    g.setFont(style::font(style::metrics::small));
     g.setColour(node.missing || node.quarantined ? palette::danger : palette::secondary);
     if (!params.isVisible()) g.drawText(kind, getWidth() - kindWidth - 24, 3, kindWidth, 16, juce::Justification::centredRight, true);
     // Pin labels stay inside their own column, clear of the body, so they never overlap a control.
@@ -1660,14 +1660,14 @@ void RackEditor::NodeView::paint(juce::Graphics& g)
         {
             g.setColour(palette::secondary);
             g.drawText("Drop a plugin", body.withHeight(body.getHeight() / 2), juce::Justification::centredBottom, false);
-            g.setFont(style::font(10.0f));
+            g.setFont(style::font(style::metrics::small));
             g.drawText("or click to choose", body.withTrimmedTop(body.getHeight() / 2 + 1), juce::Justification::centredTop, false);
         }
     }
     if (node.missing)
     {
         g.setColour(palette::danger);
-        g.setFont(style::font(10.0f));
+        g.setFont(style::font(style::metrics::small));
         g.drawText(juce::String::fromUTF8("Missing · audio passes · state kept"), 8, getHeight() - 46, getWidth() - 16, 14, juce::Justification::centredLeft, true);
     }
     else if (node.plugin)
@@ -1686,12 +1686,12 @@ void RackEditor::NodeView::paint(juce::Graphics& g)
     if (node.type == rackNode::gainType && !sliders.empty())
     {
         g.setColour(palette::secondary);
-        g.setFont(style::font(10.0f));
+        g.setFont(style::font(style::metrics::small));
         g.drawText(sliders[0].slider->getTextFromValue(sliders[0].slider->getValue()), sliders[0].slider->getBounds().translated(0, 18).withHeight(12),
                    juce::Justification::centred, false);
     }
     g.setColour(palette::secondary);
-    g.setFont(style::font(10.0f));
+    g.setFont(style::font(style::metrics::small));
     // D59.3b captions the controls need beside them.
     if (node.type == rackNode::articulationType && textFields.size() >= 3 && !splitFields.empty())
     {
@@ -1700,7 +1700,7 @@ void RackEditor::NodeView::paint(juce::Graphics& g)
         caption(*textFields[0], "Trigger");
         caption(*textFields[1], "Sends");
         const auto& swatch = *colourButtons[0];
-        g.drawText("Colour", swatch.getX(), pinTop - 3, 36, 14, juce::Justification::centredLeft, false);
+        g.drawText("Colour", swatch.getX(), pinTop - 3, 42, 14, juce::Justification::centredLeft, false);
         const auto name = textFields[2]->getBounds();
         g.drawText("Articulation", name.getX() + 12, pinTop - 3, name.getWidth() - 12, 14, juce::Justification::centredLeft, false);
         caption(*splitFields[0], "Advance");
@@ -2040,7 +2040,7 @@ void RackEditor::NodeView::buildModulationControls()
         auto label = std::make_unique<juce::Label>();
         label->setText(juce::String::fromUTF8("→ ") + m.label, juce::dontSendNotification);
         label->setTitle("Target " + m.label);
-        label->setFont(style::font(10.0f));
+        label->setFont(style::font(style::metrics::small));
         label->setColour(juce::Label::textColourId, palette::secondary);
         label->setBorderSize({});
         label->setInterceptsMouseClicks(false, false);
@@ -2049,7 +2049,7 @@ void RackEditor::NodeView::buildModulationControls()
         amount->setTooltip("The amount, -100 % to +100 %: drag up or down, or double-click to type");
         amount->setEditable(false, true, false);
         amount->setJustificationType(juce::Justification::centredRight);
-        amount->setFont(style::font(10.0f));
+        amount->setFont(style::font(style::metrics::small));
         amount->setColour(juce::Label::backgroundColourId, palette::canvas);
         amount->show(m.amount);
         amount->onDragStart = [this] { graph.editor.session.beginChannelGesture("Modulation amount"); };

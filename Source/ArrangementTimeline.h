@@ -747,7 +747,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
         void paintButton(juce::Graphics& g, bool over, bool down) override
         {
             g.setColour(over || down ? palette::text : palette::secondary);
-            g.setFont(10.0f);
+            g.setFont(float(style::metrics::small));
             g.drawText(getButtonText(), getLocalBounds(), juce::Justification::centredLeft, false);
             if (style::showsFocusRing(*this)) { g.setColour(palette::accent); g.drawRect(getLocalBounds(), 1); }
         }
@@ -776,7 +776,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
                 const bool lit = getToggleState();
                 style::paintControlBody(g, getLocalBounds(), lit ? palette::content : palette::field, isEnabled(), over, lit || down);
                 g.setColour(lit || over ? palette::text : palette::secondary);
-                g.setFont(style::font(10.0f).boldened());
+                g.setFont(style::font(style::metrics::small).boldened());
                 g.drawText("S", getLocalBounds(), juce::Justification::centred, false);
             }
         };
@@ -838,7 +838,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
             if (twoLines)
             {
                 g.setColour(palette::secondary);
-                g.setFont(10.0f);
+                g.setFont(float(style::metrics::small));
                 g.drawText(caption, 10, 20, getWidth() - (audio ? 160 : 44), 14, juce::Justification::centredLeft, true);
             }
             // D76: the take group's link glyph and its size after the name.
@@ -850,7 +850,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
                 g.setColour(palette::secondary);
                 g.drawRoundedRectangle(x + 0.6f, y + 1.0f, 6.0f, 4.6f, 2.3f, 1.2f);
                 g.drawRoundedRectangle(x + 5.2f, y + 1.0f, 6.0f, 4.6f, 2.3f, 1.2f);
-                g.setFont(10.0f);
+                g.setFont(float(style::metrics::small));
                 g.drawText(juce::String(linked), juce::Rectangle<float>(x + 14, y - 3, 20, 13).toNearestInt(), juce::Justification::centredLeft, false);
             }
             if (hasKeyboardFocus(false) || focused)

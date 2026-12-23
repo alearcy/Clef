@@ -52,7 +52,7 @@ Mockup: https://claude.ai/artifact/QCicLZHJHyQtvGv5TrqRWb, board 4.
   folded rows close up and keep their pitch-class tint, with a darker seal where a gap closed
   (`paintPitchRows` over a row list); the keybed becomes one key per row (`paintKeyRows`: light keys,
   dark keys 57 % wide, names on C and after each gap). Scale keeps any row that holds a note.
-- **Selection readout**: caption "Selection" (10 px `secondary`) and a `canvas` well with the chord
+- **Selection readout**: caption "Selection" (11 px `secondary`) and a `canvas` well with the chord
   in bold 12 px `accent` ("Dm9 · ii9") of the selected notes; caption and well show only while notes
   are selected; empty under two pitch classes.
 - **Placement**. In the linked editor SCALE and Fold follow Shape in the
@@ -61,11 +61,11 @@ Mockup: https://claude.ai/artifact/QCicLZHJHyQtvGv5TrqRWb, board 4.
   instructions need at least 220 × 64 px inside the margins.
 - **Scale row** (2026-11-13, board 5): 16 px `globalLane` above the chord band, caption "Scale", while
   the project has chords or scale changes. Each scale in force from its change: a 2-pixel `accent` edge
-  and the scale name (10 px `secondary`), as the chord lane's scale row. Read-only; edit scales in the lane.
+  and the scale name (11 px `secondary`), as the chord lane's scale row. Read-only; edit scales in the lane.
 - The **chord band** is a drag source: a chord dragged from it onto the grid is written as notes,
   as from the chord lane; a click still locates.
 - **Build** (⌃-drag up from a note; the modifier is a setting): ghosts are 1-pixel `accent` outlines
-  with "M3 · E4" labels (10 px `accent`) beside them; a ladder (210 wide, `background` at 90 %) at the
+  with "M3 · E4" labels (11 px `accent`) beside them; a ladder (210 wide, `background` at 90 %) at the
   view's top right lists "3 · …", "Triad · C", "7th · Cmaj7 · Imaj7" … with the reached step on a
   `peacock` fill. Inside a Draw or Paint stroke the same modifier shapes the chord on the drawn note
   (its root keeps the selection fill); after letting go, Paint repeats the chord in every cell. ⌃⇧ steps by semitone and the ladder shows the interval. **Strum** (⌃⌥-drag) has no
@@ -114,7 +114,7 @@ pitch. The **Transpose row** (16 px `globalLane`, caption "Transpose" in the key
 band, directly above the articulation band, while the project has a transposition (shown by default; *Show
 transposition row in piano roll* in Commands and the ruler menu's Chords section hides it, ticked while shown; saved
 with the document). From each
-transposition change: a 2-pixel `accent` edge and "+3 · Eb major" (10 px `secondary`, the offset and the sounding key
+transposition change: a 2-pixel `accent` edge and "+3 · Eb major" (11 px `secondary`, the offset and the sounding key
 of the written scale there), the range tinted 8 % `accent` going up, `midi` going down, as the arrangement lane. On a
 track that plays as written it reads "Plays as written". Read-only: edit offsets in the arrangement's lane. Auditions
 from the keybed or a note sound at the sounding pitch (they go through the track).

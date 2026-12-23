@@ -21,7 +21,7 @@ values fit the available width. No inset well, bevel, ghost segments or border.
 
 ## Format display (UI11)
 `composer::style::FormatDisplay`: the audio device's rate, bit depth and buffer in 14 px seven-segment digits, 176 px
-("48 kHz | 24 bit | 256 smp", units 10 px `secondary`) or 104 px (three numbers), each group behind a 1 × 12
+("48 kHz | 24 bit | 256 smp", units 11 px `secondary`) or 104 px (three numbers), each group behind a 1 × 12
 `divider`. `disabled` "--" without a device (the buffer group is left out), `controlEdge` edge on hover, never
 `danger`. A click runs Audio settings.
 

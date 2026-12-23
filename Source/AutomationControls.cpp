@@ -14,7 +14,7 @@ AutomationLaneHeader::AutomationLaneHeader()
     }
     addAndMakeVisible(value);
     value.setJustificationType(juce::Justification::centredRight);
-    value.setFont(style::font(10.0f));
+    value.setFont(style::font(style::metrics::small));
     value.setColour(juce::Label::textColourId, palette::secondary);
     value.setInterceptsMouseClicks(false, false);
     // R lights peacock when the lane reads its curve.
@@ -210,7 +210,7 @@ void AutomationPicker::paintListBoxItem(int row, juce::Graphics& g, int width, i
     if (item.caption)
     {
         g.setColour(palette::secondary);
-        g.setFont(style::font(10.0f));
+        g.setFont(style::font(style::metrics::small));
         g.drawText(item.text, 8, 0, width - 16, height, juce::Justification::bottomLeft, true);
         return;
     }
@@ -252,7 +252,7 @@ AutomationPointEditor::AutomationPointEditor(const juce::String& v, const juce::
     for (auto* caption : { &valueCaption, &positionCaption })
     {
         addAndMakeVisible(*caption);
-        caption->setFont(style::font(10.0f));
+        caption->setFont(style::font(style::metrics::small));
         caption->setColour(juce::Label::textColourId, palette::secondary);
     }
     for (auto* field : { &value, &position })

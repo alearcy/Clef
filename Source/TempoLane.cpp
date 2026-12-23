@@ -272,7 +272,7 @@ void TempoLane::paint(juce::Graphics& g)
     if (!session.tempoTrackCollapsed())
     {
         const auto r = range();
-        g.setFont(10.0f);
+        g.setFont(float(style::metrics::small));
         g.drawText(juce::String(r.high, 0), viewX + 20, top + 20, labelWidth - 30, 12, juce::Justification::centredRight);
         g.drawText(juce::String(r.low, 0), viewX + 20, top + height - 14, labelWidth - 30, 12, juce::Justification::centredRight);
     }

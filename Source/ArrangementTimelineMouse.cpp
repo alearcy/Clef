@@ -1490,7 +1490,7 @@ void Arrangement::Timeline::paintChordDrop(juce::Graphics& g, int left)
     juce::StringArray names;
     for (const auto& c : chordDrop) names.add(chord::name(c.chord, owner.session.scaleAt(c.start)));
     g.setColour(palette::text);
-    g.setFont(10.0f);
+    g.setFont(float(style::metrics::small));
     g.drawText("Drop: " + names.joinIntoString(juce::String::fromUTF8(" \xc2\xb7 ")), box.reduced(5, 2).withHeight(12), juce::Justification::centredLeft, true);
 }
 

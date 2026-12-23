@@ -138,7 +138,7 @@ inline void paint(juce::Graphics& g, const ProjectSession& session, juce::Rectan
 inline void paintCaptions(juce::Graphics& g, juce::Rectangle<int> column)
 {
     g.setColour(palette::secondary);
-    g.setFont(9.0f);
+    g.setFont(float(style::metrics::small));
     const char* names[] { "Loop", "Punch", "Project" };
     for (int i = 0; i < 3; ++i)
         g.drawText(names[i], column.getX() + 8, column.getY() + i * locator::rowHeight, std::max(0, column.getWidth() - 14),
