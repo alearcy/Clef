@@ -49,6 +49,7 @@ void checkAudioProcessPlayback();
 void checkGainCurvePlayback();
 void checkGluePlayback();
 void checkRenderPlayback();
+void checkOfflineEffects();
 void checkFreezePlayback();
 void checkDisablePlayback(); // D83
 void checkInstrumentRecallPlayback(); // F17
@@ -602,6 +603,11 @@ int main(int argc, char** argv)
         if (argc > 1 && juce::String(argv[1]) == "--render")
         {
             checkRenderPlayback();
+            return 0;
+        }
+        if (argc > 1 && juce::String(argv[1]) == "--offline-effects")
+        {
+            checkOfflineEffects();
             return 0;
         }
         if (argc > 1 && juce::String(argv[1]) == "--rack-undo")

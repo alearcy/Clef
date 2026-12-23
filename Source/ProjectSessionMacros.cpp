@@ -3,6 +3,7 @@
 #include "RandomColours.h"
 #include "ArticulationValidation.h"
 #include "RackModulatorNodes.h"
+#include "MorphRender.h"
 
 namespace te = tracktion;
 
@@ -151,20 +152,25 @@ std::pair<te::AutomatableParameter*, te::MacroParameter::Assignment*> mappingAt(
     return found;
 }
 
+// Power: on at or above half way between the mapped values at the two ends.
+bool powerOn(te::Plugin& plugin, double macroValue)
+{
+    const auto mapping = powerMappingOf(plugin);
+    const auto lo = mapping.invert ? mapping.at100 : mapping.at0, hi = mapping.invert ? mapping.at0 : mapping.at100;
+    return lo + (hi - lo) * macroValue >= 0.5;
+}
+
 // `undo` null: a performance gesture (a controller) switches power without an undo step.
 void followMacros(te::Edit& edit, te::MacroParameter& macro, juce::UndoManager* undo)
 {
     const auto now = edit.getTransport().getPosition();
     for (auto parameter : te::getAllParametersBeingModifiedBy(edit, macro)) parameter->updateFromAutomationSources(now);
-    // Power: on at or above half way between the mapped values at the two ends.
     // shortcut: follows only macro moves made through the session, not macro automation; hook D61's playback when it lands.
     const auto value = static_cast<double>(macro.getCurrentValue());
     for (auto type : edit.getRackList().getTypes())
         for (auto* plugin : powerTargets(*type, macro))
         {
-            const auto mapping = powerMappingOf(*plugin);
-            const auto lo = mapping.invert ? mapping.at100 : mapping.at0, hi = mapping.invert ? mapping.at0 : mapping.at100;
-            const bool on = lo + (hi - lo) * value >= 0.5;
+            const bool on = powerOn(*plugin, value);
             if (plugin->isEnabled() != on) plugin->state.setProperty(te::IDs::enabled, on, undo);
         }
 }
@@ -999,24 +1005,126 @@ std::optional<ProjectSession::ModulationView> ProjectSession::modulationView(con
 // D59.4 snapshots and morph.
 namespace
 {
-// The macros between A and B at `at`; `undo` null for a performance move (automation, mod cable).
-void applyMorph(te::Edit& edit, te::RackType& rack, rackNode::MorphNode& morph, float at, juce::UndoManager* undo)
+// What one macro does between the two snapshots.
+struct MorphSpan
 {
-    morph.applied = at;
+    te::MacroParameter* macro;
+    float start, end;
+    bool stepped; // toggle, momentary: they switch half way
+    float at(float morph) const { return stepped ? (morph < 0.5f ? start : end) : start + (end - start) * morph; }
+};
+
+std::vector<MorphSpan> morphSpans(te::RackType& rack, const rackNode::MorphNode& morph)
+{
+    std::vector<MorphSpan> spans;
     const auto a = morph.snapshot(false), b = morph.snapshot(true);
     for (auto* macro : rack.getMacroParameters())
     {
         const auto from = a.find(macro->paramID), to = b.find(macro->paramID);
         if (from == a.end() && to == b.end()) continue;
-        const auto start = from != a.end() ? from->second : macro->getCurrentBaseValue();
-        const auto end = to != b.end() ? to->second : macro->getCurrentBaseValue();
-        const bool stepped = static_cast<int>(macro->state.getProperty(kindID, 0)) != 0; // toggle, momentary
-        const auto value = stepped ? (at < 0.5f ? start : end) : start + (end - start) * at;
-        if (juce::approximatelyEqual(macro->getCurrentBaseValue(), value)) continue;
-        macro->setParameter(value, juce::sendNotificationSync);
-        followMacros(edit, *macro, undo);
+        spans.push_back({ macro, from != a.end() ? from->second : macro->getCurrentBaseValue(), to != b.end() ? to->second : macro->getCurrentBaseValue(),
+                          static_cast<int>(macro->state.getProperty(kindID, 0)) != 0 });
+    }
+    return spans;
+}
+
+// The macros between A and B at `at`; `undo` null for a performance move (automation, mod cable).
+void applyMorph(te::Edit& edit, te::RackType& rack, rackNode::MorphNode& morph, float at, juce::UndoManager* undo)
+{
+    morph.applied = at;
+    for (const auto& span : morphSpans(rack, morph))
+    {
+        const auto value = span.at(at);
+        if (juce::approximatelyEqual(span.macro->getCurrentBaseValue(), value)) continue;
+        span.macro->setParameter(value, juce::sendNotificationSync);
+        followMacros(edit, *span.macro, undo);
     }
 }
+
+// The macro's automation as the morph's curve describes it. A knob is linear in the morph, so the segments keep
+// their shape; a stepped macro switches where the curve crosses half way (every segment is monotonic).
+std::vector<te::AutomationCurve::AutomationPoint> morphedCurve(const te::AutomationCurve& morph, const MorphSpan& span)
+{
+    std::vector<te::AutomationCurve::AutomationPoint> points;
+    const int count = morph.getNumPoints();
+    if (!span.stepped)
+    {
+        for (int i = 0; i < count; ++i)
+            points.emplace_back(morph.getPointPosition(i), span.at(morph.getPointValue(i)), morph.getPointCurve(i));
+        return points;
+    }
+    points.emplace_back(morph.getPointPosition(0), span.at(morph.getPointValue(0)), 0.0f);
+    for (int i = 1; i < count; ++i)
+    {
+        const auto before = morph.getPointValue(i - 1), after = morph.getPointValue(i);
+        if ((before < 0.5f) == (after < 0.5f)) continue;
+        double from = morph.getPointTime(i - 1).inSeconds(), to = morph.getPointTime(i).inSeconds();
+        while (to - from > 1.0e-6)
+        {
+            const auto middle = (from + to) * 0.5;
+            const bool crossed = (morph.getValueAt(te::TimePosition::fromSeconds(middle), before) < 0.5f) != (before < 0.5f);
+            (crossed ? to : from) = middle;
+        }
+        points.emplace_back(te::TimePosition::fromSeconds(to), span.at(before), 0.0f);
+        points.emplace_back(te::TimePosition::fromSeconds(to), span.at(after), 0.0f);
+    }
+    return points;
+}
+}
+
+MorphRender::MorphRender(ProjectSession& session, te::Edit& owner, te::TimeRange rendered) : edit(owner)
+{
+    JUCE_ASSERT_MESSAGE_THREAD
+    session.followMorphs(); // the macros stand where the playhead is before their values are noted
+    if (!edit.getAutomationRecordManager().isReadingAutomation()) return;
+    for (auto type : edit.getRackList().getTypes())
+    {
+        auto* morph = morphOf(*type);
+        if (morph == nullptr) continue;
+        const auto& curve = morph->morph->getCurve();
+        if (curve.getNumPoints() == 0 || curve.bypass.get()) continue;
+        // The curve's extremes within the range lie at its ends or on a point.
+        const auto valueAt = [&](te::TimePosition time) { return curve.getValueAt(time, 0.0f); };
+        const auto first = valueAt(rendered.getStart());
+        auto low = std::min(first, valueAt(rendered.getEnd())), high = std::max(first, valueAt(rendered.getEnd()));
+        for (int i = 0; i < curve.getNumPoints(); ++i)
+            if (rendered.contains(curve.getPointTime(i)))
+            {
+                low = std::min(low, curve.getPointValue(i));
+                high = std::max(high, curve.getPointValue(i));
+            }
+        for (const auto& span : morphSpans(*type, *morph))
+        {
+            auto& own = span.macro->getCurve();
+            if (own.getNumPoints() > 0 && !own.bypass.get()) continue; // the macro's own automation wins, as in playback
+            for (auto* plugin : powerTargets(*type, *span.macro))
+            {
+                if (const bool on = powerOn(*plugin, span.at(first)); plugin->isEnabled() != on) power.set(plugin->state, te::IDs::enabled, on);
+                if (powerOn(*plugin, span.at(low)) != powerOn(*plugin, span.at(high))) switching.addIfNotAlreadyThere(type->rackName.get());
+            }
+            if (own.getNumPoints() > 0) continue; // bypassed by the user: left alone
+            written.push_back({ span.macro, span.macro, span.macro->getCurrentBaseValue(), own.state.getParent().isValid() });
+            const auto points = morphedCurve(curve, span);
+            for (size_t i = 0; i + 1 < points.size(); ++i) own.state.appendChild(points[i].toValueTree(), nullptr);
+            own.addPoint(points.back().time, points.back().value, points.back().curve, nullptr); // also attaches the curve to its rack
+            span.macro->updateStream();
+        }
+    }
+}
+
+MorphRender::~MorphRender()
+{
+    const auto now = edit.getTransport().getPosition();
+    for (auto& item : written)
+    {
+        auto& curve = item.macro->getCurve();
+        curve.clear(nullptr);
+        if (!item.attached) curve.parentState.removeChild(curve.state, nullptr);
+        item.macro->updateStream();
+        item.macro->value.setValue(item.base, nullptr); // no undo step: the render only borrowed the macro
+        item.macro->setParameter(item.base, juce::sendNotificationSync);
+        for (auto parameter : te::getAllParametersBeingModifiedBy(edit, *item.macro)) parameter->updateFromAutomationSources(now);
+    }
 }
 
 ProjectSession::Snapshots ProjectSession::snapshots(const juce::String& rackID) const

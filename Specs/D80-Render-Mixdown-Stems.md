@@ -77,7 +77,8 @@ and [D17](D17-Commands-And-Keybindings.md) (commands).
     with `includeSourceTracks` (sidechain and send sources play muted), on background threads, with a progress
     bar per file and a total; Cancel stops it: finished files stay, the partial file is deleted.
     Plugins that report they do not support offline processing are named in the dialog with a suggestion to
-    use real time.
+    use real time. An automated rack morph moves its macros as in playback ([D59](D59-FX-Composer.md)); a range in
+    which it switches a node on or off is reported in the summary.
 14. **Files and names.** Folder: default `<project folder>/Renders/`, created on demand. Pattern tokens
     `$project`, `$source` (track, bus, folder name or `Mix`), `$range` (marker name, `Loop`, `Selection`,
     `Project`), `$index` (track number), `$date`, `$time`; default `$project - $range - $source`. Illegal

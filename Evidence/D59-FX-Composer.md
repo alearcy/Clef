@@ -386,3 +386,9 @@ D59.5 (2026-11-05):
 - 2026-12-09: rack undo/redo — Tracktion EditItem patch (a rebuilt item keeps its ID; the older object no longer erases
   it) and `RackUndoPlayback` (`TransportTests --rack-undo`). CI run 48274474087 green on f849ddc (branch
   `d59-rack-undo`).
+
+2026-12-23 — automated morph in offline renders (audit of the engine). `followMorphs()` reads the morph at the
+transport's position, which does not move in an offline render: a morph automated from A to B over 4 s rendered at A
+throughout. `MorphRender` gives the macros the curve the morph describes while a render, bounce or freeze runs, then
+takes it back. `TransportTests --offline-effects`: knob, toggle and node power, the whole project, a range past the
+switch and a freeze, levels within 0.3 dB; racks, macros and undo history unchanged afterwards. Listening: not checked.

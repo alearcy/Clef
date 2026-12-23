@@ -461,6 +461,9 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
         add_test(NAME RenderPlayback COMMAND TransportTests --render)
         set_tests_properties(RenderPlayback PROPERTIES TIMEOUT 300 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
         # D81: freeze and unfreeze; fails on any assertion.
+        # D141, D59.4: the IR Loader's response and an automated morph in offline renders; fails on any assertion.
+        add_test(NAME OfflineEffectsPlayback COMMAND TransportTests --offline-effects)
+        set_tests_properties(OfflineEffectsPlayback PROPERTIES TIMEOUT 300 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
         # D59: a rack brought back by undo or redo plays again; fails on any assertion (the EditItem patch).
         add_test(NAME RackUndoPlayback COMMAND TransportTests --rack-undo)
         set_tests_properties(RackUndoPlayback PROPERTIES TIMEOUT 300 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")

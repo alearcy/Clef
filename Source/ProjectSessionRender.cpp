@@ -4,6 +4,7 @@
 #include "AudioRecordQueue.h"
 #include "CountIn.h"
 #include "ProjectSession.h"
+#include "MorphRender.h"
 #include "RenderSupport.h"
 #include "PluginQuarantine.h"
 #include <future>
@@ -807,6 +808,9 @@ juce::Result ProjectSession::render(const renderExport::Settings& settings, cons
                     restore.set(track->state, te::IDs::mute, false);
                     restore.set(track->state.getChildWithName(te::IDs::OUTPUTDEVICES).getChildWithName(te::IDs::DEVICE), te::IDs::name, device);
                 }
+                const MorphRender morphs(*this, *edit, *spec.time);
+                for (const auto& rack : morphs.powerSwitches())
+                    outcome.warnings.addIfNotAlreadyThere("The morph of " + rack + " switches a node on or off: an offline render keeps it as it is at the start. Render in real time to hear the switch.");
                 edit->dispatchPendingUpdatesSynchronously();
                 const te::ScopedTrackMuter muter(*edit, planned->tracksToMute);
                 edit->dispatchPendingUpdatesSynchronously();

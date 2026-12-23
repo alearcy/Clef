@@ -2,6 +2,7 @@
 #include "AudioMedia.h"
 #include "AudioTakes.h"
 #include "ProjectPackage.h"
+#include "MorphRender.h"
 #include "RenderSupport.h"
 #include "Transposition.h"
 
@@ -205,6 +206,7 @@ juce::Result ProjectSession::renderParts(const PartsRender& request, const juce:
             if (edges.in.part) restore.set(edges.in.part->state, te::IDs::fadeIn, 0.0);
             if (edges.out.part) restore.set(edges.out.part->state, te::IDs::fadeOut, 0.0);
         }
+        const MorphRender morphs(*this, *edit, { te::TimePosition::fromSeconds(from), te::TimePosition::fromSeconds(to) });
         edit->dispatchPendingUpdatesSynchronously();
 
         te::Renderer::Parameters parameters(*edit);

@@ -310,6 +310,9 @@ accepted 2026-11-04. The Crossover spectrum listed here earlier shipped in D59.1
   current macros (one undo step). The morph is a horizontal kit fader in the macro strip and an
   automatable parameter of the rack (pinnable like a macro); neither a macro nor a mod cable moves it. It interpolates knobs linearly, toggles and momentary buttons switch at 50 %.
   A macro moved by hand keeps its value until the morph moves again.
+  An automated morph moves the macros in offline renders, bounces and freezes as it does in playback. A node's
+  power cannot follow it there: the node keeps the state of the range's start, and a render whose range crosses
+  the switch reports it and suggests real time.
 - Commands (registry, Actions list, Commands search, assignable keystroke, available while a rack
   is shown): FX Racks: Store snapshot A, Store snapshot B, Morph to A, Morph to B. Node menu,
   delete and bypass stay the D59.1 commands.

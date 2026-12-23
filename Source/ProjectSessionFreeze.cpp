@@ -1,5 +1,6 @@
 #include "ProjectSession.h"
 #include "ProjectPackage.h"
+#include "MorphRender.h"
 #include "RenderSupport.h"
 
 // D81 freeze. A frozen track plays one file in place of its parts and of every plugin before its freeze point
@@ -318,6 +319,7 @@ juce::Result ProjectSession::renderFreeze(te::AudioTrack& track, int boundary, c
         int index = 0;
         for (auto* plugin : track.pluginList)
             if (index++ >= boundary && plugin->isEnabled()) restore.set(plugin->state, te::IDs::enabled, false);
+        const MorphRender morphs(*this, *edit, *spec.time);
         edit->dispatchPendingUpdatesSynchronously();
         const te::ScopedTrackMuter muter(*edit, planned->tracksToMute);
         edit->dispatchPendingUpdatesSynchronously();
