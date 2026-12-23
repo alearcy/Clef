@@ -165,7 +165,7 @@ public:
         {
             g.setColour(palette::secondary);
             g.setFont(style::font(11.0f));
-            g.drawText("Click to add a band  ·  wheel on a band changes Q  ·  double-click removes it", area.reduced(8).removeFromTop(16),
+            g.drawText(juce::String::fromUTF8("Click to add a band  ·  wheel on a band changes Q  ·  double-click removes it"), area.reduced(8).removeFromTop(16),
                        juce::Justification::left, false);
         }
     }

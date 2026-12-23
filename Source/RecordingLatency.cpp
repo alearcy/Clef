@@ -124,8 +124,8 @@ juce::String Analysis::reason() const
     switch (status)
     {
         case Status::ok: return {};
-        case Status::noSignal: return "No signal \xe2\x80\x94 check the cable and the interface routing";
-        case Status::clipped: return "Signal clipped \xe2\x80\x94 lower the input gain";
+        case Status::noSignal: return juce::String::fromUTF8("No signal \xe2\x80\x94 check the cable and the interface routing");
+        case Status::clipped: return juce::String::fromUTF8("Signal clipped \xe2\x80\x94 lower the input gain");
         case Status::inverted: return "Inverted polarity";
         case Status::notRepeatable: return "Not repeatable (spread " + juce::String(spread) + " samples)";
     }

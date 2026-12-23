@@ -353,7 +353,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
                      : refusal.isNotEmpty() ? refusal.trimCharactersAtEnd(".") : disabled ? "Enable track" : "Disable track");
                 power.setDescription("Disable or enable the track. A disabled track is silent and its plugins are unloaded; its parts stay editable.");
             }
-            hint(arm, command::trackArm, recording ? "Recording" : armed ? "Armed — disarm recording" : "Arm recording");
+            hint(arm, command::trackArm, juce::String::fromUTF8(recording ? "Recording" : armed ? "Armed — disarm recording" : "Arm recording"));
             // D137: an audio track records with the device's reported latency on a buffer the composer has not calibrated.
             if (audio() && s.engineHost().recordingLatency().uncalibratedBuffer())
                 arm.setTooltip(arm.getTooltip() + "\nRecording latency not calibrated for this buffer");

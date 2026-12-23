@@ -58,7 +58,7 @@ void MainComponent::showTrackRouting(bool input, juce::Component* clicked)
     juce::PopupMenu menu;
     menu.addSectionHeader(session.trackName(target) + (input ? " — MIDI input" : " — Audio output"));
     if (current.isNotEmpty() && std::none_of(devices.begin(), devices.end(), [&](const auto& d) { return d.identifier == current; }))
-        menu.addSectionHeader("Unavailable device — choose a replacement");
+        menu.addSectionHeader(juce::String::fromUTF8("Unavailable device — choose a replacement"));
     menu.addItem(1, input ? "None" : "Default audio output", true, current.isEmpty());
     for (size_t i = 0; i < devices.size(); ++i)
         menu.addItem(static_cast<int>(i) + 10, devices[i].name, true, devices[i].identifier == current);
@@ -609,7 +609,7 @@ void MainComponent::showAudioInputMenu(bool groups, juce::Component* clicked)
     const auto inputs = session.audioInputs();
     const auto current = session.audioInputID(target);
     juce::PopupMenu menu;
-    menu.addSectionHeader(groups ? "Audio input groups — computer setting" : session.trackName(target) + " — Audio input");
+    menu.addSectionHeader(groups ? juce::String::fromUTF8("Audio input groups — computer setting") : session.trackName(target) + " — Audio input");
     menu.addSectionHeader("Enable input channels in Audio settings. Audio recording is not enabled.");
     if (!groups)
     {

@@ -103,7 +103,7 @@ public:
             // D88: a quarantined plugin stays listed but is marked, so it is clear why it will not load.
             const bool quarantined = row.kind == Row::Kind::plugin
                 && browser.session.quarantineReason(row.plugin.createIdentifierString()).isNotEmpty();
-            const auto caption = (quarantined ? juce::String("Quarantined · ") : juce::String()) + browser.captionFor(row);
+            const auto caption = (quarantined ? juce::String::fromUTF8("Quarantined · ") : juce::String()) + browser.captionFor(row);
             g.setFont(style::font(style::metrics::small));
             g.setColour(quarantined ? style::colours::solo : palette::secondary);
             const int captionWidth = juce::roundToInt(juce::TextLayout::getStringWidth(style::font(style::metrics::small), caption)) + 6;

@@ -460,7 +460,7 @@ private:
         // Row 2: MIDI.
         const bool learning = session.learningMacro() == id;
         const auto midi = learning ? juce::String::fromUTF8("Move a controller…")
-                        : macro.cc >= 0 ? "CC " + juce::String(macro.cc) + " ch " + juce::String(macro.channel) + (macro.device.isNotEmpty() ? " · " + macro.device : juce::String())
+                        : macro.cc >= 0 ? "CC " + juce::String(macro.cc) + " ch " + juce::String(macro.channel) + (macro.device.isNotEmpty() ? juce::String::fromUTF8(" · ") + macro.device : juce::String())
                                         : juce::String::fromUTF8("No MIDI controller");
         auto& midiText = part(std::make_unique<juce::Label>());
         midiText.setText(midi, juce::dontSendNotification);
