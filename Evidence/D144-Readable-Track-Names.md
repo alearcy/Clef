@@ -24,4 +24,5 @@ Approved by the composer the same day ("Approvo, procedi"), with `Vln.` and `Vla
 - Debug suite (`build-tracktion-matched`, `ctest -j4`): 113 of 114 PASS. `PartGainLifetime` failed beside the other tests, as recorded in D141,
   and passed 5 of 5 alone; it links none of the changed files. Not run: `LoadTemplate` (real plugins, up to an hour), `PlaylistTiming`
   (real time; playback is untouched).
-- Not checked: the app by hand, and the Release build.
+- Not checked: the Release build.
+- Composer, 2026-12-23, asked whether the tracks of their template are told apart at a glance: "Sì, chiudi D144".

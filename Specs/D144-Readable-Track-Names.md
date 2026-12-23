@@ -1,6 +1,6 @@
 # D144 — Track names that stay distinguishable when shortened
 
-Status: IMPLEMENTED; the composer's check (acceptance 4) is open.
+Status: DONE.
 [History and evidence](../Evidence/D144-Readable-Track-Names.md).
 
 Mockup: [Track names (D144)](https://claude.ai/artifact/BQL9DufDD66cEHSux7zS15), source in `UI/Mockups/D144`.
