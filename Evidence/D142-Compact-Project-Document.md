@@ -46,3 +46,7 @@
   recovery tests in Debug: PASS.
 - A clone of "Audio prova D142" saved and reopened by a harness, real plugins, 48 kHz: 40.0 MB to 11.2 MB; only RePitch's
   document is gone; 837 parts, the 13 rendered parts' edits identical, Melodyne 86/43/43/91/16 notes, no new analysis.
+- Found while comparing, not caused by this change (the same with the previous rule): the project saved by the composer lists
+  the part taken into VocAlign ("Voce Giulia Raw"); opened and saved again by the harness, VocAlign's own data lists none.
+  The same without a device, with a simulated one, after playing the part, and with VocAlign's editor created off screen.
+  Cause not known. This project holds no finished alignment, so whether one would be lost too is not known.
