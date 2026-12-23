@@ -57,3 +57,25 @@ Identical channels stayed identical in every case. Cost: 20 s stereo part render
 Second meter: ffmpeg 9.0.2 `ebur128=peak=true` on the 3341-1 signal (`aevalsrc` 1 kHz, 0.0707946 amplitude, stereo, 48 kHz, 20 s) reads I −23.0 LUFS, true peak −23.0 dBFS, agreeing with Clef's −22.993.
 
 Listening (2026-12-20, composer, release build of main e12d57a): pass.
+
+## 2026-12-23 — late blocks at the start of converted parts
+
+- Report: one dropout on "Audio prova D142" (EVO 16, 48 kHz, 512 samples; block of 14.6 ms of 10.7). Composer: "si sente bene,
+  però verifica quei dropout", then "Correggila".
+- Reproduced without sound on a copy of the project with its real plugins, on a real-time thread, recording every thread's stack
+  when a block took more than 5 ms: in all 14 late blocks a part was priming its time stretcher.
+- Cause: 17 parts of the project are 44.1 kHz files at their own speed with a stretch algorithm chosen (`elastiqueMode` 15).
+  `WaveNodeRealTime` ran them through the stretcher at 1:1, and primed it inside one block when the part started (68.0 s: block
+  at 67.99 s) or the playhead jumped into it.
+- Same run before and after, 512 samples:
+
+| Playback | Late blocks before | Worst before | Late blocks after | Worst after |
+| --- | --- | --- | --- | --- |
+| 26 s playing | 1 | 11.07 ms | 0 | 2.61 ms |
+| 40 jumps | 1 | 11.06 ms | 0 | 2.57 ms |
+
+- Sound: noise at 44.1 kHz rendered at 48 kHz differed by 3.3e-7 at most with and without the stretcher; now by 0.
+  `TransportTests --conversion` failed before the fix and passes with it.
+- Not proven: that the composer's own dropout was one of these; the diagnostics do not record the playhead's position.
+- Release suite: 110 of 111 PASS and `PartGainLifetime` alone PASS. `AraPlayback` hung in that run; run alone it hangs now and
+  then with and without this fix (2 of 12 and 1 of 12 runs), always in an offline render the test makes. Not run: `LoadTemplate`, `TranscriptionWeights`. Debug: 18 affected tests PASS.

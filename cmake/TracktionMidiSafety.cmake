@@ -159,6 +159,10 @@ composer_replace_unique(builder "    if (clip.canUseProxy())\n    {\n        ass
     "    const auto composerFileRate = original.getSampleRate();\n    const bool composerConvertsRate = composerFileRate > 0.0 && composerFileRate != params.sampleRate;\n\n    if (clip.canUseProxy() && (clip.usesTimeStretchedProxy() || ! composerConvertsRate))\n    {\n        assert (role != ClipRole::launcher);")
 composer_replace_unique(builder "                                               clip.getResamplingQuality(),\n                                               speedFadeDesc, std::move (editTempoPosition),\n                                               timeStretcherMode, timeStretcherOpts,"
     "                                               composerConvertsRate ? ResamplingQuality::sincBest : clip.getResamplingQuality(),\n                                               speedFadeDesc, std::move (editTempoPosition),\n                                               timeStretcherMode, timeStretcherOpts,")
+# A converted part that is neither stretched, transposed nor warped has nothing for a stretcher to do: at 1:1 it
+# returns the same sound, and primes itself inside one block (about 10 ms) whenever the part starts or is jumped into.
+composer_replace_unique(builder "        const auto timeStretcherMode = clip.getActualTimeStretchMode();"
+    "        const bool composerOnlyConverts = role != ClipRole::launcher && clip.canUseProxy() && ! clip.usesTimeStretchedProxy() && ! clip.getWarpTime();\n        const auto timeStretcherMode = composerOnlyConverts ? TimeStretcher::disabled : clip.getActualTimeStretchMode();")
 file(WRITE "${_te_generated}/ComposerEditNodeBuilder.cpp" "${builder}")
 file(READ "${_te_module}/playback/graph/tracktion_PluginNode.cpp" pluginNode)
 # E12: automation of an internal stage (fader, pan, Clef's channel stages) is read every 32 samples (64 at 88.2 and

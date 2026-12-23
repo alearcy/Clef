@@ -71,12 +71,13 @@ struct Result
 // rendered at `rate`.
 te::AudioTrack* partTrack = nullptr;
 
-juce::AudioBuffer<float> renderPart(te::Edit& edit, const juce::File& file, double rate, double seconds)
+juce::AudioBuffer<float> renderPart(te::Edit& edit, const juce::File& file, double rate, double seconds, te::TimeStretcher::Mode mode = te::TimeStretcher::disabled)
 {
     auto* track = partTrack;
     for (auto* clip : track->getClips()) clip->removeFromParent();
     auto clip = track->insertWaveClip("E11", file, { { te::TimePosition(), te::TimeDuration::fromSeconds(seconds) }, {} }, false);
     check(clip != nullptr, "E11 a part");
+    clip->setTimeStretchMode(mode);
     return renderBuffer(edit, rate, 512, seconds + 0.1);
 }
 
@@ -134,6 +135,21 @@ Result measureConversion(te::Edit& edit, const juce::File& folder, double from, 
         r.worstLength = std::abs(last + 1 - static_cast<int>(std::llround(0.5 * to)));
     }
     return r;
+}
+
+// A part that is not stretched is only converted, whatever stretch algorithm is chosen for it: a stretcher at 1:1
+// returns the same sound, but costs a whole block's time at the start of the part and at every jump.
+void checkUnstretchedPart(te::Edit& edit, const juce::File& folder)
+{
+    juce::Random random(11);
+    const auto file = writeWave(folder.getChildFile("e11-unstretched.wav"), 44100, [&](int, int) { return random.nextFloat() - 0.5f; }, 44100);
+    const auto plain = renderPart(edit, file, 48000, 1.0), withMode = renderPart(edit, file, 48000, 1.0, te::TimeStretcher::signalsmithDefault);
+    check(plain.getMagnitude(0, plain.getNumSamples()) > 0.1f && plain.getNumSamples() == withMode.getNumSamples(), "E11 the unstretched part plays");
+    float worst = 0;
+    for (int c = 0; c < 2; ++c)
+        for (int i = 0; i < plain.getNumSamples(); ++i) worst = std::max(worst, std::abs(plain.getSample(c, i) - withMode.getSample(c, i)));
+    std::cout << "E11 unstretched part with a stretch algorithm: largest difference " << worst << "\n";
+    check(worst == 0.0f, "E11 a part that is not stretched does not go through the stretcher");
 }
 
 // Loudness and peaks of synthesised signals against analytic values.
@@ -237,6 +253,7 @@ void checkConversionMetering()
     auto& edit = freezeEdit();
     for (auto* track : te::getAudioTracks(edit)) if (track->state == session.selectedTrackIdentity()) e11::partTrack = track;
     check(e11::partTrack != nullptr, "E11 the part's track");
+    e11::checkUnstretchedPart(edit, folder);
     const std::vector<double> rates { 44100, 48000, 88200, 96000 };
     for (const auto from : rates)
         for (const auto to : rates)
