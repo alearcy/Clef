@@ -4,14 +4,18 @@
 #include "BuiltinEqDsp.h"
 #include "BuiltinFx.h"
 #include <atomic>
+#include <optional>
 
 // D141: Clef IR Loader, convolution with an external impulse response.
 //
 // The impulse response is copied into the project: the plugin state carries it as FLAC (24-bit, base64),
-// so it never breaks when the original file moves, and it travels with presets, copies and undo. Loading
-// happens on the message thread; JUCE's zero-latency convolution (non-uniform partitions) swaps to the new
-// response with a crossfade and resamples it to the session rate in its own background thread, so the
-// audio thread never allocates. A 4-channel file is true stereo (LL, LR, RL, RR) and runs two engines.
+// so it never breaks when the original file moves, and it travels with presets, copies and undo. The message
+// thread prepares the response and leaves it in `pending`; whoever runs the engines takes it from there, because
+// JUCE's convolution accepts a response from one thread at a time. While playing that is the audio thread: JUCE's
+// zero-latency convolution (uniform partitions) resamples it to the session rate in its own background thread and
+// swaps it in with a crossfade, so the audio thread never allocates. initialise() instead waits for the engines to
+// hold it, so playback and renders start with the whole response. A 4-channel file is true stereo (LL, LR, RL, RR)
+// and runs two engines.
 //
 // Wet path: pre-delay, convolution, low cut, high cut (12 dB/oct, matched biquads), output gain; then mix
 // with the dry signal, which needs no delay because the convolution has no latency. Length trims the
@@ -78,6 +82,7 @@ public:
                              { pLowCut, &lowCut }, { pHighCut, &highCut }, { pGain, &gain }, { pLength, &length } })
             p->attachToCurrentValue(*v);
         decodeStoredResponse();
+        queueResponse();
         startTimer(150); // also reads the tempo (readTempo) for a synced pre-delay
     }
 
@@ -155,6 +160,13 @@ public:
         const auto block = static_cast<juce::uint32>(juce::jmax(512, info.blockSizeSamples));
         maximumBlock = static_cast<int>(block);
         juce::dsp::ProcessSpec spec { info.sampleRate, block, 2 };
+        if (std::abs(pLength->getCurrentValue() - queuedLength) > 1e-4f) queueResponse(); // moved since the timer last looked
+        {
+            const juce::SpinLock::ScopedLockType lock(pendingLock);
+            takePending();
+        }
+        // prepare() runs the engines' queued loads and builds them here, before the first block: an engine swapped in
+        // later has no history, and a render would lose the tail of everything played until then.
         left.prepare(spec);
         right.prepare(spec);
         wet.setSize(4, maximumBlock, false, true, false);
@@ -162,7 +174,6 @@ public:
         delay.setSize(2, delayLength, false, true, false);
         delayWrite = 0;
         for (auto& s : filters) s.reset();
-        loadIntoEngines();
     }
     void deinitialise() override {}
     void reset() override
@@ -178,6 +189,7 @@ public:
         auto* buffer = fc.destBuffer;
         if (buffer == nullptr || fc.bufferNumSamples <= 0) return;
         if (buffer->getNumChannels() < 2) return; // the graph gives a stereo buffer (two outputs)
+        if (const juce::SpinLock::ScopedTryLockType lock(pendingLock); lock.isLocked()) takePending();
         if (!loaded.load(std::memory_order_acquire)) return; // no response yet: pass the signal through
         const auto mixAmount = juce::jlimit(0.0f, 1.0f, pMix->getCurrentValue());
         const auto wetGain = juce::Decibels::decibelsToGain(pGain->getCurrentValue());
@@ -257,7 +269,7 @@ protected:
     void valueTreePropertyChanged(juce::ValueTree& tree, const juce::Identifier& id) override
     {
         Plugin::valueTreePropertyChanged(tree, id);
-        if (tree == state && id == irDataID) { decodeStoredResponse(); loadIntoEngines(); }
+        if (tree == state && id == irDataID) { decodeStoredResponse(); queueResponse(); }
     }
 
 private:
@@ -304,12 +316,18 @@ private:
         if (top > 0.0f) for (auto& v : peaks) v /= top;
     }
 
-    // Message thread: the response trimmed to Length, into the engines (they swap with a crossfade).
-    void loadIntoEngines()
+    // Message thread: the response trimmed to Length, ready for the engines.
+    void queueResponse()
     {
-        loadedLength = pLength->getCurrentValue();
-        if (response.getNumSamples() == 0 || responseRate <= 0.0) { loaded.store(false, std::memory_order_release); return; }
-        const int frames = juce::jlimit(1, response.getNumSamples(), static_cast<int>(loadedLength * responseRate));
+        queuedLength = pLength->getCurrentValue();
+        if (response.getNumSamples() == 0 || responseRate <= 0.0)
+        {
+            const juce::SpinLock::ScopedLockType lock(pendingLock);
+            pending.reset();
+            loaded.store(false, std::memory_order_release);
+            return;
+        }
+        const int frames = juce::jlimit(1, response.getNumSamples(), static_cast<int>(queuedLength * responseRate));
         const auto take = [&](int a, int b)
         {
             juce::AudioBuffer<float> part(2, frames);
@@ -320,18 +338,22 @@ private:
             if (frames < response.getNumSamples()) part.applyGainRamp(frames - fade, fade, 1.0f, 0.0f);
             return part;
         };
+        Pending next { take(0, 1), {}, responseRate };
+        if (response.getNumChannels() >= 4) next.right = take(2, 3);
+        const juce::SpinLock::ScopedLockType lock(pendingLock);
+        pending = std::move(next); // the audio thread only tries this lock: it never waits for the swap
+    }
+
+    // Under pendingLock, on the thread that runs the engines: moves only, so it neither allocates nor frees.
+    void takePending()
+    {
+        if (!pending) return;
         using C = juce::dsp::Convolution;
-        if (response.getNumChannels() >= 4)
-        {
-            left.loadImpulseResponse(take(0, 1), responseRate, C::Stereo::yes, C::Trim::no, C::Normalise::yes);
-            right.loadImpulseResponse(take(2, 3), responseRate, C::Stereo::yes, C::Trim::no, C::Normalise::yes);
-            engineChannels.store(4, std::memory_order_relaxed);
-        }
-        else
-        {
-            left.loadImpulseResponse(take(0, 1), responseRate, C::Stereo::yes, C::Trim::no, C::Normalise::yes);
-            engineChannels.store(2, std::memory_order_relaxed);
-        }
+        const bool trueStereo = pending->right.getNumSamples() > 0;
+        left.loadImpulseResponse(std::move(pending->left), pending->rate, C::Stereo::yes, C::Trim::no, C::Normalise::yes);
+        if (trueStereo) right.loadImpulseResponse(std::move(pending->right), pending->rate, C::Stereo::yes, C::Trim::no, C::Normalise::yes);
+        engineChannels.store(trueStereo ? 4 : 2, std::memory_order_relaxed);
+        pending.reset();
         loaded.store(true, std::memory_order_release);
     }
 
@@ -347,9 +369,9 @@ private:
         readTempo();
         // Length: reload once the value has rested (a drag or automation would otherwise reload constantly).
         const auto now = pLength->getCurrentValue();
-        if (std::abs(now - loadedLength) < 1e-4f) { pendingLength = now; return; }
+        if (std::abs(now - queuedLength) < 1e-4f) { pendingLength = now; return; }
         if (std::abs(now - pendingLength) > 1e-4f) { pendingLength = now; return; }
-        loadIntoEngines();
+        queueResponse();
     }
 
     void updateFilters()
@@ -378,7 +400,10 @@ private:
     std::array<float, overviewPoints> peaks {};
     std::atomic<bool> loaded { false };
     std::atomic<int> engineChannels { 2 };
-    float loadedLength = -1.0f, pendingLength = -1.0f;
+    struct Pending { juce::AudioBuffer<float> left, right; double rate = 0.0; }; // right: true stereo only
+    std::optional<Pending> pending;
+    juce::SpinLock pendingLock;
+    float queuedLength = -1.0f, pendingLength = -1.0f;
     int maximumBlock = 512, delayWrite = 0;
     std::array<eq::Section, 4> filters {};
     eq::Biquad lowCoefficients {}, highCoefficients {};

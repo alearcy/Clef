@@ -21,7 +21,7 @@ Convolution plugin that loads external impulse responses, with a waveform view o
 
 ## DSP and quality
 
-- JUCE's zero-latency convolution (non-uniform partitions): no PDC latency, so the dry path needs no delay. Loading happens on the message thread; the engine resamples the response to the session rate on its own background thread and swaps it in with a crossfade. A 4-channel file is true stereo (LL, LR, RL, RR) on two engines. Responses are energy-normalised so different IRs sit at a similar level.
+- JUCE's zero-latency convolution (uniform partitions): no PDC latency, so the dry path needs no delay. The message thread prepares the response and hands it to the thread that runs the engines. A response that changes during playback is resampled to the session rate on JUCE's background thread and swapped in with a crossfade. Playback, renders, bounces and freezes start only once the engines hold the whole response, so the tail is complete from the first block and two renders are identical. A 4-channel file is true stereo (LL, LR, RL, RR) on two engines. Responses are energy-normalised so different IRs sit at a similar level.
 - Wet path: pre-delay (0–250 ms, or a note value up to 2 s when synced; the tempo is read on the message thread every 150 ms and handed to the audio thread through an atomic), convolution, low cut (off at 20 Hz) and high cut (off at 20 kHz), 12 dB/oct matched biquads, output gain; then mixed with the dry signal.
 - Length trims the tail with a 10 ms fade; the trimmed copy reloads 150–300 ms after the value rests.
 - Import: Load file…, Import folder… (lists the folder's WAV/AIFF/FLAC files in the response menu and loads the first), previous / next, and drag and drop of a file or a folder anywhere on the editor. Errors show as a dialog.
@@ -31,5 +31,8 @@ Convolution plugin that loads external impulse responses, with a waveform view o
 ## Acceptance
 
 - Session checks (Tests/BuiltinFxChecks.h): a WAV is loaded, stored in the project, survives deleting the original; a missing file is refused.
+- Offline renders (`TransportTests --offline-effects`): the first render after a load, a second one and one after a Length change each play the whole response, stereo and true stereo (every 0.1 s window within −60 dB of the response).
 - Listening on the Mac: convolution matches the IR, mix 0 is dry, swapping IRs does not click.
 - GUI: drag and drop, folder import, waveform (manual Mac check).
+
+[History and evidence](../Evidence/D141-Builtin-IR-Loader.md).
