@@ -57,6 +57,39 @@ inline void checkDocumentState(const juce::File& directory)
     require(session.save(plain).wasOk() && projectPackage::editFile(plain).loadFileAsString().contains("composerSchemaVersion=\"3\""),
             "D142: a document without repeated state stays readable by older versions");
 
+    // A plugin's ARA document goes once no part names the plugin; it stays when a part does not say clearly which it is in.
+    {
+        const auto description = [](const juce::String& name) { return "<PLUGIN name=\"" + name + "\" format=\"VST3\" uniqueId=\"1\"/>"; };
+        const auto kept = [&](std::initializer_list<std::pair<const char*, juce::String>> parts)
+        {
+            juce::XmlElement root("EDIT");
+            auto* holder = root.createNewChildElement("ARADOCUMENT");
+            for (const auto* id : { "VST3-Used-aa-1", "VST3-Used Too-bb-2", "VST3-Gone-cc-3" })
+            {
+                auto* stored = holder->createNewChildElement("ARAPLUGIN");
+                stored->setAttribute("id", id);
+                stored->setAttribute("data", "edits");
+            }
+            for (const auto& [mode, plugin] : parts)
+            {
+                auto* part = root.createNewChildElement("TRACK")->createNewChildElement("AUDIOCLIP");
+                part->setAttribute("elastiqueMode", mode);
+                if (plugin.isNotEmpty()) part->setAttribute("araPluginDescription", plugin);
+            }
+            documentState::compact(root);
+            juce::StringArray ids;
+            for (const auto* stored : holder->getChildIterator()) ids.add(stored->getStringAttribute("id"));
+            return ids.joinIntoString(",");
+        };
+        const juce::String all("VST3-Used-aa-1,VST3-Used Too-bb-2,VST3-Gone-cc-3");
+        require(kept({ { "5", description("Used") }, { "15", description("Used Too") }, { "15", {} } }) == "VST3-Used-aa-1,VST3-Used Too-bb-2",
+                "D142: the documents of a live and a sleeping part's plugins stay, the unused one goes");
+        require(kept({ { "5", description("Used") } }) == "VST3-Used-aa-1", "D142: a plugin is matched by its whole name");
+        require(kept({ { "15", {} } }).isEmpty(), "D142: without parts in ARA no document stays");
+        require(kept({ { "5", description("Used") }, { "5", {} } }) == all, "D142: a part in ARA without a plugin keeps every document");
+        require(kept({ { "5", description("Used") }, { "15", "unreadable" } }) == all, "D142: an unreadable plugin keeps every document");
+    }
+
     fill(editState());
     const auto document = directory.getChildFile("State.clefproject");
     require(session.save(document).wasOk(), "D142: save");

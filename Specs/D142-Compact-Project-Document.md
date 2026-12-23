@@ -11,6 +11,9 @@ Builds on [D05](D05-Audio-Editing.md) (the package), [D87](D87-ARA-Support.md) (
 - **Leftover ARA edits are not saved.** A part that is not in ARA and names no ARA plugin keeps its old edits only for
   undo, which ends when the project closes. The open session keeps them, so undo still brings them back after a save.
   A rendered or sleeping part keeps its edits.
+- **An ARA plugin no part names is not saved.** The project holds one document per ARA plugin; it goes with the last part
+  that names the plugin, live, rendered or sleeping. The open session keeps it for undo. If any part in ARA does not say
+  clearly which plugin it uses, every document stays.
 - **Repeated state is saved once.** Equal values of 64 KB or more (ARA edits of the copies of a part, one impulse response
   on several tracks) are written once, in a `SHARED` element at the end of the document; each owner names the value it
   uses. Opening gives every owner its value back before the project is built: nothing else in the app knows about it.
@@ -28,12 +31,12 @@ worker and the templates use), `expand` after it is read (`readDocument`). Schem
 ## Resolved points
 
 - State stays in `Project.xml` instead of separate files of the package. Without leftovers and copies the composer's
-  114 MB project is 43 MB and its document is written in 134 ms instead of 347 ms; separate files would take 22 ms, or
+  114 MB project was 43 MB and its document written in 134 ms instead of 347 ms (now 11 MB, without the unused plugin); separate files would take 22 ms, or
   about 70 ms when a state changed, and add files that can go missing. To reconsider if projects grow (`TECH_DEBT.md`).
 
 ## Acceptance
 
-1. Automatic: equal and different large values, values under the threshold and leftover edits, saved and reopened; a
+1. Automatic: unused ARA plugins, equal and different large values, values under the threshold and leftover edits, saved and reopened; a
    template and a recovery copy too; without equal large values the document stays at schema 3.
 2. Automatic: a missing or malformed shared value is refused, and the open project stays as it was.
 3. Automatic (`needs-melodyne`): Remove ARA, save, undo brings the edits back; a rendered part returns to its plugin after

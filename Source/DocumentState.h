@@ -1,5 +1,6 @@
 #pragma once
 #include <juce_core/juce_core.h>
+#include <algorithm>
 #include <map>
 #include <vector>
 
@@ -21,8 +22,42 @@ void visitElements(juce::XmlElement& element, const Visit& visit)
     for (auto* child : element.getChildIterator()) visitElements(*child, visit);
 }
 
+// The project keeps one document per ARA plugin, with the edits of its live and sleeping parts. Once no part names the plugin
+// nothing can return to it: it goes. A part that is in ARA without saying clearly in which plugin keeps them all.
+inline void dropUnusedAraDocuments(juce::XmlElement& document)
+{
+    auto* holder = document.getChildByName("ARADOCUMENT");
+    if (holder == nullptr) return;
+    juce::StringArray named; // "format-name-", as the documents' ids begin
+    bool clear = true;
+    visitElements(document, [&](const juce::XmlElement& element)
+    {
+        constexpr int ara = 5; // tracktion::TimeStretcher::ara
+        if (!element.hasAttribute("araPluginDescription"))
+        {
+            if (element.hasTagName("AUDIOCLIP") && element.getIntAttribute("elastiqueMode") == ara) clear = false;
+            return;
+        }
+        const auto plugin = juce::parseXML(element.getStringAttribute("araPluginDescription"));
+        const auto format = plugin ? plugin->getStringAttribute("format") : juce::String();
+        const auto name = plugin ? plugin->getStringAttribute("name") : juce::String();
+        if (format.isEmpty() || name.isEmpty()) clear = false;
+        else named.addIfNotAlreadyThere(format + "-" + name + "-");
+    });
+    if (!clear) return;
+    for (auto* stored = holder->getChildByName("ARAPLUGIN"); stored != nullptr;)
+    {
+        auto* next = stored->getNextElementWithTagName("ARAPLUGIN");
+        const auto id = stored->getStringAttribute("id");
+        if (std::none_of(named.begin(), named.end(), [&](const juce::String& start) { return id.startsWith(start); }))
+            holder->removeChildElement(stored, true);
+        stored = next;
+    }
+}
+
 inline void compact(juce::XmlElement& document)
 {
+    dropUnusedAraDocuments(document);
     struct Value { juce::String text; std::vector<std::pair<juce::XmlElement*, juce::String>> owners; };
     std::vector<Value> values;
     std::multimap<size_t, size_t> bySize; // only values of the same size are compared

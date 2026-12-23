@@ -37,3 +37,12 @@
 - Acceptance 5, still open: the composer has not said that they edited, saved and reopened by hand. No part of the project
   is in RePitch any more, so RePitch cannot be checked there.
 - Found: the project still stores RePitch's whole document (28.8 MB of the 40.0) though no part names RePitch.
+
+## 2026-12-23 — documents of unused ARA plugins
+
+- Composer, asked whether to drop from the save the data of ARA plugins no part uses any more: "Sì, toglili".
+- `ProjectSessionTests --file-imports`: live and sleeping parts keep their plugin's document, an unused one goes, an unclear
+  part keeps all: PASS. Release suite 112/112 (not run: `LoadTemplate`, `TranscriptionWeights`); the 10 ARA, import and
+  recovery tests in Debug: PASS.
+- A clone of "Audio prova D142" saved and reopened by a harness, real plugins, 48 kHz: 40.0 MB to 11.2 MB; only RePitch's
+  document is gone; 837 parts, the 13 rendered parts' edits identical, Melodyne 86/43/43/91/16 notes, no new analysis.
