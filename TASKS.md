@@ -18,6 +18,17 @@ A spec in `Specs/` that this list does not link is done.
 - [D136 — Offer isolated hosting for eligible instruments and effects](Specs/D136-Isolated-Plugin-Hosting.md)
 - [D116 — Write BWF timestamps for stem placement in other DAWs](Specs/D116-BWF-Stem-Placement.md)
 
+**Important findings of the 2026-12-23 audit** (composer, 2026-12-23: after the critical ones, before the minor ones in
+`TECH_DEBT.md`). E03/D136, E13 and E14 above belong to the same group.
+- Keep ARA archives and impulse responses in files of the package instead of text in `Project.xml` (110 of 114 MB in `Examples/Audio.clefproject`; saving blocks the message thread)
+- IR Loader cost at small buffers: a 10 s true stereo response takes 83 % of the deadline at 64 samples (p99), 24 % at 256
+- Audio worker threads join the device's macOS audio workgroup: measure dropouts under load before and after
+- Playhead at the display's rate instead of 30 Hz, with optional continuous scrolling instead of page jumps
+- Track names that stay distinguishable when shortened, in the headers and the mixer
+- Text sizes: 11–12 px minimum from the kit's tokens, and an interface scale
+- Track header density: M, S and active states first, the rest on hover
+- FX Racks view without the Sequencer's drawing tools, snap and ruler
+
 **Process** — development cost and verification; no change to the app's behaviour
 Done.
 
