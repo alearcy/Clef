@@ -96,6 +96,7 @@ void require(bool condition, const char* message)
 #include "ScorePrintChecks.h"
 #include "TakesChecks.h"
 #include "FileImportChecks.h"
+#include "DocumentStateChecks.h"
 #include "AudioEditingChecks.h"
 #include "AudioEditingUIChecks.h"
 #include "AudioFadeChecks.h"
@@ -170,6 +171,7 @@ int main(int argc, char** argv)
         if (argc > 1 && juce::String(argv[1]) == "--file-imports")
         {
             composer::checkFileImports(directory);
+            composer::checkDocumentState(directory);
             {
                 // A project above the preset limit (plugin, ARA and impulse-response state) saves, reopens and has a recovery copy.
                 const auto payload = juce::String::repeatedString("x", 70 * 1024 * 1024);

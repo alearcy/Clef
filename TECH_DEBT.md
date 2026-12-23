@@ -42,6 +42,14 @@ Taken up before the other entries, in this order, once the important ones in `TA
 10. **Following the playhead reads the settings file's property on every tick** (read). Start:
     `MainComponent::followPlayhead`, keep the value and update it when the setting changes.
 
+## Large plugin state in separate files of the package
+
+2026-12-23, postponed by the composer in favour of [D142](Specs/D142-Compact-Project-Document.md). Large ARA edits and
+impulse responses are rewritten with `Project.xml` at every save: about 3 ms per MB on the message thread (43 MB: 134 ms;
+separate files: 22 ms). Take it up if a project's document passes about 150 MB. Start: `Source/DocumentState.h`; each
+shared value becomes a file named by its SHA-256, written before `Project.xml`, and Save As, templates and recovery
+copies must carry it.
+
 ## Edits at 380 tracks still rebuild the whole playback graph (F07, 2026-12-07)
 
 - **What**: every edit, undo and track creation rebuilds Tracktion's whole playback graph. After F07 it is fast at

@@ -103,8 +103,7 @@ juce::Result ProjectSession::saveAsTemplate(const juce::String& category, const 
                 return fail("Could not copy " + source.getFileName() + " into the template.");
         }
     }
-    const auto xml = state.createXml();
-    if (xml == nullptr || !xml->writeTo(projectPackage::editFile(building))) return fail("The template document could not be written.");
+    if (!writeXmlDirect(state, projectPackage::editFile(building))) return fail("The template document could not be written.");
     if (const auto info = projectTemplate::writeInfo(building, includeParts); info.failed()) return fail(info.getErrorMessage());
     // Overwrite sets the old package aside until the new one is in place, then moves it to the Trash.
     juce::File aside;

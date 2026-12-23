@@ -45,6 +45,7 @@ Name.composer/            package (LSTypeIsPackage; exported UTI conforming to c
   file is written today. A failed save leaves the previous `Project.xml` untouched.
 - `Project.xml` may be up to 1024 MB (presets: 64 MB), for saving, opening and recovery copies alike. A larger
   project is not saved: the message names the limit, the previous document stays and the project stays modified.
+  What it leaves out and writes once: [D142](D142-Compact-Project-Document.md).
 - **Save As** creates a new package and copies every file of the current `Audio/` into it, so undo and redo
   keep finding media. The old package is left as it was. Saving over another existing package moves that one
   to the Trash only once the new package is complete.

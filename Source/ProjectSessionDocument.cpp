@@ -2,6 +2,7 @@
 #include "TrackDisable.h"
 #include "AudioRecordQueue.h"
 #include "SessionRecovery.h"
+#include "DocumentState.h"
 #include "TrackFilter.h"
 #include "ChordPlayback.h"
 #include "ChordInput.h"
@@ -536,6 +537,7 @@ bool ProjectSession::writeXmlDirect(const juce::ValueTree& state, const juce::Fi
 {
     const auto xml = state.createXml();
     if (!xml) return false;
+    documentState::compact(*xml);
     juce::FileOutputStream out(target, 1 << 18);
     if (!out.openedOk()) return false;
     out.setPosition(0);
@@ -671,8 +673,9 @@ juce::Result ProjectSession::readDocument(const juce::File& file, juce::ValueTre
     std::unique_ptr<juce::XmlElement> xml;
     if (const auto result = documentXml::read(projectPackage::editFile(file), xml, documentXml::maximumProjectBytes); result.failed()) return result;
     if (!xml || !xml->hasTagName("EDIT")
-        || !juce::isPositiveAndNotGreaterThan(xml->getIntAttribute("composerSchemaVersion"), 3))
+        || !juce::isPositiveAndNotGreaterThan(xml->getIntAttribute("composerSchemaVersion"), documentState::sharedSchema))
         return juce::Result::fail("Unrecognised format. Open a Clef project or a legacy .composer document.");
+    if (const auto result = documentState::expand(*xml); result.failed()) return result;
     state = juce::ValueTree::fromXml(*xml);
     return validateDocumentState(state);
 }

@@ -221,6 +221,8 @@ int checkAraPlayback()
               && araClip(reopened)->canUseProxy() && std::abs(session.audioPart(reopened)->stretch - 1.5) < 1.0e-6, "D87 Remove ARA returns a normal part on the original file");
         waitForStretch(session, reopened);
         check(std::abs(soundingUntil(renderBuffer(araEdit(), rate, 512, 6.0), rate, 0.05f) - 5.0) < 0.06, "D87 the part plays stretched through the DAW again");
+        // D142: the document leaves out the edits kept for undo; the open session still has them.
+        check(session.save(document).wasOk() && !document.getChildFile("Project.xml").loadFileAsString().contains("araArchive="), "D142 a part that left ARA is saved without its edits");
         check(session.undo() && session.isAraPart(reopened) && session.audioPart(reopened)->araProblem.isEmpty(), "D87 undo restores ARA");
         check(araNotes(reopened, analysed) == notes, "D87 the notes are back after undoing Remove ARA");
 
