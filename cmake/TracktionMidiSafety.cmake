@@ -438,6 +438,8 @@ composer_replace_unique(araReader "                if (! seenSourceMappings.cont
     "                if (c->state.getProperty (IDs::araSourceID).toString().isEmpty() && ! seenSourceMappings.contains (srcDedupKey))\n                {\n                    seenSourceMappings.add (srcDedupKey);\n\n                    ARAClipPlayer::PersistentIDMappingGroup group;\n                    group.sourceMapping = { oldSourceID, hashString };")
 composer_replace_unique(araReader "                if (c == nullptr)\n                    return true;\n\n                auto hashString = c->getAudioFile().getHashString();"
     "                if (c == nullptr || ! c->isUsingARA())\n                    return true;\n\n                auto hashString = c->getAudioFile().getHashString();")
+composer_replace_unique(araReader "        jassert (file.getFile().existsAsFile());"
+    "        jassert (file.getFile().existsAsFile());\n        composerAraRememberSource (clip, file);")
 # D124: the plugin reads the part's audio at the engine's rate: every place that names the clip's file asks
 # composerAraAudioFile (Source/AraSourceRate.h), which maps it to the session's copy at that rate.
 file(READ "${_te_module}/plugins/ARA/tracktion_ARAWrapperInterfaces.h" araWrapper)

@@ -235,6 +235,7 @@ void ProjectSession::prepareAraEntry(te::WaveAudioClip& wave, const juce::Plugin
     auto& history = edit->getUndoManager();
     // Edits discarded by an earlier Remove ARA (or made in another plugin) never come back on entering.
     for (const auto& id : archiveIds) wave.state.removeProperty(id, &history);
+    for (const auto& id : { te::IDs::araSourceID, te::IDs::araModID, araSource::rateId }) wave.state.removeProperty(id, &history);
     // D75: a plain part playing a prepared copy enters with its original file; its stretch moves to
     // Tracktion's speed for the plugin, its warp markers wait unplayed until it leaves ARA.
     if (const auto original = originalReferenceOf(wave); original != wave.state[te::IDs::source].toString())
@@ -456,6 +457,11 @@ double ProjectSession::araTargetRate() const
 
 juce::Result ProjectSession::ensureAraRateCopy(te::WaveAudioClip& wave)
 {
+    if (composerAraEditedFile(wave) != juce::File()) // its edits keep the file they were made on
+    {
+        araRateFailures.erase(wave.itemID.toString());
+        return juce::Result::ok();
+    }
     // Asked again on purpose: a file that failed before is tried afresh.
     { const std::scoped_lock hold(araRateLock); araRateCopies.erase(wave.getAudioFile().getFile().getFullPathName()); }
     const auto result = makeAraRateCopy(wave.getAudioFile().getFile());
@@ -491,7 +497,7 @@ juce::Result ProjectSession::makeAraRateCopy(const juce::File& original)
     const auto folder = inPackage ? home : mediaRoot().getChildFile(projectPackage::audioFolder);
     const auto rateText = juce::String(juce::roundToInt(rate));
     const auto stem = original.getFileNameWithoutExtension();
-    const auto target = folder.getChildFile(stem + " " + rateText + " Hz.wav");
+    const auto target = folder.getChildFile(araSource::copyName(original, juce::roundToInt(rate)));
     const auto expected = static_cast<juce::int64>(std::llround(static_cast<double>(reader->lengthInSamples) * rate / reader->sampleRate));
     const auto usable = [&](const juce::File& file)
     {

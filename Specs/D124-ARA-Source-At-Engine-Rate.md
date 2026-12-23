@@ -27,8 +27,13 @@ sources already at the engine's rate it does not resample and does not crash.
 - The original stays the part's original: Remove ARA, Render ARA to audio and leaving the plugin go back to it
   as they do today (the same original reference the warp copies use). The part's name, position, length, stretch
   and gain do not change.
-- A part already in ARA whose file has the wrong rate gets the copy when the project opens. Edits made in a plugin
-  on the old source are not kept (the plugin sees a new source); this was accepted for the example projects.
+- A plugin throws a part's edits away when their source comes back at another rate. So a part remembers which file its
+  plugin was given (`composerAraSourceRate`: the copy's rate, 0 for the original) and goes on reading that one, whatever
+  the device's rate when the project opens. Remove ARA and entering a plugin again start afresh, at the device's rate.
+- Projects saved before this was kept: the saved source ID says whether it was a copy; when the project moved since, the
+  edits are taken as made on the original.
+- RePitch is the exception, because it crashes on another rate: its parts always follow the engine, and a changed rate
+  loses their edits.
 - The copy is written on the message thread before the plugin opens, with a busy cursor; never on the audio
   thread. A file that cannot be converted (unreadable, no disk space) leaves the part out of ARA with the
   D87 notice and the reason; no crash, no half-written file (written to a temporary name, then renamed).
@@ -36,9 +41,8 @@ sources already at the engine's rate it does not resample and does not crash.
 - A part whose copy fails stays dormant (plays its original, D87 notice) with the reason "cannot read this file at
   <rate> Hz".
 - A device that changes rate while the project is open is not followed live: the copies for the new rate are made
-  the next time the project opens or the part is set up again.
-- Not changed: Melodyne and VocAlign handle other rates; they get the copy too when the rates differ, for one
-  rule for every plugin.
+  the next time the project opens or the part is set up again, for parts without edits to keep.
+- Melodyne and VocAlign handle other rates; a part new to them gets the copy too when the rates differ.
 
 ## Verification
 
@@ -47,6 +51,8 @@ sources already at the engine's rate it does not resample and does not crash.
 - A file already at the engine's rate: no copy.
 - A project opened over an untitled one at another rate: every copy made while it opens is in its own package and exists.
 - After the first save of an untitled project a plugin's new reader finds the file in the package.
+- Edits made on the original, and edits made on a copy, come back without a new analysis when the project opens at
+  another device rate, also from an older document and from one that moved.
 - A failing conversion (read-only folder): the part stays out of ARA with a notice.
 - Automated checks with Melodyne; RePitch checked by hand on the 44.1 kHz example project on a 48 kHz device: the
   project opens, no freeze, no crash.

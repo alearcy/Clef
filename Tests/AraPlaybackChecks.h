@@ -1,4 +1,5 @@
 #pragma once
+#include "../Source/AraSourceRate.h"
 // D87: ARA 2 parts through Melodyne, in the session model and rendered. Entering ARA keeps the part and disables
 // its proxy; the part renders where it sits and follows a move; an edge stretch is done by the plugin; save and
 // reopen restore the analysed notes; a copy is its own ARA part; Render ARA to audio and Remove ARA leave ARA and
@@ -308,6 +309,46 @@ int checkAraPlayback()
         bothRestored("after opening a project saved asleep");
         check(session.save(moved).wasOk() && session.open(moved).wasOk(), "D87 save awake and reopen");
         bothRestored("after the next save");
+
+        // ---- D124: edits keep the file they were made on, whatever the device's rate when the project opens ----
+        const auto forgetRate = [](const juce::File& project) // as saved before the rate was kept
+        {
+            const auto xml = project.getChildFile("Project.xml");
+            const auto text = xml.loadFileAsString();
+            juce::String older = text;
+            for (const auto* value : { "0", "44100" }) older = older.replace(" composerAraSourceRate=\"" + juce::String(value) + "\"", "");
+            check(older != text && !older.contains("composerAraSourceRate") && xml.replaceWithText(older), "D124 an older document");
+        };
+        session.araRateForTests = 44100;
+        check(session.open(moved).wasOk(), "D124 open at another device rate");
+        bothRestored("at another device rate");
+        check(session.save(moved).wasOk(), "D124 save at another device rate");
+        forgetRate(moved);
+        check(session.open(moved).wasOk(), "D124 open an older document at another device rate");
+        bothRestored("in an older document at another device rate");
+        const auto elsewhere = folder.getChildFile("Elsewhere.composer");
+        forgetRate(moved.getChildFile("Project.xml").existsAsFile() && session.save(moved).wasOk() ? moved : juce::File());
+        check(moved.copyDirectoryTo(elsewhere) && session.open(elsewhere).wasOk(), "D124 open an older document that moved, at another device rate");
+        bothRestored("in an older document that moved, at another device rate");
+
+        // Edits made on a copy stay on that copy.
+        check(session.newComposition().wasOk() && session.addAudioTrack().wasOk(), "D124 a project at another device rate");
+        check(session.importAudio({ folder.getChildFile("voice.wav") }, session.selectedTrackIdentity(), 0).wasOk(), "D124 import the tone");
+        finishImport(session);
+        check(session.editWithAra({ onlyAudioPart(session) }, plugin).wasOk(), "D124 a new part enters Melodyne");
+        const int onCopy = araNotes(onlyAudioPart(session), analysed);
+        const auto copied = folder.getChildFile("OnCopy.composer");
+        check(session.save(copied).wasOk() && copied.getChildFile("Audio").getChildFile("voice 44100 Hz.wav").existsAsFile(), "D124 it reads a copy at the device's rate");
+        session.araRateForTests = 0;
+        check(session.open(copied).wasOk() && araNotes(onlyAudioPart(session), analysed) == onCopy && !analysed, "D124 its edits come back at the file's own rate");
+        check(session.save(copied).wasOk(), "D124 save it in its place: older documents name the copy by its path");
+        forgetRate(copied);
+        check(session.open(copied).wasOk() && araNotes(onlyAudioPart(session), analysed) == onCopy && !analysed, "D124 also from an older document");
+        // Leaving and entering again starts afresh, on the file for the device's rate.
+        check(session.removeAra({ onlyAudioPart(session) }).wasOk(), "D124 Remove ARA");
+        waitForStretch(session, onlyAudioPart(session));
+        check(session.editWithAra({ onlyAudioPart(session) }, plugin).wasOk()
+              && composerAraAudioFile(*araClip(onlyAudioPart(session))).getFile() == session.audioOriginalFile(onlyAudioPart(session)), "D124 a part entering again reads the file for the device's rate");
     }
     folder.deleteRecursively();
     std::cout << "PASS: D87 ARA parts through Melodyne\n";

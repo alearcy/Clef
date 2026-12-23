@@ -184,6 +184,8 @@ int checkTrackAra()
             finishImport(session);
             for (const auto& p : session.parts()) if (p.audio) check(session.editWithAra({ p.identity }, plugin).wasOk(), "D124 its part enters Melodyne");
             check(session.save(other44).wasOk() && session.newComposition().wasOk(), "D124 save it and start an untitled project");
+            // The copy is gone from the package, so opening has to write it again.
+            check(other44.getChildFile("Audio").getChildFile("a 44100 Hz.wav").deleteFile(), "D124 the part's copy was in its project");
             std::vector<juce::File> copies;
             const auto ask = composer::araSource::atEngineRate;
             composer::araSource::atEngineRate = [&copies, ask](const juce::File& original)

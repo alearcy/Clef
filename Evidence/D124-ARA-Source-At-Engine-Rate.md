@@ -61,3 +61,22 @@ Report: "sto cercando di editare una parte nella quale era applicato Vocalign AR
   twice on that Clef while checking it (13:02:55 and 13:03:28): it pauses the whole process. The same project opened with
   a simulated 48 kHz / 512 device and the real plugins: 0 late blocks of about 1,800 in two openings; with `sample`
   started 2 s into the opening, one block of 3725 ms. Not repeated on the physical device.
+
+## 2026-12-23 — grey notes, and edits lost at another rate
+
+Report, with Melodyne open on "Voce Giulia" (44.1 kHz file, 48 kHz device): "aprendo editor melodyne applicato alla parte
+selezionata, tutte le note sono grigie".
+
+- Two causes. (1) The saved edits had been made on the 44.1 kHz original; D124 gave Melodyne the 48 kHz copy, so it
+  dropped them and analysed again. (2) The new analysis is polyphonic because Melodyne's own preference says so
+  (`MUAnalyzerParameterDefaultSetPrefKey` = `…analyzerParameterSet.polyphonic`), and the installed edition is assistant,
+  which shows polyphonic notes grey and does not edit them (Celemony's manual). Clef does not choose the algorithm.
+- The check of the same morning (D87, "Slow opening and lost edits") had missed (1): it ran with no device, so nothing
+  was converted.
+- A clone of Examples/Audio.clefproject with the real plugins, notes of parts 2330/2495/2533/2496 (overlapping notes):
+  no conversion 86/43/43/91 (0); at 48 kHz before the fix 221/121/121/240 (146/79/79/172), analysed again; at 48 and at
+  96 kHz after the fix 86/43/43/91 (0), no analysis. 25 s of the same voice analysed afresh overlap at both rates.
+- Of the projects on this Mac with ARA parts, none but the D142 test copy held a rate copy, so the rule for older
+  documents is right for all of them; Violoncello JW is 48 kHz throughout.
+- Known limit: an older document whose edits were made on a copy, and that moved or was saved only once, is read as if
+  made on the original and analysed again.
