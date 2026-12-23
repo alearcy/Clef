@@ -36,4 +36,6 @@
 - Allocations and frees on the audio thread through a change of response, counted in a harness: 0.
 - Release suite: 111 PASS, and `PartGainLifetime` (part gain, untouched here) failed while Debug tests ran beside it and passed
   three times alone. Not run: `LoadTemplate`, `TranscriptionWeights`. Debug: offline effects, imports, renders, recovery: PASS.
-- Not checked: listening, and the EVO 16 at 64 samples.
+- Listening (composer, EVO 16, 512 samples, a 2.4 s stereo response): "si sente bene". The one dropout of that session
+  (15:31:32, block of 14.6 ms) does not come from the IR Loader, which used 0.1 ms.
+- Not checked: the EVO 16 at 64 samples.
