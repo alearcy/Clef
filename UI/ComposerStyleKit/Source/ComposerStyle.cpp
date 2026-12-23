@@ -2365,7 +2365,7 @@ void paintPerformance(juce::Graphics& g, juce::Rectangle<int> b, std::optional<f
         const bool valid = value && std::isfinite(*value);
         const auto fraction = valid ? juce::jlimit(0.0f, 1.0f, *value) : 0.0f;
         g.setColour(colours::secondary);
-        g.drawText(juce::String(name) + (valid ? " " + juce::String(juce::roundToInt(fraction * 100)) + "%" : " —"),
+        g.drawText(juce::String(name) + (valid ? " " + juce::String(juce::roundToInt(fraction * 100)) + "%" : juce::String::fromUTF8(" \xe2\x80\x94")),
                    row.removeFromLeft(66), juce::Justification::centredLeft);
         auto bar = row.toFloat().reduced(2, juce::jmax(0.0f, row.getHeight() * 0.5f - 2));
         g.setColour(colours::field); g.fillRect(bar); g.setColour(colours::accent);
