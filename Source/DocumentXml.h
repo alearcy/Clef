@@ -3,22 +3,28 @@
 
 namespace composer::documentXml
 {
-inline constexpr int maximumBytes = 64 * 1024 * 1024, maximumDepth = 256;
+inline constexpr int maximumDepth = 256;
+// A project carries the state of its plugins, its ARA edits and its impulse responses as text, so it grows far
+// larger than a preset. Saving refuses what opening would refuse. Both stay below JUCE's 2 GB string size.
+inline constexpr juce::int64 maximumPresetBytes = 64 * 1024 * 1024, maximumProjectBytes = 1024 * 1024 * 1024;
+
+inline juce::String limitText(juce::int64 maximumBytes) { return juce::String(maximumBytes / (1024 * 1024)) + " MB"; }
 
 // Documents, previews and presets share this policy before JUCE's recursive XML parser runs.
-inline juce::Result read(const juce::File& file, std::unique_ptr<juce::XmlElement>& xml)
+inline juce::Result read(const juce::File& file, std::unique_ptr<juce::XmlElement>& xml, juce::int64 maximumBytes)
 {
     xml.reset();
-    if (!file.existsAsFile() || file.getSize() > maximumBytes)
-        return juce::Result::fail("Document or preset missing or larger than the 64 MB limit.");
+    if (!file.existsAsFile()) return juce::Result::fail("The document or preset is missing.");
+    const auto tooLarge = [&] { return juce::Result::fail("The document or preset is larger than the " + limitText(maximumBytes) + " limit."); };
+    if (file.getSize() > maximumBytes) return tooLarge();
     juce::FileInputStream stream(file);
     if (!stream.openedOk()) return stream.getStatus();
     juce::MemoryBlock bytes;
-    stream.readIntoMemoryBlock(bytes, maximumBytes + 1);
+    stream.readIntoMemoryBlock(bytes, static_cast<ssize_t>(maximumBytes + 1));
     if (stream.getStatus().failed()) return stream.getStatus();
-    if (bytes.getSize() > maximumBytes)
-        return juce::Result::fail("Document or preset larger than the 64 MB limit.");
+    if (static_cast<juce::int64>(bytes.getSize()) > maximumBytes) return tooLarge();
     const auto text = juce::String::createStringFromData(bytes.getData(), static_cast<int>(bytes.getSize()));
+    bytes.reset(); // a large project is not held twice while it is parsed
     auto p = text.getCharPointer();
     const auto malformed = [] { return juce::Result::fail("Invalid XML document or preset."); };
     const auto skip = [&p](const char* ending, int length)

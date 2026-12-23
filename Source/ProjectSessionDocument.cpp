@@ -388,7 +388,7 @@ std::vector<ProjectSession::PluginPlace> ProjectSession::activePlugins(const juc
 {
     std::vector<PluginPlace> found;
     std::unique_ptr<juce::XmlElement> xml;
-    if (documentXml::read(projectPackage::editFile(file), xml).failed()) return found;
+    if (documentXml::read(projectPackage::editFile(file), xml, documentXml::maximumProjectBytes).failed()) return found;
     std::function<void(const juce::XmlElement&, const juce::String&)> walk = [&](const juce::XmlElement& element, const juce::String& place)
     {
         auto here = place;
@@ -557,10 +557,19 @@ juce::Result ProjectSession::save(const juce::File& file)
     flushStateSelectively();
     // D05: the document is a package; a legacy flat file becomes one, its original kept as -legacy.
     const auto previousRoot = mediaRoot();
-    if (auto result = projectPackage::save(file, previousRoot,
-            [this](const juce::File& xml) { return writeXmlDirect(edit->state, xml); });
+    // A document that could not be opened again is never published: the previous one stays, and the project unsaved.
+    bool tooLarge = false;
+    if (auto result = projectPackage::save(file, previousRoot, [this, &tooLarge](const juce::File& xml)
+            {
+                juce::int64 bytes = 0;
+                if (!writeXmlDirect(edit->state, xml, &bytes)) return false;
+                tooLarge = bytes > documentXml::maximumProjectBytes;
+                return !tooLarge;
+            });
         result.failed())
-        return result;
+        return tooLarge ? juce::Result::fail("Save failed: the project is larger than the " + documentXml::limitText(documentXml::maximumProjectBytes)
+                                             + " limit. The previous document is still available.")
+                        : result;
     edit->editFileRetriever = [xml = projectPackage::editFile(file)] { return xml; };
     documentFile = file;
     adoptMediaRoot(previousRoot);
@@ -660,7 +669,7 @@ juce::Result ProjectSession::validateDocumentState(const juce::ValueTree& state)
 juce::Result ProjectSession::readDocument(const juce::File& file, juce::ValueTree& state)
 {
     std::unique_ptr<juce::XmlElement> xml;
-    if (const auto result = documentXml::read(projectPackage::editFile(file), xml); result.failed()) return result;
+    if (const auto result = documentXml::read(projectPackage::editFile(file), xml, documentXml::maximumProjectBytes); result.failed()) return result;
     if (!xml || !xml->hasTagName("EDIT")
         || !juce::isPositiveAndNotGreaterThan(xml->getIntAttribute("composerSchemaVersion"), 3))
         return juce::Result::fail("Unrecognised format. Open a Clef project or a legacy .composer document.");

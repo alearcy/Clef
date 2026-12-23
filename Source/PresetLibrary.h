@@ -99,7 +99,7 @@ inline juce::Result save(const juce::File& root, const juce::String& category, c
 inline juce::ValueTree load(const juce::File& file)
 {
     std::unique_ptr<juce::XmlElement> xml;
-    return documentXml::read(file, xml).wasOk() ? juce::ValueTree::fromXml(*xml) : juce::ValueTree();
+    return documentXml::read(file, xml, documentXml::maximumPresetBytes).wasOk() ? juce::ValueTree::fromXml(*xml) : juce::ValueTree();
 }
 
 inline juce::Result newCategory(const juce::File& root, const juce::String& name)

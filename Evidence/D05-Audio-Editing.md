@@ -108,3 +108,13 @@
   registers from the installed app: an unregistered build shows the package as a folder.
 - Tracktion's relative-path heuristics are bypassed: references resolve only through the session's resolver.
 - Untitled media lives in the system temporary folder until the first save; a crash before then loses it.
+
+## 2026-12-23 — projects above 64 MB
+
+- The 64 MB limit of `documentXml::read` (added 2026-11-12 with the import safety checks) applied to opening and recovery,
+  not to saving. A 91 MB project saved, was marked clean and could not be opened again. `Examples/Audio.clefproject`
+  (114 MB, mostly ARA archives) was in that state, its data intact.
+- Projects now have their own limit, 1024 MB, checked when saving too; presets keep 64 MB.
+- `--file-imports` saves, recovers and reopens a 70 MB project: PASS. By hand, on a copy of `Audio.clefproject`: opened
+  in 2.9 s with 834 parts, saved in 0.51 s, reopened with the same parts. A project over 1024 MB was refused and the
+  previous document kept.

@@ -70,7 +70,7 @@ struct ProjectSession::RecoveryWorker
         if (cancelled()) return rollback();
         juce::int64 xmlBytes = 0;
         if (!ProjectSession::writeXmlDirect(state, projectPackage::editFile(stage), &xmlBytes)
-            || xmlBytes <= 0 || xmlBytes > documentXml::maximumBytes
+            || xmlBytes <= 0 || xmlBytes > documentXml::maximumProjectBytes
             || cancelled()
             || !recovery::carryMedia(mediaRoot, stage, previous)
             || cancelled()

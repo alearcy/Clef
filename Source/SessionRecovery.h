@@ -58,7 +58,7 @@ inline std::vector<Entry> available(const juce::File& root)
         for (const auto& entry : item.getFile().isSymbolicLink() ? std::vector<Entry>() : checkpoints(item.getFile()))
         {
             std::unique_ptr<juce::XmlElement> xml;
-            if (documentXml::read(projectPackage::editFile(entry.checkpoint), xml).wasOk()
+            if (documentXml::read(projectPackage::editFile(entry.checkpoint), xml, documentXml::maximumProjectBytes).wasOk()
                 && xml && xml->hasTagName("EDIT"))
             {
                 entries.push_back(entry);

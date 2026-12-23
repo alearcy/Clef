@@ -170,6 +170,21 @@ int main(int argc, char** argv)
         if (argc > 1 && juce::String(argv[1]) == "--file-imports")
         {
             composer::checkFileImports(directory);
+            {
+                // A project above the preset limit (plugin, ARA and impulse-response state) saves, reopens and has a recovery copy.
+                const auto payload = juce::String::repeatedString("x", 70 * 1024 * 1024);
+                const auto document = directory.getChildFile("Large.clefproject");
+                ProjectSession large(directory.getChildFile("LargeSettings"));
+                tracktion::Engine::getEngines().getLast()->getActiveEdits().getEdits()[0]->state.setProperty("composerTestPayload", payload, nullptr);
+                require(composer::StartupStorageChecks::checkpoint(large).wasOk()
+                        && recovery::available(large.recoveryDirectory()).size() == 1, "A large project has a recovery copy that can be read back");
+                require(large.save(document).wasOk() && projectPackage::editFile(document).getSize() > documentXml::maximumPresetBytes
+                        && !large.isModified(), "A large project saves");
+                ProjectSession reopened(directory.getChildFile("LargeReopened"));
+                const auto result = reopened.open(document);
+                require(result.wasOk() && tracktion::Engine::getEngines().getLast()->getActiveEdits().getEdits()[0]->state["composerTestPayload"].toString() == payload,
+                        ("A large project reopens with its state: " + result.getErrorMessage()).toRawUTF8());
+            }
             directory.deleteRecursively();
             std::cout << "PASS: untrusted file imports\n";
             return 0;

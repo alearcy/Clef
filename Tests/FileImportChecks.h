@@ -125,14 +125,14 @@ inline void checkXmlFileImports(const juce::File& directory)
     for (const int depth : { documentXml::maximumDepth, documentXml::maximumDepth + 1 })
     {
         writeXml(nested, juce::String::repeatedString("<NODE>", depth) + juce::String::repeatedString("</NODE>", depth), 0);
-        require(documentXml::read(nested, parsed).wasOk() == (depth == documentXml::maximumDepth), "Bound nesting before recursive XML parsing");
+        require(documentXml::read(nested, parsed, documentXml::maximumProjectBytes).wasOk() == (depth == documentXml::maximumDepth), "Bound nesting before recursive XML parsing");
     }
     const auto large = directory.getChildFile("Oversized.composertrack");
     {
         juce::FileOutputStream out(large);
-        require(out.openedOk() && out.setPosition(documentXml::maximumBytes) && out.writeByte('x'), "Create oversized XML fixture");
+        require(out.openedOk() && out.setPosition(documentXml::maximumPresetBytes) && out.writeByte('x'), "Create oversized XML fixture");
     }
-    require(documentXml::read(large, parsed).failed() && !presetLibrary::load(large).isValid(), "Bound document and preset file reads");
+    require(documentXml::read(large, parsed, documentXml::maximumPresetBytes).failed() && !presetLibrary::load(large).isValid(), "Bound document and preset file reads");
 
     const auto text = juce::String::fromUTF8("Caffè 🎻 & \"Strings\" < > '");
     juce::XmlElement control("EDIT");
@@ -155,7 +155,7 @@ inline void checkXmlFileImports(const juce::File& directory)
         }
     }
     writeXml(malicious, "<!-- <!DOCTYPE harmless> --><ROOT quote=\"&quot;&amp;&apos;&lt;&gt;\"><![CDATA[<!DOCTYPE text>]]></ROOT>", 0);
-    require(documentXml::read(malicious, parsed).wasOk() && parsed->getStringAttribute("quote") == "\"&'<>"
+    require(documentXml::read(malicious, parsed, documentXml::maximumProjectBytes).wasOk() && parsed->getStringAttribute("quote") == "\"&'<>"
         && parsed->getAllSubText() == "<!DOCTYPE text>", "Comments and CDATA remain literal, and built-in entities still decode");
     unchanged();
 }
