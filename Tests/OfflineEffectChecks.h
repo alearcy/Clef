@@ -4,6 +4,7 @@
 // its macros. Included after RenderPlaybackChecks.h (readAudio) and the tone, import and part helpers.
 #include "BuiltinIrLoaderPlugin.h"
 #include "RackModulatorNodes.h"
+#include <thread>
 
 namespace
 {
@@ -15,6 +16,151 @@ juce::File writeFloatWave(const juce::File& file, double rate, const juce::Audio
         .withNumChannels(audio.getNumChannels()).withBitsPerSample(32).withSampleFormat(juce::AudioFormatWriterOptions::SampleFormat::floatingPoint));
     check(writer != nullptr && writer->writeFromAudioSampleBuffer(audio, 0, audio.getNumSamples()), "Offline effects: a fixture wave");
     return file;
+}
+
+// The convolution against the sum it stands for, in double precision: every partition size, odd block sizes, both layouts.
+void checkConvolver()
+{
+    juce::Random random(3);
+    for (const int channels : { 2, 4 })
+        for (const int length : { 1, 40, 64, 65, 1024, 1025, 9000, 30000 })
+        {
+            juce::AudioBuffer<float> response(channels, length);
+            for (int ch = 0; ch < channels; ++ch)
+                for (int i = 0; i < length; ++i) response.setSample(ch, i, random.nextFloat() - 0.5f);
+            composer::PartitionedConvolver convolver(response);
+            for (int pass = 0; pass < 2; ++pass) // the second after reset(): nothing of the first is left
+            {
+                constexpr int total = 45000;
+                juce::AudioBuffer<float> audio(2, total);
+                audio.clear();
+                std::array<std::vector<double>, 2> wanted { std::vector<double>(total), std::vector<double>(total) };
+                for (int n = 0; n < 40; ++n)
+                {
+                    const int at = random.nextInt(total), side = random.nextInt(2);
+                    const float value = random.nextFloat() - 0.5f;
+                    audio.addSample(side, at, value);
+                    for (int out = 0; out < 2; ++out)
+                        if (channels == 4 || out == side)
+                            for (int i = 0; i < length && at + i < total; ++i)
+                                wanted[static_cast<size_t>(out)][static_cast<size_t>(at + i)] += static_cast<double>(value) * response.getSample(channels == 4 ? side * 2 + out : out, i);
+                }
+                for (int at = 0; at < total;)
+                {
+                    const int num = juce::jmin(total - at, 1 + random.nextInt(700));
+                    float* io[] { audio.getWritePointer(0, at), audio.getWritePointer(1, at) };
+                    convolver.process(io, num);
+                    at += num;
+                }
+                double worst = 0, peak = 0;
+                for (int ch = 0; ch < 2; ++ch)
+                    for (int i = 0; i < total; ++i)
+                    {
+                        const auto w = wanted[static_cast<size_t>(ch)][static_cast<size_t>(i)];
+                        worst = std::max(worst, std::abs(w - audio.getSample(ch, i)));
+                        peak = std::max(peak, std::abs(w));
+                    }
+                check(worst < peak * 1.0e-5, ("D141 the convolution is exact: " + juce::String(channels) + " channels, " + juce::String(length) + " taps, pass "
+                      + juce::String(pass) + ", " + juce::String(20.0 * std::log10(worst / peak + 1.0e-12), 1) + " dB").toRawUTF8());
+                convolver.reset();
+            }
+        }
+    // The level and the resampling projects were made with, JUCE's: a 44.1 kHz response at 48 kHz.
+    juce::AudioBuffer<float> response(2, 30000);
+    for (int ch = 0; ch < 2; ++ch)
+        for (int i = 0; i < 30000; ++i) response.setSample(ch, i, (random.nextFloat() - 0.5f) * (ch == 0 ? 1.0f : 0.3f) * std::exp(-static_cast<float>(i) / 9000.0f));
+    using C = juce::dsp::Convolution;
+    C reference;
+    auto copy = response;
+    reference.loadImpulseResponse(std::move(copy), 44100.0, C::Stereo::yes, C::Trim::no, C::Normalise::yes);
+    reference.prepare({ 48000.0, 512, 2 });
+    composer::PartitionedConvolver convolver(composer::builtinFx::IrLoaderPlugin::prepared(response, 44100.0, 48000.0));
+    std::vector<double> ours, theirs;
+    for (int n = 0; n < 160; ++n)
+    {
+        juce::AudioBuffer<float> a(2, 512), b(2, 512);
+        for (int ch = 0; ch < 2; ++ch) for (int i = 0; i < 512; ++i) a.setSample(ch, i, random.nextFloat() - 0.5f);
+        b.makeCopyOf(a);
+        convolver.process(a.getArrayOfWritePointers(), 512);
+        juce::dsp::AudioBlock<float> blockB(b);
+        reference.process(juce::dsp::ProcessContextReplacing<float>(blockB));
+        for (int ch = 0; ch < 2; ++ch) for (int i = 0; i < 512; ++i) { ours.push_back(a.getSample(ch, i)); theirs.push_back(b.getSample(ch, i)); }
+    }
+    // JUCE adds the response's energy up in single precision, so its level is a hair off: level and shape apart.
+    double cross = 0, power = 0, worst = 0, peak = 0;
+    for (size_t i = 0; i < ours.size(); ++i) { cross += ours[i] * theirs[i]; power += theirs[i] * theirs[i]; }
+    const double level = cross / power;
+    for (size_t i = 0; i < ours.size(); ++i) { worst = std::max(worst, std::abs(ours[i] - level * theirs[i])); peak = std::max(peak, std::abs(theirs[i])); }
+    const auto shape = 20.0 * std::log10(worst / peak + 1.0e-12), offset = 20.0 * std::log10(level);
+    std::cout << "D141 against JUCE's convolution: level " << offset << " dB, difference " << shape << " dB\n";
+    check(peak > 0.01 && std::abs(offset) < 0.001 && shape < -110.0, "D141 the same level and resampling as JUCE's convolution");
+    std::cout << "D141 the convolution PASS\n";
+}
+
+// Responses that change while a block is processed: each arrives, by a crossfade and without a click.
+void checkResponseSwap(const juce::File& folder)
+{
+    constexpr double rate = 48000;
+    composer::ProjectSession session(folder.getChildFile("SwapSettings"));
+    check(session.addAudioTrack().wasOk(), "D141 a track for the swap");
+    const auto track = session.selectedTrackIdentity();
+    for (const auto& d : composer::builtinFx::descriptions())
+        if (d.name == "Clef IR Loader") check(session.loadEffect(d, track).wasOk(), "D141 the effect for the swap");
+    auto& edit = *te::Engine::getEngines()[0]->getActiveEdits().getEdits()[0];
+    const te::Plugin::Ptr plugin = edit.getPluginCache().getPluginFor(session.effectPluginState(0, track));
+    auto* ir = dynamic_cast<composer::builtinFx::IrLoaderPlugin*>(plugin.get());
+    check(ir != nullptr, "D141 the plugin for the swap");
+    ir->pMix->setParameter(1.0f, juce::sendNotificationSync);
+    // Two responses that turn a steady 1 into +0.125 and -0.125.
+    const auto file = [&](float value)
+    {
+        juce::AudioBuffer<float> audio(4, 96000);
+        audio.clear();
+        audio.setSample(0, 0, value);
+        audio.setSample(3, 0, value);
+        return writeFloatWave(folder.getChildFile(value > 0 ? "plus.wav" : "minus.wav"), rate, audio);
+    };
+    const auto plus = file(0.5f), minus = file(-0.5f);
+    check(ir->loadFile(plus).wasOk(), "D141 the first response");
+    ir->baseClassInitialise({ te::TimePosition(), rate, 64 });
+    std::atomic<bool> running { true };
+    std::atomic<float> now { 0.0f };
+    float widest = 0.0f; // the audio thread's until it is joined
+    std::thread audio([&]
+    {
+        juce::AudioBuffer<float> buffer(2, 64);
+        float last = 0.125f;
+        while (running.load())
+        {
+            for (int ch = 0; ch < 2; ++ch) juce::FloatVectorOperations::fill(buffer.getWritePointer(ch), 1.0f, 64);
+            te::PluginRenderContext context(&buffer, 0, 64, nullptr, 0.0, { te::TimePosition(), te::TimeDuration::fromSeconds(64 / rate) }, true, false, false, false);
+            ir->applyToBuffer(context);
+            for (int i = 0; i < 64; ++i)
+            {
+                widest = std::max({ widest, std::abs(buffer.getSample(0, i) - last), std::abs(buffer.getSample(0, i) - buffer.getSample(1, i)) });
+                last = buffer.getSample(0, i);
+            }
+            now.store(last);
+            std::this_thread::sleep_for(std::chrono::microseconds(500));
+        }
+    });
+    juce::StringArray problems;
+    for (int n = 0; n < 8; ++n)
+    {
+        const bool negative = n % 2 == 0;
+        // Two loads in a row now and then: only the last one counts.
+        if (n % 3 == 2 && ir->loadFile(negative ? plus : minus).failed()) problems.add("load");
+        if (ir->loadFile(negative ? minus : plus).failed()) problems.add("load");
+        const float wanted = negative ? -0.125f : 0.125f;
+        for (int waited = 0; waited < 200 && std::abs(now.load() - wanted) > 1.0e-4f; ++waited) juce::MessageManager::getInstance()->runDispatchLoopUntil(20);
+        if (std::abs(now.load() - wanted) > 1.0e-4f) problems.add("response " + juce::String(n) + " did not arrive: " + juce::String(now.load(), 4));
+    }
+    running = false;
+    audio.join();
+    ir->baseClassDeinitialise();
+    check(problems.isEmpty(), ("D141 every new response is heard: " + problems.joinIntoString("; ")).toRawUTF8());
+    check(widest < 0.25f / 2400.0f * 1.5f, ("D141 a new response fades in without a click: largest step " + juce::String(widest, 6)).toRawUTF8());
+    std::cout << "D141 responses changed while playing PASS\n";
 }
 
 // `side`: the input the impulse enters, 0 left or 1 right (each feeds its own engine in true stereo).
@@ -200,6 +346,8 @@ void checkOfflineEffects()
 {
     const auto folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("OfflineEffects-" + juce::Uuid().toString());
     folder.createDirectory();
+    checkConvolver();
+    checkResponseSwap(folder);
     checkOfflineConvolution(folder, 2, 0);
     for (const int side : { 0, 1 }) checkOfflineConvolution(folder, 4, side);
     checkOfflineMorph(folder);

@@ -20,7 +20,6 @@ A spec in `Specs/` that this list does not link is done.
 
 **Important findings of the 2026-12-23 audit** (composer, 2026-12-23: after the critical ones, before the minor ones in
 `TECH_DEBT.md`). E03/D136, E13 and E14 above belong to the same group.
-- IR Loader cost at small buffers: a 10 s true stereo response takes 83 % of the deadline at 64 samples (p99), 24 % at 256
 - Audio worker threads join the device's macOS audio workgroup: measure dropouts under load before and after
 - Playhead at the display's rate instead of 30 Hz, with optional continuous scrolling instead of page jumps
 - Track names that stay distinguishable when shortened, in the headers and the mixer

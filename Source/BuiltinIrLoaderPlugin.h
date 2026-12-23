@@ -1,21 +1,21 @@
 #pragma once
 #include <tracktion_engine/tracktion_engine.h>
-#include <juce_dsp/juce_dsp.h>
 #include "BuiltinEqDsp.h"
 #include "BuiltinFx.h"
+#include "PartitionedConvolver.h"
 #include <atomic>
-#include <optional>
+#include <memory>
+#include <mutex>
 
 // D141: Clef IR Loader, convolution with an external impulse response.
 //
 // The impulse response is copied into the project: the plugin state carries it as FLAC (24-bit, base64),
 // so it never breaks when the original file moves, and it travels with presets, copies and undo. The message
-// thread prepares the response and leaves it in `pending`; whoever runs the engines takes it from there, because
-// JUCE's convolution accepts a response from one thread at a time. While playing that is the audio thread: JUCE's
-// zero-latency convolution (uniform partitions) resamples it to the session rate in its own background thread and
-// swaps it in with a crossfade, so the audio thread never allocates. initialise() instead waits for the engines to
-// hold it, so playback and renders start with the whole response. A 4-channel file is true stereo (LL, LR, RL, RR)
-// and runs two engines.
+// thread trims the response to Length; a background thread brings it to the session's rate and builds the engine
+// (PartitionedConvolver); the audio thread takes the finished engine with a try-lock, crossfades to it and hands the
+// old one back to be freed, so it never waits, allocates or frees. initialise() builds the engine itself when it is
+// not there yet, so playback and renders start with the whole response. A 4-channel file is true stereo
+// (LL, LR, RL, RR).
 //
 // Wet path: pre-delay, convolution, low cut, high cut (12 dB/oct, matched biquads), output gain; then mix
 // with the dry signal, which needs no delay because the convolution has no latency. Length trims the
@@ -89,6 +89,10 @@ public:
     ~IrLoaderPlugin() override
     {
         stopTimer();
+        {
+            const std::lock_guard<std::mutex> lock(shared->mutex);
+            ++shared->generation; // an engine still being built is not wanted
+        }
         notifyListenersOfDeletion();
         for (auto* p : { pMix.get(), pPreDelay.get(), pPreDelaySync.get(), pPreDelayNote.get(), pLowCut.get(), pHighCut.get(), pGain.get(), pLength.get() })
             p->detachFromCurrentValue();
@@ -157,18 +161,9 @@ public:
     void initialise(const tracktion::PluginInitialisationInfo& info) override
     {
         rate = info.sampleRate;
-        const auto block = static_cast<juce::uint32>(juce::jmax(512, info.blockSizeSamples));
-        maximumBlock = static_cast<int>(block);
-        juce::dsp::ProcessSpec spec { info.sampleRate, block, 2 };
+        maximumBlock = juce::jmax(512, info.blockSizeSamples);
         if (std::abs(pLength->getCurrentValue() - queuedLength) > 1e-4f) queueResponse(); // moved since the timer last looked
-        {
-            const juce::SpinLock::ScopedLockType lock(pendingLock);
-            takePending();
-        }
-        // prepare() runs the engines' queued loads and builds them here, before the first block: an engine swapped in
-        // later has no history, and a render would lose the tail of everything played until then.
-        left.prepare(spec);
-        right.prepare(spec);
+        prepareEngine();
         wet.setSize(4, maximumBlock, false, true, false);
         const auto delayLength = static_cast<int>(std::ceil(maximumDelayMs * 0.001 * info.sampleRate)) + 1;
         delay.setSize(2, delayLength, false, true, false);
@@ -178,8 +173,8 @@ public:
     void deinitialise() override {}
     void reset() override
     {
-        left.reset();
-        right.reset();
+        if (current) current->convolver.reset();
+        if (previous) previous->convolver.reset();
         delay.clear();
         for (auto& s : filters) s.reset();
     }
@@ -189,13 +184,12 @@ public:
         auto* buffer = fc.destBuffer;
         if (buffer == nullptr || fc.bufferNumSamples <= 0) return;
         if (buffer->getNumChannels() < 2) return; // the graph gives a stereo buffer (two outputs)
-        if (const juce::SpinLock::ScopedTryLockType lock(pendingLock); lock.isLocked()) takePending();
-        if (!loaded.load(std::memory_order_acquire)) return; // no response yet: pass the signal through
+        exchangeEngines();
+        if (current == nullptr) return; // no response yet: pass the signal through
         const auto mixAmount = juce::jlimit(0.0f, 1.0f, pMix->getCurrentValue());
         const auto wetGain = juce::Decibels::decibelsToGain(pGain->getCurrentValue());
         const int delaySamples = juce::jlimit(0, delay.getNumSamples() - 1, juce::roundToInt(preDelayMs() * 0.001 * rate));
         updateFilters();
-        const bool trueStereo = engineChannels.load(std::memory_order_relaxed) == 4;
         for (int done = 0; done < fc.bufferNumSamples;)
         {
             const int num = juce::jmin(maximumBlock, fc.bufferNumSamples - done);
@@ -218,25 +212,20 @@ public:
                 }
             }
             delayWrite = (delayWrite + num) % delay.getNumSamples();
-            if (trueStereo)
+            if (fadeLeft > 0) for (int ch = 0; ch < 2; ++ch) wet.copyFrom(ch + 2, 0, wet, ch, 0, num);
+            float* now[] { wet.getWritePointer(0), wet.getWritePointer(1) };
+            current->convolver.process(now, num);
+            if (fadeLeft > 0)
             {
-                // L feeds (LL, LR) in channels 2-3, R feeds (RL, RR) in channels 0-1; then L = LL + RL, R = LR + RR.
-                wet.copyFrom(2, 0, wet, 0, 0, num);
-                wet.copyFrom(3, 0, wet, 0, 0, num);
-                wet.copyFrom(0, 0, wet, 1, 0, num);
-                float* fromLeft[] { wet.getWritePointer(2), wet.getWritePointer(3) };
-                float* fromRight[] { wet.getWritePointer(0), wet.getWritePointer(1) };
-                juce::dsp::AudioBlock<float> a(fromLeft, 2, static_cast<size_t>(num)), b(fromRight, 2, static_cast<size_t>(num));
-                left.process(juce::dsp::ProcessContextReplacing<float>(a));
-                right.process(juce::dsp::ProcessContextReplacing<float>(b));
-                wet.addFrom(0, 0, wet, 2, 0, num);
-                wet.addFrom(1, 0, wet, 3, 0, num);
-            }
-            else
-            {
-                float* channels[] { wet.getWritePointer(0), wet.getWritePointer(1) };
-                juce::dsp::AudioBlock<float> block(channels, 2, static_cast<size_t>(num));
-                left.process(juce::dsp::ProcessContextReplacing<float>(block));
+                // From the response before; from the plain signal when there was none.
+                float* before[] { wet.getWritePointer(2), wet.getWritePointer(3) };
+                if (previous) previous->convolver.process(before, num);
+                for (int i = 0; i < num; ++i)
+                {
+                    fadeLeft = juce::jmax(0, fadeLeft - 1);
+                    const auto old = static_cast<float>(fadeLeft) / static_cast<float>(fadeLength);
+                    for (int ch = 0; ch < 2; ++ch) now[ch][i] += (before[ch][i] - now[ch][i]) * old;
+                }
             }
             for (int ch = 0; ch < 2; ++ch)
             {
@@ -264,6 +253,36 @@ public:
     }
 
     std::unique_ptr<EditorComponent> createEditor() override;
+
+    // `response` (LL RR, or LL LR RL RR) at `sessionRate`, each input's pair of channels brought to the same energy.
+    static juce::AudioBuffer<float> prepared(const juce::AudioBuffer<float>& response, double responseRate, double sessionRate)
+    {
+        juce::AudioBuffer<float> result(response);
+        if (!juce::approximatelyEqual(responseRate, sessionRate))
+        {
+            juce::MemoryAudioSource memory(result, false);
+            juce::ResamplingAudioSource resampler(&memory, false, result.getNumChannels());
+            const auto ratio = responseRate / sessionRate;
+            juce::AudioBuffer<float> resampled(result.getNumChannels(), juce::roundToInt(juce::jmax(1.0, result.getNumSamples() / ratio)));
+            resampler.setResamplingRatio(ratio);
+            resampler.prepareToPlay(resampled.getNumSamples(), responseRate);
+            resampler.getNextAudioBlock({ &resampled, 0, resampled.getNumSamples() });
+            result = std::move(resampled);
+        }
+        for (int pair = 0; pair < result.getNumChannels(); pair += 2)
+        {
+            double energy = 0.0;
+            for (int ch = pair; ch < pair + 2; ++ch)
+            {
+                double sum = 0.0;
+                for (int i = 0; i < result.getNumSamples(); ++i) sum += static_cast<double>(result.getSample(ch, i)) * result.getSample(ch, i);
+                energy = juce::jmax(energy, sum);
+            }
+            if (energy < 1e-8) continue;
+            for (int ch = pair; ch < pair + 2; ++ch) result.applyGain(ch, 0, result.getNumSamples(), static_cast<float>(0.125 / std::sqrt(energy)));
+        }
+        return result;
+    }
 
 protected:
     void valueTreePropertyChanged(juce::ValueTree& tree, const juce::Identifier& id) override
@@ -316,45 +335,123 @@ private:
         if (top > 0.0f) for (auto& v : peaks) v /= top;
     }
 
-    // Message thread: the response trimmed to Length, ready for the engines.
+    // The response trimmed to Length, two or four channels, at its own rate.
+    struct Source { juce::AudioBuffer<float> audio; double rate = 0.0; };
+    struct Convolver { PartitionedConvolver convolver; int generation = 0; };
+    // What the plugin and the building thread share: a build may outlive the plugin.
+    struct Shared
+    {
+        std::mutex mutex; // never on the audio thread
+        std::shared_ptr<const Source> source;
+        double sessionRate = 0.0;
+        int generation = 0; // grows when the source or the rate changes
+        int built = -1; // the generation already handed over, or in place
+        juce::SpinLock handover; // held to move pointers only; the audio thread only tries it
+        std::unique_ptr<Convolver> ready, retired;
+        std::atomic<bool> wanted { false }; // there is a response to play
+    };
+    struct Builder { juce::ThreadPool pool { juce::ThreadPoolOptions {}.withThreadName("Clef IR").withNumberOfThreads(1) }; };
+
+    static std::unique_ptr<Convolver> build(const Source& source, double sessionRate, int generation)
+    {
+        return std::unique_ptr<Convolver>(new Convolver { PartitionedConvolver(prepared(source.audio, source.rate, sessionRate)), generation });
+    }
+
+    // Message thread (or initialise): the response trimmed to Length, to be built in the background.
     void queueResponse()
     {
         queuedLength = pLength->getCurrentValue();
-        if (response.getNumSamples() == 0 || responseRate <= 0.0)
+        std::shared_ptr<Source> next;
+        if (response.getNumSamples() > 0 && responseRate > 0.0)
         {
-            const juce::SpinLock::ScopedLockType lock(pendingLock);
-            pending.reset();
-            loaded.store(false, std::memory_order_release);
-            return;
-        }
-        const int frames = juce::jlimit(1, response.getNumSamples(), static_cast<int>(queuedLength * responseRate));
-        const auto take = [&](int a, int b)
-        {
-            juce::AudioBuffer<float> part(2, frames);
-            part.copyFrom(0, 0, response, juce::jmin(a, response.getNumChannels() - 1), 0, frames);
-            part.copyFrom(1, 0, response, juce::jmin(b, response.getNumChannels() - 1), 0, frames);
+            const int channels = response.getNumChannels() >= 4 ? 4 : 2;
+            const int frames = juce::jlimit(1, response.getNumSamples(), static_cast<int>(queuedLength * responseRate));
+            next = std::make_shared<Source>();
+            next->rate = responseRate;
+            next->audio.setSize(channels, frames);
+            for (int ch = 0; ch < channels; ++ch) next->audio.copyFrom(ch, 0, response, juce::jmin(ch, response.getNumChannels() - 1), 0, frames);
             // A short fade at the cut keeps a trimmed tail from clicking.
             const int fade = juce::jmin(frames, static_cast<int>(responseRate * 0.01));
-            if (frames < response.getNumSamples()) part.applyGainRamp(frames - fade, fade, 1.0f, 0.0f);
-            return part;
-        };
-        Pending next { take(0, 1), {}, responseRate };
-        if (response.getNumChannels() >= 4) next.right = take(2, 3);
-        const juce::SpinLock::ScopedLockType lock(pendingLock);
-        pending = std::move(next); // the audio thread only tries this lock: it never waits for the swap
+            if (frames < response.getNumSamples()) next->audio.applyGainRamp(frames - fade, fade, 1.0f, 0.0f);
+        }
+        std::unique_ptr<Convolver> outdated;
+        const std::lock_guard<std::mutex> lock(shared->mutex);
+        shared->source = next;
+        ++shared->generation;
+        {
+            const juce::SpinLock::ScopedLockType hold(shared->handover);
+            outdated = std::move(shared->ready);
+            shared->wanted.store(next != nullptr, std::memory_order_release);
+        }
+        if (next == nullptr || shared->sessionRate <= 0.0) return; // initialise() builds the first one
+        builder->pool.addJob([state = shared]
+        {
+            std::shared_ptr<const Source> source;
+            double sessionRate = 0.0;
+            int generation = 0;
+            {
+                const std::lock_guard<std::mutex> hold(state->mutex);
+                source = state->source;
+                sessionRate = state->sessionRate;
+                generation = state->generation;
+                if (source == nullptr || state->built == generation) return;
+            }
+            auto built = build(*source, sessionRate, generation);
+            const std::lock_guard<std::mutex> hold(state->mutex);
+            if (state->generation != generation || state->built == generation) return; // a newer one is on its way, or initialise() built it
+            state->built = generation;
+            const juce::SpinLock::ScopedLockType move(state->handover);
+            std::swap(state->ready, built); // what it replaces is freed here, after the locks
+        });
     }
 
-    // Under pendingLock, on the thread that runs the engines: moves only, so it neither allocates nor frees.
-    void takePending()
+    // initialise(), while no block is processed: the engine for this response and rate is in place, with no history.
+    void prepareEngine()
     {
-        if (!pending) return;
-        using C = juce::dsp::Convolution;
-        const bool trueStereo = pending->right.getNumSamples() > 0;
-        left.loadImpulseResponse(std::move(pending->left), pending->rate, C::Stereo::yes, C::Trim::no, C::Normalise::yes);
-        if (trueStereo) right.loadImpulseResponse(std::move(pending->right), pending->rate, C::Stereo::yes, C::Trim::no, C::Normalise::yes);
-        engineChannels.store(trueStereo ? 4 : 2, std::memory_order_relaxed);
-        pending.reset();
-        loaded.store(true, std::memory_order_release);
+        std::shared_ptr<const Source> source;
+        std::unique_ptr<Convolver> ready, retired;
+        int generation = 0;
+        {
+            const std::lock_guard<std::mutex> lock(shared->mutex);
+            if (!juce::approximatelyEqual(shared->sessionRate, rate)) { shared->sessionRate = rate; ++shared->generation; }
+            source = shared->source;
+            generation = shared->built = shared->generation; // a build under way is not needed
+            const juce::SpinLock::ScopedLockType hold(shared->handover);
+            ready = std::move(shared->ready);
+            retired = std::move(shared->retired);
+        }
+        previous.reset();
+        fadeLeft = 0;
+        fadeLength = juce::jmax(1, juce::roundToInt(rate * 0.05));
+        if (source == nullptr) current.reset();
+        else if (ready && ready->generation == generation) current = std::move(ready);
+        else if (current && current->generation == generation) current->convolver.reset();
+        else current = build(*source, rate, generation);
+    }
+
+    // Audio thread: hands back what it no longer plays and takes a new engine, moving pointers only.
+    void exchangeEngines() noexcept
+    {
+        const juce::SpinLock::ScopedTryLockType lock(shared->handover);
+        if (!lock.isLocked()) return;
+        const bool wanted = shared->wanted.load(std::memory_order_acquire);
+        if (!wanted) fadeLeft = 0;
+        if (shared->retired == nullptr && fadeLeft == 0)
+        {
+            if (previous) shared->retired = std::move(previous);
+            else if (!wanted) shared->retired = std::move(current);
+        }
+        if (!wanted || shared->ready == nullptr || previous || fadeLeft > 0) return;
+        previous = std::move(current);
+        current = std::move(shared->ready);
+        fadeLeft = fadeLength;
+    }
+
+    void freeRetired()
+    {
+        std::unique_ptr<Convolver> old;
+        const juce::SpinLock::ScopedLockType lock(shared->handover);
+        std::swap(old, shared->retired);
     }
 
     // The tempo under the playhead, read on the message thread for the audio thread's synced pre-delay.
@@ -367,6 +464,7 @@ private:
     void timerCallback() override
     {
         readTempo();
+        freeRetired();
         // Length: reload once the value has rested (a drag or automation would otherwise reload constantly).
         const auto now = pLength->getCurrentValue();
         if (std::abs(now - queuedLength) < 1e-4f) { pendingLength = now; return; }
@@ -393,16 +491,14 @@ private:
 
     juce::CachedValue<float> mix, preDelay, preDelaySync, preDelayNote, lowCut, highCut, gain, length;
     std::atomic<double> bpm { 120.0 };
-    juce::dsp::Convolution left, right;
+    const std::shared_ptr<Shared> shared = std::make_shared<Shared>();
+    juce::SharedResourcePointer<Builder> builder;
+    std::unique_ptr<Convolver> current, previous; // the audio thread's; previous: the one being faded out
+    int fadeLeft = 0, fadeLength = 1;
     juce::AudioBuffer<float> response, wet, delay;
     double responseRate = 0.0, rate = 48000.0;
     std::atomic<double> responseSeconds { 0.0 };
     std::array<float, overviewPoints> peaks {};
-    std::atomic<bool> loaded { false };
-    std::atomic<int> engineChannels { 2 };
-    struct Pending { juce::AudioBuffer<float> left, right; double rate = 0.0; }; // right: true stereo only
-    std::optional<Pending> pending;
-    juce::SpinLock pendingLock;
     float queuedLength = -1.0f, pendingLength = -1.0f;
     int maximumBlock = 512, delayWrite = 0;
     std::array<eq::Section, 4> filters {};

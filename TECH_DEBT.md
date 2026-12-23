@@ -22,8 +22,8 @@ Taken up before the other entries, in this order, once the important ones in `TA
    Start: `followMacros` and `MorphRender` in `Source/ProjectSessionMacros.cpp`; power needs a parameter the audio
    thread can read.
 3. **True stereo responses are normalised one input at a time.** Left (LL, LR) and right (RL, RR) get their own gain,
-   so an uneven response shifts its balance; found while testing the IR Loader. Start: `queueResponse()`, one gain for
-   the four channels, then `Normalise::no`. It changes the level of existing projects: decide with the composer.
+   so an uneven response shifts its balance; found while testing the IR Loader. Start: `prepared()`, one gain for
+   the four channels. It changes the level of existing projects: decide with the composer.
 4. **`Source/ProjectSession.h` is 2,558 lines**, above the 2,500-line rule: split it, as a reorganisation only,
    before adding to it.
 
