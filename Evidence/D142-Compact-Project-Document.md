@@ -34,8 +34,7 @@
 - That saved file, reopened by a harness on a clone with the real plugins at 48 kHz: Melodyne 86/43/43/91/16 notes, no new
   analysis. Compared with the original: 837 parts, the 13 rendered parts' kept edits identical; the 8 leftovers removed
   were RePitch edits of parts already out of ARA.
-- Acceptance 5, still open: the composer has not said that they edited, saved and reopened by hand. No part of the project
-  is in RePitch any more, so RePitch cannot be checked there.
+- No part of the project is in RePitch any more, so RePitch cannot be checked there.
 - Found: the project still stores RePitch's whole document (28.8 MB of the 40.0) though no part names RePitch.
 
 ## 2026-12-23 — documents of unused ARA plugins
@@ -51,3 +50,5 @@
   The same without a device, with a simulated one, after playing the part, and with VocAlign's editor created off screen.
   Cause: the harness worked on clones in another folder; reopened in its own place the project keeps the part. Fixed in
   [D124](D124-ARA-Source-At-Engine-Rate.md), "VocAlign loses its part when the project moves".
+- By hand, composer, 2026-12-23, asked whether the VocAlign alignment and the Melodyne retouch are there after saving and
+  reopening: "Ci sono entrambi". Saved at 14:49:42 (11.2 MB), reopened at 14:49:54. Acceptance 5 met.

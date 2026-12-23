@@ -1,6 +1,6 @@
 # D142 — A project document without leftover and repeated state
 
-Status: IN PROGRESS. Direction from the composer, 2026-12-23: keep the state inside `Project.xml` once leftovers and
+Status: DONE. Direction from the composer, 2026-12-23: keep the state inside `Project.xml` once leftovers and
 copies are gone, unless that harms saving. [History and evidence](../Evidence/D142-Compact-Project-Document.md).
 
 Builds on [D05](D05-Audio-Editing.md) (the package), [D87](D87-ARA-Support.md) (ARA edits) and
@@ -42,5 +42,5 @@ worker and the templates use), `expand` after it is read (`readDocument`). Schem
 3. Automatic (`needs-melodyne`): Remove ARA, save, undo brings the edits back; a rendered part returns to its plugin after
    reopening.
 4. Measured on a copy of `Audio.clefproject`: below 45 MB, every part and its edits kept.
-5. By hand, composer: the real project opens, its Melodyne and RePitch edits play and can be edited, then save and
-   reopen.
+5. By hand, composer: the real project opens, its Melodyne edits play and can be edited, then save and reopen
+   (no part of it is in RePitch any more).

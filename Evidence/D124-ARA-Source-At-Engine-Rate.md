@@ -97,3 +97,7 @@ selezionata, tutte le note sono grigie".
   itself is not in the automatic checks.
 - Not known: whether a finished alignment came back or was lost with its part; no project here holds one.
 - Release suite 112/112 (not run: `LoadTemplate`, `TranscriptionWeights`); the 10 ARA, import and recovery tests in Debug: PASS.
+- By hand, composer, after saving and reopening in place: "Ci sono entrambi" (VocAlign and Melodyne). The saved file lists
+  the captured part and no alignment (`<alignments/>` is empty), so a finished alignment is still not checked. No project
+  saved as another was found on disk: Save As is checked only automatically. In that session on the EVO 16 (14:20:30 to
+  14:49:50): 164,854 blocks, 0 driver dropouts, 0 overruns, worst block 9.2 ms.
