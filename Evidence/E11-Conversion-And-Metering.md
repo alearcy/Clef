@@ -82,4 +82,5 @@ Listening (2026-12-20, composer, release build of main e12d57a): pass.
   block; and Melodynes running at the same time can stop on "Cannot read preferences". With the wait and one Melodyne at a
   time: 16 of 16 runs PASS (before: 1 hung of 3 alone).
 - Final run: Release 112 of 112 PASS (`PartGainLifetime` alone), 22 affected Debug tests PASS; not run: `LoadTemplate`, `TranscriptionWeights`.
-- Composer, 2026-12-23, on the EVO 16 with the new build: "nessun dropout".
+- Composer, 2026-12-23, on the EVO 16 with the new build: "nessun dropout"; then on the project of the report: "provato anche con audio D142,
+  nessun dropout".
