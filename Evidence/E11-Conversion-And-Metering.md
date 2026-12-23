@@ -77,5 +77,8 @@ Listening (2026-12-20, composer, release build of main e12d57a): pass.
 - Sound: noise at 44.1 kHz rendered at 48 kHz differed by 3.3e-7 at most with and without the stretcher; now by 0.
   `TransportTests --conversion` failed before the fix and passes with it.
 - Not proven: that the composer's own dropout was one of these; the diagnostics do not record the playhead's position.
-- Release suite: 110 of 111 PASS and `PartGainLifetime` alone PASS. `AraPlayback` hung in that run; run alone it hangs now and
-  then with and without this fix (2 of 12 and 1 of 12 runs), always in an offline render the test makes. Not run: `LoadTemplate`, `TranscriptionWeights`. Debug: 18 affected tests PASS.
+- First Release run: 110 of 111 PASS, `AraPlayback` hung. Not caused by this fix (it hung without it too). Two causes, both in
+  the tests: their render did not ask again for a file that was still being opened, as `NodeRenderContext` does before each
+  block; and Melodynes running at the same time can stop on "Cannot read preferences". With the wait and one Melodyne at a
+  time: 16 of 16 runs PASS (before: 1 hung of 3 alone).
+- Final run: Release 112 of 112 PASS (`PartGainLifetime` alone), 22 affected Debug tests PASS; not run: `LoadTemplate`, `TranscriptionWeights`.

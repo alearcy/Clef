@@ -6,6 +6,26 @@
 
 namespace
 {
+// As NodeRenderContext does before each block: a file still being opened is asked for again. Inside the player a track asks
+// its parts once per block, so a file that was not open at that moment would make the render wait for ever.
+void waitForSources(te::graph::Node& root, juce::Range<int64_t> range)
+{
+    const auto until = juce::Time::getMillisecondCounterHiRes() + 60000;
+    const auto nodes = te::graph::getNodes(root, te::graph::VertexOrdering::postordering);
+    for (;;)
+    {
+        bool ready = true;
+        for (auto* node : nodes)
+        {
+            node->prepareForNextBlock(range);
+            ready = ready && (!node->getDirectInputNodes().empty() || node->isReadyToProcess());
+        }
+        if (ready) return;
+        check(juce::Time::getMillisecondCounterHiRes() < until, "D05 the files of the render open");
+        juce::MessageManager::getInstance()->runDispatchLoopUntil(5);
+    }
+}
+
 juce::AudioBuffer<float> renderBuffer(te::Edit& edit, double rate, int block, double seconds)
 {
     edit.dispatchPendingUpdatesSynchronously();
@@ -29,6 +49,7 @@ juce::AudioBuffer<float> renderBuffer(te::Edit& edit, double rate, int block, do
         juce::Range<int64_t> range(position, position + block);
         playHead.setReferenceSampleRange(range);
         process.update(rate, range, te::ProcessState::UpdateContinuityFlags::yes);
+        waitForSources(*player.getNode(), range);
         player.process({static_cast<choc::buffer::FrameCount>(block), range, {audio, midi}});
         auto buffer = te::graph::toAudioBuffer(audio.getView());
         for (int c = 0; c < 2; ++c) result.copyFrom(c, static_cast<int>(position), buffer, c, 0, block);
