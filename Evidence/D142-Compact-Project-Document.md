@@ -28,3 +28,5 @@
 - Copy of `Audio.clefproject`, plugins not loaded: 834 parts; whole save 0.27 s instead of 0.51 s; 42.7 MB; compared
   outside the app, the 16 states still in use are identical to the original's and only the 8 leftovers are gone.
 - Not checked: the project with its plugins loaded, by hand (acceptance 5).
+- With Melodyne, RePitch and VocAlign loaded: 40.0 MB, whole save about 0.5 s, part of it the plugins producing their state.
+  This run found the slow opening and the lost edits recorded in [D87](D87-ARA-Support.md), both older than this change.

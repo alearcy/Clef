@@ -93,6 +93,10 @@ select the part, open it in Melodyne in the editor panel, edit, and hear the res
   D88 uses for a damaged slot, and its tooltip names the plugin. The ARA state stays in the project untouched
   and becomes live again when the plugin is available. Opening the editor shows a notice in the panel instead
   of an editor. Remove ARA stays available; Render ARA to audio does not.
+- A sleeping part, or one whose file is missing, carries its own copy of the plugin's stored edits, so it gets them back
+  whenever it wakes, whatever was saved meanwhile. Every piece of a file keeps its edits when the project is moved,
+  renamed or copied.
+- Opening restores only the parts in ARA: the time does not depend on the number of plain audio parts.
 
 ### Commands
 

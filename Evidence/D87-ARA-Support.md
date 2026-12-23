@@ -112,3 +112,20 @@ process showed the loop: the plugin notifies content changed, Tracktion's `notif
 again. `cmake/TracktionMidiSafety.cmake` now generates `ComposerARAFileReader.cpp` that sends them only when the
 clip's position, length, offset, speed, loop, name or colour changed. Three bass parts with RePitch: CPU 109 / 132 /
 83 % in the first 15 s, then about 10 % and under 30 % afterwards.
+
+## Slow opening and lost edits (2026-12-23)
+
+`Examples/Audio.clefproject` (837 audio parts, 6 in ARA, 5 of them Melodyne parts saved asleep), copies only, with the real
+plugins:
+
+| | Open | Melodyne parts |
+| --- | --- | --- |
+| Before | 134.5 s (over 3 minutes in the app) | all 5 analysed again: 225, 115, 115, 228, 49 notes; the save shrank Melodyne's state |
+| After | 5 to 8 s | all 5 restored without analysis: 86, 43, 43, 91, 16 notes, the same after saving, reopening and moving the project |
+
+- **Slow**: Tracktion restored each plugin's whole archive once per audio part, in ARA or not. Only parts in ARA count now, and
+  parts with saved IDs are not searched under the IDs of older versions.
+- **Lost, sleeping parts**: a part woke after its plugin's document had been restored, so it started empty, and the next save
+  replaced the stored edits. `keepStoredEdits` gives the part the stored archive before it wakes or a save can drop it.
+- **Lost, moved project** (found by reading): of several pieces of one file only the first was mapped from its saved ID.
+- `TransportTests --ara` covers two pieces reopened, moved, asleep and awake in the same session, and saved asleep: PASS.

@@ -49,6 +49,20 @@ juce::String slotOf(const te::WaveAudioClip& wave)
     return track != nullptr ? track->state[trackAra::plugin].toString() : juce::String();
 }
 bool follows(const te::WaveAudioClip& wave) { return wave.state[trackAra::follows]; }
+
+// A part out of the plugin when the project opens misses the restore of the ARA document, and the next save writes that
+// document without its edits. The part takes them along: the archive Tracktion restores when it sets up ARA again.
+void keepStoredEdits(te::WaveAudioClip& wave)
+{
+    if (wave.state.hasProperty(te::IDs::araArchive)) return;
+    const auto source = wave.state[te::IDs::araSourceID].toString(), modification = wave.state[te::IDs::araModID].toString();
+    const auto stored = wave.edit.state.getChildWithName(te::IDs::ARADOCUMENT).getChildWithProperty(te::IDs::id, pluginId(wave));
+    if (source.isEmpty() || modification.isEmpty() || !stored.hasProperty("data")) return;
+    wave.state.setProperty(te::IDs::araArchive, stored["data"], nullptr);
+    wave.state.setProperty(te::IDs::araArchiveSourceID, source, nullptr);
+    wave.state.setProperty(te::IDs::araArchiveModID, modification, nullptr);
+    wave.state.setProperty(te::IDs::araDocumentArchiveID, stored[te::IDs::araDocumentArchiveID], nullptr);
+}
 }
 
 ProjectSession::AraGraphRelease::AraGraphRelease(ProjectSession& owner) : session(owner)
@@ -588,6 +602,7 @@ void ProjectSession::reconcileAra()
     {
         if (wave.getARAProxy() != nullptr && !release) release.emplace(*this);
         wave.tearDownARA();
+        keepStoredEdits(wave);
         wave.state.setProperty(dormantId, true, nullptr);
         wave.state.setProperty(te::IDs::elastiqueMode, plainMode(), nullptr);
         wave.state.setProperty(te::IDs::proxyAllowed, true, nullptr);
@@ -614,7 +629,11 @@ void ProjectSession::reconcileAra()
                 }
                 forgetCopy(*wave);
                 if (wave->state.getProperty(te::IDs::proxyAllowed, true)) wave->state.setProperty(te::IDs::proxyAllowed, false, nullptr);
-                if (usable && !online) continue; // ARA resumes with the file (D05 shows the missing state)
+                if (usable && !online) // ARA resumes with the file (D05 shows the missing state)
+                {
+                    if (wave->getARAProxy() == nullptr) keepStoredEdits(*wave);
+                    continue;
+                }
                 bool live = usable;
                 if (usable && (wave->getARAProxy() == nullptr || !wave->getARAProxy()->isValid())) live = setUpAra(*wave);
                 if (!live) sleep(*wave);
@@ -624,6 +643,7 @@ void ProjectSession::reconcileAra()
             else if (dormant(*wave))
             {
                 if (!named) { wave->state.removeProperty(dormantId, nullptr); continue; }
+                keepStoredEdits(*wave);
                 if (!usable || !online) continue;
                 wave->state.removeProperty(dormantId, nullptr);
                 wave->state.setProperty(te::IDs::proxyAllowed, false, nullptr);

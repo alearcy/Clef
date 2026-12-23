@@ -275,6 +275,39 @@ int checkAraPlayback()
         check(session.removeAra({ kept }).wasOk() && session.audioPart(kept)->araRenderedFrom.isEmpty() && session.audioPart(kept)->reference == renderedFile
               && !session.canRemoveAra({ kept }), "D87 Remove ARA on a rendered part keeps the file and forgets the plugin");
         check(session.undo() && session.audioPart(kept)->araRenderedFrom == name, "D87 undo brings the way back again");
+
+        // ---- Two pieces of one file keep their edits when the project moves and when the plugin was away for a while ----
+        check(session.editWithAra({ kept }, plugin).wasOk() && session.splitParts({ kept }, { session.beatAtSeconds(3.5) }, false).wasOk() && audioParts() == 2, "D87 two ARA pieces");
+        const auto bothRestored = [&](const juce::String& when)
+        {
+            check(audioParts() == 2, ("D87 two pieces " + when).toRawUTF8());
+            for (const auto& p : session.parts())
+                if (p.audio)
+                {
+                    const int found = araNotes(p.identity, analysed);
+                    check(session.isAraPart(p.identity) && found == notes && !analysed,
+                          ("D87 each piece has its edits, without a new analysis, " + when + " (" + juce::String(found) + " notes, analysed " + juce::String(static_cast<int>(analysed)) + ")").toRawUTF8());
+                }
+        };
+        check(session.save(document).wasOk() && session.open(document).wasOk(), "D87 save and reopen two pieces");
+        bothRestored("after reopening");
+        const auto moved = folder.getChildFile("Moved.composer");
+        check(session.save(document).wasOk() && document.copyDirectoryTo(moved) && session.open(moved).wasOk(), "D87 open the project from another place");
+        bothRestored("after the project moved");
+        check(session.save(moved).wasOk(), "D87 save the moved project");
+        for (const auto& description : plugins.getARACompatiblePlugDescriptions()) plugins.knownPluginList.removeType(description);
+        check(session.open(moved).wasOk() && session.save(moved).wasOk(), "D87 open and save without the plugin");
+        scanMelodyne(melodyne);
+        session.reconcileAra();
+        bothRestored("when the plugin is back in the same session");
+        // Saved asleep, opened with the plugin.
+        for (const auto& description : plugins.getARACompatiblePlugDescriptions()) plugins.knownPluginList.removeType(description);
+        check(session.save(moved).wasOk() && session.open(moved).wasOk() && session.save(moved).wasOk(), "D87 save asleep");
+        scanMelodyne(melodyne);
+        check(session.open(moved).wasOk(), "D87 open a project saved asleep");
+        bothRestored("after opening a project saved asleep");
+        check(session.save(moved).wasOk() && session.open(moved).wasOk(), "D87 save awake and reopen");
+        bothRestored("after the next save");
     }
     folder.deleteRecursively();
     std::cout << "PASS: D87 ARA parts through Melodyne\n";
