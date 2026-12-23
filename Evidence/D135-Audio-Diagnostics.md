@@ -117,5 +117,13 @@ Hand check in the app (2026-12-20, composer, release build of main e12d57a): rea
 
 - All 8 threads (7 workers and the device's) were in a workgroup, also after each change of buffer; before, only the device's.
 - `NodePlayerQueue` fails when the workers do not join and when they keep the first device's workgroup; it passes with the fix.
-- Not measured: the EVO 16, and a computer with a different number of cores.
+- Not measured: a computer with a different number of cores.
 - Release suite: 112 of 112 PASS (`PartGainLifetime` alone); 19 affected Debug tests PASS. Not run: `LoadTemplate`, `TranscriptionWeights`.
+- Composer, EVO 16, "Audio prova D142" with its real plugins, 48 kHz: "nessun dropout, neanche a 64 campioni". From the
+  session summaries on disk (stopped time included; the 64-sample session was still open when this was written):
+
+| Session (2026-12-23) | Buffer | Driver dropouts | Engine overruns | p99 ms | Worst ms | Block's time ms |
+| --- | --- | --- | --- | --- | --- | --- |
+| 17:21:57 to 17:22:42 | 512 | 0 | 0 | 3.0 | 7.3 | 10.7 |
+| 17:22:42 to 17:22:44 | 256 | 0 | 0 | 0.8 | 0.8 | 5.3 |
+| 17:22:44 to 17:22:56 | 128 | 0 | 0 | 0.4 | 0.8 | 2.7 |
