@@ -55,4 +55,9 @@ Report: "sto cercando di editare una parte nella quale era applicato Vocalign AR
 - Checks: `TransportTests --track-ara` covers opening over an untitled project and the first save; with the first part of
   the fix taken out it fails on "each copy made while opening is in the opened project". On a disposable copy of the
   project with the real plugins at 48 kHz: the source is in the project, all 2770 blocks of 4096 read in 9 ms, none failed.
-- Not covered automatically: Capture and Process in VocAlign's own window (by hand), and the shortened wait after a failed read.
+- By hand, the composer in the rebuilt app on the copy of Audio: "VocAlign ora funziona".
+- Not covered automatically: the shortened wait after a failed read.
+- The same session showed 3 driver dropouts and 14 blocks over budget, the worst 5928 ms. They came from `sample`, run
+  twice on that Clef while checking it (13:02:55 and 13:03:28): it pauses the whole process. The same project opened with
+  a simulated 48 kHz / 512 device and the real plugins: 0 late blocks of about 1,800 in two openings; with `sample`
+  started 2 s into the opening, one block of 3725 ms. Not repeated on the physical device.
