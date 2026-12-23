@@ -265,7 +265,89 @@ struct TrackKindChecks
             stream.setPosition(0); stream.truncate();
             require(png.writeImageToStream(crop, stream), "track-kinds-headers.png");
         }
+        names(main, renders);
         std::cout << "D100 track kinds: registry, availability, empty-space gestures and menu in both views PASS\n";
+    }
+
+    // D144: shortened names in the real headers and strips, their tooltips, search wash and full-name rename.
+    static void names(MainComponent& main, const juce::File& renders)
+    {
+        auto& session = main.session;
+        const juce::StringArray wanted { "Violins I Legato", "Violins I Staccato", "Violins II Legato", "Violins II Staccato",
+                                         "Violas Legato", "Horns 1-2 Sustain", "Horns 3-4 Sustain", "Piano" };
+        std::vector<juce::ValueTree> tracks;
+        for (const auto& name : wanted)
+        {
+            require(session.addTrack().wasOk() && session.renameTrack(session.selectedTrackIdentity(), name).wasOk(), "D144 fixture");
+            tracks.push_back(session.selectedTrackIdentity());
+        }
+        main.setSize(1400, 2600);
+        main.refresh();
+        auto& view = main.arrangement.timelineView();
+        const auto rowArea = [&](const juce::ValueTree& track)
+        {
+            const int row = main.arrangement.rowOfTrackIndex(indexOf(session, track));
+            return main.arrangement.getLocalArea(&view, juce::Rectangle<int>(0, main.arrangement.rowTop(row), 420, main.arrangement.rowHeight(row)));
+        };
+        const auto headers = [&]
+        {
+            return main.arrangement.createComponentSnapshot(rowArea(tracks.front()).getUnion(rowArea(tracks.back())).expanded(0, 2)
+                                                                .getIntersection(main.arrangement.getLocalBounds()));
+        };
+        const auto tip = [&](size_t i) { return main.arrangement.headerNameTooltip(main.arrangement.rowOfTrackIndex(indexOf(session, tracks[i]))); };
+        main.arrangement.setTrackColumnWidth(600);
+        headers();
+        for (size_t i = 0; i < tracks.size(); ++i) require(tip(i).isEmpty(), "D144: a wide column shows the full names");
+        main.arrangement.setTrackColumnWidth(270);
+        const auto narrow = headers();
+        for (size_t i = 0; i < tracks.size(); ++i)
+            require(tip(i) == (wanted[static_cast<int>(i)] == "Piano" ? juce::String() : wanted[static_cast<int>(i)]),
+                    "D144: a header's tooltip says a shortened name whole, and only a shortened one");
+        main.arrangement.setTrackColumnWidth(320);
+        const auto standard = headers();
+
+        main.mixer.refresh();
+        auto* strip = main.mixer.stripFor(tracks[1]);
+        style::ChannelNameLabel* label = nullptr;
+        for (auto* child : strip->getChildren())
+            if (auto* found = dynamic_cast<style::ChannelNameLabel*>(child)) label = found;
+        require(label != nullptr && label->getHeight() == 36 && label->getText() == wanted[1] && label->getTooltip().startsWith(wanted[1])
+                && label->shownLines() == juce::StringArray { "Violins I", "Staccato" }, "D144: a strip shows its name over two lines in a 36 px box");
+        label->showEditor();
+        require(label->getCurrentTextEditor()->getText() == wanted[1], "D144: renaming a strip edits the full name");
+        const auto editing = strip->createComponentSnapshot(strip->getLocalBounds());
+        label->hideEditor(true);
+        require(session.trackName(tracks[1]) == wanted[1], "D144: cancelling the rename keeps the full name");
+
+        const auto wash = [](const juce::String& name, const juce::StringArray& shown, const juce::String& query)
+        {
+            juce::String out;
+            for (const auto& s : trackFilter::spans(name, shown, trackFilter::normalised(query))) out << s.start << "+" << s.length << " ";
+            return out.trim();
+        };
+        require(wash("Violins I Legato", { "Vln. I Leg." }, "leg") == "7+3" && wash("Violins I Legato", { "Vln. I Leg." }, "violins") == "0+11"
+                && wash("Violins I Legato", { "Violins I", "Legato" }, "Legato") == "0+0 0+6"
+                && wash("Violins I Legato", { "Violins I", "Legato" }, "i leg") == "0+9 0+6"
+                && wash("Piano", { "Piano" }, "x") == "0+0", "D144: the search washes the match, or the whole name once the match is cut");
+        if (renders == juce::File()) return;
+        const auto write = [&](const juce::Image& image, const juce::String& file)
+        {
+            renders.createDirectory();
+            juce::PNGImageFormat png;
+            juce::FileOutputStream stream(renders.getChildFile(file));
+            stream.setPosition(0); stream.truncate();
+            require(png.writeImageToStream(image, stream), file.toRawUTF8());
+        };
+        write(narrow, "track-names-headers.png");
+        write(standard, "track-names-headers-320.png");
+        write(editing, "track-names-rename.png");
+        auto* first = main.mixer.stripFor(tracks.front());
+        auto* last = main.mixer.stripFor(tracks.back());
+        const auto strips = main.mixer.getLocalArea(first->getParentComponent(), first->getBounds().getUnion(last->getBounds()));
+        write(main.mixer.createComponentSnapshot(strips.getIntersection(main.mixer.getLocalBounds())), "track-names-mixer.png");
+        main.mixer.setSearchText("leg");
+        write(main.mixer.createComponentSnapshot(main.mixer.getLocalBounds().withWidth(600)), "track-names-search.png");
+        main.mixer.setSearchText({});
     }
 
     static void run(const juce::File& directory, const juce::File& renders)

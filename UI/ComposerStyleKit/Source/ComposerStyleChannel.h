@@ -70,11 +70,38 @@ public:
     {
         if (isBeingEdited()) { juce::Label::paint(g); return; }
         const float alpha = isEnabled() ? 1.0f : 0.5f;
+        if (maximumLines > 0)
+        {
+            const auto lines = shownLines();
+            for (int i = 0; i < lines.size(); ++i)
+                paintChannelNameText(g, lines[i], getFont(), lineArea(i, lines.size()),
+                                     findColour(juce::Label::textColourId).withMultipliedAlpha(alpha));
+            return;
+        }
         const auto area = getBorderSize().subtractedFrom(getLocalBounds()).toFloat();
         paintChannelNameText(g, getText(), getFont(), area,
                              findColour(juce::Label::textColourId).withMultipliedAlpha(alpha),
                              getMinimumHorizontalScale());
     }
+
+    // D144: the resting text abbreviates over up to this many lines (shortenNameLines); 0, the default, cuts its end.
+    // The label's text, tooltip and editor keep the full name.
+    void setShortenedLines(int lines) { maximumLines = lines; repaint(); }
+    juce::StringArray shownLines() const
+    {
+        return shortenNameLines(getFont(), getText(), textArea().getWidth(), maximumLines);
+    }
+    juce::Rectangle<float> lineArea(int line, int count) const
+    {
+        const auto area = textArea();
+        return area.withSizeKeepingCentre(area.getWidth(), lineHeight * static_cast<float>(count))
+                   .withHeight(lineHeight).translated(0.0f, lineHeight * static_cast<float>(line));
+    }
+
+private:
+    static constexpr float lineHeight = 15.0f;
+    juce::Rectangle<float> textArea() const { return getBorderSize().subtractedFrom(getLocalBounds()).toFloat(); }
+    int maximumLines = 0;
 };
 
 inline void paintStereoMeter(juce::Graphics& g, juce::Rectangle<int> area, LevelMeterState left, LevelMeterState right)

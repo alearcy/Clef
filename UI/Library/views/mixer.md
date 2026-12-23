@@ -1,7 +1,7 @@
 ---
 name: Mixer
 kind: view
-kit: paintChannelBackground, ChannelRole, paintLevelMeter, paintChannelName, ChannelNameLabel, channelWidth, channelGap
+kit: paintChannelBackground, ChannelRole, paintLevelMeter, paintChannelName, ChannelNameLabel (setShortenedLines), channelWidth, channelGap
 status: mixed
 source: [Source/Mixer.cpp, Source/Mixer.h, Source/ProjectSession.h (MixerSection)]
 components: [search-field, slot-button, power-button, tap-button, knob, width-knob, fader, level-meter, mute-solo, track-state-button, automation-mode-chip, chip, knob-cell, range-overlay, menus]
@@ -33,7 +33,9 @@ tall; one input of the track's kind, D100), Inserts start with the Plugin slot o
 (two rows each: tap glyph, level knob and dB above; slot and power below; the empty "+" keeps the
 upper row disabled). Fixed bottom, never scrolled: automation mode chip, Pan and Width (master: pan
 only), the fader 38 wide with its dB scale and a 14-pixel meter on its law, the shared bold dB readout, the D83 [disable button](../components/disable-button.md) before M/S (MONO
-on master) and ◆, output, and the name box tinted by the track or role colour (UI10.4). A macro column (72 wide, 3-pixel cap,
+on master) and ◆, output, and the name box tinted by the track or role colour (UI10.4), 36 high: the name stands on one line, or on two of
+15 px broken at a space, [abbreviated](../foundations.md) where a line is still too long (D144, `snapshots/track-names-mixer.png`); a hidden
+channel's eye takes the first 20 px. Folder bars abbreviate on one line, with "BUS" whole, and say the full name in their tooltip. A macro column (72 wide, 3-pixel cap,
 ◂ to close) can open right of a strip.
 
 ## Moving inserts

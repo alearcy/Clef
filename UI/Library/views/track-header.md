@@ -6,7 +6,7 @@ status: mixed
 source: [Source/ArrangementTimeline.h (Controls::resized, ~line 289)]
 components: [mute-solo, track-state-button, chip, automation-mode-chip, slot-button, level-meter, hierarchy-rail, text-field, selection-edge]
 snapshot: snapshots/track-header.png
-snapshots: [snapshots/track-kinds-headers.png]
+snapshots: [snapshots/track-kinds-headers.png, snapshots/track-names-headers.png]
 ---
 
 # Track header
@@ -19,7 +19,8 @@ FX return and master rows. It stays fixed during horizontal scroll.
 - 4-pixel track-colour stripe at the left (4-pixel folder colour/accent stripe with a tinted folder surface and subtle top highlight on folders), then the hierarchy gutter
   with one recessed tinted [rail](../components/hierarchy-rail.md) per enclosing folder and a bottom bracket foot on the last visible child; nested rows step right
   14 pixels per depth as a whole.
-- Name ([inline rename](../components/text-field.md) on double-click), 13 px bold at both densities, including inline rename. D100: on MIDI and audio tracks the kind glyph (`trackMidi`, `trackAudio`, in
+- Name ([inline rename](../components/text-field.md) on double-click), 13 px bold at both densities, including inline rename. D144: a track, routing or folder name without enough room is
+  [abbreviated](../foundations.md), and the header's tooltip then says it whole; a search washes the match, or the whole shown name once the match is cut. D100: on MIDI and audio tracks the kind glyph (`trackMidi`, `trackAudio`, in
   `secondary`, never a lamp) leads the name, 16 px on rows of 30 and taller, 14 px otherwise, 6 px
   before the name (`snapshots/track-kinds-headers.png`). Folder rows add a chevron and `Icon::folder` glyph (in the folder's colour/accent), name on the top line, subtitle under it. User-pinned tracks and folders (D50) show a small `Icon::pin` glyph (11 px, `accent`) before the name.
 - Controls, right to left before the meter: Solo, Mute (MONO on master), monitor, arm, inline edit (`notes`),

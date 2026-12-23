@@ -1272,6 +1272,20 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     }
     // Part captions, shaped once per font, text and box size: as Graphics::drawText, whose own cache keeps 128 and
     // so shapes again on every paint once a view shows more captions than that (a sliced drum kit shows hundreds).
+    // D144: the name a header row shows in `width`; a shortened one is kept whole for the row's tooltip.
+    juce::String shownHeaderName(const juce::Graphics& g, int row, const juce::String& name, int width)
+    {
+        const auto shown = style::shortenName(g.getCurrentFont(), name, static_cast<float>(width));
+        if (shown == name) shortenedNames.erase(row);
+        else shortenedNames[row] = name;
+        return shown;
+    }
+    juce::String headerNameTooltip(int row) const
+    {
+        const auto found = shortenedNames.find(row);
+        return found != shortenedNames.end() ? found->second : juce::String();
+    }
+    std::map<int, juce::String> shortenedNames; // by row, as last painted
     mutable std::unordered_map<juce::String, juce::GlyphArrangement> captionGlyphs;
     mutable std::unordered_map<juce::String, float> captionWidths; // the unconstrained width of each "f" entry
     void drawCaption(juce::Graphics& g, const juce::String& text, juce::Rectangle<int> area, bool ellipsis = true) const;
@@ -1916,7 +1930,10 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     // D72: an audio part's tooltip spells out its badges.
     juce::String getTooltip() override
     {
-        const auto part = partAt(getMouseXYRelative().toFloat());
+        const auto pointer = getMouseXYRelative();
+        // D144: a header whose name is shortened says it whole.
+        if (const int x = pointer.x - owner.viewport.getViewPositionX(); x >= 0 && x < labelWidth) return headerNameTooltip(rowAt(static_cast<float>(pointer.y)));
+        const auto part = partAt(pointer.toFloat());
         return part && part->audio ? owner.audioPartTooltip(part->identity) : juce::String();
     }
     juce::String barsLength(double startBeat, double beats) const

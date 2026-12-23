@@ -90,14 +90,19 @@ private:
     friend struct LoadTestChecks; // E08
     friend struct TrackKindChecks;
     friend struct SidechainChecks;
-    struct Painted : juce::Component
+    struct Painted : juce::Component, juce::TooltipClient
     {
         std::function<void(juce::Graphics&)> onPaint;
         void paint(juce::Graphics& g) override { if (onPaint) onPaint(g); }
+        std::function<juce::String()> onTooltip;
+        juce::String getTooltip() override { return onTooltip ? onTooltip() : juce::String(); }
     };
     // Folder bars: one row per nesting depth above the strips, spanning their columns.
     struct Bar { juce::String folder; int depth = 0, first = 0, last = 0; };
     juce::Rectangle<int> barBounds(const Bar&) const;
+    // D144: the folder's name as its bar has room for it, and whole when the bar at `position` shortens it.
+    juce::String shownBarName(const Bar&) const;
+    juce::String barTooltip(juce::Point<int> position) const;
     bool emptyBankSpace(const juce::MouseEvent&) const;
 
     void timerCallback() override;

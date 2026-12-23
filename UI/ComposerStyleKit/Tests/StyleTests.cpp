@@ -1406,6 +1406,52 @@ int main(int argc, char** argv)
                   "ChannelNameLabel: resting text is optically centred in the name box");
         }
     }
+    // D144: names shortened to their room stay different and keep their numbers.
+    {
+        const auto bold = font(metrics::heading).boldened();
+        const auto width = [&](const juce::String& s) { return juce::GlyphArrangement::getStringWidth(bold, s); };
+        const auto shorten = [&](const juce::String& s, float room) { return shortenName(bold, s, room); };
+        const juce::StringArray names { "Violins I Legato", "Violins I Staccato", "Violins II Legato", "Violins II Staccato", "Violas Legato",
+                                        "Violoncelli Legato", "Contrabbassi Legato", "Contrabassoon Legato", "Horns 1-2 Sustain", "Horns 3-4 Sustain" };
+        juce::StringArray seen;
+        for (const auto& name : names)
+        {
+            const auto shown = shorten(name, 72.0f);
+            std::cout << "  D144 " << name << " -> " << shown << " | " << shortenNameLines(bold, name, 74.0f, 2).joinIntoString(" / ") << "\n";
+            check(width(shown) <= 72.0f && !seen.contains(shown), "D144: names that differ stay different at 72 px");
+            seen.add(shown);
+        }
+        check(shorten(names[8], 72.0f).contains("1-2") && shorten(names[9], 72.0f).contains("3-4") && shorten(names[2], 72.0f).contains("II"),
+              "D144: numbers and Roman numerals are never cut");
+        check(shorten("Violins I Legato", 72.0f).startsWith("Vln. I ") && shorten("violas legato", 72.0f).startsWith("Vla. "),
+              "D144: the instruments that collide take their usual abbreviation");
+        check(shorten("Violins I Legato", 400.0f) == "Violins I Legato" && shorten("  Odd  spacing ", 400.0f) == "  Odd  spacing ",
+              "D144: a name that fits is unchanged");
+        check(shorten({}, 72.0f).isEmpty() && shorten("Piano", 0.0f).isEmpty(), "D144: no name and no room");
+        const juce::StringArray odd { "Glockenspiel", "Solo Cello (close mic)", juce::String::fromUTF8("Fl\xc3\xbbtes tr\xc3\xa8s \xc3\xa9loign\xc3\xa9""es"), "((((((((((((((((((((((((",
+                                      "12345678901234567890123", juce::String::repeatedString("Orchestra 1-2 ", 40), "I II III IV V VI VII VIII IX X XI XII" };
+        for (const auto& name : odd)
+            for (const float room : { 10.0f, 40.0f, 72.0f, 120.0f })
+            {
+                check(width(shorten(name, room)) <= room, "D144: a shortened name never exceeds its room");
+                const auto lines = shortenNameLines(bold, name, room, 2);
+                check(lines.size() >= 1 && lines.size() <= 2, "D144: one or two lines");
+                for (const auto& line : lines) check(width(line) <= room, "D144: a line never exceeds its room");
+            }
+        check(shortenNameLines(bold, "Violins I Staccato", 74.0f, 2) == juce::StringArray { "Violins I", "Staccato" }
+                  && shortenNameLines(bold, "Violins I Legato", 74.0f, 2) == juce::StringArray { "Violins I", "Legato" }
+                  && shortenNameLines(bold, "Violoncelli 12", 74.0f, 2) == juce::StringArray { "Violoncelli", "12" }
+                  && shortenNameLines(bold, "Piano", 74.0f, 2) == juce::StringArray { "Piano" },
+              "D144: two lines break at the space that loses the least, and a name that fits keeps one");
+        ChannelNameLabel label;
+        label.setText("Violins I Staccato", juce::dontSendNotification);
+        label.setBorderSize({ 0, 4, 0, 4 });
+        label.setShortenedLines(2);
+        label.setSize(82, 36);
+        check(label.shownLines().size() == 2 && label.getText() == "Violins I Staccato"
+                  && label.getLocalBounds().toFloat().contains(label.lineArea(0, 2).getUnion(label.lineArea(1, 2))),
+              "D144: the mixer's label shows two lines inside its box and keeps the full name");
+    }
     std::cout << (failures == 0 ? "PASS" : "FAIL") << ": geometry, preview mapping, contrast, tool state, token parity and native render\n";
     return failures == 0 ? 0 : 1;
 }

@@ -885,6 +885,7 @@ void Arrangement::Timeline::focusLane(const juce::ValueTree& track, const juce::
 void Arrangement::Timeline::rebuildRows()
 {
     rows.clear();
+    shortenedNames.clear();
     // D61: a channel's open automation lanes, then the "+ Lane" gap, while its lanes are shown.
     const auto emitAutomation = [this](int channel, int depth, bool pinned)
     {

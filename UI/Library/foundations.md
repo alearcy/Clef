@@ -140,6 +140,12 @@ a full tooltip.
 that does not fit keeps its shape and ends in "…". `style::TooltipWindow` shows the whole text of a
 button or label that has no tooltip of its own.
 
+**Shortened track names** (D144). In the track headers and the mixer a name that does not fit is abbreviated by
+`style::shortenName` (one line) or `shortenNameLines` (up to two), never cut at its end: "Vln. I Leg.", "Vln. II Leg.".
+Violins, violas, cellos, contrabasses and contrabassoons take `Vln.` `Vla.` `Vc.` `Cb.` `Cbn.`; then the longest words lose
+letters, down to three and a full stop, then further without stops. Numbers and Roman numerals are never cut; "…" in the
+middle is the last resort. The full name is in the tooltip.
+
 ## Metrics
 
 Window and chrome (`composer::style::metrics`):

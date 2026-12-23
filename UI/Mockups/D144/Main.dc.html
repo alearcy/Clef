@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Track headers</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:-apple-system,"SF Pro Text",system-ui,sans-serif}
+a{color:#78B5AA}a:hover{color:#A5D2CA}
+</style>
+</helmet>
+<div style="width:744px;height:500px;box-sizing:border-box;padding:32px;background:#101A1C;color:#E3E8E5;font-family:-apple-system,'SF Pro Text',system-ui,sans-serif;font-size:13px;display:flex;flex-direction:column;gap:20px">
+<h1 style="margin:0;font-size:18px">Track headers, 320 px wide</h1>
+<div style="display:flex;gap:40px"><div style="display:flex;flex-direction:column;gap:8px">
+<div style="font-size:12px;color:#A4B5AE">Today: the end is cut</div>
+<div style="width:320px;background:#172326;border:1px solid #2B3B3D">
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="8">
+<div title="{{ r.name }}" style="height:36px;display:flex;align-items:center;gap:2px;border-bottom:1px solid #2B3B3D;box-sizing:border-box;padding-right:19px">
+<span style="width:4px;height:35px;background:{{ r.colour }}"></span>
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#A4B5AE" stroke-width="1.2" style="margin:0 4px 0 4px;flex:none"><rect x="2" y="3" width="12" height="10" rx="1.5"></rect><path d="M6 3v6M10 3v6"></path></svg>
+<b style="flex:1;font-size:13px;white-space:nowrap;overflow:hidden">{{ r.old }}</b>
+<span style="width:22px;height:20px;border-radius:4px;background:#1F2F32;color:#A4B5AE;font-size:11px;line-height:20px;text-align:center;flex:none">A</span><span style="width:22px;height:20px;border-radius:4px;background:#1F2F32;color:#A4B5AE;font-size:11px;line-height:20px;text-align:center;flex:none">♪</span><span style="width:22px;height:20px;border-radius:4px;background:#1F2F32;color:#A4B5AE;font-size:11px;line-height:20px;text-align:center;flex:none">●</span><span style="width:22px;height:20px;border-radius:4px;background:#1F2F32;color:#A4B5AE;font-size:11px;line-height:20px;text-align:center;flex:none">◂</span><span style="width:22px;height:20px;border-radius:4px;background:#1F2F32;color:#A4B5AE;font-size:11px;line-height:20px;text-align:center;flex:none">⏻</span><span style="width:22px;height:20px;border-radius:4px;background:#1F2F32;color:#A4B5AE;font-size:11px;line-height:20px;text-align:center;flex:none">✳</span><span style="width:22px;height:20px;border-radius:4px;background:#1F2F32;color:#A4B5AE;font-size:11px;line-height:20px;text-align:center;flex:none">M</span><span style="width:22px;height:20px;border-radius:4px;background:#1F2F32;color:#A4B5AE;font-size:11px;line-height:20px;text-align:center;flex:none">S</span>
+</div>
+</sc-for>
+</div></div><div style="display:flex;flex-direction:column;gap:8px">
+<div style="font-size:12px;color:#A4B5AE">Proposed: words are abbreviated</div>
+<div style="width:320px;background:#172326;border:1px solid #2B3B3D">
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="8">
+<div title="{{ r.name }}" style="height:36px;display:flex;align-items:center;gap:2px;border-bottom:1px solid #2B3B3D;box-sizing:border-box;padding-right:19px">
+<span style="width:4px;height:35px;background:{{ r.colour }}"></span>
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#A4B5AE" stroke-width="1.2" style="margin:0 4px 0 4px;flex:none"><rect x="2" y="3" width="12" height="10" rx="1.5"></rect><path d="M6 3v6M10 3v6"></path></svg>
+<b style="flex:1;font-size:13px;white-space:nowrap;overflow:hidden">{{ r.now }}</b>
+<span style="width:22px;height:20px;border-radius:4px;background:#1F2F32;color:#A4B5AE;font-size:11px;line-height:20px;text-align:center;flex:none">A</span><span style="width:22px;height:20px;border-radius:4px;background:#1F2F32;color:#A4B5AE;font-size:11px;line-height:20px;text-align:center;flex:none">♪</span><span style="width:22px;height:20px;border-radius:4px;background:#1F2F32;color:#A4B5AE;font-size:11px;line-height:20px;text-align:center;flex:none">●</span><span style="width:22px;height:20px;border-radius:4px;background:#1F2F32;color:#A4B5AE;font-size:11px;line-height:20px;text-align:center;flex:none">◂</span><span style="width:22px;height:20px;border-radius:4px;background:#1F2F32;color:#A4B5AE;font-size:11px;line-height:20px;text-align:center;flex:none">⏻</span><span style="width:22px;height:20px;border-radius:4px;background:#1F2F32;color:#A4B5AE;font-size:11px;line-height:20px;text-align:center;flex:none">✳</span><span style="width:22px;height:20px;border-radius:4px;background:#1F2F32;color:#A4B5AE;font-size:11px;line-height:20px;text-align:center;flex:none">M</span><span style="width:22px;height:20px;border-radius:4px;background:#1F2F32;color:#A4B5AE;font-size:11px;line-height:20px;text-align:center;flex:none">S</span>
+</div>
+</sc-for>
+</div></div></div>
+<div style="font-size:12px;color:#A4B5AE;line-height:18px;width:680px">Numbers and Roman numerals are never cut. A name that fits is never touched, so a wider column shows the full names. Hovering a shortened name shows it whole.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 744, "height": 500}}'>
+
+const FIXED=/\d|^(?=[IVX])(X{0,3})(IX|IV|V?I{0,3})$/;
+const TABLE=[[/^violin(s|o|i)?$/i,'Vln.'],[/^viol(a|as|e)$/i,'Vla.'],[/^violoncell(o|i|os)$/i,'Vc.'],[/^contrabb?ass(o|i|es)?$/i,'Cb.'],[/^(contrabassoons?|controfagott[oi])$/i,'Cbn.']];
+let ctx=null;
+function w(t){ if(!ctx){ctx=document.createElement('canvas').getContext('2d');} ctx.font='700 13px -apple-system, "SF Pro Text", system-ui, sans-serif'; return ctx.measureText(t).width; }
+function endCut(name,max){ if(w(name)<=max) return name; let s=name; while(s.length>1&&w(s.trimEnd()+'…')>max) s=s.slice(0,-1); return s.trimEnd()+'…'; }
+function shorten(name,max){
+  if(w(name)<=max) return name;
+  const words=name.trim().split(/\s+/).map((t)=>{ const m=t.match(/^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/u); return {lead:m[1],core:m[2],trail:m[3],keep:m[2].length,text:null}; });
+  let dot='.'; const show=()=>words.map((x)=>x.lead+(x.text??(x.keep<x.core.length?x.core.slice(0,x.keep)+dot:x.core))+x.trail).join(' ');
+  for(const x of words){ const hit=TABLE.find((r)=>r[0].test(x.core)); if(hit){ x.text=hit[1]; if(w(show())<=max) return show(); } }
+  const cut=(least)=>{ for(;;){
+    let best=null;
+    for(const x of words){ if(x.text||FIXED.test(x.core)||x.core.length<5&&x.keep===x.core.length&&least>=3||x.keep<=least) continue; if(!best||x.keep>best.keep) best=x; }
+    if(!best) return false;
+    best.keep=best.keep===best.core.length&&dot?best.keep-2:best.keep-1;
+    if(w(show())<=max) return true;
+  } };
+  if(cut(3)) return show();
+  dot=''; for(const x of words) if(x.text) x.text=x.text.replace('.','');
+  if(w(show())<=max||cut(1)) return show();
+  const s=show(); let a=Math.ceil(s.length/2),b=s.length-a;
+  while(a+b>2){ const t=s.slice(0,a).trimEnd()+'…'+s.slice(s.length-b).trimStart(); if(w(t)<=max) return t; if(a>=b) a--; else b--; }
+  return '…';
+}
+function twoLines(name,max){
+  if(w(name)<=max) return [name];
+  const t=name.trim().split(/\s+/); if(t.length<2) return [shorten(name,max)];
+  let best=null;
+  for(let i=1;i<t.length;i++){ const a=t.slice(0,i).join(' '),b=t.slice(i).join(' '),l=[shorten(a,max),shorten(b,max)];
+    const lost=(l[0]===a?0:a.length-l[0].length+1)+(l[1]===b?0:b.length-l[1].length+1), uneven=Math.abs(w(l[0])-w(l[1]));
+    if(!best||lost<best.lost||(lost===best.lost&&uneven<best.uneven)) best={l,lost,uneven}; }
+  return best.l;
+}
+
+const NAMES=[["Violins I Legato", "#78B5AA"], ["Violins I Staccato", "#78B5AA"], ["Violins II Legato", "#6F9FC4"], ["Violins II Staccato", "#6F9FC4"], ["Violas Legato", "#B79A5B"], ["Horns 1-2 Sustain", "#B8776A"], ["Horns 3-4 Sustain", "#B8776A"], ["Piano", "#9A86BD"]];
+class Component extends DCLogic {
+  renderVals() { return { rows: NAMES.map(([name,colour])=>({name,colour,old:endCut(name,72),now:shorten(name,72)})) }; }
+}
+</script>
+</body>
+</html>

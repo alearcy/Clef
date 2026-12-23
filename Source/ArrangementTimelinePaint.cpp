@@ -411,7 +411,8 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
             const int folderNameRight = x0 + folderLayout.nameRight;
             g.setColour(folderOff ? palette::disabled : palette::text);
             g.setFont(style::font(style::metrics::heading).boldened());
-            g.drawText(info.name, folderNameX, folderLineY, std::max(20, folderNameRight - folderNameX),
+            const int folderNameWidth = std::max(20, folderNameRight - folderNameX);
+            g.drawText(shownHeaderName(g, r, info.name, folderNameWidth), folderNameX, folderLineY, folderNameWidth,
                        nameLine, juce::Justification::centredLeft);
             if (visualSubtitle)
             {
@@ -584,16 +585,18 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
             if (showTranspose) nameWidth -= 20;
             g.setFont(style::font(style::metrics::heading).boldened());
             const juce::Rectangle<int> nameArea(nameX, lineY, std::max(0, nameWidth), nameLine);
-            style::paintMatchHighlight(g, g.getCurrentFont(), name, trackFilter::find(name, filter), filter.length(),
+            const auto shown = shownHeaderName(g, r, name, nameArea.getWidth());
+            const auto match = trackFilter::spans(name, { shown }, filter).front();
+            style::paintMatchHighlight(g, g.getCurrentFont(), shown, match.start, match.length,
                                        nameArea.toFloat(), juce::Justification::centredLeft);
             // D83: a disabled track's name is drawn `disabled`.
             g.setColour(owner.session.trackDisabled(identity) ? palette::disabled : hiddenMatch ? palette::secondary : palette::text);
-            g.drawText(name, nameArea, juce::Justification::centredLeft);
+            g.drawText(shown, nameArea, juce::Justification::centredLeft);
             // D78 board 1: a track that plays as written while the project is transposed shows the crossed glyph
             // after its name.
             if (showTranspose)
             {
-                const auto after = nameX + std::min(nameArea.getWidth(), juce::GlyphArrangement::getStringWidthInt(g.getCurrentFont(), name)) + 6;
+                const auto after = nameX + std::min(nameArea.getWidth(), juce::GlyphArrangement::getStringWidthInt(g.getCurrentFont(), shown)) + 6;
                 const auto mark = juce::Rectangle<float>(14.0f, 14.0f).withPosition(static_cast<float>(after), lineY + (nameLine - 14) * 0.5f);
                 style::drawIcon(g, style::Icon::transpose, mark, palette::secondary);
                 g.setColour(palette::danger);

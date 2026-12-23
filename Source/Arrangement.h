@@ -241,6 +241,8 @@ public:
     struct RowInfo { bool isFolder = false; juce::String folder; int track = -1, depth = 0; };
     std::vector<RowInfo> rowInfo() const;
     int rowOfTrackIndex(int track) const;
+    // D144: the full name of a header row whose shown name is shortened, else empty.
+    juce::String headerNameTooltip(int row) const;
     int rowTop(int row) const;
     int rowHeight(int row) const;
     int rowAt(int y) const;

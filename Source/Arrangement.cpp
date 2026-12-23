@@ -932,6 +932,7 @@ std::vector<Arrangement::RowInfo> Arrangement::rowInfo() const
         result.push_back({ row.isFolder, row.folderID, row.track, row.depth });
     return result;
 }
+juce::String Arrangement::headerNameTooltip(int row) const { return timeline->headerNameTooltip(row); }
 int Arrangement::rowOfTrackIndex(int track) const
 {
     return timeline == nullptr ? -1 : timeline->rowOfTrack(track);

@@ -215,6 +215,12 @@ private:
 // [start, start + length) of `text` drawn with `font` and `justification` in `area`.
 void paintMatchHighlight(juce::Graphics&, const juce::Font&, const juce::String& text, int start, int length,
                          juce::Rectangle<float> area, juce::Justification);
+// D144: a track name in the room it has. A name that fits is unchanged; otherwise its words are abbreviated, never its
+// numbers and Roman numerals, so names that differ at the end stay different ("Vln. I Leg.", "Vln. II Leg.").
+// The result depends on the name, the font and the width only. Message thread.
+juce::String shortenName(const juce::Font&, const juce::String& name, float width);
+// The same over up to `maximumLines` (1 or 2) lines, broken at a space where the fewest letters are lost.
+juce::StringArray shortenNameLines(const juce::Font&, const juce::String& name, float width, int maximumLines);
 
 // The host's command registry owns state and invocation; no new action registry.
 // Keep related controls together when the editor loses width to a drawer.

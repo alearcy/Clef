@@ -21,7 +21,8 @@ using channelText::widthText;
 
 // UI10.4 spacing (approved board): 8 px above the first section, 5 px sides, 3 px between the rows of a
 // group and 12 px between groups; never a rule between them.
-constexpr int gutter = 5, row = 20, rowGap = 3, topGap = 8, sectionGap = style::metrics::sectionGap, nameHeight = 24, barHeight = 20;
+constexpr int gutter = 5, row = 20, rowGap = 3, topGap = 8, sectionGap = style::metrics::sectionGap, nameHeight = 38, barHeight = 20,
+    hiddenGlyphRoom = 20; // the crossed-out eye before a hidden channel's name
 constexpr int knobHeight = 34, faderMinimum = 210, valueHeight = 16, panRowHeight = knobHeight + valueHeight + sectionGap,
     muteSoloHeight = 22, outputHeight = 24;
 // D62: the automation mode chip, under the inserts and sends, above pan; never scrolled away.
@@ -88,10 +89,13 @@ public:
         eqCurve.onOpen = [this](int slot) { ask(mixer.onEffectOpen, slot); };
         sections.addChildComponent(eqCurve);
         sections.setInterceptsMouseClicks(false, true);
-        name.setBorderSize({ 0, 4, 0, 4 });
+        name.setShortenedLines(2);
         name.setInterceptsMouseClicks(false, false);
         name.setTitle("Channel name");
-        name.onEditorShow = [this] { if (auto* editor = name.getCurrentTextEditor()) editor->addKeyListener(&tabKeys); };
+        name.onEditorShow = [this]
+        {
+            if (auto* editor = name.getCurrentTextEditor()) { editor->setJustification(juce::Justification::centred); editor->addKeyListener(&tabKeys); }
+        };
         name.onTextChange = [this]
         {
             const auto result = session.renameTrack(track, name.getText().trim());
@@ -214,6 +218,7 @@ public:
         // D101: only a search shows a D54-hidden channel; its name is dimmed.
         if (session.trackHidden(track)) name.setColour(juce::Label::textColourId, palette::secondary);
         else name.removeColour(juce::Label::textColourId);
+        name.setBorderSize({ 0, session.trackHidden(track) ? hiddenGlyphRoom : 4, 0, 4 });
         name.setTooltip(session.trackName(track) + (role == ProjectSession::TrackRole::hybrid ? juce::String()
             : " (" + trackRole::label(role) + ")") + ". Double-click to rename, right-click for the track menu, drag to reorder.");
         if (role != ProjectSession::TrackRole::master)
@@ -703,10 +708,12 @@ public:
         style::paintChannelName(g, box, boxColour);
         // D101: the search's match is washed behind the name; a D54-hidden channel shown by the search
         // carries the crossed-out eye and a dimmed name.
-        const auto trackName = session.trackName(track);
-        style::paintMatchHighlight(g, name.getFont(), trackName, trackFilter::find(trackName, mixer.filter),
-                                   mixer.filter.length(), box.reduced(3.0f, 0.0f), juce::Justification::centred);
-        if (session.trackHidden(track)) style::drawIcon(g, style::Icon::hidden, box.withWidth(box.getHeight()).reduced(5.0f), palette::secondary);
+        const auto shown = name.shownLines();
+        const auto matches = trackFilter::spans(session.trackName(track), shown, mixer.filter);
+        for (int i = 0; i < shown.size(); ++i)
+            style::paintMatchHighlight(g, name.getFont(), shown[i], matches[static_cast<size_t>(i)].start, matches[static_cast<size_t>(i)].length,
+                                       name.lineArea(i, shown.size()) + box.getPosition(), juce::Justification::centred);
+        if (session.trackHidden(track)) style::drawIcon(g, style::Icon::hidden, box.withWidth(static_cast<float>(hiddenGlyphRoom)).withSizeKeepingCentre(12.0f, 12.0f), palette::secondary);
         if (meterArea.isEmpty()) return;
         // The meter and its scale follow the fader's law over the same travel, so 0 on the cap
         // lines up with 0 on the meter.
@@ -1027,6 +1034,7 @@ Mixer::Mixer(ProjectSession& s) : session(s)
     bankView.setScrollBarsShown(false, true);
     addAndMakeVisible(bankView);
     bankContent.onPaint = [this](juce::Graphics& g) { paintBars(g); };
+    bankContent.onTooltip = [this] { return barTooltip(bankContent.getMouseXYRelative()); };
     // Nested, so the empty viewport area beyond the last strip reports double-clicks too (D93).
     bankView.addMouseListener(this, true);
     bankView.getHorizontalScrollBar().addListener(this);
@@ -1465,8 +1473,7 @@ void Mixer::paintBars(juce::Graphics& g)
         const bool collapsed = session.mixerFolderCollapsed(bar.folder);
         style::drawDisclosure(g, juce::Rectangle<float>(16.0f, 16.0f).withCentre(area.withWidth(barHeight).toFloat().getCentre()), !collapsed, palette::text);
         g.setColour(palette::text);
-        g.drawText(definition.name + (definition.hasBus() ? "  BUS" : ""), area.withTrimmedLeft(barHeight + 2),
-                   juce::Justification::centredLeft, true);
+        g.drawText(shownBarName(bar), area.withTrimmedLeft(barHeight + 2), juce::Justification::centredLeft, true);
     }
     if (dropMarker >= 0)
     {
@@ -1480,6 +1487,23 @@ juce::Rectangle<int> Mixer::barBounds(const Bar& bar) const
     const auto left = [this](int i) { return juce::isPositiveAndBelow(i, static_cast<int>(bankX.size())) ? bankX[(size_t) i] : i * style::metrics::channelWidth; };
     const int right = juce::isPositiveAndBelow(bar.last + 1, static_cast<int>(bankX.size())) ? left(bar.last + 1) : bankContent.getWidth();
     return { left(bar.first), bar.depth * barHeight, std::max(0, right - left(bar.first)), barHeight - 2 };
+}
+
+juce::String Mixer::shownBarName(const Bar& bar) const
+{
+    const auto definition = session.folder(bar.folder);
+    const auto font = style::font(style::metrics::small);
+    const juce::String suffix = definition.hasBus() ? "  BUS" : "";
+    const auto room = static_cast<float>(barBounds(bar).getWidth() - barHeight - 2) - juce::GlyphArrangement::getStringWidth(font, suffix);
+    return style::shortenName(font, definition.name, room) + suffix;
+}
+
+juce::String Mixer::barTooltip(juce::Point<int> position) const
+{
+    for (const auto& bar : bars)
+        if (barBounds(bar).contains(position))
+            if (const auto name = session.folder(bar.folder).name; !shownBarName(bar).startsWith(name)) return name;
+    return {};
 }
 
 juce::Rectangle<int> Mixer::folderBarBounds(const juce::String& folder) const

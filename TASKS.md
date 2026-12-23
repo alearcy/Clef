@@ -20,7 +20,7 @@ A spec in `Specs/` that this list does not link is done.
 
 **Important findings of the 2026-12-23 audit** (composer, 2026-12-23: after the critical ones, before the minor ones in
 `TECH_DEBT.md`). E03/D136, E13 and E14 above belong to the same group.
-- Track names that stay distinguishable when shortened, in the headers and the mixer
+- [D144 — Track names that stay distinguishable when shortened, in the headers and the mixer](Specs/D144-Readable-Track-Names.md) — implemented; composer's check on a real template pending
 - Text sizes: 11–12 px minimum from the kit's tokens, and an interface scale
 - Track header density: M, S and active states first, the rest on hover
 - FX Racks view without the Sequencer's drawing tools, snap and ruler
