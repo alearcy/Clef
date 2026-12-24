@@ -27,4 +27,5 @@
 - `ctest -R "^ReleaseUpdate$"` and `ProjectSessionTests --render-commands` in `build-release`: passed.
 - Live query with the app's own code: as 0.1.3 it finds v0.1.4 and its release page; as 0.1.4 it is up to date; an
   unreachable host gives the "Could not reach GitHub" message.
-- Open: the composer's check in the app, on a trial copy built as 0.1.3.
+- Checked by the composer in the app the same day, on a trial copy built as 0.1.3 that found v0.1.4: "Funziona".
+  The CI run listed above no longer applies: GitHub CI was removed on 2026-12-22.

@@ -2,7 +2,7 @@
 
 Extends [D125](D125-About-And-Licenses.md) and [D17](D17-Commands-And-Shortcuts.md).
 
-Status: spec and UI proposal approved by Arcy 2026-12-20; implemented (automated tests green; manual macOS check pending). [Evidence](../Evidence/D138-Release-Update-Notice.md).
+Status: spec and UI proposal approved by Arcy 2026-12-20; implemented and accepted by the composer on macOS 2026-12-24. [Evidence](../Evidence/D138-Release-Update-Notice.md).
 
 ## Purpose
 
