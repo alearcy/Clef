@@ -1197,8 +1197,19 @@ void ProjectSession::restoreSelection()
                 if (!part.audio && !partFrozen(part.identity)) { clip = findPart(part.identity); break; }
     }
     const auto tracks = channelTracks(*edit);
-    for (auto* current : tracks)
-        if (current->state == track) { setActiveTrack(track); return; }
+    const auto exists = [&tracks](const juce::ValueTree& state)
+    { return std::any_of(tracks.begin(), tracks.end(), [&state](auto* current) { return current->state == state; }); };
+    if (exists(track))
+    {
+        // Several selected tracks stay selected through a cut or an undo, as far as they still exist.
+        auto kept = trackSelection;
+        kept.erase(std::remove_if(kept.begin(), kept.end(), [&](const auto& state) { return !exists(state); }), kept.end());
+        const auto anchor = exists(trackAnchor) ? trackAnchor : track;
+        const bool several = kept.size() > 1 && std::find(kept.begin(), kept.end(), track) != kept.end();
+        setActiveTrack(track);
+        if (several) restoreTrackSelection({ track, anchor, std::move(kept) });
+        return;
+    }
     setActiveTrack(clip ? clip->getTrack()->state : (tracks.isEmpty() ? juce::ValueTree() : tracks[0]->state));
 }
 te::RackInstance* instrumentRackOf(te::AudioTrack& track)

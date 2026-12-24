@@ -309,6 +309,8 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
         add_test(NAME AudioFadesSession COMMAND ProjectSessionTests --audio-fades)
         set_tests_properties(AudioFadesSession PROPERTIES TIMEOUT 60 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
         add_test(NAME AudioFadesUI COMMAND ProjectSessionTests --audio-fades-ui)
+        add_test(NAME SelectedTracksUI COMMAND ProjectSessionTests --selected-tracks-ui)
+        set_tests_properties(SelectedTracksUI PROPERTIES TIMEOUT 90)
         add_test(NAME AudioTakesUI COMMAND ProjectSessionTests --audio-takes-ui)
         set_tests_properties(AudioFadesUI PROPERTIES TIMEOUT 90)
         # D71: part-edge time stretch; the session checks fail on any assertion, the window checks share the app's.

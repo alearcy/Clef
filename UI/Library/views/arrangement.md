@@ -43,6 +43,12 @@ from a 6-pixel end band in whole beats (Alt free); a trim that would cut a note 
 status message. Folder stripes carry members' parts as dimmed miniatures (45 %), one band per
 member, clipped to the stripe, never editable. A Select drag from empty space draws the
 [range overlay](../components/range-overlay.md); a click there, or Esc, deselects every part. Parts lift with a shadow while dragged. Cmd-drag copies instead (the part, or the whole selection when the pressed part is in it, to any track that takes it): the originals stay drawn at 35 % of their track colour with a 1-pixel edge under the lifted copies; Cmd-click without a drag still toggles the part. Dragging a selected track's header moves every selected track with it, in their order; a click without a drag selects that track alone.
+- **Several selected tracks** (composer, 2026-12-17): a gesture on a part of one of them acts on all of them, in one
+  undo step, and leaves them selected. A move and a fade in take the parts that start with it, a fade out the parts
+  that end with it, Option-drag on a fade's curve the same parts; the scissors and Split at Playhead cut every part under
+  the line, and Fade In to / Out from Playhead act on every audio part the playhead is inside. Linked parts are selected while
+  pressed; a click without a drag selects that one part and its track. A part on another track is alone.
+  Several selected parts fade together too, as they move and cut.
 - Motion (UI13): parts an edit only adds fade in (`base`), parts it only removes fade out (`fast`);
   a move, a split or their undo do not. Zoom commands and Fit glide the view (`base`); wheel and
   trackpad zoom stay direct.

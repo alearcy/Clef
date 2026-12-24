@@ -32,6 +32,10 @@ composer expects from Logic or Cubase. Audio parts only: MIDI parts have no fade
   (`s.sss s`, the D05 trim readout's style). One gesture = one undo step.
 - **Snap**: free by default (audio parts are locked to absolute time); holding **Cmd** snaps the fade's end to
   the adaptive grid (D39).
+- **Several at once**: on one of several selected parts, or on a part of one of several selected tracks (with the parts
+  of the others that start with it for a fade in, end with it for a fade out), the handle and Option-drag set every one of
+  them to the same length or shape, in one undo step; each fade stops at its own part's limit, MIDI parts and
+  crossfaded edges are left out.
 - **Limits**: a fade never exceeds its part; fade in + fade out never exceed the part's length (the dragged
   fade stops at the other one). Trimming or splitting a part shortens a fade that no longer fits.
 - **Split** (D92, Split at playhead): the left piece keeps the fade in, the right piece keeps the fade out; the
@@ -73,7 +77,8 @@ Registered in the shared registry, listed in Actions and Commands search, with a
 default binding. Available when at least one selected part is an audio part (or as stated).
 
 - **Fade In to Playhead**: on each selected audio part the playhead is inside, the fade in runs from the part's
-  start to the playhead (the fade out shortens if needed).
+  start to the playhead (the fade out shortens if needed). With several tracks selected, also on every audio part of
+  those tracks the playhead is inside.
 - **Fade Out from Playhead**: likewise, from the playhead to the part's end.
 - **Remove Fades**: removes the fade in, fade out and crossfades of the selected audio parts.
 - **Crossfade Selected Parts**: for each pair of selected audio parts on one track that touch or overlap, makes

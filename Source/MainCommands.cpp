@@ -1563,9 +1563,9 @@ void MainComponent::initialiseCommands()
     // D70: fades and crossfades act on the selected audio parts; the shapes on those that have that fade.
     const auto fades = [this](juce::Result result) { showResult(result); refresh(); };
     const auto audioEditable = [this, editable] { return editable() && !session.isRecording(); };
-    add(command::fadeInToPlayhead, "Fade In to Playhead", "Arrangement", "Fade the selected audio parts in from their start to the playhead", {},
+    add(command::fadeInToPlayhead, "Fade In to Playhead", "Arrangement", "Fade the selected audio parts, or those of several selected tracks, in from their start to the playhead", {},
         [this, fades] { fades(session.fadeToPlayhead(true)); }, [this, audioEditable] { return audioEditable() && session.canFadeToPlayhead(true); });
-    add(command::fadeOutFromPlayhead, "Fade Out from Playhead", "Arrangement", "Fade the selected audio parts out from the playhead to their end", {},
+    add(command::fadeOutFromPlayhead, "Fade Out from Playhead", "Arrangement", "Fade the selected audio parts, or those of several selected tracks, out from the playhead to their end", {},
         [this, fades] { fades(session.fadeToPlayhead(false)); }, [this, audioEditable] { return audioEditable() && session.canFadeToPlayhead(false); });
     add(command::removeFades, "Remove Fades", "Arrangement", "Remove the fades and crossfades of the selected audio parts; an overlap then sums", {},
         [this, fades] { fades(session.removeAudioFades(session.selectedArrangementParts())); },

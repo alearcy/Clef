@@ -688,12 +688,15 @@ void Arrangement::Timeline::mouseDown(const juce::MouseEvent& e)
             previewTrack = moving.track;
             // Pressing a part of a multi-selection keeps it for a group drag; a click without a
             // drag collapses the selection to that part on release.
-            const bool group = owner.session.isPartSelected(moving.identity) && owner.session.selectedArrangementParts().size() > 1;
-            if (group) owner.session.setActivePart(moving.identity);
-            else owner.session.selectPart(moving.identity);
+            // With several tracks selected, the parts that start with it on those tracks move along.
+            const auto targets = gestureParts(moving, Align::start);
+            const bool selected = owner.session.isPartSelected(moving.identity);
+            const auto tracks = selectGestureParts(moving, targets);
             if (owner.onChanged) owner.onChanged();
             dragging = true;
-            groupDrag = group;
+            groupDrag = targets.size() > 1;
+            collapseReopens = selected;
+            draggedTracks = tracks;
             dragMoved = false;
             beginDragAutoRepeat(30);
             return;
@@ -1237,21 +1240,28 @@ void Arrangement::Timeline::mouseUp(const juce::MouseEvent& e)
         repaint();
         return;
     }
-    if (groupDrag)
+    const bool group = std::exchange(groupDrag, false);
+    const auto tracks = std::exchange(draggedTracks, std::nullopt);
+    if (dragMoved)
     {
-        groupDrag = false;
-        if (!dragMoved)
+        const auto result = group ? owner.session.moveParts(owner.session.selectedArrangementParts(), previewTrack - moving.track,
+                                                            previewStart - moving.start)
+                                  : owner.session.movePart(moving.identity, previewTrack, previewStart);
+        // The move selected one track; the parts of a sideways one are still on the selected tracks.
+        if (tracks && previewTrack == moving.track) owner.session.restoreTrackSelection(*tracks);
+        owner.apply(result);
+    }
+    else if (group || tracks)
+    {
+        if (group && collapseReopens)
         {
             collapsedSelection = owner.session.selectedArrangementParts();
             collapsedOn = moving.identity;
             collapsedAt = juce::Time::getMillisecondCounterHiRes();
-            owner.session.selectPart(moving.identity);
-            if (owner.onChanged) owner.onChanged();
         }
-        else owner.apply(owner.session.moveParts(owner.session.selectedArrangementParts(), previewTrack - moving.track,
-                                                 previewStart - moving.start));
+        owner.session.selectPart(moving.identity);
+        if (owner.onChanged) owner.onChanged();
     }
-    else if (dragMoved) owner.apply(owner.session.movePart(moving.identity, previewTrack, previewStart));
     repaint();
 }
 
@@ -1291,6 +1301,7 @@ void Arrangement::Timeline::cancel()
     dropDepth = 0;
     dropBeforeFolder.clear();
     dragging = scrubbingPlayhead = groupDrag = copyDrag = false;
+    draggedTracks.reset();
     if (marqueeArmed) { marqueeArmed = false; marqueeHits.clear(); marqueeRect = {}; repaint(); }
     if (locatorGesture) { locatorGesture.reset(); lane.repaint(); }
     resizingPart = {};

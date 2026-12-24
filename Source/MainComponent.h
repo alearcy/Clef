@@ -115,6 +115,7 @@ friend struct TemplateUIChecks;
     friend struct PlayheadUIChecks; // D143
     friend struct InterfaceScaleChecks; // D145
     friend struct AudioFadeUIChecks;
+    friend struct SelectedTracksUIChecks;
     friend struct AudioTakesUIChecks;
     friend struct UIPerformanceChecks;
     friend struct StretchUIChecks;

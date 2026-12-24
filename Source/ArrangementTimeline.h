@@ -1541,11 +1541,13 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     // D46: part multi-selection state: the last plain-clicked part anchors Shift ranges.
     juce::ValueTree rangeAnchor;
     bool groupDrag = false, dragMoved = false, marqueeArmed = false, marqueeExtend = false;
+    std::optional<ProjectSession::TrackSelection> draggedTracks; // several selected tracks a part drag keeps selected
     bool copyDrag = false; // Cmd-drag of parts: the drop copies them, the originals stay
     // D46/D73: the selection a click on one of its parts collapsed, kept for the double-click that may follow, so
     // the double-click opens the whole selection with that part active.
     std::vector<juce::ValueTree> collapsedSelection;
     juce::ValueTree collapsedOn;
+    bool collapseReopens = false; // the pressed part was already selected with others, not joined by the press
     double collapsedAt = 0;
     juce::Point<float> marqueeDown;
     juce::Rectangle<float> marqueeRect;
@@ -1588,10 +1590,15 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     std::vector<juce::ValueTree> cutTargetsAt(juce::Point<float> position) const
     {
         const auto part = position.y >= bodyTop() ? partAt(position) : std::nullopt;
-        if (!part) return {};
-        const auto selected = owner.session.selectedArrangementParts();
-        return contains(selected, part->identity) ? selected : std::vector<juce::ValueTree> { part->identity };
+        return part ? gestureParts(*part, Align::any) : std::vector<juce::ValueTree> {};
     }
+    // The parts a move, fade or cut on `pressed` acts on: every selected part when it is one of several; else, when
+    // its track is one of several selected tracks, the parts of all of them that line up with it; else that part.
+    enum class Align { start, end, any };
+    std::vector<juce::ValueTree> gestureParts(const PartInfo& pressed, Align) const;
+    // Selects them with `pressed` active. Several selected tracks stay selected, and are returned; a plain
+    // selection of a part would leave its own track only.
+    std::optional<ProjectSession::TrackSelection> selectGestureParts(const PartInfo& pressed, const std::vector<juce::ValueTree>& parts);
     double cutBeatAt(juce::Point<float> at, bool alt) const
     {
         const auto beat = beatAt(at.x);
@@ -1790,7 +1797,8 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     static constexpr float fadeHandleSize = 7.0f, fadeHandleZone = 10.0f, fadeMinimumWidth = 24.0f;
     struct FadeDrag
     {
-        juce::ValueTree part;
+        juce::ValueTree part;                // the pressed one, whose fade the readout shows
+        std::vector<juce::ValueTree> parts; // every part that takes its length
         bool fadeIn = true;
         double original = 0, preview = 0, limit = 0, start = 0, end = 0;
         float downX = 0, originX = 0;   // the press and the fade's end then: the end follows the pointer's travel
@@ -1800,6 +1808,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     struct ShapeDrag
     {
         juce::ValueTree part;
+        std::vector<juce::ValueTree> parts;
         ProjectSession::FadeEdge edge = ProjectSession::FadeEdge::in;
         std::vector<FadeShape> choices;
         int original = 0, preview = 0;

@@ -295,6 +295,7 @@ private:
     friend struct StretchModeUIChecks; // D75: the Stretch Mode submenus
     friend struct PlayheadUIChecks; // D143
     friend struct AudioFadeUIChecks; // D70: fade handles, gestures, chips and snapshots
+    friend struct SelectedTracksUIChecks;
     friend struct AudioTakesUIChecks; // D76: take lanes, cut crossfades and slip
     friend struct AudioQuantiseUIChecks; // D73: the audio part menu rows
     friend struct TimelineSelectionUIChecks; // D113: the ruler gesture and its snapshot

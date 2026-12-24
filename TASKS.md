@@ -42,7 +42,8 @@ Done.
 
 
 **Fixes from the 2026-12-17 review (open).** Each needs a repro on the Mac before a change:
-- Several selected tracks: move and fades apply to every selected track (cut and arm already do)
+- Several selected tracks: move and fades apply to every selected track, the scissors too ([arrangement](UI/Library/views/arrangement.md)) —
+  implemented; the composer's check in the app is pending
 
 **Templates and presets.** Done.
 

@@ -989,8 +989,9 @@ auto Arrangement::Timeline::fadeLayout(const PartInfo& part, juce::Rectangle<flo
     l.fadeIn = view->fadeInSeconds; l.fadeOut = view->fadeOutSeconds;
     l.overlapIn = view->overlapInSeconds; l.overlapOut = view->overlapOutSeconds;
     l.inShape = view->fadeInShape; l.outShape = view->fadeOutShape;
-    if (fadeDrag && fadeDrag->part == part.identity) (fadeDrag->fadeIn ? l.fadeIn : l.fadeOut) = fadeDrag->preview;
-    if (shapeDrag && shapeDrag->part == part.identity)
+    if (fadeDrag && contains(fadeDrag->parts, part.identity) && (fadeDrag->fadeIn ? l.overlapIn : l.overlapOut) <= 0)
+        (fadeDrag->fadeIn ? l.fadeIn : l.fadeOut) = std::min(fadeDrag->preview, std::max(0.0, view->lengthSeconds - (fadeDrag->fadeIn ? l.fadeOut : l.fadeIn)));
+    if (shapeDrag && contains(shapeDrag->parts, part.identity))
         (shapeDrag->edge == ProjectSession::FadeEdge::out ? l.outShape : l.inShape) = shapeDrag->choices[(size_t) shapeDrag->preview];
     // Seconds to pixels from the part's own start (its fade in) and end (its fade out), so a trim or resize
     // preview keeps each fade on its edge.
@@ -1046,7 +1047,7 @@ void Arrangement::Timeline::paintFades(juce::Graphics& g, const PartInfo& part, 
     // An overlap at the start (a crossfade or a summed overlap) is drawn by paintOverlap, over both parts.
     if (l.overlapIn <= 0 && l.fadeIn > 0) curve(rect.getX(), l.inEnd, l.inShape, true);
     if (l.overlapOut <= 0 && l.fadeOut > 0) curve(l.outStart, rect.getRight(), l.outShape, false);
-    const bool dragging = fadeDrag && fadeDrag->part == part.identity;
+    const bool dragging = fadeDrag && contains(fadeDrag->parts, part.identity);
     if (rect.getWidth() < fadeMinimumWidth || !(dragging || hoverAudio == part.identity || owner.session.isPartSelected(part.identity))) return;
     const auto handle = [&](float centre, bool active)
     {
@@ -1149,13 +1150,15 @@ auto Arrangement::Timeline::fadeShapeOn(const PartInfo& part, juce::Point<float>
 void Arrangement::Timeline::beginFadeDrag(const FadeHit& hit, float x)
 {
     partKeyboardTarget = true;
-    owner.session.selectPart(hit.part.identity);
+    const auto parts = gestureParts(hit.part, hit.fadeIn ? Align::start : Align::end);
+    selectGestureParts(hit.part, parts);
     if (owner.onChanged) owner.onChanged();
     const auto view = audioView(hit.part.identity);
     if (!view) return;
     // Armed after the selection's refresh, which cancels gestures.
     FadeDrag drag;
     drag.part = hit.part.identity;
+    drag.parts = parts;
     drag.fadeIn = hit.fadeIn;
     drag.original = drag.preview = hit.fadeIn ? view->fadeInSeconds : view->fadeOutSeconds;
     drag.limit = std::max(0.0, view->lengthSeconds - (hit.fadeIn ? view->fadeOutSeconds : view->fadeInSeconds));
@@ -1170,14 +1173,18 @@ void Arrangement::Timeline::beginFadeDrag(const FadeHit& hit, float x)
 
 void Arrangement::Timeline::beginShapeDrag(const ShapeHit& hit, float y)
 {
+    using Edge = ProjectSession::FadeEdge;
     partKeyboardTarget = true;
-    owner.session.selectPart(hit.part.identity);
+    // A crossfade belongs to its own pair of parts.
+    const auto parts = hit.edge == Edge::crossfade ? std::vector<juce::ValueTree> { hit.part.identity }
+                                                   : gestureParts(hit.part, hit.edge == Edge::in ? Align::start : Align::end);
+    selectGestureParts(hit.part, parts);
     if (owner.onChanged) owner.onChanged();
     const auto view = audioView(hit.part.identity);
     if (!view) return;
-    using Edge = ProjectSession::FadeEdge;
     ShapeDrag drag;
     drag.part = hit.part.identity;
+    drag.parts = parts;
     drag.edge = hit.edge;
     drag.choices = hit.edge == Edge::crossfade ? std::vector<FadeShape> { FadeShape::convex, FadeShape::linear }
                                                : std::vector<FadeShape> { FadeShape::linear, FadeShape::convex, FadeShape::concave, FadeShape::sCurve };
@@ -1220,7 +1227,7 @@ void Arrangement::Timeline::endFadeGesture()
     {
         const auto drag = *std::exchange(fadeDrag, std::nullopt);
         repaint();
-        if (std::abs(drag.preview - drag.original) > 1.0e-9) owner.apply(owner.session.setAudioFade(drag.part, drag.fadeIn, drag.preview));
+        if (std::abs(drag.preview - drag.original) > 1.0e-9) owner.apply(owner.session.setAudioFades(drag.parts, drag.fadeIn, drag.preview));
     }
     if (shapeDrag)
     {
@@ -1229,7 +1236,7 @@ void Arrangement::Timeline::endFadeGesture()
         if (drag.preview == drag.original) return;
         const auto shape = drag.choices[(size_t) drag.preview];
         owner.apply(drag.edge == Edge::crossfade ? owner.session.setCrossfadeShape(drag.part, shape)
-                                                 : owner.session.setAudioFadeShape({ drag.part }, drag.edge, shape));
+                                                 : owner.session.setAudioFadeShape(drag.parts, drag.edge, shape));
     }
 }
 

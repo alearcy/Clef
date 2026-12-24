@@ -101,6 +101,7 @@ void require(bool condition, const char* message)
 #include "AudioEditingUIChecks.h"
 #include "AudioFadeChecks.h"
 #include "AudioFadeUIChecks.h"
+#include "SelectedTracksUIChecks.h"
 #include "AudioTakesUIChecks.h"
 #include "StretchChecks.h"
 #include "RangeSelectionChecks.h"
@@ -652,6 +653,12 @@ int main(int argc, char** argv)
         if (argc > 1 && juce::String(argv[1]) == "--audio-takes-ui")
         {
             composer::AudioTakesUIChecks::run(directory, argc > 2 ? juce::File(argv[2]) : juce::File());
+            directory.deleteRecursively();
+            return 0;
+        }
+        if (argc > 1 && juce::String(argv[1]) == "--selected-tracks-ui")
+        {
+            composer::SelectedTracksUIChecks::run(directory);
             directory.deleteRecursively();
             return 0;
         }

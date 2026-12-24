@@ -88,3 +88,14 @@ answer walked every part of the project. The preview is now computed once per pa
 dragged frame before, 0.1–0.2 s after; not moving, a paint takes about 50 ms. Not yet confirmed by the composer.
 Still slow and unchanged: the first paint after a drop (0.6–0.9 s), the drop itself (0.25 s), and about 17 % of the
 message thread spent idle refreshing track headers.
+
+## 2026-12-24 — gestures on several selected tracks
+
+- Composer, 2026-12-17: with several tracks selected, a cut, a move and fades must act on all of them, as REC does.
+- Reproduced with `ProjectSessionTests --selected-tracks-ui` ("a move takes the lined-up part of the other selected track"
+  failed). Cause: pressing a part selects its track alone, so the gesture never knew about the others. Split at Playhead
+  read the selected tracks itself; the scissors did not.
+- Fixed in the gestures (`gestureParts`, `selectGestureParts`), `setAudioFades` and `playheadFadeParts`. `restoreSelection` also
+  reduced several selected tracks to one after every cut and undo; it now keeps those that still exist.
+- `ctest` in `build-release`: 109/109 without the `needs-*` tests and LoadTest100, which were not run except AraUI.
+  Not yet checked by the composer in the app.

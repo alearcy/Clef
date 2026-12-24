@@ -229,22 +229,39 @@ void ProjectSession::sumOverlaps(te::AudioTrack& track, juce::UndoManager* histo
 //==============================================================================
 juce::Result ProjectSession::setAudioFade(const juce::ValueTree& identity, bool fadeIn, double seconds)
 {
-    auto* part = findAudioPart(identity);
-    if (!part) return juce::Result::fail("Only audio parts have fades.");
+    return setAudioFades({ identity }, fadeIn, seconds);
+}
+juce::Result ProjectSession::setAudioFades(const std::vector<juce::ValueTree>& identities, bool fadeIn, double seconds)
+{
     if (!std::isfinite(seconds)) return juce::Result::fail("Invalid fade length.");
-    const auto overlap = overlapOf(*part);
-    if ((fadeIn ? overlap.in : overlap.out) > epsilon)
-        return juce::Result::fail("A crossfade lasts as long as the overlap: move or trim the parts to change it.");
-    const auto length = part->getPosition().getLength().inSeconds();
-    auto in = part->getFadeIn().inSeconds(), out = part->getFadeOut().inSeconds();
-    auto& fade = fadeIn ? in : out;
-    const auto previous = fade;
-    // The dragged fade stops at the other one.
-    fade = std::clamp(seconds, 0.0, std::max(0.0, length - (fadeIn ? out : in)));
-    if (std::abs(fade - previous) < 1.0e-9) return juce::Result::ok();
+    struct Change { te::WaveAudioClip* part; double in, out; bool isNew; };
+    std::vector<Change> changes;
+    bool audio = false, free = false;
+    for (const auto& identity : identities)
+    {
+        auto* part = findAudioPart(identity);
+        if (!part) continue;
+        audio = true;
+        const auto overlap = overlapOf(*part);
+        if ((fadeIn ? overlap.in : overlap.out) > epsilon) continue;
+        free = true;
+        const auto length = part->getPosition().getLength().inSeconds();
+        auto in = part->getFadeIn().inSeconds(), out = part->getFadeOut().inSeconds();
+        auto& fade = fadeIn ? in : out;
+        const auto previous = fade;
+        // The dragged fade stops at the other one.
+        fade = std::clamp(seconds, 0.0, std::max(0.0, length - (fadeIn ? out : in)));
+        if (std::abs(fade - previous) >= 1.0e-9) changes.push_back({ part, in, out, previous <= 0 && fade > 0 });
+    }
+    if (!audio) return juce::Result::fail("Only audio parts have fades.");
+    if (!free) return juce::Result::fail("A crossfade lasts as long as the overlap: move or trim the parts to change it.");
+    if (changes.empty()) return juce::Result::ok();
     edit->getUndoManager().beginNewTransaction(fadeIn ? "Fade in" : "Fade out");
-    if (previous <= 0 && fade > 0) setShape(*part, fadeIn, equalPower); // a new fade is Convex
-    writeFades(*part, in, out);
+    for (const auto& change : changes)
+    {
+        if (change.isNew) setShape(*change.part, fadeIn, equalPower); // a new fade is Convex
+        writeFades(*change.part, change.in, change.out);
+    }
     reconcileAudioTakes(&edit->getUndoManager()); // D76: a host's edge fades reach its segments
     modified = true;
     return juce::Result::ok();
@@ -326,10 +343,20 @@ juce::Result ProjectSession::setCrossfadeShape(const juce::ValueTree& identity, 
 }
 
 //==============================================================================
+std::vector<juce::ValueTree> ProjectSession::playheadFadeParts() const
+{
+    auto result = selectedArrangementParts();
+    if (trackSelection.size() < 2) return result;
+    for (const auto& part : parts())
+        if (part.audio && std::find(trackSelection.begin(), trackSelection.end(), trackIdentity(part.track)) != trackSelection.end()
+            && !partFrozen(part.identity) && std::find(result.begin(), result.end(), part.identity) == result.end())
+            result.push_back(part.identity);
+    return result;
+}
 bool ProjectSession::canFadeToPlayhead(bool fadeIn) const
 {
     const auto now = secondsAtBeat(positionInBeats());
-    for (const auto& identity : selectedArrangementParts())
+    for (const auto& identity : playheadFadeParts())
         if (auto* part = findAudioPart(identity))
         {
             const auto position = part->getPosition();
@@ -344,7 +371,7 @@ juce::Result ProjectSession::fadeToPlayhead(bool fadeIn)
     if (!canFadeToPlayhead(fadeIn)) return juce::Result::fail("Put the playhead inside a selected audio part.");
     const auto now = secondsAtBeat(positionInBeats());
     edit->getUndoManager().beginNewTransaction(fadeIn ? "Fade in to playhead" : "Fade out from playhead");
-    for (const auto& identity : selectedArrangementParts())
+    for (const auto& identity : playheadFadeParts())
         if (auto* part = findAudioPart(identity))
         {
             const auto position = part->getPosition();

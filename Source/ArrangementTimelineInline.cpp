@@ -578,6 +578,33 @@ void Arrangement::Timeline::collectErase(juce::Point<float> position, bool begin
         }
 }
 
+std::vector<juce::ValueTree> Arrangement::Timeline::gestureParts(const PartInfo& pressed, Align align) const
+{
+    if (const auto selected = owner.session.selectedArrangementParts(); selected.size() > 1 && contains(selected, pressed.identity)) return selected;
+    const auto& tracks = owner.session.selectedTrackIdentities();
+    if (tracks.size() < 2 || !contains(tracks, owner.session.trackIdentity(pressed.track))) return { pressed.identity };
+    const auto near = [](double a, double b) { return std::abs(a - b) < 1.0e-3; };
+    std::vector<juce::ValueTree> result;
+    for (const auto& part : owner.session.parts())
+        if (contains(tracks, owner.session.trackIdentity(part.track)) && !owner.session.partFrozen(part.identity)
+            && (align == Align::any || part.identity == pressed.identity
+                || (align == Align::start ? near(part.start, pressed.start) : near(part.start + part.length, pressed.start + pressed.length))))
+            result.push_back(part.identity);
+    return result;
+}
+
+std::optional<ProjectSession::TrackSelection> Arrangement::Timeline::selectGestureParts(const PartInfo& pressed, const std::vector<juce::ValueTree>& parts)
+{
+    auto tracks = owner.session.trackSelectionState();
+    const auto track = owner.session.trackIdentity(pressed.track);
+    if (parts.size() > 1) owner.session.selectParts(parts, pressed.identity);
+    else owner.session.selectPart(pressed.identity);
+    if (tracks.tracks.size() < 2 || !contains(tracks.tracks, track)) return {};
+    tracks.active = track;
+    owner.session.restoreTrackSelection(tracks);
+    return tracks;
+}
+
 void Arrangement::Timeline::beginCut(const juce::MouseEvent& e)
 {
     partKeyboardTarget = true;

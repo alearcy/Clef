@@ -1364,6 +1364,8 @@ public:
     // D70 fades and crossfades. A fade's length is clamped so the two fades never exceed the part; an edge
     // that is part of a crossfade has no fade of its own (its length is the overlap). One undo step each.
     juce::Result setAudioFade(const juce::ValueTree& part, bool fadeIn, double seconds);
+    // The same length on several parts, each clamped to its own room; MIDI parts and crossfaded edges are left out.
+    juce::Result setAudioFades(const std::vector<juce::ValueTree>& parts, bool fadeIn, double seconds);
     // The shape of the fade in, fade out or crossfade of the given audio parts that have one; a crossfade
     // takes Convex (Equal power) or Linear (Equal gain) and sets both of its sides.
     juce::Result setAudioFadeShape(const std::vector<juce::ValueTree>& parts, FadeEdge, tracktion::AudioFadeCurve::Type);
@@ -1373,8 +1375,10 @@ public:
     // The shape the given parts share on that edge, for the menu's ticks; none when they differ or have none.
     std::optional<tracktion::AudioFadeCurve::Type> audioFadeShape(const std::vector<juce::ValueTree>& parts, FadeEdge) const;
     // Fade In to Playhead / Fade Out from Playhead on the selected audio parts the playhead is inside.
+    // With several tracks selected, also on every audio part of those tracks that the playhead is inside.
     juce::Result fadeToPlayhead(bool fadeIn);
     bool canFadeToPlayhead(bool fadeIn) const;
+    std::vector<juce::ValueTree> playheadFadeParts() const;
     // Removes the fades and crossfades of the given audio parts; a removed crossfade's overlap sums.
     juce::Result removeAudioFades(const std::vector<juce::ValueTree>& parts);
     bool canRemoveAudioFades(const std::vector<juce::ValueTree>& parts) const;
