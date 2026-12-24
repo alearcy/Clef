@@ -599,6 +599,9 @@ static void snapshotMidiNodes(const juce::File& directory)
                               rackNode::transposeType, rackNode::channelType, rackNode::midiMergeType, rackNode::articulationType,
                               rackNode::rangeGuardType, rackNode::ccRemapType, rackNode::arpeggiatorType })
         require(main.session.addRackNode(rack, type, { 0.2f, 0.2f }).wasOk(), "Snapshots: every MIDI node");
+    const auto model = main.session.rack(rack);
+    const auto remap = std::find_if(model->nodes.begin(), model->nodes.end(), [](const auto& node) { return node.type == rackNode::ccRemapType; });
+    require(remap != model->nodes.end() && main.session.setRackNodeText(rack, remap->id, "map", "1>11 2>21").wasOk(), "Snapshots: remap rows");
     main.refresh();
     snapshotNodes(main);
 }

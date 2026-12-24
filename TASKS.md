@@ -37,9 +37,7 @@ Done.
 
 **5 Automation.** Done.
 
-**UI pass.**
-- UI19 — Disclosure arrows readable everywhere: expand and fold arrows (rack node fold, file, plugin and preset lists, render folders, assistant rows, take-lane menu, REC chip) now use the kit chevron; GUI checked on Mac. Open: the "▾" text after menu-button labels, and the ▸ buttons of the rack modulation rows
-
+**UI pass.** Done.
 
 **Fixes from the 2026-12-17 review.** Done.
 

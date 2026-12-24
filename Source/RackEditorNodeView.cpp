@@ -1727,8 +1727,8 @@ void RackEditor::NodeView::paint(juce::Graphics& g)
             g.drawText(i == 0 ? "Low" : "High", splitFields[i]->getBounds().translated(-34, 0).withWidth(30), juce::Justification::centredRight, false);
     if (node.type == rackNode::ccRemapType)
         for (const auto& [from, to] : remapRows)
-            g.drawText(juce::String::fromUTF8("▸"), juce::Rectangle<int>(from->getRight(), from->getY(), to->getX() - from->getRight(), from->getHeight()),
-                       juce::Justification::centred, false);
+            style::drawDisclosure(g, juce::Rectangle<int>(from->getRight(), from->getY(), to->getX() - from->getRight(), from->getHeight()).toFloat(),
+                                  false, palette::secondary, 14.0f);
     if (node.type == rackNode::arpeggiatorType)
         for (auto& control : controls)
             if (auto* b = dynamic_cast<juce::TextButton*>(control.get()); b != nullptr && b->getTitle() == "Fewer steps")
