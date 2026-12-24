@@ -98,4 +98,4 @@ message thread spent idle refreshing track headers.
 - Fixed in the gestures (`gestureParts`, `selectGestureParts`), `setAudioFades` and `playheadFadeParts`. `restoreSelection` also
   reduced several selected tracks to one after every cut and undo; it now keeps those that still exist.
 - `ctest` in `build-release`: 109/109 without the `needs-*` tests and LoadTest100, which were not run except AraUI.
-  Not yet checked by the composer in the app.
+- Checked by the composer in the app the same day: "funziona tutto".

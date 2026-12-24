@@ -41,9 +41,7 @@ Done.
 - UI19 — Disclosure arrows readable everywhere: expand and fold arrows (rack node fold, file, plugin and preset lists, render folders, assistant rows, take-lane menu, REC chip) now use the kit chevron; GUI checked on Mac. Open: the "▾" text after menu-button labels, and the ▸ buttons of the rack modulation rows
 
 
-**Fixes from the 2026-12-17 review (open).** Each needs a repro on the Mac before a change:
-- Several selected tracks: move and fades apply to every selected track, the scissors too ([arrangement](UI/Library/views/arrangement.md)) —
-  implemented; the composer's check in the app is pending
+**Fixes from the 2026-12-17 review.** Done.
 
 **Templates and presets.** Done.
 
