@@ -32,3 +32,11 @@ Approved by the composer the same day ("Approvo, procedi"), with the mockup.
 - Library snapshots: 63 renewed from the tests and two added. Left as they were because the present test render no longer shows their
   subject: `audio-gain-badges`, `stretch-badge`, `strip-silence-preview`, `piano-roll-transpose`, `glue-stroke`. Those with no test
   render (arrangement, mixer, transcription, score layout and window pictures) were not renewed.
+
+## 2026-12-24 — first check by the composer
+
+- Text sizes: approved ("i testi vanno molto bene"). Still to check: 125 and 150 %, and the plugin windows.
+- Opening and closing the Browser and the Mixer felt slow in the Debug build and is smooth in `build-release` (RelWithDebInfo).
+- Measured with `ProjectSessionTests --ui-performance-project <copy of Audio.composer> panels` (2560 × 1440, software paint of the whole
+  window), Debug against RelWithDebInfo: the call that opens 66 / 23–35 ms (Browser) and 80 / 25–34 ms (Mixer); one frame, layout
+  and paint, 25 / 12 ms and 38 / 12 ms. The code from before D145 was not measured.

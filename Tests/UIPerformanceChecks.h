@@ -227,6 +227,7 @@ struct UIPerformanceChecks
         const auto arrangement = main.getLocalArea(&main.arrangement, main.arrangement.getLocalBounds());
         const auto strip = arrangement.withX(arrangement.getX() + arrangement.getWidth() / 2).withWidth(10);
         constexpr int reps = 15;
+        if (profile == "panels") { panels(main); main.removeFromDesktop(); return; }
         if (profile.isNotEmpty())
         {
             const std::map<juce::String, std::function<void()>> steps {
@@ -299,6 +300,7 @@ struct UIPerformanceChecks
             juce::MessageManager::getInstance()->runDispatchLoopUntil(600);
         }
         viewSwitches(main);
+        panels(main);
         if (const auto step = rackDrag(main))
         {
             std::printf("FX Racks, a node dragged 2 px per event\n");
@@ -356,6 +358,37 @@ struct UIPerformanceChecks
             report("   one frame mid-transition", median(5, [&](int) { paintArea(main, area); }));
             juce::MessageManager::getInstance()->runDispatchLoopUntil(600);
         }
+    }
+    // The Browser and the Mixer opening and closing at 2560x1440: the call that starts the glide, then each of its
+    // frames, which lays the window out and repaints it.
+    static void panels(MainComponent& main)
+    {
+        const auto size = main.getBounds();
+        main.setSize(2560, 1440);
+        juce::MessageManager::getInstance()->runDispatchLoopUntil(600);
+        const auto glide = [&](const char* name, style::motion::Tween& shown, float open, const std::function<void()>& toggle)
+        {
+            std::printf("%s, open and close\n", name);
+            for (const char* call : { "the call that opens", "the call that closes" })
+            {
+                const auto start = juce::Time::getMillisecondCounterHiRes();
+                toggle();
+                report(call, juce::Time::getMillisecondCounterHiRes() - start);
+                juce::MessageManager::getInstance()->runDispatchLoopUntil(600);
+            }
+            toggle();
+            juce::MessageManager::getInstance()->runDispatchLoopUntil(600);
+            constexpr int frames = 40;
+            const auto at = [&](int i) { shown.jump(open * static_cast<float>(1 + i % (frames - 2)) / frames); };
+            report("one frame: the layout", median(frames, at));
+            report("one frame: the paint", median(frames, [&](int) { paintArea(main, main.getLocalBounds()); }));
+            shown.jump(open);
+            toggle();
+            juce::MessageManager::getInstance()->runDispatchLoopUntil(600);
+        };
+        glide("Browser", main.dockShown, 1.0f, [&] { main.commands.invoke(command::showBrowser); });
+        glide("Mixer", main.lowerShown, static_cast<float>(main.lowerPanelHeight()), [&] { main.commands.invoke(command::showMixer); });
+        main.setBounds(size);
     }
     // The first track with a rack shown in FX Racks; the step drags its first node by 2 px and paints the
     // area the drag invalidated, as one pointer event costs. Empty when no track has a rack.
