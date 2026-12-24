@@ -27,9 +27,9 @@ cables get the large area. The switch is animated.
    panel keeps only the Mixer; its Editor and FX Racks tabs are removed.
 3. **What FX Racks shows.** The racks of the selected track (today's FX Racks tab: rack boxes,
    graphs, macros, modulators, rack windows) at full width and height of the area, so nodes and cables
-   have room. The track column stays, and selecting another track shows its racks. Without a ruler or
-   timeline in this view, the ruler band and the time tool row are hidden; the rack's own controls
-   (New rack, browser, snapshots) take the tool row's place. Zoom and scroll of the graph are its own,
+   have room. The track column stays, and selecting another track shows its racks. The tool row, the ruler
+   and the global lanes stay as in the Sequencer: the composer places the playhead and plays while
+   working on a rack. Zoom and scroll of the graph are its own,
    kept per rack as today. With several tracks selected it shows the racks of the last clicked one.
 4. **Layout.** Track column | piano keyboard | note grid. The keyboard sits beside the column, never
    over it. The D46 part column stays available between column and keyboard (hidden by default).

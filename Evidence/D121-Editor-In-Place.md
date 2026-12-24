@@ -88,3 +88,9 @@ Composer: the animations are less fluid than the mockup, above all in Audio.clef
   Sequencer (MixerChecks).
 - After: seven switches, including Editor <-> FX Racks, each 21–23 frames over 254–260 ms. Picture cost
   left as is. Automated: `ctest -E LoadTest -j 4` 76/76. Logs removed.
+
+## 2026-12-24 — FX Racks keeps the tool row and the ruler
+
+- The 2026-12-23 audit proposed hiding the Sequencer's tools, snap and ruler in FX Racks (about 205 px at 2560 × 1348).
+- Composer: the ruler is needed to place the playhead and play while working on a rack; then "lascia com'è, non tocchiamo
+  tool e timeline su fx rack". No change to the app; point 3 of the spec, which still asked to hide them, now says so.

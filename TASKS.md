@@ -20,7 +20,7 @@ A spec in `Specs/` that this list does not link is done.
 
 **Important findings of the 2026-12-23 audit** (composer, 2026-12-23: after the critical ones, before the minor ones in
 `TECH_DEBT.md`). E03/D136, E13 and E14 above belong to the same group.
-- FX Racks view without the Sequencer's drawing tools, snap and ruler
+Done.
 
 **Process** — development cost and verification; no change to the app's behaviour
 Done.
