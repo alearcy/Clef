@@ -49,7 +49,7 @@ void testJsonParsing()
     {
         const juce::String json = R"({
             "tag_name": "v0.2.0",
-            "html_url": "https://github.com/alearcy/composer-daw/releases/tag/v0.2.0",
+            "html_url": "https://github.com/alearcy/Clef/releases/tag/v0.2.0",
             "draft": false,
             "prerelease": false
         })";
@@ -58,7 +58,7 @@ void testJsonParsing()
         expect(outcome.release.has_value(), "release info present");
         expect(outcome.release->tag == "v0.2.0", "tag normalized");
         expect(outcome.release->version == "0.2.0", "version normalized");
-        expect(outcome.release->url == "https://github.com/alearcy/composer-daw/releases/tag/v0.2.0", "github html_url preserved");
+        expect(outcome.release->url == "https://github.com/alearcy/Clef/releases/tag/v0.2.0", "github html_url preserved");
     }
 
     // Newer release with missing/untrusted html_url falls back to releases page
@@ -78,7 +78,7 @@ void testJsonParsing()
     {
         const juce::String json = R"({
             "tag_name": "v0.9.0",
-            "html_url": "https://github.com/alearcy/composer-daw/releases/tag/v0.9.0",
+            "html_url": "https://github.com/alearcy/Clef/releases/tag/v0.9.0",
             "draft": true,
             "prerelease": false
         })";
@@ -90,7 +90,7 @@ void testJsonParsing()
     {
         const juce::String json = R"({
             "tag_name": "v0.9.0-beta.1",
-            "html_url": "https://github.com/alearcy/composer-daw/releases/tag/v0.9.0-beta.1",
+            "html_url": "https://github.com/alearcy/Clef/releases/tag/v0.9.0-beta.1",
             "draft": false,
             "prerelease": true
         })";

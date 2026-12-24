@@ -11,8 +11,8 @@
 
 namespace composer::releaseUpdate
 {
-inline constexpr auto releasesPageUrl = "https://github.com/alearcy/composer-daw/releases";
-inline constexpr auto latestReleaseApiUrl = "https://api.github.com/repos/alearcy/composer-daw/releases/latest";
+inline constexpr auto releasesPageUrl = "https://github.com/alearcy/Clef/releases";
+inline constexpr auto latestReleaseApiUrl = "https://api.github.com/repos/alearcy/Clef/releases/latest";
 
 struct Version
 {

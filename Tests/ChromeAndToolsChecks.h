@@ -959,6 +959,39 @@ struct ChromeChecks
                 "Reopening a document reapplies the application click level");
         std::cout << "D30 metronome state and level PASS\n";
     }
+    // D138: the notice in the real status row, in every theme, without network access.
+    static void checkUpdateBadge(MainComponent& main, const juce::File& renders)
+    {
+        auto& badge = main.updateBadge;
+        const auto overview = main.projectOverview.getBounds();
+        require(!badge.isVisible(), "D138: no notice before a newer release is known");
+        releaseUpdate::CheckOutcome found;
+        found.status = releaseUpdate::CheckStatus::updateAvailable;
+        found.currentVersion = "0.1.0";
+        found.release = releaseUpdate::ReleaseInfo { "0.2.0", "v0.2.0", releaseUpdate::releasesPageUrl };
+        const auto theme = style::currentTheme();
+        for (const auto next : { style::Theme::dark, style::Theme::light, style::Theme::grey })
+        {
+            style::setTheme(next);
+            main.updateService->applyOutcome(found, true);
+            const auto right = main.mcpIndicator.isVisible() ? main.mcpIndicator.getX() : main.assistantButton.getX();
+            require(badge.isVisible() && badge.getWidth() == badge.preferredWidth() && badge.getHeight() == ReleaseUpdateBadge::height
+                    && main.projectOverview.getRight() < badge.getX() && badge.getRight() <= right
+                    && main.projectOverview.getWidth() > 0 && main.getLocalBounds().contains(badge.getBounds()),
+                    "D138: the notice sits between the overview and the assistant without overlapping them");
+            if (renders != juce::File())
+            {
+                const auto file = renders.getChildFile("update-badge-" + juce::String(static_cast<int>(next)) + ".png");
+                file.deleteFile();
+                juce::FileOutputStream stream(file);
+                require(stream.openedOk() && juce::PNGImageFormat().writeImageToStream(
+                            main.createComponentSnapshot(main.getLocalBounds().removeFromBottom(40), true, 2.0f), stream), "D138: the notice renders");
+            }
+            badge.onDismiss();
+            require(!badge.isVisible() && main.projectOverview.getBounds() == overview, "D138: dismissing gives the space back to the overview");
+        }
+        style::setTheme(theme);
+    }
     static void checkChrome(const juce::File& directory, const juce::File& renders)
     {
         MainComponent main(directory.getChildFile("Chrome"));
@@ -998,6 +1031,7 @@ struct ChromeChecks
                 else if (it.getItem().itemID < 0)
                     require(it.getItem().action != nullptr, "D98: an Open Recent file row opens its file");
         }
+        checkUpdateBadge(main, renders);
         const std::vector<int> fileIDs { command::newDocument,
                                          0, // D110: the New from Template submenu
                                          command::newFromDefaultTemplate, command::openDocument,

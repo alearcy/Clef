@@ -17,3 +17,14 @@
 ### Remaining manual verification
 - Launch Clef on macOS with a newer release available on GitHub (or simulated response), verify the status-row badge appearance, browser open on click, dismiss on `×`, and `Window › Check for Updates…` dialog.
 - CI green run on branch merge (`composer-fixes-2026-12-20`).
+
+## 2026-12-24 — Repository address, real-window check and live query
+
+- The repository is now `alearcy/Clef`; the app still asked for `composer-daw` and worked through GitHub's redirect only.
+  It now asks for `Clef` directly.
+- The real-window check the spec asks for was missing (only the badge alone was painted). `checkUpdateBadge` in
+  `Tests/ChromeAndToolsChecks.h` covers place, size, dismiss and the space given back, in the three themes; snapshots looked at.
+- `ctest -R "^ReleaseUpdate$"` and `ProjectSessionTests --render-commands` in `build-release`: passed.
+- Live query with the app's own code: as 0.1.3 it finds v0.1.4 and its release page; as 0.1.4 it is up to date; an
+  unreachable host gives the "Could not reach GitHub" message.
+- Open: the composer's check in the app, on a trial copy built as 0.1.3.

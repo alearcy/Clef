@@ -13,13 +13,13 @@ When a newer GitHub release of Clef is published, the composer sees a quiet in-a
 - Automatic background check once on app startup (non-blocking), plus a manual **Check for Updates…** command in the `Window` menu (next to *About Clef*) and the shared command registry.
 - No Settings toggle.
 - Visual notice: a compact pill/badge in the window status row with the release link and a dismiss button.
-- Source: public GitHub Releases API for `alearcy/composer-daw` (`/releases/latest`, ignoring drafts and pre-releases), comparing the release tag against the compiled `CLEF_VERSION`.
+- Source: public GitHub Releases API for `alearcy/Clef` (`/releases/latest`, ignoring drafts and pre-releases), comparing the release tag against the compiled `CLEF_VERSION`.
 - Errors (offline, rate limit, malformed response, timeout): silent on automatic startup check; clear notice dialog on manual check.
 
 ## Version check and network behaviour
 
-- Endpoint: `https://api.github.com/repos/alearcy/composer-daw/releases/latest` (GET, `Accept: application/vnd.github+json`, `User-Agent: Clef/<CLEF_VERSION>`, short timeout such as 5 s).
-- Fallback URL: `https://github.com/alearcy/composer-daw/releases`.
+- Endpoint: `https://api.github.com/repos/alearcy/Clef/releases/latest` (GET, `Accept: application/vnd.github+json`, `User-Agent: Clef/<CLEF_VERSION>`, short timeout such as 5 s).
+- Fallback URL: `https://github.com/alearcy/Clef/releases`.
 - Parsing:
   - Ignore responses where `draft == true` or `prerelease == true`.
   - Parse semantic version numbers from `tag_name` (stripping a leading `v`/`V` and any `-...`/`+...` suffix for numeric comparison; major.minor.patch, defaulting missing patch to 0).
