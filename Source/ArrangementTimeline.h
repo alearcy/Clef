@@ -215,8 +215,8 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
             tabbed = focused && (cause == focusChangedByTabKey || (tabbed && cause != focusChangedByMouseClick));
             showHoverControls();
         }
-        // Automation and inline editing show under the pointer or the Tab focus, and always while active. They fade out
-        // instead of hiding, so their columns, keyboard order and accessibility stay.
+        // Automation and inline editing show under the pointer or the Tab focus; automation also stays while a parameter
+        // has a curve. They fade out instead of hiding, so their columns, keyboard order and accessibility stay.
         void setPointed(bool value)
         {
             if (std::exchange(pointed, value) != value) showHoverControls();
@@ -225,8 +225,8 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
         {
             const bool all = pointed || tabbed;
             const float chip = timeline.owner.session.trackDisabled(target) ? 0.45f : 1.0f; // D83
-            automationToggle.setAlpha(all || automated || automationToggle.getToggleState() ? chip : 0.0f);
-            notes.setAlpha(all || notes.getToggleState() ? 1.0f : 0.0f);
+            automationToggle.setAlpha(all || automated ? chip : 0.0f);
+            notes.setAlpha(all ? 1.0f : 0.0f);
         }
         void run(int id)
         {

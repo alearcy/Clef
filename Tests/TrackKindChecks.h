@@ -269,7 +269,7 @@ struct TrackKindChecks
         std::cout << "D100 track kinds: registry, availability, empty-space gestures and menu in both views PASS\n";
     }
 
-    // Automation and inline editing show in a header only under the pointer, or while they are active; the rest stays.
+    // Automation and inline editing show in a header only under the pointer; automation also while a parameter has a curve.
     static juce::Image hoverControls(MainComponent& main, const std::vector<juce::ValueTree>& tracks, const std::function<juce::Image()>& headers)
     {
         auto& session = main.session;
@@ -287,16 +287,20 @@ struct TrackKindChecks
                 && view.automationChip(tracks[1])->getBounds() == place, "Leaving a header hides both in place: they keep their column and keyboard order");
 
         session.setInlineEditing({ tracks[4] }, true);
+        require(session.addAutomationLane(tracks[5], "channel/volume").wasOk() && session.automationLanesShown(tracks[5]), "Open lane fixture");
+        main.refresh();
+        require(shown(5) == none, "An open lane without a curve does not keep the automation button");
+        require(session.hideAutomationLane(tracks[5], "channel/volume").wasOk(), "Close the empty lane");
         require(session.setAutomationPoints(tracks[6], "channel/volume", { { 0.0, 0.5, 0.0 }, { 4.0, 0.7, 0.0 } }).wasOk(), "Hover fixture");
         main.refresh();
-        require(shown(4) == std::pair(false, true) && shown(6) == std::pair(true, false) && shown(2) == both,
-                "An active control stays without the pointer, and a refresh keeps the pointed header");
+        require(shown(4) == none && shown(6) == std::pair(true, false) && shown(2) == both,
+                "A curve keeps the automation button, active inline editing still waits for the pointer, a refresh keeps the pointed header");
         const auto image = headers();
         session.setInlineEditing({ tracks[4] }, false);
         require(session.undo(), "Hover fixture undo");
         main.refresh();
         view.pointAtHeader(-1);
-        require(shown(4) == none && shown(6) == none, "Once inactive they hide again");
+        require(shown(4) == none && shown(6) == none, "Without a curve the automation button hides again");
         return image;
     }
 

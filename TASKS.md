@@ -20,7 +20,7 @@ A spec in `Specs/` that this list does not link is done.
 
 **Important findings of the 2026-12-23 audit** (composer, 2026-12-23: after the critical ones, before the minor ones in
 `TECH_DEBT.md`). E03/D136, E13 and E14 above belong to the same group.
-- Track header density: automation and inline editing show on hover or while active, the rest stays (composer, 2026-12-24;
+- Track header density: automation (without a curve) and inline editing show on hover only, the rest stays (composer, 2026-12-24;
   [track header](UI/Library/views/track-header.md)) — implemented; the composer's check in the app is pending
 - FX Racks view without the Sequencer's drawing tools, snap and ruler
 

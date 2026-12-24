@@ -55,12 +55,12 @@ The crossed transposition glyph reserves its own space after the name.
 ## Controls on hover
 Automation (A n) and inline edit (`notes`) are the only controls that wait for the pointer (composer, 2026-12-24):
 - They show while the pointer is on the row's header, and while a control of the row holds the focus given by Tab.
-- They stay without the pointer while active: `notes` while inline editing is on, A n while its lanes are open or a
-  parameter has a curve.
+- A n also stays without the pointer while at least one parameter has a curve; an open lane without a curve does not
+  count. `notes` never stays, not even while inline editing is on: the row's keybed and notes already show it.
 - Otherwise they are transparent in their own column: nothing moves, the name keeps its room, and keyboard order and
   accessibility are unchanged. An open menu or callout keeps the row it came from.
 - Every row kind follows the rule for A n. All the other controls are always visible.
-Snapshot `snapshots/track-header-hover.png`: pointer on the third row, inline editing on in the fifth, a curve in the seventh.
+Snapshot `snapshots/track-header-hover.png`: pointer on the third row, inline editing on in the fifth (no button), a curve in the seventh.
 
 ## Layout (UI10.5)
 `layoutHeaderControls` places every control on the name line in fixed right-aligned columns, right
