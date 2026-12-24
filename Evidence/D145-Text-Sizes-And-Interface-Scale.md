@@ -40,3 +40,5 @@ Approved by the composer the same day ("Approvo, procedi"), with the mockup.
 - Measured with `ProjectSessionTests --ui-performance-project <copy of Audio.composer> panels` (2560 × 1440, software paint of the whole
   window), Debug against RelWithDebInfo: the call that opens 66 / 23–35 ms (Browser) and 80 / 25–34 ms (Mixer); one frame, layout
   and paint, 25 / 12 ms and 38 / 12 ms. The code from before D145 was not measured.
+- Composer, the same day, asked to check 125 and 150 % (drags, menus, call-outs, tooltips) and, at scale, a third-party plugin window,
+  one that resizes itself and Melodyne in its panel, in `build-release`: "tutto a posto, chiudi D145".

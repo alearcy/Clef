@@ -1,6 +1,6 @@
 # D145 — Readable text sizes and an interface scale
 
-Status: implemented; acceptance 4 (the composer's check on their display) is open.
+Status: DONE.
 [History and evidence](../Evidence/D145-Text-Sizes-And-Interface-Scale.md).
 
 Mockup: [Text sizes and interface scale (D145)](https://claude.ai/artifact/5v4TkQDLPWt3WevHUDvqAL), source in `UI/Mockups/D145`.

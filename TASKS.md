@@ -20,7 +20,6 @@ A spec in `Specs/` that this list does not link is done.
 
 **Important findings of the 2026-12-23 audit** (composer, 2026-12-23: after the critical ones, before the minor ones in
 `TECH_DEBT.md`). E03/D136, E13 and E14 above belong to the same group.
-- [D145 — Readable text sizes and an interface scale](Specs/D145-Text-Sizes-And-Interface-Scale.md) — implemented; the composer's check on their display is open
 - Track header density: M, S and active states first, the rest on hover
 - FX Racks view without the Sequencer's drawing tools, snap and ruler
 
