@@ -355,6 +355,8 @@ private:
     int automationEdgeAt(juce::Point<float>) const;
     AutomationLaneHeader* automationHeader(const juce::ValueTree& track, const juce::String& key) const;
     juce::Button* automationChip(const juce::ValueTree& track) const;
+    juce::Button* inlineEditingButton(const juce::ValueTree& track) const;
+    void pointAtHeader(int row); // as if the pointer were on that row's header; -1 for none
     std::set<size_t> automationSelection(const juce::ValueTree& track, const juce::String& key) const;
     // D66 check hooks: the take lane rows, the T chip, a lane header and a point on a lane, read only.
     std::vector<int> takeLaneRows() const;

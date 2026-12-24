@@ -6,7 +6,7 @@ status: mixed
 source: [Source/ArrangementTimeline.h (Controls::resized, ~line 289)]
 components: [mute-solo, track-state-button, chip, automation-mode-chip, slot-button, level-meter, hierarchy-rail, text-field, selection-edge]
 snapshot: snapshots/track-header.png
-snapshots: [snapshots/track-kinds-headers.png, snapshots/track-names-headers.png]
+snapshots: [snapshots/track-kinds-headers.png, snapshots/track-names-headers.png, snapshots/track-header-hover.png]
 ---
 
 # Track header
@@ -52,13 +52,23 @@ The crossed transposition glyph reserves its own space after the name.
 - Controls that do not fit leave for the track context menu, which offers the same commands.
 - Every channel header carries the meter; controls always sit left of it.
 
+## Controls on hover
+Automation (A n) and inline edit (`notes`) are the only controls that wait for the pointer (composer, 2026-12-24):
+- They show while the pointer is on the row's header, and while a control of the row holds the focus given by Tab.
+- They stay without the pointer while active: `notes` while inline editing is on, A n while its lanes are open or a
+  parameter has a curve.
+- Otherwise they are transparent in their own column: nothing moves, the name keeps its room, and keyboard order and
+  accessibility are unchanged. An open menu or callout keeps the row it came from.
+- Every row kind follows the rule for A n. All the other controls are always visible.
+Snapshot `snapshots/track-header-hover.png`: pointer on the third row, inline editing on in the fifth, a curve in the seventh.
+
 ## Layout (UI10.5)
 `layoutHeaderControls` places every control on the name line in fixed right-aligned columns, right
 to left, ending 8 pixels before the meter: S, M (22 each), monitor, arm, inline notes (22 each), A n
 (32), T n (30), 2 pixels apart. The arrangement computes the list's
 `HeaderColumns` once (arm and notes if any track takes input, T n if any has two takes) and every
 row keeps those columns, so a row without a control leaves its column empty.
-Inline notes stays beside arm with `needs = 0` so it is always visible at the default 320-pixel
+Inline notes stays beside arm with `needs = 0` so its column is always kept at the default 320-pixel
 header width; A n (240) and T n (280) leave whole from the end as the list's header narrows while
 the name keeps 72 pixels; nested rows use the list's width, so the indent never removes a column.
 Targets are 20 pixels on every D18 height, centred on the name line (the name line is 22 pixels
@@ -93,15 +103,11 @@ command with its live binding. The mixer bank's empty space takes the same three
 FX/bus dock takes none.
 
 ## Freeze (D81)
-The [freeze button](../components/freeze-button.md) has its own column between monitor and M on every list that holds
-a part track (`HeaderSlot::freeze`, kept with M and S as the header narrows); routing, folder and master rows leave
-it empty and the master's MONO spans it. A frozen track's arm and monitor are disabled. The context menu's Play and
+Headers carry no [freeze button](../components/freeze-button.md) (see Anatomy). A frozen track's arm and monitor are disabled. The context menu's Play and
 Record section carries Freeze Track / Unfreeze Track (ticked while frozen). Snapshot `snapshots/freeze-headers.png`.
 
 ## Disable (D83)
-The [disable button](../components/disable-button.md) has its own column between monitor and freeze
-(`HeaderSlot::power`) on track, routing and folder rows, visual folders included (a button the arrangement places on
-the painted row); the master leaves it empty and its MONO spans it. A disabled row draws its name (and a folder's
+Headers carry no [disable button](../components/disable-button.md) (see Anatomy). A disabled row draws its name (and a folder's
 disclosure) `disabled`, its parts attenuated like frozen ones (still editable); arm and monitor are unavailable. The
 context menu carries Disable Track / Enable Track (Disable Tracks / Enable Tracks for a selection) after the freeze
 row, unavailable while a folder disables the track; the folder menu carries Disable Folder / Enable Folder. Snapshot

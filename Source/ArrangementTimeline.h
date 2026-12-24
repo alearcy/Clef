@@ -207,9 +207,26 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
             // The master listens in mono from its own header row, exactly like mute sits there.
             mono.onClick = [this] { run(command::masterMono); };
         }
-        void focusOfChildComponentChanged(juce::Component::FocusChangeType) override
+        void focusOfChildComponentChanged(juce::Component::FocusChangeType cause) override
         {
-            if (hasKeyboardFocus(true)) timeline.partKeyboardTarget = false;
+            const bool focused = hasKeyboardFocus(true);
+            if (focused) timeline.partKeyboardTarget = false;
+            // A click also focuses a button; only Tab keeps the row's hover controls in view.
+            tabbed = focused && (cause == focusChangedByTabKey || (tabbed && cause != focusChangedByMouseClick));
+            showHoverControls();
+        }
+        // Automation and inline editing show under the pointer or the Tab focus, and always while active. They fade out
+        // instead of hiding, so their columns, keyboard order and accessibility stay.
+        void setPointed(bool value)
+        {
+            if (std::exchange(pointed, value) != value) showHoverControls();
+        }
+        void showHoverControls()
+        {
+            const bool all = pointed || tabbed;
+            const float chip = timeline.owner.session.trackDisabled(target) ? 0.45f : 1.0f; // D83
+            automationToggle.setAlpha(all || automated || automationToggle.getToggleState() ? chip : 0.0f);
+            notes.setAlpha(all || notes.getToggleState() ? 1.0f : 0.0f);
         }
         void run(int id)
         {
@@ -287,7 +304,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
             arm.setEnabled(clips && !s.isRecording() && !frozen && !disabled); monitor.setEnabled(clips && !s.isRecording() && !frozen && !disabled);
             input.setEnabled(!s.isRecording());
             // D83: a disabled row's chips are dimmed like its name; they stay usable.
-            for (auto* chip : std::initializer_list<juce::Component*> { &modeChip, &automationToggle, &takesToggle, &macrosToggle })
+            for (auto* chip : std::initializer_list<juce::Component*> { &modeChip, &takesToggle, &macrosToggle })
                 chip->setAlpha(disabled ? 0.45f : 1.0f);
             const auto hint = [&](juce::Button& b, int id, juce::String text)
             {
@@ -306,14 +323,15 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
             }
             {
                 // D61: "A n", n = parameters with a curve; lit while the lanes are open.
-                const int automated = s.automatedParameterCount(target);
+                const int curves = s.automatedParameterCount(target);
                 const bool open = s.automationLanesShown(target) && !s.automationLanes(target).empty();
-                automationToggle.setButtonText(automated > 0 ? "A " + juce::String(automated) : juce::String("A"));
+                automated = curves > 0;
+                automationToggle.setButtonText(curves > 0 ? "A " + juce::String(curves) : juce::String("A"));
                 automationToggle.setToggleState(open, juce::dontSendNotification);
                 hint(automationToggle, s.automationLanes(target).empty() ? command::automationAddParameter : command::automationShowLanes,
                      s.automationLanes(target).empty() ? juce::String("Add an automation lane")
-                        : juce::String(open ? "Hide" : "Show") + " the automation lanes (" + juce::String(automated)
-                          + (automated == 1 ? " parameter with a curve)" : " parameters with a curve)"));
+                        : juce::String(open ? "Hide" : "Show") + " the automation lanes (" + juce::String(curves)
+                          + (curves == 1 ? " parameter with a curve)" : " parameters with a curve)"));
             }
             if (const int takes = s.trackTakeCount(target); takes >= 2)
             {
@@ -360,6 +378,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
             hint(monitor, audio() ? command::trackAudioMonitor : command::monitor, monitorState);
             notes.setToggleState(s.inlineEditing(target), juce::dontSendNotification);
             hint(notes, command::inlineEditing, s.inlineEditing(target) ? "Inline note editing on" : "Inline note editing off");
+            showHoverControls();
             auto inputName = juce::String("None");
             const auto inputID = s.midiInputID(target);
             if (inputID.isNotEmpty())
@@ -436,6 +455,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
         style::TrackStateButton monitor { style::TrackStateButton::Kind::monitor }, notes { style::TrackStateButton::Kind::notes };
         RouteButton input {"In"}, output {"Out"}, fx {"FX 1"}, ara {"ARA"};
         juce::TextButton mono {"MONO"};
+        bool pointed = false, tabbed = false, automated = false; // see showHoverControls
     };
     struct NameEditor : juce::TextEditor
     {
@@ -576,6 +596,9 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     // `contentChanged` false (a scroll) only moves the sticky controls: what they show is read on the refreshes that
     // follow a change, and reading every header again on each scroll step cost a sixth of the step.
     void updateControls(bool contentChanged = true);
+    // The one header under `point` (timeline coordinates) shows its hover controls; none without a point.
+    void pointAtHeader(std::optional<juce::Point<int>> point);
+    void followHeaderPointer();
     bool paintingState = false, paintSolo = false, paintValue = false, paintDirty = false, paintArm = false;
     juce::Point<float> lastPaintPoint;
     void toggleState(const juce::ValueTree& target, bool solo)

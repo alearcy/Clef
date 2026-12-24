@@ -358,9 +358,25 @@ void Arrangement::Timeline::updateFolderPowers(bool contentChanged)
         it = shown.contains(it->first) ? std::next(it) : folderPowers.erase(it);
 }
 
+void Arrangement::Timeline::pointAtHeader(std::optional<juce::Point<int>> point)
+{
+    for (auto& c : controls) c->setPointed(point && c->isVisible() && c->getBounds().contains(*point));
+}
+
+void Arrangement::Timeline::followHeaderPointer()
+{
+    // Polled, so a scroll under a still pointer and the row's own buttons need no enter and exit bookkeeping.
+    // An open menu or callout keeps the row it came from.
+    if (juce::Component::getNumCurrentlyModalComponents() > 0) return;
+    const auto* under = juce::Desktop::getInstance().getMainMouseSource().getComponentUnderMouse();
+    const bool header = under == this || std::any_of(controls.begin(), controls.end(), [under](const auto& c) { return c->isParentOf(under); });
+    pointAtHeader(header ? std::optional(getMouseXYRelative()) : std::nullopt);
+}
+
 void Arrangement::Timeline::timerCallback()
 {
     if (!isShowing()) return;
+    followHeaderPointer();
     for (auto& c : controls)
         if (c->isVisible())
         {

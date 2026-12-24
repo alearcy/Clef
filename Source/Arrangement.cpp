@@ -971,6 +971,16 @@ juce::Button* Arrangement::automationChip(const juce::ValueTree& track) const
     for (auto& c : timeline->controls) if (c->target == track) return &c->automationToggle;
     return nullptr;
 }
+juce::Button* Arrangement::inlineEditingButton(const juce::ValueTree& track) const
+{
+    for (auto& c : timeline->controls) if (c->target == track) return &c->notes;
+    return nullptr;
+}
+void Arrangement::pointAtHeader(int row)
+{
+    timeline->pointAtHeader(row < 0 ? std::nullopt : std::optional(juce::Point<int>(viewport.getViewPositionX() + timeline->labelWidth / 2,
+                                                                                     timeline->top(row) + timeline->height(row) / 2)));
+}
 std::set<size_t> Arrangement::automationSelection(const juce::ValueTree& track, const juce::String& key) const
 {
     return timeline->automationEditor.selectionFor(track, key);

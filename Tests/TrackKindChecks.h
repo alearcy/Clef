@@ -269,6 +269,37 @@ struct TrackKindChecks
         std::cout << "D100 track kinds: registry, availability, empty-space gestures and menu in both views PASS\n";
     }
 
+    // Automation and inline editing show in a header only under the pointer, or while they are active; the rest stays.
+    static juce::Image hoverControls(MainComponent& main, const std::vector<juce::ValueTree>& tracks, const std::function<juce::Image()>& headers)
+    {
+        auto& session = main.session;
+        auto& view = main.arrangement;
+        const auto rowOf = [&](size_t i) { return view.rowOfTrackIndex(indexOf(session, tracks[i])); };
+        const auto shown = [&](size_t i) { return std::pair(view.automationChip(tracks[i])->getAlpha() > 0.9f, view.inlineEditingButton(tracks[i])->getAlpha() > 0.9f); };
+        const auto none = std::pair(false, false), both = std::pair(true, true);
+        view.pointAtHeader(-1);
+        for (size_t i = 0; i < tracks.size(); ++i) require(shown(i) == none, "A header at rest shows neither automation nor inline editing");
+        view.pointAtHeader(rowOf(1));
+        require(shown(1) == both && shown(0) == none && shown(2) == none, "The pointed header, and only that one, shows both");
+        const auto place = view.automationChip(tracks[1])->getBounds();
+        view.pointAtHeader(rowOf(2));
+        require(shown(1) == none && shown(2) == both && view.automationChip(tracks[1])->isVisible()
+                && view.automationChip(tracks[1])->getBounds() == place, "Leaving a header hides both in place: they keep their column and keyboard order");
+
+        session.setInlineEditing({ tracks[4] }, true);
+        require(session.setAutomationPoints(tracks[6], "channel/volume", { { 0.0, 0.5, 0.0 }, { 4.0, 0.7, 0.0 } }).wasOk(), "Hover fixture");
+        main.refresh();
+        require(shown(4) == std::pair(false, true) && shown(6) == std::pair(true, false) && shown(2) == both,
+                "An active control stays without the pointer, and a refresh keeps the pointed header");
+        const auto image = headers();
+        session.setInlineEditing({ tracks[4] }, false);
+        require(session.undo(), "Hover fixture undo");
+        main.refresh();
+        view.pointAtHeader(-1);
+        require(shown(4) == none && shown(6) == none, "Once inactive they hide again");
+        return image;
+    }
+
     // D144: shortened names in the real headers and strips, their tooltips, search wash and full-name rename.
     static void names(MainComponent& main, const juce::File& renders)
     {
@@ -329,6 +360,7 @@ struct TrackKindChecks
                 && wash("Violins I Legato", { "Violins I", "Legato" }, "Legato") == "0+0 0+6"
                 && wash("Violins I Legato", { "Violins I", "Legato" }, "i leg") == "0+9 0+6"
                 && wash("Piano", { "Piano" }, "x") == "0+0", "D144: the search washes the match, or the whole name once the match is cut");
+        const auto pointed = hoverControls(main, tracks, headers);
         if (renders == juce::File()) return;
         const auto write = [&](const juce::Image& image, const juce::String& file)
         {
@@ -340,6 +372,7 @@ struct TrackKindChecks
         };
         write(narrow, "track-names-headers.png");
         write(standard, "track-names-headers-320.png");
+        write(pointed, "track-header-hover.png");
         write(editing, "track-names-rename.png");
         auto* first = main.mixer.stripFor(tracks.front());
         auto* last = main.mixer.stripFor(tracks.back());

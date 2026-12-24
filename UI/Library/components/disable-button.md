@@ -5,7 +5,7 @@ kit: composer::style::DisableButton
 status: kit
 source: [Source/Arrangement*.cpp, Source/Mixer.cpp] (callers)
 tokens: [field, secondary, text, disabled, panel, divider]
-used-in: [track-header, mixer]
+used-in: [mixer]
 snapshot: snapshots/disable-headers.png
 snapshots: [snapshots/disable-mixer.png]
 ---
@@ -31,8 +31,7 @@ A flat button with the body and size of [mute and solo](mute-solo.md), holding t
 The master has no disable button.
 
 ## Metrics
-22 × 20 in track headers, in its own column (`HeaderSlot::power`) between monitor and freeze, on every row kind but
-the master (visual folder rows too). In a mixer strip it leads the M / S row, in thirds (quarters with freeze only when the TRACK
+Track headers do not show it. In a mixer strip it leads the M / S row, in thirds (quarters with freeze only when the TRACK
 section is hidden on a part track).
 
 ## Behaviour

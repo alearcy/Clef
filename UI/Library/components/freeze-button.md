@@ -5,7 +5,7 @@ kit: composer::style::FreezeButton, composer::style::Icon::freeze
 status: kit
 source: [Source/Arrangement*.cpp, Source/Mixer.cpp] (callers)
 tokens: [field, accent, text, disabled, danger, panel, controlEdge]
-used-in: [track-header, mixer]
+used-in: [mixer]
 snapshot: snapshots/freeze-headers.png
 ---
 
@@ -30,7 +30,7 @@ snowflake, 13 px) instead of a letter.
 Bus, FX, folder and master rows have no freeze button; their column stays empty.
 
 ## Metrics
-22 × 20 in track headers, in its own column between monitor and M. In a mixer strip it shares the M / S row in thirds.
+Track headers do not show it. In a mixer strip it shares the M / S row in thirds.
 
 ## Behaviour
 Runs the registry command `Toggle Freeze` on the clicked track, or on every selected track when the clicked one is
