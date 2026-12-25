@@ -188,3 +188,7 @@ Hand check in the app (2026-12-20, composer, release build of main e12d57a): rea
   [D72](D72-Strip-Silence-Normalise-Reverse.md).
 - The playback check itself failed on a busy Mac (9 of 40 runs, eight at a time): one of the 100 blocks after the late one could
   be held longer, and an update keeps its worst block. It now reads the event at once and checks that it stays: 80 of 80.
+
+## 2026-12-25 — acceptance of the overrun fixes
+
+- Arcy, after trying the `build-release` app: "Nessun overrun a 64, tutto ok, fai push".
