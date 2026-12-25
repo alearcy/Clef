@@ -117,6 +117,17 @@ bar, digital readouts, musical chord preview and notation faces.
   Tracktion assertion sites above. The native plugin window was not tested.
   `rtk git diff --check` passed.
 
+## Parts and notes take the button radius — 2026-12-25
+
+- Composer: "Usare per parti e note lo stesso radius usato per pulsanti." Parts and notes went from 2 to 4 px;
+  `roll::noteRadius` is removed and `metrics::controlRadius` is the single value.
+- Two pixel checks sampled the white selection outline 2–4 px from a note's edge, now inside the curve. They sample
+  the same outline 30 px in.
+- `ctest` in `build-style-kit` 1/1; in `build-release` 35/35 of the selected session and interface tests.
+- Compared `--render-commands`, `--library-snapshots`, `--part-selection` and `--audio-fades-ui` renders. A selected
+  part without a title band showed its pale fill outside the 2 px frame; the frame now follows the part's corner.
+  Not checked in the running app.
+
 ## Open
 
 Composer feedback on readability and gestures, including native popup behaviour,

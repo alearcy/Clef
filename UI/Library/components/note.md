@@ -14,7 +14,7 @@ snapshot: snapshots/kit-gallery.png
 A MIDI note in the roll, and inline in arrangement parts.
 
 ## Anatomy
-A rounded (2-pixel) rectangle in the track colour with an optional label (`foregroundFor`). The label starts
+A rounded rectangle (`controlRadius`, 4 pixels, as a button) in the track colour with an optional label (`foregroundFor`). The label starts
 3 pixels past the resize-handle width on every note, so the primary note's handle never overlaps it
 and the label does not shift when selection changes.
 

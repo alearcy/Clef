@@ -141,7 +141,7 @@ struct PianoRoll::Canvas : juce::Component
             const auto bounds = owner.noteBounds(note.value).reduced(0.5f, 1.0f);
             if (!bounds.intersects(clip.toFloat())) continue;
             g.setColour(owner.session.trackColour(owner.session.partOfNote(note.identity).getParent()).withAlpha(0.22f));
-            g.fillRoundedRectangle(bounds, 2);
+            g.fillRoundedRectangle(bounds, style::metrics::controlRadius);
         }
         auto notes = owner.visibleNotes();
         const auto partColour = owner.partTrackColour();
@@ -180,7 +180,7 @@ struct PianoRoll::Canvas : juce::Component
             {
                 juce::Path lifted;
                 for (auto l = firstLifted; l != notes.end(); ++l)
-                    lifted.addRoundedRectangle(owner.noteBounds(l->value).reduced(0.5f, 1.0f), 2.0f);
+                    lifted.addRoundedRectangle(owner.noteBounds(l->value).reduced(0.5f, 1.0f), style::metrics::controlRadius);
                 style::paintLiftShadow(g, lifted);
             }
             auto bounds = owner.noteBounds(note.value).reduced(0.5f, 1.0f);
@@ -203,9 +203,9 @@ struct PianoRoll::Canvas : juce::Component
             {
                 // Erase shows the notes that the stroke will remove once the pointer is released.
                 g.setColour(noteColour.withAlpha(0.3f));
-                g.fillRoundedRectangle(bounds, 2);
+                g.fillRoundedRectangle(bounds, style::metrics::controlRadius);
                 g.setColour(palette::danger);
-                g.drawRoundedRectangle(bounds, 2, 1.0f);
+                g.drawRoundedRectangle(bounds, style::metrics::controlRadius, 1.0f);
                 continue;
             }
             const bool outlined = !note.identity.isValid() || selected;
@@ -214,17 +214,17 @@ struct PianoRoll::Canvas : juce::Component
             if (note.identity.isValid() && !owner.session.notePlays(note.identity)) fill = fill.withMultipliedAlpha(selected ? 0.5f : 0.35f);
             const auto fg = foregroundOn(fill.isOpaque() ? fill : palette::surface.interpolatedWith(fill.withAlpha(1.0f), fill.getFloatAlpha()));
             g.setColour(fill);
-            g.fillRoundedRectangle(bounds, 2);
+            g.fillRoundedRectangle(bounds, style::metrics::controlRadius);
             if (outlined)
             {
                 g.setColour(style::colours::capLight);
-                g.drawRoundedRectangle(bounds.reduced(0.75f), 2.0f, 1.5f);
+                g.drawRoundedRectangle(bounds.reduced(0.75f), style::metrics::controlRadius, 1.5f);
             }
             if (outOfRange(note))
             {
                 // Outside the instrument's range (Range Guard): a dashed danger edge over the fill.
                 juce::Path edge, dashed;
-                edge.addRoundedRectangle(bounds.reduced(0.75f), 2.0f);
+                edge.addRoundedRectangle(bounds.reduced(0.75f), style::metrics::controlRadius);
                 const float dashes[] { 3.0f, 2.0f };
                 juce::PathStrokeType(1.5f).createDashedStroke(dashed, edge, dashes, 2);
                 g.setColour(palette::danger);
@@ -254,7 +254,7 @@ struct PianoRoll::Canvas : juce::Component
                 if (!bounds.intersects(clip.toFloat())) continue;
                 bounds = bounds.withSizeKeepingCentre(bounds.getWidth() * (0.6f + 0.4f * left), bounds.getHeight() * (0.6f + 0.4f * left));
                 g.setColour(juce::Colour(gone.colour).withMultipliedAlpha(left));
-                g.fillRoundedRectangle(bounds, 2);
+                g.fillRoundedRectangle(bounds, style::metrics::controlRadius);
             }
         }
         if (owner.ghost)

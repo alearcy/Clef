@@ -248,7 +248,7 @@ private:
         {
             const float x = xOf(n.start), y = plot.getBottom() - (n.pitch - low + 1) * row;
             g.setColour(colour);
-            g.fillRoundedRectangle(x + 1, y, std::max(2.0f, xOf(n.start + n.length) - x - 2), std::max(3.0f, row - 1), 1.5f);
+            g.fillRoundedRectangle(x + 1, y, std::max(2.0f, xOf(n.start + n.length) - x - 2), std::max(3.0f, row - 1), style::metrics::controlRadius);
         }
         g.setColour(palette::secondary);
         const int total = chord::totalMovement(chord::voiceProgression(events, value));

@@ -1928,13 +1928,13 @@ void PianoRoll::paintBuild(juce::Graphics& g) const
         {
             // A drawn root: the stroke's own transient note (track colour, white outline).
             g.setColour(partTrackColour());
-            g.fillRoundedRectangle(bounds, 2.0f);
+            g.fillRoundedRectangle(bounds, style::metrics::controlRadius);
             g.setColour(style::colours::capLight);
-            g.drawRoundedRectangle(bounds.reduced(0.75f), 2.0f, 1.5f);
+            g.drawRoundedRectangle(bounds.reduced(0.75f), style::metrics::controlRadius, 1.5f);
             continue;
         }
         g.setColour(palette::accent);
-        g.drawRoundedRectangle(bounds, 2.0f, 1.0f);
+        g.drawRoundedRectangle(bounds, style::metrics::controlRadius, 1.0f);
         g.drawText(chord::intervalName(built[i].pitch - builtSource[i]) + juce::String::fromUTF8(" · ") + style::pitchName(built[i].pitch),
                    juce::Rectangle<float>(bounds.getRight() + 6, bounds.getY() - 2, 90, bounds.getHeight() + 4),
                    juce::Justification::centredLeft, false);

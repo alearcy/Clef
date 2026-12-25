@@ -1107,10 +1107,10 @@ int main(int argc, char** argv)
         { "railWidth", metrics::railWidth }
     }})
         check((int) tokens["metrics"][name] == number, "Portable metrics match C++");
-    for (const auto& [name, number] : std::array<std::pair<const char*, int>, 16> {{
+    for (const auto& [name, number] : std::array<std::pair<const char*, int>, 15> {{
         { "keybedWidth", roll::keybedWidth }, { "rulerHeight", roll::rulerHeight },
         { "pitchRowDefault", roll::pitchRowDefault }, { "pitchRowMinimum", roll::pitchRowMinimum },
-        { "pitchRowMaximum", roll::pitchRowMaximum }, { "noteRadius", roll::noteRadius },
+        { "pitchRowMaximum", roll::pitchRowMaximum },
         { "handleWidth", roll::handleWidth }, { "playheadWidth", roll::playheadWidth },
         { "velocityLaneHeight", roll::velocityLaneHeight }, { "controllerLaneHeight", roll::controllerLaneHeight },
         { "laneMinimumHeight", roll::laneMinimumHeight }, { "laneMaximumHeight", roll::laneMaximumHeight },
@@ -1153,8 +1153,8 @@ int main(int argc, char** argv)
         { "railWidth", metrics::railWidth }
     }})
         check(metricRow(name, value), "Library metrics match C++");
-    for (const auto& [name, value] : std::array<std::pair<const char*, int>, 10> {{
-        { "keybedWidth", roll::keybedWidth }, { "rulerHeight", roll::rulerHeight }, { "noteRadius", roll::noteRadius },
+    for (const auto& [name, value] : std::array<std::pair<const char*, int>, 9> {{
+        { "keybedWidth", roll::keybedWidth }, { "rulerHeight", roll::rulerHeight },
         { "handleWidth", roll::handleWidth }, { "playheadWidth", roll::playheadWidth },
         { "velocityLaneHeight", roll::velocityLaneHeight }, { "controllerLaneHeight", roll::controllerLaneHeight },
         { "laneGutterHeight", roll::laneGutterHeight }, { "laneHeaderButton", roll::laneHeaderButton },

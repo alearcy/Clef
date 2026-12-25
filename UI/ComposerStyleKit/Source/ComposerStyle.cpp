@@ -2278,27 +2278,28 @@ void paintNote(juce::Graphics& g, juce::Rectangle<float> b, juce::Colour c, Note
     else if (state == NoteState::muted) fill = c.withMultipliedAlpha(0.35f);
     else if (state == NoteState::recordingPreview) fill = colours::oxblood.withAlpha(0.9f);
     else if (state == NoteState::ghost) fill = c.withMultipliedAlpha(0.3f);
-    g.setColour(fill); g.fillRoundedRectangle(b, (float) roll::noteRadius);
+    g.setColour(fill); g.fillRoundedRectangle(b, (float) metrics::controlRadius);
     const auto fg = foregroundFor(fill);
     if (state == NoteState::recordingPreview)
     {
-        g.setColour(colours::danger); g.drawRoundedRectangle(b.reduced(0.5f), roll::noteRadius, 1);
+        g.setColour(colours::danger); g.drawRoundedRectangle(b.reduced(0.5f), metrics::controlRadius, 1);
     }
     else if (state == NoteState::ghost)
     {
-        g.setColour(c.withAlpha(0.6f)); g.drawRoundedRectangle(b.reduced(0.5f), roll::noteRadius, 1);
+        g.setColour(c.withAlpha(0.6f)); g.drawRoundedRectangle(b.reduced(0.5f), metrics::controlRadius, 1);
     }
     else if (state == NoteState::selected || state == NoteState::primary)
     {
         g.setColour(isLightTheme() ? colours::text : colours::capLight);
-        g.drawRoundedRectangle(b.reduced(0.75f), roll::noteRadius, 1.5f);
+        g.drawRoundedRectangle(b.reduced(0.75f), metrics::controlRadius, 1.5f);
     }
     if (state == NoteState::primary && b.getWidth() > roll::handleWidth * 3.0f)
     {
         // Resize affordance: only the primary note shows it, at both ends, never a whole selection.
+        // It stays between the rounded corners.
         g.setColour(fg);
-        g.fillRect(b.withTrimmedRight(b.getWidth() - (float) roll::handleWidth).reduced(0, 2.0f));
-        g.fillRect(b.withTrimmedLeft(b.getWidth() - (float) roll::handleWidth).reduced(0, 2.0f));
+        g.fillRect(b.withTrimmedRight(b.getWidth() - (float) roll::handleWidth).reduced(0, (float) metrics::controlRadius));
+        g.fillRect(b.withTrimmedLeft(b.getWidth() - (float) roll::handleWidth).reduced(0, (float) metrics::controlRadius));
     }
     if (b.getWidth() >= 30 && b.getHeight() >= 14)
     {

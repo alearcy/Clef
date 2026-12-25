@@ -1490,9 +1490,9 @@ void Arrangement::Timeline::paintChordDrop(juce::Graphics& g, int left)
                                      std::max(4.0f, xOfBeat(to) - xOfBeat(from)), static_cast<float>(std::max(6, height(chordDropRow) - 6)));
     const auto colour = owner.session.trackColour(owner.session.trackIdentity(rows[static_cast<size_t>(chordDropRow)].track));
     g.setColour(colour.withAlpha(0.35f));
-    g.fillRoundedRectangle(box, 2);
+    g.fillRoundedRectangle(box, style::metrics::controlRadius);
     juce::Path outline;
-    outline.addRoundedRectangle(box.reduced(0.5f), 2);
+    outline.addRoundedRectangle(box.reduced(0.5f), style::metrics::controlRadius);
     const float dashes[] { 4.0f, 3.0f };
     juce::Path dashed;
     juce::PathStrokeType(1.0f).createDashedStroke(dashed, outline, dashes, 2);
