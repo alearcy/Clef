@@ -1,7 +1,7 @@
 #pragma once
 #include <map>
 #include <mutex>
-#include "ProjectSessionTypes.h"
+#include "ProjectSessionInternals.h"
 #include "Transcription.h"
 #include "DawProject.h"
 #include "AppClipboard.h"
@@ -29,7 +29,7 @@ inline juce::Array<tracktion::AudioTrack*> channelTracks(const tracktion::Edit& 
 }
 
 // All access belongs to the message thread. Tracktion owns the musical state and undo history.
-class ProjectSession : public ProjectSessionTypes, private juce::Timer, private juce::ChangeListener
+class ProjectSession : public ProjectSessionInternals, private juce::Timer, private juce::ChangeListener
 {
 public:
     explicit ProjectSession(const juce::File& settingsDirectory); // its own engine host
@@ -1855,8 +1855,6 @@ public:
 private:
     juce::Result writeArticulationRowLink(const juce::String& rackID, const juce::String& node, int row, const juce::String& abstract);
     unsigned openedDocuments = 0;
-    // D89: a named run of undo transactions, known by the time of the one on top of the stack it is in.
-    struct UndoStep { juce::String name; juce::Time undoTop, redoTop; int depth = 0, transactions = 0; };
     // The step on top of the undo (or redo) stack, or null.
     const UndoStep* undoStepOnTop(bool redo) const;
     std::vector<UndoStep> undoSteps;
@@ -1873,9 +1871,6 @@ private:
     void flushStateSelectively(bool openPluginsAlreadyFlushed = false);
     // Expires with the session, so a load that completes after it is dropped.
     std::shared_ptr<int> lifetime = std::make_shared<int>(0);
-    // The Edit an async open built, parked until the message thread adopts it. The session's destructor
-    // frees a parked Edit while the engine still exists (the loader thread has been joined by then).
-    struct PendingOpen { std::mutex lock; std::unique_ptr<tracktion::Edit> edit; };
     std::shared_ptr<PendingOpen> pendingOpen;
     // One message-thread client on the selected channel's own meter plugin.
     struct MeterClient;
@@ -1890,7 +1885,6 @@ private:
     void rollBackTransaction() { if (!transactionHeld) edit->getUndoManager().undoCurrentTransactionOnly(); }
     std::optional<bool> gestureSolo;
     std::set<juce::String> unavailableArticulationsReported;
-    struct LiveNote { NoteValue value; int channel; bool held; };
     std::vector<LiveNote> liveNotes;
     double recordingStartBeat = 0;
     // Live MIDI key lights for the keybed; owned here, written on the MIDI thread, read on the
@@ -2039,14 +2033,6 @@ private:
     void ensureGainStages(tracktion::AudioTrack&, juce::UndoManager*);
     void renewCopiedGainStages(juce::UndoManager*);
     void applyTempo(double bpm);
-    struct ConductorPass
-    {
-        const tracktion::Edit* edit = nullptr;
-        std::vector<conductor::Point> original, taps;
-        double unit = 1, lastTap = 0, lastBeat = 0;
-        // Keeps Tracktion's idle timer from splitting the pass into several undo steps.
-        std::optional<tracktion::Edit::UndoTransactionInhibitor> inhibitor;
-    };
     bool conductorOn = false;
     std::optional<ConductorPass> conductorPass;
     void conductTap(double seconds);
@@ -2058,9 +2044,6 @@ private:
     static juce::Result validateNoteFields(const NoteValue&);
     // D37: one transaction that moves the part boundary and shifts every local note start together.
     void applyNoteDrivenPartGrowth(tracktion::MidiClip&, double newStart, double newLength, double shift, juce::UndoManager&);
-    // D37 per part: the bounds a part takes to hold notes spanning [minimumStart, maximumEnd) in its
-    // local beats, or nothing when they would cross the project origin.
-    struct PartGrowth { double start = 0, length = 0, shift = 0; bool grow = false; };
     std::optional<PartGrowth> planPartGrowth(const tracktion::MidiClip&, double minimumStart, double maximumEnd) const;
     double partStartInBeats(const tracktion::MidiClip&) const;
     std::vector<tracktion::MidiClip*> editorParts(bool includeGhosts) const;
@@ -2120,7 +2103,6 @@ private:
     void updateTrackInputs();
     // A new audio track directly below `above`, in the given folder, with its default plugins and master output.
     tracktion::AudioTrack* insertAudioTrackBelow(tracktion::AudioTrack& above, const juce::String& name, const juce::var& folder);
-    struct ResampledFile { juce::File file; double start = 0, length = 0, offset = 0; size_t destination = 0; };
     juce::Result renderResample(const ResamplePlan&, const ResampleSettings&, const std::function<bool(const RenderProgress&)>&, std::vector<ResampledFile>&);
     juce::Result recordResample(const ResamplePlan&, const ResampleSettings&, const ResamplePlan::Span&, const std::function<bool(const RenderProgress&)>&, std::vector<ResampledFile>&);
     // Opens a just-loaded plugin's window when openPluginOnLoad is on.
@@ -2147,8 +2129,6 @@ private:
     juce::Result inOneStep(const juce::String& name, const std::function<juce::Result()>& change);
     AppClipboard::Range captureRange(const std::vector<juce::ValueTree>& tracks, double start, double end, bool cutNotes) const;
     juce::Result placeRange(const AppClipboard::Range&, const std::vector<juce::ValueTree>& destinations, double at, bool cutNotes);
-    // D113 helpers (ProjectSessionTimeline.cpp). The slot, when given, is a copy written into the time an insert opens.
-    struct TimelineSlot { const AppClipboard::Timeline& copy; double at; };
     juce::Result shiftProject(const range::TimeEdit&, const TimelineSlot* slot = nullptr);
     std::vector<juce::ValueTree> clipTracks() const;
     AppClipboard::Timeline captureTimeline(double start, double end, bool cutNotes) const;
@@ -2162,18 +2142,7 @@ private:
                         const chord::Scale& scaleBefore);
     bool playlistOn = false, playlistStarted = false, playlistPosted = false;
     int playlistEntry = -1, playlistIdleTicks = 0;
-    // The follower's copy of the playlist and blocks, re-read only after a change under the arrangement list.
-    struct PlaylistWatch : juce::ValueTree::Listener
-    {
-        juce::ValueTree list;
-        bool stale = true;
-        void watch(const juce::ValueTree& tree) { if (tree == list) return; list.removeListener(this); list = tree; list.addListener(this); stale = true; }
-        void valueTreePropertyChanged(juce::ValueTree&, const juce::Identifier&) override { stale = true; }
-        void valueTreeChildAdded(juce::ValueTree&, juce::ValueTree&) override { stale = true; }
-        void valueTreeChildRemoved(juce::ValueTree&, juce::ValueTree&, int) override { stale = true; }
-        void valueTreeChildOrderChanged(juce::ValueTree&, int, int) override { stale = true; }
-        ~PlaylistWatch() override { list.removeListener(this); }
-    } playlistWatch;
+    PlaylistWatch playlistWatch;
     std::vector<int> playlistEntries;
     std::vector<arrangementTrack::Block> playlistBlocks;
     void setPlaylistPlayback(bool);
@@ -2202,8 +2171,6 @@ private:
     void applyRecordMode(tracktion::AudioTrack&, takes::Mode, const std::vector<juce::ValueTree>& clipsBefore,
                          std::optional<locator::Range> punch);
     tracktion::MidiClip* joinParts(std::vector<tracktion::MidiClip*>);
-    // The take shown in the editor (D66 addition) and the scope that makes a note or controller edit write into it.
-    struct EditedTake { juce::ValueTree part; int take = 0; };
     std::optional<EditedTake> takeInEditor;
     tracktion::MidiClip* editedTakePart() const;
     // Inside a note or controller edit while a take is in the editor: the part plays the whole take for the
@@ -2295,9 +2262,6 @@ private:
     // deleted one falls back to a walk of the edit. Null off the message thread.
     mutable ChannelIndex channelIndexRead;
     mutable std::pair<std::uint64_t, double> contentEndRead { ~std::uint64_t {}, 0.0 }; // edit generation, last part end
-    // editorOriginInBeats() for one edit generation, active part and part selection: the roll asks it once per note
-    // in every paint and pointer move, and each read walks every part.
-    struct EditorOriginRead { std::uint64_t generation = ~std::uint64_t {}; const void* active = nullptr; std::vector<juce::ValueTree> selection; double origin = 0; };
     mutable EditorOriginRead editorOriginRead;
     const ChannelIndex* channelIndex() const;
     tracktion::Clip* findClip(const juce::ValueTree&) const;
@@ -2409,43 +2373,6 @@ private:
     // Pre-D75 documents kept an audio part's stretch as Tracktion's speed ratio: once, without undo.
     void adoptEarlierStretch(tracktion::Edit&);
     StretchModeChange reprepare(const std::function<bool(const tracktion::WaveAudioClip&)>& follows);
-    // Every change anywhere in the edit's state bumps the generation, so derived warp data (the pulling markers, the
-    // expected copy, whether the part's source was synced to it) is computed once per change, not on every paint:
-    // a Slice leaves hundreds of parts, each asked for several times per frame.
-    struct StateGeneration final : juce::ValueTree::Listener
-    {
-        std::atomic<std::uint64_t> value { 0 };
-        juce::ValueTree watched;
-        ~StateGeneration() override { watched.removeListener(this); }
-        bool watch(const juce::ValueTree& state)
-        {
-            if (watched == state) return false;
-            watched.removeListener(this);
-            watched = state;
-            watched.addListener(this);
-            ++value;
-            return true;
-        }
-        void valueTreePropertyChanged(juce::ValueTree& tree, const juce::Identifier& property) override
-        {
-            // Tracktion writes the transport's position here many times a second while it plays: not a change of
-            // the edit's content, and counting it would read everything again on every tick of a playback.
-            if (property == tracktion::IDs::position && tree.hasType(tracktion::IDs::TRANSPORT)) return;
-            ++value;
-        }
-        void valueTreeChildAdded(juce::ValueTree&, juce::ValueTree&) override { ++value; }
-        void valueTreeChildRemoved(juce::ValueTree&, juce::ValueTree&, int) override { ++value; }
-        void valueTreeChildOrderChanged(juce::ValueTree&, int, int) override { ++value; }
-        void valueTreeRedirected(juce::ValueTree&) override { ++value; }
-    };
-    struct WarpCache
-    {
-        std::uint64_t generation = ~std::uint64_t {};
-        juce::String expected;
-        std::vector<audioQuantise::Marker> markers;
-        audioQuantise::Plan plan; // D75: what the expected copy is rendered from
-        bool synced = false;
-    };
     mutable StateGeneration stateGeneration;
     // Counts every change of the open edit's state (and a change of edit): what is derived from the edit alone
     // is read again only when this moves. Message thread only.
@@ -2457,7 +2384,6 @@ private:
     // audioPart() views, kept as parts() keeps its list: while the edit and file presence are unchanged, for at most
     // half a second. A view still preparing a copy, or of an ARA part, is read again every time.
     std::optional<AudioPartView> readAudioPart(const juce::ValueTree&) const;
-    struct AudioPartRead { std::uint64_t generation = 0, presence = 0; double when = 0; AudioPartView view; };
     mutable std::unordered_map<juce::String, AudioPartRead> audioPartsRead;
     // The editor's notes (notes()), kept while the edit and what the editor shows are unchanged.
     std::vector<NoteEdit> readEditorNotes() const;
@@ -2551,7 +2477,6 @@ private:
     double waveformZoomState = 1;
     bool showGainLinesState = false, showEditorGainLinesState = false;
     ArrangementFits arrangementFitsState;
-    struct MarkerLaneView { int height = marker::defaultHeight; bool collapsed = false; };
     std::map<juce::String, MarkerLaneView> markerLaneViews;
     tracktion::MarkerClip* markerClip(int id) const;
     // Appends a lane inside the caller's transaction and returns its id.

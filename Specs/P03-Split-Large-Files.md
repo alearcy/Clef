@@ -20,7 +20,7 @@ Headers marked private are included only by the files of their own group.
 
 | Original | Split into |
 | --- | --- |
-| `ProjectSession.h` | `ProjectSessionTypes.h` (the public nested types, in a base class, so `ProjectSession::X` stays valid) |
+| `ProjectSession.h` | `ProjectSessionTypes.h` (the public nested types, in a base class, so `ProjectSession::X` stays valid); private `ProjectSessionInternals.h` (private helper types, 2026-12-25) |
 | `ProjectSessionRacks.cpp` | `ProjectSessionMacros.cpp`; private `ProjectSessionRackHelpers.h` |
 | `ProjectSession.cpp` | `ProjectSession{Devices,Transport,Mixer,Editing,Document,Folders,Markers}.cpp`; private `ProjectSessionHelpers.h` |
 | `MainComponent.cpp` | `MainComponent{Settings,Menus,Render,Document,TimelineMenus}.cpp`; private `MainComponentHelpers.h` |
