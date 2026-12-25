@@ -521,7 +521,7 @@ void AudioEditorPanel::paint(juce::Graphics& g)
         }
         const auto sources = sourceLanes();
         if (std::any_of(sources.begin(), sources.end(), [this](size_t i) { return session.detectingTransients(lanes[i].part); }))
-            style::paintSweepBar(g, band.toFloat().withTrimmedTop(band.getHeight() - 3.0f), juce::Time::getMillisecondCounterHiRes() / 1000.0);
+            style::paintSweepBar(g, band.toFloat().withTrimmedTop(band.getHeight() - 3.0f), style::sweepPhase());
     }
     {
         // The lanes scroll under the rulers and the band; their label column scrolls with them.

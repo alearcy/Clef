@@ -34,7 +34,7 @@ struct AraRenderOverlay final : juce::Component, private juce::Timer
         g.drawText(names.joinIntoString(", "), area.removeFromTop(18), juce::Justification::centredLeft, true);
         area.removeFromTop(12);
         bar = area.removeFromTop(4).toFloat();
-        style::paintSweepBar(g, bar, std::fmod((juce::Time::getMillisecondCounterHiRes() - started) / 1000.0, style::sweepSeconds) / style::sweepSeconds);
+        style::paintSweepBar(g, bar, style::sweepPhase(started));
     }
     void timerCallback() override { if (!bar.isEmpty()) repaint(bar.getSmallestIntegerContainer()); }
     juce::StringArray names;

@@ -138,8 +138,6 @@ struct StartupLoadingView final : juce::Component, private juce::Timer
     }
     // Indeterminate sweep (approved board): a 30 % highlight crosses the track every 1.6 s, eased at both
     // ends. Only the bar repaints. While one plugin instantiates on the message thread it pauses.
-    static constexpr double sweepSeconds = 1.6;
-    double phase() const { return std::fmod((juce::Time::getMillisecondCounterHiRes() - started) / 1000.0, sweepSeconds) / sweepSeconds; }
     void timerCallback() override { if (!barArea.isEmpty()) repaint(barArea.getSmallestIntegerContainer()); }
     const double started = juce::Time::getMillisecondCounterHiRes();
     juce::Rectangle<float> barArea;
@@ -164,7 +162,7 @@ struct StartupLoadingView final : juce::Component, private juce::Timer
         area.removeFromTop(6);
         auto bar = area.removeFromTop(4).toFloat();
         barArea = bar;
-        style::paintSweepBar(g, bar, phase());
+        style::paintSweepBar(g, bar, style::sweepPhase(started));
         area.removeFromTop(14);
         line(18, plugins.empty() ? juce::String("No plugins to load")
                                  : "Loading " + juce::String(plugins.size()) + (plugins.size() == 1 ? " active plugin" : " active plugins"),
