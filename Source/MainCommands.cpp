@@ -1530,7 +1530,7 @@ void MainComponent::initialiseCommands()
     add(command::zoomWindow, "Zoom window", "Window", "Fill the usable screen area; again returns to the previous size", {}, [this] { zoomWindow(); });
     add(command::showAbout, "About Clef", "Window", "The version, the licence and the credits", {}, [this] { showAboutDialog(false); });
     add(command::showLicenses, juce::String::fromUTF8("Licenses"), "Window", "The licence of Clef and of every library it is built from", {}, [this] { showAboutDialog(true); });
-    add(command::checkForUpdates, juce::String::fromUTF8("Check for Updates\xe2\x80\xa6"), "Window", "Check GitHub for a newer release of Clef", {}, [this] { checkForUpdates(); });
+    add(command::checkForUpdates, juce::String::fromUTF8("Check for Updates\xe2\x80\xa6"), "Application", "Check GitHub for a newer release of Clef", {}, [this] { checkForUpdates(); });
     // D48: zoom and fit act on the focused surface; both surfaces share the default keys.
     add(command::zoomIn, "Zoom piano roll in", "View", "Increase horizontal note scale", {key('=', cmd), key('+', cmd)}, [this] { roll.zoom(1.25); }, rollTools);
     add(command::zoomOut, "Zoom piano roll out", "View", "Decrease horizontal note scale", {key('-', cmd)}, [this] { roll.zoom(1.0 / 1.25); }, rollTools);

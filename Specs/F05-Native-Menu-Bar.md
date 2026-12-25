@@ -18,8 +18,8 @@ window. The in-window menu row disappears and the editing area gains its height.
    still come from the registry only; no second action list.
 2. **Menus:** File, Edit, View as today, plus **Window** with Minimise and Zoom. Minimise and Zoom
    are registry commands (Actions list, Commands search, assignable keystroke).
-3. **App menu** ("Composer DAW"): after About, the entries of today's settings menu, with their live
-   shortcuts. `⌘,` is the default binding for Audio settings when the key is free.
+3. **App menu** ("Clef"): Check for Updates… ([D138](D138-Release-Update-Notice.md)), then the entries of
+   the settings menu, with their live shortcuts. `⌘,` is the default binding for Audio settings when the key is free.
 4. **The in-window menu row is removed on macOS.** Its contents move:
    - project name and modified mark: the window title only (already set by `onTitleChanged`);
    - the Commands… button and the settings glyph: the right end of the transport bar. The settings

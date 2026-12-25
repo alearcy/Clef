@@ -58,15 +58,26 @@ void MainComponent::bindToRegistry(juce::PopupMenu& menu)
         if (auto& item = it.getItem(); item.itemID != 0 && commands.find(item.itemID) != nullptr)
             item.commandManager = &commands.manager;
 }
+juce::PopupMenu MainComponent::appMenu()
+{
+    juce::PopupMenu menu;
+    if (const auto* entry = commands.find(command::checkForUpdates))
+        menu.addItem(entry->id, entry->name);
+    menu.addSeparator();
+    const auto settings = settingsMenu(false); // the iterator only references the menu
+    for (juce::PopupMenu::MenuItemIterator it(settings); it.next();)
+        menu.addItem(it.getItem());
+    bindToRegistry(menu);
+    return menu;
+}
 void MainComponent::installMacMenu()
 {
    #if JUCE_MAC
     // Only an application owns the macOS menu bar; test hosts build the window without one (JUCE asserts).
     if (!juce::JUCEApplicationBase::isStandaloneApp()) return;
-    // The app menu carries the settings entries, after About and before Services.
-    auto settings = settingsMenu(false);
-    bindToRegistry(settings);
-    juce::MenuBarModel::setMacMainMenu(menuModel.get(), &settings);
+    // JUCE places these above Services, Hide and Quit.
+    const auto extras = appMenu();
+    juce::MenuBarModel::setMacMainMenu(menuModel.get(), &extras);
     menuModel->menuItemsChanged();
    #endif
 }

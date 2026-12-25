@@ -237,7 +237,7 @@ enum ID
     araTrackSet, araTrackRender, araTrackRemove, araFollowTrack,
     // D123: the ARA plugin's editor in its own window or docked in the lower panel.
     araOpenEditor,
-    // D125: Window > About Clef and Window > Licenses. D138: Check for Updates.
+    // D125: Window > About Clef and Window > Licenses. D138: Clef > Check for Updates.
     showAbout, showLicenses, checkForUpdates,
     // UI16: application-wide appearance themes (Settings › Appearance).
     themeComposerDark, themeComposerLight, themeComposerGrey,

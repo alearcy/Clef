@@ -10,7 +10,7 @@ When a newer GitHub release of Clef is published, the composer sees a quiet in-a
 
 ## User decisions (interview 2026-12-20)
 
-- Automatic background check once on app startup (non-blocking), plus a manual **Check for Updates…** command in the `Window` menu (next to *About Clef*) and the shared command registry.
+- Automatic background check once on app startup (non-blocking), plus a manual **Check for Updates…** command in the macOS **Clef** app menu (above *Settings…*) and the shared command registry.
 - No Settings toggle.
 - Visual notice: a compact pill/badge in the window status row with the release link and a dismiss button.
 - Source: public GitHub Releases API for `alearcy/Clef` (`/releases/latest`, ignoring drafts and pre-releases), comparing the release tag against the compiled `CLEF_VERSION`.
@@ -46,10 +46,10 @@ When a newer GitHub release of Clef is published, the composer sees a quiet in-a
 ## Commands
 
 Registered in the shared command registry (Actions / keyboard shortcuts, Commands search, assignable keystroke, live binding in menus and tooltips):
-- **Check for Updates…** (`Window` category, placed in the `Window` menu right after *About Clef* and *Licenses*).
+- **Check for Updates…** (`Application` category, placed in the **Clef** app menu above *Settings…*).
 
 ## Acceptance
 
 - Unit tests cover semantic version parsing and comparison (`v0.1.2 > 0.1.1`, `0.2.0 > 0.1.9`, equal versions, older remote, `v`-prefixed tags, invalid tags), JSON parsing (valid release, draft ignored, prerelease ignored, missing/non-GitHub `html_url` falling back to the releases page, malformed JSON), and dismiss/re-show state transitions without network access.
 - Real-component GUI snapshot / layout test verifies the status-row badge renders cleanly in Composer Dark, Light and Grey without overlapping `projectOverview`, `mcpIndicator`, or `assistantButton`, and disappears on dismiss.
-- Manual verification on macOS: launching Clef with a newer release available (or simulated response) shows the pill, clicking opens the GitHub releases URL in the browser, clicking `×` dismisses it, and `Window › Check for Updates…` reports the current status cleanly.
+- Manual verification on macOS: launching Clef with a newer release available (or simulated response) shows the pill, clicking opens the GitHub releases URL in the browser, clicking `×` dismisses it, and `Clef › Check for Updates…` reports the current status cleanly.

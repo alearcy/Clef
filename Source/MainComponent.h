@@ -438,6 +438,8 @@ friend struct TemplateUIChecks;
     void offerSavingMeasure(const juce::String& rack, const juce::String& node, const ProjectSession::LevelMeasurement&);
     // Settings glyph menu: one place for system-level surfaces, one owner for their commands.
     juce::PopupMenu settingsMenu(bool header = true) const;
+    // F05, D138: the entries of the macOS "Clef" app menu.
+    juce::PopupMenu appMenu();
     // D93: the Add Multiple Tracks dialog.
     void showAddTracksDialog();
     void writeChordsIntoOpenPart(std::vector<chord::Event>);
