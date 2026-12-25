@@ -1018,13 +1018,17 @@ struct ChromeChecks
             require(tracks[i].first == trackIDs[i] && !tracks[i].second.text.containsIgnoreCase("hybrid")
                     && tracks[i].second.shortcutKeyDescription == main.commands.shortcut(trackIDs[i]),
                     "D93: Tracks menu rows are registry commands with live keys and no 'hybrid' label");
-        require(window.size() == 5 && window[0].first == command::minimiseWindow && window[1].first == command::zoomWindow
+        require(window.size() == 4 && window[0].first == command::minimiseWindow && window[1].first == command::zoomWindow
                 && window[2].first == command::showAbout && window[3].first == command::showLicenses
-                && window[4].first == command::checkForUpdates
                 && !main.commands.search("Minimise window").empty() && !main.commands.search("Zoom window").empty()
-                && !main.commands.search("About Clef").empty() && !main.commands.search("Licenses").empty()
+                && !main.commands.search("About Clef").empty() && !main.commands.search("Licenses").empty(),
+                "F05, D125: Window holds Minimise, Zoom, About Clef and Licenses, all searchable registry commands");
+        const auto app = items(main.appMenu());
+        require(app.size() == 2 && app[0].first == command::checkForUpdates && app[1].first == command::settings
+                && app[0].second.commandManager == &main.commands.manager
+                && app[1].second.commandManager == &main.commands.manager
                 && !main.commands.search("Check for Updates").empty(),
-                "F05, D125, D138: Window holds Minimise, Zoom, About Clef, Licenses and Check for Updates, all searchable registry commands");
+                "F05, D138: the Clef app menu holds Check for Updates and Settings, bound to the registry");
         // F05: the command manager invokes every row, so the macOS bar shows each live key equivalent.
         for (int index = 0; index < 5; ++index)
         {
