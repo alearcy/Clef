@@ -11,3 +11,4 @@
   while a dialog is modal: the arrangement now closes it, with a check in `Tests/TrackIconChecks.h`. The registered-action count is 645.
 - Snapshots: `ProjectSessionTests --track-icons <folder>` renders the real headers, mixer, channel strip, picker and settings in the
   three themes; compared by eye with the approved boards.
+- 2026-12-25: composer's check in the optimised app (`build-release`): "Vanno bene".

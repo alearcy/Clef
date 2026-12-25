@@ -31,7 +31,6 @@ Done.
 **2 Editing surface.**
 
 **3 Arrangement and track state.**
-- [D149 — Track icons](Specs/D149-Track-Icons.md) — implemented; the composer's check of the icons in a real template is open
 
 **4 Mixer and routing.** Done.
 

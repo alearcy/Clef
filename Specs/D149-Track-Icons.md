@@ -1,7 +1,7 @@
 # D149 — Track icons
 
 Status: spec and [mockup](https://claude.ai/artifact/XSieM4gdLbQtewZJnZjJF7) approved 2026-12-25 (source in `UI/Mockups/D149`);
-implemented, acceptance 1 and 2 met, 3 open: the composer's check. History: [evidence](../Evidence/D149-Track-Icons.md).
+implemented and accepted. History: [evidence](../Evidence/D149-Track-Icons.md).
 
 Builds on [D100](D100-MIDI-And-Audio-Tracks.md) (kind glyph), [UI10](UI10-Component-Library.md) (mixer strip),
 [D109](D109-Dual-Channel-Strip.md) (channel strip) and [D17](D17-Commands-And-Keybindings.md); they stay true unless
