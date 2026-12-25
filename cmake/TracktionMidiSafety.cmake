@@ -665,6 +665,20 @@ ${poolsAfter}")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     "${_tg_module}/tracktion_graph/tracktion_NodePlayerThreadPools.cpp")
 
+# Render job lifetime: a finished or cancelled job dropped its last reference when it was not running, but it could still be
+# queued, and a pool thread could pick it between that test and the deletion and run a freed job (undo while a reversed
+# copy is prepared). The pool's own lock now decides: the job leaves the queue first, or, when it is running, the message
+# is tried again later. A job cancelled before its start message is not queued at all: addJob would clear its stop flag.
+file(READ "${_te_module}/model/export/tracktion_RenderManager.cpp" renderManager)
+composer_replace_unique(renderManager
+    "            engine.getRenderManager().addJobToPool (this);\n"
+    "            {\n                const juce::ScopedLock sl (finishedLock);\n\n                if (! hasFinished)\n                    engine.getRenderManager().addJobToPool (this);\n            }\n\n")
+composer_replace_unique(renderManager
+    "            if (isRunning())\n"
+    "            if (! engine.getBackgroundJobs().getPool().removeJob (this, false, 0))\n")
+composer_write_if_changed("${_te_generated}/ComposerRenderManager.cpp" "${renderManager}")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_te_module}/model/export/tracktion_RenderManager.cpp")
+
 foreach(module tracktion_graph tracktion_engine)
     get_target_property(moduleSources ${module} INTERFACE_SOURCES)
     set(mirroredSources)
@@ -676,6 +690,8 @@ foreach(module tracktion_graph tracktion_engine)
             if(module STREQUAL "tracktion_engine" AND sourceName STREQUAL "tracktion_engine_model_2.cpp")
                 composer_replace_unique(tu "#include \"model/tracks/tracktion_AudioTrack.cpp\""
                     "#include \"${CMAKE_SOURCE_DIR}/Source/ArticulationDirections.h\"\n#include \"${_te_generated}/ComposerArticulationAudioTrack.cpp\"")
+                composer_replace_unique(tu "#include \"model/export/tracktion_RenderManager.cpp\""
+                    "#include \"${_te_generated}/ComposerRenderManager.cpp\"")
             elseif(module STREQUAL "tracktion_graph" AND sourceName STREQUAL "tracktion_graph.cpp")
                 composer_replace_unique(tu "#include \"tracktion_graph/tracktion_LockFreeMultiThreadedNodePlayer.cpp\""
                     "#include \"${_te_generated}/ComposerLockFreeMultiThreadedNodePlayer.cpp\"")

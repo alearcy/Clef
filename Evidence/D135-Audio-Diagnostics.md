@@ -184,4 +184,7 @@ Hand check in the app (2026-12-20, composer, release build of main e12d57a): rea
 - The one failure, `Stems`, crashes without this change too: `--stems` alone, 8 of 8 runs at commit `de814d5`, 2 of 8 with the
   change. The crash reports show a thread of Tracktion's background pool running a job that is already freed, while reversed
   copies are prepared during undo. By reading: `RenderManager::Job` tests `isRunning()` and then drops a cancelled job that
-  is still queued, which a pool thread can pick up in between. Not fixed here.
+  is still queued, which a pool thread can pick up in between. Fixed afterwards: see
+  [D72](D72-Strip-Silence-Normalise-Reverse.md).
+- The playback check itself failed on a busy Mac (9 of 40 runs, eight at a time): one of the 100 blocks after the late one could
+  be held longer, and an update keeps its worst block. It now reads the event at once and checks that it stays: 80 of 80.

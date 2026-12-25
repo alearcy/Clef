@@ -56,3 +56,21 @@ Debug build with the paired `.dependencies/tracktion_engine/modules/juce` checko
   `strip-silence-preview.png`, compared with boards 1–4.
 - **App**: the Debug app built and launched with `open -n`; its process was verified. No gesture was driven by hand
   and nothing was listened to yet.
+
+## 2026-12-25 — crash when a reversed copy is cancelled
+
+- Found by `Stems` (D146), which undoes reversed parts: `--stems` alone crashed 8 of 8 times at commit `de814d5`. The crash
+  reports show a thread of Tracktion's background pool running a render job that is already freed. Arcy: "Sì, correggilo".
+- Cause: `RenderManager::Job` tested `isRunning()` and then dropped its last reference. A cancelled job that was still queued
+  was "not running", and a pool thread could pick it before it was deleted. A job cancelled before its start message was
+  queued all the same, and `addJob` cleared its stop flag.
+- Fix, in the generated `ComposerRenderManager.cpp`: the job is taken off the pool under the pool's own lock, or, while it runs,
+  tried again 50 ms later; a job already cancelled is not queued.
+- `ProjectSessionTests --audio-process` has a new check with every pool thread held: a job dropped before it starts, while
+  queued, while running and after it completed. It fails on the old engine ("a cancelled job leaves the pool before it is
+  deleted") and passes on the new one.
+- `--stems` after the fix: 25 of 25 passed, 9 alone and 16 four at a time.
+- ThreadSanitizer: `--audio-process` and `--stems` passed, no report.
+- Release `ctest -j4`: 116 of 117, then `NodePlayerQueue`, `PartGainLifetime` and `PlaylistTiming` alone, all passed. The one
+  failure, `AudioDiagnostics`, was its own check on a busy Mac ([D135](D135-Audio-Diagnostics.md)); corrected, it passed.
+  Not run: `LoadTemplate` (real device). Not tried by hand in the app.

@@ -70,7 +70,77 @@ struct AudioProcessChecks
         functions();
         measurements(directory);
         sessionEdits(directory);
+        renderJobLifetime(directory);
         std::cout << "PASS: D72 strip silence, normalise, reverse (session)\n";
+    }
+
+    // A render job (a reversed copy) is never deleted while the background pool still holds it: dropped before it starts,
+    // while it waits in the queue, while it runs, and after it completes.
+    static void renderJobLifetime(const juce::File& directory)
+    {
+        using RenderManager = tracktion::engine::RenderManager;
+        struct Log { std::atomic<int> runs { 0 }, deleted { 0 }, deletedInPool { 0 }; juce::WaitableEvent entered, release { true }; };
+        struct Job final : RenderManager::Job
+        {
+            Job(tracktion::engine::Engine& e, Log& l) : RenderManager::Job(e, tracktion::engine::AudioFile(e)), log(l) {}
+            ~Job() override
+            {
+                if (engine.getBackgroundJobs().getPool().contains(this)) ++log.deletedInPool;
+                ++log.deleted;
+            }
+            bool setUpRender() override { ++log.runs; log.entered.signal(); log.release.wait(10000); return true; }
+            bool renderNextBlock() override { return true; }
+            bool completeRender() override { return true; }
+            Log& log;
+        };
+        struct Blocker final : juce::ThreadPoolJob
+        {
+            explicit Blocker(juce::WaitableEvent& e) : ThreadPoolJob("Blocker"), release(e) {}
+            JobStatus runJob() override { release.wait(10000); return jobHasFinished; }
+            juce::WaitableEvent& release;
+        };
+        ProjectSession session(directory.getChildFile("RenderJobs"));
+        require(session.newComposition().wasOk(), "D72 render job fixture");
+        auto& engine = *session.engine;
+        auto& pool = engine.getBackgroundJobs().getPool();
+        const auto pumpUntil = [](auto done)
+        {
+            for (int i = 0; i < 500 && !done(); ++i) juce::MessageManager::getInstance()->runDispatchLoopUntil(10);
+            return done();
+        };
+        require(pumpUntil([&] { return pool.getNumJobs() == 0; }), "D72 the pool is idle");
+
+        // Every pool thread is held, so a job that is queued stays queued.
+        for (const bool started : { false, true })
+        {
+            Log log;
+            juce::WaitableEvent release { true };
+            const auto threads = pool.getNumThreads();
+            for (int i = 0; i < threads; ++i) pool.addJob(new Blocker(release), true);
+            RenderManager::Job::Ptr job = new Job(engine, log);
+            const bool queued = !started || pumpUntil([&] { return pool.contains(job.get()); });
+            job = nullptr;
+            const bool deleted = pumpUntil([&] { return log.deleted == 1; });
+            const auto inPool = log.deletedInPool.load();
+            log.release.signal();
+            if (inPool == 0) release.signal(); // otherwise a thread would run the freed job
+            require(inPool == 0, "D72 a cancelled job leaves the pool before it is deleted");
+            require(queued && deleted, "D72 a cancelled job is deleted");
+            require(pumpUntil([&] { return pool.getNumJobs() == 0; }) && log.runs == 0, "D72 a cancelled job never runs");
+        }
+        for (const bool cancelled : { true, false })
+        {
+            Log log;
+            RenderManager::Job::Ptr job = new Job(engine, log);
+            require(pumpUntil([&] { return log.runs == 1; }), "D72 the job runs");
+            if (cancelled) job = nullptr;
+            juce::MessageManager::getInstance()->runDispatchLoopUntil(150);
+            require(log.deleted == 0, "D72 a running job is not deleted");
+            log.release.signal();
+            require(pumpUntil([&] { return pool.getNumJobs() == 0 && engine.getRenderManager().getNumJobs() == 0; }), "D72 the job ends");
+            job = nullptr;
+            require(pumpUntil([&] { return log.deleted == 1; }) && log.deletedInPool == 0, "D72 a job that ran is deleted outside the pool");
+        }
     }
 
     // The gains and kept pieces as pure functions of measurements.

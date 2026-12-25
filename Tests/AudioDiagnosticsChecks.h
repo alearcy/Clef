@@ -235,13 +235,20 @@ struct AudioDiagnosticsPlaybackChecks
             plugin = 6.0;
             play(1);
             require(plugin == 0.0, "D135 playback: the plugin ran");
+            // Read at once: on a busy Mac one of the blocks that follow can be held longer than this one, and an update
+            // keeps only its worst block.
+            update();
+            require(!diagnostics.snapshot().events.empty(), "D135 playback: the late block is an event");
+            const auto event = diagnostics.snapshot().events.front();
             play(100);
             update();
             const auto& events = diagnostics.snapshot().events;
-            require(!events.empty() && !events.front().heaviest.empty(), "D135 playback: the late block is an event");
-            const auto& first = events.front().heaviest.front();
-            std::cout << "D135 playback: block " << events.front().ms << " ms, " << first.plugin << " on " << first.track << " " << first.ms << " ms\n";
-            require(first.plugin == name && first.track == place && first.ms >= 5.99 && first.ms <= events.front().ms + 0.001,
+            require(std::any_of(events.begin(), events.end(), [&](const auto& e) { return e.ms == event.ms && e.heaviest.size() == event.heaviest.size(); }),
+                    "D135 playback: the quick blocks after it leave the event alone");
+            require(!event.heaviest.empty(), "D135 playback: the late block has a plugin");
+            const auto& first = event.heaviest.front();
+            std::cout << "D135 playback: block " << event.ms << " ms, " << first.plugin << " on " << first.track << " " << first.ms << " ms\n";
+            require(first.plugin == name && first.track == place && first.ms >= 5.99 && first.ms <= event.ms + 0.001,
                     "D135 playback: the late block names the plugin that made it late");
         };
         require(session.seek(0).wasOk() && session.play().wasOk(), "D135 playback: play");
