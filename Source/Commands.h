@@ -284,6 +284,8 @@ enum ID
     // D145: how large Clef draws itself (Settings › Appearance).
     interfaceScale100, interfaceScale110, interfaceScale125, interfaceScale150, interfaceScaleUp, interfaceScaleDown,
     separateStems, // D146
+    // D149: the selected tracks' (or folder's) icon.
+    chooseTrackIcon, trackIconFromName, removeTrackIcon,
 };
 
 inline constexpr std::array<int, 5> trackHeightIds { trackMicro, trackMini, trackNormal, trackBig, trackJumbo };

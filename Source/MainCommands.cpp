@@ -713,6 +713,13 @@ void MainComponent::initialiseCommands()
         [this] { arrangement.performCommand(command::chooseTrackColour); }, hasTrack);
     add(command::resetTrackColour, "Reset Track Colour", "Track", "Return the selected track to the established default colour", {},
         [this] { arrangement.performCommand(command::resetTrackColour); }, hasTrack);
+    const auto hasIconTarget = [this, editable] { return editable() && !arrangement.selectedIconTargets().empty(); }; // D149
+    add(command::chooseTrackIcon, juce::String::fromUTF8("Choose Track Icon…"), "Track", "Pick an icon for the selected tracks or folder: every orchestral instrument alone and as an ensemble, and many more", {},
+        arrange(command::chooseTrackIcon), hasIconTarget);
+    add(command::trackIconFromName, "Track Icon from Name", "Track", "Give the selected tracks or folder the icon their names ask for, in English or Italian, in one undo step", {},
+        arrange(command::trackIconFromName), hasIconTarget);
+    add(command::removeTrackIcon, "Remove Track Icon", "Track", "Take the icon off the selected tracks or folder; the MIDI, audio or folder glyph comes back", {},
+        arrange(command::removeTrackIcon), hasIconTarget);
     add(command::randomTrackColours, "Random Track Colours", "Track", "Give each selected track a distinct random colour, in one undo step", {},
         [this] { showResult(session.randomiseTrackColours(session.selectedTrackIdentities())); refresh(); }, hasTrack);
     add(command::trackArm, "Toggle track record enable", "Track", "Arm a track to record without starting transport; audio tracks arm independently, a MIDI arm replaces the previous one", {},

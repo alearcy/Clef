@@ -3,6 +3,7 @@
 #include "MenuAnchor.h"
 #include "MonitorButtonState.h"
 #include "TrackDisable.h"
+#include "TrackIcons.h"
 #include <cmath>
 
 namespace composer
@@ -102,6 +103,8 @@ ChannelStrip::ChannelStrip(ProjectSession& s) : session(s)
     for (auto* label : { &trimValue, &panValue, &widthValue, &faderValue })
         style::configureChannelValue(*label, label == &faderValue);
     nameLabel.setTitle("Channel name");
+    iconView.setTitle("Track icon");
+    iconView.onOpen = [this] { if (onTrackIcon && target.isValid()) onTrackIcon(target, iconView.getScreenBounds()); };
     emptyLabel.setTitle("Channel strip empty state");
     trimValue.setTitle("Input trim value");
     panValue.setTitle("Pan value");
@@ -340,6 +343,7 @@ void ChannelStrip::showEmptyState(bool shouldBeEmpty)
             &trimValue, &panValue, &widthValue, &faderValue, &muteButton, &soloButton, &monoButton, &outputButton,
             &armButton, &monitorButton, &freezeButton, &timeOffset, &chainLatency, &pdcWait, &modeChip, &nameBox, &eqCurve })
         component->setVisible(!empty);
+    if (empty) iconView.setVisible(false);
     emptyLabel.setVisible(empty && !channelSource); // D109: the second strip stays blank
 }
 
@@ -706,13 +710,20 @@ void ChannelStrip::rebuild()
             freezeButton.setStale(stale);
             freezeButton.setEnabled(frozen || refusal.isEmpty());
             freezeButton.setTooltip(stale ? "Freeze is out of date" : frozen ? "Unfreeze track" : refusal.isEmpty() ? "Freeze track" : refusal);
-            pushRow({ { &nameLabel, 0 }, { &armButton, iconSize }, { &monitorButton, iconSize }, { &freezeButton, iconSize } }, 24, 4);
+            const auto* icon = trackIcons::shown(session.applicationSettings(), trackIcons::channelStrip) ? style::trackIcon::find(trackIcons::read(target)) : nullptr;
+            iconView.icon = icon != nullptr ? icon->id : juce::String();
+            iconView.setTooltip(icon != nullptr ? icon->name + ". Double-click to choose another icon" : juce::String());
+            iconView.setVisible(icon != nullptr);
+            if (icon != nullptr)
+                pushRow({ { &iconView, 20 }, { &nameLabel, 0 }, { &armButton, iconSize }, { &monitorButton, iconSize }, { &freezeButton, iconSize } }, 24, 4);
+            else pushRow({ { &nameLabel, 0 }, { &armButton, iconSize }, { &monitorButton, iconSize }, { &freezeButton, iconSize } }, 24, 4);
         }
         else
         {
             armButton.setVisible(false);
             monitorButton.setVisible(false);
             freezeButton.setVisible(false);
+            iconView.setVisible(false);
             pushControl(nameLabel, 24, 4);
         }
 
@@ -1248,6 +1259,7 @@ juce::String ChannelStrip::modelSignature() const
     if (!identity.isValid()) return "none";
     juce::String signature = identity["id"].toString() + (columnOnly() ? "c" : "") + "|to" + juce::String(shownDestination ? shownDestination() : -2)
         + "|" + session.trackName(identity) + "|" + juce::String(static_cast<int>(session.role(identity)))
+        + "|icon" + (trackIcons::shown(session.applicationSettings(), trackIcons::channelStrip) ? trackIcons::read(identity) : juce::String()) // D149
         + "|" + session.instrumentName(identity) + "|" + session.audioOutputName(identity)
         + "|ib" + juce::String(session.instrumentBypassed(identity) ? "1" : "0") + "|iq" + session.slotQuarantine(-1, identity)
         + "|" + session.midiInputID(identity) + "|" + session.audioInputID(identity) + session.audioInputName(identity)

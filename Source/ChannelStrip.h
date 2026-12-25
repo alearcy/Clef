@@ -6,6 +6,7 @@
 #include "EqCurveView.h"
 #include <ComposerStyle.h>
 #include <ComposerStyleChannel.h>
+#include <ComposerStyleTrackIcons.h>
 
 namespace composer
 {
@@ -106,6 +107,7 @@ public:
     std::function<void(const juce::Result&)> onResult;
     // D100: a registry command on this channel (the owner selects it first).
     std::function<void(int, const juce::ValueTree&)> onTrackCommand;
+    std::function<void(const juce::ValueTree&, juce::Rectangle<int> screen)> onTrackIcon; // D149: a double-click on the icon
     std::function<void()> onChanged;
     std::function<void()> onLiveChanged;
     // D62: the mode chip was pressed; the host shows the mode menu there.
@@ -197,6 +199,14 @@ private:
 
     ProjectSession& session;
     EqCurveView eqCurve { session }; // D139
+    // D149: the selected channel's icon before its name.
+    struct IconView final : juce::Component, juce::SettableTooltipClient
+    {
+        void paint(juce::Graphics& g) override { style::drawTrackIcon(g, icon, getLocalBounds().toFloat(), palette::secondary); }
+        void mouseDoubleClick(const juce::MouseEvent&) override { if (onOpen) onOpen(); }
+        juce::String icon;
+        std::function<void()> onOpen;
+    } iconView;
     juce::Label nameLabel, emptyLabel, trimValue, panValue, widthValue, faderValue;
     juce::Slider trimKnob, timeOffset;
     // D61: pan, fader, width and send levels open their automation menu on a right click.

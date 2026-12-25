@@ -1,5 +1,6 @@
 #include "../Examples/StyleGallery.h"
 #include "../Source/ComposerStyleChannel.h"
+#include "../Source/ComposerStyleTrackIcons.h"
 #include <cmath>
 #include <iostream>
 #include <limits>
@@ -10,6 +11,7 @@ static void check(bool ok, const char* message)
 {
     if (!ok) { std::cerr << "FAIL: " << message << '\n'; ++failures; }
 }
+static void check(bool ok, const juce::String& message) { check(ok, message.toRawUTF8()); }
 static double luminance(juce::Colour c)
 {
     const auto linear = [](double s) { return s <= 0.04045 ? s / 12.92 : std::pow((s + 0.055) / 1.055, 2.4); };
@@ -1490,6 +1492,57 @@ int main(int argc, char** argv)
         check(label.shownLines().size() == 2 && label.getText() == "Violins I Staccato"
                   && label.getLocalBounds().toFloat().contains(label.lineArea(0, 2).getUnion(label.lineArea(1, 2))),
               "D144: the mixer's label shows two lines inside its box and keeps the full name");
+    }
+    // D149: the track icons.
+    {
+        const auto& icons = trackIcon::all();
+        check(icons.size() == 225 && trackIcon::families().size() == 12, "D149: 137 drawings and 88 ensembles in 12 families");
+        juce::StringArray ids;
+        for (const auto& icon : icons)
+        {
+            check(!ids.contains(icon.id) && trackIcon::find(icon.id) == &icon && icon.name.isNotEmpty(), "D149: every identifier is unique: " + icon.id);
+            ids.add(icon.id);
+            juce::Image image(juce::Image::ARGB, 80, 80, true, juce::SoftwareImageType());
+            { juce::Graphics g(image); check(drawTrackIcon(g, icon.id, { 20, 20, 40, 40 }, juce::Colours::black), "D149: draws " + icon.id); }
+            int inside = 0, outside = 0;
+            for (int y = 0; y < 80; ++y)
+                for (int x = 0; x < 80; ++x)
+                    if (image.getPixelAt(x, y).getAlpha() > 24)
+                        ++(juce::Rectangle<int>(20, 20, 40, 40).contains(x, y) ? inside : outside);
+            check(inside > 60 && outside == 0, "D149: " + icon.id + " stays inside its square (" + juce::String(inside) + ", " + juce::String(outside) + ")");
+        }
+        juce::Image blank(juce::Image::ARGB, 40, 40, true, juce::SoftwareImageType());
+        juce::Graphics g(blank);
+        check(!drawTrackIcon(g, "theremin", { 0, 0, 40, 40 }, juce::Colours::black) && !drawTrackIcon(g, {}, { 0, 0, 40, 40 }, juce::Colours::black)
+                  && !drawTrackIcon(g, "star.ensemble", { 0, 0, 40, 40 }, juce::Colours::black) && trackIcon::find("theremin") == nullptr,
+              "D149: an identifier this version does not know draws nothing");
+        const auto finds = [&](const char* query, const char* id) { return trackIcon::matches(*trackIcon::find(id), query); };
+        check(finds("viole", "viola.ensemble") && finds("Chitarra", "electricGuitar") && finds("horn ens", "horn.ensemble") && finds("", "star")
+                  && finds("stella", "star") && finds("brass", "tuba") && !finds("viole", "violin") && !finds("horn ens", "horn"),
+              "D149: search in English and Italian, singular and plural");
+        const std::pair<const char*, const char*> names[] {
+            { "Violin", "violin" }, { "Violins I Legato", "violin.ensemble" }, { "Vln. II", "violin" }, { "Vlns. II", "violin.ensemble" }, { "Violini II", "violin.ensemble" },
+            { "Vla. 1-2", "viola.ensemble" }, { "Viole pizz", "viola.ensemble" }, { "Solo Cello", "cello" }, { "Celli", "cello.ensemble" }, { "Vc.", "cello" },
+            { "Bass", "doubleBass" }, { "Basses", "doubleBass.ensemble" }, { "Contrabbassi", "doubleBass.ensemble" }, { "Bass Clarinet", "bassClarinet" }, { "Bass Drum", "bassDrum" },
+            { "Bass Guitar", "bassGuitar" }, { "Basso elettrico", "bassGuitar" }, { "Synth Bass", "synthBass" }, { "Bass Trombones", "bassTrombone.ensemble" },
+            { "Corno", "horn" }, { "Corni 1-4", "horn.ensemble" }, { "Corno inglese", "englishHorn" }, { "Cor Anglais", "englishHorn" }, { "Horns 1-4 Sustain", "horn.ensemble" }, { "Hn. 1+2", "horn.ensemble" }, { "Cor. I/II", "horn.ensemble" },
+            { "Flauti", "flute.ensemble" }, { "Fl. 1", "flute" }, { "Flauto dolce", "recorder" }, { "Pan Flute", "panFlute" }, { "Ob. 1, 2", "oboe.ensemble" }, { "Cl1", "clarinet" }, { "Fg.", "bassoon" }, { "Controfagotto", "contrabassoon" },
+            { "Tpt. 1 e 2", "trumpet.ensemble" }, { "Tbn.", "trombone" }, { "Timpani", "timpani" }, { "Violin Section", "violin.ensemble" }, { "Solo Violins", "violin" }, { "Cello Texture", "cello" }, { "Modular Drone", "modularSynth" },
+            { "Strings", "strings" }, { "Archi", "strings" }, { "Coro", "choir" }, { "Drums", "drumKit" }, { "Piano", "grandPiano" }, { "Chitarra classica", "classicalGuitar" }, { "Cinematic Strings Violas", "viola.ensemble" },
+            { "Audio 3", "" }, { "MIDI 1", "" }, { "Night Sun", "" }, { "", "" }, { "1-4", "" }, { "Violante", "" } };
+        for (const auto& [name, id] : names)
+            check(trackIcon::fromName(name) == id, "D149: \"" + juce::String(name) + "\" gives " + (*id != 0 ? id : "no icon") + ", not " + trackIcon::fromName(name));
+        if (argc > 2)
+        {
+            // The whole set at the header's and the mixer's sizes, to look at beside the approved board.
+            juce::Image sheet(juce::Image::ARGB, 24 * 44, 10 * 44, true);
+            juce::Graphics s(sheet);
+            s.fillAll(colours::panel);
+            for (size_t i = 0; i < icons.size(); ++i)
+                drawTrackIcon(s, icons[i].id, juce::Rectangle<float>(32, 32).withPosition(6.0f + 44.0f * static_cast<float>(i % 24), 6.0f + 44.0f * static_cast<float>(i / 24)), colours::text);
+            juce::FileOutputStream out(juce::File(argv[2]).getChildFile("track-icons.png"));
+            if (out.openedOk()) { out.setPosition(0); out.truncate(); juce::PNGImageFormat().writeImageToStream(sheet, out); }
+        }
     }
     std::cout << (failures == 0 ? "PASS" : "FAIL") << ": geometry, preview mapping, contrast, tool state, token parity and native render\n";
     return failures == 0 ? 0 : 1;

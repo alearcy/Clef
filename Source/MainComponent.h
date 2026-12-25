@@ -168,6 +168,7 @@ friend struct TemplateUIChecks;
     friend struct BounceUIChecks; // D82
     friend struct MergeUIChecks; // D127
     friend struct StemChecks; // D146
+    friend struct TrackIconChecks; // D149
     friend struct ProjectTabChecks; // D111
     friend class ProjectTabs;
     // inlineNotes: the arrangement's inline parts (D49) edit the shared note selection.

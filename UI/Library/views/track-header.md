@@ -22,7 +22,9 @@ FX return and master rows. It stays fixed during horizontal scroll.
 - Name ([inline rename](../components/text-field.md) on double-click), 13 px bold at both densities, including inline rename. D144: a track, routing or folder name without enough room is
   [abbreviated](../foundations.md), and the header's tooltip then says it whole; a search washes the match, or the whole shown name once the match is cut. D100: on MIDI and audio tracks the kind glyph (`trackMidi`, `trackAudio`, in
   `secondary`, never a lamp) leads the name, 16 px on rows of 30 and taller, 14 px otherwise, 6 px
-  before the name (`snapshots/track-kinds-headers.png`). Folder rows add a chevron and `Icon::folder` glyph (in the folder's colour/accent), name on the top line, subtitle under it. User-pinned tracks and folders (D50) show a small `Icon::pin` glyph (11 px, `accent`) before the name.
+  before the name (`snapshots/track-kinds-headers.png`). D149: a track with an [icon](../components/icons.md#track-icons-d149) shows it instead, same place, size and
+  colour, and a folder with one shows it at 16 px in the folder's colour (`snapshots/track-icons-headers.png`); its tooltip says "Violin Ensemble, MIDI track", and a double-click on
+  the icon or the glyph opens the [picker](../components/callout.md) instead of the name. Settings can turn either off. Folder rows add a chevron and `Icon::folder` glyph (in the folder's colour/accent), name on the top line, subtitle under it. User-pinned tracks and folders (D50) show a small `Icon::pin` glyph (11 px, `accent`) before the name.
 - Controls, right to left before the meter: Solo, Mute (MONO on master), monitor, arm, inline edit (`notes`),
   A n (automation), T n (takes). Input, Output, FX, ARA, freeze, disable, automation mode and pinned macro slots are omitted from track headers (they live in the left channel strip, mixer and track context menu). No overflow button: since UI10
   Fix 6 the row's context menu holds every track action.

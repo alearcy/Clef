@@ -172,6 +172,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     mixer.onChanged = [this] { refresh(); };
     mixer.onLiveChanged = [this] { if (inspectorVisible) { strip.syncValues(); secondStrip.syncValues(); } };
     mixer.onTrackMenu = [this](const juce::ValueTree& track, juce::Point<int> screen) { arrangement.showTrackMenu(track, screen); };
+    mixer.onTrackIcon = strip.onTrackIcon = [this](const juce::ValueTree& track, juce::Rectangle<int> screen) { arrangement.chooseIconFor(track, screen); }; // D149
     mixer.onEmptySpaceMenu = [this](juce::Point<int> screen) { showTrackCreationMenu(screen); };
     // D62: every mode chip (header, strip, inspector) opens the same menu of registry commands.
     const auto modeMenu = [this](const juce::ValueTree& track, juce::Component& chip) { showAutomationModeMenu(track, chip); };
@@ -338,6 +339,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     arrangement.onEditWithAra = [this](const juce::String& plugin) { editWithAra(plugin); };
     arrangement.onShowInBrowser = [this](const juce::File& file) { showInAudioBrowser(file); };
     arrangement.onError = [this](auto text) { showStatus(text, true); };
+    arrangement.onStatus = [this](auto text) { showStatus(text); };
     roll.onLocatorsChanged = [this] { refresh(); };
     roll.onSeek = arrangement.onSeek = [this]
     {

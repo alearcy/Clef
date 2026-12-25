@@ -1,5 +1,7 @@
 #include "ArrangementTimeline.h"
 #include "ArrangementHelpers.h"
+#include "TrackIconPicker.h"
+#include "TrackIcons.h"
 
 namespace composer
 {
@@ -407,6 +409,15 @@ juce::PopupMenu Arrangement::trackMenu(const juce::ValueTree& identity) const
     add(command::chooseTrackColour, several ? "Track Colours..." : "Track Colour...", identity.isValid());
     add(command::resetTrackColour, several ? "Reset Track Colours" : "Reset Track Colour", identity.isValid());
     add(command::randomTrackColours, several ? "Random Track Colours" : "Random Track Colour", identity.isValid());
+    // D149: tracks that hold parts carry icons; FX returns, buses and the master do not.
+    if (const auto targets = session.iconTargets(session.selectedTrackIdentities(), {}); identity.isValid() && hybrid)
+    {
+        menu.addSeparator();
+        add(command::chooseTrackIcon, juce::String::fromUTF8(several ? "Track Icons…" : "Track Icon…"), true);
+        add(command::trackIconFromName, several ? "Track Icons from Names" : "Track Icon from Name", true);
+        add(command::removeTrackIcon, several ? "Remove Track Icons" : "Remove Track Icon",
+            trackIcons::read(identity).isNotEmpty() || std::any_of(targets.begin(), targets.end(), [](const auto& t) { return trackIcons::read(t).isNotEmpty(); }));
+    }
     if (!identity.isValid()) return menu;
 
     menu.addSectionHeader("Play and Record");
@@ -568,11 +579,13 @@ void Arrangement::showTrackMenu(const juce::ValueTree& identity, juce::Point<int
             if (result == command::chooseTrackColour) safe->chooseTrackColours(targets);
             if (result == command::resetTrackColour) safe->apply(safe->session.resetTrackColours(targets));
             if (result == command::randomTrackColours) safe->apply(safe->session.randomiseTrackColours(targets));
+            const bool icon = result == command::chooseTrackIcon || result == command::trackIconFromName || result == command::removeTrackIcon;
+            if (icon) safe->iconCommand(result, safe->session.iconTargets(targets, {}));
             if (command::trackHeightPresetIndex(result) >= 0)
                 safe->applyHeightCommand(result, targets);
             // Every other entry is a registry command on the clicked track.
             const bool local = result <= 2 || result == command::chooseTrackColour || result == command::resetTrackColour
-                            || result == command::randomTrackColours || command::trackHeightPresetIndex(result) >= 0;
+                            || result == command::randomTrackColours || icon || command::trackHeightPresetIndex(result) >= 0;
             if (!local && safe->onTrackCommand) safe->onTrackCommand(result, identity);
         });
 }
@@ -655,6 +668,10 @@ juce::PopupMenu Arrangement::folderMenu(const juce::String& id) const
     // Colours are chosen with the shared picker, never from a fixed list.
     menu.addItem(3, "Folder Colour...");
     menu.addItem(4, "Reset Folder Colour", info.colour.getAlpha() > 0);
+    menu.addSeparator();
+    add(command::chooseTrackIcon, juce::String::fromUTF8("Folder Icon…"));
+    add(command::trackIconFromName, "Folder Icon from Name");
+    add(command::removeTrackIcon, "Remove Folder Icon", info.icon.isNotEmpty());
     menu.addSeparator();
     add(command::toggleFolder, session.folderCollapsed(id) ? "Expand Folder" : "Collapse Folder");
     add(command::pinToTop, session.folderPinnedTop(id) ? "Unpin Folder from Top" : "Pin Folder to Top", info.parent.isEmpty());
@@ -836,6 +853,9 @@ void Arrangement::performFolderCommand(int id)
     switch (id)
     {
         case command::pinToTop: togglePinTop(); return;
+        case command::chooseTrackIcon:
+        case command::trackIconFromName:
+        case command::removeTrackIcon: iconCommand(id, selectedIconTargets()); return;
         // D94: the folder stays selected, so the command saves it with its tracks.
         case command::saveTrackPreset: if (onCommand) onCommand(id); return;
         case command::newFolder:
@@ -975,6 +995,59 @@ void Arrangement::chooseColour(const juce::String& what, juce::Colour initial, s
     window->setVisible(true);
     colourDialog.reset(window);
     colourApply = std::move(applyColour);
+}
+std::vector<juce::ValueTree> Arrangement::selectedIconTargets() const
+{
+    if (const auto folder = session.selectedFolder(); folder.isNotEmpty()) return session.iconTargets({}, folder);
+    const auto& selected = session.selectedTrackIdentities();
+    return session.iconTargets(selected.empty() ? std::vector<juce::ValueTree> { session.selectedTrackIdentity() } : selected, {});
+}
+void Arrangement::chooseIconFor(const juce::ValueTree& track, juce::Rectangle<int> anchor)
+{
+    const auto& selected = session.selectedTrackIdentities();
+    const bool among = std::find(selected.begin(), selected.end(), track) != selected.end();
+    iconCommand(command::chooseTrackIcon, session.iconTargets(among ? selected : std::vector<juce::ValueTree> { track }, {}), anchor);
+}
+void Arrangement::iconCommand(int id, std::vector<juce::ValueTree> targets, std::optional<juce::Rectangle<int>> anchor)
+{
+    if (targets.empty()) { if (onError) onError("Select a MIDI or audio track, or a folder."); return; }
+    if (id == command::removeTrackIcon) { apply(session.setTrackIcons(targets, std::vector<juce::String>(targets.size()))); return; }
+    const auto nameOf = [](const juce::ValueTree& target) { return target[tracktion::IDs::name].toString(); };
+    if (id == command::trackIconFromName)
+    {
+        std::vector<juce::String> icons;
+        int unknown = 0;
+        for (const auto& target : targets)
+        {
+            const auto icon = style::trackIcon::fromName(target.hasType(trackFolder::folder) ? nameOf(target) : session.trackName(target));
+            if (icon.isEmpty()) ++unknown;
+            icons.push_back(icon.isEmpty() ? trackIcons::read(target) : icon);
+        }
+        apply(session.setTrackIcons(targets, icons));
+        const auto count = [](int n, const char* one, const char* many) { return juce::String(n) + " " + (n == 1 ? one : many); };
+        const int known = static_cast<int>(targets.size()) - unknown;
+        if (onStatus)
+            onStatus(known == 0 ? targets.size() == 1 ? juce::String("No icon matches this name.") : juce::String("No icon matches these names.")
+                                : "Icon set from " + count(known, "name", "names") + (unknown > 0 ? "; " + count(unknown, "name", "names") + " not recognised." : "."));
+        return;
+    }
+    if (iconPicker != nullptr) return;
+    timeline->cancel();
+    auto shared = trackIcons::read(targets.front());
+    for (const auto& target : targets) if (trackIcons::read(target) != shared) shared.clear();
+    const bool folder = targets.front().hasType(trackFolder::folder);
+    auto picker = std::make_unique<TrackIconPicker>(targets.size() > 1 ? juce::String(targets.size()) + " tracks"
+                                                    : folder ? nameOf(targets.front()) : session.trackName(targets.front()), shared);
+    juce::Component::SafePointer<Arrangement> safe(this);
+    picker->onChoose = [safe, targets](const juce::String& icon)
+    {
+        if (safe) safe->apply(safe->session.setTrackIcons(targets, std::vector<juce::String>(targets.size(), icon)));
+    };
+    picker->onFromName = [safe, targets] { if (safe) safe->iconCommand(command::trackIconFromName, targets); };
+    iconPicker = picker.get();
+    if (!anchor) anchor = timeline->headerIconScreenArea(targets.front());
+    auto& box = juce::CallOutBox::launchAsynchronously(std::move(picker), anchor.value_or(getScreenBounds().withSizeKeepingCentre(1, 1)), nullptr);
+    box.setLookAndFeel(&getLookAndFeel());
 }
 void Arrangement::chooseTrackColour(const juce::ValueTree& identity)
 {

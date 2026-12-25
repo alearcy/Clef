@@ -33,9 +33,11 @@ tall; one input of the track's kind, D100), Inserts start with the Plugin slot o
 (two rows each: tap glyph, level knob and dB above; slot and power below; the empty "+" keeps the
 upper row disabled). Fixed bottom, never scrolled: automation mode chip, Pan and Width (master: pan
 only), the fader 38 wide with its dB scale and a 14-pixel meter on its law, the shared bold dB readout, the D83 [disable button](../components/disable-button.md) before M/S (MONO
-on master) and ◆, output, and the name box tinted by the track or role colour (UI10.4), 36 high: the name stands on one line, or on two of
+on master) and ◆, output, and the name box tinted by the track or role colour (UI10.4), 36 high, under the D149 icon row: the name stands on one line, or on two of
 15 px broken at a space, [abbreviated](../foundations.md) where a line is still too long (D144, `snapshots/track-names-mixer.png`); a hidden
-channel's eye takes the first 20 px. Folder bars abbreviate on one line, with "BUS" whole, and say the full name in their tooltip. A macro column (72 wide, 3-pixel cap,
+channel's eye takes the first 20 px. Folder bars abbreviate on one line, with "BUS" whole, and say the full name in their tooltip. The icon row (D149, `snapshots/track-icons-mixer.png`): 28 px taken from the fader on every strip while
+Settings › Appearance shows icons in the mixer, the track's 20-px [icon](../components/icons.md#track-icons-d149) in `secondary` or its 18-px kind glyph centred in it, empty on
+FX returns, buses and the master; a double-click opens the picker. A macro column (72 wide, 3-pixel cap,
 ◂ to close) can open right of a strip.
 
 ## Moving inserts

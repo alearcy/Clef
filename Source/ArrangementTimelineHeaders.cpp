@@ -108,6 +108,53 @@ void Arrangement::Timeline::keepInFront()
     if (!held) for (auto* child : front) child->toFront(false);
 }
 
+juce::String Arrangement::Timeline::shownHeaderIcon(int r) const
+{
+    if (!juce::isPositiveAndBelow(r, static_cast<int>(rows.size()))) return {};
+    const auto& row = rows[static_cast<size_t>(r)];
+    if (row.automationLane() || row.addLane || row.laneOf >= 0 || (!row.isFolder && row.track < 0)) return {};
+    if (!trackIcons::shown(owner.session.applicationSettings(), row.isFolder ? trackIcons::folders : trackIcons::headers)) return {};
+    // Read for every visible row on every paint: a folder's definition directly, not the whole folder list.
+    const auto folder = row.isFolder ? owner.session.iconTargets({}, row.folderID) : std::vector<juce::ValueTree>();
+    const auto icon = trackIcons::read(!row.isFolder ? owner.session.trackIdentity(row.track) : folder.empty() ? juce::ValueTree() : folder.front());
+    return style::trackIcon::find(icon) != nullptr ? icon : juce::String();
+}
+juce::Rectangle<float> Arrangement::Timeline::headerIconArea(int r) const
+{
+    if (!juce::isPositiveAndBelow(r, static_cast<int>(rows.size()))) return {};
+    const auto& row = rows[static_cast<size_t>(r)];
+    if (row.automationLane() || row.addLane || row.laneOf >= 0) return {};
+    const int indent = row.depth * indentStep, x = owner.viewport.getViewPositionX() + indent, y = top(r), rowHeight = height(r);
+    if (row.isFolder)
+    {
+        const auto layout = headerLayout(labelWidth - indent, rowHeight, style::HeaderRowKind::folder);
+        const bool subtitle = row.track < 0 && rowHeight >= 34 && rowHeight < 70;
+        const int lineY = subtitle ? y + 3 : y + layout.line.getY(), line = subtitle ? 20 : layout.line.getHeight();
+        const float glyph = shownHeaderIcon(r).isNotEmpty() ? 16.0f : rowHeight < 30 ? 13.0f : 14.0f;
+        return { static_cast<float>(x + 21), static_cast<float>(lineY) + (static_cast<float>(line) - glyph) * 0.5f, glyph, glyph };
+    }
+    const auto identity = owner.session.trackIdentity(row.track);
+    const auto role = owner.session.role(identity);
+    if (!identity.isValid() || role != ProjectSession::TrackRole::hybrid) return {};
+    const auto layout = headerLayout(labelWidth - indent - keybedWidthFor(row.track), rowHeight, headerKind(role, false));
+    const float glyph = rowHeight < 30 ? 14.0f : 16.0f;
+    return { static_cast<float>(x + 10), static_cast<float>(y + layout.line.getY()) + (static_cast<float>(layout.line.getHeight()) - glyph) * 0.5f, glyph, glyph };
+}
+std::optional<juce::Rectangle<int>> Arrangement::Timeline::headerIconScreenArea(const juce::ValueTree& target) const
+{
+    for (int r = 0; r < static_cast<int>(rows.size()); ++r)
+    {
+        const auto& row = rows[static_cast<size_t>(r)];
+        const bool match = target.hasType(trackFolder::folder) ? row.isFolder && row.folderID == target[trackFolder::id].toString()
+                                                               : !row.isFolder && row.laneOf < 0 && row.track >= 0 && owner.session.trackIdentity(row.track) == target;
+        if (!match) continue;
+        const auto area = headerIconArea(r).getSmallestIntegerContainer();
+        if (area.isEmpty() || !owner.viewport.getViewArea().intersects(area)) return {};
+        return localAreaToGlobal(area);
+    }
+    return {};
+}
+
 void Arrangement::Timeline::positionNameEditor()
 {
     if (!renameTarget.isValid() && folderRenameTarget.isEmpty()) return;

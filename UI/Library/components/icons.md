@@ -1,7 +1,7 @@
 ---
 name: Icons
 kind: component
-kit: composer::style::Icon, drawIcon, toolCursor, toolCursorImage, stretchCursor, stretchCursorImage
+kit: composer::style::Icon, drawIcon, drawTrackIcon, trackIcon, toolCursor, toolCursorImage, stretchCursor, stretchCursorImage
 status: kit
 tokens: [text, accent, secondary, disabled]
 used-in: [tool-row, transport-bar, track-header, mixer, fx-rack, side-drawers, scroll-zoom-bars]
@@ -66,6 +66,20 @@ arrow. `toolCursorImage` gives the same artwork for documentation.
 `stretchCursor()` (D71) is the part-edge stretch pointer shown while Control is held over a part's edge band:
 a horizontal double arrow with a compressed zigzag in the middle, black (1.6 px) on a white halo (3.6 px) like
 the platform's resize cursors, 24 points drawn at 2× (`stretchCursorImage`, 48 pixels), hotspot at its centre.
+
+## Track icons (D149)
+The second set, for what a track or folder *is*: 137 original drawings in 12 families, 88 of them also as an ensemble
+(`snapshots/track-icons.png`). `drawTrackIcon(g, id, area, colour)` (`ComposerStyleTrackIcons.h`) draws one in the largest
+square centred in `area` and returns false for an identifier it does not know, so the caller draws its kind glyph instead.
+- An icon is a text identifier that projects store ("violin", "violin.ensemble"): never rename or reuse one.
+- An ensemble is two copies at 82 %: the rear one at 62 % opacity, cut away around the front one. Instruments drawn on the
+  rising diagonal put the rear copy up and left, the others up and right.
+- One colour, `secondary` on tracks and the folder's own colour on folders; 16 px in headers, 20 px in the mixer and channel strip, 26 px
+  in the [picker](callout.md#track-icon-picker-d149-sourcetrackiconpickerh).
+- `trackIcon::all()`, `families()`, `matches()` (the search) and `fromName()` ("Horns 1-4" gives the horn ensemble) share one table of
+  English and Italian names.
+- The drawings and the names are generated: edit `UI/Mockups/D149/make_icons.py` (drawings) or `make_kit.py` (names), run both, and never
+  edit `ComposerStyleTrackIconData.inc` by hand. A new icon stays inside the 20 × 20 grid; the kit test checks it.
 
 ## Do / Don't
 - Do add a new glyph to the kit enum and `drawIcon`, with a test, when a surface needs one.

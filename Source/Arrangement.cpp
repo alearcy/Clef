@@ -112,7 +112,17 @@ Arrangement::Arrangement(ProjectSession& s) : session(s), timeline(std::make_uni
     };
     refresh();
 }
-Arrangement::~Arrangement() { viewport.setViewedComponent(nullptr, false); }
+Arrangement::~Arrangement()
+{
+    // D149: an open icon picker goes with the project; left modal, it would keep plugin editors from opening.
+    if (iconPicker != nullptr)
+        if (auto* box = iconPicker->findParentComponentOfClass<juce::CallOutBox>())
+        {
+            box->setVisible(false);
+            box->exitModalState(0);
+        }
+    viewport.setViewedComponent(nullptr, false);
+}
 style::Icon Arrangement::currentToolIcon() const
 {
     switch (tool)
@@ -756,6 +766,9 @@ void Arrangement::performCommand(int id)
             ? std::vector<juce::ValueTree> { session.selectedTrackIdentity() } : session.selectedTrackIdentities()); break;
         case command::resetTrackColour: apply(session.resetTrackColours(session.selectedTrackIdentities().empty()
             ? std::vector<juce::ValueTree> { session.selectedTrackIdentity() } : session.selectedTrackIdentities())); break;
+        case command::chooseTrackIcon:
+        case command::trackIconFromName:
+        case command::removeTrackIcon: iconCommand(id, selectedIconTargets()); break;
         case command::addTrack: addTrackNow(); break;
         case command::addAudioTrack: apply(session.addAudioTrack()); break;
         case command::addPart: addPartNow(); break;

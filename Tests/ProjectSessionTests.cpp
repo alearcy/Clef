@@ -138,6 +138,7 @@ void require(bool condition, const char* message)
 #include "MeasureChecks.h"
 #include "PlayheadUIChecks.h"
 #include "InterfaceScaleChecks.h"
+#include "TrackIconChecks.h"
 #if ! JUCE_WINDOWS
  #include <sys/stat.h>
 #endif
@@ -618,6 +619,12 @@ int main(int argc, char** argv)
         if (argc > 1 && juce::String(argv[1]) == "--recording-latency-ui")
         {
             composer::RecordingLatencyUIChecks::run(directory, argc > 2 ? juce::File(argv[2]) : juce::File());
+            directory.deleteRecursively();
+            return 0;
+        }
+        if (argc > 1 && juce::String(argv[1]) == "--track-icons")
+        {
+            composer::TrackIconChecks::run(directory, argc > 2 ? juce::File(argv[2]) : juce::File());
             directory.deleteRecursively();
             return 0;
         }
@@ -1901,7 +1908,7 @@ int main(int argc, char** argv)
                 timeline->mouseDoubleClick(event);
                 timeline->mouseUp(event);
             };
-            doubleClick({10, 40.0f + locator::bandHeight + session.tempoTrackHeight() + style::trackBandHeight});
+            doubleClick({60, 40.0f + locator::bandHeight + session.tempoTrackHeight() + style::trackBandHeight}); // the name: the glyph opens the D149 picker
             // Canvas, beyond the fixed column: a double-click here must not create a track.
             doubleClick({static_cast<float>(arrangement.trackColumnWidth() + 20), 100.0f + locator::bandHeight + session.tempoTrackHeight() + style::trackBandHeight});
             doubleClick({10, 10});

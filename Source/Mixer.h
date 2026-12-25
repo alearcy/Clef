@@ -28,6 +28,7 @@ public:
     std::function<void()> onAraSlot, onAraMenu; // D123: an audio track's ARA slot (click, right click)
     std::function<void(int)> onEffectMenu, onEffectOpen, onEffectBypass;
     std::function<void(const juce::ValueTree&, juce::Point<int>)> onTrackMenu;
+    std::function<void(const juce::ValueTree&, juce::Rectangle<int> screen)> onTrackIcon; // D149: a double-click on the icon
     // D62: a strip's mode chip was pressed; the host shows the mode menu there.
     std::function<void(const juce::ValueTree&, juce::Component&)> onAutomationModeMenu;
     std::function<void(const juce::Result&)> onResult;
