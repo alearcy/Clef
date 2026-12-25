@@ -434,7 +434,7 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
         # Tracktion graph player: a node is queued once per block even when a pool thread dequeues early
         # (cmake/TracktionMidiSafety.cmake). JUCE and tracktion_graph only.
         juce_add_console_app(NodePlayerQueueTests PRODUCT_NAME "Clef Node Player Queue Tests")
-        target_sources(NodePlayerQueueTests PRIVATE Tests/NodePlayerQueueTests.cpp)
+        target_sources(NodePlayerQueueTests PRIVATE Tests/NodePlayerQueueTests.cpp Source/WorkerInterval.mm)
         # JUCE's modules see workgroups as Objective-C objects, which changes the names of its functions that take one.
         set_source_files_properties(Tests/NodePlayerQueueTests.cpp PROPERTIES COMPILE_OPTIONS "-xobjective-c++")
         target_compile_features(NodePlayerQueueTests PRIVATE cxx_std_20)

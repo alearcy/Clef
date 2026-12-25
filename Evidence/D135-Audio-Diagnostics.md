@@ -127,3 +127,43 @@ Hand check in the app (2026-12-20, composer, release build of main e12d57a): rea
 | 17:21:57 to 17:22:42 | 512 | 0 | 0 | 3.0 | 7.3 | 10.7 |
 | 17:22:42 to 17:22:44 | 256 | 0 | 0 | 0.8 | 0.8 | 5.3 |
 | 17:22:44 to 17:22:56 | 128 | 0 | 0 | 0.4 | 0.8 | 2.7 |
+
+## Workers' own deadline (2026-12-25)
+
+- Composer: "ho trovato molti overrun sul progetto in allegato [...] E mi è capitato di avere un engine overrun anche a nuovo
+  progetto vuoto." "Audio to midi new" (four Kontakt 7), EVO 16, 48 kHz, 64 samples (1.33 ms): 15 engine overruns and 10
+  driver dropouts in 3 minutes, median 0.1, p99 0.2, worst 4.6 ms. The call-out named Kontakt with 0.1 ms: it shows a smoothed
+  load, which hides a single costly block.
+- Reproduced without sound: a copy of the project in the real window, on the simulated device driven by a real-time thread in
+  its own workgroup, every graph node timed (temporary instrumentation, not committed). In nearly every slow block one
+  Kontakt starts a note: 0.4 to 1.9 ms of its own computing, up to 3 ms the first time its samples are touched.
+- The same blocks take about half the time while other programs keep the processor busy (two to six `yes`): the cost was the
+  cores' low speed, not contention. A/B with 1 busy program: slow blocks 4 before, 0 with it.
+- Final code, same binary with the workers in the device's workgroup (before) or in their own (after), otherwise idle 12-core
+  Mac (8 + 4), 60 s of playback each, in this order. "Slow" is over 60 % of the block's time:
+
+| Run | Median ms | p99.9 ms | Worst ms | Slow | Over budget |
+| --- | --- | --- | --- | --- | --- |
+| before | 0.146 | 0.580 | 2.580 | 6 | 3 |
+| after | 0.155 | 0.397 | 0.689 | 0 | 0 |
+| before | 0.144 | 0.577 | 0.902 | 3 | 0 |
+| after | 0.149 | 0.392 | 0.579 | 0 | 0 |
+
+- Synthetic silent instruments (prototype of the same workgroup, 8 s per run, two runs each), median / worst ms:
+
+| Tracks x us per 256 | Buffer | Before | After |
+| --- | --- | --- | --- |
+| 24 x 200 | 64 | 0.28 / 0.39 | 0.35 / 0.43 |
+| 24 x 400 | 128 | 0.92-0.96 / 1.07 | 0.80-0.83 / 1.04 |
+| 40 x 700 | 128 | 2.04 / 2.59 | 2.05-2.09 / 2.54 |
+| 24 x 400 | 512 | 3.9 / 4.33 | 2.5-3.1 / 4.05 |
+
+- A deadline of half the block did not help (3 slow blocks); a quarter did in every run.
+- Kontakt's own multiprocessor option (on, 12 processors) made no difference in four 60 s runs with the processor busy.
+- The composer's log has overruns with an empty project too (EVO 16, 64 samples): one in each of three sessions of a few
+  seconds, just after opening (worst 1.4 to 1.9 ms), and two in a 5-minute session on 2026-12-25 (worst 1.6 ms).
+- Empty project: cause not found, not reproduced. Clef on the built-in speakers (silence, 64 samples), with the composer's
+  settings and Monitor FX chain (ARC X): worst 0.18 to 0.29 ms before, 0.13 to 0.14 after, 3 starts each, no overrun.
+- Checks: release `ctest` 116 of 116 at `-j4`, then `NodePlayerQueue`, `PartGainLifetime` and `PlaylistTiming` alone, all
+  passed; `NodePlayerQueueTests` under ThreadSanitizer (`build-tsan`): passed, no report. `LoadTemplate` and
+  `TranscriptionWeights` not run. Open: the composer's session on the EVO 16.

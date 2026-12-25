@@ -379,7 +379,13 @@ composer_replace_unique(playbackContext "        if (playPending.exchange (false
 # Live playback asks for the real-time worker pool below; offline renders keep the ordinary one.
 composer_replace_unique(playbackContext
     "getPoolCreatorFunction (static_cast<tracktion::graph::ThreadPoolStrategy> (getThreadPoolStrategy()))"
-    "tracktion::graph::getLivePoolCreatorFunction ([&engineToUse = epc.edit.engine] { return EditPlaybackContextInternal::getAudioWorkgroupIfEnabled (engineToUse); })")
+    "tracktion::graph::getLivePoolCreatorFunction ([this] { return EditPlaybackContextInternal::getAudioWorkgroupIfEnabled (editPlaybackContext.edit.engine) ? composerWorkerInterval.workgroup() : juce::AudioWorkgroup(); })")
+# Its workers join a workgroup of Clef's with a deadline shorter than the device's (Source/WorkerInterval.h), told about
+# every block. Declared before the player, whose threads must stop before it goes.
+composer_replace_unique(playbackContext "    TracktionNodePlayer player;"
+    "    ::composer::WorkerInterval composerWorkerInterval;\n    TracktionNodePlayer player;")
+composer_replace_unique(playbackContext "        scratchMidiBuffer.clear();\n"
+    "        scratchMidiBuffer.clear();\n        const ::composer::WorkerInterval::Block composerWorkerBlock (composerWorkerInterval, getSampleRate() > 0.0 ? 1000.0 * destNumSamples / getSampleRate() : 0.0);\n")
 string(PREPEND playbackContext
     "namespace tracktion::inline graph { LockFreeMultiThreadedNodePlayer::ThreadPoolCreator getLivePoolCreatorFunction (std::function<juce::AudioWorkgroup()>); }\n\n")
 # The number of workers also follows the device in use: its workgroup says how many threads it can run in parallel.
@@ -389,7 +395,7 @@ composer_replace_unique(playbackContext "        player.setNumThreads (std::min 
 composer_replace_unique(playbackContext "    const size_t maxNumThreads;" "    size_t maxNumThreads;")
 composer_write_if_changed("${_te_generated}/ComposerEditPlaybackContext.cpp" "${playbackContext}")
 composer_replace_unique(playback "#include \"playback/tracktion_EditPlaybackContext.cpp\""
-    "#include \"${CMAKE_SOURCE_DIR}/Source/AudioRecordQueue.h\"\n#include \"${_te_generated}/ComposerEditPlaybackContext.cpp\"")
+    "#include \"${CMAKE_SOURCE_DIR}/Source/AudioRecordQueue.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/WorkerInterval.h\"\n#include \"${_te_generated}/ComposerEditPlaybackContext.cpp\"")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_te_module}/playback/tracktion_EditPlaybackContext.cpp")
 file(WRITE "${_te_generated}/ComposerTracktionPlayback.cpp" "${playback}")
 file(READ "${_te_module}/plugins/external/tracktion_ExternalPlugin.cpp" external)
@@ -585,9 +591,9 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
 # worker, and the block, past its deadline. In the pool Clef uses (the default strategy, ThreadPoolSemHybrid) each
 # worker now upgrades itself, with the current block length, and only for live playback: a render runs for minutes
 # without pause and must not hold every core at real-time priority.
-# Those workers also join the audio device's workgroup, which tells macOS that they share the device's deadline: without
-# it a lightly loaded Mac keeps the cores slow and a block takes twice as long. The pool asks for the workgroup each time
-# it creates its threads, as they are recreated whenever the device starts; Tracktion kept the first device's.
+# Those workers also join an audio workgroup, which tells macOS their deadline: without it a lightly loaded Mac keeps the
+# cores slow and a block takes twice as long. The pool asks for the workgroup each time it creates its threads, as they are
+# recreated whenever the device starts; Tracktion kept the first device's. Playback gives it Source/WorkerInterval.h's.
 file(READ "${_tg_module}/tracktion_graph/tracktion_NodePlayerThreadPools.cpp" threadPools)
 string(FIND "${threadPools}" "struct ThreadPoolSemHybrid" poolStart)
 if(poolStart EQUAL -1)
@@ -685,6 +691,9 @@ foreach(module tracktion_graph tracktion_engine)
             list(APPEND mirroredSources "${source}")
         endif()
     endforeach()
+    if(module STREQUAL "tracktion_engine")
+        list(APPEND mirroredSources "${CMAKE_SOURCE_DIR}/Source/WorkerInterval.mm")
+    endif()
     set_property(TARGET ${module} PROPERTY INTERFACE_SOURCES "${mirroredSources}")
 endforeach()
 # D71: Signalsmith Stretch renders a stretched audio part's proxy off the audio thread. Unoptimised (Debug) it is

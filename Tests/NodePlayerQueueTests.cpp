@@ -5,8 +5,10 @@
 // every node must be processed exactly once per block and the sum must stay exact.
 // The pool's threads carry the audio deadline: in live playback each worker runs at real-time priority for the
 // current block length, in a render none does, and the thread that creates the pool never changes priority.
-// Live workers also belong to the workgroup of the audio device in use, and to the new one when the device changes.
+// Live workers also belong to the workgroup the pool is given, and to the new one when the device changes. Playback gives
+// it the workers' own (Source/WorkerInterval.h): macOS accepts its deadline for every block, and none before it is used.
 #include <tracktion_graph/tracktion_graph.h>
+#include "../Source/WorkerInterval.h"
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -250,6 +252,26 @@ void checkWorkgroup()
     render.setNumThreads(4);
     run(render, false, "render workers join none");
     render.clearNode();
+
+    composer::WorkerInterval interval; // before the player: its threads leave first
+    { const composer::WorkerInterval::Block unused(interval, 5.0); }
+    require(interval.finishedBlocks() == 0, "worker interval: nothing before the workers join");
+    tg::LockFreeMultiThreadedNodePlayer live { tg::getLivePoolCreatorFunction([&] { return interval.workgroup(); }) };
+    live.setNumThreads(4);
+    run(live, true, "live workers join their own");
+    live.setNumThreads(0);
+    live.setNumThreads(4);
+    run(live, true, "restarted workers join their own again");
+    constexpr int blocks = 200;
+    for (int block = 0; block < blocks; ++block)
+    {
+        const composer::WorkerInterval::Block scope(interval, block < blocks / 2 ? 64 / 48.0 : 1024 / 48.0);
+        std::this_thread::sleep_for(std::chrono::microseconds(block % 3 * 100)); // also blocks that end before the deadline is set
+    }
+    for (int i = 0; i < 1000 && interval.finishedBlocks() < blocks; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    require(interval.finishedBlocks() == blocks, "worker interval: macOS accepted " + std::to_string(interval.finishedBlocks())
+                                                     + " of " + std::to_string(blocks) + " blocks");
+    live.clearNode();
     for (auto group : { first, second, unrelated }) os_release(group);
 }
 #endif
