@@ -239,6 +239,8 @@ enum ID
     araOpenEditor,
     // D125: Window > About Clef and Window > Licenses. D138: Clef > Check for Updates.
     showAbout, showLicenses, checkForUpdates,
+    // D148: tracks from another project.
+    importFromSession,
     // UI16: application-wide appearance themes (Settings › Appearance).
     themeComposerDark, themeComposerLight, themeComposerGrey,
     // Plugins: rescan both AudioUnit and VST3 formats in sequence.

@@ -879,6 +879,9 @@ void MainComponent::initialiseCommands()
     add(command::scorePrint, juce::String::fromUTF8("Print Score\xe2\x80\xa6"), "File",
         "Print the score or part shown in Score Layout", {}, [this] { openScoreLayout(); scoreLayoutWindow->view().print(); }, printable);
     add(command::exportMidi, "Export MIDI", "File", "Export arrangement as Standard MIDI File", {key('X', cmd | shift)}, [this] { midiDocument(true); }, hasPart);
+    add(command::importFromSession, juce::String::fromUTF8("Import from Clef Session\xe2\x80\xa6"), "File",
+        "Bring tracks of another Clef project into this one, with or without their parts, automation, mixer settings, inserts and sends", {},
+        [this] { chooseImportSession(); }, [this, editable] { return editable() && chooserView == nullptr && loadingView == nullptr; });
     add(command::importDawProject, juce::String::fromUTF8("Import DAWproject\xe2\x80\xa6"), "File",
         "Open a .dawproject file from another DAW as a new untitled project, with a report of what did not carry", {},
         [this] { dawProjectDocument(false); }, [this, editable, unrecorded] { return unrecorded() && editable() && chooserView == nullptr && loadingView == nullptr; });

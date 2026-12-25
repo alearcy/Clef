@@ -131,6 +131,7 @@ void require(bool condition, const char* message)
 #include "MidiFunctionChecks.h"
 #include "AssistantChecks.h"
 #include "TemplateChecks.h"
+#include "ImportSessionChecks.h"
 #include "TranscriptionChecks.h"
 #include "TempoChecks.h"
 #include "ClassifyChecks.h"
@@ -156,6 +157,13 @@ int main(int argc, char** argv)
             composer::checkTemplateTools(directory);
             directory.deleteRecursively();
             std::cout << "PASS: D110 project templates and tools\n";
+            return 0;
+        }
+        if (argc > 1 && juce::String(argv[1]) == "--import-session")
+        {
+            composer::ImportSessionChecks::run(directory, argc > 2 ? juce::File(argv[2]) : juce::File());
+            directory.deleteRecursively();
+            std::cout << "PASS: D148 import from another session\n";
             return 0;
         }
         if (argc > 1 && juce::String(argv[1]) == "--project-tabs")

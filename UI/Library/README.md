@@ -139,6 +139,7 @@ Code. Omit a section only when it would be empty.
 | --- | --- |
 | [window](views/window.md) | Window grid, chrome rows, drawers, lower panel, status row |
 | [about](views/about.md) | About and Licenses dialogs (Window menu) |
+| [import-session](views/import-session.md) | D148 Import from Clef Session dialog: tracks to tick and what comes with them |
 | [transport-bar](views/transport-bar.md) | Global transport |
 | [tool-row](views/tool-row.md) | Editing tools, snap, fit buttons |
 | [track-header](views/track-header.md) | Track, folder, bus, FX and master rows |
