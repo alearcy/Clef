@@ -539,12 +539,11 @@ juce::Result ProjectSession::removeInstrument()
         // The rack's definition goes with its one instance; undo restores both.
         stop();
         edit->getUndoManager().beginNewTransaction("Remove instrument rack");
-        if (outputChannel::channelsOf(*selectedTrack()).empty()) removeRack(*edit, *rack);
-        else emptyInstrumentRack(*rack->type); // D150: the output channels stay, silent
+        const auto result = removeInstrumentRack(*rack);
         reconcileOutputs();
         pruneSidechains();
         modified = true;
-        return juce::Result::ok();
+        return result;
     }
     if (auto* p = instrument(selectedTrack()))
     {

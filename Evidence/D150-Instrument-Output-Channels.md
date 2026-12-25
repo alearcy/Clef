@@ -77,3 +77,10 @@ Tracktion calls `enableAllBuses` on load and maps outputs per `RackInstance`.
   each "KT Unassigned" output: "devo poter vedere solo le uscite stabilite". Those pins are now hidden, in the rack's description of its nodes.
 - The automatic rack itself is accepted ("mi sta bene che sia un instrument rack").
 - `ctest -LE needs- -j 6` without `PartGainLifetime`: 115 of 115; `PartGainLifetime` and `PlaylistTiming` alone: passed; `-L needs-melodyne`: 5 of 5.
+
+## Composer's check, third round (2026-12-26)
+
+- "se provo a rimuovere dallo slot l'instrument rack non succede niente": with channels present the command emptied the rack and kept it, as
+  item 10 then said, so the slot looked unchanged. Asked, the composer chose that the rack takes its channels with it, one undo step, no
+  confirmation. The rest: "mi sembra ok".
+- `ctest -LE needs- -j 6` without `PartGainLifetime`: 115 of 115; `PartGainLifetime` and `PlaylistTiming` alone: passed; `-L needs-melodyne`: 5 of 5.

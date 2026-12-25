@@ -2104,7 +2104,7 @@ private:
     void reconcileOutputs();
     void adoptOutputs(tracktion::AudioTrack& instrumentTrack, tracktion::RackType&, tracktion::Plugin& node);
     bool replaceRackInstrument(tracktion::AudioTrack&, tracktion::RackType&, tracktion::Plugin& old, tracktion::Plugin& replacement);
-    void emptyInstrumentRack(tracktion::RackType&);
+    juce::Result removeInstrumentRack(tracktion::RackInstance&);
     bool moveOutputsToRack(tracktion::AudioTrack&, tracktion::RackType& from, tracktion::RackType& to);
     bool addingToRack = false; // the pending instrument joins the rack even when its track has output channels
     // Folder helpers; ids are generated here and never reused.

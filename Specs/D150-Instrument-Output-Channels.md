@@ -40,9 +40,10 @@ instruments of one plugin are mixed, processed, automated and exported separatel
    Soloing one output channel plays only that output, and the instrument still receives its notes.
 10. **Replacing the instrument.** Channels stay with all their settings and take the output with the same number. One
     with no such output is silent and shows a warning naming the missing output; it recovers if the output returns.
-    The same applies when the plugin is missing or changes its outputs. Removing the instrument keeps the channels in
-    that state.
-11. **Removing and duplicating.** Removing a channel silences its output again. Deleting the instrument track deletes
+    The same applies when the plugin is missing or changes its outputs. Deleting the instrument
+    inside its rack keeps the channels in that state.
+11. **Removing and duplicating.** Removing a channel silences its output again. Removing the instrument rack, from the
+    slot or the FX Racks tab, removes its channels with it, without asking. Deleting the instrument track deletes
     its channels. Duplicating it duplicates them, fed by the new copy of the instrument. Each is one undo step.
 12. **Stems.** Each output channel is listed as its own stem. The instrument track's stem holds the main output only.
     The null rule of D80 stays true.

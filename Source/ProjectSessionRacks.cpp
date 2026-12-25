@@ -534,15 +534,14 @@ juce::Result ProjectSession::deleteRack(const juce::String& rackID)
     if (instrumentRack) cancelInstrumentLoad();
     stop();
     edit->getUndoManager().beginNewTransaction(instrumentRack ? "Remove instrument rack" : "Delete rack");
-    // D150: output channels outlive their instrument, so the rack that feeds them stays, empty.
-    if (auto* owner = dynamic_cast<te::AudioTrack*>(instance->getOwnerTrack()); instrumentRack && owner != nullptr && !outputChannel::channelsOf(*owner).empty())
-        emptyInstrumentRack(*type);
+    auto result = juce::Result::ok();
+    if (instrumentRack) result = removeInstrumentRack(*instance);
     else removeRack(*edit, *instance);
     reconcileOutputs();
     pruneSidechains();
     edit->getUndoManager().beginNewTransaction();
     modified = true;
-    return juce::Result::ok();
+    return result;
 }
 
 bool ProjectSession::canAddArticulationSplit(const juce::String& rackID) const

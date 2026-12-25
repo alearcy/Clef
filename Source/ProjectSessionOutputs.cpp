@@ -466,16 +466,15 @@ bool ProjectSession::replaceRackInstrument(te::AudioTrack& track, te::RackType& 
     return true;
 }
 
-// The instrument leaves, its output channels stay: the rack is emptied, not removed.
-void ProjectSession::emptyInstrumentRack(te::RackType& rack)
+// The rack leaves the Plugin slot with the output channels it feeds, in the caller's undo step.
+juce::Result ProjectSession::removeInstrumentRack(te::RackInstance& rack)
 {
-    std::vector<te::Plugin::Ptr> nodes;
-    for (auto* plugin : rack.getPlugins()) nodes.emplace_back(plugin);
-    for (auto& plugin : nodes)
-    {
-        if (plugin->windowState != nullptr) plugin->windowState->closeWindowExplicitly();
-        plugin->deleteFromParent();
-    }
+    std::vector<juce::ValueTree> channels;
+    if (auto* owner = dynamic_cast<te::AudioTrack*>(rack.getOwnerTrack()))
+        for (auto* channel : outputChannel::channelsOf(*owner)) channels.push_back(channel->state);
+    const auto result = channels.empty() ? juce::Result::ok() : deleteTracksInTransaction(channels, true);
+    removeRack(*edit, rack);
+    return result;
 }
 
 // Another rack takes the Plugin slot (a rack preset): each channel moves to it, on the instrument with the same

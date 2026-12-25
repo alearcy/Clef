@@ -207,7 +207,25 @@ void checkInstrumentOutputs()
           ("D150 the missing output is named: " + session.missingOutput(channel(ribbonName))).toRawUTF8());
     check(session.loadInstrument(full).wasOk() && session.missingOutput(channel(ribbonName)).isEmpty(), "D150 the output returns");
     nullsWith(everything, "after the output returned");
-    check(session.removeInstrument().wasOk() && session.outputChannels(track).size() == 2 && session.missingOutput(channel(closeName)) == "No output 2", "D150 the channels outlive the instrument");
+    // Removing the rack, from the slot or from the FX Racks tab, takes the channels with it in one step.
+    for (const bool fromSlot : { true, false })
+    {
+        const auto result = fromSlot ? session.removeInstrument() : session.deleteRack(session.instrumentRack(track));
+        check(result.wasOk() && names() == bare && session.outputChannels(track).empty() && session.instrumentRack(track).isEmpty()
+              && session.instrumentName() == "None" && session.undoDescription() == "Remove instrument rack", ("D150 the rack goes with its channels: " + names()).toRawUTF8());
+        expect("", "", "without the rack");
+        check(session.undo() && names() == withOutputs && session.instrumentRack(track).isNotEmpty(), ("D150 one undo brings back the rack and the channels: " + names()).toRawUTF8());
+        nullsWith(everything, "after undoing the removal");
+        check(session.redo() && names() == bare && session.undo() && names() == withOutputs, "D150 redo and undo the removal");
+        nullsWith(everything, "after redoing and undoing the removal");
+    }
+    {
+        const auto rack = session.rack(session.instrumentRack(track));
+        juce::StringArray inside;
+        for (const auto& n : rack->nodes) if (n.plugin) inside.add(n.id);
+        check(session.removeRackNodes(rack->id, inside).wasOk() && session.outputChannels(track).size() == 2 && session.missingOutput(channel(closeName)) == "No output 2",
+              "D150 the channels outlive the instrument inside the rack");
+    }
     expect("", "", "without an instrument");
     check(session.loadInstrument(full).wasOk() && session.missingOutput(channel(closeName)).isEmpty(), "D150 a new instrument takes the channels");
     nullsWith(everything, "after a new instrument");
