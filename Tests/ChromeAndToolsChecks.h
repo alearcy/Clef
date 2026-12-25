@@ -979,6 +979,12 @@ struct ChromeChecks
                     && main.projectOverview.getRight() < badge.getX() && badge.getRight() <= right
                     && main.projectOverview.getWidth() > 0 && main.getLocalBounds().contains(badge.getBounds()),
                     "D138: the notice sits between the overview and the assistant without overlapping them");
+            auto& light = badge.attentionLight();
+            require(light.running(), "D147: the light runs while the notice shows");
+            style::motion::setEnabled(true);
+            light.updateAt(1000.0);
+            light.updateAt(1800.0);
+            style::motion::setEnabled(false);
             if (renders != juce::File())
             {
                 const auto file = renders.getChildFile("update-badge-" + juce::String(static_cast<int>(next)) + ".png");
@@ -988,7 +994,7 @@ struct ChromeChecks
                             main.createComponentSnapshot(main.getLocalBounds().removeFromBottom(40), true, 2.0f), stream), "D138: the notice renders");
             }
             badge.onDismiss();
-            require(!badge.isVisible() && main.projectOverview.getBounds() == overview, "D138: dismissing gives the space back to the overview");
+            require(!light.running() && !badge.isVisible() && main.projectOverview.getBounds() == overview, "D138: dismissing gives the space back to the overview");
         }
         style::setTheme(theme);
     }

@@ -128,6 +128,7 @@ Code. Omit a section only when it would be empty.
 | [selection-edge](components/selection-edge.md) | The one selected-row/strip cue | kit |
 | [shadows](components/shadows.md) | Lift shadows | kit |
 | [sweep-bar](components/sweep-bar.md) | Indeterminate progress bar (loading screen, ARA render) | kit |
+| [sheen](components/sheen.md) | Translucent light that crosses a surface: background work, update notice | kit |
 | [hierarchy-rail](components/hierarchy-rail.md) | Folder rails in the header gutter | kit |
 | [caption-and-heading](components/caption-and-heading.md) | Section heading, caption, readout text | app-local |
 | [project-overview](components/project-overview.md) | Footer horizontal project overview minimap with playhead, loop and viewport drag/zoom | app-local |

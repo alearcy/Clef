@@ -393,6 +393,24 @@ struct StemChecks
         juce::String notice, detail;
         strip.onNotice = [&](juce::String heading, juce::String message) { notice = heading; detail = message; };
         const auto part = partsOn(session, track).front().identity;
+        // D147: the light crosses the whole strip, under the text, while the job works.
+        const auto checkLight = [&](StemStrip& working)
+        {
+            auto& light = working.backgroundLight();
+            require(light.running() && !light.phase(), "D147 the light runs with the job, and no snapshot shows it");
+            if (style::motion::reduceMotion()) return;
+            const auto still = working.createComponentSnapshot(working.getLocalBounds(), true, 1.0f);
+            style::motion::setEnabled(true);
+            light.updateAt(1000.0);
+            light.updateAt(2200.0);
+            const auto lit = working.createComponentSnapshot(working.getLocalBounds(), true, 1.0f);
+            transcriptionChecks::snapshot(working, "stem-strip-light");
+            style::motion::setEnabled(false);
+            light.updateAt(2300.0);
+            const auto differs = [&](int x, int y) { return still.getPixelAt(x, y) != lit.getPixelAt(x, y); };
+            require(differs(450, 6) && differs(450, 34) && !differs(20, 6) && !differs(880, 34) && !light.phase(),
+                    "D147 half way, the light is in the middle of the strip, above and below the bar");
+        };
         const auto run = [&](bool cancel, bool fail, const std::function<void()>& meanwhile = {})
         {
             notice.clear();
@@ -404,12 +422,13 @@ struct StemChecks
             engine->onWindow = [shown, go, n = engine->windows] { if (*n == 2) { shown->signal(); go->wait(5000); } };
             strip.start(std::make_unique<stems::Job>(std::move(engine), std::vector { sources.front().region }, all, folder, juce::int64(1) << 40), sources);
             require(strip.running() && strip.isVisible(), "D146 the strip shows while running");
-            if (!fail) { require(shown->wait(20000), "D146 the second window"); transcriptionChecks::snapshot(strip, "stem-strip"); }
+            if (!fail) { require(shown->wait(20000), "D146 the second window"); transcriptionChecks::snapshot(strip, "stem-strip"); checkLight(strip); }
             if (meanwhile) meanwhile();
             if (cancel) strip.cancel();
             go->signal();
             for (int i = 0; i < 4000 && strip.running(); ++i) { juce::Thread::sleep(2); strip.poll(); }
             require(!strip.running() && !strip.isVisible() && !folder.exists(), "D146 the strip and the job's folder go away");
+            require(!strip.backgroundLight().running(), "D147 the light ends with the job");
         };
         const auto tracks = session.trackNames();
         run(true, false);

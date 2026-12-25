@@ -39,3 +39,4 @@ behind the dialog; **Apply ↩** keeps it as one undo step, **Cancel** restores 
 `JobStrip`, shared with [stem separation](stem-separation.md). A 40-pixel `panel` bar over the window's bottom edge: "Transcribing 1 of 2 · <part> · <stage>" (Reading the audio,
 Finding notes, Cleaning up, Detecting instruments, Tempo), a 6-pixel groove with the `accent` fill, the percentage
 and **Cancel**; "Preparing the model for this Mac…" without a groove until the model is loaded.
+While the job works, a translucent light crosses the whole strip behind its text and button ([sheen](../components/sheen.md), D147).

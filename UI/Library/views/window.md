@@ -30,7 +30,7 @@ snapshot: snapshots/ui17-light.png, snapshots/ui17-dark.png, snapshots/ui17-grey
      42 % of the body (never below 160).
    - **Right drawer**: Playlist, Monitor FX, Assistant or Browser, one at a time, full height ([side drawers](side-drawers.md)).
 5. Status row, `statusHeight` 24: the channel-strip toggle glyph at the left, the status message,
-   the optional release-update pill (`ReleaseUpdateBadge`, D138, shown only when a newer GitHub release is available and not dismissed),
+   the optional release-update pill (`ReleaseUpdateBadge`, D138, shown only when a newer GitHub release is available and not dismissed; `accent` tint and edge, crossed by a translucent [sheen](../components/sheen.md), D147; `snapshots/update-badge.png`),
    the MCP indicator when connected, then ASSISTANT and BROWSER at the right. [Navigation](../components/tabs.md) uses icons in narrow windows.
    At minimum width the view switch and Mixer follow the channel-strip toggle.
 

@@ -1025,6 +1025,45 @@ int main(int argc, char** argv)
         check(motion::shown(b, motion::State::hover, true) == 1.0f, "Off screen a hover state is shown in full at once");
     }
     {
+        // D147: the translucent light crosses, rests and starts again; none without motion.
+        juce::Component host;
+        motion::Sheen light(host, 1600.0, 1600.0);
+        light.updateAt(0.0);
+        check(!light.running() && !light.phase(), "A light that was not started shows nothing");
+        light.setRunning(true);
+        check(light.running() && !light.phase(), "Off screen no frame runs, so snapshots show no light");
+        light.updateAt(1000.0);
+        if (motion::reduceMotion())
+            check(!light.phase(), "Reduce Motion shows no moving light");
+        else
+        {
+            check(light.phase() == 0.0f, "The light starts at the edge on its first frame");
+            light.updateAt(1008.0);
+            check(light.phase() == 0.0f, "A 120 Hz display draws every other frame");
+            light.updateAt(1800.0);
+            check(light.phase() == 0.5f, "Half the crossing time is half the way");
+            light.updateAt(2700.0);
+            check(!light.phase(), "The light rests after it has crossed");
+            light.updateAt(1000.0 + 3200.0 + 400.0);
+            check(light.phase() == 0.25f, "After the rest it crosses again");
+            motion::setEnabled(false);
+            light.updateAt(5000.0);
+            check(!light.phase(), "With motion off there is no light");
+            motion::setEnabled(true);
+        }
+        light.setRunning(false);
+        check(!light.running() && !light.phase(), "A stopped light is gone at once");
+
+        juce::Image canvas(juce::Image::ARGB, 200, 40, true);
+        {
+            juce::Graphics g(canvas);
+            paintSheen(g, canvas.getBounds().toFloat(), 4.0f, 0.5f, juce::Colours::white.withAlpha(0.3f), 0.35f);
+        }
+        const auto middle = canvas.getPixelAt(100, 20).getAlpha();
+        check(middle > 60 && middle < 90, "The light keeps its translucency at its centre");
+        check(canvas.getPixelAt(20, 20).getAlpha() == 0 && canvas.getPixelAt(180, 20).getAlpha() == 0, "The light is only its band");
+    }
+    {
         juce::Component window;
         window.setBounds(0, 0, 40, 40);
         window.addToDesktop(0);
