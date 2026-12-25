@@ -21,6 +21,7 @@ add_compile_definitions(JUCE_PLUGINHOST_VST3=1 JUCE_PLUGINHOST_AU=$<BOOL:${APPLE
 # macOS merges separate dirty rectangles into their bounding box, so two small repaints far apart (a meter and the
 # playhead) repaint everything between them. JUCE's Metal layer renderer paints each dirty rectangle on its own.
 add_compile_definitions(JUCE_COREGRAPHICS_RENDER_WITH_MULTIPLE_PAINT_CALLS=1)
+include(cmake/JucePluginOutputs.cmake)
 add_subdirectory("${JUCE_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/JUCE" EXCLUDE_FROM_ALL)
 # One rendering authority: the Composer style kit. Its preview/tests stay off when imported.
 add_subdirectory(UI/ComposerStyleKit)

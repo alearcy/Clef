@@ -442,6 +442,55 @@ composer_replace_unique(external "            if (m.isNoteOff() || m.isAllNotesO
 # Tracktion would hand the instance an empty one.
 composer_replace_unique(external "        if (isFlushingLayoutToState)\n            return;\n\n        if (auto ap = getAudioPluginInstance())\n        {\n            auto stateLayout"
     "        if (isFlushingLayoutToState || ! v.hasProperty (IDs::layout))\n            return;\n\n        if (auto ap = getAudioPluginInstance())\n        {\n            auto stateLayout")
+# D150: when a plugin has changed its outputs (Source/OutputLayout.h), its cables follow and the graph is built again.
+# `layout`, which Tracktion saves with the state, always says which outputs the cables were made for.
+composer_replace_unique(external "    void restoreChannelLayout (ExternalPlugin& plugin)"
+    "    void composerFollowOutputs (ExternalPlugin& plugin, juce::AudioPluginInstance& instance)
+    {
+        if (instance.getVST3Client() == nullptr || instance.getBusCount (false) < 2)
+            return;
+
+        const auto now = ::composer::outputLayout::widths (instance);
+        const auto before = ::composer::outputLayout::savedWidths (plugin.state[IDs::layout]);
+
+        if (before == now)
+            return;
+
+        if (! before.empty())
+            ::composer::followOutputs (plugin, before, now);
+
+        plugin.state.setProperty (IDs::layout, createBusesLayoutProperty (instance.getBusesLayout()), nullptr);
+
+        if (! before.empty())
+            plugin.edit.restartPlayback();
+    }
+
+    void restoreChannelLayout (ExternalPlugin& plugin)")
+composer_replace_unique(external "        lastBlockSizeSamples = info.blockSizeSamples;\n"
+    "        lastBlockSizeSamples = info.blockSizeSamples;\n        composerFollowOutputs (*this, *pi);\n")
+composer_replace_unique(external "        if (auto pi = plugin.getAudioPluginInstance())\n        {\n            if (plugin.latencySamples != pi->getLatencySamples())"
+    "        if (auto pi = plugin.getAudioPluginInstance())\n        {\n            ::composer::readOutputsAgain (plugin);\n\n            if (plugin.latencySamples != pi->getLatencySamples())")
+string(APPEND external "
+namespace composer
+{
+// Whether the plugin had changed its outputs since they were last read. Playback stops for the time it takes, as for any
+// change of a plugin's buses; never while recording or rendering.
+bool readOutputsAgain (tracktion::ExternalPlugin& plugin)
+{
+    auto* instance = plugin.getAudioPluginInstance();
+
+    if (instance == nullptr || instance->getSampleRate() <= 0 || instance->getBlockSize() <= 0
+         || plugin.edit.getTransport().isRecording() || plugin.edit.isRendering() || ! outputLayout::changed (*instance))
+        return false;
+
+    const tracktion::Edit::ScopedRenderStatus status (plugin.edit, true);
+    instance->releaseResources();
+    instance->prepareToPlay (instance->getSampleRate(), instance->getBlockSize());
+    tracktion::engine::composerFollowOutputs (plugin, *instance);
+    return true;
+}
+}
+")
 file(WRITE "${_te_generated}/ComposerExternalPlugin.cpp" "${external}")
 # D59: Tracktion's plugin cache hands back a rack instance it kept after its RackType was removed and added back
 # (undo and redo of a rack): that instance still holds the old RackType object, so its rack is never built and it is
@@ -454,7 +503,7 @@ composer_write_if_changed("${_te_generated}/ComposerPluginManager.cpp" "${plugin
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_te_module}/plugins/tracktion_PluginManager.cpp")
 file(READ "${_te_module}/tracktion_engine_plugins.cpp" plugins)
 composer_replace_unique(plugins "#include \"plugins/external/tracktion_ExternalPlugin.cpp\""
-    "#include \"${CMAKE_SOURCE_DIR}/Source/TracktionMpeOwnership.h\"\n#include \"${_te_generated}/ComposerExternalPlugin.cpp\"")
+    "#include \"${CMAKE_SOURCE_DIR}/Source/TracktionMpeOwnership.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/OutputLayout.h\"\n#include \"${_te_generated}/ComposerExternalPlugin.cpp\"")
 composer_replace_unique(plugins "#include \"playback/graph/tracktion_TrackMutingNode.h\""
     "#include \"${_te_generated}/ComposerTrackMutingNode.h\"") # D150: one definition in both TUs
 composer_replace_unique(plugins "#include \"plugins/tracktion_PluginManager.cpp\""

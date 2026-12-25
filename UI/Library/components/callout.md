@@ -96,7 +96,7 @@ applies to every target in one undo step and closes. While the search has text, 
 the strip: bold "Instrument Outputs" with "· Kontakt 8 on Strings" in 11-px `secondary`, a [search field](search-field.md) with the focus, then a
 [checkbox](checkbox.md) row per output with its width ("Stereo", "Mono") at the right, under an 11-px bold caption per instrument of the rack.
 The main output is ticked and locked. An output cabled to another node is unavailable and says "Used in the rack" in `danger`; its tooltip gives
-the reason. The last line counts the channels. Up, Down and Return work from the search. Nothing changes until the call-out closes, then one undo step.
+the reason. The last line counts the channels. Outputs the instrument declares but does not use (Kontakt's "Unassigned") are left out. Up, Down and Return work from the search. Nothing changes until the call-out closes, then one undo step.
 
 The bounce refusal (`OutputsBounceView`, snapshot `instrument-outputs-bounce.png`) has the warning glyph in `danger`, "Strings has 3 outputs", why
 Bounce would lose them, and one primary button, *Render...*.

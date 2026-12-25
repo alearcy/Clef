@@ -52,3 +52,21 @@ Tracktion calls `enableAllBuses` on load and maps outputs per `RackInstance`.
   Not run: `LoadTemplate`, `StemsWeights` and `TranscriptionWeights`.
 - The registered-action count is 648.
 - Tested with a synthetic instrument; the real Kontakt was only probed for its outputs. Its use in the app is the composer's check.
+
+## Composer's check, first round (2026-12-25)
+
+- Kontakt 7 set to 16 mono outputs and 4 aux; the list showed one stereo output, four aux and 54 "KT Unassigned". Cause: JUCE reads a
+  VST3's outputs once, at creation. Kontakt renames them at once and rearranges them (59 to 60) when it is next activated, without
+  asking the host to read them again. The audio was also passed with the old widths.
+- Corrected with a build-local copy of one JUCE header (`cmake/JucePluginOutputs.cmake`, JUCE itself untouched), two anchors in
+  `tracktion_ExternalPlugin.cpp` and `Source/OutputLayout.h`. New test with a synthetic instrument that changes its outputs in the same way.
+- Tried offline with the real Kontakt 7 and the state of the composer's drum track, read from a recovery copy: 16 mono outputs and 4 stereo
+  aux listed, channels on "Out 2" and "Aux 1" kept after save and reopen, document not modified by opening. Sound was checked on "Out 1"
+  only, because the kit plays everything there.
+- Reviewed after that trial and corrected: the outputs are not read again while a render is using the plugin, and a cable brought back by
+  undo after the outputs changed moves to the output with its number (each cable of a channel records the outputs it was made for). Both
+  the trial with Kontakt and the listening check are still to be repeated by the composer in the app.
+- `ctest -LE needs- -j 6`: 115 of 116 in 135 s. `PartGainLifetime` failed: load-sensitive test of the part gain stage, seen before
+  (D72, D141), untouched here. Its message in that run was not kept; repeated under load it failed 1 time in 36 with "Retired curves
+  stay bounded", and passed 6 of 6 through `ctest`. `-L needs-melodyne`: 5 of 5. `PlaylistTiming`: passed.
+  Not run: `LoadTemplate`, `StemsWeights`, `TranscriptionWeights`.

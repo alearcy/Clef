@@ -820,6 +820,7 @@ public:
     juce::String instrumentRack(const juce::ValueTree& track) const;
     // D150 output channels (ProjectSessionOutputs.cpp). `track` is the instrument track or one of its channels.
     InstrumentOutputs instrumentOutputs(const juce::ValueTree& track) const;
+    void readInstrumentOutputs(const juce::ValueTree& track); // before showing them: the instrument can change them
     // The outputs that have a channel from now on, the locked main one aside; one undo step.
     juce::Result setInstrumentOutputs(const juce::ValueTree& track, const std::vector<OutputChoice>&);
     juce::Result removeOutputChannels(const std::vector<juce::ValueTree>&);

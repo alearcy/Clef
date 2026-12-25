@@ -72,4 +72,54 @@ struct MultiOutputInstrument : juce::AudioPluginInstance
     double sampleRate = 48000, phase = 0;
     int note = -1;
 };
+
+// Changes its outputs while loaded, as Kontakt does: the names at once, the outputs themselves when it is activated
+// again, which is when the build-local JUCE reads them. The configuration is its state.
+struct ChangingInstrument : MultiOutputInstrument, private juce::AudioPluginExtensions::VST3Client
+{
+    ChangingInstrument(const juce::String& pluginName, int id, const std::vector<Output>& first, const std::vector<Output>& second)
+        : MultiOutputInstrument(pluginName, id, first), configurations { first, second } {}
+    void configure(int which) { current = which; updateHostDisplay(); }
+    void prepareToPlay(double rate, int size) override
+    {
+        MultiOutputInstrument::prepareToPlay(rate, size);
+        setRateAndBufferSizeDetails(rate, size);
+        const auto& outputs = configurations[static_cast<size_t>(current)];
+        if (std::exchange(active, current) == current) return;
+        reading = true;
+        while (getBusCount(false) > 0 && removeBus(false)) {}
+        for (const auto& output : outputs)
+        {
+            next.busName = output.name; next.isActivatedByDefault = true;
+            next.defaultLayout = output.mono ? juce::AudioChannelSet::mono() : juce::AudioChannelSet::stereo();
+            addBus(false);
+        }
+        reading = false;
+    }
+    const juce::String getOutputChannelName(int channel) const override
+    {
+        const auto& outputs = configurations[static_cast<size_t>(current)];
+        for (int b = 0; b < getBusCount(false); channel -= getChannelCountOfBus(false, b++))
+            if (channel < getChannelCountOfBus(false, b)) return static_cast<size_t>(b) < outputs.size() ? outputs[static_cast<size_t>(b)].name : "";
+        return {};
+    }
+    bool canAddBus(bool isInput) const override { return !isInput && reading; }
+    bool canRemoveBus(bool isInput) const override { return !isInput && reading; }
+    bool canApplyBusCountChange(bool isInput, bool isAdding, BusProperties& properties) override
+    {
+        if (isAdding) properties = next;
+        return !isInput && reading;
+    }
+    void getStateInformation(juce::MemoryBlock& block) override { block.append(&current, sizeof(current)); }
+    void setStateInformation(const void* data, int size) override { if (size == sizeof(current)) std::memcpy(&current, data, sizeof(current)); }
+    juce::AudioPluginExtensions::VST3Client* getVST3Client() override { return this; }
+    const juce::AudioPluginExtensions::VST3Client* getVST3Client() const override { return this; }
+    Steinberg::Vst::IComponent* getIComponentPtr() const noexcept override { return nullptr; }
+    juce::MemoryBlock getPreset() const override { return {}; }
+    bool setPreset(const juce::MemoryBlock&) override { return false; }
+    const std::vector<std::vector<Output>> configurations;
+    int current = 0, active = 0;
+    bool reading = false;
+    BusProperties next;
+};
 }

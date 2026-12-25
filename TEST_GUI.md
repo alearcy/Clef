@@ -217,4 +217,5 @@ Plugin slot's menu open **Instrument Outputs…**, tick two or three outputs and
 under it in the arrangement. Check that each microphone plays on its own channel and nothing is heard twice. Close and open the group from the
 mixer's bar and from the arrow in the header. Mute and solo the instrument, then one channel. Add an effect and a volume curve to a channel.
 Freeze from a channel, play, unfreeze. Export stems and compare their sum with the mix. Try Bounce in Place: it is refused and leads to Render.
-Load an instrument with fewer outputs and come back. Save, reopen, compare. Run the three commands from Commands search.
+In Kontakt's output section change the number of outputs (Batch Configuration), open the list again: it shows the new
+ones, and the existing channels keep the output with the same number. Load an instrument with fewer outputs and come back. Save, reopen, compare. Run the three commands from Commands search.

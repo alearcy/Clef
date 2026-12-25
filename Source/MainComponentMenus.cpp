@@ -785,6 +785,7 @@ void MainComponent::toggleOutputChannels()
 void MainComponent::showInstrumentOutputs(juce::Component* clicked)
 {
     const auto shown = session.selectedTrackIdentity();
+    session.readInstrumentOutputs(shown);
     auto outputs = session.instrumentOutputs(shown);
     if (outputs.refusal.isNotEmpty()) { showStatus(outputs.refusal, true); return; }
     auto* mixerStrip = mixer.stripFor(shown);

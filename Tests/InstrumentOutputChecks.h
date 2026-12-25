@@ -1,6 +1,7 @@
 #pragma once
 #include "MultiOutputInstrument.h"
 #include "OutputChannels.h"
+#include "OutputLayout.h"
 // D150: instrument output channels. The synthetic instrument plays a different tone on each output. Included after FreezePlaybackChecks.h,
 // whose render helpers (renderBuffer, residualDb, freezeEdit) it reuses.
 
@@ -331,4 +332,92 @@ void checkInstrumentOutputs()
     track = session.trackIdentity(0);
     nullsWith(live, "after undoing the deletion");
     std::cout << "D150 instrument outputs passed\n";
+}
+
+// The instrument changes its outputs while it is loaded, as Kontakt does from its own window.
+void checkChangedOutputs()
+{
+    using Session = composer::ProjectSession;
+    {
+        namespace layout = composer::outputLayout;
+        const layout::Widths before { 2, 2, 1 }, after { 1, 1, 2, 2 };
+        check(layout::movedPin(before, after, 1, 1) == 1 && layout::movedPin(before, after, 2, 2) == 1 && layout::movedPin(before, after, 3, 3) == 2
+              && layout::movedPin(before, after, 5, 5) == 3 && layout::movedPin(before, after, 5, 6) == 4, "D150 cables move to the output with the same number");
+        check(layout::movedPin(after, before, 5, 1) == -1 && layout::movedPin(before, { 2, 0, 1 }, 3, 3) == -1 && layout::movedPin(before, { 2, 0, 1 }, 5, 5) == 3, "D150 and go with an output that is gone");
+    }
+    const auto folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("D150-" + juce::Uuid().toString());
+    folder.createDirectory();
+    Session session(folder.getChildFile("Settings"));
+    auto& engine = *te::Engine::getEngines()[0];
+    const auto device = engine.getDeviceManager().getSampleRate();
+    const double rate = device > 0 ? device : 48000.0;
+    using Outputs = std::vector<MultiOutputInstrument::Output>;
+    const Outputs first { { "Main" }, { "Close" }, { "Ribbon", true }, { "KT  Unassigned [1]", true }, { "KT  Unassigned [2]", true } };
+    const Outputs second { { "Out 1", true }, { "Out 2", true }, { "Aux" }, { "Out 4", true }, { "Out 5" } };
+    static composer::ChangingInstrument* loaded = nullptr;
+    const auto make = [first, second] { return std::make_unique<composer::ChangingInstrument>("D150 changing", 0xD156, first, second); };
+    engine.getPluginManager().createPluginInstance = [make](const juce::PluginDescription&, double, int, juce::String&) -> std::unique_ptr<juce::AudioPluginInstance>
+    { auto instance = make(); loaded = instance.get(); return instance; };
+    juce::PluginDescription description;
+    make()->fillInPluginDescription(description);
+    for (const auto& p : partsOn(session, 0)) check(session.deleteParts({ p }).wasOk(), "D150 a clean track");
+    auto track = session.trackIdentity(0);
+    check(session.selectTrack(0) && session.loadInstrument(description).wasOk(), "D150 load");
+    const auto beats = freezeEdit().tempoSequence.toBeats(te::TimePosition::fromSeconds(1.0)).inBeats();
+    std::vector<juce::ValueTree> added;
+    check(session.addParts({ { 0, 0, beats } }).wasOk() && session.selectPart(partsOn(session, 0).front())
+          && session.addNotes({ { 0, beats, 57, 100 } }, added).wasOk(), "D150 A3 for a second");
+    const auto expect = [&](const juce::String& wanted, const juce::String& what)
+    {
+        freezeEdit().getTransport().freePlaybackContext();
+        const auto audio = renderBuffer(freezeEdit(), rate, 512, 1.2);
+        const auto heard = heardOutputs(audio, 0, rate) + "/" + heardOutputs(audio, 1, rate);
+        check(heard == wanted, ("D150 " + what + ": heard " + heard + ", wanted " + wanted).toRawUTF8());
+    };
+    const auto listed = [&]
+    {
+        session.readInstrumentOutputs(track);
+        juce::StringArray names;
+        const auto list = session.instrumentOutputs(track);
+        for (const auto& output : list.groups.front().outputs) names.add(output.name + (output.channels == 1 ? " mono" : "") + (output.on ? "*" : ""));
+        return names.joinIntoString(",");
+    };
+    const auto shows = [&](const juce::String& wanted, const juce::String& what)
+    { const auto names = listed(); check(names == wanted, ("D150 " + what + ": " + names).toRawUTF8()); };
+
+    // Without a rack: the list and the sound follow; a mono main output is heard on both sides.
+    expect("1/2", "the instrument as it loads");
+    shows("Main*,Close,Ribbon mono", "outputs the instrument does not use are not offered");
+    loaded->configure(1);
+    shows("Out 1 mono*,Out 2 mono,Aux,Out 4 mono,Out 5", "the list has the outputs the instrument has now");
+    expect("1/1", "a mono main output");
+    loaded->configure(0);
+    shows("Main*,Close,Ribbon mono", "and has the first ones again");
+    expect("1/2", "a stereo main output again");
+
+    // With channels: each keeps the output with its number, whether or not the list is opened.
+    const auto node = session.instrumentOutputs(track).groups.front().node;
+    check(session.setInstrumentOutputs(track, { { node, 1 }, { node, 2 } }).wasOk(), "D150 two channels");
+    expect("135/245", "two channels");
+    loaded->configure(1);
+    juce::MessageManager::getInstance()->runDispatchLoopUntil(300);
+    expect("123/124", "the channels after the instrument changed its outputs");
+    shows("Out 1 mono*,Out 2 mono*,Aux*,Out 4 mono,Out 5", "the channels are still ticked");
+
+    // The document keeps the outputs and their cables, and opening it changes nothing.
+    const auto document = folder.getChildFile("Changed.composer");
+    check(session.save(document).wasOk() && session.open(document).wasOk(), "D150 save and reopen with changed outputs");
+    track = session.trackIdentity(0);
+    expect("123/124", "reopened with changed outputs");
+    check(!session.isModified(), "D150 opening does not change the document");
+    shows("Out 1 mono*,Out 2 mono*,Aux*,Out 4 mono,Out 5", "the list after reopening");
+    // A channel that was away while the outputs changed comes back on the output with its number.
+    check(session.removeOutputChannels({ session.outputChannels(track)[1] }).wasOk(), "D150 remove the third output's channel");
+    loaded->configure(0);
+    juce::MessageManager::getInstance()->runDispatchLoopUntil(300);
+    expect("13/24", "the first outputs again, without that channel");
+    check(session.undo(), "D150 undo the removal");
+    expect("135/245", "the channel undo brought back");
+    folder.deleteRecursively();
+    std::cout << "D150 changed outputs PASS\n";
 }

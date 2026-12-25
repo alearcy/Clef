@@ -58,6 +58,11 @@ instruments of one plugin are mixed, processed, automated and exported separatel
 
 ## Resolved points
 
+- An instrument can change its outputs while it is loaded (Kontakt's output section). Clef reads them again when the
+  plugin reports a change, whenever it is activated and whenever the list opens; never while recording or rendering. Channels and
+  rack cables keep the output with the same number, and a mono main output plays centred. The change belongs to the
+  plugin, so it is not an undo step.
+- Kontakt declares all its 64 channels. The ones its own mixer does not use ("Unassigned") are not listed.
 - An instrument has at most 31 output channels.
 - Clef has no command that duplicates a track. The copies item 11 speaks of are the ones made by track presets, templates
   and Import from Clef Session.

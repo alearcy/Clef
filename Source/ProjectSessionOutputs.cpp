@@ -1,6 +1,7 @@
 #include "ProjectSessionHelpers.h"
 #include "ProjectSessionRackHelpers.h"
 #include "OutputChannels.h"
+#include "OutputLayout.h"
 
 // D150: instrument output channels. An output channel is a track of role `output` holding a second instance of its
 // instrument's rack, which reads the channel's own pair of rack outputs (always two: a mono output feeds both, so it
@@ -64,6 +65,14 @@ void cableOutput(te::RackType& rack, te::Plugin& node, const ProjectSession::Rac
     for (const auto& cable : cablesFrom(rack, node.itemID, pin))
         if (toMainOutput(cable)) rack.removeConnection(node.itemID, cable.sourcePin, {}, cable.destPin);
     for (int side = 0; side < 2; ++side) rack.addConnection(node.itemID, pin.first + std::min(side, pin.count - 1), {}, first + side);
+    if (auto* external = dynamic_cast<te::ExternalPlugin*>(&node))
+        if (auto* processor = external->getAudioPluginInstance())
+            for (const auto* connection : rack.getConnections())
+                if (connection->sourceID.get() == node.itemID && !connection->destID.get().isValid() && juce::isPositiveAndBelow(connection->destPin.get() - first, 2))
+                {
+                    auto state = connection->state;
+                    state.setProperty(outputLayout::cableWidths, outputLayout::written(outputLayout::widths(*processor)), nullptr);
+                }
 }
 
 bool cabled(te::RackType& rack, int first)
@@ -117,6 +126,8 @@ ProjectSession::InstrumentOutputs ProjectSession::instrumentOutputs(const juce::
                 for (const auto& cable : cablesFrom(*rack->type, node.itemID, pins[i]))
                     if (cable.dest.isValid())
                         if (auto* other = rack->type->getPluginForID(cable.dest)) output.unavailable = "Cabled to " + other->getName() + " in the rack";
+            // Kontakt declares all its 64 channels and names the ones its mixer does not use "KT  Unassigned [3]".
+            if (!output.on && output.name.contains("Unassigned [")) continue;
             if (!output.locked) ++offered;
             group.outputs.push_back(output);
         }
@@ -141,6 +152,21 @@ ProjectSession::InstrumentOutputs ProjectSession::instrumentOutputs(const juce::
     else if (pendingInstrument) result.refusal = "An instrument is still loading.";
     else if (offered == 0) result.refusal = nodes.front()->getName() + " has a single output.";
     return result;
+}
+
+// The instrument may have changed its outputs since they were last read, from its own window.
+void ProjectSession::readInstrumentOutputs(const juce::ValueTree& identity)
+{
+    auto* track = channelOf(identity);
+    if (auto* owner = track != nullptr ? outputChannel::instrumentOf(*track) : nullptr) track = owner;
+    if (track == nullptr) return;
+    auto* rack = instrumentRackOf(*track);
+    std::vector<te::Plugin*> nodes { instrument(track) };
+    if (rack != nullptr && rack->type != nullptr) nodes = instrumentsIn(*rack->type);
+    bool changed = false;
+    for (auto* node : nodes)
+        if (auto* external = dynamic_cast<te::ExternalPlugin*>(node)) changed = readOutputsAgain(*external) || changed;
+    if (changed) reconcileOutputs();
 }
 
 std::vector<juce::ValueTree> ProjectSession::outputChannels(const juce::ValueTree& identity) const
@@ -373,6 +399,10 @@ void ProjectSession::reconcileOutputs()
     {
         if (!outputChannel::is(channel->state)) continue;
         auto* instance = outputInstance(*channel);
+        if (instance != nullptr && instance->type != nullptr)
+            if (auto* external = dynamic_cast<te::ExternalPlugin*>(findNode(*instance->type, channel->state[outputChannel::nodeID].toString())))
+                if (auto* processor = external->getAudioPluginInstance())
+                    if (const auto now = outputLayout::widths(*processor); !now.empty()) followOutputs(*external, now, now); // cables undo brought back
         const bool lost = static_cast<bool>(channel->state[outputChannel::lostID]);
         if (missingOutput(channel->state).isNotEmpty()) { if (!lost) channel->state.setProperty(outputChannel::lostID, true, nullptr); continue; }
         if (!lost || instance == nullptr || instance->type == nullptr) continue;
