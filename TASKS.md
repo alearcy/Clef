@@ -31,6 +31,7 @@ Done.
 **2 Editing surface.**
 
 **3 Arrangement and track state.**
+- [D149 — Track icons](Specs/D149-Track-Icons.md) — approved; in implementation
 
 **4 Mixer and routing.** Done.
 
