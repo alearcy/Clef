@@ -21,6 +21,7 @@ Spec: [D147](../Specs/D147-Translucent-Light.md)
 - Temporary on-screen check (not kept): the pill alone in a real window for 4 s. The display's vertical blank moves the light,
   it rests between two crossings, and a frame costs 0.24 ms.
 
-## Not yet checked
+## 2026-12-25 — Acceptance
 
-- The composer's look at both in the running app, and Reduce Motion switched on in System Settings.
+- The composer, after the request to check the strip and the pill in the app: "Confermo, funziona: chiudi D147".
+- Not checked by hand: Reduce Motion switched on in System Settings. The kit's clock shows no light when it is on.

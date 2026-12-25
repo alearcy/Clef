@@ -3,8 +3,8 @@
 Extends [D146](D146-Stem-Separation.md), [D139](D139-Dettato-Transcription.md), [D138](D138-Release-Update-Notice.md) and
 [UI13](UI13-Motion.md).
 
-Status: [mockup](https://claude.ai/artifact/C1qvYekaivnCB14sAZmnbu) (source in `UI/Mockups/D147/`) approved by the composer
-2026-12-25. [Evidence](../Evidence/D147-Translucent-Light.md).
+Status: done. [Mockup](https://claude.ai/artifact/C1qvYekaivnCB14sAZmnbu) (source in `UI/Mockups/D147/`) approved, implemented
+and accepted by the composer 2026-12-25. [Evidence](../Evidence/D147-Translucent-Light.md).
 
 ## Purpose
 
