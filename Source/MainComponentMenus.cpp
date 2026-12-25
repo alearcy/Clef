@@ -903,6 +903,7 @@ juce::PopupMenu MainComponent::AppMenuModel::getMenuForIndex(int index, const ju
         add(command::renderDialog, true); add(command::renderAgain); add(command::cancelRender); // D80
         add(command::importMidi, true); add(command::importMidiIntoProject); add(command::exportMidi); add(command::exportMusicXml);
         add(command::scoreLayout); add(command::scoreExportPdf); add(command::scorePrint); // D120
+        add(command::importFromSession); // D148
         add(command::importDawProject); add(command::exportDawProject); // D85
         {
             // D75 board 2: the project's stretch mode, ticked (no Auto: the project always has one).

@@ -113,6 +113,7 @@ private:
     friend struct RecordingLatencyDeviceChecks;
     friend struct LoadTestChecks; // E08: measures the window at project scale
 friend struct TemplateUIChecks;
+    friend struct ImportSessionChecks; // D148
     friend struct PlayheadUIChecks; // D143
     friend struct InterfaceScaleChecks; // D145
     friend struct AudioFadeUIChecks;
@@ -555,6 +556,10 @@ friend struct TemplateUIChecks;
     void zoomWindow();
     void showAboutDialog(bool licenses); // D125
     void checkForUpdates(); // D138
+    // D148: Import from Clef Session: the file chooser, the dialog, the import (MainComponentImport.cpp).
+    void chooseImportSession();
+    void showImportSession(const juce::File&);
+    void importSession(const juce::File&, const ImportChoice&);
     releaseUpdate::ReleaseUpdateService& releaseUpdateService() { return *updateService; }
     juce::Rectangle<int> unzoomedBounds;
 

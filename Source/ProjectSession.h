@@ -1086,6 +1086,12 @@ public:
     juce::File trackLibraryRoot() const;
     void setTrackLibraryRoot(const juce::File&);
 
+    // D148: the tracks and folders of another project, and their import: choices, placement as a track preset,
+    // one undo step. The source is only read (ProjectSessionImport.cpp).
+    static juce::Result readImportSource(const juce::File&, std::vector<ImportRow>&);
+    juce::Result importFromSession(const juce::File&, const ImportChoice&, int beforeTrackIndex, const juce::String& folder,
+                                   ImportOutcome* = nullptr);
+
     // D110 project templates. A template is a `.cleftemplate` package in a category of the template library.
     juce::File templateLibraryRoot() const;
     void setTemplateLibraryRoot(const juce::File&);

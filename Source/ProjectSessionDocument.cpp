@@ -1,4 +1,5 @@
 #include "ProjectSession.h"
+#include "TrackPresetIds.h"
 #include "TrackDisable.h"
 #include "AudioRecordQueue.h"
 #include "SessionRecovery.h"
@@ -1009,12 +1010,7 @@ juce::Result ProjectSession::exportMidi(const juce::File& file)
 }
 namespace
 {
-// Written on a preset's channels and sends in place of channel IDs that only mean something in the
-// document they came from; removed again on load.
-const juce::Identifier presetKindID { "kind" }, presetCountID { "count" }, presetVersion { "version" },
-    presetRacksID { "RACKS" }, presetFoldersID { "FOLDERS" },
-    outputNameID { "composerPresetOutputName" }, outputRoleID { "composerPresetOutputRole" },
-    sendTrackID { "composerPresetSendTrack" }, sendNameID { "composerPresetSendName" }, sendRoleID { "composerPresetSendRole" };
+using namespace trackPresetIds;
 
 void forEachPluginState(juce::ValueTree tree, const std::function<void(juce::ValueTree)>& visit)
 {

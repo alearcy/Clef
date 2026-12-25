@@ -5,7 +5,7 @@ kit: composer::style::Dialog, composer::style::ScopedDialog
 status: kit
 source: [UI/ComposerStyleKit/Source/ComposerStyleDialog.h, UI/ComposerStyleKit/Source/ComposerStyleDialog.cpp]
 tokens: [panel, divider, text, secondary, danger, peacock, background]
-used-in: [document, arrangement, piano-roll, fx-rack, browser, render, assistant, settings, transcription, stem-separation]
+used-in: [document, arrangement, piano-roll, fx-rack, browser, render, assistant, settings, transcription, stem-separation, import-session]
 snapshot: snapshots/dialog-save.png
 ---
 

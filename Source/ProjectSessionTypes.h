@@ -52,6 +52,24 @@ struct NoteValue
     bool operator==(const NoteValue&) const = default;
 };
 
+// D148: a track or folder of another project, as the import dialog lists it.
+struct ImportRow
+{
+    juce::String id, name, kind; // "MIDI", "Audio", "FX", "Bus" or "Folder"
+    juce::Colour colour;
+    int depth = 0; // folders above it
+};
+// What comes with the ticked rows.
+struct ImportChoice
+{
+    std::set<juce::String> rows;
+    bool parts = true, automation = true, mixer = true, inserts = true, sends = true;
+};
+struct ImportOutcome
+{
+    std::vector<juce::ValueTree> created;
+    juce::StringArray missing, lostRoutes; // plugins and audio files; sends and outputs
+};
 struct PartInfo
 {
     juce::ValueTree identity;

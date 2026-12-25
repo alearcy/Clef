@@ -1,7 +1,7 @@
 # D148 — Import from Clef Session
 
-Status: spec approved 2026-12-25; [mockup](https://claude.ai/artifact/WP2QDgUgfELXXVGT4VbwqK) awaiting
-approval. Not implemented.
+Status: spec and [mockup](https://claude.ai/artifact/WP2QDgUgfELXXVGT4VbwqK) approved 2026-12-25. Implemented;
+automatic acceptance passes (`ImportSession`). The import from a real session with third-party plugins is open.
 
 Extends [D110](D110-Project-Templates-And-Track-Presets.md) (track presets: capture, remapping, reconnection by
 name) and [D17](D17-Commands-And-Shortcuts.md).
