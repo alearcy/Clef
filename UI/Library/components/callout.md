@@ -3,7 +3,7 @@ name: Callout
 kind: component
 kit: none yet (JUCE CallOutBox)
 status: app-local
-source: [Source/RackEditor.cpp (MappingEditor, ModulationEditor), Source/AudioDiagnosticsView.h, Source/PluginPicker.h, Source/AutomationControls.h (AutomationPicker, AutomationPointEditor), Source/AudioImportViews.h, Source/AudioProcessViews.h]
+source: [Source/RackEditor.cpp (MappingEditor, ModulationEditor), Source/AudioDiagnosticsView.h, Source/PluginPicker.h, Source/AutomationControls.h (AutomationPicker, AutomationPointEditor), Source/AudioImportViews.h, Source/AudioProcessViews.h, Source/TrackIconPicker.h]
 tokens: [panel, field, text, secondary, peacock]
 used-in: [fx-rack, track-lanes, mixer, channel-strip, arrangement, transport-bar]
 snapshot: snapshots/callout-plugin-picker.png
@@ -83,3 +83,10 @@ the three slowest plugins of that block, "Plugin on Track — x.x ms" in 11-px `
 time"; "Nothing so far." when empty); the note on what the plugin times are; "Each session is summarised in AudioDiagnostics.log" and Reset bottom
 right. Show Audio Diagnostics toggles it; Escape or a click outside closes it.
 
+## Track icon picker (D149, `Source/TrackIconPicker.h`)
+Board 1 of [D149](https://claude.ai/artifact/XSieM4gdLbQtewZJnZjJF7); snapshot `track-icon-picker.png`. 528 × 576, hung from the icon
+that was double-clicked (or the first target's header): "Icon for Solo Cello" (or "Icon for 3 tracks") with From Name and No Icon at the
+right, a [search field](search-field.md) with the focus, the families on the left (148 px, 28-px rows, the active one on `field`) and an
+8-column grid of 40-px cells on the right under 11-px family captions, each instrument followed by its ensemble. The icon in use sits on
+`peacock`, the hovered cell on `field`, the cell the arrows are on has a 1.5-px `accent` outline; the last line names it. A click or Return
+applies to every target in one undo step and closes. While the search has text, Left and Right move its caret until Up or Down enters the grid.

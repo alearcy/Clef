@@ -3,6 +3,7 @@
 #include "AudioRecordQueue.h"
 #include "SessionRecovery.h"
 #include "TrackFilter.h"
+#include "TrackIcons.h"
 #include "ChordPlayback.h"
 #include "ChordInput.h"
 #include "RandomColours.h"
@@ -80,6 +81,7 @@ std::vector<ProjectSession::FolderInfo> ProjectSession::folders() const
         info.name = child[trackFolder::name].toString();
         info.parent = child[trackFolder::parent].toString();
         info.beforeTrack = child[trackFolder::beforeTrack].toString();
+        info.icon = trackIcons::read(child);
         const auto argb = static_cast<juce::uint32>(static_cast<juce::int64>(child[trackFolder::colour]));
         if (argb != 0) info.colour = juce::Colour(argb);
         const auto busID = child[trackFolder::bus].toString();

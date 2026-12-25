@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings and menu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#78B5AA}a:hover{color:#A5D2CA}
+</style>
+</helmet>
+<div style="width:860px;height:360px;box-sizing:border-box;padding:32px;background:#101A1C;color:#E3E8E5;font-family:-apple-system,'SF Pro Text',system-ui,sans-serif;font-size:13px;display:flex;gap:40px">
+<div style="flex:1;display:flex;flex-direction:column;gap:12px"><h1 style="margin:0;font-size:18px">Settings, Appearance page</h1>
+<div style="background:#101A1C;border:1px solid #2B3B3D;border-radius:6px;padding:18px;display:flex;flex-direction:column;gap:14px"><b>Appearance</b>
+<div style="display:flex"><span style="width:160px;color:#A4B5AE">Interface scale</span><span style="display:flex;gap:2px;font-size:12px"><span style="padding:4px 12px;border-radius:4px;background:#336A64">100 %</span><span style="padding:4px 12px;border-radius:4px;background:#1F2F32">110 %</span><span style="padding:4px 12px;border-radius:4px;background:#1F2F32">125 %</span><span style="padding:4px 12px;border-radius:4px;background:#1F2F32">150 %</span></span></div>
+<div style="display:flex"><span style="width:160px;color:#A4B5AE;line-height:24px">Track icons</span><div><label style="display:flex;align-items:center;gap:8px;height:24px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 17 17"><rect x=".5" y=".5" width="16" height="16" rx="3" fill="#336A64" stroke="#3A4D50"></rect><path d="M4 8.5l3 3 6-7" fill="none" stroke="#E3E8E5" stroke-width="2"></path></svg>Track headers</label><label style="display:flex;align-items:center;gap:8px;height:24px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 17 17"><rect x=".5" y=".5" width="16" height="16" rx="3" fill="#336A64" stroke="#3A4D50"></rect><path d="M4 8.5l3 3 6-7" fill="none" stroke="#E3E8E5" stroke-width="2"></path></svg>Folders</label><label style="display:flex;align-items:center;gap:8px;height:24px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 17 17"><rect x=".5" y=".5" width="16" height="16" rx="3" fill="#336A64" stroke="#3A4D50"></rect><path d="M4 8.5l3 3 6-7" fill="none" stroke="#E3E8E5" stroke-width="2"></path></svg>Mixer</label><label style="display:flex;align-items:center;gap:8px;height:24px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 17 17"><rect x=".5" y=".5" width="16" height="16" rx="3" fill="#336A64" stroke="#3A4D50"></rect><path d="M4 8.5l3 3 6-7" fill="none" stroke="#E3E8E5" stroke-width="2"></path></svg>Channel strip</label><div style="font-size:11px;color:#A4B5AE;margin-top:4px;line-height:15px">Where a chosen icon is shown. Without it, headers show the MIDI, audio or folder glyph.</div></div></div></div></div>
+<div style="width:260px;display:flex;flex-direction:column;gap:12px"><h2 style="margin:0;font-size:18px">Track context menu</h2>
+<div style="background:#172326;border:1px solid #3A4D50;border-radius:6px;padding:6px 0"><div style="height:24px;display:flex;align-items:center;padding:0 12px;color:#E3E8E5"><span style="flex:1">Rename...</span></div><div style="height:24px;display:flex;align-items:center;padding:0 12px;color:#E3E8E5"><span style="flex:1">Track Height</span>▸</div><div style="height:1px;background:#2B3B3D;margin:4px 0"></div><div style="height:24px;display:flex;align-items:center;padding:0 12px;color:#E3E8E5"><span style="flex:1">Track Colours...</span></div><div style="height:24px;display:flex;align-items:center;padding:0 12px;color:#E3E8E5"><span style="flex:1">Reset Track Colours</span></div><div style="height:24px;display:flex;align-items:center;padding:0 12px;color:#E3E8E5"><span style="flex:1">Random Track Colours</span></div><div style="height:1px;background:#2B3B3D;margin:4px 0"></div><div style="height:24px;display:flex;align-items:center;padding:0 12px;color:#E3E8E5"><span style="flex:1"><b>Track Icons...</b></span></div><div style="height:24px;display:flex;align-items:center;padding:0 12px;color:#E3E8E5"><span style="flex:1"><b>Track Icons from Names</b></span></div><div style="height:24px;display:flex;align-items:center;padding:0 12px;color:#E3E8E5"><span style="flex:1"><b>Remove Track Icons</b></span></div></div><div style="font-size:12px;color:#A4B5AE">Three tracks selected. With one: Track Icon..., Track Icon from Name, Remove Track Icon.</div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":860,"height":360}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

@@ -11,9 +11,11 @@ namespace composer
 class SettingsRows final : public juce::Component
 {
 public:
-    juce::Component& add(const juce::String& label, std::unique_ptr<juce::Component> control, const juce::String& caption = {})
+    juce::Component& add(const juce::String& label, std::unique_ptr<juce::Component> control, const juce::String& caption = {},
+                         int height = style::metrics::controlHeight)
     {
         auto& row = rows.emplace_back();
+        row.height = height;
         row.label.setText(label, juce::dontSendNotification);
         row.label.setColour(juce::Label::textColourId, palette::secondary);
         row.caption.setText(caption, juce::dontSendNotification);
@@ -44,8 +46,8 @@ public:
         {
             const int width = std::max(0, getWidth() - 168);
             row.label.setBounds(0, y, 160, style::metrics::controlHeight);
-            row.control->setBounds(168, y, std::min(400, width), style::metrics::controlHeight);
-            y += style::metrics::controlHeight;
+            row.control->setBounds(168, y, std::min(400, width), row.height);
+            y += row.height;
             if (row.caption.getText().isNotEmpty())
             {
                 const int lines = juce::GlyphArrangement::getStringWidthInt(row.caption.getFont(), row.caption.getText()) > width ? 2 : 1;
@@ -57,7 +59,7 @@ public:
     }
 
 private:
-    struct Row { juce::Label label, caption; std::unique_ptr<juce::Component> control; };
+    struct Row { juce::Label label, caption; std::unique_ptr<juce::Component> control; int height = style::metrics::controlHeight; };
     std::list<Row> rows; // stable addresses: the labels are child components
 };
 

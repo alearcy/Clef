@@ -31,6 +31,7 @@
 #include "WaveformDrawing.h"
 #include "MonitorButtonState.h"
 #include "TrackFilter.h"
+#include "TrackIcons.h"
 #include <charconv>
 #include <iterator>
 #include <optional>
@@ -1309,6 +1310,11 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
         return found != shortenedNames.end() ? found->second : juce::String();
     }
     std::map<int, juce::String> shortenedNames; // by row, as last painted
+    // D149: the icon a header row shows (empty: the kind or folder glyph), and where that icon or glyph is drawn: empty
+    // for rows that have neither.
+    juce::String shownHeaderIcon(int row) const;
+    juce::Rectangle<float> headerIconArea(int row) const;
+    std::optional<juce::Rectangle<int>> headerIconScreenArea(const juce::ValueTree& target) const;
     mutable std::unordered_map<juce::String, juce::GlyphArrangement> captionGlyphs;
     mutable std::unordered_map<juce::String, float> captionWidths; // the unconstrained width of each "f" entry
     void drawCaption(juce::Graphics& g, const juce::String& text, juce::Rectangle<int> area, bool ellipsis = true) const;
@@ -1964,7 +1970,18 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     {
         const auto pointer = getMouseXYRelative();
         // D144: a header whose name is shortened says it whole.
-        if (const int x = pointer.x - owner.viewport.getViewPositionX(); x >= 0 && x < labelWidth) return headerNameTooltip(rowAt(static_cast<float>(pointer.y)));
+        if (const int x = pointer.x - owner.viewport.getViewPositionX(); x >= 0 && x < labelWidth)
+        {
+            const int row = rowAt(static_cast<float>(pointer.y));
+            // D149: the icon says its name and the kind it stands in for.
+            if (const auto icon = shownHeaderIcon(row); icon.isNotEmpty() && headerIconArea(row).contains(pointer.toFloat()))
+            {
+                const auto& entry = rows[static_cast<size_t>(row)];
+                return style::trackIcon::find(icon)->name + ", " + (entry.isFolder ? juce::String("folder")
+                    : trackKind::isAudio(owner.session.trackIdentity(entry.track)) ? juce::String("audio track") : juce::String("MIDI track"));
+            }
+            return headerNameTooltip(row);
+        }
         const auto part = partAt(pointer.toFloat());
         return part && part->audio ? owner.audioPartTooltip(part->identity) : juce::String();
     }

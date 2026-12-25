@@ -32,7 +32,7 @@ public:
     bool isBeatVisible(double projectBeat) const;
     std::function<void()> onChanged, onSeek, onOpenEditor;
     std::function<void()> onRulerLocate; // D121: the ruler moved the playhead; an open editor takes the keys back
-    std::function<void(juce::String)> onError;
+    std::function<void(juce::String)> onError, onStatus;
     std::function<bool(const juce::KeyPress&, bool partTarget)> onCommandKey;
     std::function<juce::String(int)> commandShortcut;
     std::function<bool(int)> commandEnabled; // registry availability of a command; unset means enabled
@@ -52,6 +52,13 @@ public:
     std::function<void(const juce::ValueTree& track, juce::Component& chip)> onAutomationModeMenu;
     // D123: an audio track header's ARA chip was pressed (the slot's picker or menu, anchored to the chip).
     std::function<void(const juce::ValueTree& track, juce::Component& chip)> onAraMenu;
+    // D149: the icon commands act on the selected folder, else on the selected MIDI and audio tracks. The picker hangs
+    // from `anchor` (screen coordinates), or from the first target's header.
+    std::vector<juce::ValueTree> selectedIconTargets() const;
+    void iconCommand(int id, std::vector<juce::ValueTree> targets, std::optional<juce::Rectangle<int>> anchor = {});
+    // The picker for the track pressed: every selected track when it is one of them.
+    void chooseIconFor(const juce::ValueTree& track, juce::Rectangle<int> anchor);
+    juce::Component* openIconPicker() const { return iconPicker.getComponent(); }
     // For checks and the owner: the mode chip in a track's header (null when hidden).
     juce::Button* automationModeChip(const juce::ValueTree& track) const;
     std::optional<std::pair<juce::ValueTree, juce::String>> focusedAutomationLane() const;
@@ -310,6 +317,7 @@ private:
     friend struct UIPerformanceChecks; // scrolls the view to measure its paints
     friend struct LoadTestChecks; // E08: the same, at project scale
     friend struct PartSelectionChecks; // the title band and the selection tone
+    friend struct TrackIconChecks; // D149
     friend struct GlueUIChecks; // D79: the Glue stroke and snapshots
     // D05 check hooks into the timeline: part geometry, the left trim, the drop ghosts and the call-out.
     juce::Rectangle<float> partBounds(const PartInfo&) const;
@@ -442,6 +450,7 @@ private:
     void confirmDisconnectAndDelete(const std::vector<juce::ValueTree>&, juce::String);
     ProjectSession& session;
     std::unique_ptr<juce::DialogWindow> colourDialog;
+    juce::Component::SafePointer<juce::Component> iconPicker;
     std::unique_ptr<ChordWriter> chordWrites;
     std::function<void(juce::Colour)> colourApply;
     Tool tool = Tool::select;

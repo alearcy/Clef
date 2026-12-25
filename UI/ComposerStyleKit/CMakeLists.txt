@@ -27,7 +27,7 @@ if(NOT TARGET melatonin_blur)
 endif()
 
 add_library(ComposerStyle STATIC Source/ComposerStyle.cpp Source/ComposerStyleTheme.cpp Source/ComposerStyleRoll.cpp Source/ComposerStyleDialog.cpp Source/ComposerStyleTabs.cpp
-                          Source/ComposerStyleMotion.cpp Source/ComposerStyleNames.cpp)
+                          Source/ComposerStyleMotion.cpp Source/ComposerStyleNames.cpp Source/ComposerStyleTrackIcons.cpp)
 if(APPLE)
     target_sources(ComposerStyle PRIVATE Source/ComposerStyleMotionMac.mm)
 endif()

@@ -1335,6 +1335,10 @@ public:
     juce::Result resetTrackColours(const std::vector<juce::ValueTree>&);
     // Distinct random colours for these tracks, in one undo step.
     juce::Result randomiseTrackColours(const std::vector<juce::ValueTree>&);
+    // D149: the MIDI and audio tracks among `tracks`, then the folder's definition: what can carry an icon.
+    std::vector<juce::ValueTree> iconTargets(const std::vector<juce::ValueTree>& tracks, const juce::String& folder) const;
+    // One icon for each target (empty removes it), in one undo step.
+    juce::Result setTrackIcons(const std::vector<juce::ValueTree>& targets, const std::vector<juce::String>& icons);
     juce::Result renameTrack(const juce::ValueTree&, const juce::String&);
     juce::Result deleteTrack(const juce::ValueTree&);
     // Deleting a bus or FX return with incoming routes requires an explicit disconnect.

@@ -94,7 +94,8 @@ void checkTrackRenaming(const juce::File& directory)
             juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier), 1.0f, 0, 0, 0, 0,
             timeline, timeline, juce::Time::getCurrentTime(), point, juce::Time::getCurrentTime(), 2, false);
     };
-    timeline->mouseDoubleClick(click(90, 34.0f + locator::bandHeight + session.tempoTrackHeight() + style::trackBandHeight));
+    // On the name: the kind glyph before it opens the icon picker (D149, checked in TrackIconChecks).
+    timeline->mouseDoubleClick(click(130, 34.0f + locator::bandHeight + session.tempoTrackHeight() + style::trackBandHeight));
     require(editor->isVisible() && editor->getText() == "First" && editor->getX() == 84, "Double-click fixed-column name uses same editor");
     editor->selectAll();
     press(juce::KeyPress::backspaceKey);

@@ -393,12 +393,12 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
             // Disclosure arrow: collapsed folders hide every member row.
             style::drawDisclosure(g, juce::Rectangle<float>(16.0f, 16.0f).withCentre({ cx, cy }), !collapsed, folderOff ? palette::disabled : palette::text);
             int folderNameX = x0 + 21;
-            const float folderGlyph = rowHeight < 30 ? 13.0f : 14.0f;
-            style::drawIcon(g, style::Icon::folder,
-                            juce::Rectangle<float>(folderGlyph, folderGlyph)
-                                .withPosition(static_cast<float>(folderNameX), folderLineY + (nameLine - folderGlyph) * 0.5f),
-                            folderOff ? palette::disabled : folderAccent);
-            folderNameX += static_cast<int>(folderGlyph) + 5;
+            // D149: the folder's own icon takes the glyph's place and colour.
+            const auto folderIcon = headerIconArea(r);
+            const juce::Colour folderIconColour = folderOff ? palette::disabled : folderAccent;
+            if (!style::drawTrackIcon(g, shownHeaderIcon(r), folderIcon, folderIconColour))
+                style::drawIcon(g, style::Icon::folder, folderIcon, folderIconColour);
+            folderNameX += static_cast<int>(folderIcon.getWidth()) + 5;
             if (owner.session.folderPinnedTop(row.folderID))
             {
                 const float pinGlyph = 11.0f;
@@ -538,15 +538,14 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
             nameWidth = std::max(20, nameWidth - wordWidth - capWidth - 6);
             g.setFont(13.0f);
         }
-        // D100: the kind glyph leads a MIDI or audio track's name, in secondary.
+        // D100: the kind glyph leads a MIDI or audio track's name, in secondary; D149: the track's icon replaces it.
         if (role == ProjectSession::TrackRole::hybrid)
         {
-            const float glyph = rowHeight < 30 ? 14.0f : 16.0f;
-            style::drawIcon(g, trackKind::isAudio(identity) ? style::Icon::trackAudio : style::Icon::trackMidi,
-                            juce::Rectangle<float>(glyph, glyph).withPosition(static_cast<float>(nameX), lineY + (nameLine - glyph) * 0.5f),
-                            palette::secondary);
-            nameX += static_cast<int>(glyph) + 6;
-            nameWidth = std::max(0, nameWidth - static_cast<int>(glyph) - 6);
+            const auto icon = headerIconArea(r);
+            if (!style::drawTrackIcon(g, shownHeaderIcon(r), icon, palette::secondary))
+                style::drawIcon(g, trackKind::isAudio(identity) ? style::Icon::trackAudio : style::Icon::trackMidi, icon, palette::secondary);
+            nameX += static_cast<int>(icon.getWidth()) + 6;
+            nameWidth = std::max(0, nameWidth - static_cast<int>(icon.getWidth()) - 6);
         }
         // D50: a small pin glyph marks tracks pinned to the top by the user.
         if (owner.session.pinnedTop(identity))

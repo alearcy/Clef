@@ -15,7 +15,7 @@ The selected channel and the channel it feeds, in the left drawer (`inspectorWid
 Approved mockup (D109): https://claude.ai/artifact/MYusqMeeByToUCuBPGRSbx
 
 ## Anatomy (D109)
-**Header**, 8 px side insets, full width, selected channel only: name row with arm, monitor and freeze (D81, on a part track; audio monitoring on an audio
+**Header**, 8 px side insets, full width, selected channel only: name row (the track's 20-px [icon](../components/icons.md#track-icons-d149) first when it has one, D149, `snapshots/track-icons-strip.png`; a double-click opens the picker) with arm, monitor and freeze (D81, on a part track; audio monitoring on an audio
 track, whose arm is unavailable); TRACK (record mode "Global (Merge) ▾" for MIDI and audio tracks, D78's
 "Transpose" caption with a *Follow* [checkbox](../components/checkbox.md), the "Delay" field and − / +,
 Chain and PDC wait readouts, Lanes). Captions use a 62-pixel column.

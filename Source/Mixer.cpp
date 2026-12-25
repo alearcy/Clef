@@ -2,6 +2,7 @@
 #include "EngineHost.h"
 #include <ComposerStyleChannel.h>
 #include "TrackFilter.h"
+#include "TrackIcons.h"
 #include "PresetList.h"
 #include "PluginList.h"
 #include "MenuAnchor.h"
@@ -24,7 +25,7 @@ using channelText::widthText;
 constexpr int gutter = 5, row = 20, rowGap = 3, topGap = 8, sectionGap = style::metrics::sectionGap, nameHeight = 38, barHeight = 20,
     hiddenGlyphRoom = 20; // the crossed-out eye before a hidden channel's name
 constexpr int knobHeight = 34, faderMinimum = 210, valueHeight = 16, panRowHeight = knobHeight + valueHeight + sectionGap,
-    muteSoloHeight = 22, outputHeight = 24;
+    muteSoloHeight = 22, outputHeight = 24, iconSize = 20, iconRowHeight = 28;
 // D62: the automation mode chip, under the inserts and sends, above pan; never scrolled away.
 constexpr int modeRowHeight = row + sectionGap;
 constexpr int powerWidth = 16, sendKnobWidth = 20, tapWidth = 12, sendPowerWidth = 14;
@@ -528,7 +529,8 @@ public:
     int sendCount() const { return static_cast<int>(sendRows.size()) * 2; }
 
     // Shared row heights from the mixer, so every strip's sections line up.
-    struct Metrics { int sections = 0, inserts = 1, sends = 0, scroll = 0, sectionHeight = 0; };
+    // D149: `icons` keeps the icon row above every name, so the faders stay aligned.
+    struct Metrics { int sections = 0, inserts = 1, sends = 0, scroll = 0, sectionHeight = 0; bool icons = false; };
     static int sectionsHeight(const Metrics& m)
     {
         const auto rows = [](int count) { return count * (row + rowGap) - rowGap + sectionGap; };
@@ -649,6 +651,8 @@ public:
         auto bottom = getLocalBounds().withTop(topGap + metrics.sectionHeight + modeRowHeight + panRowHeight)
                           .withTrimmedBottom(6).withTrimmedLeft(x).withWidth(w);
         name.setBounds(bottom.removeFromBottom(nameHeight).withTrimmedTop(2));
+        // The fader gives up the row: the strip's smallest height does not change.
+        iconArea = metrics.icons ? bottom.removeFromBottom(iconRowHeight).withSizeKeepingCentre(iconSize, iconSize) : juce::Rectangle<int>();
         output.setVisible(show(ProjectSession::mixerOutput));
         if (show(ProjectSession::mixerOutput)) output.setBounds(bottom.removeFromBottom(outputHeight).withTrimmedBottom(2));
         bottom.removeFromBottom(sectionGap);
@@ -702,6 +706,11 @@ public:
             g.drawFittedText("Collapsed", getLocalBounds().reduced(6), juce::Justification::centred, 2);
             return;
         }
+        // D149: the track's icon, or its kind glyph; FX returns, buses and the master leave the row empty.
+        if (!iconArea.isEmpty() && role == ProjectSession::TrackRole::hybrid
+            && !style::drawTrackIcon(g, trackIcons::read(track), iconArea.toFloat(), palette::secondary))
+            style::drawIcon(g, trackKind::isAudio(track) ? style::Icon::trackAudio : style::Icon::trackMidi,
+                            iconArea.toFloat().reduced(1.0f), palette::secondary);
         // The name box carries the track colour (the arrangement's header stripe) or the role accent.
         const auto box = name.getBounds().toFloat();
         const auto boxColour = colour.value_or(role != ProjectSession::TrackRole::hybrid ? roleColour(role) : palette::divider);
@@ -770,7 +779,10 @@ public:
     }
     void mouseDoubleClick(const juce::MouseEvent& e) override
     {
-        if (track.isValid() && name.getBounds().contains(e.getPosition())) rename();
+        if (!track.isValid()) return;
+        if (name.getBounds().contains(e.getPosition())) rename();
+        else if (iconArea.expanded(4).contains(e.getPosition()) && role == ProjectSession::TrackRole::hybrid && mixer.onTrackIcon)
+            mixer.onTrackIcon(track, localAreaToGlobal(iconArea));
     }
     bool hasTrack() const { return track.isValid(); }
     const juce::ValueTree& identity() const { return track; }
@@ -1017,6 +1029,7 @@ private:
     bool dragging = false, dragStarted = false;
     juce::String builtSignature;
     Metrics metrics;
+    juce::Rectangle<int> iconArea; // D149, empty while the mixer shows no icons
     juce::Rectangle<int> meterArea, reductionArea;
     float reduction = 0.0f; // D140
     ProjectSession::MeterBallistics ballistics;
@@ -1413,6 +1426,7 @@ void Mixer::layoutStrips()
     const int scrollBar = 10;
     Strip::Metrics metrics;
     metrics.sections = session.mixerSections();
+    metrics.icons = trackIcons::shown(session.applicationSettings(), trackIcons::mixer);
     for (auto* list : { &bank, &dock })
         for (auto& strip : *list)
             if (strip->track.isValid())

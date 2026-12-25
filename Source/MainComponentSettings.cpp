@@ -1,3 +1,4 @@
+#include "TrackIcons.h"
 #include "MainComponent.h"
 #include "AboutView.h"
 #include "TrackDisable.h"
@@ -794,7 +795,8 @@ void MainComponent::showSettings(int category)
         } });
     categories.push_back({ "Appearance", {
         Setting { "Theme", "Composer Dark, Composer Light or Composer Grey", "theme appearance dark light grey gray colour color" },
-        Setting { "Interface scale", "Size of text, controls and tracks in every Clef window", "interface scale size zoom text larger bigger font display hidpi" } },
+        Setting { "Interface scale", "Size of text, controls and tracks in every Clef window", "interface scale size zoom text larger bigger font display hidpi" },
+        Setting { "Track icons", "Where the icons of tracks and folders are shown", "track icons icon instrument headers folders mixer channel strip" } },
         [safe]() -> std::unique_ptr<juce::Component>
         {
             if (!safe) return nullptr;
@@ -830,6 +832,34 @@ void MainComponent::showSettings(int category)
                     scale->setTitle("Interface scale");
                     scale->onSelect = [owner = owner](int index) { if (owner) owner->commands.invoke(command::interfaceScale100 + index); };
                     rows.add("Interface scale", std::move(sizes), "Enlarges text, controls and tracks in every Clef window. Plugin windows keep their own size.");
+                    // D149: applied at once, without touching the project.
+                    struct Places final : juce::Component
+                    {
+                        void resized() override
+                        {
+                            auto area = getLocalBounds();
+                            for (auto& box : boxes) box->setBounds(area.removeFromTop(style::metrics::controlHeight));
+                        }
+                        std::vector<std::unique_ptr<juce::ToggleButton>> boxes;
+                    };
+                    auto places = std::make_unique<Places>();
+                    if (owner)
+                        for (const auto& [text, place] : { std::pair("Track headers", trackIcons::headers), std::pair("Folders", trackIcons::folders),
+                                                           std::pair("Mixer", trackIcons::mixer), std::pair("Channel strip", trackIcons::channelStrip) })
+                        {
+                            auto& box = *places->boxes.emplace_back(std::make_unique<juce::ToggleButton>(text));
+                            box.setTitle(juce::String("Track icons: ") + text);
+                            box.setToggleState(trackIcons::shown(owner->session.applicationSettings(), place), juce::dontSendNotification);
+                            box.onClick = [owner = owner, live = &box, place = place]
+                            {
+                                if (!owner || !owner->showResult(trackIcons::show(owner->session.applicationSettings(), place, live->getToggleState()))) return;
+                                owner->refresh();
+                                owner->arrangement.repaint();
+                            };
+                            places->addAndMakeVisible(box);
+                        }
+                    const int placesHeight = static_cast<int>(places->boxes.size()) * style::metrics::controlHeight;
+                    rows.add("Track icons", std::move(places), "Where a chosen icon is shown. Without it, headers show the MIDI, audio or folder glyph.", placesHeight);
                     interfaceScaleChanged();
                     addAndMakeVisible(rows);
                     style::addThemeListener(this, [this](style::Theme next)

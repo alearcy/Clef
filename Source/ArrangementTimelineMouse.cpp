@@ -218,6 +218,15 @@ void Arrangement::Timeline::mouseDoubleClick(const juce::MouseEvent& e)
     if (e.mods.isLeftButtonDown() && !e.mods.isPopupMenu() && rowData != nullptr && rowData->laneOf < 0
         && e.position.x >= left + 4)
     {
+        // D149: on the icon (or the glyph it would replace) the double-click opens the picker, not the name.
+        if (const auto icon = headerIconArea(rowIndex); icon.expanded(2.0f).contains(e.position)
+            && trackIcons::shown(owner.session.applicationSettings(), rowData->isFolder ? trackIcons::folders : trackIcons::headers))
+        {
+            const auto anchor = localAreaToGlobal(icon.getSmallestIntegerContainer());
+            if (rowData->isFolder) owner.iconCommand(command::chooseTrackIcon, owner.session.iconTargets({}, rowData->folderID), anchor);
+            else owner.chooseIconFor(owner.session.trackIdentity(rowData->track), anchor);
+            return;
+        }
         const auto role = rowData->track >= 0 ? owner.session.role(owner.session.trackIdentity(rowData->track))
                                               : ProjectSession::TrackRole::hybrid;
         const auto layout = headerLayout(labelWidth - rowData->depth * indentStep, height(rowIndex),
