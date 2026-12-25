@@ -57,8 +57,7 @@ Done.
 
 **10 Scale** — fluid at 100 tracks, usable up to Tracktion's 400. Done.
 
-**UI motion and in-place editors** — composer request 2026-12-11.
-- [D147 — Translucent light on the progress strip and the update pill](Specs/D147-Translucent-Light.md): only the composer's check in the app is left
+**UI motion and in-place editors** — composer request 2026-12-11. Done.
 
 **13 Plugin hosting**
 - [D09 — CLAP instruments](Specs/D09-CLAP-Instruments.md) — deferred until a hosting adapter exists
