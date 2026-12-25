@@ -130,6 +130,13 @@ struct ChordChecks
         lane.mouseUp(event(lane, at(2)));
         require(s.chords().empty(), "The Select tool does not draw");
 
+        // The C major in force before any change: a double-click opens its menu instead of adding a change.
+        const juce::Point<float> initialScale(lane.xOf(0) + 8, 7);
+        lane.mouseDoubleClick(event(lane, initialScale, 0, 2));
+        juce::PopupMenu::dismissAllActiveMenus();
+        drag(lane, initialScale, at(8));
+        require(s.scaleChanges().empty(), "The initial C major opens its menu and does not move");
+
         // Draw: a drag draws the range like a part and writes the chord at once; no editor opens.
         lane.setTool(ChordLane::Tool::draw);
         lane.mouseDown(event(lane, at(0.02)));
