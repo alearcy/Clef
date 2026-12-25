@@ -42,7 +42,13 @@ public:
         const auto bounds = getLocalBounds().toFloat().reduced(0.5f);
         g.setColour(palette::field);
         g.fillRoundedRectangle(bounds, static_cast<float>(style::metrics::controlRadius));
-        g.setColour(hoverPart != HoverPart::none ? palette::barLine : palette::divider);
+        // D147: the accent tint and edge stay on; the light crosses the pill, then rests.
+        g.setColour(palette::accent.withAlpha(hoverPart != HoverPart::none ? 0.28f : 0.18f));
+        g.fillRoundedRectangle(bounds, static_cast<float>(style::metrics::controlRadius));
+        if (const auto phase = light.phase())
+            style::paintSheen(g, bounds, static_cast<float>(style::metrics::controlRadius), *phase,
+                              style::isLightTheme() ? style::colours::capLight.withAlpha(0.7f) : palette::accent.withAlpha(0.35f), 0.45f);
+        g.setColour(palette::accent);
         g.drawRoundedRectangle(bounds, static_cast<float>(style::metrics::controlRadius), 1.0f);
 
         const float cy = bounds.getCentreY();
@@ -52,13 +58,14 @@ public:
         const auto closeArea = closeRect();
         const juce::Rectangle<int> textArea(20, 0, closeArea.getX() - 22, getHeight());
         g.setFont(style::font(style::metrics::small));
-        g.setColour(hoverPart == HoverPart::link ? palette::accent : palette::text);
+        g.setColour(palette::text);
         g.drawFittedText(labelText, textArea, juce::Justification::centredLeft, 1);
 
         const auto iconBox = closeArea.toFloat().withSizeKeepingCentre(10.0f, 10.0f);
         style::drawIcon(g, style::Icon::close, iconBox, hoverPart == HoverPart::close ? palette::text : palette::secondary);
     }
 
+    void visibilityChanged() override { updateLight(); }
     void mouseMove(const juce::MouseEvent& event) override { setHoverPart(hitPart(event.getPosition())); }
     void mouseExit(const juce::MouseEvent&) override { setHoverPart(HoverPart::none); }
     void mouseUp(const juce::MouseEvent& event) override
@@ -77,6 +84,7 @@ public:
 
     std::function<void()> onOpen;
     std::function<void()> onDismiss;
+    style::motion::Sheen& attentionLight() { return light; } // tests
 
 private:
     enum class HoverPart { none, link, close };
@@ -97,9 +105,12 @@ private:
     {
         if (hoverPart == next) return;
         hoverPart = next;
+        updateLight();
         updateTooltip();
         repaint();
     }
+
+    void updateLight() { light.setRunning(isVisible() && hoverPart == HoverPart::none); }
 
     void updateTooltip()
     {
@@ -114,5 +125,6 @@ private:
     juce::String tag;
     juce::String labelText;
     HoverPart hoverPart = HoverPart::none;
+    style::motion::Sheen light { *this, 1600.0, 1600.0 };
 };
 }

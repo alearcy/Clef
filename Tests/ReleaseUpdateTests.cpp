@@ -175,6 +175,22 @@ void testBadgeMetrics()
         // Verify the badge painted non-transparent pixels across its bounds.
         expect(img.getPixelAt(badge.getWidth() / 2, badge.getHeight() / 2).getAlpha() == 255, "badge paints opaque background");
     }
+    // D147: the light runs while the notice shows, and stops under the pointer and when the notice goes.
+    auto& light = badge.attentionLight();
+    expect(!light.running(), "no light before the notice shows");
+    badge.setVisible(true);
+    expect(light.running(), "the light runs while the notice shows");
+    const auto at = [&badge](juce::Point<float> p)
+    {
+        return juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), p, {}, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                                &badge, &badge, juce::Time(), p, juce::Time(), 1, false);
+    };
+    badge.mouseMove(at({ 30.0f, 11.0f }));
+    expect(!light.running(), "the light stops under the pointer");
+    badge.mouseExit(at({ -5.0f, 11.0f }));
+    expect(light.running(), "the light comes back when the pointer leaves");
+    badge.setVisible(false);
+    expect(!light.running(), "no light once the notice is dismissed");
     composer::style::setTheme(composer::style::Theme::dark);
 }
 }

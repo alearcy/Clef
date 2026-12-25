@@ -1076,21 +1076,33 @@ void ModChip::paintButton(juce::Graphics& g, bool over, bool down)
 }
 
 DetachButton::DetachButton(const juce::String& accessibleName) : juce::Button(accessibleName) { setTitle(accessibleName); }
+namespace
+{
+// A band `share` of the area wide, fading to nothing at both ends, that crosses the area eased at both ends.
+void paintCrossingLight(juce::Graphics& g, juce::Rectangle<float> area, float corner, double phase, juce::Colour light, float share)
+{
+    juce::Graphics::ScopedSaveState clip(g);
+    juce::Path outline;
+    outline.addRoundedRectangle(area, corner);
+    g.reduceClipRegion(outline);
+    const auto eased = phase * phase * (3.0 - 2.0 * phase);
+    const auto width = area.getWidth() * share;
+    const auto x = area.getX() - width + static_cast<float>(eased) * (area.getWidth() + width);
+    juce::ColourGradient glow(light.withAlpha(0.0f), x, 0, light.withAlpha(0.0f), x + width, 0, false);
+    glow.addColour(0.5, light);
+    g.setGradientFill(glow);
+    g.fillRect(area.withX(x).withWidth(width));
+}
+}
 void paintSweepBar(juce::Graphics& g, juce::Rectangle<float> bar, double phase)
 {
     g.setColour(colours::field);
     g.fillRoundedRectangle(bar, 2.0f);
-    juce::Graphics::ScopedSaveState clip(g);
-    juce::Path track;
-    track.addRoundedRectangle(bar, 2.0f);
-    g.reduceClipRegion(track);
-    const auto eased = phase * phase * (3.0 - 2.0 * phase);
-    const auto width = bar.getWidth() * 0.3f;
-    const auto x = bar.getX() - width + static_cast<float>(eased) * (bar.getWidth() + width);
-    juce::ColourGradient glow(colours::accent.withAlpha(0.0f), x, 0, colours::accent.withAlpha(0.0f), x + width, 0, false);
-    glow.addColour(0.5, colours::accent);
-    g.setGradientFill(glow);
-    g.fillRect(bar.withX(x).withWidth(width));
+    paintCrossingLight(g, bar, 2.0f, phase, colours::accent, 0.3f);
+}
+void paintSheen(juce::Graphics& g, juce::Rectangle<float> area, float corner, float phase, juce::Colour light, float share)
+{
+    paintCrossingLight(g, area, corner, phase, light, share);
 }
 void DetachButton::paintButton(juce::Graphics& g, bool over, bool down)
 {

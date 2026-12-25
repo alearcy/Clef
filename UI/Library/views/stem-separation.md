@@ -25,7 +25,8 @@ A part that cannot be separated opens no dialog: a call-out at the pointer says 
 
 ## Progress strip
 The bar of the [transcription](transcription.md) (`JobStrip`, one class for both): "Separating 1 of 2 · <part> · Finding
-stems", the groove, the percentage and **Cancel**; "Preparing the model for this Mac…" until the network is loaded
+stems", the groove, the percentage, **Cancel** and the light that crosses it ([sheen](../components/sheen.md),
+`snapshots/stem-strip-light.png`); "Preparing the model for this Mac…" until the network is loaded
 (`snapshots/stem-strip.png`). Only one of the two jobs runs at a time.
 
 ## Result

@@ -14,6 +14,7 @@ public:
     void cancel(); // the job ends at the engine's next check; the strip stays until then
     // Tests: one poll of the job.
     void poll() { timerCallback(); }
+    style::motion::Sheen& backgroundLight() { return light; }
     std::function<void()> onStarted, onFinished; // finished: the document may have changed
     std::function<void(juce::String, juce::String)> onNotice; // heading, message
     void paint(juce::Graphics&) override;
@@ -34,5 +35,6 @@ protected:
 private:
     void timerCallback() override;
     juce::TextButton cancelButton { "Cancel" };
+    style::motion::Sheen light { *this, 2400.0 }; // D147: crosses the whole strip while the job works
 };
 }

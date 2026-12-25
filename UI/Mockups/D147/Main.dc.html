@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Translucent progress and update chip</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:"Lucida Grande",-apple-system,system-ui,sans-serif;font-size:13px}
+button{font:inherit;border:0;border-radius:4px;height:26px;min-width:88px;padding:0 16px;color:var(--text);background:var(--field)}
+.dark{--bg:#101A1C;--panel:#172326;--field:#1F2F32;--text:#E3E8E5;--secondary:#A4B5AE;--accent:#78B5AA;--divider:#2B3B3D;--glow:237,241,239;--tint:120,181,170;--chip:120,181,170,.35;--strip:120,181,170,.32}
+.light{--bg:#E4E6E6;--panel:#F1F2F2;--field:#D5DADA;--text:#202829;--secondary:#3D494B;--accent:#286C64;--divider:#C1C7C7;--glow:245,247,247;--tint:40,108,100;--chip:245,247,247,.7;--strip:40,108,100,.28}
+.sheen{position:absolute;top:0;bottom:0;left:-35%;width:35%;background:linear-gradient(90deg,transparent,rgba(var(--strip)),transparent);animation:cross 2.4s cubic-bezier(.42,0,.58,1) infinite}
+.chipsheen{position:absolute;top:0;bottom:0;left:-45%;width:45%;background:linear-gradient(90deg,transparent,rgba(var(--chip)),transparent);animation:chip 3.2s cubic-bezier(.42,0,.58,1) infinite}
+.chip:hover .chipsheen{animation:none}
+@keyframes cross{to{left:100%}}
+@keyframes chip{50%,100%{left:100%}}
+@media (prefers-reduced-motion:reduce){.sheen,.chipsheen{animation:none}}
+</style>
+</helmet>
+<div class="{{ theme }}" style="width:1200px;height:640px;box-sizing:border-box;padding:32px 40px;background:var(--bg);color:var(--text);display:flex;flex-direction:column;gap:28px">
+  <div style="display:flex;align-items:center;gap:8px"><h1 style="margin:0;font-size:18px;flex:1">Work in progress, and an update to install</h1><button onClick="{{ dark }}">Dark</button><button onClick="{{ light }}">Light</button></div>
+
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <b>Progress strip</b>
+    <span style="font-size:12px;color:var(--secondary)">Today: still between one percent and the next</span>
+    <div style="height:40px;box-sizing:border-box;background:var(--panel);border:1px solid var(--divider);border-radius:4px;padding:0 10px;display:flex;align-items:center;gap:14px"><span style="width:350px;white-space:nowrap">Separating 1 of 1 · Mondo infinito.mp3 · Finding stems</span><div style="flex:1;height:6px;border-radius:3px;background:var(--bg)"><div style="width:47%;height:6px;border-radius:3px;background:var(--accent)"></div></div><span>47 %</span><button>Cancel</button></div>
+    <span style="font-size:12px;color:var(--secondary)">Proposed: a translucent light crosses the whole strip, behind its text and button, every 2.4 s</span>
+    <div style="position:relative;overflow:hidden;height:40px;box-sizing:border-box;background:var(--panel);border:1px solid var(--divider);border-radius:4px;padding:0 10px;display:flex;align-items:center;gap:14px"><span style="position:relative;z-index:1;width:350px;white-space:nowrap">Separating 1 of 1 · Mondo infinito.mp3 · Finding stems</span><div style="flex:1;height:6px;border-radius:3px;background:var(--bg)"><div style="width:47%;height:6px;border-radius:3px;background:var(--accent)"></div></div><div class="sheen"></div><span style="position:relative;z-index:1">47 %</span><button style="position:relative;z-index:1">Cancel</button></div>
+    <span style="font-size:12px;color:var(--secondary)">Proposed, while the length is unknown: the same light, no bar</span>
+    <div style="position:relative;overflow:hidden;height:40px;box-sizing:border-box;background:var(--panel);border:1px solid var(--divider);border-radius:4px;padding:0 10px;display:flex;align-items:center;gap:14px"><div class="sheen"></div><span style="position:relative;z-index:1;flex:1;white-space:nowrap">Preparing the model for this Mac…</span><button style="position:relative;z-index:1">Cancel</button></div>
+  </div>
+
+  <div style="height:1px;background:var(--divider)"></div>
+
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <b>Update chip, in the status row</b>
+    <span style="font-size:12px;color:var(--secondary)">Today</span>
+    <div style="height:34px;background:var(--panel);display:flex;align-items:center;justify-content:flex-end;gap:16px;padding:0 18px"><div style="height:22px;box-sizing:border-box;border:1px solid var(--divider);border-radius:4px;background:var(--field);display:flex;align-items:center;gap:6px;padding:0 7px;font-size:11px"><span style="width:6px;height:6px;border-radius:3px;background:var(--accent)"></span><span>Update v0.2.0</span><span style="color:var(--secondary)">×</span></div><span>ASSISTANT</span><span>BROWSER</span></div>
+    <span style="font-size:12px;color:var(--secondary)">Proposed: accent tint and edge, and a translucent light that crosses it, then rests: once every 3.2 s. It stops under the pointer.</span>
+    <div style="height:34px;background:var(--panel);display:flex;align-items:center;justify-content:flex-end;gap:16px;padding:0 18px"><div class="chip" style="position:relative;overflow:hidden;height:22px;box-sizing:border-box;border:1px solid var(--accent);border-radius:4px;background:linear-gradient(rgba(var(--tint),.18),rgba(var(--tint),.18)),var(--field);display:flex;align-items:center;gap:6px;padding:0 7px;font-size:11px"><div class="chipsheen"></div><span style="position:relative;width:6px;height:6px;border-radius:3px;background:var(--accent)"></span><span style="position:relative">Update v0.2.0</span><span style="position:relative;color:var(--secondary)">×</span></div><span>ASSISTANT</span><span>BROWSER</span></div>
+    <span style="font-size:12px;color:var(--secondary)">With macOS Reduce Motion: no moving light; the tint and edge stay</span>
+    <div style="height:34px;background:var(--panel);display:flex;align-items:center;justify-content:flex-end;gap:16px;padding:0 18px"><div style="height:22px;box-sizing:border-box;border:1px solid var(--accent);border-radius:4px;background:linear-gradient(rgba(var(--tint),.18),rgba(var(--tint),.18)),var(--field);display:flex;align-items:center;gap:6px;padding:0 7px;font-size:11px"><span style="width:6px;height:6px;border-radius:3px;background:var(--accent)"></span><span>Update v0.2.0</span><span style="color:var(--secondary)">×</span></div><span>ASSISTANT</span><span>BROWSER</span></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":640}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { theme:'dark' }; }
+  renderVals() { return { theme:this.state.theme, dark:() => this.setState({ theme:'dark' }), light:() => this.setState({ theme:'light' }) }; }
+}
+</script>
+</body>
+</html>

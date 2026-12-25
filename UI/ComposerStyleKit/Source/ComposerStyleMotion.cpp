@@ -1,5 +1,6 @@
 #include "ComposerStyleMotion.h"
 #include <algorithm>
+#include <cmath>
 #include <map>
 
 namespace composer::style::motion
@@ -67,6 +68,37 @@ void Tween::updateAt(double timestampMs)
     if (running.update(timestampMs) == juce::Animator::Status::finished && animator
         && animator->makeWeak().getKey() == running.makeWeak().getKey())
         animator.reset();
+}
+
+Sheen::Sheen(juce::Component& h, double crossingMs, double restMs) : host(h), crossing(crossingMs), rest(restMs) {}
+void Sheen::setRunning(bool shouldRun)
+{
+    if (shouldRun == running()) return;
+    started.reset();
+    lastFrame.reset();
+    if (shouldRun)
+        vblank = std::make_unique<juce::VBlankAttachment>(&host, [this] { updateAt(juce::Time::getMillisecondCounterHiRes()); });
+    else
+    {
+        vblank.reset();
+        show({});
+    }
+}
+void Sheen::updateAt(double now)
+{
+    if (!running()) return;
+    if (duration(base) == 0) { show({}); return; }
+    if (lastFrame && now - *lastFrame < 12.0) return; // every other frame of a 120 Hz display
+    lastFrame = now;
+    if (!started) started = now;
+    const auto elapsed = std::fmod(now - *started, crossing + rest);
+    show(elapsed < crossing ? std::optional<float>(static_cast<float>(elapsed / crossing)) : std::nullopt);
+}
+void Sheen::show(std::optional<float> next)
+{
+    if (next == shown) return;
+    shown = next;
+    host.repaint();
 }
 
 namespace

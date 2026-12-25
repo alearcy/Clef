@@ -133,6 +133,9 @@ private:
 // `accent` highlight crossing it, eased at both ends. `phase` is 0…1 through one sweep (1.6 s).
 inline constexpr double sweepSeconds = 1.6;
 void paintSweepBar(juce::Graphics&, juce::Rectangle<float> bar, double phase);
+// D147: a translucent light crossing a rounded surface from edge to edge, over its body and under its text. `phase` is
+// 0…1 through one crossing (motion::Sheen); `light` carries its strength in its alpha, `share` its width in the area's.
+void paintSheen(juce::Graphics&, juce::Rectangle<float> area, float corner, float phase, juce::Colour light, float share);
 // D58: a slot button outlined in `colours::sidechain` while its plugin hears a sidechain.
 void setSidechainOutline(juce::Button&, bool);
 // D88: a slot button whose plugin is quarantined: a 1.5-pixel `colours::danger` outline, the warning

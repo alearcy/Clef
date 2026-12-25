@@ -264,6 +264,8 @@ UI13, `composer::style::motion` (`ComposerStyleMotion.h`, on `juce_animation`), 
 - A press lands at once and lifts with a fade. Wheel and trackpad zoom, scroll, drags, marquees and
   divider drags stay one to one with the pointer; a window resize never animates.
 - macOS Reduce Motion makes every move instant and keeps the `fast` colour fades.
+- One motion repeats: the translucent light of background work and of the update pill ([sheen](components/sheen.md), D147).
+  Reduce Motion removes it.
 - Off screen (renders, snapshots, tests) every transition lands at once, so snapshots stay
   deterministic. Above 500 notes or parts a change is instant.
 - Not animated: the playhead, meters, audio-driven displays, scrolling during playback, plugin windows. The playhead and

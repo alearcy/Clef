@@ -59,6 +59,28 @@ private:
 enum class State { hover, press, lit, focus };
 float shown(juce::Component&, State, bool on);
 
+// D147: the clock of the translucent light (`style::paintSheen`) that crosses a component while work runs in the
+// background or a notice waits. The one motion that repeats: it repaints its component, at most 60 times a second and
+// only while the light crosses. No light off screen, with motion off or under Reduce Motion.
+class Sheen
+{
+public:
+    Sheen(juce::Component& host, double crossingMs, double restMs = 0.0);
+    void setRunning(bool);
+    bool running() const { return vblank != nullptr; }
+    // 0…1 through the crossing; nothing while there is no light to draw.
+    std::optional<float> phase() const { return shown; }
+    // Steps the light to a timestamp, as the vertical blank does (tests); the first one starts it.
+    void updateAt(double timestampMs);
+private:
+    void show(std::optional<float>);
+    juce::Component& host;
+    const double crossing, rest;
+    std::optional<double> started, lastFrame;
+    std::optional<float> shown;
+    std::unique_ptr<juce::VBlankAttachment> vblank;
+};
+
 // Fades the picture now drawn in `area` of `host` out over what is drawn there next: a tab switch
 // cross-fades (`base`, ease-out); a closing dialog fades out (`fast`, ease-in). Clicks go straight
 // through. Nothing happens off screen or with motion off.

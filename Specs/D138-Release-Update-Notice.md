@@ -35,8 +35,8 @@ When a newer GitHub release of Clef is published, the composer sees a quiet in-a
 
 - **Location**: bottom status row (`statusHeight` 24), right-aligned immediately to the left of `mcpIndicator` (or `assistantButton` when `mcpIndicator` is hidden), taking space from `projectOverview` only while visible. Hidden when no update is available, when dismissed, or if the window is too narrow to keep a usable overview.
 - **Component**: a compact `ReleaseUpdateBadge` pill/badge (height 22, corner radius `metrics::radius`) using kit colour roles only:
-  - Background: `palette::field`, 1 px outline in `palette::divider` (hover outline `palette::controlEdge`).
-  - Left: 6 px `palette::accent` status dot + clickable label `"Update vX.Y.Z"` in `style::font(11.0f)` (`palette::text`, `palette::accent` on hover) with tooltip `"Clef vX.Y.Z is available — open GitHub Releases"`. Clicking opens the release URL in the default browser.
+  - Background: `palette::field` under an 18 % `palette::accent` tint (28 % on hover), 1 px outline in `palette::accent`, and the translucent light of [D147](D147-Translucent-Light.md).
+  - Left: 6 px `palette::accent` status dot + clickable label `"Update vX.Y.Z"` in `style::font(11.0f)` (`palette::text`) with tooltip `"Clef vX.Y.Z is available — open GitHub Releases"`. Clicking opens the release URL in the default browser.
   - Right: compact `×` dismiss button (`Icon::close`, `palette::secondary`, `palette::text` on hover, tooltip `"Dismiss update notice"`). Clicking hides the badge for the remainder of the session across all open tabs.
 - **Manual check dialog** (`composer::style::Dialog`):
   - Update available: heading `"Update available"`, message `"Clef vX.Y.Z is available (you have v<current>)."` with primary **Open Releases** button and **Close** (also un-dismisses and shows the status-row badge).
