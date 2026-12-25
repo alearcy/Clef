@@ -264,7 +264,13 @@ std::optional<chord::ScaleEvent> ChordLane::scaleChangeAt(juce::Point<float> p) 
         const auto width = juce::GlyphArrangement::getStringWidth(juce::Font(juce::FontOptions(float(style::metrics::small))), chord::scaleName(s.scale)) + 10;
         if (p.x >= xOf(s.start) - 3 && p.x <= xOf(s.start) + width) found = s;
     }
-    return found;
+    if (found) return found;
+    // The C major in force before any change is shown at bar 1: it answers too, with id 0 (not stored yet).
+    const auto first = session.scaleChanges();
+    if (std::any_of(first.begin(), first.end(), [](const chord::ScaleEvent& s) { return s.start < chord::epsilon; })) return {};
+    const auto width = juce::GlyphArrangement::getStringWidth(juce::Font(juce::FontOptions(float(style::metrics::small))), chord::scaleName({})) + 10;
+    if (p.x >= xOf(0.0) - 3 && p.x <= xOf(0.0) + width) return chord::ScaleEvent { 0, 0.0, {} };
+    return {};
 }
 
 // A new chord is the one played now, else the tonic triad of the scale in force.
@@ -437,7 +443,7 @@ void ChordLane::mouseMove(const juce::MouseEvent& e)
         if (const auto hit = chordAt(e.position))
             cursor = std::abs(e.position.x - xOf(hit->start)) <= edgeGrab || std::abs(e.position.x - xOf(hit->end)) <= edgeGrab
                 ? juce::MouseCursor::LeftRightResizeCursor : juce::MouseCursor::DraggingHandCursor;
-        else if (scaleChangeAt(e.position)) cursor = juce::MouseCursor::DraggingHandCursor;
+        else if (const auto change = scaleChangeAt(e.position); change && change->id != 0) cursor = juce::MouseCursor::DraggingHandCursor;
     }
     setMouseCursor(cursor);
 }
@@ -462,7 +468,8 @@ void ChordLane::mouseDown(const juce::MouseEvent& e)
         return;
     }
     original = session.chords();
-    if (const auto change = scaleChangeAt(e.position))
+    // The unstored C major only has a menu: otherwise it is empty row (Draw adds a change there).
+    if (const auto change = scaleChangeAt(e.position); change && (change->id != 0 || e.mods.isPopupMenu()))
     {
         if (e.mods.isPopupMenu()) { showScaleMenu(*change, e.getScreenPosition()); return; }
         if (tool == Tool::erase) { commit(session.removeScaleChanges({ change->id })); return; }
@@ -778,7 +785,7 @@ void ChordLane::showScaleMenu(const chord::ScaleEvent& change, juce::Point<int> 
     menu.addSubMenu("Key", keys);
     menu.addSubMenu("Mode", modes);
     menu.addSeparator();
-    addMenuItem(menu, deleteScaleAction, "Delete Scale Change");
+    addMenuItem(menu, deleteScaleAction, "Delete Scale Change", change.id != 0);
     juce::Component::SafePointer<ChordLane> safe(this);
     menu.showMenuAsync(juce::PopupMenu::Options().withTargetScreenArea({ screen.x, screen.y, 1, 1 }), [safe, change](int choice)
     {
@@ -787,7 +794,8 @@ void ChordLane::showScaleMenu(const chord::ScaleEvent& change, juce::Point<int> 
         if (choice == deleteScaleAction) { safe->commit(safe->session.removeScaleChanges({ change.id })); return; }
         if (choice >= modeAction) changed.scale.mode = static_cast<chord::Mode>(choice - modeAction);
         else if (choice >= keyAction) changed.scale.key = choice - keyAction;
-        safe->commit(safe->session.updateScaleChange(changed));
+        safe->commit(change.id != 0 ? safe->session.updateScaleChange(changed)
+                                    : safe->session.addScaleChange(changed.start, changed.scale));
     });
 }
 

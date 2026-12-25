@@ -124,7 +124,8 @@
   resized, pasted, recorded) chord wins, an earlier chord it overlaps ends where it starts, a later one
   starts where it ends, one it covers is removed.
 - Before the first scale change C major is in force (the implicit change at bar 1); a change at bar 1
-  replaces it.
+  replaces it. Its label in the scale row opens the same Key/Mode menu as a change (right-click or
+  double-click) and writes that bar-1 change on a choice; it cannot be deleted or moved.
 - Scale change mid-chord: the numeral follows the scale at the chord's start.
 - Write chords to a track that is not a MIDI track, or with no track selected: refused with a status
   message.

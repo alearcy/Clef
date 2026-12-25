@@ -49,6 +49,8 @@ Default height 56, 40–160 by its lower edge, 20 collapsed (`chord::defaultHeig
   crosses. A placed chord trims the chords it covers (no overlaps). Each gesture is one undo step.
 - Scale row: double-click (or a Draw click) adds a change carrying the scale in force; drag moves it;
   right-click or double-click a change for Key, Mode, Delete.
+  The "C major" in force before any change answers the same menu, with Delete disabled; choosing a key
+  or mode writes a change at bar 1 (one undo step). It cannot be dragged.
 - Context menus are projections of the registry: Edit Chord…, Write Chords to Track…, Lock
   Inversion (ticked when locked), Copy, Cut, Duplicate, Delete Chord, Add Scale Change Here (at the
   chord's start, not the pointer); on empty space Add Chord Here, Add Scale Change Here, Paste; on
