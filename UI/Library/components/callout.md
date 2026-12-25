@@ -16,7 +16,9 @@ A small anchored editor for one object, instead of a separate window: macro mapp
 amount, plugin picker (Replace…), automation parameter picker, point value editor.
 
 ## Anatomy
-A solid `panel` box with a 1-pixel `divider` edge pointing at its anchor (kit `drawCallOutBoxBackground`: no translucency, no shadow); bold title, then the content (search field, list rows,
+An opaque box pointing at its anchor (kit `drawCallOutBoxBackground`): a soft drop shadow and a 1.25-pixel edge in
+`text` at low alpha lift it off the window. Dark themes fill it with `panel`, never lighter, so the `field` controls
+inside stay visible; the light theme lifts it towards white. Bold title, then the content (search field, list rows,
 fields); action buttons bottom right (Cancel, primary).
 
 ## Behaviour
