@@ -64,3 +64,9 @@
   `LoadTest100` run on their own: passed.
 - Not run: `LoadTemplate`, which plays the composer's template through the real audio device.
 - Not done: separating a Suno song in the open app, listening, transcribing a stem (the composer's acceptance).
+
+## 2026-12-25 — models published
+
+- Arcy: "Pubblica i modelli". Pre-release `demucs-models-4.1.0` on alearcy/Clef (public), 51,004,501 bytes, the pinned sha256.
+  `releases/latest` still answers `v0.1.5`.
+- The script's own download into an empty folder: hash accepted, files identical to the local ones.

@@ -73,8 +73,8 @@ transcribe to MIDI. Demucs knows vocals, drums, bass, guitar and piano; strings,
   by 25 % with a triangular weight. Demucs's random time shift is left out, so the same audio always gives the same
   stems.
 - The models are the release asset `demucs-models-4.1.0` of alearcy/Clef, fetched hash-checked by
-  `cmake/fetch-dependencies.sh` and copied into `Contents/Resources/Demucs`. Publishing that asset needs the composer's
-  go-ahead.
+  `cmake/fetch-dependencies.sh` and copied into `Contents/Resources/Demucs`. It is a pre-release, so the app's
+  update check does not take it for a version of Clef.
 - A separation backend is the boundary, with a fake one for tests. Reading, network and writing run on a worker
   thread; nothing runs on the audio thread. Audio is streamed in windows, so memory does not grow with the part's length.
 - The job strip is shared with transcription rather than copied.
