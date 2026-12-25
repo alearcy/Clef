@@ -202,6 +202,7 @@ juce::PopupMenu Arrangement::partMenu(const juce::ValueTree& identity) const
         addCommand(menu, command::partGain, juce::String::fromUTF8("Part Gain…")); // D77
         addCommand(menu, command::resetGainCurve, "Reset Gain Curve");
         addCommand(menu, command::stripSilence, juce::String::fromUTF8("Strip Silence…"));
+        addCommand(menu, command::separateStems, juce::String::fromUTF8("Separate Stems…")); // D146
         addCommand(menu, command::transcribeToMidi, juce::String::fromUTF8("Transcribe to MIDI…")); // D131
         menu.addSeparator();
     }
@@ -312,7 +313,7 @@ void Arrangement::performPartAction(int action, const juce::ValueTree& identity,
     if ((action == command::araFollowTrack || action == command::araOpenEditor) && onCommand) { onCommand(action); return; } // D123
     if ((action == command::splitAtPlayhead || action == command::glueParts) && onCommand) { onCommand(action); return; } // D79
     if ((action == command::bounceInPlace || action == command::bounceAgain) && onCommand) { onCommand(action); return; } // D82
-    if ((action == command::transcribeToMidi || action == command::adjustTranscription) && onCommand) { onCommand(action); return; } // D131, D139
+    if ((action == command::separateStems || action == command::transcribeToMidi || action == command::adjustTranscription) && onCommand) { onCommand(action); return; } // D131, D139, D146
     if (action == showInBrowserAction)
     {
         if (const auto audio = session.audioPart(identity); audio && audio->file.existsAsFile() && onShowInBrowser)

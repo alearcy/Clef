@@ -149,6 +149,7 @@ Code. Omit a section only when it would be empty.
 | [score-lane](views/score-lane.md) | D86 score lane of the MIDI editor and its notation dynamics |
 | [musicxml-export](views/musicxml-export.md) | D117 Export MusicXML dialog: tracks, slurs and range |
 | [transcription](views/transcription.md) | D139 Transcribe to MIDI and Adjust Transcription dialogs, progress strip |
+| [stem-separation](views/stem-separation.md) | D146 Separate Stems dialog, its strip and the new tracks |
 | [score-layout](views/score-layout.md) | D120 Score Layout window: instruments, page preview, document settings |
 | [piano-roll](views/piano-roll.md) | Keybed, grid, notes, part column |
 | [midi-functions](views/midi-functions.md) | D102 drawer: Quantize, Humanize, Transpose, Note operator; collapsed rail |

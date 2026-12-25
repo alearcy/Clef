@@ -38,7 +38,7 @@ struct DialogButton final : juce::TextButton
         look.drawButtonBackground(g, *this, findColour(getToggleState() ? buttonOnColourId : buttonColourId), over, down);
         const auto colour = findColour(getToggleState() ? textColourOnId : textColourOffId).withMultipliedAlpha(isEnabled() ? 1.0f : 0.5f);
         const auto face = font();
-        const int textWidth = juce::roundToInt(juce::GlyphArrangement::getStringWidth(face, label()));
+        const int textWidth = juce::roundToInt(std::ceil(juce::GlyphArrangement::getStringWidth(face, label()))) + 1; // a pixel short drops the last letter
         const int total = textWidth + (withIcon ? returnIconGap + returnIconWidth : 0);
         auto area = getLocalBounds().withSizeKeepingCentre(std::min(total, getWidth() - 8), getHeight());
         g.setColour(colour);
@@ -418,7 +418,12 @@ void Dialog::mouseDown(const juce::MouseEvent& event)
 
 bool Dialog::keyPressed(const juce::KeyPress& key)
 {
-    if (key.getKeyCode() == juce::KeyPress::returnKey) { finish(primaryResult()); return true; }
+    if (key.getKeyCode() == juce::KeyPress::returnKey)
+    {
+        // A body can disable the primary button while its answer is not complete (D146).
+        if (const auto* primary = button(primaryResult()); primary == nullptr || primary->isEnabled()) finish(primaryResult());
+        return true;
+    }
     if (key.getKeyCode() == juce::KeyPress::escapeKey) { finish(cancelResult()); return true; }
     return true; // modal while shown
 }

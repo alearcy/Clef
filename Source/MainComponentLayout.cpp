@@ -1,5 +1,6 @@
 // MainComponent: painting and layout of the window.
 #include "MainComponentHelpers.h"
+#include "StemSeparationViews.h"
 #include "TranscriptionViews.h"
 
 namespace composer
@@ -92,9 +93,10 @@ void MainComponent::paintOverChildren(juce::Graphics& g)
 void MainComponent::resized()
 {
     if (commandPalette) commandPalette->setBounds(getLocalBounds());
-    if (transcriptionStrip) // D131: over the bottom edge
-        transcriptionStrip->setBounds(style::metrics::workspacePadding, getHeight() - 48,
-                                      getWidth() - style::metrics::workspacePadding * 2, 40);
+    // D131, D146: over the bottom edge; at most one of them runs.
+    for (auto* strip : { static_cast<juce::Component*>(transcriptionStrip.get()), static_cast<juce::Component*>(stemStrip.get()) })
+        if (strip != nullptr)
+            strip->setBounds(style::metrics::workspacePadding, getHeight() - 48, getWidth() - style::metrics::workspacePadding * 2, 40);
     if (chooserView) chooserView->setBounds(getLocalBounds());
     if (quarantineNotice) quarantineNotice->setBounds(getLocalBounds());
     if (araQuestion) araQuestion->setBounds(getLocalBounds());

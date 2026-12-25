@@ -4,7 +4,7 @@ kind: component
 kit: composer::style::LookAndFeel::drawToggleButton
 status: kit
 tokens: [field, accent, text, controlEdge]
-used-in: [fx-rack, settings]
+used-in: [fx-rack, settings, transcription, stem-separation]
 snapshot: snapshots/settings.png
 ---
 

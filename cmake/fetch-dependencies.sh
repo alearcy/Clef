@@ -82,3 +82,9 @@ fetch_archive "$root/onnxruntime" \
 fetch_archive "$root/dettato-models" \
     https://github.com/alearcy/Clef/releases/download/dettato-models-2.0.1/dettato-models-2.0.1.tar.gz \
     d23e0334887a7a6fb6917436681f8a60729d070c218454719785a257cb5597b8 1
+
+# D146: Demucs 4.1.0's six-stem network exported to ONNX (MIT code, Meta Platforms), bundled into the app. Exported by
+# Tools/demucs/ (provenance and weight revision in the archive's README.md).
+fetch_archive "$root/demucs-models" \
+    https://github.com/alearcy/Clef/releases/download/demucs-models-4.1.0/demucs-models-4.1.0.tar.gz \
+    3c0fda4efd687cc8ed3d3b8af4fd4c91f0b82ae4174d925b265e09d804cf900c 1

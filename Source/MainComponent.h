@@ -36,6 +36,7 @@ namespace composer
 class AudioSettingsPanel;
 class CalibrationRows;
 class ArticulationLibrariesPage;
+class StemStrip;
 class TranscriptionStrip;
 class TranscriptionSettingsPage;
 class MainComponent;
@@ -165,6 +166,7 @@ friend struct TemplateUIChecks;
     friend struct DisableUIChecks; // D83
     friend struct BounceUIChecks; // D82
     friend struct MergeUIChecks; // D127
+    friend struct StemChecks; // D146
     friend struct ProjectTabChecks; // D111
     friend class ProjectTabs;
     // inlineNotes: the arrangement's inline parts (D49) edit the shared note selection.
@@ -411,14 +413,18 @@ friend struct TemplateUIChecks;
     void createTranscription();
     bool canTranscribe() const;
     void showTranscribe();
-    void cancelTranscription();
-    bool transcriptionRunning() const;
     bool canAdjustTranscription() const; // D139
     void showAdjustTranscription();
     std::unique_ptr<juce::Component> makeTranscriptionSettings();
     TranscriptionSettingsPage* transcriptionSettingsPage() const;
     static juce::File oldTranscriptionModels(); // D131's downloads
     void refreshTranscriptionSettings();
+    // D146: Separate Stems (MainComponentStems.cpp). One audio job, transcription or separation, at a time.
+    void createStemSeparation();
+    bool canSeparateStems() const;
+    void showSeparateStems();
+    bool audioJobRunning() const;
+    void cancelAudioJob();
     // D132: Classify Articulations and Write Dynamics (MainComponentClassify.cpp).
     bool canClassify() const;
     void showClassify();
@@ -734,9 +740,10 @@ friend struct TemplateUIChecks;
     juce::ComboBox snapBox, feelBox, lengthBox;
     std::unique_ptr<juce::FileChooser> chooser;
     std::unique_ptr<TranscriptionStrip> transcriptionStrip; // D131
+    std::unique_ptr<StemStrip> stemStrip; // D146
     juce::File analysisCache; // D139: this session's transcription analyses
     std::unique_ptr<transcription::Store> transcriptions; // D139: what Adjust works from
-    style::ScopedDialog transcriptionDialog, classifyDialog, measureDialog;
+    style::ScopedDialog transcriptionDialog, stemDialog, classifyDialog, measureDialog;
     std::unique_ptr<style::NoticeBox> measureNotice; // D134: the measured offsets before they are applied
     articulationmap::LibraryStore articulationLibraryStore; // D127: ~/Library/Application Support/Clef/ArticulationMaps
     style::ScopedDialog messageBox;

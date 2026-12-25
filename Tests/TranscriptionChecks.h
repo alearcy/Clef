@@ -324,7 +324,7 @@ inline void checkViews(const juce::File& directory)
                                                           TranscriptionPanel::Context { { "Strings stem", "Brass stem" }, {}, 4, 4 });
         auto box = style::Dialog::showScopedAsync(style::Dialog::Options().withTitle("Transcribe to MIDI")
             .withMessage(juce::String::fromUTF8("Dettato, built in. The settings apply to the 2 selected parts.")).withWidth(720)
-            .withContent(shown, shown->preferredHeight()).withButton("Cancel", 0).withButton(juce::String::fromUTF8("Transcribe ↩"), 1)
+            .withContent(shown, shown->preferredHeight()).withButton("Cancel", 0).withButton("Transcribe", 1)
             .withAssociatedComponent(&window), [](int) {});
         window.setLookAndFeel(&look);
         if (auto* dialog = style::Dialog::frontmost())

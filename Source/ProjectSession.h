@@ -13,6 +13,7 @@
 
 namespace composer
 {
+namespace stems { struct Plan; struct Source; struct Separated; } // StemSeparation.h
 // Default part/track colour when a track has no custom colour. It mirrors the first
 // colour of the style kit palette (composer::style::colours::tracks[0]); the rendered
 // check keeps the two in step without making the session depend on the GUI kit.
@@ -1779,6 +1780,14 @@ public:
     // The last Swap L/R choice, saved in the document outside the undo history.
     bool lastMergeSwap() const;
     void setLastMergeSwap(bool);
+
+    // D146: what Separate Stems reads of the audio parts among `parts` (or why it cannot), a folder for its job, and its
+    // result: a track per stem below each original, whose parts are muted. One undo step. `skipped`: the parts that were
+    // deleted or play something else since the plan, which get nothing.
+    stems::Plan stemPlan(const std::vector<juce::ValueTree>& parts) const;
+    juce::File stemWorkFolder() const;
+    juce::Result addStems(const std::vector<stems::Source>&, const std::array<bool, 6>& choice, const std::vector<stems::Separated>&,
+                          juce::StringArray& skipped);
 
     // D81 freeze. A frozen track plays one file in place of its parts and of every plugin before its freeze point;
     // those plugins are unloaded and the parts and frozen slots are locked until the track is unfrozen. Fader, pan,

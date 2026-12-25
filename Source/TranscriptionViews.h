@@ -3,6 +3,7 @@
 // and Settings › Transcription. Mockup: UI/Mockups/D131/. Plain JUCE controls under the kit's
 // look and feel, and the kit's Dialog.
 #include "ComposerTheme.h"
+#include "JobStrip.h"
 #include "ProjectSession.h"
 #include "TranscriptionJob.h"
 #include "TranscriptionStore.h"
@@ -59,32 +60,26 @@ private:
     int layOut(bool place);
 };
 
-// The bar at the bottom of the window while a transcription runs; the project stays editable. It owns the job and
-// adds the result to the document. A closed or replaced document cancels the job.
-class TranscriptionStrip final : public juce::Component, private juce::Timer
+// The strip of a running transcription: it adds the result to the document.
+class TranscriptionStrip final : public JobStrip
 {
 public:
     explicit TranscriptionStrip(ProjectSession&);
     // names: the parts' names, for the progress line.
     void start(std::unique_ptr<transcription::Job>, std::vector<juce::ValueTree> parts, juce::StringArray names);
-    bool running() const { return job != nullptr; }
-    void cancel();
-    // Tests: one poll of the job.
-    void poll() { timerCallback(); }
-    std::function<void()> onStarted, onFinished; // finished: the document may have changed
-    std::function<void(juce::String, juce::String)> onNotice;
     std::function<void(transcription::Record)> onKept; // D139: what Adjust needs, once the result joined the project
-    void paint(juce::Graphics&) override;
-    void resized() override;
 
 private:
-    void timerCallback() override;
-    juce::String text() const;
+    State state() const override;
+    juce::String text() const override;
+    void requestCancel() override;
+    bool gone() const override;
+    bool recording() const override;
+    Notice finish(bool add) override;
     ProjectSession& session;
     std::unique_ptr<transcription::Job> job;
     std::vector<juce::ValueTree> parts;
     juce::StringArray names;
-    juce::TextButton cancelButton { "Cancel" };
 };
 
 // D139: the built-in engine, its licences, and the removal of D131's downloaded models.

@@ -1,7 +1,7 @@
 // D139: Dettato's networks in ONNX Runtime. See DettatoRuntime.h.
 #include "DettatoRuntime.h"
 #include "DettatoFrontEnd.h"
-#include <onnxruntime_cxx_api.h>
+#include "OnnxSession.h"
 #include <algorithm>
 #include <array>
 #include <cstring>
@@ -11,29 +11,12 @@
 
 namespace composer::dettato
 {
+using onnx::cpu, onnx::tensor;
 namespace
 {
 const char* const graphs[] = { "transcriber.onnx", "repairer.onnx", "grouper.onnx", "drum_embed.onnx", "drum_trunk.onnx" };
 constexpr const char* headFile = "grouper_track_head.bin";
 constexpr int drumChunk = 8000, drumMargin = 200; // input frames per drum-embedding run, and the context on each side
-
-Ort::Env& environment()
-{
-    static Ort::Env env(ORT_LOGGING_LEVEL_ERROR, "Clef");
-    return env;
-}
-
-Ort::MemoryInfo& cpu()
-{
-    static auto info = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault);
-    return info;
-}
-
-template <typename T>
-Ort::Value tensor(std::vector<T>& data, std::vector<int64_t> shape)
-{
-    return Ort::Value::CreateTensor<T>(cpu(), data.data(), data.size(), shape.data(), shape.size());
-}
 
 template <typename T>
 std::vector<T> copyOut(const Ort::Value& value)
@@ -55,17 +38,7 @@ struct Runtime::Impl
     {
         auto& slot = sessions[name];
         if (slot) return *slot;
-        Ort::SessionOptions options;
-        options.SetIntraOpNumThreads(threads);
-        options.SetInterOpNumThreads(1);
-        options.SetGraphOptimizationLevel(GraphOptimizationLevel::ORT_ENABLE_ALL);
-        if (coreML)
-        {
-            std::unordered_map<std::string, std::string> provider { { "ModelFormat", "MLProgram" }, { "MLComputeUnits", "ALL" } };
-            if (!cache.empty()) provider["ModelCacheDirectory"] = cache;
-            options.AppendExecutionProvider("CoreML", provider);
-        }
-        slot = std::make_unique<Ort::Session>(environment(), (folder + "/" + name).c_str(), options);
+        slot = onnx::open(folder + "/" + name, threads, coreML, cache);
         return *slot;
     }
 

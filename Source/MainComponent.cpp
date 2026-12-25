@@ -1,4 +1,5 @@
 #include "MainComponent.h"
+#include "StemSeparationViews.h"
 #include "TranscriptionViews.h"
 #include "TrackDisable.h"
 #include "ProjectPackage.h"
@@ -264,6 +265,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
             [safe = juce::Component::SafePointer<MainComponent>(this)](int id) { if (safe && id != 0) safe->commands.invoke(id); });
     };
     createTranscription();
+    createStemSeparation();
     arrangement.onChanged = [this] { roll.cancelGesture(); followTrackSelection(); refresh(); };
     // D44: both rulers open the same registry menu of timeline rows.
     arrangement.rulerRowsMenu = [this] { return rulerRowsMenu(); };

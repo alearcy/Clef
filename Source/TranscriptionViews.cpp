@@ -512,40 +512,31 @@ int TranscriptionPanel::layOut(bool place)
     return y;
 }
 
-TranscriptionStrip::TranscriptionStrip(ProjectSession& s) : session(s)
-{
-    setTitle("Transcription");
-    cancelButton.onClick = [this] { cancel(); };
-    addAndMakeVisible(cancelButton);
-    setVisible(false);
-}
+TranscriptionStrip::TranscriptionStrip(ProjectSession& s) : JobStrip("Transcription"), session(s) {}
 
-void TranscriptionStrip::start(std::unique_ptr<transcription::Job> started, std::vector<juce::ValueTree> sources, juce::StringArray partNames)
+void TranscriptionStrip::start(std::unique_ptr<transcription::Job> toRun, std::vector<juce::ValueTree> sources, juce::StringArray partNames)
 {
-    job = std::move(started);
+    job = std::move(toRun);
     parts = std::move(sources);
     names = std::move(partNames);
-    cancelButton.setEnabled(true);
-    setVisible(true);
-    toFront(false);
-    startTimerHz(10);
-    repaint();
-    if (onStarted) onStarted();
+    started();
 }
 
-void TranscriptionStrip::cancel()
+JobStrip::State TranscriptionStrip::state() const
 {
-    if (!job) return;
-    job->requestCancel(); // the job ends at the engine's next check; the strip stays until then
-    cancelButton.setEnabled(false);
-    repaint();
+    if (!job) return {};
+    return { true, job->done(), job->wasCancelled(), job->preparing(), job->progress() };
+}
+
+void TranscriptionStrip::requestCancel() { job->requestCancel(); }
+bool TranscriptionStrip::recording() const { return session.isRecording(); }
+bool TranscriptionStrip::gone() const
+{
+    return std::none_of(parts.begin(), parts.end(), [this](const auto& part) { return session.isAudioPart(part); });
 }
 
 juce::String TranscriptionStrip::text() const
 {
-    if (!job) return {};
-    if (job->wasCancelled()) return juce::String::fromUTF8("Cancelling…");
-    if (job->preparing()) return juce::String::fromUTF8("Preparing the model for this Mac…");
     const char* stages[] { "Reading the audio", "Finding notes", "Cleaning up", "Detecting instruments", "Tempo" };
     const auto index = job->current();
     return "Transcribing " + juce::String(index + 1) + " of " + juce::String(job->count())
@@ -553,18 +544,11 @@ juce::String TranscriptionStrip::text() const
         + stages[static_cast<int>(job->stage())];
 }
 
-void TranscriptionStrip::timerCallback()
+JobStrip::Notice TranscriptionStrip::finish(bool add)
 {
-    if (!job) { stopTimer(); return; }
-    const auto gone = std::none_of(parts.begin(), parts.end(), [this](const auto& part) { return session.isAudioPart(part); });
-    if (gone && !job->done()) cancel();
-    repaint();
-    if (!job->done() || (!job->wasCancelled() && session.isRecording())) return;
-    stopTimer();
     const auto finished = std::move(job);
-    setVisible(false);
     juce::String heading, message;
-    if (!finished->wasCancelled() && !gone)
+    if (add)
     {
         if (finished->outcome().failed()) { heading = "Transcription failed"; message = finished->outcome().getErrorMessage(); }
         else
@@ -619,34 +603,7 @@ void TranscriptionStrip::timerCallback()
             }
         }
     }
-    if (onFinished) onFinished();
-    if (heading.isNotEmpty() && onNotice) onNotice(heading, message);
-}
-
-void TranscriptionStrip::paint(juce::Graphics& g)
-{
-    g.setColour(palette::surface);
-    g.fillRoundedRectangle(getLocalBounds().toFloat(), 4.0f);
-    g.setColour(palette::divider);
-    g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(0.5f), 4.0f, 1.0f);
-    if (!job) return;
-    auto area = getLocalBounds().reduced(12, 0).withTrimmedRight(100);
-    g.setColour(palette::text);
-    g.setFont(style::font(style::metrics::body));
-    g.drawText(text(), area.removeFromLeft(300), juce::Justification::centredLeft, true);
-    if (job->preparing() || job->wasCancelled()) return;
-    const auto percent = area.removeFromRight(48);
-    g.drawText(juce::String(juce::roundToInt(job->progress() * 100.0f)) + " %", percent, juce::Justification::centredRight, false);
-    const auto groove = area.reduced(12, 0).withSizeKeepingCentre(area.getWidth() - 24, 6).toFloat();
-    g.setColour(palette::background);
-    g.fillRoundedRectangle(groove, 3.0f);
-    g.setColour(palette::accent);
-    g.fillRoundedRectangle(groove.withWidth(groove.getWidth() * job->progress()), 3.0f);
-}
-
-void TranscriptionStrip::resized()
-{
-    cancelButton.setBounds(getLocalBounds().reduced(8, 0).removeFromRight(88).withSizeKeepingCentre(88, 26));
+    return { heading, message };
 }
 
 TranscriptionSettingsPage::TranscriptionSettingsPage(juce::File oldModels) : folder(std::move(oldModels))

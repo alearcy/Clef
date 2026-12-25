@@ -36,6 +36,6 @@ preview status ("Updating the preview…", "Preview updated in 0.4 s."). A moved
 behind the dialog; **Apply ↩** keeps it as one undo step, **Cancel** restores what was there.
 
 ## Progress strip
-A 40-pixel `panel` bar over the window's bottom edge: "Transcribing 1 of 2 · <part> · <stage>" (Reading the audio,
+`JobStrip`, shared with [stem separation](stem-separation.md). A 40-pixel `panel` bar over the window's bottom edge: "Transcribing 1 of 2 · <part> · <stage>" (Reading the audio,
 Finding notes, Cleaning up, Detecting instruments, Tempo), a 6-pixel groove with the `accent` fill, the percentage
 and **Cancel**; "Preparing the model for this Mac…" without a groove until the model is loaded.

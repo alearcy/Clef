@@ -1694,6 +1694,10 @@ void MainComponent::initialiseCommands()
     add(command::writeDynamics, "Write Dynamics", "Piano Roll",
         "Turn the Dynamics lane into velocity, CC1 or CC11, as each articulation of the track's library needs", {},
         [this] { showWriteDynamics(); }, [this] { return canWriteDynamics(); });
+    // D146: no default keystroke.
+    add(command::separateStems, juce::String::fromUTF8("Separate Stems…"), "Arrangement",
+        "Split the selected audio parts into vocals, drums, bass, guitar, piano and other, on new tracks below them", {},
+        [this] { showSeparateStems(); }, [this] { return canSeparateStems(); });
     // D131: audio-to-MIDI. No default keystrokes.
     add(command::transcribeToMidi, juce::String::fromUTF8("Transcribe to MIDI…"), "Arrangement",
         "Write the notes of the selected audio parts on new MIDI tracks below them", {},
@@ -1701,8 +1705,8 @@ void MainComponent::initialiseCommands()
     add(command::adjustTranscription, juce::String::fromUTF8("Adjust Transcription…"), "Arrangement",
         "Change the notes of a transcription made since the project opened, from its kept analysis; after reopening, transcribe again to adjust", {},
         [this] { showAdjustTranscription(); }, [this] { return canAdjustTranscription(); });
-    add(command::cancelTranscription, "Cancel Transcription", "Arrangement", "Stop the running transcription; nothing is added", {},
-        [this] { cancelTranscription(); }, [this] { return transcriptionRunning(); });
+    add(command::cancelTranscription, "Cancel Transcription or Stem Separation", "Arrangement", "Stop the one that is running; nothing is added", {},
+        [this] { cancelAudioJob(); }, [this] { return audioJobRunning(); });
     add(command::openTranscriptionSettings, juce::String::fromUTF8("Settings: Transcription…"), "Settings",
         "Open Settings on audio-to-MIDI", {}, [this] { showSettings(settingsTranscription); });
     add(command::removeTranscriptionModel, "Transcription: Remove Old Models", "Settings",

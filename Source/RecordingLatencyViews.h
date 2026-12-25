@@ -322,7 +322,7 @@ inline style::Dialog::Options setupOptions(const juce::StringArray& outputs, int
                      "then puts your settings back."))
         .withChoice("output", "Output", outputs, output).withChoice("input", "Input", inputs, input)
         .withContent(summary, CaptionedLine::height)
-        .withButton(juce::String::fromUTF8("Start ↩"), 1).withButton("Cancel", 0);
+        .withButton("Start", 1).withButton("Cancel", 0);
 }
 inline std::vector<CalibrationRows::Line> progressLines(const std::vector<recordingLatency::Calibration::Row>& rows, juce::String& heading)
 {
@@ -384,7 +384,7 @@ inline style::Dialog::Options resultsOptions(std::vector<CalibrationRows::Line> 
                      + (measured == 0 ? juce::String("Nothing is stored.")
                                       : "Apply stores them for every input of " + device + " at " + rateText(rate) + "; existing clips are not moved."))
         .withContent(body, CalibrationRows::heightFor(count, true));
-    if (measured > 0) options = options.withButton(juce::String::fromUTF8("Apply ↩"), 1);
+    if (measured > 0) options = options.withButton("Apply", 1);
     return options.withButton(measured == 0 ? "Close" : "Cancel", 0);
 }
 }

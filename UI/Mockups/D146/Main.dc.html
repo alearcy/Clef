@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Separate Stems dialog</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:"Lucida Grande",-apple-system,system-ui,sans-serif;font-size:13px;color:#E4ECE7}
+button{font:inherit;border:0;border-radius:4px;height:26px;min-width:96px;padding:0 20px;cursor:pointer}
+button:disabled{cursor:default}
+input[type=checkbox]{accent-color:#336A64;margin:0;width:16px;height:16px}
+label{cursor:pointer}
+</style>
+</helmet>
+<div style="width:640px;height:560px;box-sizing:border-box;padding:40px 60px;background:#0B1213">
+<div style="background:#172326;border:1px solid #2B3B3D;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:16px">
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <b style="font-size:15px">Separate Stems</b>
+    <span style="color:#A4B5AE;line-height:1.45">Demucs, built in. The stems of “Suno mix” go on new tracks below it, and the part is muted.</span>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:4px">
+    <div style="font-size:11px;font-weight:700;color:#A4B5AE;letter-spacing:.04em;margin-bottom:4px">STEMS</div>
+    <sc-for list="{{ stems }}" as="s" hint-placeholder-count="6">
+      <label style="display:flex;align-items:center;gap:10px;height:28px"><input type="checkbox" checked="{{ s.on }}" onChange="{{ s.toggle }}"><span>{{ s.name }}</span><span style="font-size:12px;color:#A4B5AE">{{ s.note }}</span></label>
+    </sc-for>
+  </div>
+  <div style="height:1px;background:#2B3B3D"></div>
+  <div style="color:#A4B5AE;line-height:1.45;min-height:38px">{{ summary }}</div>
+  <div style="display:flex;justify-content:flex-end;gap:8px">
+    <button style="background:#1F2F32;color:#E4ECE7">Cancel</button>
+    <button disabled="{{ none }}" style="background:{{ goBg }};color:{{ goFg }}">Separate ↩</button>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":640,"height":560}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { Vocals:true, Drums:true, Bass:true, Guitar:true, Piano:true, Other:true }; }
+  renderVals() {
+    const s = this.state;
+    const notes = { Piano:'· the weakest stem of the model', Other:'· strings, brass, woodwinds, synths: all the rest, together' };
+    const names = ['Vocals','Drums','Bass','Guitar','Piano','Other'];
+    const off = names.filter(n => !s[n]), count = names.length - off.length;
+    const list = off.length > 1 ? off.slice(0, -1).join(', ') + ' and ' + off[off.length - 1] : off[0];
+    const summary = count === 0 ? 'Choose at least one stem.'
+      : off.length === 0 ? '6 new tracks. Together they sound like the original.'
+      : (count + 1) + ' new tracks: ' + count + (count === 1 ? ' stem' : ' stems') + ' and Rest, with ' + list + ' in one track. Together they sound like the original.';
+    return {
+      stems: names.map(n => ({ name:n, note: notes[n] || '', on: s[n], toggle: () => this.setState({ [n]: !s[n] }) })),
+      none: count === 0, summary,
+      goBg: count === 0 ? '#1F2F32' : '#336A64', goFg: count === 0 ? '#74847D' : '#FFFFFF'
+    };
+  }
+}
+</script>
+</body>
+</html>

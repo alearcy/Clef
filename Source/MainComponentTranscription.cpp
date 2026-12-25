@@ -60,7 +60,7 @@ juce::String partName(const ProjectSession& session, const juce::ValueTree& iden
 
 bool MainComponent::canTranscribe() const
 {
-    return !transcriptionStrip->running() && !session.isRecording()
+    return !audioJobRunning() && !session.isRecording()
         && !session.audioAnalysisRegions(session.selectedArrangementParts()).empty();
 }
 
@@ -103,7 +103,7 @@ void MainComponent::showTranscribe()
     juce::Component::SafePointer<MainComponent> safe(this);
     transcriptionDialog = style::Dialog::showScopedAsync(
         style::Dialog::Options().withTitle("Transcribe to MIDI").withMessage(message).withWidth(720)
-            .withContent(panel, panel->preferredHeight()).withButton("Cancel", 0).withButton(juce::String::fromUTF8("Transcribe ↩"), 1)
+            .withContent(panel, panel->preferredHeight()).withButton("Cancel", 0).withButton("Transcribe", 1)
             .withAssociatedComponent(this),
         [safe, panel, regions, names](int result)
         {
@@ -122,7 +122,7 @@ void MainComponent::showTranscribe()
 bool MainComponent::canAdjustTranscription() const
 {
     // While a dialog shows (an Adjust preview has the parts out of the document) nothing is pruned.
-    if (transcriptionStrip->running() || session.isRecording() || style::Dialog::frontmost() != nullptr) return false;
+    if (audioJobRunning() || session.isRecording() || style::Dialog::frontmost() != nullptr) return false;
     pruneTranscriptions(*transcriptions, session);
     return adjustable(*transcriptions, session) != nullptr;
 }
@@ -185,7 +185,7 @@ void MainComponent::showAdjustTranscription()
         style::Dialog::Options().withTitle("Adjust Transcription")
             .withMessage(juce::String(record->parts.size()) + (record->parts.size() == 1 ? " part" : " parts") + " from " + sources
                          + juce::String::fromUTF8(" · from the kept analysis, no new network pass"))
-            .withWidth(720).withContent(panel, panel->preferredHeight()).withButton("Cancel", 0).withButton(juce::String::fromUTF8("Apply ↩"), 1)
+            .withWidth(720).withContent(panel, panel->preferredHeight()).withButton("Cancel", 0).withButton("Apply", 1)
             .withAssociatedComponent(this),
         [safe, id, panel, writing](int result)
         {
@@ -210,9 +210,6 @@ void MainComponent::showAdjustTranscription()
             safe->refresh();
         });
 }
-
-void MainComponent::cancelTranscription() { transcriptionStrip->cancel(); }
-bool MainComponent::transcriptionRunning() const { return transcriptionStrip->running(); }
 
 juce::File MainComponent::oldTranscriptionModels()
 {

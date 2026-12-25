@@ -15,7 +15,7 @@ part's stretch mode), [D86](D86-Score-Lane.md) (Dynamics lane) and [D17](D17-Com
 
 ## Purpose
 
-MuScriptor's weights are CC BY-NC 4.0: Clef, which is sold, cannot depend on them. Dettato (KobiMusic, code and
+MuScriptor's weights are CC BY-NC 4.0, for non-commercial use only; Clef is not for sale, but should not depend on them. Dettato (KobiMusic, code and
 weights Apache-2.0) transcribes more accurately with a model 65 times smaller. The composer also wants to tune the
 transcription before and after running it, and to get a stable project tempo from audio that has none
 (a Suno song "at 80 BPM" drifts all along, which breaks loops and the grid).

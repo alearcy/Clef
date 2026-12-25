@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Progress and states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;font-family:"Lucida Grande",-apple-system,system-ui,sans-serif;font-size:13px;color:#E4ECE7}
+button{font:inherit;color:#E4ECE7;border:0;border-radius:4px;background:#1F2F32;height:26px;min-width:88px;padding:0 16px}
+</style>
+</helmet>
+<div style="width:1720px;height:330px;box-sizing:border-box;padding:28px 32px;background:#101A1C;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;align-content:start">
+<div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:12px;color:#A4B5AE">While it runs: the strip at the bottom of the window; the project stays editable</span><div style="background:#172326;border:1px solid #2B3B3D;border-radius:8px;padding:7px 14px;display:flex;align-items:center;gap:14px"><span style="white-space:nowrap">Separating 1 of 2 · Suno mix · Finding stems</span><div style="flex:1;height:6px;background:#1F2F32;border-radius:3px"><div style="width:42%;height:6px;background:#78B5AA;border-radius:3px"></div></div><span style="font-size:12px;color:#A4B5AE">42 %</span><button>Cancel</button></div><span style="height:10px"></span><span style="font-size:12px;color:#A4B5AE">First run on this Mac, about 20 seconds, once</span><div style="background:#172326;border:1px solid #2B3B3D;border-radius:8px;padding:7px 14px;display:flex;align-items:center;gap:14px"><span style="white-space:nowrap">Preparing the model for this Mac…</span><span style="flex:1"></span><button>Cancel</button></div></div>
+<div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:12px;color:#A4B5AE">Failure: nothing is added, the part is not muted</span><div style="background:#172326;border:1px solid #2B3B3D;border-radius:8px;padding:18px 20px;display:flex;flex-direction:column;gap:10px"><b style="font-size:15px">Stems not separated</b><span style="color:#A4B5AE;line-height:1.5">There is not enough disk space for the stems of “Suno mix” (1.2 GB needed). Nothing was changed.</span><div style="display:flex;justify-content:flex-end"><button style="background:#336A64;color:#FFFFFF">OK ↩</button></div></div></div>
+<div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:12px;color:#A4B5AE">Audio part menu</span><div style="background:#172326;border:1px solid #2B3B3D;border-radius:8px;border-radius:6px;padding:6px 0;width:300px"><div style="padding:6px 14px;background:#336A64;color:#FFFFFF">Separate Stems…</div><div style="padding:6px 14px">Transcribe to MIDI…</div></div><span style="font-size:12px;color:#A4B5AE">Disabled, with the reason in its tooltip, for ARA parts, parts with takes, missing files, and while another separation or transcription runs.</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1720,"height":330}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -126,6 +126,7 @@ void require(bool condition, const char* message)
 #include "DisableUIChecks.h"
 #include "BounceUIChecks.h"
 #include "MergeUIChecks.h"
+#include "StemChecks.h"
 #include "StepInput.h"
 #include "MidiFunctionChecks.h"
 #include "AssistantChecks.h"
@@ -724,6 +725,19 @@ int main(int argc, char** argv)
             directory.deleteRecursively();
             std::cout << "D139 tempo checks passed\n";
             return 0;
+        }
+        if (argc > 1 && juce::String(argv[1]) == "--stems")
+        {
+            composer::StemChecks::run(directory);
+            directory.deleteRecursively();
+            std::cout << "D146 stem checks passed\n";
+            return 0;
+        }
+        if (argc > 1 && juce::String(argv[1]) == "--stems-weights")
+        {
+            const auto status = composer::StemChecks::runWeights(directory);
+            directory.deleteRecursively();
+            return status;
         }
         if (argc > 1 && juce::String(argv[1]) == "--measure")
         {

@@ -65,6 +65,7 @@ Done.
 **14 Suno stems to articulated orchestral MIDI** — one JSON map per sample library; articulations are D63 directions
 Done.
 - [D139 — Dettato transcription, adjustable, with tempo from the audio](Specs/D139-Dettato-Transcription.md) — approved; implemented; open: Adjust with real models in the app, real-weights grouper fixture, composer acceptance, CI
+- [D146 — Stem separation with Demucs](Specs/D146-Stem-Separation.md) — approved; implemented; open: publish the release asset `demucs-models-4.1.0`, composer acceptance
 
 **Nice to have** — not in the first release
 - D64 — MPE with per-note automation
