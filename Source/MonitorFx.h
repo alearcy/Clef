@@ -65,6 +65,8 @@ public:
     // Recording compensation and the playhead display use it.
     double compensationSeconds() const;
     double sampleRate() const { return preparedRate; }
+    // The name of the loaded plugin at this address, which is only compared; empty when there is none.
+    juce::String pluginAt(const void* address) const;
     // Captures every plugin's state and writes the chains to the application settings.
     void save();
     // Re-reads the device and republishes the chains; also runs on every device change.

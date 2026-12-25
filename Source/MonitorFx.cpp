@@ -1,4 +1,5 @@
 #include "MonitorFx.h"
+#include "AudioDiagnosticsProbe.h"
 #include "PluginWindow.h"
 #include "AudioGuard.h"
 
@@ -85,7 +86,10 @@ struct MonitorFx::Processor final : juce::AudioProcessor
                     scratch.copyFrom(1, 0, route.work, 1, 0, length);
                     juce::AudioBuffer<float> block(scratch.getArrayOfWritePointers(), scratch.getNumChannels(), length);
                     snapshot->midi.clear();
-                    stage.plugin->processBlock(block, snapshot->midi);
+                    {
+                        const audioDiagnostics::PluginTimer timer(stage.plugin);
+                        stage.plugin->processBlock(block, snapshot->midi);
+                    }
                     route.work.copyFrom(0, 0, scratch, 0, 0, length);
                     route.work.copyFrom(1, 0, scratch, 1, 0, length);
                 }
@@ -196,6 +200,13 @@ std::vector<MonitorFx::Pair> MonitorFx::pairs() const
     for (const auto& [key, value] : chains)
         if (!present(key)) result.push_back({ key.device, key.index, false });
     return result;
+}
+juce::String MonitorFx::pluginAt(const void* address) const
+{
+    for (const auto& [key, value] : chains)
+        for (const auto& slot : value.slots)
+            if (slot.instance != nullptr && slot.instance.get() == address) return slot.description.name;
+    return {};
 }
 MonitorFx::Chain* MonitorFx::find(const Pair& pair)
 {

@@ -36,10 +36,17 @@ public:
     }
     static juce::String heavyText(const std::vector<AudioDiagnostics::Heavy>& heaviest)
     {
-        if (heaviest.empty()) return "No plugin measured";
+        if (heaviest.empty()) return "No plugin took noticeable time";
         juce::StringArray parts;
-        for (const auto& h : heaviest) parts.add(h.plugin + " on " + h.track + juce::String::fromUTF8(h.atLeast ? " — ≥ " : " — ") + juce::String(h.ms, 1) + " ms");
+        for (const auto& h : heaviest) parts.add(h.plugin + " on " + h.track + juce::String::fromUTF8(" — ") + juce::String(h.ms, 1) + " ms");
         return parts.joinIntoString(juce::String::fromUTF8(" · "));
+    }
+
+    static juce::String eventText(const AudioDiagnostics::Event& e)
+    {
+        const auto ms = juce::String(e.ms, 1) + " ms)";
+        return e.time.formatted("%H:%M:%S") + juce::String::fromUTF8(" · ")
+             + (!e.driver ? "engine overrun (" + ms : e.ms > 0 ? "driver dropout (slowest block " + ms : juce::String("driver dropout"));
     }
 
     void paint(juce::Graphics& g) override
@@ -98,12 +105,11 @@ public:
         {
             g.setColour(palette::text);
             g.setFont(style::font(12.0f));
-            g.drawText(e.time.formatted("%H:%M:%S") + dot + (e.driver ? juce::String("driver dropout") : "engine overrun (" + juce::String(e.ms, 1) + " ms)"),
-                       area.removeFromTop(eventLine), juce::Justification::centredLeft, true);
+            g.drawText(eventText(e), area.removeFromTop(eventLine), juce::Justification::centredLeft, true);
             caption(heavyText(e.heaviest), eventCaption);
         }
         area.removeFromTop(4);
-        caption("Plugin times are each plugin's measured load around that moment, not an exact trace of the block.", noteHeight);
+        caption("Plugin times are from that block. Plugins on different tracks run at the same time, so they can add up to more.", noteHeight);
         area.removeFromTop(footGap);
         caption("Each session is summarised in AudioDiagnostics.log", footHeight);
     }

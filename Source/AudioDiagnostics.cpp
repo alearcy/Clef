@@ -1,4 +1,5 @@
 #include "AudioDiagnostics.h"
+#include "MonitorFx.h"
 #include <algorithm>
 #include <deque>
 #if JUCE_MAC
@@ -24,7 +25,7 @@ AudioDiagnostics::~AudioDiagnostics()
     flush();
 }
 
-void AudioDiagnostics::update(const Device& device, const juce::String& projectName, const std::function<std::vector<Heavy>()>& heaviest)
+void AudioDiagnostics::update(const Device& device, const juce::String& projectName, const std::function<std::optional<Place>(const void*)>& placeOf)
 {
     if (!started || !(device == current.device) || projectName != project)
     {
@@ -32,10 +33,10 @@ void AudioDiagnostics::update(const Device& device, const juce::String& projectN
         startSession(device, projectName, !started ? "opened" : deviceChanged ? "device change" : "project change");
     }
 
-    // The blocks since the last update: statistics, load and the worst overrun among them.
+    // The blocks since the last update: statistics, load, the slowest block and the worst overrun among them.
     double loadSum = 0;
     int counted = 0;
-    float worstOverrun = 0;
+    audioDiagnostics::Block slowest, worstOverrun;
     audioDiagnostics::probe.drain([&](const audioDiagnostics::Block& block)
     {
         addDuration(block.durationMs);
@@ -43,7 +44,8 @@ void AudioDiagnostics::update(const Device& device, const juce::String& projectN
         {
             loadSum += block.durationMs / block.budgetMs;
             ++counted;
-            if (block.overrun()) worstOverrun = std::max(worstOverrun, block.durationMs);
+            if (block.durationMs > slowest.durationMs) slowest = block;
+            if (block.overrun() && block.durationMs > worstOverrun.durationMs) worstOverrun = block;
         }
     });
     if (counted > 0)
@@ -62,16 +64,24 @@ void AudioDiagnostics::update(const Device& device, const juce::String& projectN
     current.device.xruns = device.xruns; // the latest count: a Reset counts from here, not from the session's start
     updateStatistics();
 
-    const auto record = [&](bool driver, double duration)
+    // The driver's notice may arrive after the block it is about was drained: the previous update's counts too.
+    const auto around = slowest.durationMs > slowestBefore.durationMs ? slowest : slowestBefore;
+    slowestBefore = slowest;
+    const auto record = [&](bool driver, double duration, const audioDiagnostics::Block& block)
     {
-        Event event { juce::Time::getCurrentTime(), driver, duration, heaviest ? heaviest() : std::vector<Heavy>() };
-        if (event.heaviest.size() > 3) event.heaviest.resize(3);
+        Event event { juce::Time::getCurrentTime(), driver, duration, {} };
+        for (const auto& [plugin, time] : block.slowest)
+            if (const auto place = plugin != nullptr && time >= 0.05f && placeOf ? placeOf(plugin) : std::nullopt)
+                event.heaviest.push_back({ place->plugin, place->track, time });
         if (!event.heaviest.empty()) ++heaviestCounts[event.heaviest.front().plugin + " on " + event.heaviest.front().track];
         current.events.insert(current.events.begin(), std::move(event));
         if (current.events.size() > maxEvents) current.events.resize(maxEvents);
     };
-    if (current.overruns > overrunsBefore) record(false, worstOverrun > 0 ? worstOverrun : current.worstMs);
-    if (current.driverDropouts.value_or(0) > dropoutsBefore) record(true, 0);
+    // A silenced block ran no plugin: the slow blocks before it made Tracktion silence it.
+    if (current.overruns > overrunsBefore)
+        record(false, worstOverrun.durationMs > 0 ? worstOverrun.durationMs : current.worstMs,
+               worstOverrun.durationMs > 0 && !worstOverrun.silenced ? worstOverrun : around);
+    if (current.driverDropouts.value_or(0) > dropoutsBefore) record(true, around.durationMs, around);
 }
 
 void AudioDiagnostics::reset(const juce::String& reason)
@@ -103,6 +113,7 @@ void AudioDiagnostics::startSession(const Device& device, const juce::String& pr
     histogram.fill(0);
     histogramCount = 0;
     worst = 0;
+    slowestBefore = {};
     heaviestCounts.clear();
 }
 
@@ -167,22 +178,22 @@ void AudioDiagnostics::flush()
     while (writer.getNumJobs() > 0) juce::Thread::sleep(2);
 }
 
-std::vector<AudioDiagnostics::Heavy> heaviestPlugins(tracktion::Engine& engine, double budgetMs, int count)
+std::optional<AudioDiagnostics::Place> pluginAt(const void* address, tracktion::Engine& engine, const MonitorFx& monitorFx)
 {
-    std::vector<AudioDiagnostics::Heavy> found;
+    if (address == nullptr) return std::nullopt;
+    if (const auto name = monitorFx.pluginAt(address); name.isNotEmpty()) return AudioDiagnostics::Place { name, "Monitor FX" };
     for (auto* edit : engine.getActiveEdits().getEdits())
         for (auto* plugin : tracktion::getAllPlugins(*edit, false))
         {
-            if (plugin == nullptr || !plugin->shouldMeasureCpuUsage()) continue;
-            const auto share = plugin->getCpuUsage(); // Tracktion caps it at the whole budget
-            const auto timeMs = share * budgetMs;
-            if (timeMs < 0.05) continue;
+            if (plugin != address) continue;
             auto* track = plugin->getOwnerTrack();
-            found.push_back({ plugin->getName(), track != nullptr ? track->getName() : juce::String("Master"), timeMs, share >= 0.999 });
+            for (auto* rack : edit->getRackList().getTypes()) // a rack's plugins belong to the track that holds the rack
+                if (track == nullptr && rack->getPlugins().contains(plugin))
+                    for (auto* instance : tracktion::getRackInstancesInEditForType(*rack))
+                        if (track == nullptr) track = instance->getOwnerTrack();
+            return AudioDiagnostics::Place { plugin->getName(), track != nullptr ? track->getName() : juce::String("Master") };
         }
-    std::sort(found.begin(), found.end(), [](const auto& a, const auto& b) { return a.ms > b.ms; });
-    if (static_cast<int>(found.size()) > count) found.resize(static_cast<size_t>(count));
-    return found;
+    return std::nullopt;
 }
 
 namespace

@@ -34,11 +34,19 @@ struct AudioDiagnosticsUIChecks
         // A session on the mockup's device: all well.
         const AudioDiagnostics::Device evo { "Audient EVO16", 48000, 256, 0 };
         const float budget = 256 * 1000.0f / 48000.0f;
-        std::vector<AudioDiagnostics::Heavy> heavy { { "Kontakt 7", "Violins 1", 3.2 }, { "Opus", "Choir", 1.4 }, { "SINE Player", "Horns", 0.9 } };
-        const auto push = [&](int count, float ms) { for (int i = 0; i < count; ++i) probe.push({ juce::Time::getHighResolutionTicks(), ms, budget }); };
-        diagnostics.update(evo, "Cue 1M1", [&] { return heavy; });
+        double kontakt, opus, sine; // their addresses stand for the plugins
+        const auto placeOf = [&](const void* plugin) -> std::optional<AudioDiagnostics::Place>
+        {
+            if (plugin == &kontakt) return AudioDiagnostics::Place { "Kontakt 7", "Violins 1" };
+            if (plugin == &opus) return AudioDiagnostics::Place { "Opus", "Choir" };
+            if (plugin == &sine) return AudioDiagnostics::Place { "SINE Player", "Horns" };
+            return std::nullopt;
+        };
+        const auto push = [&](int count, float ms, audioDiagnostics::SlowestPlugins slowest = {})
+        { for (int i = 0; i < count; ++i) probe.push({ juce::Time::getHighResolutionTicks(), ms, budget, false, slowest }); };
+        diagnostics.update(evo, "Cue 1M1", placeOf);
         push(400, 2.0f);
-        diagnostics.update(evo, "Cue 1M1", [&] { return heavy; });
+        diagnostics.update(evo, "Cue 1M1", placeOf);
         main.refreshPerformanceReadout();
         main.resized();
         auto& readout = main.performanceReadout;
@@ -52,11 +60,11 @@ struct AudioDiagnosticsUIChecks
         if (renders != juce::File()) UI::write(bar(), renders.getChildFile("audio-diagnostics-readout.png"));
 
         // Two engine overruns and a driver dropout: the count follows the bars.
-        push(1, 5.6f); diagnostics.update(evo, "Cue 1M1", [&] { return heavy; });
-        heavy = { { "Kontakt 7", "Violins 1", 2.8 }, { "Opus", "Choir", 1.2 }, { "SINE Player", "Horns", 0.8 } };
-        diagnostics.update({ "Audient EVO16", 48000, 256, 1 }, "Cue 1M1", [&] { return heavy; });
-        heavy = { { "Kontakt 7", "Violins 1", 3.2 }, { "Opus", "Choir", 1.4 }, { "SINE Player", "Horns", 0.9 } };
-        push(1, 7.1f); diagnostics.update({ "Audient EVO16", 48000, 256, 1 }, "Cue 1M1", [&] { return heavy; });
+        push(1, 5.6f, { { { &kontakt, 3.2f }, { &opus, 1.4f }, { &sine, 0.9f } } }); diagnostics.update(evo, "Cue 1M1", placeOf);
+        diagnostics.update(evo, "Cue 1M1", placeOf);
+        push(1, 4.9f, { { { &kontakt, 2.8f }, { &opus, 1.2f }, { &sine, 0.8f } } });
+        diagnostics.update({ "Audient EVO16", 48000, 256, 1 }, "Cue 1M1", placeOf);
+        push(1, 7.1f, { { { &kontakt, 5.2f }, { &opus, 1.4f }, { &sine, 0.9f } } }); diagnostics.update({ "Audient EVO16", 48000, 256, 1 }, "Cue 1M1", placeOf);
         main.refreshPerformanceReadout();
         require(readout.problems() == 3 && readout.getWidth() == style::PerformanceReadout::barsWidth + style::PerformanceReadout::problemsWidth
                 && readout.getTitle().contains("3"), "D135 UI: the count of dropouts and overruns widens the readout");
@@ -82,7 +90,7 @@ struct AudioDiagnosticsUIChecks
         UI::pump(100);
 
         // A driver without a counter.
-        diagnostics.update({ "Mac mini Speakers", 44100, 512, std::nullopt }, "Cue 1M1", [&] { return heavy; });
+        diagnostics.update({ "Mac mini Speakers", 44100, 512, std::nullopt }, "Cue 1M1", placeOf);
         require(main.commands.invoke(command::showAudioDiagnostics), "D135 UI: Show runs");
         UI::pump(50);
         box = main.diagnosticsCallout.getComponent();

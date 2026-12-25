@@ -27,7 +27,9 @@ When playback crackles, the composer should know at a glance whether it happened
 - **Device**: interface name, rate, buffer, budget per block in ms.
 - **Dropouts reported by the driver**: the interface's xrun count since the reset, or "Not reported by this driver" when CoreAudio gives none (never a zero that means unknown).
 - **Engine overruns**: blocks in which Clef's processing took longer than the budget, and blocks Tracktion silenced because its load passed its muting limit (heard as a gap; never during an audio take, D106), measured by Clef, counted since the reset, with the median, 99th percentile and worst processing time of recent blocks in ms.
-- **Heaviest when it happened**: for the latest overruns or dropouts (up to five, newest first), the time, the kind (driver, engine) and the three plugins with the highest measured processing time at that moment, as "Plugin on Track — x.x ms" ("≥ x.x ms" when Tracktion's measurement is capped at the whole budget). Plugins hosted out of process or without measurement are not named.
+- **Heaviest when it happened**: for the latest overruns or dropouts (up to five, newest first), the time, the kind (driver, engine), the time of its block and the three plugins that took longest in that block, as "Plugin on Track — x.x ms": a plugin in a rack is on the rack's track, one of Monitor FX is "on Monitor FX". Plugins under 0.05 ms are not named; with none, "No plugin took noticeable time", so the cause is elsewhere.
+  - An engine overrun shows the longest block over budget since the previous update. A silenced block runs no plugin, so the slowest block before it is named.
+  - A driver dropout has no block of its own: it shows the slowest block of the last two updates (about 0.2 s), as "driver dropout (slowest block x.x ms)". A time well within the budget points away from Clef's processing.
 - **Reset** button; the date and time of the last reset.
 
 ## Reset and lifecycle
@@ -47,22 +49,23 @@ Through the shared registry, in Actions/keyboard shortcuts and Commands search, 
 
 ## Engine and safety
 
-- The audio callback does only bounded, lock-free, allocation-free work: it timestamps the block, compares its duration with the budget, and pushes `{ start time, duration }` into a fixed-size lock-free ring; counters are atomics. No logging, strings, locks or plugin lists in the callback.
+- The audio callback does only bounded, lock-free, allocation-free work: it timestamps the block, compares its duration with the budget, and pushes its end time, duration and three slowest plugins into a fixed-size lock-free ring; counters are atomics. No logging, strings, locks or plugin lists in the callback.
 - The driver's count: JUCE's `getXRunCount()` when it answers; on macOS the pinned JUCE answers -1 (its Core Audio processor never marks itself running), so Clef listens to the HAL's processor-overload notification (`kAudioDeviceProcessorOverload`) on JUCE's private aggregate device for this process, or on the output device. Listeners and counters live for the process, one per device watched; the notification thread only increments an atomic. A counter that restarts never lowers the count.
-- A message-thread timer (about 10 Hz) drains the ring, updates the statistics, polls the driver's count, and, when a new overrun or dropout appears, snapshots the plugins' processing times (Tracktion's per-plugin measurement, `Plugin::getCpuUsage`) to name the heaviest. The attribution is the plugin load around that moment, not an exact per-block trace; the popover says so in one line.
-- Per-plugin measurement is Tracktion's own (`TRACKTION_ENABLE_PLUGIN_CPU_MEASUREMENT`, on by default and already on before D135); diagnostics add only the block timer, whose cost is measured and recorded.
+- A message-thread timer (about 10 Hz) drains the ring, updates the statistics, polls the driver's count, and, when a new overrun or dropout appears, names the plugins recorded with its block. The popover says in one line that the times are that block's and that plugins of different tracks run at the same time.
+- Each live plugin (Tracktion's plugin node, and each Monitor FX stage) is timed in every block: two clock reads and a lock-free update of the block's three slowest, shared by the audio threads. Offline renders are not timed. The callback records only the plugin's address, which the message thread compares with the live plugins and never follows; a plugin removed since is not named. Tracktion's own measurement is a smoothed average, which hides one slow block, so it is not used. The cost of both timers is measured and recorded.
 - A device change is observed on the message thread; the ring is reset there, never while the callback writes.
 
 ## Acceptance
 
 - Injected timing samples (known durations around the budget), an unknown driver count, counter resets and device changes produce the right counts, units, statistics, reset times and summaries.
-- The block timer's cost in the callback is measured and recorded in evidence.
+- On a simulated device, one block made late by one plugin (on a track, in a rack, in Monitor FX) names that plugin with its time in that block.
+- The timers' cost in the callback is measured and recorded in evidence.
 - On the physical device (EVO 16), forcing overruns (a very small buffer under load) shows engine overruns and, where the driver reports them, dropouts, naming the loaded plugin.
 - The indicator and popover match the approved mockup in a real-component snapshot.
 
 ## Paths
 
-- Callback timer: `Source/AudioDiagnosticsProbe.h`, inserted into Tracktion's `DeviceManager::audioDeviceIOCallbackInternal` by `cmake/TracktionMidiSafety.cmake` (generated `ComposerDeviceManager.cpp`).
+- Block and plugin timers: `Source/AudioDiagnosticsProbe.h`, inserted into Tracktion's `DeviceManager::audioDeviceIOCallbackInternal` and `PluginNode::process` by `cmake/TracktionMidiSafety.cmake` (generated `ComposerDeviceManager.cpp`, `ComposerPluginNode.cpp`), and used by `Source/MonitorFx.cpp`.
 - Statistics, sessions, summary log, driver count, plugin attribution: `Source/AudioDiagnostics.{h,cpp}`, owned by `EngineHost`.
 - Readout: kit `PerformanceReadout`; call-out: `Source/AudioDiagnosticsView.h`; wiring and commands: `MainComponent`, `MainCommands.cpp`.
 - Checks: `ProjectSessionTests --audio-diagnostics` (ctest AudioDiagnostics), `--audio-diagnostics-ui [snapshot folder]` (ctest AudioDiagnosticsUI), `--audio-diagnostics-device [buffer] [instrument µs per 256 samples]` on the default device (not registered in ctest, like the other hardware modes; 77 = no device).

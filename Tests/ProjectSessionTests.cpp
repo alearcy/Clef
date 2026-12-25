@@ -634,6 +634,7 @@ int main(int argc, char** argv)
         if (argc > 1 && juce::String(argv[1]) == "--audio-diagnostics")
         {
             composer::AudioDiagnosticsChecks::run(directory);
+            composer::AudioDiagnosticsPlaybackChecks::run(directory);
             directory.deleteRecursively();
             return 0;
         }

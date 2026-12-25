@@ -167,3 +167,21 @@ Hand check in the app (2026-12-20, composer, release build of main e12d57a): rea
 - Checks: release `ctest` 116 of 116 at `-j4`, then `NodePlayerQueue`, `PartGainLifetime` and `PlaylistTiming` alone, all
   passed; `NodePlayerQueueTests` under ThreadSanitizer (`build-tsan`): passed, no report. `LoadTemplate` and
   `TranscriptionWeights` not run. Open: the composer's session on the EVO 16.
+
+## Plugins of the late block (2026-12-25)
+
+- "Heaviest when it happened" named Kontakt with 0.1 ms beside a 4.6 ms block: it showed Tracktion's smoothed plugin load. It
+  never listed Monitor FX plugins, and named a plugin inside a rack "on Master". Composer, asked whether to fix it: "Sì, correggilo".
+- Now each block records its three slowest plugins. `ProjectSessionTests --audio-diagnostics`, simulated device, 128 samples,
+  one 6 ms stall among 100 quick blocks each way: block 6.03 ms, the instrument on Violins 1 6.01 ms; the same for a Monitor FX
+  plugin (6.03 / 6.00) and for the instrument wrapped in a rack (6.05 / 6.00), each on its own track.
+- Cost on the audio threads: 29 ns per block, 20 ns per plugin and block.
+- The approved mockup's note changed with the behaviour ("Plugin times are from that block. [...]"), and a driver dropout now
+  gives its slowest block. Real-component snapshot checked.
+- Checks: release `ctest` 115 of 116 at `-j4`, then `NodePlayerQueue`, `PartGainLifetime` and `PlaylistTiming` alone, all passed;
+  `MonitorFxPublicationTests` under ThreadSanitizer: passed, no report. `LoadTemplate` (real device) and
+  `TranscriptionWeights` not run. Open: the composer's session on the EVO 16.
+- The one failure, `Stems`, crashes without this change too: `--stems` alone, 8 of 8 runs at commit `de814d5`, 2 of 8 with the
+  change. The crash reports show a thread of Tracktion's background pool running a job that is already freed, while reversed
+  copies are prepared during undo. By reading: `RenderManager::Job` tests `isRunning()` and then drops a cancelled job that
+  is still queued, which a pool thread can pick up in between. Not fixed here.

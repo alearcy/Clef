@@ -5,7 +5,7 @@
 namespace composer
 {
 // D60 fixture: a ×4 gain effect with 480 samples of latency and its gain as plugin state.
-struct MonitorGainEffect final : juce::AudioPluginInstance
+struct MonitorGainEffect : juce::AudioPluginInstance
 {
     MonitorGainEffect() : AudioPluginInstance(BusesProperties()
         .withInput("Input", juce::AudioChannelSet::stereo(), true).withOutput("Output", juce::AudioChannelSet::stereo(), true))

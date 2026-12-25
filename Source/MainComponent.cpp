@@ -1343,7 +1343,7 @@ void MainComponent::updateAudioDiagnostics()
     auto& engine = *session.engineHost().engine;
     auto& diagnostics = session.engineHost().audioDiagnostics();
     const auto project = session.file() == juce::File() ? juce::String("Untitled") : session.file().getFileNameWithoutExtension();
-    diagnostics.update(currentDevice(engine), project, [&engine, &diagnostics] { return heaviestPlugins(engine, diagnostics.snapshot().budgetMs); });
+    diagnostics.update(currentDevice(engine), project, [&](const void* plugin) { return pluginAt(plugin, engine, session.monitorFx()); });
     refreshPerformanceReadout();
 }
 void MainComponent::refreshPerformanceReadout()

@@ -1,7 +1,7 @@
 #pragma once
 // D135: audio deadline and dropout diagnostics, on the message thread. It drains the callback's probe
-// (AudioDiagnosticsProbe.h), keeps the statistics of the current diagnostic session, names the heaviest plugins
-// when a dropout or overrun appears, and appends one summary line per session to a log on a background thread.
+// (AudioDiagnosticsProbe.h), keeps the statistics of the current diagnostic session, names the slowest plugins
+// of the block when a dropout or overrun appears, and appends one summary line per session to a log on a background thread.
 #include "AudioDiagnosticsProbe.h"
 #include <tracktion_engine/tracktion_engine.h>
 #include <array>
@@ -12,6 +12,7 @@
 
 namespace composer
 {
+class MonitorFx;
 class AudioDiagnostics
 {
 public:
@@ -24,7 +25,9 @@ public:
         std::optional<int> xruns;
         bool operator==(const Device& o) const { return name == o.name && rate == o.rate && buffer == o.buffer; }
     };
-    struct Heavy { juce::String plugin, track; double ms = 0; bool atLeast = false; }; // atLeast: the measurement is capped at the budget
+    struct Place { juce::String plugin, track; };
+    struct Heavy { juce::String plugin, track; double ms = 0; }; // its time in the event's block
+    // The block that ran over; for a driver dropout, the slowest block around it (ms 0: none was seen).
     struct Event { juce::Time time; bool driver = false; double ms = 0; std::vector<Heavy> heaviest; };
     struct Snapshot
     {
@@ -45,8 +48,8 @@ public:
     ~AudioDiagnostics();
 
     // About 10 Hz. A new device, rate, buffer or project starts a new session (the old one is summarised).
-    // `heaviest` lists the plugins' current processing times, largest first; asked only when something happened.
-    void update(const Device&, const juce::String& project, const std::function<std::vector<Heavy>()>& heaviest);
+    // `placeOf` names a plugin the probe recorded, empty once it is gone; asked only when something happened.
+    void update(const Device&, const juce::String& project, const std::function<std::optional<Place>(const void*)>& placeOf);
     void reset(const juce::String& reason);
     // Summarises the current session (closing the project, quitting).
     void finish();
@@ -73,13 +76,13 @@ private:
     std::array<std::uint32_t, bins> histogram {};
     std::uint64_t histogramCount = 0;
     float worst = 0;
+    audioDiagnostics::Block slowestBefore; // the slowest block of the previous update
     std::map<juce::String, int> heaviestCounts;
     juce::ThreadPool writer { juce::ThreadPoolOptions{}.withNumberOfThreads(1).withThreadName("Audio diagnostics log") };
 };
 
-// The plugins of the open edits by their measured processing time this moment (Tracktion's per-plugin
-// measurement, a fraction of the block budget), largest first; plugins without a measurement are left out.
-std::vector<AudioDiagnostics::Heavy> heaviestPlugins(tracktion::Engine&, double budgetMs, int count = 3);
+// The plugin at an address recorded by the probe, among those of the open edits and of Monitor FX; empty when gone.
+std::optional<AudioDiagnostics::Place> pluginAt(const void* address, tracktion::Engine&, const MonitorFx&);
 // The current device as the diagnostics see it; `xruns` empty when the driver does not count them.
 AudioDiagnostics::Device currentDevice(tracktion::Engine&);
 // Tracktion's file-reading time in the last block, as a fraction of the budget; empty without a device.

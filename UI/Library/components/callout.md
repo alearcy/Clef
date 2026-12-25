@@ -76,8 +76,8 @@ the readout is hidden) and read live at 4 Hz: bold "Audio diagnostics" with "· 
 `secondary`; the device row (name, then rate · buffer · ms per block in `secondary`); 11-px bold `secondary` section
 heads DROPOUTS REPORTED BY THE DRIVER (Count, or "Not reported by this driver" in `disabled`), ENGINE OVERRUNS
 (MEASURED BY CLEF) (Blocks over budget "2 of 412,830", Block time median · p99 · worst in ms) and HEAVIEST WHEN IT
-HAPPENED (up to five events, newest first: "14:37:12 · engine overrun (7.1 ms)" or "driver dropout", then the three
-heaviest "Plugin on Track — x.x ms" in 11-px `secondary`, "≥" when the measurement is capped at the budget; "Nothing so
-far." when empty); the approximation note; "Each session is summarised in AudioDiagnostics.log" and Reset bottom
+HAPPENED (up to five events, newest first: "14:37:12 · engine overrun (7.1 ms)" or "driver dropout (slowest block 4.9 ms)", then
+the three slowest plugins of that block, "Plugin on Track — x.x ms" in 11-px `secondary`, or "No plugin took noticeable
+time"; "Nothing so far." when empty); the note on what the plugin times are; "Each session is summarised in AudioDiagnostics.log" and Reset bottom
 right. Show Audio Diagnostics toggles it; Escape or a click outside closes it.
 
