@@ -1886,8 +1886,8 @@ void LookAndFeel::drawCallOutBoxBackground(juce::CallOutBox&, juce::Graphics& g,
 {
     const bool light = isLightTheme();
     juce::DropShadow(juce::Colours::black.withAlpha(light ? 0.18f : 0.45f), 14, { 0, 4 }).drawForPath(g, path);
-    g.setColour(light ? colours::panel.interpolatedWith(juce::Colours::white, 0.65f)
-                      : colours::panel.interpolatedWith(colours::text, 0.05f));
+    // Dark themes keep `panel`: any lift reaches `field` and hides the controls inside.
+    g.setColour(light ? colours::panel.interpolatedWith(juce::Colours::white, 0.65f) : colours::panel);
     g.fillPath(path);
     g.setColour(colours::text.withAlpha(light ? 0.26f : 0.22f));
     g.strokePath(path, juce::PathStrokeType(1.25f));
