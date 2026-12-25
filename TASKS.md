@@ -30,7 +30,8 @@ Done.
 
 **2 Editing surface.**
 
-**3 Arrangement and track state.** Done.
+**3 Arrangement and track state.**
+- [D148 — Import tracks from another Clef session](Specs/D148-Import-From-Clef-Session.md)
 
 **4 Mixer and routing.** Done.
 
