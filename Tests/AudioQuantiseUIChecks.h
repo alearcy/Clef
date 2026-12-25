@@ -55,7 +55,22 @@ struct AudioQuantiseUIChecks
                 && !main.audioPanel.drawer->applyButton.isEnabled() && !main.commands.enabled(command::sliceAtAudioMarkers),
                 "D73 UI: no markers before Find markers, Quantize dimmed");
         require(main.commands.enabled(command::findAudioMarkers), "D73 UI: Find markers is available");
-        click(main.audioPanel.drawer->findButton);
+        main.audioPanel.drawer->findButton.onClick();
+        // The message loop collects the detection and has not run since the click, so it is still on: its sweep bar shows the moving light.
+        {
+            require(session.detectingTransients(part), "D73 UI: the detection runs");
+            const auto foot = main.audioPanel.bandBounds().removeFromBottom(3);
+            const auto lit = [&]
+            {
+                const auto shot = main.audioPanel.createComponentSnapshot(foot, true, 1.0f);
+                int bright = 0; // the playhead and the lines of the ruler are a few pixels, the light is a wide band
+                for (int x = 0; x < shot.getWidth(); ++x) bright += shot.getPixelAt(x, 1).getBrightness() > palette::field.getBrightness() + 0.2f;
+                return bright > shot.getWidth() / 20;
+            };
+            bool seen = lit();
+            for (int i = 0; i < 20 && !seen; ++i) { juce::Thread::sleep(80); seen = lit(); }
+            require(seen, "D73 UI: the sweep bar moves while the markers are found");
+        }
         AudioQuantiseChecks::pumpUntil([&] { return !session.detectingTransients(part); }, "D73 UI: Find markers detects the transients");
         main.refresh();
         require(session.transients(part).size() == hits.size() && main.audioPanel.lanes[0].points.size() == hits.size()

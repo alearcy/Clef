@@ -1094,6 +1094,10 @@ void paintCrossingLight(juce::Graphics& g, juce::Rectangle<float> area, float co
     g.fillRect(area.withX(x).withWidth(width));
 }
 }
+double sweepPhase(double startedMs)
+{
+    return std::fmod((juce::Time::getMillisecondCounterHiRes() - startedMs) / 1000.0, sweepSeconds) / sweepSeconds;
+}
 void paintSweepBar(juce::Graphics& g, juce::Rectangle<float> bar, double phase)
 {
     g.setColour(colours::field);

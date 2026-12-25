@@ -241,3 +241,5 @@ until the next Apply; Apply always starts again from the original positions.
   40 ms, an arrangement paint 13–27 ms, a refresh 42 ms, the idle thread 14 %. The open itself (about 1.4 s here)
   is mostly Melodyne's ARA factory and the XML parse.
 - Not verified: the composer's hand use and listening.
+- 2026-12-25: the sweep bar in the Markers band showed no moving light while the markers were found: the panel passed
+  seconds where the kit expects a phase. The kit now computes the phase (`sweepPhase`) for its three callers.
