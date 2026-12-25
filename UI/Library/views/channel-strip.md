@@ -52,3 +52,7 @@ Slots below it stay live. Snapshots `snapshots/freeze-point-live.png`, `snapshot
 A disabled track's Plugin slot and inserts end their label with "· off" and carry the tooltip "Track is disabled.
 Enable to open plugins."; a click on one shows that sentence as a call-out at the pointer instead of opening the
 plugin. Bypass, order and removal stay available. Snapshot `snapshots/disable-strip.png`.
+
+## Instrument output channel (D150)
+Its header has no arm, monitor or freeze. In place of the input it has a disabled row with the output's name (in `danger` "No output 5" when it is
+missing), there is no Plugin slot, and the freeze point works as on its instrument.

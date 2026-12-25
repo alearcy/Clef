@@ -118,3 +118,11 @@ row, unavailable while a folder disables the track; the folder menu carries Disa
 ## Bounce in Place (D82)
 On part tracks the context menu's Play and Record section carries Bounce in Place… and Bounce in Place Again after
 the freeze row; they act on the selected tracks' parts, whole. See [bounce](../views/bounce.md).
+
+## Instrument outputs (D150)
+Snapshot `snapshots/instrument-outputs-headers.png`. An instrument with output channels has a 16-px disclosure arrow before its glyph; while
+any track of the list has one, every MIDI and audio track keeps that column, so the names stay aligned. The channels are rows one step in, with a
+[rail](../components/hierarchy-rail.md) in the instrument's colour, the `trackOutput` glyph, M, S, A n and the meter. Closed, "3 outputs" follows
+the name in 11-px `secondary`. A missing output shows the warning glyph in `danger` and "No output 5" after the name. The arrow neither selects
+the track nor changes the mixer. The menu of an output channel leaves out what would part it from its instrument (hide, pin, folders, disable,
+delete, record, preset) and ends with Remove Output Channel in `danger`.

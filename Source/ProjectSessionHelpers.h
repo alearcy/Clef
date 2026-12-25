@@ -37,6 +37,8 @@ namespace te = tracktion;
 
 namespace composer
 {
+// D150 (ProjectSessionOutputs.cpp): the rack instance an output channel plays.
+te::RackInstance* outputInstance(te::AudioTrack& channel);
 // D45: marker lane list on the edit root and the composer properties on each MarkerClip.
 inline const juce::Identifier markerLaneList ("COMPOSERMARKERLANES"), markerLaneItem ("LANE"),
     markerLaneId ("id"), markerLaneName ("name"), markerLaneHeightId ("height"), markerLaneCollapsedId ("collapsed"),

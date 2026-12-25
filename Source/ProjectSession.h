@@ -818,6 +818,20 @@ public:
     juce::Result addInstrumentRack(const juce::ValueTree& track);
     juce::Result wrapInstrumentInRack(const juce::ValueTree& track);
     juce::String instrumentRack(const juce::ValueTree& track) const;
+    // D150 output channels (ProjectSessionOutputs.cpp). `track` is the instrument track or one of its channels.
+    InstrumentOutputs instrumentOutputs(const juce::ValueTree& track) const;
+    // The outputs that have a channel from now on, the locked main one aside; one undo step.
+    juce::Result setInstrumentOutputs(const juce::ValueTree& track, const std::vector<OutputChoice>&);
+    juce::Result removeOutputChannels(const std::vector<juce::ValueTree>&);
+    std::vector<juce::ValueTree> outputChannels(const juce::ValueTree& instrumentTrack) const;
+    juce::ValueTree outputInstrument(const juce::ValueTree& channel) const;
+    // "No output 5" while the instrument does not declare the channel's output, else empty.
+    juce::String missingOutput(const juce::ValueTree& channel) const;
+    bool outputsCollapsed(const juce::ValueTree& instrumentTrack, bool inMixer) const;
+    juce::String outputSource(const juce::ValueTree& outputChannel) const; // the output's name on its instrument, or missingOutput()
+    bool outputsOpen(const juce::ValueTree& instrumentTrack) const; // in the arrangement or in the mixer
+    void setOutputsCollapsed(const juce::ValueTree& instrumentTrack, bool inMixer, bool collapsed);
+    static constexpr const char* outputStaysMessage = "An output channel stays with its instrument: move the instrument track.";
     juce::String rackAtSlot(int slot, const juce::ValueTree& track) const;
     juce::Result renameRack(const juce::String& rackID, const juce::String& name);
     juce::Result deleteRack(const juce::String& rackID);
@@ -1996,8 +2010,9 @@ private:
     // rewrites a channel's output and puts it back would re-read that stale name; this writes every route as it
     // resolves now (no undo; the route itself does not change).
     void settleTrackOutputs();
-    // D81: `boundary` is the list index of the first live plugin.
-    juce::Result renderFreeze(tracktion::AudioTrack&, int boundary, const juce::File& target, const std::function<bool(float)>& progress);
+    // D81: `boundary` is the list index of the first live plugin. D150: several files are an instrument and its channels.
+    struct FreezeFile { tracktion::AudioTrack* track; int boundary; juce::File file; };
+    juce::Result renderFreeze(const std::vector<FreezeFile>&, const std::function<bool(float)>& progress);
     void applyFreeze(tracktion::AudioTrack&, const juce::String& reference, int boundary, juce::UndoManager*);
     void thawTrack(tracktion::AudioTrack&, juce::UndoManager*);
     juce::String freezeStamp(tracktion::AudioTrack&) const;
@@ -2078,6 +2093,19 @@ private:
     void loadLatencySettings();
     bool masterCreated = false;
     juce::Result deleteTracksInTransaction(const std::vector<juce::ValueTree>&, bool disconnectIncoming);
+    // D150 (ProjectSessionOutputs.cpp).
+    tracktion::AudioTrack* addOutputChannel(tracktion::AudioTrack& instrumentTrack, tracktion::RackType&, tracktion::Plugin& node, int index);
+    bool placeOutputInstance(tracktion::AudioTrack& channel, tracktion::RackType&, int firstRackOutput, bool enabled);
+    void detachOutput(tracktion::AudioTrack& channel);
+    bool isInstrumentEnabled(tracktion::AudioTrack&) const;
+    juce::Result withoutOutputs(const std::vector<juce::ValueTree>& tracks, std::vector<juce::ValueTree>& movable) const;
+    void gatherOutputs();
+    void reconcileOutputs();
+    void adoptOutputs(tracktion::AudioTrack& instrumentTrack, tracktion::RackType&, tracktion::Plugin& node);
+    bool replaceRackInstrument(tracktion::AudioTrack&, tracktion::RackType&, tracktion::Plugin& old, tracktion::Plugin& replacement);
+    void emptyInstrumentRack(tracktion::RackType&);
+    bool moveOutputsToRack(tracktion::AudioTrack&, tracktion::RackType& from, tracktion::RackType& to);
+    bool addingToRack = false; // the pending instrument joins the rack even when its track has output channels
     // Folder helpers; ids are generated here and never reused.
     juce::ValueTree folderList(bool create);
     juce::ValueTree findFolderTree(const juce::String& id) const;

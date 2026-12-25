@@ -47,9 +47,19 @@ inline int sendsWidth(const Node& node)
     return juce::roundToInt(std::ceil(width));
 }
 
+// A rail is as wide as its labels need: D150's output channels put their names on Rack Out.
+inline int railWidth(const Node& node)
+{
+    float width = 52;
+    const auto font = style::font(style::metrics::small);
+    for (const auto* pins : { &node.inputs, &node.outputs })
+        for (const auto& pin : *pins) width = std::max(width, juce::TextLayout::getStringWidth(font, pin.name) + 14.0f);
+    return juce::roundToInt(std::ceil(std::min(width, 120.0f)));
+}
+
 inline int nodeWidth(const Node& node)
 {
-    if (isEnd(node)) return 52;
+    if (isEnd(node)) return railWidth(node);
     if (node.type == rackNode::gainType) return 210;
     if (node.type == rackNode::crossoverType) return 330;
     if (node.type == rackNode::mixType) return 168;

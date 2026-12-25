@@ -34,6 +34,7 @@
 #include <stdexcept>
 #include <unordered_set>
 #include "ProjectSessionHelpers.h"
+#include "OutputChannels.h"
 
 namespace te = tracktion;
 namespace composer
@@ -246,7 +247,7 @@ juce::String ProjectSession::nextChannelName(TrackRole kind) const
     for (auto* other : channelTracks(*edit))
     {
         const auto existing = trackRole::read(other->state);
-        if (kind == TrackRole::hybrid ? existing != TrackRole::master : existing == kind) ++number;
+        if (kind == TrackRole::hybrid ? existing != TrackRole::master && existing != TrackRole::output : existing == kind) ++number;
     }
     const juce::String prefix = kind == TrackRole::fx ? "FX " : kind == TrackRole::bus ? "Bus " : "Track ";
     return prefix + juce::String(number);
@@ -489,6 +490,7 @@ void ProjectSession::rememberOutputTrack(te::AudioTrack& track, te::AudioTrack* 
 void ProjectSession::reconcileRouting()
 {
     if (edit == nullptr) return;
+    gatherOutputs(); // D150: before the ordinals are read
     const auto tracks = channelTracks(*edit);
     for (auto* track : tracks)
     {
@@ -683,7 +685,8 @@ std::vector<te::Plugin*> effectPlugins(te::AudioTrack& track)
         {
             if (!static_cast<bool>(external->state["composerInstrument"])) result.push_back(external);
         }
-        else if (auto* rack = dynamic_cast<te::RackInstance*>(plugin); rack != nullptr && !static_cast<bool>(rack->state["composerInstrument"]))
+        else if (auto* rack = dynamic_cast<te::RackInstance*>(plugin); rack != nullptr && !static_cast<bool>(rack->state["composerInstrument"])
+                 && !rack->state[outputChannel::instanceID]) // D150: an output channel's source, not an insert
             result.push_back(plugin);
         else if (builtinFx::isType(plugin->getPluginType())) // D139-D141
             result.push_back(plugin);
@@ -871,11 +874,16 @@ juce::Result ProjectSession::loadRackPreset(const juce::ValueTree& identity, con
     if (target != nullptr)
     {
         index = pluginListIndex(track->pluginList, *target);
+        if (instrumentPreset && !moveOutputsToRack(*track, *target->type, *type)) { history.undoCurrentTransactionOnly(); return juce::Result::fail("The output channels could not move to the new rack."); }
         removeRack(*edit, *target);
     }
     else if (instrumentPreset)
     {
-        if (auto* rack = instrumentRackOf(*track)) removeRack(*edit, *rack);
+        if (auto* rack = instrumentRackOf(*track))
+        {
+            if (!moveOutputsToRack(*track, *rack->type, *type)) { history.undoCurrentTransactionOnly(); return juce::Result::fail("The output channels could not move to the new rack."); }
+            removeRack(*edit, *rack);
+        }
         else if (auto* old = instrument(track)) { old->windowState->closeWindowExplicitly(); old->deleteFromParent(); }
         index = 0;
     }
@@ -985,6 +993,7 @@ juce::Result ProjectSession::setInstrumentBypassed(const juce::ValueTree& identi
     auto& history = edit->getUndoManager();
     history.beginNewTransaction(bypassed ? "Bypass instrument" : "Enable instrument");
     plugin->setEnabled(!bypassed);
+    for (auto* channel : outputChannel::channelsOf(*track)) if (auto* instance = outputInstance(*channel)) instance->setEnabled(!bypassed); // D150
     history.beginNewTransaction();
     modified = true;
     return juce::Result::ok();

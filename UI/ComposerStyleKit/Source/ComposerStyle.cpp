@@ -164,6 +164,11 @@ void drawIcon(juce::Graphics& g, Icon icon, juce::Rectangle<float> r, juce::Colo
         case Icon::trackMidi:
             p.addRoundedRectangle(2.1f, 3.6f, 15.8f, 12.8f, 1.4f);
             solid.addRectangle(6.3f, 3.6f, 2.2f, 7.1f); solid.addRectangle(11.5f, 3.6f, 2.2f, 7.1f); break;
+        case Icon::trackOutput: // D150: an output leaving its instrument
+            p.startNewSubPath(11, 3.5f); p.lineTo(4.5f, 3.5f); p.quadraticTo(3, 3.5f, 3, 5); p.lineTo(3, 15);
+            p.quadraticTo(3, 16.5f, 4.5f, 16.5f); p.lineTo(11, 16.5f);
+            p.startNewSubPath(8, 10); p.lineTo(17.5f, 10);
+            p.startNewSubPath(14, 6.5f); p.lineTo(17.5f, 10); p.lineTo(14, 13.5f); break;
         case Icon::trackAudio:
             // Separate peaks survive at 1x, even in a compact header.
             for (const auto [x, h] : { std::pair{ 2, 6 }, { 6, 14 }, { 10, 20 }, { 14, 10 }, { 18, 6 } })
@@ -1673,18 +1678,21 @@ void LookAndFeel::drawButtonText(juce::Graphics& g, juce::TextButton& b, bool, b
     }
     drawMenuCaption(g, b.getButtonText(), r.reduced(4, 0), juce::Justification::centred, ink);
 }
+void paintCheckbox(juce::Graphics& g, juce::Rectangle<float> area, bool ticked, bool enabled, float hover)
+{
+    const auto box = area.reduced(1);
+    g.setColour(colours::controlEdge.interpolatedWith(colours::secondary, hover));
+    g.drawRoundedRectangle(box, 2, 1);
+    if (!ticked) return;
+    juce::Path p; p.startNewSubPath(box.getX() + 3, box.getCentreY());
+    p.lineTo(box.getCentreX() - 1, box.getBottom() - 3); p.lineTo(box.getRight() - 2, box.getY() + 3);
+    g.setColour(enabled ? colours::accent : colours::disabled); g.strokePath(p, juce::PathStrokeType(2));
+}
 void LookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& b, bool over, bool)
 {
     auto r = b.getLocalBounds(); const auto side = juce::jmin(16, r.getHeight());
-    const auto box = r.removeFromLeft(side).withSizeKeepingCentre(side, side).toFloat().reduced(1);
-    g.setColour(colours::controlEdge.interpolatedWith(colours::secondary, motion::shown(b, motion::State::hover, over)));
-    g.drawRoundedRectangle(box, 2, 1);
-    if (b.getToggleState())
-    {
-        juce::Path p; p.startNewSubPath(box.getX() + 3, box.getCentreY());
-        p.lineTo(box.getCentreX() - 1, box.getBottom() - 3); p.lineTo(box.getRight() - 2, box.getY() + 3);
-        g.setColour(b.isEnabled() ? colours::accent : colours::disabled); g.strokePath(p, juce::PathStrokeType(2));
-    }
+    paintCheckbox(g, r.removeFromLeft(side).withSizeKeepingCentre(side, side).toFloat(), b.getToggleState(), b.isEnabled(),
+                  motion::shown(b, motion::State::hover, over));
     g.setFont(font()); g.setColour(b.isEnabled() ? colours::text : colours::disabled);
     g.drawFittedText(b.getButtonText(), r.reduced(5, 0), juce::Justification::centredLeft, 1);
     if (showsFocusRing(b)) { g.setColour(colours::accent); g.drawRoundedRectangle(controlBody(b.getLocalBounds()).toFloat().reduced(0.5f), metrics::controlRadius, 1); }

@@ -57,6 +57,7 @@ public:
     std::vector<juce::ValueTree> dockChannels() const;
     juce::Component* stripFor(const juce::ValueTree&) const;
     juce::Rectangle<int> folderBarBounds(const juce::String& folder) const;
+    juce::Rectangle<int> outputsBarBounds(const juce::ValueTree& instrument) const; // D150
     int sectionScrollRange() const;
     // Smallest height that keeps every strip's fixed bottom (pan to name) whole.
     int minimumHeight() const;
@@ -87,6 +88,7 @@ private:
     int columnWidth(const juce::ValueTree& track, int height) const;
     void syncMacroColumns();
     friend struct MixerChecks;
+    friend struct InstrumentOutputUIChecks;
     friend struct UIPerformanceChecks;
     friend struct LoadTestChecks; // E08
     friend struct TrackKindChecks;
@@ -99,7 +101,7 @@ private:
         juce::String getTooltip() override { return onTooltip ? onTooltip() : juce::String(); }
     };
     // Folder bars: one row per nesting depth above the strips, spanning their columns.
-    struct Bar { juce::String folder; int depth = 0, first = 0, last = 0; };
+    struct Bar { juce::String folder; int depth = 0, first = 0, last = 0; juce::ValueTree instrument = {}; }; // instrument: a D150 group instead of a folder
     juce::Rectangle<int> barBounds(const Bar&) const;
     // D144: the folder's name as its bar has room for it, and whole when the bar at `position` shortens it.
     juce::String shownBarName(const Bar&) const;
@@ -112,6 +114,8 @@ private:
     juce::String structureSignature() const;
     void layoutStrips();
     void paintBars(juce::Graphics&);
+    void paintOutputsBar(juce::Graphics&, const Bar&);
+    bool outputsBarOpen(const Bar&) const;
     struct Cable { float from, to; juce::Colour colour; bool active; };
     std::vector<Cable> cables() const;
     void paintCables(juce::Graphics&);

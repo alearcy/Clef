@@ -3,7 +3,7 @@
 #include <tracktion_graph/tracktion_graph.h>
 #include <tracktion_engine/../3rd_party/crill/seqlock_object.h>
 #include <tracktion_engine/playback/graph/tracktion_TracktionEngineNode.h>
-#include <tracktion_engine/playback/graph/tracktion_TrackMutingNode.h>
+#include "ComposerTrackMutingNode.h" // the build-local definition the engine is built with (D150)
 #include <tracktion_engine/playback/graph/tracktion_EditNodeBuilder.h>
 #include "TrackMidiMuteNode.h"
 #include <set>
@@ -756,6 +756,7 @@ void checkTrackStatePlayback()
 #include "TrackInputChecks.h"
 #include "TrackDisable.h"
 #include "DisablePlaybackChecks.h"
+#include "InstrumentOutputChecks.h"
 #include "InstrumentRecallPlaybackChecks.h"
 #include "ConversionMeteringChecks.h"
 #include "MixAccuracyChecks.h"

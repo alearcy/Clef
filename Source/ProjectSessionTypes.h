@@ -208,7 +208,8 @@ struct ProjectSessionTypes
     // holds FX returns, the other buses and the master, in that order.
     struct MixerLayout
     {
-        struct Column { juce::ValueTree track; juce::StringArray folders; };
+        // `instrument`: the instrument track of the column's group (D150), itself or the one an output channel belongs to.
+        struct Column { juce::ValueTree track; juce::StringArray folders; juce::ValueTree instrument = {}; };
         std::vector<Column> bank;
         std::vector<juce::ValueTree> dock;
     };
@@ -312,6 +313,18 @@ struct ProjectSessionTypes
         std::vector<RackNode> nodes;
         std::vector<RackCable> cables;
     };
+    // D150: what an instrument track can send to channels of its own. One group per instrument of its rack; an
+    // output is named by its node and its place among that instrument's outputs.
+    struct OutputChoice { juce::String node; int index = 0; bool operator==(const OutputChoice&) const = default; };
+    struct InstrumentOutput
+    {
+        int index = 0, channels = 2;
+        juce::String name, unavailable; // unavailable: why it cannot take a channel
+        bool locked = false, on = false, missing = false; // locked: the instrument track itself
+        juce::ValueTree channel;
+    };
+    struct InstrumentOutputGroup { juce::String node, name; std::vector<InstrumentOutput> outputs; };
+    struct InstrumentOutputs { juce::ValueTree track; juce::String refusal; std::vector<InstrumentOutputGroup> groups; };
     enum class MacroKind { knob, toggle, momentary };
     enum class MacroCurve { linear, equalPower, exponential, logarithmic, step };
     struct MacroMapping
@@ -571,7 +584,7 @@ struct ProjectSessionTypes
     // What a bounce would do: the given parts, else (with none) every part of the given tracks. `skipped` names the
     // tracks or parts left out with the reason ("Harp (frozen)"); `refusal` is the call-out when nothing is left.
     struct BounceSource { std::vector<juce::ValueTree> parts, tracks; };
-    struct BouncePlan { std::vector<BounceTarget> targets; juce::StringArray skipped; juce::String refusal; int tracks = 0; };
+    struct BouncePlan { std::vector<BounceTarget> targets; juce::StringArray skipped; juce::String refusal; int tracks = 0; juce::ValueTree outputsOf; }; // outputsOf: refused for this track's output channels (D150), Render stems does it
     // D127: the two selected mono audio tracks a merge takes (the upper one in the arrangement is L), why it cannot run,
     // and whether their parts line up.
     struct MergePlan { juce::ValueTree upper, lower; juce::String upperName, lowerName, refusal; bool aligned = true; };

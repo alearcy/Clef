@@ -720,6 +720,14 @@ void MainComponent::initialiseCommands()
         arrange(command::trackIconFromName), hasIconTarget);
     add(command::removeTrackIcon, "Remove Track Icon", "Track", "Take the icon off the selected tracks or folder; the MIDI, audio or folder glyph comes back", {},
         arrange(command::removeTrackIcon), hasIconTarget);
+    // D150: the selected instrument track, or the one an output channel belongs to.
+    add(command::instrumentOutputs, juce::String::fromUTF8("Instrument Outputs…"), "Track", "Choose which outputs of the selected track's instrument have their own channel; needs an instrument with more than one output", {},
+        [this] { showInstrumentOutputs(); }, [this, hasTrack] { return hasTrack() && session.instrumentOutputs(session.selectedTrackIdentity()).refusal.isEmpty(); });
+    const auto outputSelected = [this, hasTrack] { return hasTrack() && !session.isRecording() && !selectedOutputChannels().empty(); };
+    add(command::removeOutputChannel, "Remove Output Channel", "Track", "Remove the selected output channels; their outputs of the instrument are silent again", {},
+        [this] { showResult(session.removeOutputChannels(selectedOutputChannels())); refresh(); }, outputSelected);
+    add(command::toggleOutputChannels, "Show or Hide Output Channels", "Track", "Open or close the output channels of the selected instrument, in the arrangement and in the mixer", {},
+        [this] { toggleOutputChannels(); }, [this, hasTrack] { return hasTrack() && !session.outputChannels(instrumentWithOutputs()).empty(); });
     add(command::randomTrackColours, "Random Track Colours", "Track", "Give each selected track a distinct random colour, in one undo step", {},
         [this] { showResult(session.randomiseTrackColours(session.selectedTrackIdentities())); refresh(); }, hasTrack);
     add(command::trackArm, "Toggle track record enable", "Track", "Arm a track to record without starting transport; audio tracks arm independently, a MIDI arm replaces the previous one", {},

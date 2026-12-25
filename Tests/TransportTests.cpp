@@ -52,6 +52,7 @@ void checkRenderPlayback();
 void checkOfflineEffects();
 void checkFreezePlayback();
 void checkDisablePlayback(); // D83
+void checkInstrumentOutputs(); // D150
 void checkInstrumentRecallPlayback(); // F17
 void checkConversionMetering(); // E11
 void checkMixAccuracy(); // E12
@@ -618,6 +619,11 @@ int main(int argc, char** argv)
         if (argc > 1 && juce::String(argv[1]) == "--freeze")
         {
             checkFreezePlayback();
+            return 0;
+        }
+        if (argc > 1 && juce::String(argv[1]) == "--instrument-outputs")
+        {
+            checkInstrumentOutputs();
             return 0;
         }
         if (argc > 1 && juce::String(argv[1]) == "--disable")

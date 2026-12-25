@@ -34,7 +34,7 @@ inline std::optional<juce::Colour> channelColour(const ProjectSession& session, 
 {
     if (!channel.isValid()) return std::nullopt;
     const auto role = session.role(channel);
-    if (role == ProjectSession::TrackRole::hybrid) return session.trackColour(channel);
+    if (trackRole::usesTrackColour(role)) return session.trackColour(channel);
     if (role == ProjectSession::TrackRole::bus)
         for (const auto& folder : session.folders())
             if (folder.bus == channel && folder.colour.getAlpha() > 0) return folder.colour;

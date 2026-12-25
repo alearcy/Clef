@@ -1,7 +1,7 @@
 # D150 — Instrument output channels
 
 Status: spec approved 2026-12-25. [Mockup](https://claude.ai/artifact/W8Wq7UtbMvuttZ29yACAdn) approved 2026-12-25 (source in `UI/Mockups/D150`);
-implementation in progress.
+implemented and verified automatically; the composer's check in the app (acceptance 3) is open.
 History: [evidence](../Evidence/D150-Instrument-Output-Channels.md).
 
 Builds on [D59](D59-FX-Composer.md) (instrument racks), [D26](D26-FX-And-Bus-Tracks.md) (channels, sends),
@@ -56,6 +56,16 @@ instruments of one plugin are mixed, processed, automated and exported separatel
 16. **Persistence.** Channels are saved with the project and with templates, track presets and Import from Clef
     Session. DAWproject export lists them in its report when they cannot be written.
 
+## Resolved points
+
+- An instrument has at most 31 output channels.
+- Clef has no command that duplicates a track. The copies item 11 speaks of are the ones made by track presets, templates
+  and Import from Clef Session.
+- Menus have no tooltips, so an unavailable `Instrument Outputs…` gives its reason in brackets in the menu.
+- `Show or Hide Output Channels` acts on mixer and arrangement together; the bar and the arrow each act on their own view.
+- Since the automatic rack takes the instrument's place in the slot, the slot menu also opens each instrument's window.
+- The project schema does not change.
+
 ## Commands
 
 `Instrument Outputs…`, `Remove Output Channel`, `Show or Hide Output Channels`: registry commands (Actions, Commands
@@ -64,7 +74,7 @@ search, assignable, no default keystroke), in the instrument slot menu and in th
 
 ## Interface
 
-To prepare and approve before implementation: the output list, the mixer strips next to their instrument (open and
+Approved in the mockup: the output list, the mixer strips next to their instrument (open and
 collapsed), the arrangement rows, Rack Out with several inputs, the missing-output warning and the frozen group.
 Components come from `UI/Library`.
 

@@ -1,4 +1,5 @@
 #include "ProjectSession.h"
+#include "OutputChannels.h"
 #include "ArticulationDirections.h"
 #include "BuiltinFx.h"
 #include "ProjectPackage.h"
@@ -92,7 +93,7 @@ bool isInsert(const juce::ValueTree& plugin)
     const auto type = plugin[te::IDs::type].toString();
     return builtinFx::isType(type)
         || ((type == te::ExternalPlugin::xmlTypeName || type == te::RackInstance::xmlTypeName)
-            && !static_cast<bool>(plugin["composerInstrument"]));
+            && !static_cast<bool>(plugin["composerInstrument"]) && !static_cast<bool>(plugin[outputChannel::instanceID]));
 }
 void visitTree(juce::ValueTree tree, const std::function<void(juce::ValueTree&)>& visit)
 {
@@ -335,6 +336,7 @@ juce::Result ProjectSession::readImportSource(const juce::File& file, std::vecto
             ++depth;
         }
         if (source.isFolderBus(track)) continue; // the folder's row stands for its bus
+        if (trackRole::read(track) == trackRole::Role::output) continue; // D150: its instrument's row stands for it
         const auto role = trackRole::read(track);
         const juce::String kind = role == trackRole::Role::fx ? "FX" : role == trackRole::Role::bus ? "Bus"
                                 : trackKind::label(trackKind::read(track));
@@ -356,7 +358,8 @@ juce::Result ProjectSession::importFromSession(const juce::File& file, const Imp
     const SourceDocument source(state);
     Selection selection { source, choice, {} };
     for (const auto& track : source.tracks)
-        if (source.isFolderBus(track) ? selection.hasFolder(source.folderOf(track)) : choice.rows.count(SourceDocument::id(track)) != 0)
+        if (trackRole::read(track) == trackRole::Role::output ? choice.rows.count(track[outputChannel::instrumentID].toString()) != 0
+            : source.isFolderBus(track) ? selection.hasFolder(source.folderOf(track)) : choice.rows.count(SourceDocument::id(track)) != 0)
             selection.tracks.insert(SourceDocument::id(track));
     if (selection.tracks.empty()) return juce::Result::fail("Choose at least one track.");
 

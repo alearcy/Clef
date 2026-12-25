@@ -48,6 +48,7 @@ juce::String ProjectSession::disableRefusal(const juce::ValueTree& identity) con
     auto* track = edit ? channelOf(identity) : nullptr;
     if (track == nullptr) return "Track no longer exists.";
     if (trackRole::read(track->state) == TrackRole::master) return "The master track cannot be disabled.";
+    if (trackRole::read(track->state) == TrackRole::output) return "An output channel is disabled with its instrument track."; // D150
     if (isRecording()) return "Stop recording before disabling or enabling tracks.";
     if (static_cast<bool>(track->state["composerFrozen"])) return "Frozen. Unfreeze to disable.";
     if (const auto by = disablingFolder(identity); by.isNotEmpty()) return "Disabled by folder " + folder(by).name + ".";

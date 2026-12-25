@@ -289,7 +289,7 @@ void ChannelStrip::paint(juce::Graphics& g)
     {
         const auto colour = channelColour(session, target);
         const auto role2 = session.role(target);
-        const auto tint = colour.value_or(role2 != ProjectSession::TrackRole::hybrid ? roleColour(role2) : palette::divider);
+        const auto tint = colour.value_or(!trackRole::usesTrackColour(role2) ? roleColour(role2) : palette::divider);
         style::paintChannelName(g, style::controlBody(nameBox.getBounds()).toFloat(), tint);
     }
     if (!meterArea.isEmpty())
@@ -866,6 +866,17 @@ void ChannelStrip::rebuild()
             menuAnchor::mark(midi, "input");
             pushControl(midi, 24, 4);
         }
+        else if (role == ProjectSession::TrackRole::output)
+        {
+            // D150: the instrument's output it plays; in danger when the instrument has none with that number.
+            const bool missing = session.missingOutput(target).isNotEmpty();
+            const auto name = session.outputSource(target);
+            auto& source = addButton(name, missing ? "This instrument has n" + name.substring(1) + ". The channel is silent."
+                : "Output " + name + " of the instrument on " + session.trackName(session.outputInstrument(target)), [] {});
+            source.setEnabled(false);
+            if (missing) source.setColour(juce::TextButton::textColourOffId, palette::danger);
+            pushControl(source, 24, 4);
+        }
         else
         {
             auto& source = addButton(role == ProjectSession::TrackRole::fx ? "Aux sends" : "Track outputs",
@@ -979,7 +990,7 @@ void ChannelStrip::rebuild()
     const auto effectNames = session.effectNames(target);
     const int firstEffectSlot = pluginSlot ? 2 : 1;
     // D81: the freeze point sits among the inserts of a track that holds parts.
-    const bool freezable = trackRole::acceptsClips(role);
+    const bool freezable = trackRole::acceptsClips(role) || role == ProjectSession::TrackRole::output;
     const bool trackFrozen = freezable && session.trackFrozen(target);
     const int freezePoint = freezable ? session.freezePoint(target) : -1;
     freezeSlots.clear();
@@ -1208,7 +1219,7 @@ void ChannelStrip::rebuild()
 
     // ---- Fader and meter: the long throw is the only title-less control ------------------
     faderSlider.setValue(session.trackGainDb(target), juce::dontSendNotification);
-    if (role == ProjectSession::TrackRole::hybrid) faderSlider.removeColour(juce::Slider::thumbColourId);
+    if (trackRole::usesTrackColour(role)) faderSlider.removeColour(juce::Slider::thumbColourId);
     else faderSlider.setColour(juce::Slider::thumbColourId, roleColour(role));
     faderValue.setText(dbText(session.trackGainDb(target)), juce::dontSendNotification);
     Block fader;
@@ -1273,7 +1284,8 @@ juce::String ChannelStrip::modelSignature() const
         // D81: the freeze point's place and the frozen state rebuild the insert rows.
         + "|fz" + juce::String(session.trackFrozen(identity) ? (session.freezeStale(identity) ? "s" : "1") : "0")
         + juce::String(session.freezePoint(identity)) + "|fr" + juce::String(session.trackFrozen(identity) ? 0 : session.freezeRefusal(identity).length())
-        + "|off" + juce::String(session.trackDisabled(identity) ? "1" : "0"); // D83
+        + "|off" + juce::String(session.trackDisabled(identity) ? "1" : "0") // D83
+        + (session.role(identity) == ProjectSession::TrackRole::output ? "|out" + session.outputSource(identity) + session.trackName(session.outputInstrument(identity)) : juce::String()); // D150
     const auto effects = session.effectNames(identity);
     for (const auto& name : effects) signature += "|fx:" + name;
     for (int slot = 0; slot < effects.size(); ++slot)

@@ -1380,6 +1380,7 @@ bool ProjectSession::undoTransaction()
     updateAudioInputs();
     reconcileFreezes(false); // D81: a restored freeze without its file plays live
     reconcileDisabled(); // D83: the plugins follow the restored flags
+    reconcileOutputs(); // D150
     edit->restartPlayback();
     updateLowLatency();
     syncMacrosFromState();
@@ -1416,6 +1417,7 @@ bool ProjectSession::redoTransaction()
     updateAudioInputs();
     reconcileFreezes(false); // D81: a restored freeze without its file plays live
     reconcileDisabled(); // D83: the plugins follow the restored flags
+    reconcileOutputs(); // D150
     edit->restartPlayback();
     updateLowLatency();
     syncMacrosFromState();

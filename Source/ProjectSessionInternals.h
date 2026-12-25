@@ -95,6 +95,7 @@ protected:
     bool tempoTrackCollapsedState = false;
     bool mixerShownState = false, racksShownState = false;
     std::set<juce::String> mixerCollapsedState;
+    std::array<std::set<juce::String>, 2> outputsCollapsedState; // D150: instrument track IDs, arrangement then mixer
     ViewZoom viewZoomState;
     double waveformZoomState = 1;
     bool showGainLinesState = false, showEditorGainLinesState = false;

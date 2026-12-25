@@ -4,7 +4,7 @@ kind: component
 kit: composer::style::LookAndFeel::drawToggleButton
 status: kit
 tokens: [field, accent, text, controlEdge]
-used-in: [fx-rack, settings, transcription, stem-separation, import-session]
+used-in: [fx-rack, settings, transcription, stem-separation, import-session, callout]
 snapshot: snapshots/settings.png
 ---
 
@@ -16,6 +16,8 @@ A boolean setting with a visible label ("Skip first note", settings switches).
 ## Anatomy
 `juce::ToggleButton`: a small `field` box with a `controlEdge` edge, an `accent` check when on, the label
 to its right in `text`.
+
+A list row that is a whole checkbox (D150's output list) draws the same box with `style::paintCheckbox(g, box, ticked, enabled, hover)`.
 
 ## Behaviour
 Changing it invokes a registry command (one per row when it belongs to a row, as in the Articulation

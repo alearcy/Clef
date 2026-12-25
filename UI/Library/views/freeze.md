@@ -32,3 +32,7 @@ Approved boards: https://claude.ai/artifact/CbXZB1zBiXYCMbFjWc4yMP (1 arrangemen
 - The out-of-date question lists the track names in its body, without the board's "Frozen at 96 bpm" rows (the
   question form has no rows).
 - Frozen slots keep a disabled power glyph instead of hiding it, and end their label with "· frozen".
+
+## Instrument with outputs (D150)
+Snapshot `snapshots/instrument-outputs-freeze.png`. Freezing any channel of the group freezes all of it: the card says "Freezing Strings and 3
+outputs" and has a row per channel, which advance together because they are one pass.

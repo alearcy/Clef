@@ -308,6 +308,15 @@ void Arrangement::Timeline::selectHeaderRow(juce::Point<float> position, bool ex
         repaint();
         return;
     }
+    // D150: the arrow opens and closes the instrument's output channels here; the mixer has its own.
+    if (outputArrowArea(row).expanded(2.0f).contains(position))
+    {
+        const auto track = owner.session.trackIdentity(rowData.track);
+        owner.session.setOutputsCollapsed(track, false, !owner.session.outputsCollapsed(track, false));
+        if (owner.onChanged) owner.onChanged();
+        repaint();
+        return;
+    }
     // A macro lane's header selects the channel it belongs to.
     if (owner.session.selectTrack(rowData.owner(), extend))
     {
@@ -556,7 +565,7 @@ void Arrangement::Timeline::mouseDown(const juce::MouseEvent& e)
             // them all; a release without a drag then selects that track alone.
             const int pressed = rowAt(e.position.y);
             const auto& selected = owner.session.selectedTrackIdentities();
-            deferredHeaderSelect = !e.mods.isShiftDown() && pressed >= 0 && !rows[static_cast<size_t>(pressed)].isFolder
+            deferredHeaderSelect = !e.mods.isShiftDown() && pressed >= 0 && !outputArrowArea(pressed).expanded(2.0f).contains(e.position) && !rows[static_cast<size_t>(pressed)].isFolder
                 && rows[static_cast<size_t>(pressed)].track >= 0 && selected.size() > 1
                 && std::find(selected.begin(), selected.end(), owner.session.trackIdentity(rows[static_cast<size_t>(pressed)].track)) != selected.end();
             if (!deferredHeaderSelect) selectHeaderRow(e.position, e.mods.isShiftDown());

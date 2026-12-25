@@ -52,6 +52,10 @@ glyph-only opener is `style::DisclosureGlyphButton` (`setOpen`); a row opener wi
 ▸ or ▾ character: at 10 px it reads as a dot. Menu buttons keep "▾" in their label text; the kit draws it as this chevron
 (`drawMenuCaption`, also used by the ComboBox and by custom captions), so never paint that character with `drawText`.
 
+## Instrument output (D150)
+`Icon::trackOutput`, an arrow leaving a box, is the kind glyph of an instrument's output channel, where MIDI and audio tracks have
+`trackMidi` and `trackAudio`. A channel whose output is missing shows the warning glyph in `danger` instead.
+
 ## Metrics
 18-pixel glyph inside a 28-pixel target (`toolTarget`) for tools and transport; 14-pixel glyphs in
 lane headers (`laneHeaderButton`). Cursors are 26-pixel artwork with a dark halo.

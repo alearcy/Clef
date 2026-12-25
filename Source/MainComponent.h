@@ -169,6 +169,7 @@ friend struct TemplateUIChecks;
     friend struct MergeUIChecks; // D127
     friend struct StemChecks; // D146
     friend struct TrackIconChecks; // D149
+    friend struct InstrumentOutputUIChecks; // D150
     friend struct ProjectTabChecks; // D111
     friend class ProjectTabs;
     // inlineNotes: the arrangement's inline parts (D49) edit the shared note selection.
@@ -267,6 +268,7 @@ friend struct TemplateUIChecks;
     void runResample(const std::vector<juce::ValueTree>& tracks, const ProjectSession::ResampleSettings& settings);
     void runMerge(const std::vector<juce::ValueTree>& tracks, bool swap);
     void bounceAgain();
+    void refuseBounce(const ProjectSession::BouncePlan&);
     void runBounce(const ProjectSession::BounceSettings&, const ProjectSession::BounceSource&);
     BounceDialog* bounceDialogContent() const;
     void afterAraRender(const juce::String& verb, const juce::String& reason, const juce::String& outcome, std::function<void()> then);
@@ -482,6 +484,11 @@ friend struct TemplateUIChecks;
     // control of that kind when it is on screen, otherwise at the pointer.
     juce::PopupMenu::Options menuOptions(juce::Component* clicked, std::initializer_list<juce::String> kinds);
     void showInstrumentMenu(juce::Component* clicked = nullptr);
+    // D150: the output channels of the selected track's instrument (the selected track, or the owner of a selected channel).
+    juce::ValueTree instrumentWithOutputs() const;
+    std::vector<juce::ValueTree> selectedOutputChannels() const;
+    void showInstrumentOutputs(juce::Component* clicked = nullptr);
+    void toggleOutputChannels();
     // UI10.7: the plugin picker, opened beside the slot that asked.
     void showInstrumentPicker(juce::Component* clicked = nullptr);
     void showEffectPicker(int at = -1, juce::Component* clicked = nullptr, const juce::ValueTree& channel = {});

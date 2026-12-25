@@ -113,7 +113,8 @@ private:
         if (!primed) { out.swapWith(preparedOutput); primed = true; }
         out.clear();
         // Share PluginNode's exact block snapshot, not a new mid-block atomic read.
-        if (!muteState.shouldTrackBeAudible() || muteState.wasJustMuted() || source.midi.size() > 2048)
+        // D150: the notes also reach an instrument heard only through its output channels.
+        if (!muteState.composerPassesNotes(outputGate) || source.midi.size() > 2048)
         {
             release(out);
             return; // Oversized bursts fail closed: release owned voices, never allocate or send untracked note-ons.

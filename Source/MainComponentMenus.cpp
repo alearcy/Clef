@@ -10,6 +10,7 @@
 #include "SettingsPanel.h"
 #include "MarkerList.h"
 #include "MenuAnchor.h"
+#include "InstrumentOutputsView.h"
 #include "PluginPicker.h"
 #include "SidechainHeader.h"
 #include <algorithm>
@@ -705,10 +706,25 @@ void MainComponent::showInstrumentMenu(juce::Component* clicked)
     addQuarantineItems(menu, hosted, 40);
     addAction(1, command::discoverPlugins, "Discover plugins...", true);
     addAction(2, command::instrumentEditor, rack ? "Open instrument rack" : "Open instrument editor", !empty && !held);
+    // D150: the instruments in the rack open from here too, as before the rack was made.
+    std::vector<juce::String> inside;
+    if (rack)
+        for (const auto& group : session.instrumentOutputs(selected).groups)
+        {
+            menu.addItem(20 + static_cast<int>(inside.size()), "Open " + group.name, !session.trackDisabled(selected) && !session.trackFrozen(selected));
+            inside.push_back(group.node);
+        }
     addAction(3, command::removeInstrument, rack ? "Remove instrument rack" : "Remove instrument", !empty);
     // D59.3a: an instrument rack in the slot; with one there, an instrument chosen below joins it.
     addAction(4, command::newInstrumentRack, "New instrument rack", empty && !session.isLoadingInstrument());
     addAction(5, command::wrapInstrumentRack, "Wrap in rack", !empty && !rack && !session.isLoadingInstrument());
+    {
+        menu.addSeparator();
+        const auto refusal = session.instrumentOutputs(selected).refusal; // D150
+        addAction(7, command::instrumentOutputs, instrumentOutputsLabel(refusal), refusal.isEmpty());
+        if (!session.outputChannels(selected).empty())
+            addAction(8, command::toggleOutputChannels, session.outputsOpen(selected) ? "Hide Output Channels" : "Show Output Channels", true);
+    }
     if (rack) menu.addSectionHeader("An instrument chosen below joins the rack");
     menu.addSeparator();
     // UI10.7: no menu lists plugins; the picker chooses.
@@ -717,7 +733,7 @@ void MainComponent::showInstrumentMenu(juce::Component* clicked)
     juce::Component::SafePointer<MainComponent> safe(this);
     const auto selectedTrack = session.selectedTrackIdentity();
     menu.showMenuAsync(menuOptions(clicked, { "instrument" }),
-        [safe, list, selectedTrack](int id)
+        [safe, list, selectedTrack, inside, anchor = juce::Component::SafePointer<juce::Component>(clicked)](int id)
         {
             if (!safe || id == 0) return;
             if (id == 1) { safe->showPluginSettings(); return; }
@@ -737,10 +753,57 @@ void MainComponent::showInstrumentMenu(juce::Component* clicked)
             if (!selectTarget()) return;
             if (id == 2) safe->openEffectEditor(-1);
             else if (id == 3) safe->showResult(safe->session.removeInstrument());
+            else if (id == 7) { safe->showInstrumentOutputs(anchor.getComponent()); return; }
+            else if (id == 8) { safe->toggleOutputChannels(); return; }
             else if (id == 4 || id == 5) { safe->putInstrumentRack(id == 5); return; }
+            else if (id >= 20 && id - 20 < static_cast<int>(inside.size()))
+                safe->showResult(safe->session.showRackNodeEditor(safe->session.instrumentRack(selectedTrack), inside[static_cast<size_t>(id - 20)]));
             else if (id >= 10 && id - 10 < list.size()) safe->showResult(safe->session.loadInstrument(list[id - 10]));
             safe->refresh();
         });
+}
+juce::ValueTree MainComponent::instrumentWithOutputs() const
+{
+    const auto track = session.selectedTrackIdentity();
+    const auto owner = session.outputInstrument(track);
+    return owner.isValid() ? owner : track;
+}
+std::vector<juce::ValueTree> MainComponent::selectedOutputChannels() const
+{
+    std::vector<juce::ValueTree> result;
+    for (const auto& track : freezeTargets())
+        if (session.role(track) == ProjectSession::TrackRole::output) result.push_back(track);
+    return result;
+}
+void MainComponent::toggleOutputChannels()
+{
+    const auto track = instrumentWithOutputs();
+    const bool open = session.outputsOpen(track);
+    for (const bool inMixer : { false, true }) session.setOutputsCollapsed(track, inMixer, open);
+    refresh();
+}
+void MainComponent::showInstrumentOutputs(juce::Component* clicked)
+{
+    const auto shown = session.selectedTrackIdentity();
+    auto outputs = session.instrumentOutputs(shown);
+    if (outputs.refusal.isNotEmpty()) { showStatus(outputs.refusal, true); return; }
+    auto* mixerStrip = mixer.stripFor(shown);
+    if (clicked == nullptr) clicked = menuAnchor::requested().getComponent();
+    for (auto* root : { static_cast<juce::Component*>(&strip), mixerStrip })
+        if (clicked == nullptr && root != nullptr) clicked = menuAnchor::find(*root, "instrument");
+    if (clicked == nullptr && mixerStrip != nullptr && menuAnchor::onScreen(*mixerStrip)) clicked = mixerStrip;
+    const auto track = outputs.track;
+    auto view = std::make_unique<InstrumentOutputsView>(session, std::move(outputs));
+    juce::Component::SafePointer<MainComponent> safe(this);
+    view->onClose = [safe, track](const std::vector<ProjectSession::OutputChoice>& chosen)
+    {
+        if (!safe) return;
+        safe->showResult(safe->session.setInstrumentOutputs(track, chosen));
+        safe->refresh();
+    };
+    auto& box = juce::CallOutBox::launchAsynchronously(std::move(view),
+        clicked != nullptr && menuAnchor::onScreen(*clicked) ? clicked->getScreenBounds() : arrangement.getScreenBounds().withSizeKeepingCentre(1, 1), nullptr);
+    box.setLookAndFeel(&look);
 }
 void MainComponent::showBrowser(Browser::Segment segment)
 {

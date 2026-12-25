@@ -14,8 +14,10 @@ inline constexpr const char* busValue = "bus";
 // D29: the master is one channel role like the others, so its identity, plugin chain and
 // undo history stay in the same Tracktion state as every other channel.
 inline constexpr const char* masterValue = "master";
+// D150: a further audio output of the instrument of another track (Source/OutputChannels.h).
+inline constexpr const char* outputValue = "output";
 
-enum class Role { hybrid, fx, bus, master };
+enum class Role { hybrid, fx, bus, master, output };
 
 inline Role read(const juce::ValueTree& trackState)
 {
@@ -23,6 +25,7 @@ inline Role read(const juce::ValueTree& trackState)
     if (value == fxValue) return Role::fx;
     if (value == busValue) return Role::bus;
     if (value == masterValue) return Role::master;
+    if (value == outputValue) return Role::output;
     // Absent or unknown values keep every older project on the established hybrid track.
     return Role::hybrid;
 }
@@ -32,6 +35,7 @@ inline juce::String toString(Role role)
     if (role == Role::fx) return fxValue;
     if (role == Role::bus) return busValue;
     if (role == Role::master) return masterValue;
+    if (role == Role::output) return outputValue;
     return hybridValue;
 }
 
@@ -41,11 +45,14 @@ inline juce::String label(Role role)
     if (role == Role::fx) return "FX";
     if (role == Role::bus) return "BUS";
     if (role == Role::master) return "MASTER";
+    if (role == Role::output) return "OUT";
     return {};
 }
 
 // Clip lanes belong to hybrid tracks only; MIDI and instruments to MIDI tracks only (trackKind::isMidi).
 inline bool acceptsClips(Role role) { return role == Role::hybrid; }
+// Tracks and instrument output channels show their track colour; FX returns, buses and the master their role's.
+inline bool usesTrackColour(Role role) { return role == Role::hybrid || role == Role::output; }
 // FX returns feed from sends only: a send from a return would close an audio loop.
 // The master ends the signal path, so it never sends either.
 inline bool acceptsSends(Role role) { return role != Role::fx && role != Role::master; }
@@ -60,6 +67,20 @@ inline int pinnedRank(Role role)
     if (role == Role::fx) return 1;
     if (role == Role::master) return 2;
     return -1;
+}
+}
+
+// D150: the instrument track an output channel belongs to, by its ID; an invalid tree for every other track.
+namespace outputChannel
+{
+inline const juce::Identifier instrumentID { "composerOutputOf" };
+
+inline juce::ValueTree instrumentState(const juce::ValueTree& edit, const juce::ValueTree& track)
+{
+    if (trackRole::read(track) != trackRole::Role::output) return {};
+    const auto id = track[instrumentID].toString();
+    for (auto child : edit) if (child.hasType("TRACK") && child["id"].toString() == id) return child;
+    return {};
 }
 }
 

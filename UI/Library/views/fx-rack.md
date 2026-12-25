@@ -66,3 +66,7 @@ snapshot row (Store A, A, morph fader, B, Store B, "Morph n %"). Map mode: dashe
 mappable controls, solid edge + accent arc on mapped ones; the mapping editor is a
 [callout](../components/callout.md). LFO, Envelope and Pump nodes: shape segments, a `canvas` shape
 box (`capDark` curve, `accent` live dot), knob cells, one target row each ("→ Gain › Pan").
+
+## Rack Out with output channels (D150)
+Snapshot `snapshots/instrument-outputs-rack.png`. Rack Out has a pin per output channel, named as the channel, and its audio pin is
+"Audio (Strings)". The In and Out rails are 52 px wide and grow with their longest label up to 120 px.

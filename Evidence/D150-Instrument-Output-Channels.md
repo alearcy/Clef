@@ -27,3 +27,28 @@ Tracktion calls `enableAllBuses` on load and maps outputs per `RackInstance`.
 
 - Specification: 2026-12-25 ("Approvo la spec"), including items 3, 14 and 15.
 - Mockup, five boards: 2026-12-25 ("Approvo il mockup"). Checked with a local render; the page online was not seen here.
+
+## Probe (2026-12-25)
+
+- Kontakt 7 declares 59 outputs (64 channels), about 20 µs per silent block with all of them; Falcon 17 stereo outputs, about 12 µs.
+- The instrument is processed once per block whatever the number of channels.
+- Schema stays 3.
+
+## Implementation notes (2026-12-25)
+
+- Stems and freezes of ordinary tracks now build their sidechain and send sources through the same helper as output channels
+  (`addInstruments`, `placeSources`), because a channel's stem was silent without its instrument.
+- An assertion (`tracktion_Plugin.cpp:527`) in the audio test came from the test: a reopened project has its own live graph at another block
+  size. The test frees that graph before rendering.
+- The window test prints one assertion (`juce_Component.cpp`, `grabKeyboardFocus`). By reading, it comes from `MainComponent::showView`, older
+  than D150, which gives the arrangement the focus while the test's window is not on screen. Not confirmed with a debugger.
+- Compared with the mockup by eye in the three themes from `ProjectSessionTests --instrument-outputs-ui <folder>`. Corrected: Rack Out cut
+  "Audio (Strings)", the header shortened "Ambient" beside "No output 5", the list cut its eighth row.
+
+## Checks (2026-12-25)
+
+- `ctest --test-dir build-tracktion-matched -LE needs- -j 6`: 116 of 116 passed in 140 s, `InstrumentOutputs` (sound: null, solo, mute, freeze,
+  stems, persistence) and `InstrumentOutputsUI` (window) new among them. `-L needs-melodyne`: 5 of 5. `PlaylistTiming` alone: passed.
+  Not run: `LoadTemplate`, `StemsWeights` and `TranscriptionWeights`.
+- The registered-action count is 648.
+- Tested with a synthetic instrument; the real Kontakt was only probed for its outputs. Its use in the app is the composer's check.

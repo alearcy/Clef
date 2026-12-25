@@ -1,4 +1,5 @@
 #include "ArrangementTimeline.h"
+#include "InstrumentOutputsView.h"
 
 
 namespace composer
@@ -442,7 +443,7 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
             g.setColour(style::colours::automationHeader);
             g.fillRect(x0, y + automationLane::gutter, width0, rowHeight - automationLane::gutter);
             const auto laneOwner = trackAt(row.laneOf);
-            if (owner.session.role(laneOwner) == ProjectSession::TrackRole::hybrid || owner.session.trackHasColour(laneOwner))
+            if (trackRole::usesTrackColour(owner.session.role(laneOwner)) || owner.session.trackHasColour(laneOwner))
             {
                 g.setColour(trackColourAt(row.laneOf));
                 g.fillRect(x0, y, 4, rowHeight);
@@ -489,7 +490,7 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
         const auto role = owner.session.role(identity);
         // Part tracks always carry their effective track colour (default, folder-inherited or custom)
         // on the 4px header stripe; routing tracks only show a stripe when explicitly coloured.
-        if (role == ProjectSession::TrackRole::hybrid || owner.session.trackHasColour(identity))
+        if (trackRole::usesTrackColour(role) || owner.session.trackHasColour(identity))
         {
             g.setColour(trackColourAt(track));
             g.fillRect(x0, y, 4, rowHeight);
@@ -502,12 +503,13 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
         // The library's selection edge over the tinted header (composer request 2026-12-21: the tint alone was
         // hard to read); the track's lane carries a faint accent wash across the timeline too.
         if (rowSelected) style::paintSelectionEdge(g, { x0, y, width0, rowHeight });
-        int nameX = x0 + 10;
+        int nameX = x0 + 10 + arrowRoom(role);
         const auto layout = headerLayout(width0 - keybedWidthFor(row.track), rowHeight, headerKind(role, row.isFolder));
         const int lineY = y + layout.line.getY();
         const int nameLine = layout.line.getHeight();
-        auto nameWidth = std::max(20, layout.nameRight - 6) - 4;
-        if (const auto badge = trackRole::label(role); badge.isNotEmpty())
+        auto nameWidth = std::max(20, layout.nameRight - 6) - 4 - arrowRoom(role);
+        const bool output = role == ProjectSession::TrackRole::output; // D150: its glyph says so, not a badge
+        if (const auto badge = trackRole::label(role); badge.isNotEmpty() && !output)
         {
             // The master badge carries a longer word, so its chip grows instead of clipping.
             g.setFont(float(style::metrics::small));
@@ -539,16 +541,23 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
             g.setFont(13.0f);
         }
         // D100: the kind glyph leads a MIDI or audio track's name, in secondary; D149: the track's icon replaces it.
-        if (role == ProjectSession::TrackRole::hybrid)
+        // D150: an output channel's own glyph, or a warning when its instrument has no such output; an instrument with
+        // output channels has the arrow that shows them.
+        const auto missing = output ? owner.session.missingOutput(identity) : juce::String();
+        if (const auto arrow = outputArrowArea(r); !arrow.isEmpty())
+            style::drawDisclosure(g, arrow, !filter.isEmpty() || !owner.session.outputsCollapsed(identity, false), palette::text);
+        if (role == ProjectSession::TrackRole::hybrid || output)
         {
             const auto icon = headerIconArea(r);
-            if (!style::drawTrackIcon(g, shownHeaderIcon(r), icon, palette::secondary))
+            if (output)
+                style::drawIcon(g, missing.isEmpty() ? style::Icon::trackOutput : style::Icon::warning, icon, missing.isEmpty() ? palette::secondary : palette::danger);
+            else if (!style::drawTrackIcon(g, shownHeaderIcon(r), icon, palette::secondary))
                 style::drawIcon(g, trackKind::isAudio(identity) ? style::Icon::trackAudio : style::Icon::trackMidi, icon, palette::secondary);
             nameX += static_cast<int>(icon.getWidth()) + 6;
             nameWidth = std::max(0, nameWidth - static_cast<int>(icon.getWidth()) - 6);
         }
         // D50: a small pin glyph marks tracks pinned to the top by the user.
-        if (owner.session.pinnedTop(identity))
+        if (!output && owner.session.pinnedTop(identity))
         {
             const float pinGlyph = 11.0f;
             style::drawIcon(g, style::Icon::pin,
@@ -582,6 +591,14 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
             const bool showTranspose = role == ProjectSession::TrackRole::hybrid && !owner.session.followsTransposition(identity)
                                     && transpose::anyNonZero(owner.session.transpositions());
             if (showTranspose) nameWidth -= 20;
+            // D150: beside the name, the outputs a closed instrument keeps, or the output this channel misses.
+            const auto note = missing.isNotEmpty() ? missing
+                : row.outputs > 0 && filter.isEmpty() && owner.session.outputsCollapsed(identity, false) ? outputCountText(row.outputs) : juce::String();
+            const int noteWidth = note.isEmpty() ? 0 : juce::GlyphArrangement::getStringWidthInt(style::font(style::metrics::small), note) + 8;
+            // It may run under the automation button, which shows on hover only while the track has no curve.
+            if (noteWidth > 0 && owner.session.automatedParameterCount(identity) == 0) nameWidth += 32;
+            const bool noted = noteWidth > 0 && nameWidth >= noteWidth + 36;
+            if (noted) nameWidth -= noteWidth;
             g.setFont(style::font(style::metrics::heading).boldened());
             const juce::Rectangle<int> nameArea(nameX, lineY, std::max(0, nameWidth), nameLine);
             const auto shown = shownHeaderName(g, r, name, nameArea.getWidth());
@@ -591,6 +608,14 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
             // D83: a disabled track's name is drawn `disabled`.
             g.setColour(owner.session.trackDisabled(identity) ? palette::disabled : hiddenMatch ? palette::secondary : palette::text);
             g.drawText(shown, nameArea, juce::Justification::centredLeft);
+            if (noted)
+            {
+                const int after = nameX + std::min(nameArea.getWidth(), juce::GlyphArrangement::getStringWidthInt(g.getCurrentFont(), shown)) + 6;
+                g.setFont(style::font(style::metrics::small));
+                g.setColour(palette::secondary);
+                g.drawText(note, after, lineY, noteWidth, nameLine, juce::Justification::centredLeft, false);
+                g.setFont(style::font(style::metrics::heading).boldened());
+            }
             // D78 board 1: a track that plays as written while the project is transposed shows the crossed glyph
             // after its name.
             if (showTranspose)
@@ -618,10 +643,8 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
             ? rows[static_cast<size_t>(r + 1)].depth : 0;
         auto folder = row.isFolder ? folderOf(row.folderID).parent
                                    : owner.session.trackFolder(owner.session.trackIdentity(row.owner()));
-        for (int level = row.depth - 1; level >= 0 && folder.isNotEmpty(); --level, folder = folderOf(folder).parent)
+        const auto rail = [&](int level, juce::Colour railColour)
         {
-            const auto colour = folderOf(folder).colour;
-            const auto railColour = colour.getAlpha() > 0 ? colour : palette::accent;
             const int gx = left + level * indentStep;
             g.setColour(palette::canvas.interpolatedWith(railColour, style::isLightTheme() ? 0.11f : 0.14f));
             g.fillRect(gx, top(r), indentStep, height(r));
@@ -632,6 +655,16 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
                 g.setColour(railColour.withAlpha(0.75f));
                 g.fillRect(gx, top(r) + height(r) - 2, indentStep - 2, 2);
             }
+        };
+        int level = row.depth - 1;
+        // D150: an output channel and its lanes hang from their instrument, in its colour.
+        if (!row.isFolder)
+            if (const auto instrument = owner.session.outputInstrument(owner.session.trackIdentity(row.owner())); instrument.isValid())
+                rail(level--, owner.session.trackColour(instrument));
+        for (; level >= 0 && folder.isNotEmpty(); --level, folder = folderOf(folder).parent)
+        {
+            const auto colour = folderOf(folder).colour;
+            rail(level, colour.getAlpha() > 0 ? colour : palette::accent);
         }
     }
     paintInlineKeybeds(g, left);

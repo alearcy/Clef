@@ -400,6 +400,30 @@ composer_write_if_changed("${_te_generated}/ComposerEditPlaybackContext.cpp" "${
 composer_replace_unique(playback "#include \"playback/tracktion_EditPlaybackContext.cpp\""
     "#include \"${CMAKE_SOURCE_DIR}/Source/AudioRecordQueue.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/WorkerInterval.h\"\n#include \"${_te_generated}/ComposerEditPlaybackContext.cpp\"")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_te_module}/playback/tracktion_EditPlaybackContext.cpp")
+# D150: an instrument track heard only through its output channels (Source/OutputChannels.h) keeps receiving its
+# notes: its clip states count as played, and its MIDI gate passes, while any of those channels is played.
+file(READ "${_te_module}/playback/graph/tracktion_TrackMutingNode.h" mutingHeader)
+composer_replace_unique(mutingHeader "    bool shouldTrackMidiBeProcessed() const;"
+    "    bool shouldTrackMidiBeProcessed() const;\n\n    /** False while the track's notes must be held back, in the block being processed. */\n    bool composerPassesNotes (bool leavingTrack) const   { return wasBeingPlayedFlag || (! leavingTrack && composerOutputsPlayed); }")
+composer_replace_unique(mutingHeader "    bool wasBeingPlayedFlag = false;"
+    "    std::vector<juce::ReferenceCountedObjectPtr<Track>> composerOutputs;\n    bool composerClips = false, composerOutputsPlayed = false;\n    bool wasBeingPlayedFlag = false;")
+file(READ "${_te_module}/playback/graph/tracktion_TrackMutingNode.cpp" mutingNode)
+composer_replace_unique(mutingNode "    wasBeingPlayedFlag = t.shouldBePlayed();"
+    "    composerClips = muteForInputsWhenRecording;\n    if (auto* composerTrack = dynamic_cast<AudioTrack*> (&t))\n        for (auto* output : ::composer::outputChannel::channelsOf (*composerTrack))\n            composerOutputs.emplace_back (output);\n\n    composerOutputsPlayed = composerAnyOutputPlayed();\n    wasBeingPlayedFlag = t.shouldBePlayed() || (composerClips && composerOutputsPlayed);")
+composer_replace_unique(mutingNode "    const bool isPlayingNow = isBeingPlayed();"
+    "    composerOutputsPlayed = composerAnyOutputPlayed();\n    const bool isPlayingNow = isBeingPlayed();")
+composer_replace_unique(mutingNode "    bool playing = track != nullptr ? track->shouldBePlayed() : ! edit.areAnyTracksSolo();"
+    "    bool playing = track != nullptr ? track->shouldBePlayed() || (composerClips && composerOutputsPlayed) : ! edit.areAnyTracksSolo();")
+composer_replace_unique(mutingHeader "    bool isBeingPlayed() const;"
+    "    bool isBeingPlayed() const;\n    bool composerAnyOutputPlayed() const\n    {\n        for (auto& output : composerOutputs)\n            if (output->shouldBePlayed())\n                return true;\n\n        return false;\n    }")
+composer_write_if_changed("${_te_generated}/ComposerTrackMutingNode.h" "${mutingHeader}")
+composer_write_if_changed("${_te_generated}/ComposerTrackMutingNode.cpp" "${mutingNode}")
+composer_replace_unique(playback "#include \"playback/graph/tracktion_TrackMutingNode.h\""
+    "#include \"${CMAKE_SOURCE_DIR}/Source/OutputChannels.h\"\n#include \"${_te_generated}/ComposerTrackMutingNode.h\"")
+composer_replace_unique(playback "#include \"playback/graph/tracktion_TrackMutingNode.cpp\""
+    "#include \"${_te_generated}/ComposerTrackMutingNode.cpp\"")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_te_module}/playback/graph/tracktion_TrackMutingNode.h"
+    "${_te_module}/playback/graph/tracktion_TrackMutingNode.cpp")
 file(WRITE "${_te_generated}/ComposerTracktionPlayback.cpp" "${playback}")
 file(READ "${_te_module}/plugins/external/tracktion_ExternalPlugin.cpp" external)
 composer_replace_unique(external "    static constexpr int lowChannel = 2, highChannel = 16;"
@@ -431,6 +455,8 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_te_module}/pl
 file(READ "${_te_module}/tracktion_engine_plugins.cpp" plugins)
 composer_replace_unique(plugins "#include \"plugins/external/tracktion_ExternalPlugin.cpp\""
     "#include \"${CMAKE_SOURCE_DIR}/Source/TracktionMpeOwnership.h\"\n#include \"${_te_generated}/ComposerExternalPlugin.cpp\"")
+composer_replace_unique(plugins "#include \"playback/graph/tracktion_TrackMutingNode.h\""
+    "#include \"${_te_generated}/ComposerTrackMutingNode.h\"") # D150: one definition in both TUs
 composer_replace_unique(plugins "#include \"plugins/tracktion_PluginManager.cpp\""
     "#include \"${_te_generated}/ComposerPluginManager.cpp\"")
 # D123: an ARA plugin telling the host its content changed (RePitch does it after every region update) made
@@ -522,6 +548,10 @@ file(READ "${_te_module}/model/tracks/tracktion_AudioTrack.cpp" articulationAudi
 composer_replace_unique(articulationAudioTrack
     "        tracktion::mergeInMidiSequence (*mc, std::move (ms), toDuration (startTime), automationType);"
     "        if (! composer::directions::canMergeRecording (*mc, ms, startTime)) return false;\n        tracktion::mergeInMidiSequence (*mc, std::move (ms), toDuration (startTime), automationType);")
+# D150: an output channel follows the mute and solo of its instrument track besides its own.
+composer_replace_unique(articulationAudioTrack
+    "    if (areAnyTracksSolo && isInputTrackSolo (*this))\n        return true;"
+    "    if (auto* instrument = ::composer::outputChannel::instrumentOf (*this))\n        return ::composer::outputChannel::audible (*this, *instrument, areAnyTracksSolo);\n\n    if (areAnyTracksSolo && isInputTrackSolo (*this))\n        return true;")
 composer_absolute_includes(articulationAudioTrack "${_te_module}/model/tracks")
 composer_write_if_changed("${_te_generated}/ComposerArticulationAudioTrack.cpp" "${articulationAudioTrack}")
 file(READ "${_te_module}/model/clips/tracktion_MidiClip.cpp" articulationMidiClip)
@@ -689,7 +719,7 @@ foreach(module tracktion_graph tracktion_engine)
             file(READ "${source}" tu)
             if(module STREQUAL "tracktion_engine" AND sourceName STREQUAL "tracktion_engine_model_2.cpp")
                 composer_replace_unique(tu "#include \"model/tracks/tracktion_AudioTrack.cpp\""
-                    "#include \"${CMAKE_SOURCE_DIR}/Source/ArticulationDirections.h\"\n#include \"${_te_generated}/ComposerArticulationAudioTrack.cpp\"")
+                    "#include \"${CMAKE_SOURCE_DIR}/Source/ArticulationDirections.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/OutputChannels.h\"\n#include \"${_te_generated}/ComposerArticulationAudioTrack.cpp\"")
                 composer_replace_unique(tu "#include \"model/export/tracktion_RenderManager.cpp\""
                     "#include \"${_te_generated}/ComposerRenderManager.cpp\"")
             elseif(module STREQUAL "tracktion_graph" AND sourceName STREQUAL "tracktion_graph.cpp")

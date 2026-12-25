@@ -2,6 +2,8 @@
 #include "ProjectPackage.h"
 #include "MorphRender.h"
 #include "RenderSupport.h"
+#include "RenderTapPlugin.h"
+#include "OutputChannels.h"
 
 // D81 freeze. A frozen track plays one file in place of its parts and of every plugin before its freeze point
 // (Source/FreezeNode.h puts the file into the playback and render graphs). The file is the track rendered in the
@@ -12,6 +14,8 @@
 // freeze takes a new name) and the ones no track names are removed when a document opens.
 // A stamp of what the file was made from (tempo, the transposition and chords the track follows, its parts) is
 // kept with it: a different stamp now means the freeze is out of date.
+// D150: an instrument with output channels is frozen with all of them, one file each, rendered in one pass; every
+// function here takes any track of the group and acts on the whole.
 // Message thread only.
 namespace composer
 {
@@ -40,6 +44,20 @@ int listIndex(te::AudioTrack& track, const te::Plugin* wanted)
         ++index;
     }
     return -1;
+}
+
+// The track that stands for its freeze group: an output channel's instrument, else the track itself.
+te::AudioTrack* groupTrack(te::AudioTrack* track)
+{
+    auto* instrument = track != nullptr ? outputChannel::instrumentOf(*track) : nullptr;
+    return instrument != nullptr ? instrument : track;
+}
+
+std::vector<te::AudioTrack*> freezeGroup(te::AudioTrack& track)
+{
+    std::vector<te::AudioTrack*> group { &track };
+    for (auto* channel : outputChannel::channelsOf(track)) group.push_back(channel);
+    return group;
 }
 
 // The list index of the first live plugin when the track freezes: the insert the freeze point sits before, else
@@ -79,15 +97,18 @@ int frozenBoundary(te::AudioTrack& track)
 
 // Shared with D83 disable (ProjectSessionDisable.cpp).
 // Every hosted plugin a chain entry stands for: itself, or the plugins of its rack when no other channel uses
-// that rack.
+// that rack. An instrument's output channels play its rack too; the instrument track answers for it (D150).
 std::vector<te::ExternalPlugin*> hostedIn(te::Plugin& plugin)
 {
     std::vector<te::ExternalPlugin*> result;
     if (auto* external = dynamic_cast<te::ExternalPlugin*>(&plugin)) result.push_back(external);
-    else if (auto* rack = dynamic_cast<te::RackInstance*>(&plugin); rack != nullptr && rack->type != nullptr
-             && te::getRackInstancesInEditForType(*rack->type).size() <= 1)
+    else if (auto* rack = dynamic_cast<te::RackInstance*>(&plugin); rack != nullptr && rack->type != nullptr && !rack->state[outputChannel::instanceID])
+    {
+        for (auto* instance : te::getRackInstancesInEditForType(*rack->type))
+            if (instance != rack && !instance->state[outputChannel::instanceID]) return result;
         for (auto* inner : rack->type->getPlugins())
             if (auto* external = dynamic_cast<te::ExternalPlugin*>(inner)) result.push_back(external);
+    }
     return result;
 }
 
@@ -146,30 +167,35 @@ bool ProjectSession::takesInput(te::AudioTrack& track) const
 
 juce::String ProjectSession::freezeRefusal(const juce::ValueTree& identity) const
 {
-    auto* track = channelOf(identity);
+    auto* track = groupTrack(channelOf(identity));
     if (track == nullptr) return "Track no longer exists.";
     const auto name = track->getName();
     if (trackRole::read(track->state) != TrackRole::hybrid) return "Only tracks that hold parts can be frozen.";
     if (isRecording()) return "Stop recording before freezing.";
-    if (trackDisabled(identity)) return name + " is disabled. Enable it to freeze."; // D83
+    if (trackDisabled(track->state)) return name + " is disabled. Enable it to freeze."; // D83
     if (track->getClips().isEmpty()) return name + " has no parts to freeze.";
     if (takesInput(*track)) return name + " takes other tracks' output and cannot be frozen.";
     if (slotQuarantine(-1, track->state).isNotEmpty()) return name + ": its plugin is quarantined.";
-    const auto boundary = frozen(*track) ? frozenBoundary(*track) : boundaryFor(*track);
-    int index = 0;
-    for (auto* plugin : track->pluginList)
+    for (auto* member : freezeGroup(*track))
     {
-        if (index++ >= boundary) break;
-        if (dynamic_cast<te::AuxSendPlugin*>(plugin) != nullptr) return name + " sends from before its freeze point; move the freeze point or the send.";
-        if (auto* rack = dynamic_cast<te::RackInstance*>(plugin); rack != nullptr && rack->type != nullptr)
-            for (auto* instance : te::getRackInstancesInEditForType(*rack->type))
-                if (instance->getOwnerTrack() != track) return name + ": its plugin feeds other channels, so it cannot be frozen.";
+        const auto boundary = frozen(*member) ? frozenBoundary(*member) : boundaryFor(*member);
+        int index = 0;
+        for (auto* plugin : member->pluginList)
+        {
+            if (index++ >= boundary) break;
+            if (dynamic_cast<te::AuxSendPlugin*>(plugin) != nullptr) return member->getName() + " sends from before its freeze point; move the freeze point or the send.";
+            if (auto* rack = dynamic_cast<te::RackInstance*>(plugin); rack != nullptr && rack->type != nullptr)
+                for (auto* instance : te::getRackInstancesInEditForType(*rack->type))
+                    if (instance->getOwnerTrack() != member && !instance->state[outputChannel::instanceID] && !rack->state[outputChannel::instanceID])
+                        return name + ": its plugin feeds other channels, so it cannot be frozen.";
+        }
     }
     return {};
 }
 
 juce::String ProjectSession::freezeStamp(te::AudioTrack& track) const
 {
+    if (auto* instrument = outputChannel::instrumentOf(track)) return freezeStamp(*instrument); // D150: made from its parts
     const auto id = track.itemID.getRawID();
     const auto generation = editGeneration();
     if (const auto found = freezeStamps.find(id); found != freezeStamps.end() && found->second.first == generation) return found->second.second;
@@ -215,7 +241,7 @@ std::vector<juce::ValueTree> ProjectSession::frozenTracks(bool staleOnly) const
     std::vector<juce::ValueTree> result;
     if (!edit) return result;
     for (auto* track : channelTracks(*edit))
-        if (frozen(*track) && (!staleOnly || freezeStale(track->state))) result.push_back(track->state);
+        if (frozen(*track) && !outputChannel::is(track->state) && (!staleOnly || freezeStale(track->state))) result.push_back(track->state);
     return result;
 }
 
@@ -225,6 +251,7 @@ std::vector<juce::ValueTree> ProjectSession::takeNewlyStaleFreezes()
     if (!edit) return result;
     for (auto* track : channelTracks(*edit))
     {
+        if (outputChannel::is(track->state)) continue; // its instrument asks for the group
         const auto id = track->itemID.getRawID();
         if (!frozen(*track)) { freezeAsked.erase(id); continue; }
         const auto stamp = freezeStamp(*track);
@@ -284,10 +311,16 @@ void ProjectSession::setFreezeTailSeconds(double seconds)
     applicationSettings().saveIfNeeded();
 }
 
-juce::Result ProjectSession::renderFreeze(te::AudioTrack& track, int boundary, const juce::File& target, const std::function<bool(float)>& progress)
+// One track renders straight into its file. A group renders as one mix, thrown away, while a tap at each channel's
+// freeze point writes that channel: the instrument plays once and the files are aligned.
+juce::Result ProjectSession::renderFreeze(const std::vector<FreezeFile>& files, const std::function<bool(float)>& progress)
 {
+    auto& track = *files.front().track;
+    const bool group = files.size() > 1;
+    const auto target = group ? files.front().file.getSiblingFile(files.front().file.getFileNameWithoutExtension() + "-mix.wav") : files.front().file;
     te::RenderSpecification spec;
-    spec.tracks.add(track.itemID);
+    juce::Array<te::AudioTrack*> members;
+    for (const auto& entry : files) { spec.tracks.add(entry.track->itemID); members.add(entry.track); }
     spec.includeSourceTracks = true; // sidechain sources play muted
     spec.time = te::TimeRange(te::TimePosition(), te::TimePosition::fromSeconds(endOfParts(track) + freezeTailSeconds()));
     spec.includeTails = false;
@@ -302,6 +335,23 @@ juce::Result ProjectSession::renderFreeze(te::AudioTrack& track, int boundary, c
     planned->params.checkNodesForAudio = false; // a silent track freezes to a silent file
 
     juce::Result result = juce::Result::ok();
+    std::vector<std::unique_ptr<renderTap::Target>> taps;
+    if (group)
+        for (const auto& entry : files)
+        {
+            auto tap = std::make_unique<renderTap::Target>();
+            tap->sampleRate = spec.sampleRate;
+            tap->targetSamples = std::llround(spec.time->getLength().inSeconds() * spec.sampleRate);
+            tap->direct = true;
+            tap->armed = true;
+            std::unique_ptr<juce::OutputStream> stream(entry.file.createOutputStream());
+            if (stream != nullptr)
+                tap->writer = juce::WavAudioFormat().createWriterFor(stream, juce::AudioFormatWriterOptions{}.withSampleRate(spec.sampleRate).withNumChannels(2)
+                    .withBitsPerSample(32).withSampleFormat(juce::AudioFormatWriterOptions::SampleFormat::floatingPoint));
+            if (tap->writer == nullptr) result = juce::Result::fail("Could not write " + entry.file.getFileName() + ".");
+            taps.push_back(std::move(tap));
+        }
+    if (result.wasOk())
     {
         const AraGraphRelease release(*this);
         settleTrackOutputs();
@@ -313,18 +363,49 @@ juce::Result ProjectSession::renderFreeze(te::AudioTrack& track, int boundary, c
         }
         // The track by itself, as it sounds at its freeze point: everything from there on is off, and Tracktion
         // leaves a plugin that is off out of a render.
-        restore.set(track.state, te::IDs::mute, false);
-        restore.set(track.state.getChildWithName(te::IDs::OUTPUTDEVICES).getChildWithName(te::IDs::DEVICE), te::IDs::name,
-                    te::DeviceManager::getDefaultAudioOutDeviceName(false));
-        int index = 0;
-        for (auto* plugin : track.pluginList)
-            if (index++ >= boundary && plugin->isEnabled()) restore.set(plugin->state, te::IDs::enabled, false);
+        renderSupport::playOutputsAlone(*edit, restore, members);
+        renderSupport::placeSources(*edit, restore, *planned, renderSupport::heardThrough(members), te::DeviceManager::getDefaultAudioOutDeviceName(false));
+        for (const auto& entry : files)
+        {
+            restore.set(entry.track->state, te::IDs::mute, false);
+            restore.set(entry.track->state.getChildWithName(te::IDs::OUTPUTDEVICES).getChildWithName(te::IDs::DEVICE), te::IDs::name,
+                        te::DeviceManager::getDefaultAudioOutDeviceName(false));
+            int index = 0;
+            for (auto* plugin : entry.track->pluginList)
+                if (index++ >= entry.boundary && plugin->isEnabled()) restore.set(plugin->state, te::IDs::enabled, false);
+        }
+        // The taps are written into the state without undo and taken out again before the scope ends.
+        struct Tapped { te::AudioTrack* track; juce::ValueTree state; };
+        std::vector<Tapped> tapped;
+        for (size_t i = 0; i < taps.size(); ++i)
+        {
+            auto& channel = *files[i].track;
+            const auto* before = channel.pluginList[files[i].boundary - 1]; // a group's channels start with their rack
+            const auto state = te::createValueTree(te::IDs::PLUGIN, te::IDs::type, renderTap::xmlTypeName);
+            channel.pluginList.state.addChild(state, before != nullptr ? channel.pluginList.state.indexOf(before->state) + 1 : 0, nullptr);
+            tapped.push_back({ &channel, state });
+            renderTap::RenderTapPlugin* plugin = nullptr;
+            for (auto* candidate : channel.pluginList)
+                if (candidate->state == state) plugin = dynamic_cast<renderTap::RenderTapPlugin*>(candidate);
+            if (plugin != nullptr) plugin->setTarget(taps[i].get());
+            else result = juce::Result::fail("Could not prepare " + channel.getName() + ".");
+        }
+        const juce::ScopeGuard untap { [&]
+        {
+            for (auto& [channel, state] : tapped)
+            {
+                for (auto* candidate : channel->pluginList)
+                    if (candidate->state == state) if (auto* plugin = dynamic_cast<renderTap::RenderTapPlugin*>(candidate)) plugin->setTarget(nullptr);
+                channel->pluginList.state.removeChild(state, nullptr);
+            }
+        } };
         const MorphRender morphs(*this, *edit, *spec.time);
         edit->dispatchPendingUpdatesSynchronously();
         const te::ScopedTrackMuter muter(*edit, planned->tracksToMute);
         edit->dispatchPendingUpdatesSynchronously();
         std::atomic<bool> finished { false }, ok { false };
         juce::String error;
+        if (result.failed()) return result;
         auto handle = te::EditRenderer::render(planned->params, [&](auto outcome)
         {
             ok = outcome.has_value();
@@ -343,7 +424,21 @@ juce::Result ProjectSession::renderFreeze(te::AudioTrack& track, int boundary, c
             result = juce::Result::fail("Could not freeze " + track.getName() + (error.isNotEmpty() ? ": " + error : juce::String(".")));
     }
     edit->dispatchPendingUpdatesSynchronously();
-    if (result.failed()) target.deleteFile();
+    if (group) target.deleteFile();
+    for (size_t i = 0; i < taps.size() && result.wasOk(); ++i)
+    {
+        // The render may stop a fraction of a block short of the rounded length: silence, after the tail.
+        const auto missing = taps[i]->targetSamples - taps[i]->capturedSamples;
+        if (taps[i]->writeFailed || missing > 1024) result = juce::Result::fail("Could not freeze " + files[i].track->getName() + ".");
+        else if (missing > 0)
+        {
+            juce::AudioBuffer<float> silence(2, static_cast<int>(missing));
+            silence.clear();
+            if (!taps[i]->writer->writeFromAudioSampleBuffer(silence, 0, silence.getNumSamples())) result = juce::Result::fail("Could not freeze " + files[i].track->getName() + ".");
+        }
+    }
+    taps.clear(); // closes the files
+    if (result.failed()) for (const auto& entry : files) entry.file.deleteFile();
     return result;
 }
 
@@ -408,7 +503,7 @@ juce::Result ProjectSession::freezeTracks(const std::vector<juce::ValueTree>& id
     for (const auto& identity : identities)
     {
         const auto reason = freezeRefusal(identity);
-        if (reason.isEmpty()) { if (auto* track = channelOf(identity); std::find(tracks.begin(), tracks.end(), track) == tracks.end()) tracks.push_back(track); }
+        if (reason.isEmpty()) { if (auto* track = groupTrack(channelOf(identity)); std::find(tracks.begin(), tracks.end(), track) == tracks.end()) tracks.push_back(track); }
         else if (refusal.isEmpty()) refusal = reason;
     }
     if (tracks.empty()) return juce::Result::fail(refusal.isNotEmpty() ? refusal : juce::String("Select a track to freeze."));
@@ -441,8 +536,7 @@ juce::Result ProjectSession::freezeTracks(const std::vector<juce::ValueTree>& id
     // writes go into a transaction of their own, taken back before the freeze is written (RenderWrites).
     renderSupport::RenderWrites renderWrites(*edit);
 
-    struct Made { te::AudioTrack* track; juce::String reference; int boundary; };
-    std::vector<Made> made;
+    std::vector<std::vector<FreezeFile>> made;
     juce::Result result = juce::Result::ok();
     for (size_t i = 0; i < tracks.size() && result.wasOk(); ++i)
     {
@@ -453,42 +547,44 @@ juce::Result ProjectSession::freezeTracks(const std::vector<juce::ValueTree>& id
         if (!tell()) { result = juce::Result::fail("Freeze cancelled."); break; }
         // A track that is frozen already is frozen again: its plugins come back first, outside the history (the
         // history still holds the earlier freeze, whose file stays on disk).
-        struct Earlier { juce::String file, stamp; int boundary = 0; } earlier;
+        struct Earlier { juce::String file, stamp; };
+        std::vector<Earlier> earlier;
         const bool again = frozen(track);
-        int boundary = 0;
+        std::vector<FreezeFile> files;
+        for (auto* member : freezeGroup(track))
+        {
+            earlier.push_back({ member->state[fileID].toString(), member->state[stampID].toString() });
+            juce::File file;
+            for (int n = 1;; ++n)
+                if (file = folder.getChildFile(member->itemID.toString() + "-" + juce::String(n) + ".wav"); !file.exists()) break;
+            files.push_back({ member, again ? frozenBoundary(*member) : boundaryFor(*member), file });
+        }
         if (again)
         {
-            boundary = frozenBoundary(track);
-            earlier = { track.state[fileID].toString(), track.state[stampID].toString(), boundary };
-            thawTrack(track, nullptr);
+            for (const auto& entry : files) thawTrack(*entry.track, nullptr);
             edit->restartPlayback();
         }
-        else boundary = boundaryFor(track);
-        juce::String name;
-        for (int n = 1;; ++n)
-        {
-            name = track.itemID.toString() + "-" + juce::String(n) + ".wav";
-            if (!folder.getChildFile(name).exists()) break;
-        }
-        result = renderFreeze(track, boundary, folder.getChildFile(name), [&](float p)
+        result = renderFreeze(files, [&](float p)
         {
             report.trackProgress = p;
             report.total = (static_cast<float>(i) + p) / static_cast<float>(tracks.size());
             return tell();
         });
-        if (result.wasOk()) made.push_back({ &track, juce::String(frozenFolder) + "/" + name, boundary });
+        if (result.wasOk()) made.push_back(files);
         else if (again)
-        {
             // Back to the freeze it had.
-            applyFreeze(track, earlier.file, earlier.boundary, nullptr);
-            track.state.setProperty(stampID, earlier.stamp, nullptr);
-        }
+            for (size_t f = 0; f < files.size(); ++f)
+            {
+                applyFreeze(*files[f].track, earlier[f].file, files[f].boundary, nullptr);
+                files[f].track->state.setProperty(stampID, earlier[f].stamp, nullptr);
+            }
     }
     renderWrites.drop();
     if (!made.empty())
     {
         history.beginNewTransaction(made.size() == 1 ? "Freeze track" : "Freeze tracks");
-        for (const auto& m : made) applyFreeze(*m.track, m.reference, m.boundary, &history);
+        for (const auto& files : made)
+            for (const auto& entry : files) applyFreeze(*entry.track, juce::String(frozenFolder) + "/" + entry.file.getFileName(), entry.boundary, &history);
         modified = true;
         restoreSelection(); // frozen parts leave the selection and the editor
     }
@@ -506,13 +602,13 @@ juce::Result ProjectSession::unfreezeTracks(const std::vector<juce::ValueTree>& 
     if (isRecording()) return juce::Result::fail("Stop recording before unfreezing.");
     std::vector<te::AudioTrack*> tracks;
     for (const auto& identity : identities)
-        if (auto* track = channelOf(identity); track != nullptr && frozen(*track) && std::find(tracks.begin(), tracks.end(), track) == tracks.end())
+        if (auto* track = groupTrack(channelOf(identity)); track != nullptr && frozen(*track) && std::find(tracks.begin(), tracks.end(), track) == tracks.end())
             tracks.push_back(track);
     if (tracks.empty()) return juce::Result::fail("Select a frozen track.");
     stop();
     auto& history = edit->getUndoManager();
     history.beginNewTransaction(tracks.size() == 1 ? "Unfreeze track" : "Unfreeze tracks");
-    for (auto* track : tracks) thawTrack(*track, &history);
+    for (auto* track : tracks) for (auto* member : freezeGroup(*track)) thawTrack(*member, &history);
     reconcileDisabled(); // D83: a track in a disabled folder keeps its plugins unloaded
     edit->restartPlayback();
     modified = true;
@@ -537,13 +633,21 @@ void ProjectSession::reconcileFreezes(bool removeOrphans)
     juce::StringArray named;
     for (auto* track : channelTracks(*edit))
     {
-        if (!frozen(*track)) continue;
-        const auto stored = track->state[fileID].toString();
-        const auto file = projectPackage::resolve(mediaRoot(), stored);
-        if (file.existsAsFile() && frozenBoundary(*track) >= 0) { named.add(file.getFileName()); continue; }
+        if (outputChannel::instrumentOf(*track) != nullptr) continue; // with its instrument
+        const auto group = freezeGroup(*track);
+        if (std::none_of(group.begin(), group.end(), [](auto* member) { return frozen(*member); })) continue;
+        juce::StringArray files;
+        juce::String missing;
+        for (auto* member : group)
+        {
+            const auto file = projectPackage::resolve(mediaRoot(), member->state[fileID].toString());
+            files.add(file.getFileName());
+            if (missing.isEmpty() && (!frozen(*member) || !file.existsAsFile() || frozenBoundary(*member) < 0)) missing = file.getFileName().isNotEmpty() ? file.getFileName() : member->getName();
+        }
+        if (missing.isEmpty()) { named.addArray(files); continue; }
         // Nothing to play: the track plays live again, and says so once.
-        missingFreezes.push_back({ track->getName(), file.getFileName() });
-        thawTrack(*track, nullptr);
+        missingFreezes.push_back({ track->getName(), missing });
+        for (auto* member : group) thawTrack(*member, nullptr);
     }
     if (removeOrphans)
         if (const auto folder = mediaRoot().getChildFile(frozenFolder); folder.isDirectory())

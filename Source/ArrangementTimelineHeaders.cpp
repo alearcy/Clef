@@ -135,10 +135,16 @@ juce::Rectangle<float> Arrangement::Timeline::headerIconArea(int r) const
     }
     const auto identity = owner.session.trackIdentity(row.track);
     const auto role = owner.session.role(identity);
-    if (!identity.isValid() || role != ProjectSession::TrackRole::hybrid) return {};
+    if (!identity.isValid() || !trackRole::usesTrackColour(role)) return {};
     const auto layout = headerLayout(labelWidth - indent - keybedWidthFor(row.track), rowHeight, headerKind(role, false));
     const float glyph = rowHeight < 30 ? 14.0f : 16.0f;
-    return { static_cast<float>(x + 10), static_cast<float>(y + layout.line.getY()) + (static_cast<float>(layout.line.getHeight()) - glyph) * 0.5f, glyph, glyph };
+    return { static_cast<float>(x + 10 + arrowRoom(role)), static_cast<float>(y + layout.line.getY()) + (static_cast<float>(layout.line.getHeight()) - glyph) * 0.5f, glyph, glyph };
+}
+juce::Rectangle<float> Arrangement::Timeline::outputArrowArea(int r) const
+{
+    if (!juce::isPositiveAndBelow(r, static_cast<int>(rows.size())) || rows[static_cast<size_t>(r)].outputs == 0) return {};
+    const auto icon = headerIconArea(r);
+    return icon.isEmpty() ? icon : juce::Rectangle<float>(16.0f, 16.0f).withCentre({ icon.getX() - 11.0f, icon.getCentreY() });
 }
 std::optional<juce::Rectangle<int>> Arrangement::Timeline::headerIconScreenArea(const juce::ValueTree& target) const
 {

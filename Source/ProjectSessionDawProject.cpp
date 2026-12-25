@@ -512,6 +512,8 @@ juce::Result ProjectSession::exportDawProject(const juce::File& file, dawproject
         if (trackHasCustomColour(track.state)) t.colour = dawproject::colourText(trackColour(track.state).getARGB());
         t.loaded = !trackDisabled(track.state);
         const auto role = trackRole::read(track.state);
+        // D150: the format has no channel that plays another track's instrument.
+        if (role == TrackRole::output) report.add("Instrument output channels", track.getName() + ": mixer settings only, without its instrument's output");
         if (role == TrackRole::hybrid)
         {
             bool notes = trackKind::isMidi(track.state), audio = trackKind::isAudio(track.state);

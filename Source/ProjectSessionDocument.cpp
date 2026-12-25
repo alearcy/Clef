@@ -1,5 +1,6 @@
 #include "ProjectSession.h"
 #include "TrackPresetIds.h"
+#include "OutputChannels.h"
 #include "TrackDisable.h"
 #include "AudioRecordQueue.h"
 #include "SessionRecovery.h"
@@ -131,6 +132,7 @@ namespace
                                          tokens[i].fromFirstOccurrenceOf(":", false, false).getIntValue());
         return fit;
     }
+    const juce::Identifier outputsCollapsedID[] { "composerOutputsCollapsed", "composerMixerOutputsCollapsed" }; // D150
     const char* const fitProperties[] { "composerFitBeforeWidth", "composerFitAfterWidth", "composerFitBeforeHeight", "composerFitAfterHeight" };
 }
 void ProjectSession::resetDocumentViewState()
@@ -146,6 +148,7 @@ void ProjectSession::resetDocumentViewState()
     racksShownState = false;
     mixerSectionsState = mixerSectionsDefault;
     mixerCollapsedState.clear();
+    for (auto& collapsed : outputsCollapsedState) collapsed.clear();
     markerLaneViews.clear();
     chordLaneView = {};
     transposeLaneView = {};
@@ -178,6 +181,12 @@ void ProjectSession::restoreDocumentViewState()
     mixerCollapsedState.clear();
     for (const auto& id : juce::StringArray::fromTokens(edit->state["composerMixerCollapsed"].toString(), " ", {}))
         mixerCollapsedState.insert(id);
+    for (size_t place = 0; place < 2; ++place)
+    {
+        outputsCollapsedState[place].clear();
+        for (const auto& id : juce::StringArray::fromTokens(edit->state[outputsCollapsedID[place]].toString(), " ", {}))
+            outputsCollapsedState[place].insert(id);
+    }
     // D48: a document without the attributes opens at the default zoom.
     const ViewZoom defaults;
     setViewZoom({ edit->state.getProperty("composerArrangementZoom", defaults.arrangementPixelsPerBeat),
@@ -422,6 +431,14 @@ void ProjectSession::writeDocumentViewState(juce::ValueTree state)
     juce::StringArray mixerCollapsed;
     for (const auto& id : mixerCollapsedState) if (findFolderTree(id).isValid()) mixerCollapsed.add(id);
     state.setProperty("composerMixerCollapsed", mixerCollapsed.joinIntoString(" "), nullptr);
+    for (size_t place = 0; place < 2; ++place) // D150
+    {
+        juce::StringArray collapsed;
+        for (auto* track : channelTracks(*edit))
+            if (outputsCollapsedState[place].count(track->itemID.toString()) > 0 && !outputChannel::channelsOf(*track).empty()) collapsed.add(track->itemID.toString());
+        if (collapsed.isEmpty()) state.removeProperty(outputsCollapsedID[place], nullptr);
+        else state.setProperty(outputsCollapsedID[place], collapsed.joinIntoString(" "), nullptr);
+    }
     state.setProperty("composerArrangementZoom", viewZoomState.arrangementPixelsPerBeat, nullptr);
     state.setProperty("composerRollZoom", viewZoomState.rollPixelsPerQuarter, nullptr);
     state.setProperty("composerRollRowHeight", viewZoomState.rollRowHeight, nullptr);
@@ -794,6 +811,7 @@ juce::Result ProjectSession::adoptOpened(std::unique_ptr<te::Edit> candidate, co
     reconcileFreezes(true); // D81: a frozen track without its file is unfrozen; files no track names go
     disabledGeneration = ~std::uint64_t {};
     reconcileDisabled(); // D83
+    reconcileOutputs(); // D150: an output that came back since the last save plays again
     if (recoveredFrom == juce::File())
     {
         if (!untitled && !isTemplateDocument()) rememberDocument(file); // D110: a template is not a recent session
@@ -1037,6 +1055,8 @@ juce::ValueTree ProjectSession::trackPreset(const juce::ValueTree& identity, con
     if (folderID.isEmpty())
     {
         if (single == nullptr || trackRole::read(single->state) == TrackRole::master) return {};
+        // D150: an output channel stands for its instrument, which is saved with all its channels.
+        if (auto* owner = outputChannel::instrumentOf(*single)) single = owner;
         // A bus folder's bus stands for its folder.
         for (const auto& info : folders()) if (info.bus == single->state) folderID = info.id;
     }
@@ -1064,7 +1084,11 @@ juce::ValueTree ProjectSession::trackPreset(const juce::ValueTree& identity, con
         count = static_cast<int>(deep.size());
         kind = info.hasBus() ? "busfolder" : "folder";
     }
-    else members.push_back(single);
+    else
+    {
+        members.push_back(single);
+        for (auto* channel : outputChannel::channelsOf(*single)) members.push_back(channel);
+    }
     juce::StringArray inside;
     for (auto* track : members) inside.add(track->itemID.toString());
     // The kind and count come first, so a listing reads only the file's head.

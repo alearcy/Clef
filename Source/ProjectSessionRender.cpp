@@ -68,6 +68,13 @@ void addUnavailablePlugins(te::AudioTrack& track, const PluginQuarantine* quaran
 }
 
 // F19: ValueTree child index in track.pluginList.state right before MasterMonoPlugin (F11) or LevelMeter.
+// D150: an output channel is silenced by its instrument's mute as by its own.
+bool mutedByComposer(te::AudioTrack& track)
+{
+    auto* instrument = outputChannel::instrumentOf(track);
+    return track.isMuted(false) || (instrument != nullptr && instrument->isMuted(false));
+}
+
 int tapStateInsertIndex(te::AudioTrack& track)
 {
     for (int i = 0; i < track.pluginList.state.getNumChildren(); ++i)
@@ -203,7 +210,7 @@ std::vector<ProjectSession::RenderSource> ProjectSession::renderSources() const
         for (int i = chain.size(); --i >= 0;)
             if (const auto* f = folderById(chain[i]); f != nullptr && !f->hasBus()) { source.parent = f->id; break; }
         source.index = index;
-        source.muted = track->isMuted(false);
+        source.muted = mutedByComposer(*track);
         source.colour = trackColour(track->state);
         if (ownFolder.isNotEmpty()) source.members = static_cast<int>(folderTracksDeep(ownFolder).size());
         else if (source.kind == RenderSource::Kind::bus) source.members = static_cast<int>(track->getInputTracks().size());
@@ -457,6 +464,7 @@ juce::Result ProjectSession::render(const renderExport::Settings& settings, cons
             }
             if (isolatedTrack != nullptr)
             {
+                renderSupport::playOutputsAlone(*edit, restore, { isolatedTrack });
                 // Explicitly chosen muted stem: unmute it and its upstream inputs, mute all other channels so nothing leaks.
                 juce::Array<te::AudioTrack*> keep;
                 keep.add(isolatedTrack);
@@ -661,13 +669,13 @@ juce::Result ProjectSession::render(const renderExport::Settings& settings, cons
                 {
                     std::vector<te::AudioTrack*> members;
                     for (auto* track : channels)
-                        if (!track->isMuted(false)) { ensureMainTap(track); members.push_back(track); }
+                        if (!mutedByComposer(*track)) { ensureMainTap(track); members.push_back(track); }
                     folderJobs.push_back({ i, std::move(members) });
                 }
                 else
                 {
                     auto* track = channels.getFirst();
-                    if (track->isMuted(false)) isolatedMutedJobs.push_back({ i, track });
+                    if (mutedByComposer(*track)) isolatedMutedJobs.push_back({ i, track });
                     else { ensureMainTap(track); directMainJobs.push_back({ i, track }); }
                 }
             }
@@ -759,25 +767,18 @@ juce::Result ProjectSession::render(const renderExport::Settings& settings, cons
             const auto channels = job.sourceId.isEmpty() ? juce::Array<te::AudioTrack*>() : channelsOf(job.sourceId);
             if (job.sourceId.isNotEmpty() && channels.isEmpty()) { outcome.warnings.add(job.source + " is no longer in the project."); continue; }
 
-            {
-                // The tracks this file is heard through: every unmuted channel for the mix, else the source's
-                // channels and what feeds them.
-                juce::Array<te::AudioTrack*> heard;
-                if (job.sourceId.isEmpty())
-                {
-                    for (auto* track : channelTracks(*edit)) if (!track->isMuted(true)) heard.add(track);
-                }
-                else
-                    heard = channels;
-                for (int k = 0; k < heard.size(); ++k)
-                    for (auto* input : heard[k]->getInputTracks())
-                        if (auto* audio = dynamic_cast<te::AudioTrack*>(input); audio != nullptr && !input->isMuted(false)) heard.addIfNotAlreadyThere(audio);
-                for (auto* track : heard) addUnavailablePlugins(*track, quarantine.get(), unavailable);
-            }
+            // The tracks this file is heard through: every unmuted channel for the mix, else the source's channels and
+            // what feeds them.
+            auto chosen = channels;
+            if (job.sourceId.isEmpty())
+                for (auto* track : channelTracks(*edit)) if (!track->isMuted(true)) chosen.add(track);
+            const auto heard = renderSupport::heardThrough(chosen);
+            for (auto* track : heard) addUnavailablePlugins(*track, quarantine.get(), unavailable);
 
             te::RenderSpecification spec;
             for (auto* track : channels) spec.tracks.add(track->itemID);
             spec.includeSourceTracks = true;
+            if (job.sourceId.isNotEmpty()) renderSupport::addInstruments(spec, heard);
             spec.time = te::TimeRange(te::TimePosition::fromSeconds(job.start), te::TimePosition::fromSeconds(job.end + juce::jlimit(0.0, renderExport::maximumTail, settings.tailSeconds)));
             spec.includeTails = false;
             spec.destination = floatFile;
@@ -807,6 +808,11 @@ juce::Result ProjectSession::render(const renderExport::Settings& settings, cons
                     // Chosen explicitly: heard even when muted, and on its own (not through a bus or the master).
                     restore.set(track->state, te::IDs::mute, false);
                     restore.set(track->state.getChildWithName(te::IDs::OUTPUTDEVICES).getChildWithName(te::IDs::DEVICE), te::IDs::name, device);
+                }
+                if (!channels.isEmpty())
+                {
+                    renderSupport::playOutputsAlone(*edit, restore, channels);
+                    renderSupport::placeSources(*edit, restore, *planned, heard, device);
                 }
                 const MorphRender morphs(*this, *edit, *spec.time);
                 for (const auto& rack : morphs.powerSwitches())

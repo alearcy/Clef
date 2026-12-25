@@ -14,6 +14,7 @@ te::Plugin* findNode(te::RackType& rack, const juce::String& id);
 // D59.3a: a rack in the Plugin slot, where MIDI nodes and instruments belong.
 bool isInstrumentRack(te::Edit& edit, te::RackType& rack);
 rackNode::MorphNode* morphOf(te::RackType& rack);
+te::RackInstance* instrumentRackOf(te::AudioTrack&); // ProjectSession.cpp
 // Never drawn as nodes: a split's outlets and the D59.4 snapshot holder.
 bool isHidden(const te::Plugin& plugin);
 // A new rack: no cables (the user wires In and Out), with its macros.

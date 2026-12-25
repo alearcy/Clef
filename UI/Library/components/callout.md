@@ -90,3 +90,13 @@ right, a [search field](search-field.md) with the focus, the families on the lef
 8-column grid of 40-px cells on the right under 11-px family captions, each instrument followed by its ensemble. The icon in use sits on
 `peacock`, the hovered cell on `field`, the cell the arrows are on has a 1.5-px `accent` outline; the last line names it. A click or Return
 applies to every target in one undo step and closes. While the search has text, Left and Right move its caret until Up or Down enters the grid.
+
+## Instrument outputs (D150, `Source/InstrumentOutputsView.h`)
+[D150](https://claude.ai/artifact/W8Wq7UtbMvuttZ29yACAdn); snapshot `instrument-outputs-list.png`. 380 wide, hung from the instrument slot or
+the strip: bold "Instrument Outputs" with "· Kontakt 8 on Strings" in 11-px `secondary`, a [search field](search-field.md) with the focus, then a
+[checkbox](checkbox.md) row per output with its width ("Stereo", "Mono") at the right, under an 11-px bold caption per instrument of the rack.
+The main output is ticked and locked. An output cabled to another node is unavailable and says "Used in the rack" in `danger`; its tooltip gives
+the reason. The last line counts the channels. Up, Down and Return work from the search. Nothing changes until the call-out closes, then one undo step.
+
+The bounce refusal (`OutputsBounceView`, snapshot `instrument-outputs-bounce.png`) has the warning glyph in `danger`, "Strings has 3 outputs", why
+Bounce would lose them, and one primary button, *Render...*.
