@@ -5,6 +5,7 @@
 #include "RackModulatorNodes.h"
 #include "BuiltinFx.h"
 #include "OutputChannels.h"
+#include "OutputLayout.h"
 
 // D59.1: the rack graph. Tracktion owns the model (RackType plugins, positions and channel
 // connections) and its undo history; this file only translates between Tracktion's channel pins
@@ -226,7 +227,15 @@ ProjectSession::RackNode describe(te::RackType& rack, int index)
     }
     node.caption = plugin->state[rackNode::captionID].toString();
     for (auto& pin : pinsOf(*plugin, true)) { pin.sidechain = node.modulator && pin.name == "Sidechain"; node.inputs.push_back(pin); }
-    for (auto& pin : pinsOf(*plugin, false)) node.outputs.push_back(pin);
+    const auto connections = rack.getConnections();
+    const auto cabled = [&](const ProjectSession::RackPin& pin)
+    {
+        return std::any_of(connections.begin(), connections.end(), [&](const auto* c)
+            { return c->sourceID.get() == plugin->itemID && juce::isPositiveAndBelow(c->sourcePin.get() - pin.first, pin.count); });
+    };
+    // D150: an output the instrument does not use has no pin, unless a cable leaves it.
+    for (auto& pin : pinsOf(*plugin, false))
+        if (!outputLayout::unassigned(pin.name) || cabled(pin)) node.outputs.push_back(pin);
     return node;
 }
 

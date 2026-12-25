@@ -399,10 +399,20 @@ void checkChangedOutputs()
     const auto node = session.instrumentOutputs(track).groups.front().node;
     check(session.setInstrumentOutputs(track, { { node, 1 }, { node, 2 } }).wasOk(), "D150 two channels");
     expect("135/245", "two channels");
+    const auto rackPins = [&]
+    {
+        juce::StringArray pins;
+        const auto rack = session.rack(session.instrumentRack(track));
+        for (const auto& n : rack->nodes)
+            if (n.plugin) for (const auto& pin : n.outputs) if (!pin.midi) pins.add(pin.name);
+        return pins.joinIntoString(",");
+    };
+    check(rackPins() == "Main,Close,Ribbon", ("D150 the rack has no pins for outputs the instrument does not use: " + rackPins()).toRawUTF8());
     loaded->configure(1);
     juce::MessageManager::getInstance()->runDispatchLoopUntil(300);
     expect("123/124", "the channels after the instrument changed its outputs");
     shows("Out 1 mono*,Out 2 mono*,Aux*,Out 4 mono,Out 5", "the channels are still ticked");
+    check(rackPins() == "Out 1,Out 2,Aux,Out 4,Out 5", ("D150 the rack follows the outputs: " + rackPins()).toRawUTF8());
 
     // The document keeps the outputs and their cables, and opening it changes nothing.
     const auto document = folder.getChildFile("Changed.composer");

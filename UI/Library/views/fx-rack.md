@@ -31,7 +31,8 @@ the shared `accent` edge; bypassed 60 %, its cables 35 %. Pins straddle the edge
 MIDI `midi`, sidechain `sidechain`, modulation hollow (`field` fill, `capDark` ring). Cables are
 2-pixel horizontal-tangent curves in the pin colour (selected 3 px `text`); mod cables dashed
 `capDark`. While playing, brightened dots travel active cables. Third-party plugin nodes show a large
-centred format badge (VST3, AU) and their bus names. Empty nodes: dashed `barLine` edge.
+centred format badge (VST3, AU) and their bus names. Outputs the instrument declares but does not use
+(Kontakt's "Unassigned") have no pin, unless a cable already leaves them. Empty nodes: dashed `barLine` edge.
 Quarantined plugin nodes (D88): the slot's 1.5-pixel `danger` outline, name and kind tag
 ("quarantined") in `danger`, the warning glyph in a `danger`-tinted badge in the format's place; pins
 and cables stay as saved. The glyph sits in the badge, not before the name as on the board, because

@@ -46,6 +46,9 @@ inline int movedPin(const Widths& from, const Widths& to, int pin, int destinati
     return -1;
 }
 
+// Kontakt declares all its 64 channels and names the ones its mixer does not use "KT  Unassigned [3]".
+inline bool unassigned(const juce::String& name) { return name.contains("Unassigned ["); }
+
 // Whether the plugin names its outputs otherwise than when they were last read. VST3 only: JUCE asks it each time.
 inline bool changed(juce::AudioPluginInstance& instance)
 {

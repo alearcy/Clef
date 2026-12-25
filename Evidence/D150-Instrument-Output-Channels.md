@@ -70,3 +70,10 @@ Tracktion calls `enableAllBuses` on load and maps outputs per `RackInstance`.
   (D72, D141), untouched here. Its message in that run was not kept; repeated under load it failed 1 time in 36 with "Retired curves
   stay bounded", and passed 6 of 6 through `ctest`. `-L needs-melodyne`: 5 of 5. `PlaylistTiming`: passed.
   Not run: `LoadTemplate`, `StemsWeights`, `TranscriptionWeights`.
+
+## Composer's check, second round (2026-12-25)
+
+- In the app the 16-output set-up was changed to 8 mono and 4 aux, and the list and channels followed. The rack node still showed a pin for
+  each "KT Unassigned" output: "devo poter vedere solo le uscite stabilite". Those pins are now hidden, in the rack's description of its nodes.
+- The automatic rack itself is accepted ("mi sta bene che sia un instrument rack").
+- `ctest -LE needs- -j 6` without `PartGainLifetime`: 115 of 115; `PartGainLifetime` and `PlaylistTiming` alone: passed; `-L needs-melodyne`: 5 of 5.

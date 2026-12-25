@@ -126,8 +126,7 @@ ProjectSession::InstrumentOutputs ProjectSession::instrumentOutputs(const juce::
                 for (const auto& cable : cablesFrom(*rack->type, node.itemID, pins[i]))
                     if (cable.dest.isValid())
                         if (auto* other = rack->type->getPluginForID(cable.dest)) output.unavailable = "Cabled to " + other->getName() + " in the rack";
-            // Kontakt declares all its 64 channels and names the ones its mixer does not use "KT  Unassigned [3]".
-            if (!output.on && output.name.contains("Unassigned [")) continue;
+            if (!output.on && outputLayout::unassigned(output.name)) continue;
             if (!output.locked) ++offered;
             group.outputs.push_back(output);
         }
