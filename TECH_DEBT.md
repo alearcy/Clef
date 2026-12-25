@@ -24,20 +24,18 @@ Taken up before the other entries, in this order, once the important ones in `TA
 3. **True stereo responses are normalised one input at a time.** Left (LL, LR) and right (RL, RR) get their own gain,
    so an uneven response shifts its balance; found while testing the IR Loader. Start: `prepared()`, one gain for
    the four channels. It changes the level of existing projects: decide with the composer.
-4. **`Source/ProjectSession.h` is 2,558 lines**, above the 2,500-line rule: split it, as a reorganisation only,
-   before adding to it.
 
 **UI**
 
-5. **Switching view costs 15 to 30 ms** before the transition starts (`Audio.composer`, 25 tracks, 750 parts,
+4. **Switching view costs 15 to 30 ms** before the transition starts (`Audio.composer`, 25 tracks, 750 parts,
    1600×1000): two to four lost frames at 144 Hz. Start: profile `MainComponent::showView`.
-6. **Meters refresh at 25 Hz** (Mixer, channel strip, track headers). Start: one shared `VBlankAttachment`, as the
+5. **Meters refresh at 25 Hz** (Mixer, channel strip, track headers). Start: one shared `VBlankAttachment`, as the
    time counters do.
-7. **The playhead's halo is a fixed white 3 px line in every theme** and hides notes and waveforms under it in the dark
+6. **The playhead's halo is a fixed white 3 px line in every theme** and hides notes and waveforms under it in the dark
    ones. Start: `Source/Playhead.h`, with a palette colour; needs an approved proposal.
-8. **"Senza titolo" in an English interface.** Start: `Source/MainComponent.cpp` (two places) and
+7. **"Senza titolo" in an English interface.** Start: `Source/MainComponent.cpp` (two places) and
    `Source/MainComponentDocument.cpp`.
-9. **Painting muted parts is quadratic in their number** (read). Start: `mutedBelow` in
+8. **Painting muted parts is quadratic in their number** (read). Start: `mutedBelow` in
    `Source/ArrangementTimelinePaint.cpp`.
 
 ## Large plugin state in separate files of the package
