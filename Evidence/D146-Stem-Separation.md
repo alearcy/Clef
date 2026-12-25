@@ -70,3 +70,7 @@
 - Arcy: "Pubblica i modelli". Pre-release `demucs-models-4.1.0` on alearcy/Clef (public), 51,004,501 bytes, the pinned sha256.
   `releases/latest` still answers `v0.1.5`.
 - The script's own download into an empty folder: hash accepted, files identical to the local ones.
+
+## 2026-12-25 — acceptance
+
+- Arcy, after trying the `build-release` app opened for a Suno song: "funziona, chiudi D146 e fai il push".

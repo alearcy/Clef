@@ -1,6 +1,6 @@
 # D146 — Stem separation with Demucs
 
-Status: spec and mockup approved 2026-12-25; implemented; the composer's acceptance is open.
+Status: done. Spec and mockup approved, implemented and accepted by the composer 2026-12-25.
 [Mockup](https://claude.ai/artifact/GN2f8vJiJobmeXagmqf5E9) (sources in `UI/Mockups/D146/`): board 1 the dialog
 (interactive), board 2 the result, board 3 progress and states. History:
 [Evidence/D146-Stem-Separation.md](../Evidence/D146-Stem-Separation.md).
