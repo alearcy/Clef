@@ -32,7 +32,9 @@ Done.
 
 **3 Arrangement and track state.**
 
-**4 Mixer and routing.** Done.
+**4 Mixer and routing.**
+- [D150 — Instrument output channels](Specs/D150-Instrument-Output-Channels.md) — spec and mockup approved; implementation in progress
+- D151 — MIDI tracks that play another track's instrument on a chosen MIDI channel, its output returning on the same track (after D150; needs its spec)
 
 **5 Automation.** Done.
 
