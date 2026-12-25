@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(Clef VERSION 0.1.5 LANGUAGES C CXX)
+project(Clef VERSION 0.1.6 LANGUAGES C CXX)
 # Hide internal JUCE/HarfBuzz/Tracktion symbols from loaded plugin bundles so plugins built
 # against another JUCE version cannot coalesce weak/template symbols with Clef at runtime.
 # On macOS, JUCE compiles its core/graphics/GUI modules as Objective-C++ (.mm), so OBJC/OBJCXX
