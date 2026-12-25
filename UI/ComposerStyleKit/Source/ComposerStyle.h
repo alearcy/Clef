@@ -91,7 +91,7 @@ namespace roll
 {
 inline constexpr int keybedWidth = 56, rulerHeight = 24,
     pitchRowDefault = 12, pitchRowMinimum = 6, pitchRowMaximum = 24,
-    noteRadius = 2, handleWidth = 3, playheadWidth = 1,
+    handleWidth = 3, playheadWidth = 1,
     velocityLaneHeight = 72, controllerLaneHeight = 64,
     laneMinimumHeight = 24, laneMaximumHeight = 240, laneGutterHeight = 4,
     laneHeaderButton = 14, velocityBarWidth = 3, minimumGridPixels = 7;

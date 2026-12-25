@@ -14,7 +14,8 @@ remain authoritative.
   between Inspector and Sequencer. The entire gap stays clear of shadows.
   Use 8 px panel insets and 4–6 px control spacing, retaining compact layouts
   where necessary to keep targets accessible at minimum width.
-- Use flat panels and fields, restrained 4 px control corners, quiet idle
+- Use flat panels and fields, restrained 4 px control corners (parts and notes
+  use the same radius, `controlRadius`), quiet idle
   tools and filled active states. Retain hover, disabled and focus cues.
   Reserve elevation for overlays and dragged items. Round popup menus to 8 px.
 - Join the active project tab directly to the transport on macOS. Move the

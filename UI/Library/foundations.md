@@ -189,7 +189,6 @@ Piano roll (`composer::style::roll`):
 | keybedWidth | 56 |
 | rulerHeight | 24 |
 | pitchRowDefault / Minimum / Maximum | 12 / 6 / 24 |
-| noteRadius | 2 |
 | handleWidth | 3 |
 | playheadWidth | 1 |
 | velocityLaneHeight | 72 |
@@ -210,7 +209,8 @@ track headers cast no shadows. Keep the 12 px workspace margins clear. Use
 8 px panel insets and 4–6 px between related controls where space permits.
 Compact columns retain their own insets to preserve hit targets.
 
-- Buttons and fields share a 4 px radius. Both use a body 2 px shorter
+- Buttons, fields, parts and notes share a 4 px radius (`controlRadius`); a shape lower or narrower
+  than 8 px rounds to half its side. Buttons and fields use a body 2 px shorter
   than the hit target for baseline alignment. Leave the bottom strip clear.
 - Use fill for state, `controlEdge` for hover, `accent` for focus and
   `panel` with a `divider` edge for disabled controls.

@@ -632,7 +632,7 @@ struct ChromeChecks
         const auto sample = [&roll, canvas](double beat, int pitch)
         {
             const auto area = roll.getLocalArea(canvas, juce::Rectangle<int>(
-                juce::roundToInt(beat * 88.0) + 4, (127 - pitch) * 18 + 1, 1, 1)); // the note's top pixel row
+                juce::roundToInt(beat * 88.0) + 30, (127 - pitch) * 18 + 1, 1, 1)); // the note's top pixel row, past its rounded corner
             return roll.createComponentSnapshot(area).getPixelAt(0, 0);
         };
         const auto click = [canvas, &rowOf](double beat, int pitch, bool shift)

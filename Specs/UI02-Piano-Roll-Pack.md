@@ -6,7 +6,7 @@ Extend `UI/ComposerStyleKit` with the piano-roll surface the kit was missing: se
 
 In scope:
 
-- `roll` metrics: keybed width, ruler height, pitch-row heights, note radius, resize handle, upper-velocity bar width, playhead width, lane heights, lane gutter, minimum grid spacing.
+- `roll` metrics: keybed width, ruler height, pitch-row heights, resize handle, upper-velocity bar width, playhead width, lane heights, lane gutter, minimum grid spacing.
 - Painters: `paintKeybed`, `paintPitchRows`, `paintRollGrid`, `paintRollRuler`, `paintPlayhead`, `paintNote` state overload, `paintVelocityLane`, `paintControllerLane`, `paintLaneHeader`.
 - Geometry: `pitchRowBounds`, `rollGridLevels`, `layoutLaneHeader`, `layoutLaneStack`.
 - A MIDI controller catalogue used for lane naming and switch/continuous shape selection.

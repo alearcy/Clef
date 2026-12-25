@@ -203,7 +203,7 @@ static void checkTrackColours(const juce::File& directory)
             juce::ModifierKeys(), 1.0f, 0, 0, 0, 0, canvas, canvas, juce::Time::getCurrentTime(),
             centre, juce::Time::getCurrentTime(), 1, false);
         static_cast<juce::Component*>(canvas)->mouseDown(click);
-        require(colourCloseTo(sampleCanvas(noteX, noteY - 2), composer::style::colours::capLight) // the note's top pixel row
+        require(colourCloseTo(sampleCanvas(noteX + 30, noteY - 2), composer::style::colours::capLight) // the note's top pixel row, past its rounded corner
                     && colourCloseTo(sampleCanvas(noteX + 30, noteY + 7), blue), // past the handle and the label
             "Selected editor notes keep their track colour inside a white outline (composer, 2026-11-13)");
         // Velocity opens the lane stack; bars draw at note.start*88 - viewX inside that lane.

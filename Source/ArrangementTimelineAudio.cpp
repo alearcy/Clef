@@ -181,7 +181,7 @@ void Arrangement::Timeline::paintPartBody(juce::Graphics& g, juce::Rectangle<flo
     const juce::Graphics::ScopedSaveState saved(g);
     if (look.band) g.reduceClipRegion(rect.toNearestInt().withTop(juce::roundToInt(rect.getY() + titleBandHeight)));
     g.setColour(look.body);
-    g.fillRoundedRectangle(rect, 2.0f);
+    g.fillRoundedRectangle(rect, style::metrics::controlRadius);
 }
 
 void Arrangement::Timeline::paintAudioPart(juce::Graphics& g, const PartInfo& part, juce::Rectangle<float> rect, const PartLook& look)
@@ -460,7 +460,7 @@ void Arrangement::Timeline::paintTrimmedAway(juce::Graphics& g, const PartInfo& 
     away.length = trimPreview - part.start;
     const auto rect = bounds(away);
     g.setColour(colour.withAlpha(0.22f));
-    g.fillRoundedRectangle(rect, 2);
+    g.fillRoundedRectangle(rect, style::metrics::controlRadius);
     if (const auto view = audioView(part.identity))
     {
         const juce::Graphics::ScopedSaveState saved(g);
@@ -757,9 +757,9 @@ void Arrangement::Timeline::paintAudioRecording(juce::Graphics& g, const Project
     const juce::Graphics::ScopedSaveState saved(g);
     g.reduceClipRegion(rect.toNearestInt());
     g.setColour(palette::selection.withAlpha(0.35f));
-    g.fillRoundedRectangle(rect, 2);
+    g.fillRoundedRectangle(rect, style::metrics::controlRadius);
     g.setColour(palette::danger);
-    g.drawRoundedRectangle(rect.reduced(0.5f), 2, 1);
+    g.drawRoundedRectangle(rect.reduced(0.5f), style::metrics::controlRadius, 1);
     g.setFont(11.0f);
     g.drawText(juce::String::fromUTF8("Recording · ") + recording.part.name + ".wav", rect.reduced(5, 0).removeFromTop(16).toNearestInt(),
                juce::Justification::centredLeft);
@@ -1408,18 +1408,18 @@ void Arrangement::Timeline::paintGhostPart(juce::Graphics& g, juce::Rectangle<fl
                     juce::Colour edge, std::optional<float> progress)
 {
     g.setColour(edge.withAlpha(progress ? 0.30f : 0.10f));
-    g.fillRoundedRectangle(rect, 2.0f);
+    g.fillRoundedRectangle(rect, style::metrics::controlRadius);
     if (progress)
     {
         g.setColour(edge.withAlpha(0.55f));
-        g.fillRoundedRectangle(rect.withWidth(rect.getWidth() * juce::jlimit(0.0f, 1.0f, *progress)), 2.0f);
+        g.fillRoundedRectangle(rect.withWidth(rect.getWidth() * juce::jlimit(0.0f, 1.0f, *progress)), style::metrics::controlRadius);
         g.setColour(edge);
-        g.drawRoundedRectangle(rect.reduced(0.5f), 2.0f, 1.0f);
+        g.drawRoundedRectangle(rect.reduced(0.5f), style::metrics::controlRadius, 1.0f);
     }
     else
     {
         juce::Path outline, dashed;
-        outline.addRoundedRectangle(rect.reduced(0.5f), 2.0f);
+        outline.addRoundedRectangle(rect.reduced(0.5f), style::metrics::controlRadius);
         const float dashes[] { 4.0f, 3.0f };
         juce::PathStrokeType(1.0f).createDashedStroke(dashed, outline, dashes, 2);
         g.setColour(edge);

@@ -211,12 +211,12 @@ void Arrangement::Timeline::paintInline(juce::Graphics& g, const PartInfo& part,
             // The other notes keep the part's ink a little dimmer so the white reads.
             const auto fill = selected ? style::colours::capLight : ink.withAlpha(0.6f);
             g.setColour(fill);
-            g.fillRoundedRectangle(rect, layout.row() >= 6 ? 2.0f : 0.0f);
+            g.fillRoundedRectangle(rect, layout.row() >= 6 ? static_cast<float>(style::metrics::controlRadius) : 0.0f);
             if (selected && foregroundOn(colour) == juce::Colours::black && layout.row() >= 3)
             {
                 // White alone is lost on a pale ground, which every selected part has.
                 g.setColour(ink);
-                g.drawRoundedRectangle(rect.reduced(0.5f), layout.row() >= 6 ? 2.0f : 0.0f, 1.0f);
+                g.drawRoundedRectangle(rect.reduced(0.5f), layout.row() >= 6 ? static_cast<float>(style::metrics::controlRadius) : 0.0f, 1.0f);
             }
             const auto text = foregroundOn(selected ? style::colours::capLight : ink);
             if (rect.getWidth() > 28 && layout.row() >= 10) // lower rows have no room for the name
@@ -761,7 +761,7 @@ void Arrangement::Timeline::paintGlue(juce::Graphics& g)
     // The crossed parts, outlined.
     g.setColour(style::colours::capLight);
     for (const auto& p : parts)
-        if (contains(targets, p.identity)) g.drawRoundedRectangle(bounds(p).reduced(0.75f), 2.0f, 1.5f);
+        if (contains(targets, p.identity)) g.drawRoundedRectangle(bounds(p).reduced(0.75f), style::metrics::controlRadius, 1.5f);
     // The stroke and its start.
     if (glueStroke.empty()) return;
     juce::Path stroke;
@@ -808,9 +808,9 @@ void Arrangement::Timeline::paintPendingParts(juce::Graphics& g) const
         info.length = spec.length;
         const auto rect = bounds(info);
         g.setColour(palette::accent.withAlpha(0.20f));
-        g.fillRoundedRectangle(rect, 2);
+        g.fillRoundedRectangle(rect, style::metrics::controlRadius);
         g.setColour(palette::accent);
-        g.drawRoundedRectangle(rect.reduced(0.5f), 2, 1);
+        g.drawRoundedRectangle(rect.reduced(0.5f), style::metrics::controlRadius, 1);
     }
 }
 

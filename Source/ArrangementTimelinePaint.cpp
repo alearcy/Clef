@@ -80,9 +80,9 @@ void Arrangement::Timeline::paintTimeline(juce::Graphics& g, juce::Rectangle<int
             {
                 const auto rect = bounds(part).reduced(0.5f);
                 g.setColour(trackColourAt(part.track).withAlpha(0.35f));
-                g.fillRoundedRectangle(rect, 2.0f);
+                g.fillRoundedRectangle(rect, style::metrics::controlRadius);
                 g.setColour(trackColourAt(part.track));
-                g.drawRoundedRectangle(rect, 2.0f, 1.0f);
+                g.drawRoundedRectangle(rect, style::metrics::controlRadius, 1.0f);
             }
     for (auto it = parts.begin(); it != parts.end(); ++it)
     {
@@ -106,7 +106,7 @@ void Arrangement::Timeline::paintTimeline(juce::Graphics& g, juce::Rectangle<int
                 auto shifted = *l;
                 shifted.start += previewStart - moving.start;
                 shifted.track += previewTrack - moving.track;
-                lifted.addRoundedRectangle(bounds(shifted), 2.0f);
+                lifted.addRoundedRectangle(bounds(shifted), style::metrics::controlRadius);
             }
             style::paintLiftShadow(g, lifted);
         }
@@ -138,7 +138,7 @@ void Arrangement::Timeline::paintTimeline(juce::Graphics& g, juce::Rectangle<int
         // The title band keeps the track colour, selected or not; selection replaces only the content's fill.
         const auto look = partLook(part, rect, colour, selected);
         g.setColour(part.missing ? colour.withAlpha(0.20f) : part.muted ? colour.withAlpha(0.22f) : colour);
-        g.fillRoundedRectangle(rect, 2);
+        g.fillRoundedRectangle(rect, style::metrics::controlRadius);
         if (selected) paintPartBody(g, rect, look);
         if (look.band && rect.getWidth() > 2.0f)
         {
@@ -149,7 +149,7 @@ void Arrangement::Timeline::paintTimeline(juce::Graphics& g, juce::Rectangle<int
         {
             // D106: a muted part keeps a dashed outline in its track colour.
             juce::Path outline, dashed;
-            outline.addRoundedRectangle(rect.reduced(0.5f), 2.0f);
+            outline.addRoundedRectangle(rect.reduced(0.5f), style::metrics::controlRadius);
             const float dashes[] { 3.0f, 3.0f };
             juce::PathStrokeType(1.0f).createDashedStroke(dashed, outline, dashes, 2);
             g.setColour(colour);
@@ -158,7 +158,7 @@ void Arrangement::Timeline::paintTimeline(juce::Graphics& g, juce::Rectangle<int
         const auto ink = part.missing ? colour : part.muted ? palette::text : foregroundOn(look.body);
         g.setColour(ink);
         if (part.missing)
-            g.drawRoundedRectangle(rect.reduced(0.5f), 2, 1);
+            g.drawRoundedRectangle(rect.reduced(0.5f), style::metrics::controlRadius, 1);
         if (stretchHover && stretchHover->part == part.identity)
         {
             // D71: the edge band Control would stretch lifts.
@@ -170,9 +170,9 @@ void Arrangement::Timeline::paintTimeline(juce::Graphics& g, juce::Rectangle<int
         {
             // Erase strokes show what will disappear before one undoable commit.
             g.setColour(palette::background.withAlpha(0.6f));
-            g.fillRoundedRectangle(rect, 2);
+            g.fillRoundedRectangle(rect, style::metrics::controlRadius);
             g.setColour(palette::danger);
-            g.drawRoundedRectangle(rect.reduced(0.5f), 2, 1);
+            g.drawRoundedRectangle(rect.reduced(0.5f), style::metrics::controlRadius, 1);
             continue;
         }
         // An edge in the track colour holds the pale content off a light canvas; a part of a few pixels keeps its fill.
@@ -224,7 +224,7 @@ void Arrangement::Timeline::paintTimeline(juce::Graphics& g, juce::Rectangle<int
     for (const auto& edge : framed)
     {
         g.setColour(edge.colour);
-        g.drawRoundedRectangle(edge.rect.reduced(edge.width / 2), 2.0f, edge.width);
+        g.drawRoundedRectangle(edge.rect.reduced(edge.width / 2), style::metrics::controlRadius - edge.width / 2, edge.width); // its outer edge follows the part's corner
     }
     // UI13: parts an edit removed fade out where they were.
     if (owner.partLeavingFade && owner.partLeavingFade->moving())
@@ -235,7 +235,7 @@ void Arrangement::Timeline::paintTimeline(juce::Graphics& g, juce::Rectangle<int
             const auto rect = bounds(shape);
             if (!rect.intersects(area.toFloat())) continue;
             g.setColour(trackColourAt(gone.track).withMultipliedAlpha(owner.partLeavingFade->value()));
-            g.fillRoundedRectangle(rect, 2);
+            g.fillRoundedRectangle(rect, style::metrics::controlRadius);
         }
     paintFolderThumbnails(g, parts, area);
     if (const auto recording = owner.session.recordingPreview())
@@ -244,9 +244,9 @@ void Arrangement::Timeline::paintTimeline(juce::Graphics& g, juce::Rectangle<int
         const juce::Graphics::ScopedSaveState saved(g);
         g.reduceClipRegion(rect.toNearestInt());
         g.setColour(palette::selection.withAlpha(0.35f));
-        g.fillRoundedRectangle(rect, 2);
+        g.fillRoundedRectangle(rect, style::metrics::controlRadius);
         g.setColour(palette::danger);
-        g.drawRoundedRectangle(rect.reduced(0.5f), 2, 1);
+        g.drawRoundedRectangle(rect.reduced(0.5f), style::metrics::controlRadius, 1);
         const auto previewArea = previewBounds(rect);
         for (const auto& mark : notePreview(recording->notes, recording->part.length, previewArea)) g.fillRect(mark);
         g.setFont(11.0f);
