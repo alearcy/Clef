@@ -123,6 +123,28 @@ struct AudioDiagnosticsChecks
         require(juce::StringArray::fromLines(log.loadFileAsString().trim())[1].contains("driver dropouts not reported"),
                 "D135: the summary says the driver did not report");
 
+        // A project that opens: its late and silenced blocks and the driver's notices do not count, nor do they come back
+        // when it is open; what is late afterwards does.
+        evo.xruns = 7;
+        d.update(evo, "Cue 2M1", placeOf, true);
+        pushWith(9.0f, { { { &kontakt, 8.0f } } });
+        audioDiagnostics::probe.push({ juce::Time::getHighResolutionTicks(), 0.01f, 256 * 1000.0f / 48000.0f, true });
+        evo.xruns = 8;
+        d.update(evo, "Cue 2M1", placeOf, true);
+        d.update(evo, "Cue 2M1", placeOf);
+        s = d.snapshot();
+        require(s.blocks == 0 && s.problems() == 0 && s.driverDropouts == 0 && s.events.empty() && s.worstMs == 0,
+                "D135: nothing counts while a project opens");
+        pushWith(6.0f, { { { &kontakt, 5.0f } } });
+        evo.xruns = 9;
+        d.update(evo, "Cue 2M1", placeOf);
+        s = d.snapshot();
+        require(s.blocks == 1 && s.overruns == 1 && s.driverDropouts == 1 && s.events.size() == 2 && std::abs(s.worstMs - 6.0) < 1.0e-4,
+                "D135: an open project counts");
+        d.update(evo, "Cue 2M1", placeOf, true);
+        s = d.snapshot();
+        require(s.blocks == 0 && s.problems() == 0 && s.events.empty() && s.worstMs == 0, "D135: opening another ends the count of the one before");
+
         // The log keeps the last 500 sessions.
         juce::StringArray many;
         for (int i = 0; i < 600; ++i) many.add("old " + juce::String(i));

@@ -1346,7 +1346,9 @@ void MainComponent::updateAudioDiagnostics()
     auto& engine = *session.engineHost().engine;
     auto& diagnostics = session.engineHost().audioDiagnostics();
     const auto project = session.file() == juce::File() ? juce::String("Untitled") : session.file().getFileNameWithoutExtension();
-    diagnostics.update(currentDevice(engine), project, [&](const void* plugin) { return pluginAt(plugin, engine, session.monitorFx()); });
+    // The first blocks of a new graph can still be late just after the load.
+    const bool opening = isLoading() || juce::Time::getMillisecondCounterHiRes() - openedAtMs < 1000.0;
+    diagnostics.update(currentDevice(engine), project, [&](const void* plugin) { return pluginAt(plugin, engine, session.monitorFx()); }, opening);
     refreshPerformanceReadout();
 }
 void MainComponent::refreshPerformanceReadout()

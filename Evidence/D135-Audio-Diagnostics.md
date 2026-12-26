@@ -192,3 +192,25 @@ Hand check in the app (2026-12-20, composer, release build of main e12d57a): rea
 ## 2026-12-25 — acceptance of the overrun fixes
 
 - Arcy, after trying the `build-release` app: "Nessun overrun a 64, tutto ok, fai push".
+
+## 2026-12-27 — an overrun at every opening, and one after a freeze
+
+- Composer: "analizza questi overrun" (EVO 16, 48 kHz, 256 samples, "Cuore di mare e di stelle"): one engine overrun of
+  0.0 ms at the opening, one driver dropout and one engine overrun at 23:49:31 on 2026-12-26 (6.8 ms: Pianoverse 6.3, two
+  Kontakt 7 5.5 and 5.2). Session median 0.6, p99 0.8 ms.
+- macOS log, 2026-12-25 18:44 to 2026-12-26 23:56: an overload at six of the seven openings of that project, about 3 s after
+  its workers start, and usually one about 20 ms after Clef starts. The 0.0 ms was the block Tracktion silenced after it. Composer, asked
+  whether to leave the opening out of the count: "Sì, toglilo".
+- 23:49:31: 13 ms after a key press in Clef, 3 s after a freeze ended. Not reproduced: a copy of the project, simulated device,
+  real-time thread in its own workgroup, hidden window, no Monitor FX (temporary code, not committed): 54 Play and 48 Stop,
+  worst 3.3 ms. Worst block in the first 100 ms of Play:
+
+| Play | ms |
+| --- | --- |
+| First after the start, with the notes-off sent to every plugin | 1.8, 2.3, 2.4 |
+| First after the start, without it | 2.4, 2.9 |
+| Eight places never played | median 1.4, worst 3.1 |
+| The same, each after a freeze | median 1.3, worst 2.8 |
+| The same places again | median 1.1, worst 1.4 |
+
+- So neither the notes-off nor the freeze explains it; the first notes of a sampler cost 2 to 3 ms once. Cause open.

@@ -734,6 +734,7 @@ friend struct TemplateUIChecks;
     style::ScopedDialog calibrationDialog;
     juce::String recordingLatencyShown;
     int diagnosticsTicks = 0;
+    double openedAtMs = juce::Time::getMillisecondCounterHiRes(); // D135: the window, then each project it opens
     // D40: flashes with the accent on every tap from any source; right-click holds the MIDI trigger.
     struct TapButton : juce::TextButton
     {

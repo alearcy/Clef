@@ -122,6 +122,7 @@ void MainComponent::documentOpened()
     if (!quarantineNotice) showMissingAudioNotice(); // D05: after the quarantine notice when both apply
     // An opened document starts in its editor, with no control selected.
     focusEditor();
+    openedAtMs = juce::Time::getMillisecondCounterHiRes(); // D135
 }
 namespace
 {

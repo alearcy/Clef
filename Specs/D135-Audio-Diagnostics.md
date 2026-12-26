@@ -36,6 +36,8 @@ When playback crackles, the composer should know at a glance whether it happened
 
 - A new device, rate or buffer starts a new diagnostic session: counters and the list return to zero and the previous session's summary is written.
 - Reset Audio Diagnostics does the same by hand.
+- Nothing counts while Clef starts or a project opens, and for one second after: the plugins load and the graph starts, so
+  a late or silenced block then says nothing about the music. The session's time starts after it.
 - Closing the project or quitting writes the current session's summary.
 
 ## Summary on disk
