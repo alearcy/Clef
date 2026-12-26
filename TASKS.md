@@ -33,8 +33,7 @@ Done.
 **3 Arrangement and track state.**
 
 **4 Mixer and routing.**
-- [D150 — Instrument output channels](Specs/D150-Instrument-Output-Channels.md) — implemented; the composer's check in the app with Kontakt is open
-- D151 — MIDI tracks that play another track's instrument on a chosen MIDI channel, its output returning on the same track (after D150; needs its spec)
+- D151 — MIDI tracks that play another track's instrument on a chosen MIDI channel, its output returning on the same track (needs its spec)
 
 **5 Automation.** Done.
 

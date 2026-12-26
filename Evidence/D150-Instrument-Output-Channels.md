@@ -84,3 +84,7 @@ Tracktion calls `enableAllBuses` on load and maps outputs per `RackInstance`.
   item 10 then said, so the slot looked unchanged. Asked, the composer chose that the rack takes its channels with it, one undo step, no
   confirmation. The rest: "mi sembra ok".
 - `ctest -LE needs- -j 6` without `PartGainLifetime`: 115 of 115; `PartGainLifetime` and `PlaylistTiming` alone: passed; `-L needs-melodyne`: 5 of 5.
+
+## Accepted (2026-12-26)
+
+- The composer closed the task after the third round: "Sì, chiudi D150".

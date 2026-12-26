@@ -1,7 +1,7 @@
 # D150 — Instrument output channels
 
 Status: spec approved 2026-12-25. [Mockup](https://claude.ai/artifact/W8Wq7UtbMvuttZ29yACAdn) approved 2026-12-25 (source in `UI/Mockups/D150`);
-implemented and verified automatically; the composer's check in the app (acceptance 3) is open.
+implemented, verified automatically and accepted by the composer 2026-12-26.
 History: [evidence](../Evidence/D150-Instrument-Output-Channels.md).
 
 Builds on [D59](D59-FX-Composer.md) (instrument racks), [D26](D26-FX-And-Bus-Tracks.md) (channels, sends),
