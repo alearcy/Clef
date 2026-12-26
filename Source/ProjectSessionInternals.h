@@ -137,5 +137,34 @@ protected:
     juce::String captureCacheKey;
     juce::String mapRack, mapMacroID;
     int macroRevision = 0;
+    unsigned openedDocuments = 0;
+    juce::File recoverySlot, recoveryOriginal, captureCheckpoint;
+    juce::String recoveryNotice;
+    bool recoveryAfterStop = false, recoveryFailed = false;
+    double recoveryDue = 0;
+    // Armed chord recording: the pass being heard and what earlier loop passes heard.
+    std::optional<chord::Recorder> chordTake;
+    std::vector<chord::Event> chordTakeEvents;
+    double chordTakeLastBeat = 0, chordTakeStart = 0;
+    bool chordTakeOnly = false; // a take with no MIDI track: the transport plays, only chords record
+    std::optional<tap::Trigger> tapTriggerState;
+    int tapControllerValue = 0;
+    juce::File rackLibrary, trackLibrary, templateLibrary; // D59.5, D94, D110: empty for the default libraries
+    bool playlistOn = false, playlistStarted = false, playlistPosted = false;
+    int playlistEntry = -1, playlistIdleTicks = 0;
+    std::vector<int> playlistEntries;
+    std::vector<arrangementTrack::Block> playlistBlocks;
+    bool loopEnabled = false, punchOn = false;
+    // D90: a playback that started before the project end stops there.
+    bool stopAtEnd = false;
+    // D90: the punch range of the running take and what the track held before it, so Stop can drop
+    // what the take captured outside the range inside the take's own undo step.
+    std::optional<locator::Range> takePunch;
+    juce::Array<juce::MidiDeviceInfo> recordingInputs, recordingOutputs;
+    std::optional<locator::Range> audioTakeLoop;
+    std::vector<AudioRecordingStop> recordingNotices; // Completed takes, oldest first.
+    // D65: transport segments in stream time, and what is consumed or belongs to a take.
+    std::vector<capture::Segment> captureSegments;
+    std::optional<capture::Phrase> captureCache;
 };
 }
