@@ -33,7 +33,7 @@ Done.
 **3 Arrangement and track state.**
 
 **4 Mixer and routing.**
-- [D151 — Linked MIDI tracks](Specs/D151-Linked-MIDI-Tracks.md) — MIDI tracks that play another track's instrument on a chosen MIDI channel; spec approved, mockup next
+- [D151 — Linked MIDI tracks](Specs/D151-Linked-MIDI-Tracks.md) — MIDI tracks that play another track's instrument on a chosen MIDI channel; spec and mockup approved, implementation next
 
 **5 Automation.** Done.
 

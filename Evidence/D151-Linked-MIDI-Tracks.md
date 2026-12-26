@@ -27,3 +27,5 @@ Read only; nothing was built or run. Articulation Split and the other MIDI nodes
 ## Approvals
 
 - Specification: 2026-12-26 ("Approvo la spec"), including the points not asked in the interview.
+- Mockup, five boards: 2026-12-26 ("Approvo il mockup"), including the instrument track's strip beside the linked one, "Strings muted" with
+  the M unlit, and no level meter. Checked with a local render; the page online was not seen here.
