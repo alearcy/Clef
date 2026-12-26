@@ -50,3 +50,8 @@ Read only; nothing was built or run. Articulation Split and the other MIDI nodes
   Not run: `LoadTemplate`, `StemsWeights`, `TranscriptionWeights`.
 - The registered-action count is 652. The optimised app (`build-release`) builds; it was not launched.
 - Tested only with a synthetic instrument. Not tried: Kontakt, a hardware controller, listening. These are the composer's check.
+
+## Accepted (2026-12-26)
+
+- The remaining boards in the light and grey themes were looked at from the snapshots already made: same layout as in dark, nothing to correct.
+- The composer tried the optimised app and closed the task: "Funziona, chiudi D151, tutto le prove fatte".

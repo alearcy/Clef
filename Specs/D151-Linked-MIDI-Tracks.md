@@ -1,7 +1,7 @@
 # D151 — Linked MIDI tracks
 
 Status: spec approved 2026-12-26. [Mockup](https://claude.ai/artifact/LriNwLTwd4vrSxro5vDbYo) approved 2026-12-26 (source in
-`UI/Mockups/D151`). Implemented and verified automatically; the composer's check in the app (acceptance 3) is open.
+`UI/Mockups/D151`). Implemented, verified automatically and accepted by the composer 2026-12-26.
 History: [evidence](../Evidence/D151-Linked-MIDI-Tracks.md).
 
 Builds on [D150](D150-Instrument-Output-Channels.md) (output channels), [D100](D100-MIDI-And-Audio-Tracks.md) (track

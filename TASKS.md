@@ -32,8 +32,7 @@ Done.
 
 **3 Arrangement and track state.**
 
-**4 Mixer and routing.**
-- [D151 — Linked MIDI tracks](Specs/D151-Linked-MIDI-Tracks.md) — MIDI tracks that play another track's instrument on a chosen MIDI channel; implemented, the composer's check in the app is open
+**4 Mixer and routing.** Done.
 
 **5 Automation.** Done.
 
