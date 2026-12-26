@@ -229,7 +229,7 @@ struct InstrumentOutputUIChecks
 
         // ---- Freeze from an output channel: the whole group ----
         {
-            RenderStatusView card({ "Strings", "Close", "Tree", "Ambient" }, "FREEZE " + juce::String::fromUTF8("\xc2\xb7") + " RENDERING", "Freezing", "Cancel leaves the instrument and its outputs live.");
+            RenderStatusView card({ "Strings", "Close", "Tree", "Ambient" }, "FREEZE " + juce::String::fromUTF8("\xc2\xb7") + " RENDERING", "Freezing", "Cancel leaves the instrument and everything it plays live.");
             card.setTogether("Strings and 3 outputs");
             card.setSize(520, 300);
             ProjectSession::RenderProgress progress;

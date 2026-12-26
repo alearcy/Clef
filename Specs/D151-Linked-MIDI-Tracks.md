@@ -1,7 +1,7 @@
 # D151 — Linked MIDI tracks
 
-Status: spec approved 2026-12-26. Not implemented. [Mockup](https://claude.ai/artifact/LriNwLTwd4vrSxro5vDbYo)
-approved 2026-12-26 (source in `UI/Mockups/D151`).
+Status: spec approved 2026-12-26. [Mockup](https://claude.ai/artifact/LriNwLTwd4vrSxro5vDbYo) approved 2026-12-26 (source in
+`UI/Mockups/D151`). Implemented and verified automatically; the composer's check in the app (acceptance 3) is open.
 History: [evidence](../Evidence/D151-Linked-MIDI-Tracks.md).
 
 Builds on [D150](D150-Instrument-Output-Channels.md) (output channels), [D100](D100-MIDI-And-Audio-Tracks.md) (track
@@ -75,23 +75,23 @@ Unavailable commands say why. None is available while recording.
 
 ## Interface
 
-To be drawn in a mockup and approved: the slot of a linked track (instrument and channel, and the warning), the list of
-instruments, the channel choice, the window asking how many tracks, the linked track's header without audio controls, the
-instrument node in the FX Racks tab of a linked track, muted and frozen by the instrument. Components come from `UI/Library`.
+As drawn in the approved mockup, with the components described in `UI/Library` (track-header, channel-strip, fx-rack,
+freeze, bounce, callout, dialog, menus). While only other tracks of the same instrument are soloed, the parts of a
+linked track are dimmed as they are when its instrument is muted.
 
 ## Implementation notes
 
-- First step, before any UI: an offline probe with a synthetic instrument that reports channels and notes. It decides
-  how the MIDI reaches the instrument past the MIDI nodes of its track, whether the instrument must be put in a rack as
-  D150 does, and whether the project schema must change.
-- Known from reading the engine: a track routed to another track is summed ahead of all the destination's nodes. That
-  would run linked MIDI through the instrument track's articulations and transpose it twice (D78), so it is not enough alone.
-- Several MIDI sources meet at one instrument: an "all notes off" from one must not reach the others' notes. Chase (D31),
-  articulation advance and latency must stay exact through the link.
-- Mute and solo, folder routing, freeze, stems and deletion find the group through one helper shared with D150.
-- `Source/ProjectSession.h` is close to the size limit: new code goes in its own files, and the header is split first if
-  it would pass it.
-- Playback, persistence and freeze changes need the high-reasoning review `AGENTS.md` asks for.
+- The link is a node (`rackNode::LinkNode`) in the track's Plugin slot, alone or at the end of its instrument rack. Its
+  state names the instrument track, the instrument and the channel. The project schema stays 3, and the instrument is
+  not put in a rack. `Source/LinkedTracks.h` finds the group; `Source/ProjectSessionLinks.cpp` changes it.
+- In the playback graph (`Source/LinkedMidiNodes.h`, `cmake/TracktionMidiSafety.cmake`) what reaches the node goes to the
+  instrument on a bus, as a sidechain does, past the instrument track's own MIDI nodes. `Source/LinkedNotes.h` counts who
+  holds each pitch, so one track releases only its own notes.
+- A bus folder is muted and soloed on its bus, where a linked track has no sound: the folder acts on its notes instead.
+- A frozen group is one file per sounding track. Soloing a linked track of a frozen group plays the whole group; changing
+  what a linked track sends, its mute included, marks the freeze as out of date.
+- A linked track offers for automation only what is in its Plugin slot: its MIDI nodes and rack macros. Resample skips it
+  and points to the instrument track. It is not offered as a sidechain source.
 
 ## Out of scope
 

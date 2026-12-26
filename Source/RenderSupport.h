@@ -2,7 +2,7 @@
 #include <juce_events/juce_events.h>
 #include <juce_data_structures/juce_data_structures.h>
 #include <tracktion_engine/tracktion_engine.h>
-#include "OutputChannels.h"
+#include "LinkedTracks.h"
 #include <functional>
 #include <vector>
 
@@ -63,7 +63,7 @@ inline juce::Array<tracktion::AudioTrack*> heardThrough(juce::Array<tracktion::A
 {
     for (int i = 0; i < heard.size(); ++i)
         for (auto* input : heard[i]->getInputTracks())
-            if (auto* audio = dynamic_cast<tracktion::AudioTrack*>(input); audio != nullptr && !audio->isMuted(false)) heard.addIfNotAlreadyThere(audio);
+            if (auto* audio = dynamic_cast<tracktion::AudioTrack*>(input); audio != nullptr && !audio->isMuted(false) && !linkedTrack::linkOf(*audio)) heard.addIfNotAlreadyThere(audio);
     return heard;
 }
 
@@ -73,6 +73,36 @@ inline void addInstruments(tracktion::RenderSpecification& spec, const juce::Arr
     for (auto* track : heard)
         if (auto* instrument = outputChannel::instrumentOf(*track); instrument != nullptr && !heard.contains(instrument))
             spec.mutedTracks.addIfNotAlreadyThere(instrument->itemID);
+}
+
+// D151: the tracks that play the instruments heard on these tracks, directly or through their output channels.
+inline juce::Array<tracktion::AudioTrack*> linkedTo(const juce::Array<tracktion::AudioTrack*>& heard)
+{
+    juce::Array<tracktion::AudioTrack*> result;
+    for (auto* track : heard)
+    {
+        auto* instrument = outputChannel::instrumentOf(*track);
+        for (auto* linked : linkedTrack::tracksOf(instrument != nullptr ? *instrument : *track)) result.addIfNotAlreadyThere(linked);
+    }
+    return result;
+}
+
+// D151: an instrument in a render is played by its linked tracks too, each under its own mute; they have no sound for
+// the render to silence. Call it right after createRenderJob.
+inline void playLinkedTracks(tracktion::Edit& edit, tracktion::PlannedRenderJob& job)
+{
+    auto& wanted = job.params.tracksToDo;
+    if (wanted.isZero()) return; // the whole Edit
+    const auto all = tracktion::getAllTracks(edit);
+    juce::Array<tracktion::AudioTrack*> inside;
+    for (int i = 0; i < all.size(); ++i)
+        if (auto* track = dynamic_cast<tracktion::AudioTrack*>(all[i]); track != nullptr && wanted[i]) inside.add(track);
+    for (auto* linked : linkedTo(inside))
+    {
+        wanted.setBit(all.indexOf(linked));
+        job.tracksToMute.removeAllInstancesOf(linked->itemID);
+        job.params.tracksToProcessWhileMuted.removeAllInstancesOf(linked->itemID);
+    }
 }
 
 // Tracktion mutes the tracks a stem needs but does not play (sidechain and send sources, the rack's other channels).

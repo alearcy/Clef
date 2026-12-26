@@ -15,8 +15,24 @@ inline juce::String outputCountText(int count) { return juce::String(count) + (c
 class OutputsBounceView final : public juce::Component
 {
 public:
-    OutputsBounceView(const juce::String& track, int outputs) : title(track + " has " + outputCountText(outputs))
+    OutputsBounceView(const juce::String& track, int outputs)
+        : OutputsBounceView(track + " has " + outputCountText(outputs), "Bounce would print only the main output. Render stems to keep every output.", 248) {}
+    // D151: the same for a linked track, whose sound is not its own.
+    static std::unique_ptr<OutputsBounceView> forLinked(const juce::String& track, const juce::String& instrument)
     {
+        return std::unique_ptr<OutputsBounceView>(new OutputsBounceView(track + " plays the instrument of " + instrument,
+            "Its sound comes out of " + instrument + ". To print " + track + " alone, mute the other tracks that play " + instrument + ", then render its stems.", 300));
+    }
+    juce::String getText() const { return title + ". " + text; }
+
+private:
+    OutputsBounceView(const juce::String& heading, const juce::String& body, int width) : title(heading), text(body)
+    {
+        juce::AttributedString lines;
+        lines.append(text, style::font());
+        juce::TextLayout layout;
+        layout.createLayout(lines, static_cast<float>(width - 28));
+        textHeight = std::max(36, juce::roundToInt(std::ceil(layout.getHeight())) + 2);
         setTitle(title + ". " + text);
         render.setButtonText("Render...");
         render.setColour(juce::TextButton::buttonColourId, palette::content);
@@ -26,8 +42,10 @@ public:
             if (onRender) juce::MessageManager::callAsync(onRender);
         };
         addAndMakeVisible(render);
-        setSize(248, 14 + 18 + 6 + 36 + 10 + style::metrics::controlHeight + 12);
+        setSize(width, 14 + 18 + 6 + textHeight + 10 + style::metrics::controlHeight + 12);
     }
+
+public:
     void resized() override { render.setBounds(getLocalBounds().reduced(14, 12).removeFromBottom(style::metrics::controlHeight).removeFromRight(80)); }
     void paint(juce::Graphics& g) override
     {
@@ -40,13 +58,13 @@ public:
         area.removeFromTop(6);
         g.setColour(palette::secondary);
         g.setFont(style::font());
-        g.drawFittedText(text, area.removeFromTop(36), juce::Justification::topLeft, 2, 1.0f);
+        g.drawFittedText(text, area.removeFromTop(textHeight), juce::Justification::topLeft, 6, 1.0f);
     }
     std::function<void()> onRender;
 
 private:
-    static inline const juce::String text { "Bounce would print only the main output. Render stems to keep every output." };
-    juce::String title;
+    juce::String title, text;
+    int textHeight = 36;
     juce::TextButton render;
 };
 

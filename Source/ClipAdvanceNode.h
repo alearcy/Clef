@@ -2,6 +2,7 @@
 #include "ClipAdvance.h"
 #include "RackPerformanceNodes.h"
 #include "ArticulationDirections.h"
+#include "LinkedTracks.h"
 
 // D59.3b: included by the build-local Tracktion playback TU, like TrackLatencyNode.h. The feed wraps
 // a track's clip nodes: their MIDI passes unchanged, and the same clips are read `readAhead` early for
@@ -188,6 +189,7 @@ inline std::shared_ptr<const composer::advance::Timeline> composerClipTimeline (
                                                                             const composer::midi::DirectionSnapshot& snapshot)
 {
     auto timeline = std::make_shared<composer::advance::Timeline>();
+    const auto link = composer::linkedTrack::linkOf (track); // D151: its notes leave on the track's channel
     for (auto* clip : track.getClips())
     {
         auto* midiClip = dynamic_cast<MidiClip*> (clip);
@@ -202,7 +204,8 @@ inline std::shared_ptr<const composer::advance::Timeline> composerClipTimeline (
         for (int i = 0; i < sequence.getNumEvents(); ++i)
         {
             const auto* event = sequence.getEventPointer (i);
-            const auto& m = event->message;
+            auto m = event->message;
+            if (link && m.getChannel() > 0) m.setChannel (link.channel);
             const double time = start + m.getTimeStamp();
             composer::midi::AttackContext context;
             context.part = midiClip->itemID.getRawID();

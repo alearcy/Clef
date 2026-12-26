@@ -11,6 +11,7 @@
 #include "MarkerList.h"
 #include "MenuAnchor.h"
 #include "InstrumentOutputsView.h"
+#include "LinkedTrackViews.h"
 #include "PluginPicker.h"
 #include "SidechainHeader.h"
 #include <algorithm>
@@ -699,33 +700,49 @@ void MainComponent::showInstrumentMenu(juce::Component* clicked)
     };
     const auto selected = session.selectedTrackIdentity();
     const bool rack = session.instrumentRack(selected).isNotEmpty(), empty = session.instrumentName() == "None";
+    const auto link = session.trackLink(selected); // D151
+    const bool linked = link.has_value();
     // D88: the quarantine commands act on the Plugin slot's plugin.
     const auto hosted = session.instrumentPluginIdentifier(selected);
     const bool held = session.quarantineReason(hosted).isNotEmpty();
     focusPlugin(hosted);
     addQuarantineItems(menu, hosted, 40);
     addAction(1, command::discoverPlugins, "Discover plugins...", true);
-    addAction(2, command::instrumentEditor, rack ? "Open instrument rack" : "Open instrument editor", !empty && !held);
+    addAction(2, command::instrumentEditor, rack && !linked ? "Open instrument rack" : "Open instrument editor", !empty && !held && (!linked || link->problem.isEmpty()));
     // D150: the instruments in the rack open from here too, as before the rack was made.
     std::vector<juce::String> inside;
-    if (rack)
+    if (rack && !linked)
         for (const auto& group : session.instrumentOutputs(selected).groups)
         {
             menu.addItem(20 + static_cast<int>(inside.size()), "Open " + group.name, !session.trackDisabled(selected) && !session.trackFrozen(selected));
             inside.push_back(group.node);
         }
-    addAction(3, command::removeInstrument, rack ? "Remove instrument rack" : "Remove instrument", !empty);
+    if (!linked) addAction(3, command::removeInstrument, rack ? "Remove instrument rack" : "Remove instrument", !empty);
     // D59.3a: an instrument rack in the slot; with one there, an instrument chosen below joins it.
     addAction(4, command::newInstrumentRack, "New instrument rack", empty && !session.isLoadingInstrument());
     addAction(5, command::wrapInstrumentRack, "Wrap in rack", !empty && !rack && !session.isLoadingInstrument());
     {
         menu.addSeparator();
         const auto refusal = session.instrumentOutputs(selected).refusal; // D150
-        addAction(7, command::instrumentOutputs, instrumentOutputsLabel(refusal), refusal.isEmpty());
+        if (!linked) addAction(7, command::instrumentOutputs, instrumentOutputsLabel(refusal), refusal.isEmpty());
         if (!session.outputChannels(selected).empty())
             addAction(8, command::toggleOutputChannels, session.outputsOpen(selected) ? "Hide Output Channels" : "Show Output Channels", true);
+        // D151: play an instrument of another track, or give this one more tracks.
+        const auto linkRefusal = session.linkRefusal(selected), addRefusal = session.addLinkedRefusal(selected);
+        if (!linked && !empty) addAction(51, command::addLinkedTracks, rowWithReason(juce::String::fromUTF8("Add Linked MIDI Tracks\xe2\x80\xa6"), addRefusal), addRefusal.isEmpty());
+        addAction(50, command::linkInstrument, rowWithReason(juce::String::fromUTF8("Play Another Track's Instrument\xe2\x80\xa6"), linkRefusal), linkRefusal.isEmpty());
+        if (linked)
+        {
+            addAction(52, command::linkedChannel, rowWithReason(juce::String::fromUTF8("Set Linked MIDI Channel\xe2\x80\xa6"), linkRefusal), linkRefusal.isEmpty());
+            juce::PopupMenu::Item unlink(rowWithReason("Unlink Instrument", linkRefusal));
+            unlink.itemID = 53;
+            unlink.isEnabled = linkRefusal.isEmpty();
+            unlink.colour = palette::danger;
+            unlink.shortcutKeyDescription = commands.shortcut(command::unlinkInstrument);
+            menu.addItem(std::move(unlink));
+        }
     }
-    if (rack) menu.addSectionHeader("An instrument chosen below joins the rack");
+    if (rack && !linked) menu.addSectionHeader("An instrument chosen below joins the rack");
     menu.addSeparator();
     // UI10.7: no menu lists plugins; the picker chooses.
     if (list.isEmpty()) menu.addSectionHeader("No instruments scanned");
@@ -755,6 +772,9 @@ void MainComponent::showInstrumentMenu(juce::Component* clicked)
             else if (id == 3) safe->showResult(safe->session.removeInstrument());
             else if (id == 7) { safe->showInstrumentOutputs(anchor.getComponent()); return; }
             else if (id == 8) { safe->toggleOutputChannels(); return; }
+            else if (id == 50 || id == 52) { safe->showLinkInstrument(anchor.getComponent(), id == 52); return; }
+            else if (id == 51) { safe->showAddLinkedTracks(); return; }
+            else if (id == 53) safe->showResult(safe->session.unlinkInstrument(selectedTrack));
             else if (id == 4 || id == 5) { safe->putInstrumentRack(id == 5); return; }
             else if (id >= 20 && id - 20 < static_cast<int>(inside.size()))
                 safe->showResult(safe->session.showRackNodeEditor(safe->session.instrumentRack(selectedTrack), inside[static_cast<size_t>(id - 20)]));
@@ -805,6 +825,59 @@ void MainComponent::showInstrumentOutputs(juce::Component* clicked)
     auto& box = juce::CallOutBox::launchAsynchronously(std::move(view),
         clicked != nullptr && menuAnchor::onScreen(*clicked) ? clicked->getScreenBounds() : arrangement.getScreenBounds().withSizeKeepingCentre(1, 1), nullptr);
     box.setLookAndFeel(&look);
+}
+void MainComponent::showLinkInstrument(juce::Component* clicked, bool atChannel)
+{
+    const auto track = session.selectedTrackIdentity();
+    if (const auto refusal = session.linkRefusal(track); refusal.isNotEmpty()) { showStatus(refusal, true); return; }
+    const auto link = session.trackLink(track);
+    if (atChannel && !link) return;
+    if (clicked == nullptr) clicked = menuAnchor::requested().getComponent();
+    if (clicked == nullptr) clicked = menuAnchor::find(strip, atChannel ? "linkedChannel" : "instrument");
+    auto view = std::make_unique<LinkInstrumentView>(session.trackName(track), session.linkTargets(track), link, atChannel);
+    juce::Component::SafePointer<MainComponent> safe(this);
+    view->onLink = [safe, track](const ProjectSession::LinkTarget& target, int channel)
+    {
+        if (!safe) return;
+        // The same instrument on another channel keeps the playback going.
+        const auto now = safe->session.trackLink(track);
+        const bool same = now && now->track == target.track && now->node == target.node;
+        safe->showResult(same ? safe->session.setLinkedChannel(track, channel) : safe->session.linkTrack(track, target.track, target.node, channel));
+        safe->refresh();
+    };
+    auto& box = juce::CallOutBox::launchAsynchronously(std::move(view),
+        clicked != nullptr && menuAnchor::onScreen(*clicked) ? clicked->getScreenBounds() : arrangement.getScreenBounds().withSizeKeepingCentre(1, 1), nullptr);
+    box.setLookAndFeel(&look);
+}
+void MainComponent::showAddLinkedTracks()
+{
+    const auto selected = session.selectedTrackIdentity();
+    if (const auto refusal = session.addLinkedRefusal(selected); refusal.isNotEmpty()) { showStatus(refusal, true); return; }
+    const auto owner = session.outputInstrument(selected);
+    const auto track = owner.isValid() ? owner : selected;
+    std::vector<ProjectSession::LinkTarget> targets;
+    for (const auto& target : session.linkTargets({})) if (target.track == track) targets.push_back(target);
+    if (targets.empty()) return;
+    auto view = std::make_shared<LinkedCountView>(targets);
+    auto* raw = view.get();
+    juce::Component::SafePointer<MainComponent> safe(this);
+    linkedDialog = style::Dialog::showScopedAsync(style::Dialog::Options().withTitle("Add linked MIDI tracks")
+        .withMessage("New MIDI tracks that play " + (targets.size() == 1 ? targets.front().instrumentName : juce::String("an instrument")) + " on " + session.trackName(track) + ".")
+        .withContent(view, view->height()).withAssociatedComponent(this).withButton(view->buttonText(), 1).withButton("Cancel", 0),
+        [safe, track, view](int answer)
+        {
+            if (!safe || answer != 1) return;
+            std::vector<juce::ValueTree> created;
+            if (safe->showResult(safe->session.addLinkedTracks(track, view->target().node, view->tracks(), &created)))
+                safe->showStatus(juce::String(static_cast<int>(created.size())) + (created.size() == 1 ? " linked track added." : " linked tracks added."));
+            safe->refresh();
+        });
+    raw->onChange = [raw]
+    {
+        if (auto* dialog = style::Dialog::containing(raw))
+            if (auto* accept = dialog->button(1)) accept->setButtonText(raw->buttonText() + juce::String::fromUTF8(" \xe2\x86\xa9"));
+    };
+    raw->onDone = [raw](bool accepted) { if (auto* dialog = style::Dialog::containing(raw)) dialog->answer(accepted ? 1 : 0); };
 }
 void MainComponent::showBrowser(Browser::Segment segment)
 {

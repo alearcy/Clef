@@ -4,7 +4,7 @@
 #include "ArticulationValidation.h"
 #include "RackModulatorNodes.h"
 #include "BuiltinFx.h"
-#include "OutputChannels.h"
+#include "LinkedTracks.h"
 #include "OutputLayout.h"
 
 // D59.1: the rack graph. Tracktion owns the model (RackType plugins, positions and channel
@@ -47,6 +47,15 @@ te::Plugin* findNode(te::RackType& rack, const juce::String& id)
     for (auto* plugin : rack.getPlugins())
         if (plugin->itemID.toString() == id) return plugin;
     return nullptr;
+}
+void deleteNode(te::RackType& rack, te::Plugin& node)
+{
+    std::vector<std::tuple<te::EditItemID, int, te::EditItemID, int>> cables;
+    for (const auto* c : rack.getConnections())
+        if (c->sourceID.get() == node.itemID || c->destID.get() == node.itemID)
+            cables.emplace_back(c->sourceID.get(), c->sourcePin.get(), c->destID.get(), c->destPin.get());
+    for (const auto& [source, sourcePin, dest, destPin] : cables) rack.removeConnection(source, sourcePin, dest, destPin);
+    node.deleteFromParent();
 }
 namespace
 {
@@ -215,6 +224,7 @@ ProjectSession::RackNode describe(te::RackType& rack, int index)
         int zone = 0;
         for (auto* outlet : outletsOf(rack, *plugin)) node.outputs.push_back({ split->zoneName(zone++), true, 0, 1, outlet->itemID.toString() });
     }
+    else if (node.type == rackNode::linkType) {} // D151: its sound is on the instrument's own track
     else if (rackNode::isMidiType(node.type) || node.type == rackNode::emptyType || (instance != nullptr && instance->producesMidi()))
         node.outputs.push_back({ "MIDI", true, 0, 1 });
     // D59.5: a missing plugin reports no channels; it keeps a stereo pin each way (MIDI in for an
@@ -437,11 +447,13 @@ void removeRack(te::Edit& edit, te::RackInstance& instance)
     if (type != nullptr) edit.getRackList().removeRackType(type);
 }
 
-// The track's racks in chain order: the instrument rack first, then the inserts.
+// The track's racks in chain order: the instrument rack first, then the inserts, which a linked track (D151) keeps
+// unused.
 std::vector<te::RackInstance*> trackRacks(te::AudioTrack& track)
 {
     std::vector<te::RackInstance*> result;
     if (auto* instrument = instrumentRackOf(track)) result.push_back(instrument);
+    if (linkedTrack::linkOf(track)) return result;
     for (auto* plugin : serialInserts(track))
         if (auto* instance = dynamic_cast<te::RackInstance*>(plugin)) result.push_back(instance);
     return result;
@@ -482,6 +494,27 @@ std::optional<ProjectSession::Rack> ProjectSession::rack(const juce::String& rac
             result.instrument = true;
             result.slot = -1;
             result.slotName = "PLUGIN";
+            // D151: the channel is given at the entrance, and nothing sounds at the way out.
+            if (auto* owner = instance->getOwnerTrack())
+                if (const auto link = trackLink(owner->state))
+                {
+                    for (auto& node : result.nodes)
+                    {
+                        if (node.id == rackInput)
+                        {
+                            std::erase_if(node.outputs, [](const auto& pin) { return !pin.midi; });
+                            for (auto& pin : node.outputs) pin.name << juce::String::fromUTF8(" \xc2\xb7 Ch ") << link->channel;
+                        }
+                        else if (node.id == rackOutput) { node.inputs.clear(); node.caption = "No sound here"; }
+                        else if (node.type == rackNode::linkType)
+                        {
+                            node.name = link->problem.isEmpty() ? link->trackName : juce::String("No instrument");
+                            node.caption = link->problem.isEmpty() ? link->instrumentName : link->problem;
+                            node.unlinked = link->problem.isNotEmpty();
+                        }
+                    }
+                    std::erase_if(result.cables, [](const auto& cable) { return cable.dest == rackOutput || (cable.source == rackInput && !cable.midi); });
+                }
         }
         else if (auto* track = dynamic_cast<te::AudioTrack*>(instance->getOwnerTrack()))
         {
@@ -564,7 +597,7 @@ juce::Result ProjectSession::addRackNode(const juce::String& rackID, const juce:
 {
     auto type = edit ? findRack(*edit, rackID) : nullptr;
     if (type == nullptr) return juce::Result::fail("The rack no longer exists.");
-    if (!rackNode::isNativeType(nativeType) || nativeType == rackNode::outletType) return juce::Result::fail("Unknown rack node.");
+    if (!rackNode::isNativeType(nativeType) || nativeType == rackNode::outletType || nativeType == rackNode::linkType) return juce::Result::fail("Unknown rack node.");
     if (rackNode::isMidiType(nativeType) && !isInstrumentRack(*edit, *type))
         return juce::Result::fail("MIDI nodes live in instrument racks, before the instruments.");
     if (nativeType == rackNode::articulationType && !canAddArticulationSplit(rackID))
@@ -656,7 +689,7 @@ juce::Result ProjectSession::removeRackNodes(const juce::String& rackID, const j
     for (auto& plugin : doomed)
     {
         plugin->windowState->closeWindowExplicitly();
-        plugin->deleteFromParent();
+        deleteNode(*type, *plugin);
     }
     reconcileOutputs(); // D150
     modified = true;
@@ -675,6 +708,8 @@ juce::Result ProjectSession::duplicateRackNodes(const juce::String& rackID, cons
             for (auto* outlet : outletsOf(*type, *plugin)) sources.push_back({ outlet, type->getPlugins().indexOf(outlet) });
         }
     if (sources.empty()) return juce::Result::fail("Select a node to duplicate; the rack's In and Out stay single.");
+    for (const auto& source : sources)
+        if (linkedTrack::isNode(*source.first)) return juce::Result::fail("A track plays one instrument of another track: the node stays single.");
     for (const auto& source : sources)
         if (articulation::count(source.first->state, edit->state) > 0)
             return juce::Result::fail(articulation::occupiedMessage);
@@ -1045,7 +1080,7 @@ juce::Result ProjectSession::addArticulationSplit(const juce::ValueTree& identit
     auto rackID = instrumentRack(identity);
     if (rackID.isEmpty())
     {
-        const auto made = instrument(track) != nullptr ? wrapInstrumentInRack(identity) : addInstrumentRack(identity);
+        const auto made = instrumentSlot(track) != nullptr ? wrapInstrumentInRack(identity) : addInstrumentRack(identity);
         if (made.failed()) return made;
         rackID = instrumentRack(identity);
     }
@@ -1156,7 +1191,7 @@ juce::Result ProjectSession::removeArticulationRow(const juce::String& rackID, c
     history.beginNewTransaction("Remove articulation " + split->rowName(row));
     auto outlets = outletsOf(*type, *split);
     // The row's output goes with its cables; the outputs after it move up one, cables and all.
-    outlets[(size_t) row]->deleteFromParent();
+    deleteNode(*type, *outlets[(size_t) row]);
     for (int k = row + 1; k < static_cast<int>(outlets.size()); ++k) outlets[(size_t) k]->state.setProperty(rackNode::outletIndexID, k - 1, &history);
     // shortcut: automation and macro mappings on a later row's advance stay with its old number; move them if that matters.
     // Names and triggers default by row number, so later rows move up with their values written out.
@@ -1261,7 +1296,7 @@ juce::Result ProjectSession::setRackNodeValue(const juce::String& rackID, const 
         if (!channelGesture) history.beginNewTransaction(keys != nullptr ? "Key split zones" : "Articulation rows");
         auto outlets = outletsOf(*type, *plugin);
         // Zones that go take their cables with them; new zones start an octave above the last split.
-        for (int z = static_cast<int>(outlets.size()) - 1; z >= zones; --z) outlets[(size_t) z]->deleteFromParent();
+        for (int z = static_cast<int>(outlets.size()) - 1; z >= zones; --z) deleteNode(*type, *outlets[(size_t) z]);
         for (int z = static_cast<int>(outlets.size()); z < zones; ++z)
         {
             if (keys != nullptr && z >= 1)

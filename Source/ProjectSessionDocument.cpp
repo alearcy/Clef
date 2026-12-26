@@ -1152,6 +1152,12 @@ juce::ValueTree ProjectSession::trackPreset(const juce::ValueTree& identity, con
     }
     forEachPluginState(racks, [](juce::ValueTree plugin) { plugin.removeProperty(te::IDs::sidechainSourceID, nullptr); });
     preset.appendChild(racks, nullptr);
+    // D151: a linked track saved without its instrument track says which one it played.
+    forEachPluginState(preset, [&](juce::ValueTree plugin)
+    {
+        const auto id = plugin[rackNode::linkTrackID].toString();
+        if (const auto* owner = outputChannel::trackWithID(*edit, id); owner != nullptr && !inside.contains(id)) plugin.setProperty(rackNode::linkNameID, owner->getName(), nullptr);
+    });
     if (!definitions.empty())
     {
         juce::ValueTree list(presetFoldersID);

@@ -244,6 +244,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
         {
             // The meter always owns a full-height column at the right edge; the controls sit left of it.
             meter.setBounds(getWidth() - HeaderMeter::width - 2, 2, HeaderMeter::width, std::max(4, getHeight() - 4));
+            meter.setVisible(!timeline.owner.session.isLinkedTrack(target)); // D151: its sound is on the instrument's track
             // UI10.5: every control on the name line, in the list's shared columns (kit layout).
             const bool masterRow = isMaster();
             const auto kind = Timeline::headerKind(role(), folderHeader);
@@ -1994,6 +1995,11 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
                 return style::trackIcon::find(icon)->name + ", " + (entry.isFolder ? juce::String("folder")
                     : trackKind::isAudio(owner.session.trackIdentity(entry.track)) ? juce::String("audio track") : juce::String("MIDI track"));
             }
+            if (row >= 0 && rows[static_cast<size_t>(row)].track >= 0) // D151
+                if (const auto link = owner.session.trackLink(owner.session.trackIdentity(rows[static_cast<size_t>(row)].track)))
+                    return link->problem.isNotEmpty() ? link->problem
+                        : headerNameTooltip(row) + (headerNameTooltip(row).isEmpty() ? "" : "\n") + "Plays " + link->instrumentName + " on " + link->trackName
+                              + ", channel " + juce::String(link->channel) + (link->silence.isEmpty() ? juce::String(".") : ". Silent: " + link->silence + ".");
             return headerNameTooltip(row);
         }
         const auto part = partAt(pointer.toFloat());

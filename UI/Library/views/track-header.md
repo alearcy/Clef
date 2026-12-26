@@ -126,3 +126,11 @@ any track of the list has one, every MIDI and audio track keeps that column, so 
 the name in 11-px `secondary`. A missing output shows the warning glyph in `danger` and "No output 5" after the name. The arrow neither selects
 the track nor changes the mixer. The menu of an output channel leaves out what would part it from its instrument (hide, pin, folders, disable,
 delete, record, preset) and ends with Remove Output Channel in `danger`.
+
+## Linked MIDI tracks (D151)
+[D151](https://claude.ai/artifact/LriNwLTwd4vrSxro5vDbYo); snapshots `snapshots/linked-tracks-rows.png`, `linked-tracks-muted.png`, `linked-tracks-soloed.png`, `linked-tracks-lost.png`. A MIDI
+track that plays another track's instrument says which after its name, in 11-px `secondary`: "Strings · Ch 3", or "Strings muted" while its
+instrument silences it (its own M stays off). It has no level meter: the sound is on the instrument's track. Without an instrument the glyph is
+the warning in `danger`, the note is "No instrument · Ch 3" in `danger` and the tooltip gives the reason. Its parts are attenuated like a disabled
+track's while the instrument is muted or lost, or while only other tracks of the same instrument are soloed. The menu leaves out effects, sends,
+outputs, Resample and audio import, and has Play Another Track's Instrument…, Set Linked MIDI Channel… and Unlink Instrument in `danger`.

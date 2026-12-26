@@ -36,3 +36,7 @@ Approved boards: https://claude.ai/artifact/CbXZB1zBiXYCMbFjWc4yMP (1 arrangemen
 ## Instrument with outputs (D150)
 Snapshot `snapshots/instrument-outputs-freeze.png`. Freezing any channel of the group freezes all of it: the card says "Freezing Strings and 3
 outputs" and has a row per channel, which advance together because they are one pass.
+
+## Linked MIDI tracks (D151)
+Snapshot `snapshots/linked-tracks-freeze.png`. They freeze with their instrument, from any track of the group: the card says "Freezing Strings, 3 outputs and 4 linked tracks". Rows are only for
+the tracks that make a file. While frozen the linked tracks are locked and their slots end in "· frozen".

@@ -56,3 +56,10 @@ plugin. Bypass, order and removal stay available. Snapshot `snapshots/disable-st
 ## Instrument output channel (D150)
 Its header has no arm, monitor or freeze. In place of the input it has a disabled row with the output's name (in `danger` "No output 5" when it is
 missing), there is no Plugin slot, and the freeze point works as on its instrument.
+
+## Linked MIDI track (D151)
+[D151](https://claude.ai/artifact/LriNwLTwd4vrSxro5vDbYo); snapshots `snapshots/linked-tracks-strip.png`, `linked-tracks-strip-frozen.png`, `linked-tracks-strip-lost.png`. Only what concerns
+MIDI: the Track block without the latency rows, the MIDI input, the instrument slot (lit, the name of the instrument's track; "No instrument" in
+`danger`; "Strings · frozen" locked), the channel slot "Channel 3 ▾", then mute, solo and the name at the foot. A click on the instrument slot opens
+the instrument's window, a right click its menu; the channel slot opens the [call-out](../components/callout.md) that links the track. The second
+column is the instrument's track, whatever the linked track's own output is, and is empty when the instrument is lost.

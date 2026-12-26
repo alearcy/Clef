@@ -1,4 +1,5 @@
 #include "ProjectSession.h"
+#include "LinkedTracks.h"
 #include "ProjectPackage.h"
 #include "AraSourceRate.h"
 
@@ -257,6 +258,7 @@ juce::Result ProjectSession::importAudio(const juce::Array<juce::File>& files, c
         if (trackFrozen(track)) return juce::Result::fail(frozenMessage); // D81
         if (!trackRole::acceptsClips(trackRole::read(target->state)))
             return juce::Result::fail(refusalFor(trackRole::read(target->state)));
+        if (linkedTrack::linkOf(*target)) return juce::Result::fail(linkedAudioMessage); // D151
     }
     auto& formats = engine->getAudioFileFormatManager().readFormatManager;
     PendingImport plan;

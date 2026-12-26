@@ -96,6 +96,7 @@ public:
     int controlCount() const;
 
     std::function<void()> onInputMenu, onInstrumentMenu, onSendsMenu, onOutputMenu;
+    std::function<void()> onLinkedChannel;  // D151: the channel slot of a linked track
     std::function<void()> onInstrumentPick; // UI10.7: an empty instrument slot opens the picker
     std::function<void()> onAraSlot, onAraMenu; // D123: the audio track's ARA slot (click, right click)
     std::function<void()> onNewSend; // create an FX return with an effect and send into it
@@ -157,6 +158,8 @@ private:
     void notifyChanged();
     bool inControlCallback = false;
     void rebuild();
+    void pushLinkedInstrument(const ProjectSession::TrackLink&);
+    void finishRebuild();
     void layoutContent();
     Sections measureSections() const;
     juce::ValueTree currentChannel() const { return channelSource ? channelSource() : session.selectedTrackIdentity(); }

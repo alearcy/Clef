@@ -346,7 +346,7 @@ juce::Result ProjectSession::sendToNewChannel(const std::vector<juce::ValueTree>
     if (kind != TrackRole::fx && kind != TrackRole::bus) return juce::Result::fail("Sends feed FX or bus tracks.");
     std::vector<te::AudioTrack*> senders;
     for (const auto& identity : sources)
-        if (auto* track = resolveTrack(identity); track != nullptr && trackRole::acceptsSends(trackRole::read(track->state)))
+        if (auto* track = resolveTrack(identity); track != nullptr && trackRole::acceptsSends(trackRole::read(track->state)) && !linkedTrack::linkOf(*track))
             senders.push_back(track);
     if (senders.empty()) return juce::Result::fail("Select a track that can send.");
     stop();
@@ -367,7 +367,7 @@ juce::Result ProjectSession::routeToNewBus(const std::vector<juce::ValueTree>& s
 {
     std::vector<te::AudioTrack*> routed;
     for (const auto& identity : sources)
-        if (auto* track = resolveTrack(identity); track != nullptr && trackRole::read(track->state) != TrackRole::master)
+        if (auto* track = resolveTrack(identity); track != nullptr && trackRole::read(track->state) != TrackRole::master && !linkedTrack::linkOf(*track))
             routed.push_back(track);
     if (routed.empty()) return juce::Result::fail("Select the tracks to route to a new bus.");
     // The common name prefix, trimmed back to a word boundary: "Violins 1", "Violins 2" -> "Violins Bus".
@@ -762,6 +762,7 @@ juce::Result ProjectSession::loadEffect(const juce::PluginDescription& descripti
     auto* track = resolveTrack(identity);
     if (track == nullptr) return juce::Result::fail("Track no longer exists.");
     if (beforeSlot >= 0 && insertFrozen(identity, beforeSlot)) return juce::Result::fail(frozenMessage); // D81: live inserts only
+    if (linkedTrack::linkOf(*track)) return juce::Result::fail(linkedChannelMessage); // D151
     if (trackDisabled(track->state)) return juce::Result::fail(trackDisable::message); // D83
     const bool builtin = builtinFx::isBuiltin(description);
     if (!builtin && (description.isInstrument || (description.pluginFormatName != "VST3" && description.pluginFormatName != "AudioUnit")))
@@ -792,6 +793,7 @@ juce::Result ProjectSession::addRack(const juce::ValueTree& identity)
     auto* track = resolveTrack(identity);
     if (track == nullptr) return juce::Result::fail("Track no longer exists.");
     if (trackDisabled(track->state)) return juce::Result::fail(trackDisable::message); // D83
+    if (linkedTrack::linkOf(*track)) return juce::Result::fail(linkedChannelMessage); // D151
     stop();
     auto& history = edit->getUndoManager();
     history.beginNewTransaction("New rack");
@@ -838,6 +840,7 @@ juce::Result ProjectSession::loadRackPreset(const juce::ValueTree& identity, con
     const auto source = preset.getChildWithName(te::IDs::RACK);
     if (!preset.hasType(rackPresetType) || !source.isValid()) return juce::Result::fail("This file is not a rack preset.");
     const bool instrumentPreset = presetIsInstrument(preset);
+    if (!instrumentPreset && linkedTrack::linkOf(*track)) return juce::Result::fail(linkedChannelMessage); // D151
     te::RackInstance* target = nullptr;
     if (fill.isNotEmpty())
     {
@@ -870,6 +873,8 @@ juce::Result ProjectSession::loadRackPreset(const juce::ValueTree& identity, con
     auto plugin = type != nullptr ? edit->getPluginCache().createNewPlugin(te::RackInstance::create(*type)) : nullptr;
     if (plugin == nullptr) { history.undoCurrentTransactionOnly(); return juce::Result::fail("The preset could not be loaded."); }
     if (instrumentPreset) plugin->state.setProperty("composerInstrument", true, nullptr);
+    std::vector<juce::String> places; // D151: the linked tracks move to the new rack as the output channels do
+    if (instrumentPreset) for (auto* old : linkedTrack::instrumentsOf(*track)) places.push_back(old->itemID.toString());
     int index = -1;
     if (target != nullptr)
     {
@@ -884,11 +889,12 @@ juce::Result ProjectSession::loadRackPreset(const juce::ValueTree& identity, con
             if (!moveOutputsToRack(*track, *rack->type, *type)) { history.undoCurrentTransactionOnly(); return juce::Result::fail("The output channels could not move to the new rack."); }
             removeRack(*edit, *rack);
         }
-        else if (auto* old = instrument(track)) { old->windowState->closeWindowExplicitly(); old->deleteFromParent(); }
+        else if (auto* old = instrumentSlot(track)) { old->windowState->closeWindowExplicitly(); old->deleteFromParent(); }
         index = 0;
     }
     else index = faderPluginIndex(*track);
     track->pluginList.insertPlugin(plugin, index < 0 ? track->pluginList.size() : index, nullptr);
+    if (instrumentPreset) adoptLinks(*track, nullptr, places);
     if (instrumentPreset && target == nullptr && midiRoute(*track).isNotEmpty()) routeToMainOutput(*track);
     pruneSidechains();
     history.beginNewTransaction();
@@ -900,14 +906,14 @@ juce::Result ProjectSession::wrapInstrumentInRack(const juce::ValueTree& identit
 {
     auto* track = resolveTrack(identity);
     if (track == nullptr) return juce::Result::fail("Track no longer exists.");
-    te::Plugin::Ptr plugin = instrument(track);
+    te::Plugin::Ptr plugin = instrumentRackOf(*track) == nullptr ? instrumentSlot(track) : nullptr; // D151: or the link to another track's
     if (plugin == nullptr) return juce::Result::fail("Load an instrument in the Plugin slot first.");
     if (pendingInstrument) return juce::Result::fail("An instrument is still loading.");
     stop();
     auto& history = edit->getUndoManager();
     beginTransaction("Wrap instrument in rack");
     const int index = pluginListIndex(track->pluginList, *plugin);
-    auto type = createRackType(*edit, plugin->getName() + " Rack", newRackMacros);
+    auto type = createRackType(*edit, (linkedTrack::isNode(*plugin) ? track->getName() : plugin->getName()) + " Rack", newRackMacros);
     if (type == nullptr) { rollBackTransaction(); return juce::Result::fail("The rack could not be created."); }
     // The same instance moves into the rack: its state, sound and window stay as they were.
     if (!addToInstrumentRack(*type, *plugin)) { rollBackTransaction(); return juce::Result::fail("This instrument cannot live in a rack."); }
@@ -986,6 +992,7 @@ juce::Result ProjectSession::setInstrumentBypassed(const juce::ValueTree& identi
 {
     auto* track = resolveTrack(identity);
     if (track == nullptr) return juce::Result::fail("Track no longer exists.");
+    if (linkedTrack::linkOf(*track)) return juce::Result::fail("This track plays the instrument of another track: bypass it there."); // D151
     auto* plugin = instrumentSlot(track);
     if (plugin == nullptr) return juce::Result::fail("No instrument is loaded on this channel.");
     if (!plugin->canBeDisabled()) return juce::Result::fail("This instrument cannot be bypassed.");
@@ -1210,6 +1217,7 @@ juce::Result ProjectSession::setSend(const juce::ValueTree& identity, int bus, b
     if (track == nullptr) return juce::Result::fail("Track no longer exists.");
     if (!trackRole::acceptsSends(trackRole::read(track->state)))
         return juce::Result::fail("An FX return feeds from sends only; it cannot send into another bus.");
+    if (linkedTrack::linkOf(*track)) return juce::Result::fail(linkedChannelMessage); // D151
     if (!std::isfinite(levelDb) || levelDb < -100.0 || levelDb > 24.0)
         return juce::Result::fail("Send level must be between -100 and +24 dB.");
     te::AudioTrack* destination = nullptr;
@@ -1398,20 +1406,17 @@ bool ProjectSession::canSidechain(const juce::ValueTree& pluginState) const
     // D59.4: a rack's sidechain reaches its In node's SC pin.
     return plugin != nullptr && (plugin->canSidechain() || dynamic_cast<te::RackInstance*>(plugin) != nullptr);
 }
-std::vector<ProjectSession::SidechainSource> ProjectSession::sidechainSources(const juce::ValueTree& pluginState) const
+// Whether what a channel plays reaches another one: through outputs, FX sends, the plugins it sidechains, the output
+// channels of its instrument (D150) and the instrument it is linked to (D151).
+bool channelReaches(te::AudioTrack& from, te::AudioTrack& target)
 {
-    std::vector<SidechainSource> result;
-    auto* plugin = findPlugin(pluginState);
-    if (plugin == nullptr) return result;
-    auto* host = dynamic_cast<te::AudioTrack*>(plugin->getOwnerTrack());
-    const auto id = sidechainId(*plugin);
-    const auto tracks = channelTracks(*edit);
-    // Everything a channel feeds: its output, its FX sends, and the hosts of plugins it sidechains.
-    const auto feeds = [&](te::AudioTrack& from)
+    const auto tracks = channelTracks(from.edit);
+    const auto feeds = [&](te::AudioTrack& source)
     {
-        std::vector<te::AudioTrack*> next;
-        if (auto* destination = dynamic_cast<te::AudioTrack*>(from.getOutput().getDestinationTrack())) next.push_back(destination);
-        for (auto* item : from.pluginList)
+        auto next = outputChannel::channelsOf(source);
+        if (auto* destination = dynamic_cast<te::AudioTrack*>(source.getOutput().getDestinationTrack())) next.push_back(destination);
+        if (auto* instrument = linkedTrack::trackOf(source.edit, linkedTrack::linkOf(source))) next.push_back(instrument);
+        for (auto* item : source.pluginList)
             if (auto* send = dynamic_cast<te::AuxSendPlugin*>(item))
                 for (auto* other : tracks)
                 {
@@ -1426,20 +1431,26 @@ std::vector<ProjectSession::SidechainSource> ProjectSession::sidechainSources(co
                 }
         return next;
     };
-    const auto reaches = [&](te::AudioTrack& from, te::AudioTrack& target)
+    std::vector<te::AudioTrack*> queue { &from };
+    std::set<te::AudioTrack*> seen { &from };
+    while (!queue.empty())
     {
-        std::vector<te::AudioTrack*> queue { &from };
-        std::set<te::AudioTrack*> seen { &from };
-        while (!queue.empty())
-        {
-            auto* current = queue.back();
-            queue.pop_back();
-            if (current == &target) return true;
-            for (auto* next : feeds(*current))
-                if (seen.insert(next).second) queue.push_back(next);
-        }
-        return false;
-    };
+        auto* current = queue.back();
+        queue.pop_back();
+        if (current == &target) return true;
+        for (auto* next : feeds(*current))
+            if (seen.insert(next).second) queue.push_back(next);
+    }
+    return false;
+}
+std::vector<ProjectSession::SidechainSource> ProjectSession::sidechainSources(const juce::ValueTree& pluginState) const
+{
+    std::vector<SidechainSource> result;
+    auto* plugin = findPlugin(pluginState);
+    if (plugin == nullptr) return result;
+    auto* host = dynamic_cast<te::AudioTrack*>(plugin->getOwnerTrack());
+    const auto id = sidechainId(*plugin);
+    const auto tracks = channelTracks(*edit);
     for (auto* track : tracks)
     {
         if (trackRole::read(track->state) != TrackRole::hybrid) continue;
@@ -1454,7 +1465,8 @@ std::vector<ProjectSession::SidechainSource> ProjectSession::sidechainSources(co
             source.preFader = fader >= 0 && index >= 0 && index < fader;
         }
         // A source the plugin's channel already reaches would close an audio loop.
-        source.available = host != nullptr && track != host && (source.linked || !reaches(*host, *track));
+        source.available = host != nullptr && track != host && (source.linked || !channelReaches(*host, *track));
+        if (!source.linked && linkedTrack::linkOf(*track)) continue; // D151: it has no sound to listen to
         result.push_back(source);
     }
     return result;
@@ -1798,6 +1810,7 @@ juce::Result ProjectSession::setTrackOutput(const juce::ValueTree& identity, con
     if (destination == nullptr
         || (destinationRole != TrackRole::bus && destinationRole != TrackRole::master))
         return juce::Result::fail("Choose an existing bus or the master as the output destination.");
+    if (linkedTrack::linkOf(*source)) return juce::Result::fail(linkedChannelMessage); // D151
     if (routingWouldCycle(*source, *destination))
         return juce::Result::fail("That route would create a feedback loop and was rejected.");
     stop();

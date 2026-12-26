@@ -674,6 +674,16 @@ void ChannelStrip::rebuild()
     const bool master = role == ProjectSession::TrackRole::master;
     const bool recording = session.recordingOn(target);
     const bool armed = session.recordArmed(target);
+    const auto link = session.trackLink(target); // D151: it only sends MIDI, so nothing of the audio path is shown
+    if (link)
+    {
+        for (auto* component : std::initializer_list<juce::Component*> { &trimKnob, &trimValue, &eqCurve, &modeChip, &panKnob, &panValue, &widthKnob, &widthValue,
+                                                                         &faderSlider, &faderValue, &outputButton, &chainLatency, &pdcWait })
+            component->setVisible(false);
+        meterArea = reductionArea = {};
+        freezeSlots.clear();
+        freezePreview = -1;
+    }
 
     nameBox.setText(renderedName, juce::dontSendNotification);
     nameBox.setTooltip(renderedName);
@@ -803,7 +813,7 @@ void ChannelStrip::rebuild()
         chainLatency.setText("Chain: " + (latency.sampleRate > 0 ? text(latency.chainSamples) : juce::String("Unavailable")), juce::dontSendNotification);
         pdcWait.setText("PDC wait: " + (latency.pdcWaitSamples >= 0 && latency.sampleRate > 0 ? text(latency.pdcWaitSamples) : juce::String("No playback graph")), juce::dontSendNotification);
         pdcWait.setTooltip("Largest actual balancing delay across this channel's output paths. Downstream plugin processing is separate.");
-        pushControl(chainLatency, 18, 0); pushControl(pdcWait, 18, 4);
+        if (!link) { pushControl(chainLatency, 18, 0); pushControl(pdcWait, 18, 4); }
         {
             juce::StringArray names;
             for (const auto& item : session.automationTargets(target))
@@ -884,6 +894,13 @@ void ChannelStrip::rebuild()
             source.setEnabled(false);
             pushControl(source, 24, 4);
         }
+    }
+
+    if (link)
+    {
+        pushLinkedInstrument(*link);
+        finishRebuild();
+        return;
     }
 
     // ---- Trim: a lone channel stage, knob centred with its value underneath --------------
@@ -1255,13 +1272,67 @@ void ChannelStrip::rebuild()
         : "Choose the master output or a subgroup bus for this channel");
     outputButton.setTooltip("Output: " + session.audioOutputName(target));
     pushControl(outputButton, rowHeight, 4);
-    pushControl(nameBox, rowHeight, 2);
-
     if (onShowSend && !master && shownDestination && shownDestination() == -1) marked = &outputButton;
+    finishRebuild();
+}
+
+// D151: a linked track's strip after its MIDI input: the instrument it plays, the channel, mute and solo.
+void ChannelStrip::pushLinkedInstrument(const ProjectSession::TrackLink& link)
+{
+    pushHeading("Inserts");
+    const bool lost = link.problem.isNotEmpty(), frozen = session.trackFrozen(target);
+    const auto suffix = frozen ? juce::String::fromUTF8(" \xc2\xb7 frozen") : session.trackDisabled(target) ? juce::String::fromUTF8(" \xc2\xb7 off") : juce::String();
+    const auto slot = [&](const juce::String& text, const juce::String& title, const juce::String& tip, const char* anchor) -> style::SlotButton&
+    {
+        auto made = std::make_unique<style::SlotButton>(text);
+        auto& button = *made;
+        button.setTitle(title);
+        button.setTooltip(frozen ? juce::String(ProjectSession::frozenMessage) : tip);
+        button.setEnabled(!frozen);
+        makePointerOnly(button);
+        menuAnchor::mark(button, anchor);
+        addAndMakeVisible(button);
+        owned.push_back(std::move(made));
+        return button;
+    };
+    auto& instrument = slot((lost ? juce::String("No instrument") : link.trackName) + suffix,
+                            lost ? juce::String("Linked instrument: none") : "Linked instrument: " + link.instrumentName + " on " + link.trackName,
+                            lost ? link.problem : "Plays " + link.instrumentName + " on " + link.trackName + ". Click to open its window; right-click to choose another or unlink", "instrument");
+    styleSlot(instrument, !lost && !frozen && !session.trackDisabled(target));
+    if (lost) instrument.setColour(juce::TextButton::textColourOffId, palette::danger);
+    instrument.onMenu = [this] { if (onInstrumentMenu) onInstrumentMenu(); };
+    instrument.onClick = [this, lost]
+    {
+        if (lost) { if (onInstrumentMenu) onInstrumentMenu(); }
+        else if (onEffectOpen) onEffectOpen(-1);
+    };
+    pushControl(instrument, rowHeight, 4);
+    auto& channel = slot("Channel " + juce::String(link.channel) + juce::String::fromUTF8(" \xe2\x96\xbe"), "Linked MIDI channel: " + juce::String(link.channel),
+                         "MIDI channel this track plays on. Click to change it", "linkedChannel");
+    styleSlot(channel, false);
+    channel.onClick = channel.onMenu = [this] { if (onLinkedChannel) onLinkedChannel(); };
+    pushControl(channel, rowHeight, 3);
+    pushHeading("Output");
+    muteButton.setToggleState(session.trackMuted(target), juce::dontSendNotification);
+    soloButton.setToggleState(session.trackSoloed(target), juce::dontSendNotification);
+    soloButton.setVisible(true);
+    monoButton.setVisible(false);
+    pushRow({ { &muteButton, 0 }, { &soloButton, 0 } }, rowHeight, 4); // the name boxes of both columns stay level
+}
+
+void ChannelStrip::finishRebuild()
+{
+    pushControl(nameBox, rowHeight, 2);
     const auto previous = natural;
     layoutContent();
     repaint();
     if (natural != previous && onLayoutChanged) onLayoutChanged();
+}
+
+namespace
+{
+juce::String linkSignature(const std::optional<ProjectSession::TrackLink>& link)
+{ return link ? "|link" + link->label() + link->instrumentName + link->problem : juce::String(); }
 }
 
 juce::String ChannelStrip::modelSignature() const
@@ -1285,6 +1356,7 @@ juce::String ChannelStrip::modelSignature() const
         + "|fz" + juce::String(session.trackFrozen(identity) ? (session.freezeStale(identity) ? "s" : "1") : "0")
         + juce::String(session.freezePoint(identity)) + "|fr" + juce::String(session.trackFrozen(identity) ? 0 : session.freezeRefusal(identity).length())
         + "|off" + juce::String(session.trackDisabled(identity) ? "1" : "0") // D83
+        + linkSignature(session.trackLink(identity)) // D151
         + (session.role(identity) == ProjectSession::TrackRole::output ? "|out" + session.outputSource(identity) + session.trackName(session.outputInstrument(identity)) : juce::String()); // D150
     const auto effects = session.effectNames(identity);
     for (const auto& name : effects) signature += "|fx:" + name;

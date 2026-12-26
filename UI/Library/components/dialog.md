@@ -61,3 +61,7 @@ names the document: "Save changes to “Adagio”?" with Cancel, Don't save and 
 
 
 The box has the panel corner radius (`metrics::panelRadius`). Heading is 15 px bold and the message 13 px: a dialog is read at a glance.
+
+## Add linked MIDI tracks (D151)
+[D151](https://claude.ai/artifact/LriNwLTwd4vrSxro5vDbYo); snapshot `linked-tracks-dialog.png`. A body with the number of tracks between − and + (and, when the rack holds several, the
+instrument above it), then "Channels 5 to 8. 12 channels are free." The primary button repeats the number: "Add 4 tracks".

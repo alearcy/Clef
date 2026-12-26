@@ -100,3 +100,13 @@ the reason. The last line counts the channels. Outputs the instrument declares b
 
 The bounce refusal (`OutputsBounceView`, snapshot `instrument-outputs-bounce.png`) has the warning glyph in `danger`, "Strings has 3 outputs", why
 Bounce would lose them, and one primary button, *Render...*.
+
+## Linked instrument (D151, `Source/LinkedTrackViews.h`)
+[D151](https://claude.ai/artifact/LriNwLTwd4vrSxro5vDbYo); snapshot `linked-tracks-callout.png`. 420 wide, hung from the instrument or channel slot: bold "Play Another Track's Instrument" with
+"· Violas" in 11-px `secondary`, a [search field](search-field.md) with the focus, then 28-px rows under the captions INSTRUMENT and PLAYED BY:
+tick in `accent`, the track, its instrument in 11-px `secondary`, how many tracks play it. The chosen row sits on `field`. MIDI CHANNEL is a grid of
+sixteen 28-px cells, the chosen one on `peacock`; a small line marks a channel already played and the tooltip names who plays it. The line under the
+grid says whether the channel is free or shared. The first free channel is proposed. Cancel and *Link ↩*; nothing changes before Link, then one undo
+step. Up, Down and Return work from the search. Set Linked MIDI Channel… opens the same call-out on the channel.
+
+The bounce refusal of a linked track is `OutputsBounceView` at 300 px, snapshot `linked-tracks-bounce.png`.

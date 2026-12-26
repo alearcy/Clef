@@ -833,6 +833,19 @@ public:
     bool outputsOpen(const juce::ValueTree& instrumentTrack) const; // in the arrangement or in the mixer
     void setOutputsCollapsed(const juce::ValueTree& instrumentTrack, bool inMixer, bool collapsed);
     static constexpr const char* outputStaysMessage = "An output channel stays with its instrument: move the instrument track.";
+    // D151 linked MIDI tracks (ProjectSessionLinks.cpp): each change is one undo step.
+    std::optional<TrackLink> trackLink(const juce::ValueTree& track) const; // nothing for a track that is not linked
+    std::vector<LinkTarget> linkTargets(const juce::ValueTree& forTrack) const; // forTrack's own channel is not counted
+    juce::String linkRefusal(const juce::ValueTree& track) const;       // why this track cannot be linked, or its channel changed
+    juce::String addLinkedRefusal(const juce::ValueTree& instrumentTrack) const;
+    std::vector<juce::ValueTree> linkedTracks(const juce::ValueTree& instrumentTrack) const;
+    juce::Result linkTrack(const juce::ValueTree& track, const juce::ValueTree& instrumentTrack, const juce::String& node, int channel);
+    juce::Result setLinkedChannel(const juce::ValueTree& track, int channel);
+    juce::Result unlinkInstrument(const juce::ValueTree& track);
+    juce::Result addLinkedTracks(const juce::ValueTree& instrumentTrack, const juce::String& node, int count, std::vector<juce::ValueTree>* created = nullptr);
+    bool isLinkedTrack(const juce::ValueTree& track) const;
+    static constexpr const char* linkedChannelMessage = "A linked track only sends MIDI: its effects, sends and output wait until it is unlinked.";
+    static constexpr const char* linkedAudioMessage = "A linked track only sends MIDI: it has nowhere to play audio parts.";
     juce::String rackAtSlot(int slot, const juce::ValueTree& track) const;
     juce::Result renameRack(const juce::String& rackID, const juce::String& name);
     juce::Result deleteRack(const juce::String& rackID);
@@ -2093,6 +2106,10 @@ private:
     bool replaceRackInstrument(tracktion::AudioTrack&, tracktion::RackType&, tracktion::Plugin& old, tracktion::Plugin& replacement);
     juce::Result removeInstrumentRack(tracktion::RackInstance&);
     bool moveOutputsToRack(tracktion::AudioTrack&, tracktion::RackType& from, tracktion::RackType& to);
+    // D151 (ProjectSessionLinks.cpp), in the caller's undo step.
+    juce::Result placeLink(tracktion::AudioTrack&, tracktion::AudioTrack& instrumentTrack, const juce::String& node, int channel);
+    std::vector<std::pair<tracktion::EditItemID, int>> removeLinkNode(tracktion::AudioTrack&); // what fed it in its rack
+    void adoptLinks(tracktion::AudioTrack& instrumentTrack, tracktion::Plugin* joined, const std::vector<juce::String>& placesBefore = {});
     bool addingToRack = false; // the pending instrument joins the rack even when its track has output channels
     // Folder helpers; ids are generated here and never reused.
     juce::ValueTree folderList(bool create);

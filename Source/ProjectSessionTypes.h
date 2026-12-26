@@ -274,6 +274,26 @@ struct ProjectSessionTypes
         juce::ValueTree output;
         bool newBus = false, folder = false;
     };
+    // D151: an instrument another MIDI track can play. `channels[n]` names the track that already plays channel n + 1, if
+    // any; `firstFree` is 0 when all sixteen are taken; `refusal` says why it cannot be chosen now.
+    struct LinkTarget
+    {
+        juce::ValueTree track;
+        juce::String node, trackName, instrumentName, refusal;
+        juce::StringArray playedBy; // the tracks linked to it
+        std::array<juce::String, 16> channels;
+        int firstFree = 1, free = 16;
+    };
+    // D151: what a linked track plays. `problem` says why there is no instrument; `silence` why it is silent although
+    // it has one ("Strings muted").
+    struct TrackLink
+    {
+        juce::ValueTree track;
+        juce::String node, trackName, instrumentName, problem, silence;
+        int channel = 1;
+        bool waiting = false; // only other tracks that play the same instrument are soloed
+        juce::String label() const { return (problem.isEmpty() ? trackName : juce::String("No instrument")) + juce::String::fromUTF8(" \xc2\xb7 Ch ") + juce::String(channel); }
+    };
     struct FxBus { int bus = 0; juce::ValueTree track; juce::String name; };
     enum class ChannelParameter { gain, pan, width, trim };
     // D59.3a: `via` names the hidden outlet node whose MIDI pin 0 carries a split's zone pin.
@@ -288,7 +308,8 @@ struct ProjectSessionTypes
         juce::String format; // "VST3" or "AudioUnit" for hosted plugins
         std::vector<RackPin> inputs, outputs;
         juce::StringArray exposed; // D59.2: plugin parameters shown as knobs on the node
-        juce::String caption; // D59.5: an Empty node's template branch ("Low", "Side")
+        juce::String caption; // D59.5: an Empty node's template branch ("Low", "Side"); D151: what a link plays, or why nothing
+        bool unlinked = false; // D151: a link with no instrument
         int listRows = 0;          // D59.3b: the rows a CC Remap lists
         juce::StringArray articulationSends; // Complete Sends values determine the Split's field width.
         bool modulator = false;    // D59.4: has a mod output (LFO, Envelope, Pump)
@@ -584,7 +605,7 @@ struct ProjectSessionTypes
     // What a bounce would do: the given parts, else (with none) every part of the given tracks. `skipped` names the
     // tracks or parts left out with the reason ("Harp (frozen)"); `refusal` is the call-out when nothing is left.
     struct BounceSource { std::vector<juce::ValueTree> parts, tracks; };
-    struct BouncePlan { std::vector<BounceTarget> targets; juce::StringArray skipped; juce::String refusal; int tracks = 0; juce::ValueTree outputsOf; }; // outputsOf: refused for this track's output channels (D150), Render stems does it
+    struct BouncePlan { std::vector<BounceTarget> targets; juce::StringArray skipped; juce::String refusal; int tracks = 0; juce::ValueTree outputsOf; juce::String linked; }; // linked: the linked track that was refused (D151); outputsOf: refused, and Render stems of this track does it (D150 output channels, D151 linked tracks)
     // D127: the two selected mono audio tracks a merge takes (the upper one in the arrangement is L), why it cannot run,
     // and whether their parts line up.
     struct MergePlan { juce::ValueTree upper, lower; juce::String upperName, lowerName, refusal; bool aligned = true; };

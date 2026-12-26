@@ -1,5 +1,5 @@
 #include "ProjectSession.h"
-#include "OutputChannels.h"
+#include "LinkedTracks.h"
 #include "ArticulationDirections.h"
 #include "BuiltinFx.h"
 #include "ProjectPackage.h"
@@ -264,6 +264,12 @@ juce::ValueTree buildPreset(const Selection& selection, const std::set<juce::Str
     preset.setProperty(presetCountID, static_cast<int>(group.size()), nullptr);
     preset.setProperty(presetVersion, 1, nullptr);
     std::set<juce::String> usedFolders, usedRacks;
+    // D151: a linked track without its instrument track says which one it played.
+    const auto nameLink = [&](juce::ValueTree& plugin)
+    {
+        const auto id = plugin[rackNode::linkTrackID].toString();
+        if (const auto name = source.names.find(id); name != source.names.end() && !group.count(id)) plugin.setProperty(rackNode::linkNameID, name->second, nullptr);
+    };
     for (const auto& track : source.tracks)
     {
         if (!group.count(SourceDocument::id(track))) continue;
@@ -274,6 +280,7 @@ juce::ValueTree buildPreset(const Selection& selection, const std::set<juce::Str
         {
             if (!tree.hasType(te::IDs::PLUGIN)) return;
             tree.removeProperty(te::IDs::sidechainSourceID, nullptr);
+            nameLink(tree);
             if (tree[te::IDs::type].toString() == te::RackInstance::xmlTypeName) usedRacks.insert(tree[te::IDs::rackType].toString());
         });
         preset.appendChild(copy, nullptr);
@@ -284,9 +291,10 @@ juce::ValueTree buildPreset(const Selection& selection, const std::set<juce::Str
     {
         if (!usedRacks.count(rack[te::IDs::id].toString())) continue;
         auto copy = rack.createCopy();
-        visitTree(copy, [frozen](juce::ValueTree& tree)
+        visitTree(copy, [frozen, &nameLink](juce::ValueTree& tree)
         {
             if (!tree.hasType(te::IDs::PLUGIN)) return;
+            nameLink(tree);
             tree.removeProperty(te::IDs::sidechainSourceID, nullptr);
             if (frozen) tree.removeProperty(te::IDs::process, nullptr);
         });

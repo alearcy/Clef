@@ -474,6 +474,7 @@ juce::Result ProjectSession::setAudioOutput(const juce::String& id, const juce::
 {
     auto* track = resolveTrack(target);
     if (!track) return juce::Result::fail("Track no longer exists.");
+    if (isLinkedTrack(target)) return juce::Result::fail(linkedChannelMessage); // D151
     if (id.isNotEmpty())
     {
         const auto available = audioOutputs();

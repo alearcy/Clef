@@ -1372,6 +1372,7 @@ void Arrangement::Timeline::updateAudioDrop(juce::Point<float> at, bool free)
             const auto role = owner.session.role(track);
             if (role == ProjectSession::TrackRole::hybrid && audioDrop.midi && trackKind::isAudio(track))
                 audioDrop.refusal = trackKind::midiPartRefusal;
+            else if (!audioDrop.midi && owner.session.isLinkedTrack(track)) audioDrop.refusal = ProjectSession::linkedAudioMessage; // D151
             else if (role == ProjectSession::TrackRole::hybrid) { audioDrop.row = row; audioDrop.track = track; }
             else audioDrop.refusal = role == ProjectSession::TrackRole::fx ? "FX tracks don't hold " + what + " parts."
                                    : role == ProjectSession::TrackRole::bus ? "Bus tracks don't hold " + what + " parts."

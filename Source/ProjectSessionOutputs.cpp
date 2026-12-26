@@ -451,7 +451,7 @@ bool ProjectSession::replaceRackInstrument(te::AudioTrack& track, te::RackType& 
     const auto at = rack.getPluginPosition(rack.getPlugins().indexOf(&old));
     if (old.windowState != nullptr) old.windowState->closeWindowExplicitly();
     const te::Plugin::Ptr keep(&old); // until its cables are moved
-    old.deleteFromParent();
+    deleteNode(rack, old);
     if (!rack.addPlugin(&replacement, at, false)) return false;
     for (const auto& [source, pins] : incoming)
         if (rack.isConnectionLegal(source, pins.first, replacement.itemID, pins.second)) rack.addConnection(source, pins.first, replacement.itemID, pins.second);

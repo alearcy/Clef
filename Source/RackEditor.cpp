@@ -1405,11 +1405,16 @@ void RackEditor::rebuild()
             }
             content.addAndMakeVisible(*row.back());
         }
-        newRack = std::make_unique<juce::TextButton>("+ New rack");
-        newRack->setTitle("New rack");
-        newRack->setTooltip("Add an empty rack as the last insert of " + session.trackName(track));
-        newRack->onClick = [this] { addRack(); };
-        content.addAndMakeVisible(*newRack);
+        const bool linked = session.isLinkedTrack(track);
+        if (!linked || racks.empty())
+        {
+            newRack = std::make_unique<juce::TextButton>("+ New rack");
+            newRack->setTitle("New rack");
+            newRack->setTooltip(linked ? "Put a rack around the instrument it plays, for MIDI nodes and articulations"
+                                       : "Add an empty rack as the last insert of " + session.trackName(track));
+            newRack->onClick = [this] { addRack(); };
+            content.addAndMakeVisible(*newRack);
+        }
     }
     resized();
 }
@@ -1716,13 +1721,18 @@ juce::Viewport* RackEditor::viewportOf(int box) const
     return juce::isPositiveAndBelow(box, boxCount()) ? &boxes[static_cast<size_t>(box)]->scroller : nullptr;
 }
 
-bool RackEditor::canAddRack() const { return session.selectedTrackIdentity().isValid(); }
+bool RackEditor::canAddRack() const
+{
+    const auto target = session.selectedTrackIdentity();
+    return target.isValid() && (!session.isLinkedTrack(target) || session.instrumentRack(target).isEmpty()); // D151
+}
 
 void RackEditor::addRack()
 {
     const auto target = session.selectedTrackIdentity();
     if (!target.isValid()) return;
-    const auto result = session.addRack(target);
+    // D151: a linked track has one rack, around the instrument it plays, for its MIDI nodes.
+    const auto result = session.isLinkedTrack(target) ? session.wrapInstrumentInRack(target) : session.addRack(target);
     changed(result);
     if (result.wasOk())
     {

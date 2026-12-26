@@ -54,3 +54,6 @@ tall as what it shows, on `panel`, on the project's last choices (New track · P
 ## Differences from the boards, resolved
 - The Tail slider is the kit's value slider (thumb on a travel, the value to its right), not the board's filled bar.
 - The board's "about 6 s left" and per-row bar are the render card's own; nothing is drawn differently for a bounce.
+
+## Linked MIDI tracks (D151)
+Bounce is refused with the [call-out](../components/callout.md) that leads to Render: "Violas plays the instrument of Strings".

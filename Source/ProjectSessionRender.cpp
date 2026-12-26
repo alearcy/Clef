@@ -59,12 +59,15 @@ void forEachHosted(te::AudioTrack& track, const std::function<void(te::ExternalP
 // quarantined. Frozen and disabled tracks unload theirs on purpose (processing off) and are not listed.
 void addUnavailablePlugins(te::AudioTrack& track, const PluginQuarantine* quarantine, juce::StringArray& into)
 {
-    forEachHosted(track, [&](te::ExternalPlugin& external)
+    const auto check = [&](te::ExternalPlugin& external)
     {
         if (!external.isProcessingEnabled() || external.getAudioPluginInstance() != nullptr || external.isInitialisingAsync()) return;
         const bool held = quarantine != nullptr && quarantine->contains(external.getIdentifierString());
         into.addIfNotAlreadyThere(track.getName() + ": " + external.getName() + (held ? " (quarantined)" : " (not loaded)"));
-    });
+    };
+    if (!linkedTrack::linkOf(track)) { forEachHosted(track, check); return; }
+    // D151: only its Plugin slot plays.
+    linkedTrack::eachInSlot(track, [&](te::Plugin& plugin) { if (auto* external = dynamic_cast<te::ExternalPlugin*>(&plugin)) check(*external); });
 }
 
 // F19: ValueTree child index in track.pluginList.state right before MasterMonoPlugin (F11) or LevelMeter.
@@ -162,6 +165,11 @@ std::vector<ProjectSession::RenderSource> ProjectSession::renderSources() const
         for (const auto& f : all) if (f.id == id) return &f;
         return nullptr;
     };
+    const auto sounding = [&](const juce::String& id)
+    {
+        const auto members = folderTracksDeep(id);
+        return static_cast<int>(std::count_if(members.begin(), members.end(), [&](const auto& member) { return !trackLink(member); }));
+    };
     // The chain of folders enclosing a folder, root first.
     const auto chainOf = [&](juce::String id) {
         juce::StringArray chain;
@@ -182,6 +190,7 @@ std::vector<ProjectSession::RenderSource> ProjectSession::renderSources() const
         const auto kindOfRole = role(track->state);
         if (kindOfRole == TrackRole::master) continue;
         if (trackDisabled(track->state)) continue; // D83: not offered as a stem (a disabled folder's rows go with it)
+        if (linkedTrack::linkOf(*track)) continue; // D151: it sounds in the stems of its instrument
         // A bus folder's bus is that folder's row: its depth is the folder's.
         juce::String ownFolder;
         for (const auto& f : all) if (f.hasBus() && f.bus == track->state) ownFolder = f.id;
@@ -198,7 +207,7 @@ std::vector<ProjectSession::RenderSource> ProjectSession::renderSources() const
             folderRow.kind = RenderSource::Kind::folder;
             folderRow.depth = depth;
             folderRow.colour = f->colour;
-            folderRow.members = static_cast<int>(folderTracksDeep(f->id).size());
+            folderRow.members = sounding(f->id);
             result.push_back(folderRow);
         }
         RenderSource source;
@@ -212,7 +221,7 @@ std::vector<ProjectSession::RenderSource> ProjectSession::renderSources() const
         source.index = index;
         source.muted = mutedByComposer(*track);
         source.colour = trackColour(track->state);
-        if (ownFolder.isNotEmpty()) source.members = static_cast<int>(folderTracksDeep(ownFolder).size());
+        if (ownFolder.isNotEmpty()) source.members = sounding(ownFolder);
         else if (source.kind == RenderSource::Kind::bus) source.members = static_cast<int>(track->getInputTracks().size());
         result.push_back(source);
     }
@@ -347,7 +356,7 @@ juce::Result ProjectSession::render(const renderExport::Settings& settings, cons
         {
             for (const auto& member : folderTracksDeep(id.fromFirstOccurrenceOf(folderPrefix, false, false)))
                 for (auto* track : channelTracks(*edit))
-                    if (track->state == member) tracks.add(track);
+                    if (track->state == member && !linkedTrack::linkOf(*track)) tracks.add(track);
         }
         else
             for (auto* track : channelTracks(*edit))
@@ -472,6 +481,7 @@ juce::Result ProjectSession::render(const renderExport::Settings& settings, cons
                     for (auto* input : keep[k]->getInputTracks())
                         if (auto* audio = dynamic_cast<te::AudioTrack*>(input); audio != nullptr && !input->isMuted(false))
                             keep.addIfNotAlreadyThere(audio);
+                keep.addArray(renderSupport::linkedTo(keep)); // D151
                 if (auto* master = resolveTrack(masterTrackIdentity())) keep.addIfNotAlreadyThere(master);
                 for (auto* track : channelTracks(*edit))
                 {
@@ -658,6 +668,7 @@ juce::Result ProjectSession::render(const renderExport::Settings& settings, cons
                     for (int k = 0; k < heard.size(); ++k)
                         for (auto* input : heard[k]->getInputTracks())
                             if (auto* audio = dynamic_cast<te::AudioTrack*>(input); audio != nullptr && !input->isMuted(false)) heard.addIfNotAlreadyThere(audio);
+                    for (auto* track : renderSupport::linkedTo(heard)) heard.addIfNotAlreadyThere(track);
                     for (auto* track : heard) addUnavailablePlugins(*track, quarantine.get(), unavailable);
                 }
 
@@ -774,6 +785,7 @@ juce::Result ProjectSession::render(const renderExport::Settings& settings, cons
                 for (auto* track : channelTracks(*edit)) if (!track->isMuted(true)) chosen.add(track);
             const auto heard = renderSupport::heardThrough(chosen);
             for (auto* track : heard) addUnavailablePlugins(*track, quarantine.get(), unavailable);
+            for (auto* track : renderSupport::linkedTo(heard)) addUnavailablePlugins(*track, quarantine.get(), unavailable);
 
             te::RenderSpecification spec;
             for (auto* track : channels) spec.tracks.add(track->itemID);
@@ -790,6 +802,7 @@ juce::Result ProjectSession::render(const renderExport::Settings& settings, cons
             spec.useMasterPlugins = job.sourceId.isEmpty();
             auto planned = te::createRenderJob(*edit, spec);
             if (!planned) { result = juce::Result::fail("Could not prepare " + job.source + "."); break; }
+            renderSupport::playLinkedTracks(*edit, *planned);
             planned->params.checkNodesForAudio = false; // a silent stem renders a silent file
 
             bool succeeded = false;

@@ -728,6 +728,19 @@ void MainComponent::initialiseCommands()
         [this] { showResult(session.removeOutputChannels(selectedOutputChannels())); refresh(); }, outputSelected);
     add(command::toggleOutputChannels, "Show or Hide Output Channels", "Track", "Open or close the output channels of the selected instrument, in the arrangement and in the mixer", {},
         [this] { toggleOutputChannels(); }, [this, hasTrack] { return hasTrack() && !session.outputChannels(instrumentWithOutputs()).empty(); });
+    // D151: MIDI tracks that play another track's instrument.
+    add(command::linkInstrument, juce::String::fromUTF8("Play Another Track's Instrument\xe2\x80\xa6"), "Track",
+        "The selected MIDI track sends its notes to an instrument on another track, on a MIDI channel you choose; the sound comes out of that track", {},
+        [this] { showLinkInstrument(); }, [this, hasTrack] { return hasTrack() && session.linkRefusal(session.selectedTrackIdentity()).isEmpty(); });
+    add(command::addLinkedTracks, juce::String::fromUTF8("Add Linked MIDI Tracks\xe2\x80\xa6"), "Track",
+        "Create MIDI tracks that play the selected track's instrument, each on a free MIDI channel; needs an instrument with a free channel", {},
+        [this] { showAddLinkedTracks(); }, [this, hasTrack] { return hasTrack() && session.addLinkedRefusal(session.selectedTrackIdentity()).isEmpty(); });
+    const auto linkedReady = [this, hasTrack] { return hasTrack() && session.isLinkedTrack(session.selectedTrackIdentity()) && session.linkRefusal(session.selectedTrackIdentity()).isEmpty(); };
+    add(command::linkedChannel, juce::String::fromUTF8("Set Linked MIDI Channel\xe2\x80\xa6"), "Track",
+        "Change the MIDI channel on which the selected linked track plays its instrument", {}, [this] { showLinkInstrument(nullptr, true); }, linkedReady);
+    add(command::unlinkInstrument, "Unlink Instrument", "Track",
+        "The selected track stops playing another track's instrument; its own effects, sends and output come back", {},
+        [this] { showResult(session.unlinkInstrument(session.selectedTrackIdentity())); refresh(); }, linkedReady);
     add(command::randomTrackColours, "Random Track Colours", "Track", "Give each selected track a distinct random colour, in one undo step", {},
         [this] { showResult(session.randomiseTrackColours(session.selectedTrackIdentities())); refresh(); }, hasTrack);
     add(command::trackArm, "Toggle track record enable", "Track", "Arm a track to record without starting transport; audio tracks arm independently, a MIDI arm replaces the previous one", {},
@@ -741,8 +754,10 @@ void MainComponent::initialiseCommands()
         [this] { toggleAudioMonitoring(); }, [this, audioTrack] { return audioTrack() && !session.isRecording(); });
     add(command::audioInputGroups, "Configure Audio Input Groups", "Settings", "Split an enabled input into mono channels or combine adjacent channels into stereo", {},
         [this] { showAudioInputMenu(true); }, [this] { return !session.isRecording(); });
+    // D151: a linked track only sends MIDI, so nothing of its audio path is offered.
+    const auto audioTrackPath = [this, hasTrack] { return hasTrack() && !session.isLinkedTrack(session.selectedTrackIdentity()); };
     add(command::trackOutput, "Choose Track Output", "Track", "Choose an enabled audio-interface output channel group", {},
-        [this] { showTrackRouting(false); }, hasTrack);
+        [this] { showTrackRouting(false); }, audioTrackPath);
     add(command::trackColumnWider, "Widen track column", "View", "Show more track controls horizontally", {},
         [this] { arrangement.setTrackColumnWidth(arrangement.trackColumnWidth() + 24); }, editable);
     add(command::trackColumnNarrower, "Narrow track column", "View", "Reduce track header width", {},
@@ -859,7 +874,7 @@ void MainComponent::initialiseCommands()
     const auto canMovePoint = [this](int delta)
     {
         const auto track = session.selectedTrackIdentity();
-        if (!track.isValid() || session.role(track) != ProjectSession::TrackRole::hybrid || session.trackFrozen(track)) return false;
+        if (!track.isValid() || session.role(track) != ProjectSession::TrackRole::hybrid || session.trackFrozen(track) || session.isLinkedTrack(track)) return false;
         const auto place = session.freezePoint(track) + delta;
         return place >= 0 && place <= session.effectNames(track).size();
     };
@@ -923,23 +938,21 @@ void MainComponent::initialiseCommands()
         [this] { showAddTracksDialog(); }, editable);
     add(command::routeSelectionToNewBus, "Route Selected to New Bus", "Track", "Create a bus and route the selected tracks' outputs to it", {},
         [this] { showResult(session.routeToNewBus(session.selectedTrackIdentities())); refresh(); },
-        [this, editable] { return editable() && session.selectedTrackIdentity().isValid()
-                               && session.role(session.selectedTrackIdentity()) != ProjectSession::TrackRole::master; });
+        [audioTrackPath, this] { return audioTrackPath() && session.role(session.selectedTrackIdentity()) != ProjectSession::TrackRole::master; });
     add(command::sendSelectionToNewFx, "Send Selected to New FX Track", "Track", "Create an FX track with a post-fader 0 dB send from each selected track", {},
         [this] { showResult(session.sendToNewChannel(session.selectedTrackIdentities(), ProjectSession::TrackRole::fx)); refresh(); },
-        [this, editable] { return editable() && session.selectedTrackIdentity().isValid()
-                               && trackRole::acceptsSends(session.role(session.selectedTrackIdentity())); });
+        [audioTrackPath, this] { return audioTrackPath() && trackRole::acceptsSends(session.role(session.selectedTrackIdentity())); });
     add(command::trackBusOutput, "Choose bus or master output", "Track", "Route the selected track into a subgroup bus or back to the master output", {},
-        [this] { showBusOutputMenu(); }, hasTrack);
+        [this] { showBusOutputMenu(); }, audioTrackPath);
     // D29: the master's mono listen is a command like any other channel action, with a
     // user-assignable keystroke and no default binding.
     add(command::masterMono, "Toggle master mono", "Track", "Listen to the master in mono after the fader; the master meter shows the folded signal", {},
         [this] { showResult(session.setMasterMono(!session.masterMono())); refresh(); },
         [this] { return session.hasMasterTrack(); });
     add(command::trackSends, "Edit track sends", "Track", "Create, level, enable and place sends into FX returns", {},
-        [this] { showSendsMenu(); }, [this, hasTrack] { return hasTrack() && trackRole::acceptsSends(session.role(session.selectedTrackIdentity())); });
+        [this] { showSendsMenu(); }, [this, audioTrackPath] { return audioTrackPath() && trackRole::acceptsSends(session.role(session.selectedTrackIdentity())); });
     add(command::trackEffect, "Track audio effects", "Track", "Load, open or remove a VST3/AU audio effect on the selected channel", {},
-        [this] { showEffectMenu(); }, hasTrack);
+        [this] { showEffectMenu(); }, audioTrackPath);
     add(command::trackInspector, "Toggle channel strip inspector", "View", "Show or hide the selected channel's full strip left of the sequencer", {key('Y', cmd | alt)}, [this] { setInspectorVisible(!inspectorVisible); }, editable);
     add(command::toggleStatusInfo, "View: Toggle Status Info", "View", "Show or hide the status info box under the channel strip", {}, [this] { setStatusInfoVisible(!statusInfoVisible); }, editable);
     add(command::nextStripDestination, "Show next destination in second strip", "View",
@@ -1229,7 +1242,7 @@ void MainComponent::initialiseCommands()
     add(command::automationAddParameter, juce::String::fromUTF8("Automation: add parameter\xe2\x80\xa6"), "Track",
         "Open the parameter picker for the selected channel and add a lane for the chosen parameter", {},
         [this] { arrangement.showAutomationPicker(session.selectedTrackIdentity()); },
-        [this] { return session.selectedTrackIdentity().isValid(); });
+        [this] { return session.selectedTrackIdentity().isValid() && !session.automationTargets(session.selectedTrackIdentity()).empty(); });
     add(command::automationAddLastTouched, "Automation: add last touched parameter", "Track",
         "Add a lane for the parameter last moved by hand, a plugin window included", {},
         [this]

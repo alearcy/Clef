@@ -173,6 +173,7 @@ ProjectSession::MixerLayout ProjectSession::mixerLayout(const juce::String& filt
     {
         const auto identity = track->state;
         const auto role = trackRole::read(identity);
+        if (linkedTrack::linkOf(*track)) continue; // D151: only its instrument's channels carry sound
         if (trackRole::isPinned(role) ? trackHidden(identity)
             : filtering ? !trackFilter::matches(trackName(identity), filter) : trackHidden(identity)) continue;
         if (trackRole::isPinned(role))

@@ -220,3 +220,13 @@ Freeze from a channel, play, unfreeze. Export stems and compare their sum with t
 In Kontakt's output section change the number of outputs (Batch Configuration), open the list again: it shows the new
 ones, and the existing channels keep the output with the same number. Load an instrument with fewer outputs and come back. Choose **Remove instrument rack** in the slot:
 the rack and its channels go together, and one undo brings them back. Save, reopen, compare. Run the three commands from Commands search.
+
+## D151 — Linked MIDI tracks
+
+Follow [D151](Specs/D151-Linked-MIDI-Tracks.md). Load Kontakt on one MIDI track with instruments on channels 1, 2, 3 and 4. From the slot of another
+MIDI track choose **Play Another Track's Instrument…**, pick Kontakt and a channel: play it live, then record a part. From the Kontakt track choose
+**Add Linked MIDI Tracks…** and add three. Move them into folders and check that the notes still reach their channels. Put an Articulation Split on one
+linked track and play its articulations. Change a channel while it plays: no note hangs. Mute Kontakt: every linked track is silent, their own M stays
+off. Solo a linked track: only its notes play. Freeze from a linked track, play, compare, unfreeze. Try Bounce in Place on one: it leads to Render.
+Link a track that has effects and sends, then unlink it: they are back. Delete the Kontakt track: the linked tracks say so and are silent; undo brings
+them back. Save, reopen, compare. Run the four commands from Commands search and assign a keystroke to one.

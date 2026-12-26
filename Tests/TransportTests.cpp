@@ -53,6 +53,10 @@ void checkOfflineEffects();
 void checkFreezePlayback();
 void checkDisablePlayback(); // D83
 void checkInstrumentOutputs();
+void checkLinkedTracks();
+void checkLinkedTrackModel();
+void checkLinkedTrackGroup();
+void checkLinkedTrackPlayback();
 void checkChangedOutputs(); // D150
 void checkInstrumentRecallPlayback(); // F17
 void checkConversionMetering(); // E11
@@ -626,6 +630,14 @@ int main(int argc, char** argv)
         {
             checkInstrumentOutputs();
             checkChangedOutputs();
+            return 0;
+        }
+        if (argc > 1 && juce::String(argv[1]) == "--linked-tracks")
+        {
+            checkLinkedTracks();
+            checkLinkedTrackModel();
+            checkLinkedTrackGroup();
+            checkLinkedTrackPlayback();
             return 0;
         }
         if (argc > 1 && juce::String(argv[1]) == "--disable")

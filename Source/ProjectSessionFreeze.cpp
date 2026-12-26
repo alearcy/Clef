@@ -3,7 +3,7 @@
 #include "MorphRender.h"
 #include "RenderSupport.h"
 #include "RenderTapPlugin.h"
-#include "OutputChannels.h"
+#include "LinkedTracks.h"
 
 // D81 freeze. A frozen track plays one file in place of its parts and of every plugin before its freeze point
 // (Source/FreezeNode.h puts the file into the playback and render graphs). The file is the track rendered in the
@@ -16,6 +16,8 @@
 // kept with it: a different stamp now means the freeze is out of date.
 // D150: an instrument with output channels is frozen with all of them, one file each, rendered in one pass; every
 // function here takes any track of the group and acts on the whole.
+// D151: the tracks linked to the instrument belong to the group too. Their notes are in its files; they have no file
+// and are only locked.
 // Message thread only.
 namespace composer
 {
@@ -46,13 +48,15 @@ int listIndex(te::AudioTrack& track, const te::Plugin* wanted)
     return -1;
 }
 
-// The track that stands for its freeze group: an output channel's instrument, else the track itself.
+// The track that stands for its freeze group: the instrument of an output channel or a linked track, else the track itself.
 te::AudioTrack* groupTrack(te::AudioTrack* track)
 {
     auto* instrument = track != nullptr ? outputChannel::instrumentOf(*track) : nullptr;
+    if (instrument == nullptr && track != nullptr) instrument = linkedTrack::trackOf(track->edit, linkedTrack::linkOf(*track));
     return instrument != nullptr ? instrument : track;
 }
 
+// The tracks a group is heard on: one file each.
 std::vector<te::AudioTrack*> freezeGroup(te::AudioTrack& track)
 {
     std::vector<te::AudioTrack*> group { &track };
@@ -131,8 +135,19 @@ namespace
 double endOfParts(te::AudioTrack& track)
 {
     double end = 0;
-    for (auto* clip : track.getClips()) end = std::max(end, clip->getPosition().getEnd().inSeconds());
+    auto players = linkedTrack::tracksOf(track); // D151
+    players.push_back(&track);
+    for (auto* player : players)
+        for (auto* clip : player->getClips()) end = std::max(end, clip->getPosition().getEnd().inSeconds());
     return end;
+}
+
+juce::String partsText(const te::AudioTrack& track)
+{
+    juce::String text;
+    for (const auto& child : track.state)
+        if (child.hasType(te::IDs::MIDICLIP) || child.hasType(te::IDs::AUDIOCLIP)) text << child.toXmlString();
+    return text;
 }
 
 juce::String hashOf(const juce::ValueTree& tree) { return tree.isValid() ? juce::String::toHexString(tree.toXmlString().hashCode64()) : juce::String("-"); }
@@ -160,6 +175,7 @@ bool ProjectSession::takesInput(te::AudioTrack& track) const
         if (auto* audio = dynamic_cast<te::AudioTrack*>(&source)) output = &audio->getOutput();
         else if (auto* folder = dynamic_cast<te::FolderTrack*>(&source)) output = folder->getOutput();
         fed = &source != &track && output != nullptr && output->outputsToDestTrack(track) && !source.isPartOfSubmix();
+        if (auto* audio = fed ? dynamic_cast<te::AudioTrack*>(&source) : nullptr; audio != nullptr && linkedTrack::linkOf(*audio)) fed = false; // D151
         return !fed;
     });
     return fed;
@@ -167,13 +183,15 @@ bool ProjectSession::takesInput(te::AudioTrack& track) const
 
 juce::String ProjectSession::freezeRefusal(const juce::ValueTree& identity) const
 {
+    if (const auto link = trackLink(identity); link && link->problem.isNotEmpty()) return link->problem;
     auto* track = groupTrack(channelOf(identity));
     if (track == nullptr) return "Track no longer exists.";
     const auto name = track->getName();
     if (trackRole::read(track->state) != TrackRole::hybrid) return "Only tracks that hold parts can be frozen.";
     if (isRecording()) return "Stop recording before freezing.";
     if (trackDisabled(track->state)) return name + " is disabled. Enable it to freeze."; // D83
-    if (track->getClips().isEmpty()) return name + " has no parts to freeze.";
+    const auto linked = linkedTrack::tracksOf(*track);
+    if (track->getClips().isEmpty() && std::all_of(linked.begin(), linked.end(), [](auto* t) { return t->getClips().isEmpty(); })) return name + " has no parts to freeze.";
     if (takesInput(*track)) return name + " takes other tracks' output and cannot be frozen.";
     if (slotQuarantine(-1, track->state).isNotEmpty()) return name + ": its plugin is quarantined.";
     for (auto* member : freezeGroup(*track))
@@ -195,16 +213,24 @@ juce::String ProjectSession::freezeRefusal(const juce::ValueTree& identity) cons
 
 juce::String ProjectSession::freezeStamp(te::AudioTrack& track) const
 {
-    if (auto* instrument = outputChannel::instrumentOf(track)) return freezeStamp(*instrument); // D150: made from its parts
+    if (auto* instrument = groupTrack(&track); instrument != &track) return freezeStamp(*instrument); // D150, D151: made from its parts
     const auto id = track.itemID.getRawID();
     const auto generation = editGeneration();
     if (const auto found = freezeStamps.find(id); found != freezeStamps.end() && found->second.first == generation) return found->second.second;
-    juce::String parts;
-    for (const auto& child : track.state)
-        if (child.hasType(te::IDs::MIDICLIP) || child.hasType(te::IDs::AUDIOCLIP)) parts << child.toXmlString();
+    auto parts = partsText(track);
+    bool transposed = followsTransposition(track.state), chords = chordPlayVia() == track.state;
+    for (auto* linked : linkedTrack::tracksOf(track))
+    {
+        // What the file holds of a linked track: its notes, on its channel, unless it is silent.
+        const bool silent = linked->isMuted(true) || linkedTrack::mutedBy(*linked) != nullptr || trackDisabled(linked->state);
+        parts << linked->itemID.toString() << ":" << linkedTrack::linkOf(*linked).channel << (silent ? "-" : "+")
+              << (followsTransposition(linked->state) ? "t" : "") << partsText(*linked);
+        transposed = transposed || followsTransposition(linked->state);
+        chords = chords || chordPlayVia() == linked->state;
+    }
     const auto stamp = hashOf(edit->state.getChildWithName(te::IDs::TEMPOSEQUENCE))
-        + ":" + (followsTransposition(track.state) ? hashOf(edit->state.getChildWithName("COMPOSERTRANSPOSE")) : juce::String("-"))
-        + ":" + (chordPlayVia() == track.state ? hashOf(edit->state.getChildWithName("COMPOSERCHORDS")) : juce::String("-"))
+        + ":" + (transposed ? hashOf(edit->state.getChildWithName("COMPOSERTRANSPOSE")) : juce::String("-"))
+        + ":" + (chords ? hashOf(edit->state.getChildWithName("COMPOSERCHORDS")) : juce::String("-"))
         + ":" + juce::String::toHexString(parts.hashCode64());
     freezeStamps[id] = { generation, stamp };
     return stamp;
@@ -241,7 +267,7 @@ std::vector<juce::ValueTree> ProjectSession::frozenTracks(bool staleOnly) const
     std::vector<juce::ValueTree> result;
     if (!edit) return result;
     for (auto* track : channelTracks(*edit))
-        if (frozen(*track) && !outputChannel::is(track->state) && (!staleOnly || freezeStale(track->state))) result.push_back(track->state);
+        if (frozen(*track) && groupTrack(track) == track && (!staleOnly || freezeStale(track->state))) result.push_back(track->state);
     return result;
 }
 
@@ -251,7 +277,7 @@ std::vector<juce::ValueTree> ProjectSession::takeNewlyStaleFreezes()
     if (!edit) return result;
     for (auto* track : channelTracks(*edit))
     {
-        if (outputChannel::is(track->state)) continue; // its instrument asks for the group
+        if (groupTrack(track) != track) continue; // its instrument asks for the group
         const auto id = track->itemID.getRawID();
         if (!frozen(*track)) { freezeAsked.erase(id); continue; }
         const auto stamp = freezeStamp(*track);
@@ -332,6 +358,7 @@ juce::Result ProjectSession::renderFreeze(const std::vector<FreezeFile>& files, 
     spec.useMasterPlugins = false;
     auto planned = te::createRenderJob(*edit, spec);
     if (!planned) return juce::Result::fail("Could not prepare " + track.getName() + ".");
+    renderSupport::playLinkedTracks(*edit, *planned);
     planned->params.checkNodesForAudio = false; // a silent track freezes to a silent file
 
     juce::Result result = juce::Result::ok();
@@ -562,6 +589,7 @@ juce::Result ProjectSession::freezeTracks(const std::vector<juce::ValueTree>& id
         if (again)
         {
             for (const auto& entry : files) thawTrack(*entry.track, nullptr);
+            for (auto* linked : linkedTrack::tracksOf(track)) thawTrack(*linked, nullptr);
             edit->restartPlayback();
         }
         result = renderFreeze(files, [&](float p)
@@ -572,19 +600,29 @@ juce::Result ProjectSession::freezeTracks(const std::vector<juce::ValueTree>& id
         });
         if (result.wasOk()) made.push_back(files);
         else if (again)
+        {
             // Back to the freeze it had.
+            for (auto* linked : linkedTrack::tracksOf(track))
+            {
+                applyFreeze(*linked, {}, boundaryFor(*linked), nullptr);
+                linked->state.setProperty(stampID, earlier.front().stamp, nullptr);
+            }
             for (size_t f = 0; f < files.size(); ++f)
             {
                 applyFreeze(*files[f].track, earlier[f].file, files[f].boundary, nullptr);
                 files[f].track->state.setProperty(stampID, earlier[f].stamp, nullptr);
             }
+        }
     }
     renderWrites.drop();
     if (!made.empty())
     {
         history.beginNewTransaction(made.size() == 1 ? "Freeze track" : "Freeze tracks");
         for (const auto& files : made)
+        {
             for (const auto& entry : files) applyFreeze(*entry.track, juce::String(frozenFolder) + "/" + entry.file.getFileName(), entry.boundary, &history);
+            for (auto* linked : linkedTrack::tracksOf(*files.front().track)) applyFreeze(*linked, {}, boundaryFor(*linked), &history);
+        }
         modified = true;
         restoreSelection(); // frozen parts leave the selection and the editor
     }
@@ -608,7 +646,11 @@ juce::Result ProjectSession::unfreezeTracks(const std::vector<juce::ValueTree>& 
     stop();
     auto& history = edit->getUndoManager();
     history.beginNewTransaction(tracks.size() == 1 ? "Unfreeze track" : "Unfreeze tracks");
-    for (auto* track : tracks) for (auto* member : freezeGroup(*track)) thawTrack(*member, &history);
+    for (auto* track : tracks)
+    {
+        for (auto* member : freezeGroup(*track)) thawTrack(*member, &history);
+        for (auto* linked : linkedTrack::tracksOf(*track)) thawTrack(*linked, &history);
+    }
     reconcileDisabled(); // D83: a track in a disabled folder keeps its plugins unloaded
     edit->restartPlayback();
     modified = true;
@@ -633,7 +675,7 @@ void ProjectSession::reconcileFreezes(bool removeOrphans)
     juce::StringArray named;
     for (auto* track : channelTracks(*edit))
     {
-        if (outputChannel::instrumentOf(*track) != nullptr) continue; // with its instrument
+        if (groupTrack(track) != track || linkedTrack::linkOf(*track)) continue; // with its instrument
         const auto group = freezeGroup(*track);
         if (std::none_of(group.begin(), group.end(), [](auto* member) { return frozen(*member); })) continue;
         juce::StringArray files;
@@ -649,6 +691,10 @@ void ProjectSession::reconcileFreezes(bool removeOrphans)
         missingFreezes.push_back({ track->getName(), missing });
         for (auto* member : group) thawTrack(*member, nullptr);
     }
+    // D151: a linked track is locked only with its instrument.
+    for (auto* track : channelTracks(*edit))
+        if (frozen(*track) && linkedTrack::linkOf(*track))
+            if (auto* instrument = groupTrack(track); instrument == track || !frozen(*instrument)) thawTrack(*track, nullptr);
     if (removeOrphans)
         if (const auto folder = mediaRoot().getChildFile(frozenFolder); folder.isDirectory())
             for (const auto& entry : juce::RangedDirectoryIterator(folder, false, "*.wav", juce::File::findFiles))

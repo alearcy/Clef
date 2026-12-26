@@ -375,6 +375,14 @@ RackEditor::NodeView::NodeView(Graph& owner, const Node& data) : node(data), gra
                  [this](int t) { return graph.editor.session.setRackNodeValue(graph.rack.id, node.id, "lookahead", t); })
             .setTooltip("Lookahead: delays the audio so a hit's duck starts early (0 to 10 ms); added to the track's latency");
     }
+    else if (node.type == rackNode::linkType)
+    {
+        // D151: the instrument of the other track; without one the node says why.
+        action("Open", [this] { graph.editor.changed(graph.editor.session.showInstrumentEditor()); })
+            .setTooltip("Open the window of the instrument this track plays");
+        controls.back()->setEnabled(!node.unlinked);
+        controls.back()->setColour(juce::TextButton::buttonColourId, palette::surface);
+    }
     else if (node.missing)
     {
         // D59.5: the node keeps its place, cables and state; Replace… picks an installed plugin of the same kind.
@@ -1217,6 +1225,7 @@ void RackEditor::NodeView::resized()
                 chip->setVisible(control.slider->isVisible());
             }
     if (node.missing && !controls.empty()) controls.front()->setBounds(8, getHeight() - 28, 76, 20);
+    if (node.type == rackNode::linkType && !controls.empty()) controls.front()->setBounds(64, 62, 62, 22);
     if (node.plugin)
     {
         params.setBounds(getWidth() - 84, 3, 60, 16);
@@ -1594,6 +1603,12 @@ void RackEditor::NodeView::paint(juce::Graphics& g)
         }
         g.setFont(style::font(style::metrics::small).boldened());
         g.drawText(input ? "IN" : "OUT", 0, 6, getWidth(), 12, juce::Justification::centred, false);
+        if (node.caption.isNotEmpty()) // D151
+        {
+            g.setFont(style::font(style::metrics::small));
+            g.setColour(palette::disabled);
+            g.drawText(node.caption, 10, pinsTop(input) - 3, getWidth() - 12, 14, juce::Justification::centredLeft, true);
+        }
         return;
     }
     g.setColour(palette::field);
@@ -1612,7 +1627,7 @@ void RackEditor::NodeView::paint(juce::Graphics& g)
     else
     {
         // D88: a quarantined plugin carries the slot's 1.5 px danger outline.
-        g.setColour(node.missing || node.quarantined ? palette::danger : palette::divider);
+        g.setColour(node.missing || node.quarantined || node.unlinked ? palette::danger : palette::divider);
         if (node.quarantined) g.drawRoundedRectangle(area.reduced(0.75f), 2.0f, 1.5f);
         else g.drawRoundedRectangle(area.reduced(0.5f), 2.0f, 1.0f);
     }
@@ -1638,7 +1653,7 @@ void RackEditor::NodeView::paint(juce::Graphics& g)
     g.setFont(style::font(12.0f).boldened());
     g.drawText(node.name, 24, 3, getWidth() - kindWidth - 46, 16, juce::Justification::centredLeft, true);
     g.setFont(style::font(style::metrics::small));
-    g.setColour(node.missing || node.quarantined ? palette::danger : palette::secondary);
+    g.setColour(node.missing || node.quarantined || node.unlinked ? palette::danger : palette::secondary);
     if (!params.isVisible()) g.drawText(kind, getWidth() - kindWidth - 24, 3, kindWidth, 16, juce::Justification::centredRight, true);
     // Pin labels stay inside their own column, clear of the body, so they never overlap a control.
     constexpr int labelWidth = 56;
@@ -1682,6 +1697,13 @@ void RackEditor::NodeView::paint(juce::Graphics& g)
         // D88: the warning glyph takes the format's place; the node's tooltip gives the reason.
         if (node.quarantined) style::drawIcon(g, style::Icon::warning, badge.withSizeKeepingCentre(16.0f, 16.0f), palette::danger);
         else g.drawText(formatBadge(node.format), badge, juce::Justification::centred, false);
+    }
+    if (node.type == rackNode::linkType)
+    {
+        g.setColour(node.unlinked ? palette::danger : palette::text);
+        g.setFont(style::font(node.unlinked ? static_cast<float>(style::metrics::small) : 12.0f));
+        g.drawFittedText(node.caption, node.unlinked ? juce::Rectangle<int>(64, 28, getWidth() - 72, 30) : juce::Rectangle<int>(64, 34, getWidth() - 72, 20),
+                         juce::Justification::centredLeft, 2, 1.0f);
     }
     if (node.type == rackNode::gainType && !sliders.empty())
     {
@@ -2013,6 +2035,7 @@ void RackEditor::NodeView::mouseDoubleClick(const juce::MouseEvent&)
 {
     if (foldedView) graph.editor.changed(graph.editor.session.setRackNodesFolded(graph.rack.id, { node.id }, false));
     else if (node.plugin) graph.editor.changed(graph.editor.session.showRackNodeEditor(graph.rack.id, node.id));
+    else if (node.type == rackNode::linkType && !node.unlinked) graph.editor.changed(graph.editor.session.showInstrumentEditor()); // D151
 }
 
 // D59.4: the ways to a modulation: a "~" chip beside every modulated control's caption, and on a

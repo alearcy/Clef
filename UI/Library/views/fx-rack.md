@@ -71,3 +71,9 @@ box (`capDark` curve, `accent` live dot), knob cells, one target row each ("→ 
 ## Rack Out with output channels (D150)
 Snapshot `snapshots/instrument-outputs-rack.png`. Rack Out has a pin per output channel, named as the channel, and its audio pin is
 "Audio (Strings)". The In and Out rails are 52 px wide and grow with their longest label up to 120 px.
+
+## Linked MIDI track (D151)
+[D151](https://claude.ai/artifact/LriNwLTwd4vrSxro5vDbYo); snapshot `snapshots/linked-tracks-rack.png`. The tab shows only the rack around the instrument the track plays, for its MIDI nodes:
+**+ New rack** makes it and then goes away. Rack In's pin is "MIDI · Ch 3". The instrument is a node titled with its track, of kind "Linked", with the
+instrument's name, an **Open** button and one MIDI input; lost, it has a `danger` edge and says why. Rack Out has no pin and reads "No sound here".
+The track's inserts are kept and not shown.

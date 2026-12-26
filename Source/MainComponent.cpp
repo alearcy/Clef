@@ -142,6 +142,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
         if (slot < 0) showEffectPicker(-1, menuAnchor::clicked());
         else showEffectMenu(slot, menuAnchor::clicked());
     };
+    strip.onLinkedChannel = [this] { showLinkInstrument(menuAnchor::clicked(), true); }; // D151
     strip.onInstrumentPick = [this] { showInstrumentPicker(menuAnchor::clicked()); };
     // D123: the ARA slot: a loaded slot opens its editor on the track's parts; the menu is the picker when empty.
     strip.onAraSlot = [this] { openTrackAraEditor(); };
@@ -1478,7 +1479,8 @@ void MainComponent::openEffectEditor(int slot, const juce::ValueTree& channel)
     if (session.trackDisabled(target)) { arrangement.showRefusal(juce::Desktop::getMousePosition(), trackDisable::message); return; }
     // D59: a rack slot opens its box in the FX Racks tab instead of a plugin window; D59.3a: the
     // Plugin slot too when it holds an instrument rack.
-    if (const auto rack = slot >= 0 ? session.rackAtSlot(slot, target) : session.instrumentRack(target); rack.isNotEmpty())
+    if (const auto rack = slot >= 0 ? session.rackAtSlot(slot, target)
+                                       : session.isLinkedTrack(target) ? juce::String() : session.instrumentRack(target); rack.isNotEmpty()) // D151
     {
         // The FX Racks tab shows the selected channel, so opening a rack selects it.
         if (target != session.selectedTrackIdentity())
@@ -1524,7 +1526,7 @@ int MainComponent::secondDestination()
     const auto selected = session.selectedTrackIdentity();
     if (selected != secondOwner) { secondOwner = selected; secondSend = -1; }
     if (!selected.isValid()) return -2;
-    if (secondSend >= 0 && !sendChannel(selected, secondSend).isValid()) secondSend = -1;
+    if (secondSend >= 0 && (session.isLinkedTrack(selected) || !sendChannel(selected, secondSend).isValid())) secondSend = -1;
     return secondSend < 0 && session.role(selected) == ProjectSession::TrackRole::master ? -2 : secondSend;
 }
 juce::ValueTree MainComponent::secondChannel()
@@ -1533,6 +1535,8 @@ juce::ValueTree MainComponent::secondChannel()
     if (destination == -2) return {};
     const auto selected = session.selectedTrackIdentity();
     if (destination >= 0) return sendChannel(selected, destination);
+    // D151: a linked track sounds through its instrument's track; with none, the column is empty.
+    if (const auto link = session.trackLink(selected)) return link->track;
     const auto output = session.trackOutputDestination(selected);
     return output.isValid() ? output : session.masterTrackIdentity();
 }
@@ -1572,6 +1576,17 @@ void MainComponent::wireSecondStrip()
     secondStrip.setDescription("The channel the selected one feeds: its output destination, or the send chosen on the left strip.");
     // Every menu names the second strip's channel, so none of them moves the selection.
     const auto channel = [this] { return secondStrip.channel(); };
+    // D151: beside a linked track stands its instrument's track. Its own menus act on the selected track.
+    const auto selectShown = [this, channel]
+    {
+        for (int i = 0; i < session.trackNames().size(); ++i)
+            if (session.trackIdentity(i) == channel()) { session.selectTrack(i); refresh(); return true; }
+        return false;
+    };
+    secondStrip.onInputMenu = [this, selectShown] { if (selectShown()) showTrackRouting(true); };
+    secondStrip.onInstrumentMenu = [this, selectShown] { if (selectShown()) showInstrumentMenu(); };
+    secondStrip.onInstrumentPick = [this, selectShown] { if (selectShown()) showInstrumentPicker(); };
+    secondStrip.onInstrumentBypass = [this, channel] { showResult(session.setInstrumentBypassed(channel(), !session.instrumentBypassed(channel()))); refresh(); };
     secondStrip.onOutputMenu = [this, channel] { showBusOutputMenu(menuAnchor::clicked(), channel()); };
     secondStrip.onSendsMenu = [this, channel] { showSendsMenu(menuAnchor::clicked(), channel()); };
     secondStrip.onNewSend = [this, channel] { showNewFxSendMenu(menuAnchor::clicked(), channel()); };

@@ -3,7 +3,7 @@
 #include "AudioTakes.h"
 #include "ProjectPackage.h"
 #include "RenderSupport.h"
-#include "OutputChannels.h"
+#include "LinkedTracks.h"
 
 // D82 bounce in place. Every target part is rendered by itself in the live Edit (renderParts, as the glue), from
 // its start to its end plus the tail, through the plugins the signal point prints:
@@ -147,6 +147,15 @@ ProjectSession::BouncePlan ProjectSession::bouncePlan(const BounceSettings& sett
                 parts.push_back(part);
         if (parts.empty()) continue;
         const auto name = track->getName();
+        // D151: the sound of a linked track comes out of its instrument's track.
+        if (const auto link = trackLink(track->state))
+        {
+            skip(name, "plays " + link->trackName, link->problem.isNotEmpty() ? link->problem
+                : name + " plays the instrument of " + link->trackName + ". Its sound comes out of " + link->trackName + ". To print " + name
+                  + " alone, mute the other tracks that play " + link->trackName + ", then render its stems.");
+            if (link->problem.isEmpty() && !plan.outputsOf.isValid()) { plan.outputsOf = link->track; plan.linked = name; }
+            continue;
+        }
         // D150: a bounce prints the main output alone and would leave the others without their instrument.
         if (!outputChannel::channelsOf(*track).empty())
         {
@@ -186,7 +195,7 @@ ProjectSession::BouncePlan ProjectSession::bouncePlan(const BounceSettings& sett
         if (any) used.addIfNotAlreadyThere(track);
     }
     plan.tracks = used.size();
-    if (!plan.targets.empty()) { plan.refusal.clear(); plan.outputsOf = {}; }
+    if (!plan.targets.empty()) { plan.refusal.clear(); plan.outputsOf = {}; plan.linked.clear(); }
     else if (plan.refusal.isEmpty()) plan.refusal = "Select parts, or a track with parts, to bounce.";
     return plan;
 }

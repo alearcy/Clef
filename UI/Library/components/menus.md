@@ -38,3 +38,7 @@ a click outside or its button: its rows are kit `ToggleMenuItem`s, painted as ev
 ## Do / Don't
 - Don't add a second action list or a menu entry with private behaviour.
 - Don't nest frequent actions more than one submenu deep.
+
+## Rows that say why
+A menu row has no tooltip. A D150 or D151 row that is unavailable ends with the reason in brackets (`rowWithReason`): "Add Linked MIDI Tracks…
+(Load an instrument first)".

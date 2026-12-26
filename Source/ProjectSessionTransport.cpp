@@ -85,6 +85,7 @@ juce::Result ProjectSession::auditionKeyDown(int pitch, int velocity)
     if (targetTrack == nullptr) return juce::Result::fail("Select a track before auditioning its keys.");
     if (instrumentSlot(targetTrack) == nullptr && midiRoute(*targetTrack).isEmpty())
         return juce::Result::fail("Load an instrument on this track to hear the keys.");
+    if (const auto link = trackLink(targetTrack->state); link && link->problem.isNotEmpty()) return juce::Result::fail(link->problem); // D151
     // The graph has to exist before a live note can travel through it; this is the same allocation
     // Play performs, so a press never waits for a first transport start. A context already allocated
     // by the host (a rendered graph) is used as it is, so auditioning never needs its own device.
@@ -346,7 +347,9 @@ juce::Result ProjectSession::record()
         if (std::none_of(available.begin(), available.end(), [&](const auto& d) { return d.identifier == midiInputID(target); }))
             return juce::Result::fail("MIDI input disconnected. Choose an available input.");
         auto* plugin = instrument(track);
-        const bool sounds = instrumentRackOf(*track) != nullptr || (plugin && plugin->getAudioPluginInstance());
+        const auto link = trackLink(track->state); // D151
+        if (link && link->problem.isNotEmpty()) return juce::Result::fail(link->problem);
+        const bool sounds = link || instrumentRackOf(*track) != nullptr || (plugin && plugin->getAudioPluginInstance());
         if (!sounds && midiRoute(*track).isEmpty())
             return juce::Result::fail("Load an instrument or choose a MIDI output for the recording track.");
     }
@@ -479,7 +482,8 @@ te::Plugin* ProjectSession::instrumentSlot(te::AudioTrack* track) const
 {
     if (!track) return nullptr;
     if (auto* external = instrument(track)) return external;
-    return instrumentRackOf(*track);
+    if (auto* rack = instrumentRackOf(*track)) return rack;
+    return linkedTrack::linkOf(*track).node; // D151
 }
 juce::String ProjectSession::midiOutputID(const juce::ValueTree& target) const
 {

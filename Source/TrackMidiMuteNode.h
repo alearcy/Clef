@@ -7,8 +7,9 @@ namespace tracktion::inline engine
 class ComposerTrackMidiGate final : public tracktion::graph::Node
 {
 public:
-    ComposerTrackMidiGate(AudioTrack& t, const TrackMuteState& mute, std::unique_ptr<Node> in, bool output)
-        : track(t), muteState(mute), input(std::move(in)), outputGate(output)
+    // D151: `linkedChannel` is the MIDI channel of a linked track, 0 for every other track.
+    ComposerTrackMidiGate(AudioTrack& t, const TrackMuteState& mute, std::unique_ptr<Node> in, bool output, int linkedChannel = 0)
+        : track(t), muteState(mute), input(std::move(in)), channel(linkedChannel), outputGate(output)
     {
         setOptimisations({tracktion::graph::ClearBuffers::no, tracktion::graph::AllocateAudioBuffer::no});
     }
@@ -77,7 +78,7 @@ private:
             count = 0;
         }
     };
-    struct State { Owners<2048> notes; Owners<512> pedals; };
+    struct State { Owners<2048> notes; Owners<512> pedals; int channel = 0; };
     void prepareToPlay(const tracktion::graph::PlaybackInitialisationInfo& info) override
     {
         if (auto* old = findNodeWithIDIfNonZero<ComposerTrackMidiGate>(info.nodeGraphToReplace, getNodeProperties().nodeID))
@@ -112,6 +113,8 @@ private:
         auto& out = pc.buffers.midi;
         if (!primed) { out.swapWith(preparedOutput); primed = true; }
         out.clear();
+        // D151: notes held when a linked track changes its channel end on the channel they started on.
+        if (state->channel != channel) { release(out); state->channel = channel; }
         // Share PluginNode's exact block snapshot, not a new mid-block atomic read.
         // D150: the notes also reach an instrument heard only through its output channels.
         if (!muteState.composerPassesNotes(outputGate) || source.midi.size() > 2048)
@@ -154,6 +157,7 @@ private:
     std::unique_ptr<Node> input;
     std::shared_ptr<State> state;
     MidiMessageArray preparedOutput;
+    const int channel;
     bool outputGate = false, primed = false;
 };
 }

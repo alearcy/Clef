@@ -74,6 +74,15 @@ void Arrangement::Timeline::paintTimeline(juce::Graphics& g, juce::Rectangle<int
     struct Framed { juce::Rectangle<float> rect; juce::Colour colour; float width; };
     std::vector<Framed> framed; // the selected parts' edges, over their content
     const auto shown = area.toFloat();
+    std::map<int, bool> silentLinks; // by track, read once a paint
+    const auto linkSilent = [&](int track)
+    {
+        const auto [found, fresh] = silentLinks.try_emplace(track, false);
+        if (fresh)
+            if (const auto link = owner.session.trackLink(owner.session.trackIdentity(track)))
+                found->second = link->problem.isNotEmpty() || link->silence.isNotEmpty() || link->waiting;
+        return found->second;
+    };
     // A Cmd-drag copies: the originals stay where they are, drawn faint under the lifted copies.
     if (copyDrag && lifting)
         for (const auto& part : parts)
@@ -121,7 +130,8 @@ void Arrangement::Timeline::paintTimeline(juce::Graphics& g, juce::Rectangle<int
         // duplicated, pasted or moved onto the track; the default is the palette's first colour.
         // D81: a frozen track's parts are attenuated towards the canvas: locked, their audio is the frozen file.
         // D83: a disabled track's parts are attenuated the same way, and stay editable.
-        const auto colour = owner.session.partFrozen(part.identity) || owner.session.trackDisabled(owner.session.trackIdentity(part.track))
+        // D151: so are the parts of a linked track that is silent because of its instrument.
+        const auto colour = owner.session.partFrozen(part.identity) || owner.session.trackDisabled(owner.session.trackIdentity(part.track)) || linkSilent(part.track)
                                 ? trackColourAt(part.track).interpolatedWith(palette::canvas, 0.58f) : trackColourAt(part.track);
         if (trimmingPart.isValid() && part.identity == trimmingPart)
         {
@@ -544,12 +554,16 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
         // D150: an output channel's own glyph, or a warning when its instrument has no such output; an instrument with
         // output channels has the arrow that shows them.
         const auto missing = output ? owner.session.missingOutput(identity) : juce::String();
+        // D151: a linked track says what it plays, or why it is silent.
+        const auto link = role == ProjectSession::TrackRole::hybrid ? owner.session.trackLink(identity) : std::nullopt;
+        const bool lost = link && link->problem.isNotEmpty();
         if (const auto arrow = outputArrowArea(r); !arrow.isEmpty())
             style::drawDisclosure(g, arrow, !filter.isEmpty() || !owner.session.outputsCollapsed(identity, false), palette::text);
         if (role == ProjectSession::TrackRole::hybrid || output)
         {
             const auto icon = headerIconArea(r);
-            if (output)
+            if (lost) style::drawIcon(g, style::Icon::warning, icon, palette::danger);
+            else if (output)
                 style::drawIcon(g, missing.isEmpty() ? style::Icon::trackOutput : style::Icon::warning, icon, missing.isEmpty() ? palette::secondary : palette::danger);
             else if (!style::drawTrackIcon(g, shownHeaderIcon(r), icon, palette::secondary))
                 style::drawIcon(g, trackKind::isAudio(identity) ? style::Icon::trackAudio : style::Icon::trackMidi, icon, palette::secondary);
@@ -592,7 +606,7 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
                                     && transpose::anyNonZero(owner.session.transpositions());
             if (showTranspose) nameWidth -= 20;
             // D150: beside the name, the outputs a closed instrument keeps, or the output this channel misses.
-            const auto note = missing.isNotEmpty() ? missing
+            const auto note = missing.isNotEmpty() ? missing : link ? (lost || link->silence.isEmpty() ? link->label() : link->silence)
                 : row.outputs > 0 && filter.isEmpty() && owner.session.outputsCollapsed(identity, false) ? outputCountText(row.outputs) : juce::String();
             const int noteWidth = note.isEmpty() ? 0 : juce::GlyphArrangement::getStringWidthInt(style::font(style::metrics::small), note) + 8;
             // It may run under the automation button, which shows on hover only while the track has no curve.
@@ -612,7 +626,7 @@ void Arrangement::Timeline::paintContent(juce::Graphics& g)
             {
                 const int after = nameX + std::min(nameArea.getWidth(), juce::GlyphArrangement::getStringWidthInt(g.getCurrentFont(), shown)) + 6;
                 g.setFont(style::font(style::metrics::small));
-                g.setColour(palette::secondary);
+                g.setColour(lost ? palette::danger : palette::secondary);
                 g.drawText(note, after, lineY, noteWidth, nameLine, juce::Justification::centredLeft, false);
                 g.setFont(style::font(style::metrics::heading).boldened());
             }
