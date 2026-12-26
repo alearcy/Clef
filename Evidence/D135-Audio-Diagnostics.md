@@ -214,3 +214,4 @@ Hand check in the app (2026-12-20, composer, release build of main e12d57a): rea
 | The same places again | median 1.1, worst 1.4 |
 
 - So neither the notes-off nor the freeze explains it; the first notes of a sampler cost 2 to 3 ms once. Cause open.
+- Opening left out of the count (`ffeb65c`). Composer, in the `build-release` app: "nessun avviso all'apertura".
