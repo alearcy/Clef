@@ -169,6 +169,8 @@ friend struct TemplateUIChecks;
     friend struct MergeUIChecks; // D127
     friend struct StemChecks; // D146
     friend struct TrackIconChecks; // D149
+    friend struct InstrumentOutputUIChecks; // D150
+    friend struct LinkedTrackUIChecks; // D151
     friend struct ProjectTabChecks; // D111
     friend class ProjectTabs;
     // inlineNotes: the arrangement's inline parts (D49) edit the shared note selection.
@@ -247,6 +249,8 @@ friend struct TemplateUIChecks;
     void unfreezeTracks(const std::vector<juce::ValueTree>&);
     void toggleFreeze(const juce::ValueTree& clicked = {});
     std::vector<juce::ValueTree> freezeTargets(const juce::ValueTree& clicked = {}) const;
+    juce::String freezeGroupText(const juce::ValueTree& track) const;
+    juce::ValueTree freezeOwner(const juce::ValueTree& track) const; // the instrument an output channel or a linked track freezes with
     void pollFreezes();
     // D83: disable or enable the targets (nullopt: toggle, as the header and mixer button do). The targets are the
     // freeze targets, or the selected folder when no track but its bus is selected.
@@ -267,6 +271,7 @@ friend struct TemplateUIChecks;
     void runResample(const std::vector<juce::ValueTree>& tracks, const ProjectSession::ResampleSettings& settings);
     void runMerge(const std::vector<juce::ValueTree>& tracks, bool swap);
     void bounceAgain();
+    void refuseBounce(const ProjectSession::BouncePlan&);
     void runBounce(const ProjectSession::BounceSettings&, const ProjectSession::BounceSource&);
     BounceDialog* bounceDialogContent() const;
     void afterAraRender(const juce::String& verb, const juce::String& reason, const juce::String& outcome, std::function<void()> then);
@@ -482,6 +487,15 @@ friend struct TemplateUIChecks;
     // control of that kind when it is on screen, otherwise at the pointer.
     juce::PopupMenu::Options menuOptions(juce::Component* clicked, std::initializer_list<juce::String> kinds);
     void showInstrumentMenu(juce::Component* clicked = nullptr);
+    // D150: the output channels of the selected track's instrument (the selected track, or the owner of a selected channel).
+    juce::ValueTree instrumentWithOutputs() const;
+    std::vector<juce::ValueTree> selectedOutputChannels() const;
+    void showInstrumentOutputs(juce::Component* clicked = nullptr);
+    // D151: links the selected MIDI track to another track's instrument, or changes its channel; and the dialog that
+    // creates linked tracks from the instrument's side.
+    void showLinkInstrument(juce::Component* clicked = nullptr, bool atChannel = false);
+    void showAddLinkedTracks();
+    void toggleOutputChannels();
     // UI10.7: the plugin picker, opened beside the slot that asked.
     void showInstrumentPicker(juce::Component* clicked = nullptr);
     void showEffectPicker(int at = -1, juce::Component* clicked = nullptr, const juce::ValueTree& channel = {});
@@ -670,7 +684,7 @@ friend struct TemplateUIChecks;
     // The status row's right end: flat text, accent while the Browser shows (UI10, as the panel switch).
     style::TextToggle browserButton { "BROWSER", palette::secondary, style::metrics::body, style::Icon::folder };
     PresetSaver trackSaver;
-    style::ScopedDialog instrumentQuestion;
+    style::ScopedDialog instrumentQuestion, linkedDialog;
     style::ScopedDialog templateDialog; // D110: Save as Template, rename, new category and their questions
     void updateMonitorFx();
     bool inspectorVisible = true;
@@ -720,6 +734,7 @@ friend struct TemplateUIChecks;
     style::ScopedDialog calibrationDialog;
     juce::String recordingLatencyShown;
     int diagnosticsTicks = 0;
+    double openedAtMs = juce::Time::getMillisecondCounterHiRes(); // D135: the window, then each project it opens
     // D40: flashes with the accent on every tap from any source; right-click holds the MIDI trigger.
     struct TapButton : juce::TextButton
     {

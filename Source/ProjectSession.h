@@ -818,6 +818,34 @@ public:
     juce::Result addInstrumentRack(const juce::ValueTree& track);
     juce::Result wrapInstrumentInRack(const juce::ValueTree& track);
     juce::String instrumentRack(const juce::ValueTree& track) const;
+    // D150 output channels (ProjectSessionOutputs.cpp). `track` is the instrument track or one of its channels.
+    InstrumentOutputs instrumentOutputs(const juce::ValueTree& track) const;
+    void readInstrumentOutputs(const juce::ValueTree& track); // before showing them: the instrument can change them
+    // The outputs that have a channel from now on, the locked main one aside; one undo step.
+    juce::Result setInstrumentOutputs(const juce::ValueTree& track, const std::vector<OutputChoice>&);
+    juce::Result removeOutputChannels(const std::vector<juce::ValueTree>&);
+    std::vector<juce::ValueTree> outputChannels(const juce::ValueTree& instrumentTrack) const;
+    juce::ValueTree outputInstrument(const juce::ValueTree& channel) const;
+    // "No output 5" while the instrument does not declare the channel's output, else empty.
+    juce::String missingOutput(const juce::ValueTree& channel) const;
+    bool outputsCollapsed(const juce::ValueTree& instrumentTrack, bool inMixer) const;
+    juce::String outputSource(const juce::ValueTree& outputChannel) const; // the output's name on its instrument, or missingOutput()
+    bool outputsOpen(const juce::ValueTree& instrumentTrack) const; // in the arrangement or in the mixer
+    void setOutputsCollapsed(const juce::ValueTree& instrumentTrack, bool inMixer, bool collapsed);
+    static constexpr const char* outputStaysMessage = "An output channel stays with its instrument: move the instrument track.";
+    // D151 linked MIDI tracks (ProjectSessionLinks.cpp): each change is one undo step.
+    std::optional<TrackLink> trackLink(const juce::ValueTree& track) const; // nothing for a track that is not linked
+    std::vector<LinkTarget> linkTargets(const juce::ValueTree& forTrack) const; // forTrack's own channel is not counted
+    juce::String linkRefusal(const juce::ValueTree& track) const;       // why this track cannot be linked, or its channel changed
+    juce::String addLinkedRefusal(const juce::ValueTree& instrumentTrack) const;
+    std::vector<juce::ValueTree> linkedTracks(const juce::ValueTree& instrumentTrack) const;
+    juce::Result linkTrack(const juce::ValueTree& track, const juce::ValueTree& instrumentTrack, const juce::String& node, int channel);
+    juce::Result setLinkedChannel(const juce::ValueTree& track, int channel);
+    juce::Result unlinkInstrument(const juce::ValueTree& track);
+    juce::Result addLinkedTracks(const juce::ValueTree& instrumentTrack, const juce::String& node, int count, std::vector<juce::ValueTree>* created = nullptr);
+    bool isLinkedTrack(const juce::ValueTree& track) const;
+    static constexpr const char* linkedChannelMessage = "A linked track only sends MIDI: its effects, sends and output wait until it is unlinked.";
+    static constexpr const char* linkedAudioMessage = "A linked track only sends MIDI: it has nowhere to play audio parts.";
     juce::String rackAtSlot(int slot, const juce::ValueTree& track) const;
     juce::Result renameRack(const juce::String& rackID, const juce::String& name);
     juce::Result deleteRack(const juce::String& rackID);
@@ -1864,7 +1892,6 @@ public:
 
 private:
     juce::Result writeArticulationRowLink(const juce::String& rackID, const juce::String& node, int row, const juce::String& abstract);
-    unsigned openedDocuments = 0;
     // The step on top of the undo (or redo) stack, or null.
     const UndoStep* undoStepOnTop(bool redo) const;
     std::vector<UndoStep> undoSteps;
@@ -1922,10 +1949,6 @@ private:
     void readChordWriteState();
     void writeChordWriteState(juce::ValueTree);
     void writeDocumentViewState(juce::ValueTree);
-    juce::File recoverySlot, recoveryOriginal, captureCheckpoint;
-    juce::String recoveryNotice;
-    bool recoveryAfterStop = false, recoveryFailed = false;
-    double recoveryDue = 0;
     struct RecoveryWorker;
     struct RecoveryWorkerDeleter { void operator()(RecoveryWorker*) const; };
     std::unique_ptr<RecoveryWorker, RecoveryWorkerDeleter> recoveryWorker;
@@ -1935,10 +1958,6 @@ private:
     juce::String restoreInterruptedAudio(const juce::File&);
     std::vector<int> chordAuditioned;
     juce::ValueTree chordAuditionTrack;
-    struct ChordLaneView { int height = chord::defaultHeight; bool shown = false, collapsed = false, armed = false; } chordLaneView;
-    ChordRollView chordRollState;
-    ScoreRollView scoreRollState;
-    struct TransposeLaneView { int height = transpose::defaultHeight; bool shown = false, collapsed = false; } transposeLaneView;
     // D78: the notes a track held when its take began, so Stop writes only the take's notes at played − offset.
     std::vector<juce::ValueTree> notesBeforeTransposedTake;
     int transposeDropped = 0;
@@ -1949,11 +1968,6 @@ private:
     void rememberNotesBeforeTransposedTake(tracktion::AudioTrack&);
     void transposeRecordedTake(tracktion::AudioTrack&);
     bool chordEditorListening = false;
-    // Armed chord recording: the pass being heard and what earlier loop passes heard.
-    std::optional<chord::Recorder> chordTake;
-    std::vector<chord::Event> chordTakeEvents;
-    double chordTakeLastBeat = 0, chordTakeStart = 0;
-    bool chordTakeOnly = false; // a take with no MIDI track: the transport plays, only chords record
     void beginChordTake();
     void commitChordTake(bool insideTakeTransaction);
     juce::ValueTree chordList(bool create);
@@ -1961,8 +1975,6 @@ private:
     const tracktion::Edit* tapEdit = nullptr;
     // Held while a D40 sequence is writing, so Tracktion's idle timer cannot split its undo step.
     std::optional<tracktion::Edit::UndoTransactionInhibitor> tapInhibitor;
-    std::optional<tap::Trigger> tapTriggerState;
-    int tapControllerValue = 0;
     struct TapSurface;
     struct TapLearn;
     tracktion::ExternalController* tapController = nullptr;
@@ -2000,8 +2012,9 @@ private:
     // rewrites a channel's output and puts it back would re-read that stale name; this writes every route as it
     // resolves now (no undo; the route itself does not change).
     void settleTrackOutputs();
-    // D81: `boundary` is the list index of the first live plugin.
-    juce::Result renderFreeze(tracktion::AudioTrack&, int boundary, const juce::File& target, const std::function<bool(float)>& progress);
+    // D81: `boundary` is the list index of the first live plugin. D150: several files are an instrument and its channels.
+    struct FreezeFile { tracktion::AudioTrack* track; int boundary; juce::File file; };
+    juce::Result renderFreeze(const std::vector<FreezeFile>&, const std::function<bool(float)>& progress);
     void applyFreeze(tracktion::AudioTrack&, const juce::String& reference, int boundary, juce::UndoManager*);
     void thawTrack(tracktion::AudioTrack&, juce::UndoManager*);
     juce::String freezeStamp(tracktion::AudioTrack&) const;
@@ -2029,9 +2042,6 @@ private:
     void automationGestureEnded();
     std::shared_ptr<MacroMidi> macroMidi;
     void releaseMacroListeners();
-    juce::String mapRack, mapMacroID;
-    int macroRevision = 0;
-    juce::File rackLibrary, trackLibrary, templateLibrary; // D59.5, D94, D110: empty for the default libraries
     void syncMacroMidi();
     // Undo restores a macro's stored value, not Tracktion's live one: this rejoins them.
     void syncMacrosFromState();
@@ -2081,13 +2091,26 @@ private:
     void rememberOutputTrack(tracktion::AudioTrack&, tracktion::AudioTrack* destination);
     // Turns a saved folder route (channel identity or device id) into a live output.
     void restoreSavedOutput(tracktion::AudioTrack&, const juce::String& folderID);
-    bool lowLatencyAuto = false, lowLatencyManual = false, lowLatencyActive = false, changingLatencyBuffer = false;
-    bool lowLatencyTake = false; // D38: a take is running or starting (automatic mode)
-    int lowLatencyBuffer = 128, normalBuffer = 0, appliedLowBuffer = 0, failedLatencyBuffer = 0;
-    juce::String lowLatencyDevice, lowLatencyError;
     void loadLatencySettings();
     bool masterCreated = false;
     juce::Result deleteTracksInTransaction(const std::vector<juce::ValueTree>&, bool disconnectIncoming);
+    // D150 (ProjectSessionOutputs.cpp).
+    tracktion::AudioTrack* addOutputChannel(tracktion::AudioTrack& instrumentTrack, tracktion::RackType&, tracktion::Plugin& node, int index);
+    bool placeOutputInstance(tracktion::AudioTrack& channel, tracktion::RackType&, int firstRackOutput, bool enabled);
+    void detachOutput(tracktion::AudioTrack& channel);
+    bool isInstrumentEnabled(tracktion::AudioTrack&) const;
+    juce::Result withoutOutputs(const std::vector<juce::ValueTree>& tracks, std::vector<juce::ValueTree>& movable) const;
+    void gatherOutputs();
+    void reconcileOutputs();
+    void adoptOutputs(tracktion::AudioTrack& instrumentTrack, tracktion::RackType&, tracktion::Plugin& node);
+    bool replaceRackInstrument(tracktion::AudioTrack&, tracktion::RackType&, tracktion::Plugin& old, tracktion::Plugin& replacement);
+    juce::Result removeInstrumentRack(tracktion::RackInstance&);
+    bool moveOutputsToRack(tracktion::AudioTrack&, tracktion::RackType& from, tracktion::RackType& to);
+    // D151 (ProjectSessionLinks.cpp), in the caller's undo step.
+    juce::Result placeLink(tracktion::AudioTrack&, tracktion::AudioTrack& instrumentTrack, const juce::String& node, int channel);
+    std::vector<std::pair<tracktion::EditItemID, int>> removeLinkNode(tracktion::AudioTrack&); // what fed it in its rack
+    void adoptLinks(tracktion::AudioTrack& instrumentTrack, tracktion::Plugin* joined, const std::vector<juce::String>& placesBefore = {});
+    bool addingToRack = false; // the pending instrument joins the rack even when its track has output channels
     // Folder helpers; ids are generated here and never reused.
     juce::ValueTree folderList(bool create);
     juce::ValueTree findFolderTree(const juce::String& id) const;
@@ -2150,23 +2173,13 @@ private:
     void reshapeBlocks(const std::function<std::vector<std::pair<double, double>>(double, double)>& pieces);
     void placeChordTime(const std::vector<chord::Event>&, const std::vector<chord::ScaleEvent>&, double at, double length,
                         const chord::Scale& scaleBefore);
-    bool playlistOn = false, playlistStarted = false, playlistPosted = false;
-    int playlistEntry = -1, playlistIdleTicks = 0;
     PlaylistWatch playlistWatch;
-    std::vector<int> playlistEntries;
-    std::vector<arrangementTrack::Block> playlistBlocks;
     void setPlaylistPlayback(bool);
     std::unique_ptr<juce::TimedCallback> playlistFollower;
     juce::Result preparePlayback();
     juce::Result startPlayback(bool allowCountIn);
     void applyLoopRange();
-    bool loopEnabled = false, punchOn = false;
-    // D90: a playback that started before the project end stops there.
-    bool stopAtEnd = false;
-    // D90: the punch range of the running take and what the track held before it, so Stop can drop
-    // what the take captured outside the range inside the take's own undo step.
-    std::optional<locator::Range> takePunch;
-    std::vector<juce::ValueTree> notesBeforeTake, partsBeforeTake;
+    std::vector<juce::ValueTree> notesBeforeTake, partsBeforeTake; // D90: what the punched track held before the take
     void applyPunch();
     // D66: the running take's mode, the input whose merge flags it overrode (restored at Stop) and the
     // track's parts before it, so Stop can turn what Tracktion recorded into Replace or New take.
@@ -2231,18 +2244,10 @@ private:
     // Writes the click view state and the setting-owned level into the open edit without
     // dirtying a clean document.
     void applyMetronome();
-    bool metronomeEnabledState = false;
-    float metronomeGain = 0.5f;
-    // D31: application setting, on by default, stored with the other session preferences.
-    bool midiChaseEnabledState = true;
-    AutoMonitoring autoMonitoringState = AutoMonitoring::onArmOrSelection;
-    juce::Array<juce::MidiDeviceInfo> recordingInputs, recordingOutputs;
     juce::ValueTree recordingTrack;
     // D106: the audio tracks of the running take and their parts before it; the take's files as recorded.
     std::vector<juce::ValueTree> recordingAudioTracks;
     std::vector<std::vector<juce::ValueTree>> audioClipsBeforeTake;
-    std::optional<locator::Range> audioTakeLoop;
-    std::vector<AudioRecordingStop> recordingNotices; // Completed takes, oldest first.
     mutable std::map<juce::String, tracktion::RecordingThumbnailManager::Thumbnail::Ptr> recordingThumbnails;
     juce::Result checkAudioTargets(const std::vector<juce::ValueTree>&) const;
     // The audio device a take started on (type, name, rate, buffer, active inputs): a change stops the take.
@@ -2254,12 +2259,6 @@ private:
     juce::File newRecordingFile(tracktion::Track&, const juce::String& extension) const;
     void refreshAutoMonitoringAfterSelection(const juce::ValueTree& before, bool folderBefore);
     juce::ValueTree autoMonitorSelectionAtRecord; // D67: Auto keeps this selection during a take
-    // D65: transport segments in stream time, and what is consumed or belongs to a take.
-    std::vector<capture::Segment> captureSegments;
-    double captureNotBefore = 0, captureLastSample = 0;
-    std::map<juce::String, double> captureConsumed;
-    juce::String captureCacheKey;
-    std::optional<capture::Phrase> captureCache;
     std::optional<capture::Phrase> computeCapture(tracktion::MidiInputDevice&, double now);
     std::optional<double> captureStreamNow(tracktion::MidiInputDevice* preferred = nullptr) const;
     std::shared_ptr<tracktion::MidiInputDevice> captureInput(const juce::ValueTree& target) const;
@@ -2281,12 +2280,6 @@ private:
     tracktion::MidiOutputDevice* outputDevice(const juce::String&) const;
     void timerCallback() override;
     void changeListenerCallback(juce::ChangeBroadcaster*) override;
-    // Cached discovery only, never a second routing/model authority.
-    mutable bool audioInputCacheDirty = true;
-    mutable const juce::AudioIODevice* audioInputCacheDevice = nullptr;
-    mutable juce::String audioInputCacheFingerprint;
-    mutable std::vector<juce::MidiDeviceInfo> cachedAudioInputs;
-    mutable std::vector<std::pair<juce::String, juce::String>> cachedAudioInputKeys;
     void cancelInstrumentLoad();
     void rememberDocument(const juce::File&);
     friend struct LoadTestChecks; // E08: times the recovery checkpoint and waits for plugins
@@ -2437,12 +2430,7 @@ private:
     // thread only; Tracktion's ARA host finds the copy through araSource::atEngineRate.
     juce::Result ensureAraRateCopy(tracktion::WaveAudioClip&);
     juce::Result makeAraRateCopy(const juce::File& original);
-    double araRateMemoRate = 0; // the rate and media folder araRateCopies was filled for (under araRateLock)
-    juce::String araRateMemoRoot;
-    std::map<juce::String, juce::String> araRateFailures; // part -> the rate it could not be read at (D87 notice)
     double araTargetRate() const;
-    std::mutex araRateLock;
-    std::map<juce::String, juce::File> araRateCopies; // original path -> its copy at the engine's rate, or itself
     // While it lives the Edit has no playback graph. Tracktion's graph keeps each ARA part's proxy alive; a part
     // leaving ARA must lose its proxy while it still names its plugin, or the plugin's objects are destroyed
     // later, outside an ARA editing scope.
@@ -2472,33 +2460,14 @@ private:
         std::vector<std::pair<tracktion::Clip::Ptr, tracktion::ClipPosition>> positions;
     };
     bool modified = false;
+    int mixerSectionsState = mixerSectionsDefault;
     // Plugins whose editor window was created since the last save, open or new document: only their flushed
     // state can differ because of the composer. pluginsNeedingFlush drops closed editors once flushed.
     juce::Array<tracktion::EditItemID> pluginsShownSinceSave, pluginsNeedingFlush;
-    // F03 view state: saved with the document, restored on open, never in the dirty flag.
-    bool documentEditorOpenState = false;
-    int documentEditorHeightState = 480, documentRacksHeightState = 0;
-    int tempoTrackHeightState = 64;
-    bool tempoTrackCollapsedState = false;
-    bool mixerShownState = false, racksShownState = false;
-    int mixerSectionsState = mixerSectionsDefault;
-    std::set<juce::String> mixerCollapsedState;
-    ViewZoom viewZoomState;
-    double waveformZoomState = 1;
-    bool showGainLinesState = false, showEditorGainLinesState = false;
-    ArrangementFits arrangementFitsState;
-    std::map<juce::String, MarkerLaneView> markerLaneViews;
     tracktion::MarkerClip* markerClip(int id) const;
     // Appends a lane inside the caller's transaction and returns its id.
     juce::String appendMarkerLane(const juce::String& name);
     juce::Result writeMarkers(const std::vector<std::pair<int, marker::Marker>>&, const juce::String& undoName);
-    PlayStartMode playStartModeState = PlayStartMode::resume;
-    grid::Setting gridState;
-    int rulerRowsState = timecode::bit(timecode::Format::bars);
-    std::array<timecode::Format, 2> transportFormats { timecode::Format::bars, timecode::Format::time };
-    mutable double lastSampleRate = 44100;
-    // Where the last playback run started; a locate clears it.
-    std::optional<double> playAnchor;
     tracktion::Plugin::Ptr pendingInstrument;
     juce::String instrumentStep;                         // D89
     std::function<void(juce::Result)> instrumentLoaded;  // D89

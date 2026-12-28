@@ -4,7 +4,7 @@
 #include "AppClipboard.h"
 
 // ProjectSession's private helper types, in a base class as ProjectSessionTypes holds the public ones, so
-// ProjectSession.h stays readable. Only types with no members defined in a .cpp belong here.
+// ProjectSession.h stays readable. Only types with no members defined in a .cpp, and plain values, belong here.
 namespace composer
 {
 class ProjectSessionInternals : public ProjectSessionTypes
@@ -86,5 +86,85 @@ protected:
     };
     struct AudioPartRead { std::uint64_t generation = 0, presence = 0; double when = 0; AudioPartView view; };
     struct MarkerLaneView { int height = marker::defaultHeight; bool collapsed = false; };
+
+    // Plain values of the session: nothing here refers to the edit or the engine, which go before a base class does.
+    // F03 view state: saved with the document, restored on open, never in the dirty flag.
+    bool documentEditorOpenState = false;
+    int documentEditorHeightState = 480, documentRacksHeightState = 0;
+    int tempoTrackHeightState = 64;
+    bool tempoTrackCollapsedState = false;
+    bool mixerShownState = false, racksShownState = false;
+    std::set<juce::String> mixerCollapsedState;
+    std::array<std::set<juce::String>, 2> outputsCollapsedState; // D150: instrument track IDs, arrangement then mixer
+    ViewZoom viewZoomState;
+    double waveformZoomState = 1;
+    bool showGainLinesState = false, showEditorGainLinesState = false;
+    ArrangementFits arrangementFitsState;
+    std::map<juce::String, MarkerLaneView> markerLaneViews;
+    PlayStartMode playStartModeState = PlayStartMode::resume;
+    grid::Setting gridState;
+    int rulerRowsState = timecode::bit(timecode::Format::bars);
+    std::array<timecode::Format, 2> transportFormats { timecode::Format::bars, timecode::Format::time };
+    mutable double lastSampleRate = 44100;
+    // Where the last playback run started; a locate clears it.
+    std::optional<double> playAnchor;
+    struct ChordLaneView { int height = chord::defaultHeight; bool shown = false, collapsed = false, armed = false; } chordLaneView;
+    ChordRollView chordRollState;
+    ScoreRollView scoreRollState;
+    struct TransposeLaneView { int height = transpose::defaultHeight; bool shown = false, collapsed = false; } transposeLaneView;
+    bool metronomeEnabledState = false;
+    float metronomeGain = 0.5f;
+    // D31: application setting, on by default, stored with the other session preferences.
+    bool midiChaseEnabledState = true;
+    AutoMonitoring autoMonitoringState = AutoMonitoring::onArmOrSelection;
+    bool lowLatencyAuto = false, lowLatencyManual = false, lowLatencyActive = false, changingLatencyBuffer = false;
+    bool lowLatencyTake = false; // D38: a take is running or starting (automatic mode)
+    int lowLatencyBuffer = 128, normalBuffer = 0, appliedLowBuffer = 0, failedLatencyBuffer = 0;
+    juce::String lowLatencyDevice, lowLatencyError;
+    // Cached discovery only, never a second routing/model authority.
+    mutable bool audioInputCacheDirty = true;
+    mutable const juce::AudioIODevice* audioInputCacheDevice = nullptr;
+    mutable juce::String audioInputCacheFingerprint;
+    mutable std::vector<juce::MidiDeviceInfo> cachedAudioInputs;
+    mutable std::vector<std::pair<juce::String, juce::String>> cachedAudioInputKeys;
+    double araRateMemoRate = 0; // the rate and media folder araRateCopies was filled for (under araRateLock)
+    juce::String araRateMemoRoot;
+    std::map<juce::String, juce::String> araRateFailures; // part -> the rate it could not be read at (D87 notice)
+    std::mutex araRateLock;
+    std::map<juce::String, juce::File> araRateCopies; // original path -> its copy at the engine's rate, or itself
+    double captureNotBefore = 0, captureLastSample = 0;
+    std::map<juce::String, double> captureConsumed;
+    juce::String captureCacheKey;
+    juce::String mapRack, mapMacroID;
+    int macroRevision = 0;
+    unsigned openedDocuments = 0;
+    juce::File recoverySlot, recoveryOriginal, captureCheckpoint;
+    juce::String recoveryNotice;
+    bool recoveryAfterStop = false, recoveryFailed = false;
+    double recoveryDue = 0;
+    // Armed chord recording: the pass being heard and what earlier loop passes heard.
+    std::optional<chord::Recorder> chordTake;
+    std::vector<chord::Event> chordTakeEvents;
+    double chordTakeLastBeat = 0, chordTakeStart = 0;
+    bool chordTakeOnly = false; // a take with no MIDI track: the transport plays, only chords record
+    std::optional<tap::Trigger> tapTriggerState;
+    int tapControllerValue = 0;
+    juce::File rackLibrary, trackLibrary, templateLibrary; // D59.5, D94, D110: empty for the default libraries
+    bool playlistOn = false, playlistStarted = false, playlistPosted = false;
+    int playlistEntry = -1, playlistIdleTicks = 0;
+    std::vector<int> playlistEntries;
+    std::vector<arrangementTrack::Block> playlistBlocks;
+    bool loopEnabled = false, punchOn = false;
+    // D90: a playback that started before the project end stops there.
+    bool stopAtEnd = false;
+    // D90: the punch range of the running take and what the track held before it, so Stop can drop
+    // what the take captured outside the range inside the take's own undo step.
+    std::optional<locator::Range> takePunch;
+    juce::Array<juce::MidiDeviceInfo> recordingInputs, recordingOutputs;
+    std::optional<locator::Range> audioTakeLoop;
+    std::vector<AudioRecordingStop> recordingNotices; // Completed takes, oldest first.
+    // D65: transport segments in stream time, and what is consumed or belongs to a take.
+    std::vector<capture::Segment> captureSegments;
+    std::optional<capture::Phrase> captureCache;
 };
 }

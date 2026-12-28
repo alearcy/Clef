@@ -139,6 +139,8 @@ void require(bool condition, const char* message)
 #include "PlayheadUIChecks.h"
 #include "InterfaceScaleChecks.h"
 #include "TrackIconChecks.h"
+#include "InstrumentOutputUIChecks.h"
+#include "LinkedTrackUIChecks.h"
 #if ! JUCE_WINDOWS
  #include <sys/stat.h>
 #endif
@@ -619,6 +621,18 @@ int main(int argc, char** argv)
         if (argc > 1 && juce::String(argv[1]) == "--recording-latency-ui")
         {
             composer::RecordingLatencyUIChecks::run(directory, argc > 2 ? juce::File(argv[2]) : juce::File());
+            directory.deleteRecursively();
+            return 0;
+        }
+        if (argc > 1 && juce::String(argv[1]) == "--instrument-outputs-ui")
+        {
+            composer::InstrumentOutputUIChecks::run(directory, argc > 2 ? juce::File(argv[2]) : juce::File());
+            directory.deleteRecursively();
+            return 0;
+        }
+        if (argc > 1 && juce::String(argv[1]) == "--linked-tracks-ui")
+        {
+            composer::LinkedTrackUIChecks::run(directory, argc > 2 ? juce::File(argv[2]) : juce::File());
             directory.deleteRecursively();
             return 0;
         }

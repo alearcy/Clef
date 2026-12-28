@@ -110,7 +110,7 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
 file(READ "${_te_module}/playback/graph/tracktion_EditNodeBuilder.cpp" builder)
 set(before "    node = createPluginNodeForTrack (at, *trackMuteState, std::move (node), playHeadState, params);")
 composer_replace_unique(builder "${before}"
-    "    const auto* composerMuteState = trackMuteState.get();\n    // D06.2: the chords of Play via join the clip MIDI of the target track, upstream of everything a part goes through.\n    node = makeNode<ComposerChordPlaybackNode> (at, std::move (node), params.processState,\n                                               composer::chordPlayback::Registry::instance().slotFor (at.itemID.getRawID()));\n    // D78: the global transposition, on everything the instrument hears (parts, Play via, live input).\n    node = makeNode<ComposerTranspositionNode> (at, std::move (node), params.processState,\n                                               composer::transpose::Registry::instance().slotFor (at.itemID.getRawID()));\n    // D31: the chased MIDI state of this track, upstream of the plugin chain and of the mute gate.\n    node = makeNode<ComposerMidiStateChaseNode> (at, std::move (node), params.processState,\n                                                composer::chase::Registry::instance().slotFor (at.itemID.getRawID()));\n    // F12: a render's MIDI sources end with the export range; chords and chased notes above are sources too.\n    node = composerSourceEnd (std::move (node), params, ComposerSourceEndNode::Kind::midi);\n    node = makeNode<ComposerTrackMidiGate> (at, *composerMuteState, std::move (node), false);\n    node = makeNode<ComposerTrackLatencyNode> (at, std::move (node), params.sampleRate);\n${before}")
+    "    const auto* composerMuteState = trackMuteState.get();\n    // D06.2: the chords of Play via join the clip MIDI of the target track, upstream of everything a part goes through.\n    node = makeNode<ComposerChordPlaybackNode> (at, std::move (node), params.processState,\n                                               composer::chordPlayback::Registry::instance().slotFor (at.itemID.getRawID()));\n    // D78: the global transposition, on everything the instrument hears (parts, Play via, live input).\n    node = makeNode<ComposerTranspositionNode> (at, std::move (node), params.processState,\n                                               composer::transpose::Registry::instance().slotFor (at.itemID.getRawID()));\n    // D31: the chased MIDI state of this track, upstream of the plugin chain and of the mute gate.\n    node = makeNode<ComposerMidiStateChaseNode> (at, std::move (node), params.processState,\n                                                composer::chase::Registry::instance().slotFor (at.itemID.getRawID()));\n    // F12: a render's MIDI sources end with the export range; chords and chased notes above are sources too.\n    node = composerSourceEnd (std::move (node), params, ComposerSourceEndNode::Kind::midi);\n    // D151: what a linked track plays leaves on its channel, whatever the parts say.\n    const auto composerLink = composer::linkedTrack::linkOf (at);\n    if (composerLink)\n        node = makeNode<ComposerLinkedChannelNode> (std::move (node), composerLink.channel);\n    node = makeNode<ComposerTrackMidiGate> (at, *composerMuteState, std::move (node), false, composerLink ? composerLink.channel : 0);\n    node = makeNode<ComposerTrackLatencyNode> (at, std::move (node), params.sampleRate);\n${before}")
 set(after "    if (isSidechainSource (at))\n        node = makeNode<SendNode> (std::move (node), getSidechainBusID (at.itemID));\n\n    node = makeNode<TrackMutingNode> (std::move (trackMuteState), std::move (node), false);")
 composer_replace_unique(builder "${after}"
     "${after}\n    node = makeNode<ComposerTrackMidiGate> (at, *composerMuteState, std::move (node), true);")
@@ -163,6 +163,26 @@ composer_replace_unique(builder "                                               
 # returns the same sound, and primes itself inside one block (about 10 ms) whenever the part starts or is jumped into.
 composer_replace_unique(builder "        const auto timeStretcherMode = clip.getActualTimeStretchMode();"
     "        const bool composerOnlyConverts = role != ClipRole::launcher && clip.canUseProxy() && ! clip.usesTimeStretchedProxy() && ! clip.getWarpTime();\n        const auto timeStretcherMode = composerOnlyConverts ? TimeStretcher::disabled : clip.getActualTimeStretchMode();")
+# D151: a linked track (Source/LinkedTracks.h) ends at its Plugin slot, on the bus of the instrument it plays: nothing
+# after the slot is built, and it is no input of its output destination, so no route, mute or solo there reaches it.
+composer_replace_unique(builder "    // Create the PluginNode\n"
+    "    node = composerLinkedInput (plugin, std::move (node), params.forRendering);\n\n    // Create the PluginNode\n")
+composer_replace_unique(builder "    Node* composerAudioParts = nullptr;\n\n    for (auto p : list)\n"
+    "    Node* composerAudioParts = nullptr;\n    auto* composerListTrack = dynamic_cast<AudioTrack*> (list.getOwnerTrack());\n    const auto composerListLink = composerListTrack != nullptr && &composerListTrack->pluginList == &list ? composer::linkedTrack::linkOf (*composerListTrack)\n                                                                                                    : composer::linkedTrack::Link();\n\n    for (auto p : list)\n")
+composer_replace_unique(builder "            node = std::move (composerSum);\n            composerAudioParts = nullptr;\n        }\n"
+    "            node = std::move (composerSum);\n            composerAudioParts = nullptr;\n        }\n\n        if (composerListLink && (p == composerListLink.node || (dynamic_cast<RackInstance*> (p) != nullptr && static_cast<bool> (p->state[\"composerInstrument\"]))))\n        {\n            if (p == composerListLink.node && p->isEnabled())\n                return composerLinkedSend (std::shared_ptr<Node> (std::move (node)), *p);\n\n            return makeNode<SinkNode> (std::move (node));\n        }\n")
+composer_replace_unique(builder "        if (! track->isPartOfSubmix() && track != &at && track->getOutput().outputsToDestTrack (at))"
+    "        if (! track->isPartOfSubmix() && track != &at && track->getOutput().outputsToDestTrack (at) && ! composer::linkedTrack::linkOf (*track))")
+composer_replace_unique(builder "std::unique_ptr<tracktion::graph::Node> createNodeForEdit (EditPlaybackContext& epc, std::atomic<double>& audibleTimeToUpdate, const CreateNodeParams& params)\n{\n    Edit& edit = epc.edit;\n"
+    "static bool composerIsLinked (Track& track)\n{\n    auto* audio = dynamic_cast<AudioTrack*> (&track);\n    return audio != nullptr && composer::linkedTrack::linkOf (*audio);\n}\n\nstd::unique_ptr<tracktion::graph::Node> createNodeForEdit (EditPlaybackContext& epc, std::atomic<double>& audibleTimeToUpdate, const CreateNodeParams& params)\n{\n    Edit& edit = epc.edit;\n    composerLinkedIndex() = composer::linkedTrack::index (edit);\n")
+composer_replace_unique(builder "        if (auto output = getTrackOutput (*t))\n        {\n            if (auto device = output->getOutputDevice (false))"
+    "        if (composerIsLinked (*t))\n            continue;\n\n        if (auto output = getTrackOutput (*t))\n        {\n            if (auto device = output->getOutputDevice (false))")
+composer_replace_unique(builder "                if (output->getOutputDevice (false) != nullptr || output->getDestinationTrack() != nullptr)"
+    "                if (! composerIsLinked (*t) && (output->getOutputDevice (false) != nullptr || output->getDestinationTrack() != nullptr))")
+composer_replace_unique(builder "    std::vector<std::unique_ptr<tracktion::graph::Node>> trackNodes;\n    auto params = originalParams;\n"
+    "    std::vector<std::unique_ptr<tracktion::graph::Node>> trackNodes;\n    auto params = originalParams;\n    composerLinkedIndex() = composer::linkedTrack::index (edit);\n")
+composer_replace_unique(builder "            if (output->getDestinationTrack() != nullptr)\n                continue;"
+    "            if (output->getDestinationTrack() != nullptr && ! composerIsLinked (*t))\n                continue;")
 file(WRITE "${_te_generated}/ComposerEditNodeBuilder.cpp" "${builder}")
 file(READ "${_te_module}/playback/graph/tracktion_PluginNode.cpp" pluginNode)
 # E12: automation of an internal stage (fader, pan, Clef's channel stages) is read every 32 samples (64 at 88.2 and
@@ -190,6 +210,13 @@ file(READ "${_te_module}/playback/graph/tracktion_RackNode.cpp" rackNode)
 # D59.4: a Composer modulator that feeds nothing keeps processing, through a silent sink.
 composer_replace_unique(rackNode "        if (finalOutput->getDirectInputNodes().size() > 0)"
     "        for (auto plugin : rack.getPlugins())\n            if (dynamic_cast<::composer::modulation::Output*> (plugin) != nullptr && getConnectionsFrom (rack, plugin->itemID).empty())\n                if (auto composerNode = itemNodes[plugin->itemID])\n                    finalOutput->addInput (makeNode<ComposerModulatorSinkNode> (composerNode, (size_t) plugin->itemID.getRawID()));\n\n        if (finalOutput->getDirectInputNodes().size() > 0)")
+# D151: an instrument other tracks play takes their MIDI beside its cables, and a linked track's rack ends at its link node.
+composer_replace_unique(rackNode "        auto connectedNode = node->getDirectInputNodes().front();"
+    "        auto connectedNode = node->getDirectInputNodes().front();\n        if (auto* composerLinked = dynamic_cast<ComposerLinkedInputNode*> (connectedNode))\n            connectedNode = composerLinked->connected;")
+composer_replace_unique(rackNode "        for (auto plugin : rack.getPlugins())\n            itemNodes[plugin->itemID] = makeNode<PluginNode> (makeNode<ConnectedNode> ((size_t) plugin->itemID.getRawID()),\n"
+    "        const auto composerPluginInput = [isRendering] (Plugin& plugin)\n        {\n            auto connected = std::make_unique<ConnectedNode> ((size_t) plugin.itemID.getRawID());\n            auto* cables = connected.get();\n            return composerLinkedInput (plugin, std::move (connected), isRendering, cables);\n        };\n\n        for (auto plugin : rack.getPlugins())\n            itemNodes[plugin->itemID] = makeNode<PluginNode> (composerPluginInput (*plugin),\n")
+composer_replace_unique(rackNode "        if (finalOutput->getDirectInputNodes().size() > 0)"
+    "        for (auto plugin : rack.getPlugins())\n            if (composer::linkedTrack::isNode (*plugin) && plugin->isEnabled())\n                finalOutput->addInput (composerLinkedSend (itemNodes[plugin->itemID], *plugin));\n\n        if (finalOutput->getDirectInputNodes().size() > 0)")
 file(WRITE "${_te_generated}/ComposerRackNode.cpp" "${rackNode}")
 # F07: each track's CombiningNode finds its counterpart in the replaced graph through an index built once,
 # instead of a scan of the whole old graph per track (quadratic in the track count on every rebuild).
@@ -266,7 +293,7 @@ composer_replace_unique(playback "#include \"playback/graph/tracktion_PluginNode
 composer_replace_unique(playback "#include \"playback/graph/tracktion_CombiningNode.cpp\""
     "#include \"${CMAKE_SOURCE_DIR}/Source/CombiningNodeLookup.h\"\n#include \"${_te_generated}/ComposerCombiningNode.cpp\"")
 composer_replace_unique(playback "#include \"playback/graph/tracktion_RackNode.cpp\""
-    "#include \"${CMAKE_SOURCE_DIR}/Source/ModulatorSinkNode.h\"\n#include \"${_te_generated}/ComposerRackNode.cpp\"")
+    "#include \"${CMAKE_SOURCE_DIR}/Source/ModulatorSinkNode.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/LinkedMidiNodes.h\"\n#include \"${_te_generated}/ComposerRackNode.cpp\"")
 # D65: read access to the retrospective MIDI buffer, whose type is private to this TU.
 composer_replace_unique(playback "#include \"playback/devices/tracktion_MidiInputDevice.cpp\""
     "#include \"playback/devices/tracktion_MidiInputDevice.cpp\"\n#include \"${CMAKE_SOURCE_DIR}/Source/RetrospectiveCapture.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/RetrospectiveBufferAccess.inl\"")
@@ -400,6 +427,36 @@ composer_write_if_changed("${_te_generated}/ComposerEditPlaybackContext.cpp" "${
 composer_replace_unique(playback "#include \"playback/tracktion_EditPlaybackContext.cpp\""
     "#include \"${CMAKE_SOURCE_DIR}/Source/AudioRecordQueue.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/WorkerInterval.h\"\n#include \"${_te_generated}/ComposerEditPlaybackContext.cpp\"")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_te_module}/playback/tracktion_EditPlaybackContext.cpp")
+# D150: an instrument track heard only through its output channels (Source/OutputChannels.h) keeps receiving its
+# notes: its clip states count as played, and its MIDI gate passes, while any of those channels is played.
+file(READ "${_te_module}/playback/graph/tracktion_TrackMutingNode.h" mutingHeader)
+composer_replace_unique(mutingHeader "    bool shouldTrackMidiBeProcessed() const;"
+    "    bool shouldTrackMidiBeProcessed() const;\n\n    /** False while the track's notes must be held back, in the block being processed. */\n    bool composerPassesNotes (bool leavingTrack) const   { return wasBeingPlayedFlag || (! leavingTrack && composerOutputsPlayed); }")
+composer_replace_unique(mutingHeader "    bool wasBeingPlayedFlag = false;"
+    "    std::vector<juce::ReferenceCountedObjectPtr<Track>> composerOutputs;\n    bool composerClips = false, composerOutputsPlayed = false;\n    bool wasBeingPlayedFlag = false;")
+# D151: while only tracks linked to its instrument are soloed, an instrument track is heard but its own parts and live
+# notes are not (Source/LinkedTracks.h, OwnNotes).
+composer_replace_unique(mutingHeader "{ return wasBeingPlayedFlag || (! leavingTrack && composerOutputsPlayed); }"
+    "{ return leavingTrack ? wasBeingPlayedFlag : (wasBeingPlayedFlag || composerOutputsPlayed) && composerOwnNotesPlayed; }")
+composer_replace_unique(mutingHeader "    bool composerClips = false, composerOutputsPlayed = false;"
+    "    std::shared_ptr<std::atomic<bool>> composerOwnNotes;\n    bool composerClips = false, composerOutputsPlayed = false, composerOwnNotesPlayed = true;")
+file(READ "${_te_module}/playback/graph/tracktion_TrackMutingNode.cpp" mutingNode)
+composer_replace_unique(mutingNode "    wasBeingPlayedFlag = t.shouldBePlayed();"
+    "    composerClips = muteForInputsWhenRecording;\n    if (auto* composerTrack = dynamic_cast<AudioTrack*> (&t))\n        for (auto* output : ::composer::outputChannel::channelsOf (*composerTrack))\n            composerOutputs.emplace_back (output);\n\n    if (auto* composerTrack = dynamic_cast<AudioTrack*> (&t))\n        composerOwnNotes = ::composer::linkedTrack::OwnNotes::slotFor (*composerTrack);\n\n    composerOutputsPlayed = composerAnyOutputPlayed();\n    composerOwnNotesPlayed = composerOwnNotes == nullptr || composerOwnNotes->load (std::memory_order_acquire);\n    wasBeingPlayedFlag = composerClips ? (t.shouldBePlayed() || composerOutputsPlayed) && composerOwnNotesPlayed : t.shouldBePlayed();")
+composer_replace_unique(mutingNode "    const bool isPlayingNow = isBeingPlayed();"
+    "    composerOutputsPlayed = composerAnyOutputPlayed();\n    composerOwnNotesPlayed = composerOwnNotes == nullptr || composerOwnNotes->load (std::memory_order_acquire);\n    const bool isPlayingNow = isBeingPlayed();")
+composer_replace_unique(mutingNode "    bool playing = track != nullptr ? track->shouldBePlayed() : ! edit.areAnyTracksSolo();"
+    "    bool playing = track != nullptr ? (composerClips ? (track->shouldBePlayed() || composerOutputsPlayed) && composerOwnNotesPlayed : track->shouldBePlayed()) : ! edit.areAnyTracksSolo();")
+composer_replace_unique(mutingHeader "    bool isBeingPlayed() const;"
+    "    bool isBeingPlayed() const;\n    bool composerAnyOutputPlayed() const\n    {\n        for (auto& output : composerOutputs)\n            if (output->shouldBePlayed())\n                return true;\n\n        return false;\n    }")
+composer_write_if_changed("${_te_generated}/ComposerTrackMutingNode.h" "${mutingHeader}")
+composer_write_if_changed("${_te_generated}/ComposerTrackMutingNode.cpp" "${mutingNode}")
+composer_replace_unique(playback "#include \"playback/graph/tracktion_TrackMutingNode.h\""
+    "#include \"${CMAKE_SOURCE_DIR}/Source/LinkedTracks.h\"\n#include \"${_te_generated}/ComposerTrackMutingNode.h\"")
+composer_replace_unique(playback "#include \"playback/graph/tracktion_TrackMutingNode.cpp\""
+    "#include \"${_te_generated}/ComposerTrackMutingNode.cpp\"")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_te_module}/playback/graph/tracktion_TrackMutingNode.h"
+    "${_te_module}/playback/graph/tracktion_TrackMutingNode.cpp")
 file(WRITE "${_te_generated}/ComposerTracktionPlayback.cpp" "${playback}")
 file(READ "${_te_module}/plugins/external/tracktion_ExternalPlugin.cpp" external)
 composer_replace_unique(external "    static constexpr int lowChannel = 2, highChannel = 16;"
@@ -418,6 +475,55 @@ composer_replace_unique(external "            if (m.isNoteOff() || m.isAllNotesO
 # Tracktion would hand the instance an empty one.
 composer_replace_unique(external "        if (isFlushingLayoutToState)\n            return;\n\n        if (auto ap = getAudioPluginInstance())\n        {\n            auto stateLayout"
     "        if (isFlushingLayoutToState || ! v.hasProperty (IDs::layout))\n            return;\n\n        if (auto ap = getAudioPluginInstance())\n        {\n            auto stateLayout")
+# D150: when a plugin has changed its outputs (Source/OutputLayout.h), its cables follow and the graph is built again.
+# `layout`, which Tracktion saves with the state, always says which outputs the cables were made for.
+composer_replace_unique(external "    void restoreChannelLayout (ExternalPlugin& plugin)"
+    "    void composerFollowOutputs (ExternalPlugin& plugin, juce::AudioPluginInstance& instance)
+    {
+        if (instance.getVST3Client() == nullptr || instance.getBusCount (false) < 2)
+            return;
+
+        const auto now = ::composer::outputLayout::widths (instance);
+        const auto before = ::composer::outputLayout::savedWidths (plugin.state[IDs::layout]);
+
+        if (before == now)
+            return;
+
+        if (! before.empty())
+            ::composer::followOutputs (plugin, before, now);
+
+        plugin.state.setProperty (IDs::layout, createBusesLayoutProperty (instance.getBusesLayout()), nullptr);
+
+        if (! before.empty())
+            plugin.edit.restartPlayback();
+    }
+
+    void restoreChannelLayout (ExternalPlugin& plugin)")
+composer_replace_unique(external "        lastBlockSizeSamples = info.blockSizeSamples;\n"
+    "        lastBlockSizeSamples = info.blockSizeSamples;\n        composerFollowOutputs (*this, *pi);\n")
+composer_replace_unique(external "        if (auto pi = plugin.getAudioPluginInstance())\n        {\n            if (plugin.latencySamples != pi->getLatencySamples())"
+    "        if (auto pi = plugin.getAudioPluginInstance())\n        {\n            ::composer::readOutputsAgain (plugin);\n\n            if (plugin.latencySamples != pi->getLatencySamples())")
+string(APPEND external "
+namespace composer
+{
+// Whether the plugin had changed its outputs since they were last read. Playback stops for the time it takes, as for any
+// change of a plugin's buses; never while recording or rendering.
+bool readOutputsAgain (tracktion::ExternalPlugin& plugin)
+{
+    auto* instance = plugin.getAudioPluginInstance();
+
+    if (instance == nullptr || instance->getSampleRate() <= 0 || instance->getBlockSize() <= 0
+         || plugin.edit.getTransport().isRecording() || plugin.edit.isRendering() || ! outputLayout::changed (*instance))
+        return false;
+
+    const tracktion::Edit::ScopedRenderStatus status (plugin.edit, true);
+    instance->releaseResources();
+    instance->prepareToPlay (instance->getSampleRate(), instance->getBlockSize());
+    tracktion::engine::composerFollowOutputs (plugin, *instance);
+    return true;
+}
+}
+")
 file(WRITE "${_te_generated}/ComposerExternalPlugin.cpp" "${external}")
 # D59: Tracktion's plugin cache hands back a rack instance it kept after its RackType was removed and added back
 # (undo and redo of a rack): that instance still holds the old RackType object, so its rack is never built and it is
@@ -430,7 +536,9 @@ composer_write_if_changed("${_te_generated}/ComposerPluginManager.cpp" "${plugin
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_te_module}/plugins/tracktion_PluginManager.cpp")
 file(READ "${_te_module}/tracktion_engine_plugins.cpp" plugins)
 composer_replace_unique(plugins "#include \"plugins/external/tracktion_ExternalPlugin.cpp\""
-    "#include \"${CMAKE_SOURCE_DIR}/Source/TracktionMpeOwnership.h\"\n#include \"${_te_generated}/ComposerExternalPlugin.cpp\"")
+    "#include \"${CMAKE_SOURCE_DIR}/Source/TracktionMpeOwnership.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/OutputLayout.h\"\n#include \"${_te_generated}/ComposerExternalPlugin.cpp\"")
+composer_replace_unique(plugins "#include \"playback/graph/tracktion_TrackMutingNode.h\""
+    "#include \"${_te_generated}/ComposerTrackMutingNode.h\"") # D150: one definition in both TUs
 composer_replace_unique(plugins "#include \"plugins/tracktion_PluginManager.cpp\""
     "#include \"${_te_generated}/ComposerPluginManager.cpp\"")
 # D123: an ARA plugin telling the host its content changed (RePitch does it after every region update) made
@@ -522,6 +630,10 @@ file(READ "${_te_module}/model/tracks/tracktion_AudioTrack.cpp" articulationAudi
 composer_replace_unique(articulationAudioTrack
     "        tracktion::mergeInMidiSequence (*mc, std::move (ms), toDuration (startTime), automationType);"
     "        if (! composer::directions::canMergeRecording (*mc, ms, startTime)) return false;\n        tracktion::mergeInMidiSequence (*mc, std::move (ms), toDuration (startTime), automationType);")
+# D150: an output channel follows the mute and solo of its instrument track besides its own.
+composer_replace_unique(articulationAudioTrack
+    "    if (areAnyTracksSolo && isInputTrackSolo (*this))\n        return true;"
+    "    // D151: a linked track follows its instrument track too, which is heard while a linked track is soloed.\n    if (const auto composerAudible = ::composer::linkedTrack::audible (*this, areAnyTracksSolo))\n        return *composerAudible;\n\n    if (areAnyTracksSolo && isInputTrackSolo (*this))\n        return true;")
 composer_absolute_includes(articulationAudioTrack "${_te_module}/model/tracks")
 composer_write_if_changed("${_te_generated}/ComposerArticulationAudioTrack.cpp" "${articulationAudioTrack}")
 file(READ "${_te_module}/model/clips/tracktion_MidiClip.cpp" articulationMidiClip)
@@ -689,7 +801,7 @@ foreach(module tracktion_graph tracktion_engine)
             file(READ "${source}" tu)
             if(module STREQUAL "tracktion_engine" AND sourceName STREQUAL "tracktion_engine_model_2.cpp")
                 composer_replace_unique(tu "#include \"model/tracks/tracktion_AudioTrack.cpp\""
-                    "#include \"${CMAKE_SOURCE_DIR}/Source/ArticulationDirections.h\"\n#include \"${_te_generated}/ComposerArticulationAudioTrack.cpp\"")
+                    "#include \"${CMAKE_SOURCE_DIR}/Source/ArticulationDirections.h\"\n#include \"${CMAKE_SOURCE_DIR}/Source/LinkedTracks.h\"\n#include \"${_te_generated}/ComposerArticulationAudioTrack.cpp\"")
                 composer_replace_unique(tu "#include \"model/export/tracktion_RenderManager.cpp\""
                     "#include \"${_te_generated}/ComposerRenderManager.cpp\"")
             elseif(module STREQUAL "tracktion_graph" AND sourceName STREQUAL "tracktion_graph.cpp")

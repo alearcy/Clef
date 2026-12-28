@@ -4,6 +4,7 @@
 #include "ChannelMutePlugin.h"
 #include "TrackRouting.h"
 #include "ParameterAction.h"
+#include "LinkedTracks.h"
 #include <set>
 
 // D61: track automation. Tracktion owns the curves (in each parameter's state) and their undo
@@ -43,15 +44,19 @@ bool isDiscrete(const te::AutomatableParameter& parameter)
     return range.interval > 0.0f && (range.end - range.start) / range.interval <= 64.0f;
 }
 
+// D151: a linked track offers only what is in its Plugin slot, its MIDI nodes; the rest waits until it is unlinked.
+bool inSlot(const te::Plugin& plugin) { return static_cast<bool>(plugin.state["composerInstrument"]); }
+
 // Visits the parameters a channel offers besides its own volume, pan, width and mute, in chain order:
 // sends, then each insert (or the instrument), a rack's macros before its nodes. Unnamed visits pass empty
 // group and name: an instrument can hold thousands of parameters, and building their names costs.
 template <bool named = true, typename Visit>
-void forEachChainParameter(te::AudioTrack& track, Visit&& visit)
+void forEachChainParameter(te::AudioTrack& track, Visit&& visit, bool slotOnly = false)
 {
     const auto text = [](auto&& make) { if constexpr (named) return juce::String(make()); else return juce::String(); };
     for (auto* plugin : track.pluginList)
     {
+        if (slotOnly && !inSlot(*plugin)) continue;
         if (auto* send = dynamic_cast<te::AuxSendPlugin*>(plugin))
         {
             // A D58 sidechain feed is routing, not a send the composer mixes.
@@ -728,12 +733,13 @@ std::vector<ProjectSession::AutomationTarget> ProjectSession::automationTargets(
     const auto regions = regionParameters(*track);
     const auto automated = [&regions](te::AutomatableParameter* parameter)
     { return parameter != nullptr && (parameter->hasAutomationPoints() || regions.count(parameter) > 0); };
+    const bool linked = static_cast<bool>(linkedTrack::linkOf(*track));
     for (const auto& [key, name] : { std::pair { volumeKey, "Volume" }, { panKey, "Pan" }, { widthKey, "Width" }, { muteKey, "Mute" } })
-        result.push_back({ key, "Channel", name, key == muteKey, automated(automationParameter(identity, key)) });
+        if (!linked) result.push_back({ key, "Channel", name, key == muteKey, automated(automationParameter(identity, key)) });
     forEachChainParameter(*track, [&](const juce::String& group, const juce::String& name, te::AutomatableParameter& parameter)
     {
         result.push_back({ keyOf(parameter), group, name, isDiscrete(parameter), automated(&parameter) });
-    });
+    }, linked);
     return result;
 }
 
@@ -958,11 +964,18 @@ double ProjectSession::automationCurrentValue(const juce::ValueTree& identity, c
 std::vector<ProjectSession::AutomationLane> ProjectSession::automationLanes(const juce::ValueTree& identity) const
 {
     std::vector<AutomationLane> result;
-    if (resolveTrack(identity) == nullptr || !identity.isValid()) return result;
+    auto* track = resolveTrack(identity);
+    if (track == nullptr || !identity.isValid()) return result;
+    std::optional<std::set<juce::String>> offered; // D151
+    if (lanesOf(identity).getNumChildren() > 0 && linkedTrack::linkOf(*track))
+    {
+        offered.emplace();
+        forEachChainParameter<false>(*track, [&](const juce::String&, const juce::String&, te::AutomatableParameter& parameter) { offered->insert(keyOf(parameter)); }, true);
+    }
     for (auto lane : lanesOf(identity))
     {
         const auto key = lane[keyID].toString();
-        if (static_cast<bool>(lane[hiddenID])) continue;
+        if (static_cast<bool>(lane[hiddenID]) || (offered && offered->count(key) == 0)) continue;
         // A lane whose parameter went (a removed plugin or send) is dropped from the view.
         if (key.isEmpty() || (!key.startsWith("channel/") && automationParameter(identity, key) == nullptr)) continue;
         // A reopened document reads attributes back as strings.
@@ -1098,9 +1111,11 @@ int ProjectSession::automatedParameterCount(const juce::ValueTree& identity) con
     const auto automated = [&regions](te::AutomatableParameter* parameter)
     { return parameter != nullptr && (parameter->hasAutomationPoints() || regions.count(parameter) > 0); };
     int count = 0;
-    for (const auto& key : { volumeKey, panKey, widthKey, muteKey }) count += automated(automationParameter(identity, key)) ? 1 : 0;
+    const bool linked = static_cast<bool>(linkedTrack::linkOf(*track));
+    if (!linked)
+        for (const auto& key : { volumeKey, panKey, widthKey, muteKey }) count += automated(automationParameter(identity, key)) ? 1 : 0;
     forEachChainParameter<false>(*track, [&](const juce::String&, const juce::String&, te::AutomatableParameter& parameter)
-    { count += automated(&parameter) ? 1 : 0; });
+    { count += automated(&parameter) ? 1 : 0; }, linked);
     return count;
 }
 

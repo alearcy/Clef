@@ -30,6 +30,9 @@ struct Target
     std::atomic<bool> started { false };
     std::atomic<bool> finished { false };
     std::atomic<juce::int64> capturedSamples { 0 };
+    // Offline renders only (D150 freeze): the render thread writes the file itself, so no block can overflow a queue.
+    bool direct = false;
+    std::atomic<bool> writeFailed { false };
 };
 
 inline bool writeBlock(void* writerPtr, void*, juce::AudioBuffer<float>& block)
@@ -100,7 +103,12 @@ public:
             buffer->getReadPointer(0),
             buffer->getReadPointer(buffer->getNumChannels() > 1 ? 1 : 0)
         };
-        recording::Queue::instance().push(t->writerState, t->writer.get(), nullptr, channels, 2, fc.bufferStartSample + offset, toTake);
+        if (t->direct)
+        {
+            const float* from[2] { channels[0] + offset, channels[1] + offset };
+            if (!t->writer->writeFromFloatArrays(from, 2, toTake)) t->writeFailed.store(true, std::memory_order_relaxed);
+        }
+        else recording::Queue::instance().push(t->writerState, t->writer.get(), nullptr, channels, 2, fc.bufferStartSample + offset, toTake);
 
         const auto nextTotal = captured + toTake;
         t->capturedSamples.store(nextTotal, std::memory_order_release);

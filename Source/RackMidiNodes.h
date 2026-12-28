@@ -28,6 +28,10 @@ inline constexpr const char* articulationType = "composerRackArticulation";
 inline constexpr const char* rangeGuardType = "composerRackRangeGuard";
 inline constexpr const char* ccRemapType = "composerRackCcRemap";
 inline constexpr const char* arpeggiatorType = "composerRackArpeggiator";
+// D151: in the Plugin slot of a linked track, the instrument of another track (Source/LinkedTracks.h).
+inline constexpr const char* linkType = "composerRackLink";
+inline const juce::Identifier linkTrackID { "composerLinkTrack" }, linkInstrumentID { "composerLinkInstrument" }, linkChannelID { "composerLinkChannel" },
+    linkNameID { "composerLinkName" }; // the instrument track's name, kept when that track is deleted
 inline constexpr int minimumZones = 2, maximumZones = 8;
 inline const juce::Identifier outletOfID { "composerOutletOf" }, outletIndexID { "composerOutletIndex" };
 
@@ -36,7 +40,7 @@ inline bool isMidiType(const juce::String& type)
 {
     return isSplitType(type) || type == velocityCurveType || type == midiFilterType || type == transposeType
         || type == channelType || type == midiMergeType || type == outletType || type == rangeGuardType || type == ccRemapType
-        || type == arpeggiatorType;
+        || type == arpeggiatorType || type == linkType;
 }
 
 // "C3" is middle C (60), as everywhere in the app; "F#2", "Db4", "C-2" and plain numbers parse too.
@@ -708,6 +712,23 @@ public:
     juce::String getPluginType() override { return midiMergeType; }
 };
 
+// D151: MIDI that reaches it plays the instrument its state names; the graph takes it there. Bypassed, it sends nothing.
+class LinkNode final : public MidiNode
+{
+public:
+    using MidiNode::MidiNode;
+    ~LinkNode() override { notifyListenersOfDeletion(); }
+    static const char* getPluginName() { return "Linked Instrument"; }
+    juce::String getName() const override { return "Linked Instrument"; }
+    juce::String getPluginType() override { return linkType; }
+    bool producesAudioWhenNoAudioInput() override { return true; } // an empty linked track still takes previews
+    void valueTreePropertyChanged(juce::ValueTree& tree, const juce::Identifier& id) override
+    {
+        MidiNode::valueTreePropertyChanged(tree, id);
+        if (tree == state && (id == linkTrackID || id == linkInstrumentID || id == linkChannelID)) edit.restartPlayback();
+    }
+};
+
 // The D59.3a nodes; RackPerformanceNodes.h adds the D59.3b ones.
 inline tracktion::Plugin::Ptr createRoutingMidi(const juce::String& type, tracktion::PluginCreationInfo info)
 {
@@ -719,6 +740,7 @@ inline tracktion::Plugin::Ptr createRoutingMidi(const juce::String& type, trackt
     if (type == transposeType) return new TransposeNode(std::move(info));
     if (type == channelType) return new ChannelNode(std::move(info));
     if (type == midiMergeType) return new MidiMergeNode(std::move(info));
+    if (type == linkType) return new LinkNode(std::move(info));
     return {};
 }
 }

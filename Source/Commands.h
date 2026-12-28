@@ -286,6 +286,10 @@ enum ID
     separateStems, // D146
     // D149: the selected tracks' (or folder's) icon.
     chooseTrackIcon, trackIconFromName, removeTrackIcon,
+    // D150: the selected instrument's output channels.
+    instrumentOutputs, removeOutputChannel, toggleOutputChannels,
+    // D151: MIDI tracks that play the instrument of another track.
+    linkInstrument, addLinkedTracks, linkedChannel, unlinkInstrument,
 };
 
 inline constexpr std::array<int, 5> trackHeightIds { trackMicro, trackMini, trackNormal, trackBig, trackJumbo };

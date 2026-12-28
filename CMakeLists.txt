@@ -21,6 +21,7 @@ add_compile_definitions(JUCE_PLUGINHOST_VST3=1 JUCE_PLUGINHOST_AU=$<BOOL:${APPLE
 # macOS merges separate dirty rectangles into their bounding box, so two small repaints far apart (a meter and the
 # playhead) repaint everything between them. JUCE's Metal layer renderer paints each dirty rectangle on its own.
 add_compile_definitions(JUCE_COREGRAPHICS_RENDER_WITH_MULTIPLE_PAINT_CALLS=1)
+include(cmake/JucePluginOutputs.cmake)
 add_subdirectory("${JUCE_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/JUCE" EXCLUDE_FROM_ALL)
 # One rendering authority: the Composer style kit. Its preview/tests stay off when imported.
 add_subdirectory(UI/ComposerStyleKit)
@@ -120,7 +121,7 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
         set_target_properties(verovio PROPERTIES C_VISIBILITY_PRESET default CXX_VISIBILITY_PRESET default VISIBILITY_INLINES_HIDDEN OFF)
     endif()
     include(cmake/Transcription.cmake)
-    add_library(ComposerSession STATIC Source/ProjectSession.cpp Source/EngineHost.cpp Source/BuiltinEqEditor.cpp Source/BuiltinCompressorEditor.cpp Source/BuiltinIrLoaderEditor.cpp Source/ProjectSessionDocument.cpp Source/ProjectSessionMidiImport.cpp Source/ProjectSessionTemplates.cpp Source/ProjectSessionImport.cpp Source/ProjectSessionEditing.cpp Source/ProjectSessionTransport.cpp Source/ProjectSessionDevices.cpp Source/ProjectSessionMixer.cpp Source/ProjectSessionFolders.cpp Source/ProjectSessionIcons.cpp Source/ProjectSessionMarkers.cpp Source/ProjectSessionRacks.cpp Source/ProjectSessionMacros.cpp Source/ProjectSessionAutomation.cpp Source/ProjectSessionArticulations.cpp Source/ProjectSessionCapture.cpp Source/ProjectSessionTakes.cpp Source/ProjectSessionAudioTakes.cpp Source/ProjectSessionChords.cpp Source/ProjectSessionTransposition.cpp Source/ProjectSessionMidiFunctions.cpp Source/MonitorFx.cpp Source/AudioDiagnostics.cpp Source/RecordingLatency.cpp Source/PluginQuarantine.cpp Source/PluginScanGuard.cpp Source/ProjectSessionQuarantine.cpp Source/Latency.cpp Source/ArrangementTrack.cpp Source/ProjectSessionAudio.cpp Source/ProjectSessionFades.cpp Source/ProjectSessionStretch.cpp Source/ProjectSessionSlip.cpp Source/ProjectSessionRecording.cpp Source/ProjectSessionAudioProcess.cpp Source/ProjectSessionGainCurve.cpp Source/GainCurve.cpp Source/ProjectSessionAra.cpp Source/AudioAnalysis.cpp Source/AudioMedia.cpp Source/AudioQuantise.cpp Source/ProjectSessionQuantise.cpp Source/ProjectSessionGlue.cpp Source/ProjectSessionRender.cpp Source/RenderExport.cpp Source/ProjectSessionFreeze.cpp Source/ProjectSessionBounce.cpp Source/ProjectSessionMerge.cpp Source/ProjectSessionResample.cpp Source/ProjectSessionDisable.cpp Source/DawProject.cpp Source/ProjectSessionDawProject.cpp Source/ProjectSessionRange.cpp Source/ProjectSessionTimeline.cpp Source/ProjectSessionScore.cpp Source/ScoreTranscription.cpp Source/MusicXml.cpp Source/ScoreLayout.cpp Source/ProjectSessionTranscription.cpp Source/ProjectSessionStems.cpp Source/ProjectSessionClassify.cpp Source/ProjectSessionMeasure.cpp Source/TranscriptionJob.cpp Source/StemSeparation.cpp Source/TranscriptionStore.cpp Source/TempoAnalysis.cpp)
+    add_library(ComposerSession STATIC Source/ProjectSession.cpp Source/EngineHost.cpp Source/BuiltinEqEditor.cpp Source/BuiltinCompressorEditor.cpp Source/BuiltinIrLoaderEditor.cpp Source/ProjectSessionDocument.cpp Source/ProjectSessionMidiImport.cpp Source/ProjectSessionTemplates.cpp Source/ProjectSessionImport.cpp Source/ProjectSessionEditing.cpp Source/ProjectSessionTransport.cpp Source/ProjectSessionDevices.cpp Source/ProjectSessionMixer.cpp Source/ProjectSessionFolders.cpp Source/ProjectSessionIcons.cpp Source/ProjectSessionMarkers.cpp Source/ProjectSessionRacks.cpp Source/ProjectSessionOutputs.cpp Source/ProjectSessionLinks.cpp Source/ProjectSessionMacros.cpp Source/ProjectSessionAutomation.cpp Source/ProjectSessionArticulations.cpp Source/ProjectSessionCapture.cpp Source/ProjectSessionTakes.cpp Source/ProjectSessionAudioTakes.cpp Source/ProjectSessionChords.cpp Source/ProjectSessionTransposition.cpp Source/ProjectSessionMidiFunctions.cpp Source/MonitorFx.cpp Source/AudioDiagnostics.cpp Source/RecordingLatency.cpp Source/PluginQuarantine.cpp Source/PluginScanGuard.cpp Source/ProjectSessionQuarantine.cpp Source/Latency.cpp Source/ArrangementTrack.cpp Source/ProjectSessionAudio.cpp Source/ProjectSessionFades.cpp Source/ProjectSessionStretch.cpp Source/ProjectSessionSlip.cpp Source/ProjectSessionRecording.cpp Source/ProjectSessionAudioProcess.cpp Source/ProjectSessionGainCurve.cpp Source/GainCurve.cpp Source/ProjectSessionAra.cpp Source/AudioAnalysis.cpp Source/AudioMedia.cpp Source/AudioQuantise.cpp Source/ProjectSessionQuantise.cpp Source/ProjectSessionGlue.cpp Source/ProjectSessionRender.cpp Source/RenderExport.cpp Source/ProjectSessionFreeze.cpp Source/ProjectSessionBounce.cpp Source/ProjectSessionMerge.cpp Source/ProjectSessionResample.cpp Source/ProjectSessionDisable.cpp Source/DawProject.cpp Source/ProjectSessionDawProject.cpp Source/ProjectSessionRange.cpp Source/ProjectSessionTimeline.cpp Source/ProjectSessionScore.cpp Source/ScoreTranscription.cpp Source/MusicXml.cpp Source/ScoreLayout.cpp Source/ProjectSessionTranscription.cpp Source/ProjectSessionStems.cpp Source/ProjectSessionClassify.cpp Source/ProjectSessionMeasure.cpp Source/TranscriptionJob.cpp Source/StemSeparation.cpp Source/TranscriptionStore.cpp Source/TempoAnalysis.cpp)
     if(APPLE)
         target_sources(ComposerSession PRIVATE Source/AudioInputPermission.mm)
         target_link_libraries(ComposerSession PUBLIC "-framework AVFoundation")
@@ -311,7 +312,11 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
         add_test(NAME InterfaceScale COMMAND ProjectSessionTests --interface-scale) # D145
         set_tests_properties(InterfaceScale PROPERTIES TIMEOUT 120)
         add_test(NAME TrackIcons COMMAND ProjectSessionTests --track-icons) # D149
+        add_test(NAME InstrumentOutputsUI COMMAND ProjectSessionTests --instrument-outputs-ui) # D150
         set_tests_properties(TrackIcons PROPERTIES TIMEOUT 120)
+        set_tests_properties(InstrumentOutputsUI PROPERTIES TIMEOUT 120)
+        add_test(NAME LinkedTracksUI COMMAND ProjectSessionTests --linked-tracks-ui) # D151
+        set_tests_properties(LinkedTracksUI PROPERTIES TIMEOUT 120)
         add_test(NAME AudioDiagnosticsUI COMMAND ProjectSessionTests --audio-diagnostics-ui)
         set_tests_properties(AudioDiagnosticsUI PROPERTIES TIMEOUT 120)
         # E08: the composer's own template with the real device and plugins (CLEF_LOAD_TEMPLATE); 77 = skipped.
@@ -469,6 +474,7 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
         set_tests_properties(PluginScan PROPERTIES TIMEOUT 60 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
         juce_add_console_app(TransportTests PRODUCT_NAME "Composer Transport Tests")
         target_sources(TransportTests PRIVATE Tests/TransportTests.cpp Tests/TrackStatePlaybackTests.cpp Source/PianoRoll.cpp Source/AutomationLane.cpp Source/MarkerLanes.cpp Source/ChordLane.cpp)
+        target_include_directories(TransportTests PRIVATE "${CMAKE_BINARY_DIR}/ComposerTracktion") # D150: the patched mute state
         target_link_libraries(TransportTests PRIVATE ComposerSession Composer::Style ClefScoreData)
         add_test(NAME Transport COMMAND TransportTests)
         add_test(NAME PlaybackStartup COMMAND TransportTests --play-startup)
@@ -503,6 +509,11 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
         set_tests_properties(RackUndoPlayback PROPERTIES TIMEOUT 300 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
         add_test(NAME FreezePlayback COMMAND TransportTests --freeze)
         set_tests_properties(FreezePlayback PROPERTIES TIMEOUT 300 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
+        add_test(NAME InstrumentOutputs COMMAND TransportTests --instrument-outputs)
+        set_tests_properties(InstrumentOutputs PROPERTIES TIMEOUT 300 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
+        # D151: MIDI tracks linked to the instrument of another track; fails on any assertion.
+        add_test(NAME LinkedTracks COMMAND TransportTests --linked-tracks)
+        set_tests_properties(LinkedTracks PROPERTIES TIMEOUT 300 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")
         # D83: disable and enable tracks; fails on any assertion.
         add_test(NAME DisablePlayback COMMAND TransportTests --disable)
         set_tests_properties(DisablePlayback PROPERTIES TIMEOUT 300 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure")

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Link a track to an instrument</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#78B5AA}a:hover{color:#A5D2CA}
+</style>
+</helmet>
+<div style="width:1180px;height:610px;box-sizing:border-box;padding:32px;background:#101A1C;color:#E3E8E5;font-family:-apple-system,'SF Pro Text',system-ui,sans-serif;font-size:13px;display:flex;flex-direction:column;gap:20px"><div style="display:flex;flex-direction:column;gap:6px"><h1 style="margin:0;font-size:18px">Link a track to an instrument</h1><div style="font-size:12px;line-height:18px;color:#A4B5AE;max-width:900px">Play Another Track's Instrument opens this callout from the instrument slot, the track menu or the command. Clef has already chosen the first free channel. Changing the channel later opens the same callout. Try it: pick an instrument and a channel, the track on the right follows.</div></div>
+<div style="display:flex;gap:48px;align-items:flex-start">
+<div style="width:420px;box-sizing:border-box;background:#172326;border:1.25px solid #48565A;border-radius:8px;box-shadow:0 10px 30px #0008;padding:14px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:baseline;gap:6px"><b>Play Another Track&#39;s Instrument</b><span style="font-size:11px;color:#A4B5AE">· Violas</span></div>
+<div style="position:relative"><span style="position:absolute;left:8px;top:7px;color:#A4B5AE"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 20 20" style="flex:none" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="8.5" r="5"></circle><path d="M12.5 12.5L17 17"></path></svg></span><input aria-label="Find instrument" placeholder="Find instrument" value="{{ q }}" onInput="{{ setQ }}" style="width:100%;height:28px;box-sizing:border-box;border:1px solid #3A4D50;border-radius:4px;background:#1F2F32;color:#E3E8E5;padding:0 10px 0 28px;font:13px -apple-system,SF Pro Text,system-ui,sans-serif"></div>
+<div style="display:flex;flex-direction:column;gap:2px;height:174px"><div style="display:flex;padding:2px 8px 4px;font-size:11px;font-weight:700;color:#A4B5AE"><span style="flex:1">INSTRUMENT</span><span>PLAYED BY</span></div><sc-for list="{{ rows }}" as="r" hint-placeholder-count="5"><button onClick="{{ r.pick }}" aria-pressed="{{ r.on }}" style="height:28px;border:0;border-radius:4px;background:{{ r.bg }};padding:0 8px;display:flex;align-items:center;gap:10px;text-align:left;color:#E3E8E5;font:13px -apple-system,SF Pro Text,system-ui,sans-serif"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 17 17" style="flex:none"><path d="M3 8.5l4 4 7-8" fill="none" stroke="{{ r.tick }}" stroke-width="2"></path></svg><span>{{ r.t }}</span><span style="flex:1;font-size:11px;color:#A4B5AE">{{ r.i }}</span><span style="font-size:11px;color:#A4B5AE">{{ r.k }}</span></button></sc-for><sc-if value="{{ none }}" hint-placeholder-val="{{ false }}"><div style="padding:8px;color:#A4B5AE">No instrument matches this search.</div></sc-if></div>
+<div style="padding:2px 8px 0;font-size:11px;font-weight:700;color:#A4B5AE">MIDI CHANNEL</div>
+<div style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px"><sc-for list="{{ chans }}" as="c" hint-placeholder-count="16"><button onClick="{{ c.pick }}" title="{{ c.tip }}" aria-label="{{ c.tip }}" aria-pressed="{{ c.on }}" style="position:relative;height:28px;border:0;border-radius:4px;background:{{ c.bg }};color:#E3E8E5;font:12px -apple-system,SF Pro Text,system-ui,sans-serif;padding:0">{{ c.n }}<span style="position:absolute;left:50%;bottom:3px;margin-left:-6px;width:12px;height:2px;border-radius:1px;background:{{ c.dot }}"></span></button></sc-for></div>
+<div style="min-height:32px;font-size:11px;line-height:16px;color:#A4B5AE">{{ hint }}</div>
+<div style="display:flex;justify-content:flex-end;gap:8px"><button style="height:24px;min-width:96px;border:0;border-radius:4px;padding:0 14px;background:#1F2F32;color:#E3E8E5;font:12px -apple-system,SF Pro Text,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px" >Cancel</button><button style="height:24px;min-width:96px;border:0;border-radius:4px;padding:0 14px;background:#336A64;color:#E3E8E5;font:12px -apple-system,SF Pro Text,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px" >Link<svg aria-hidden="true" width="13" height="13" viewBox="0 0 20 20" style="flex:none" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4V11H4M8 7L4 11L8 15"></path></svg></button></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:16px;width:560px">
+<div style="font-size:12px;line-height:18px;color:#A4B5AE;">The track once linked</div>
+<div style="border-radius:6px;overflow:hidden"><div style="display:flex;height:38px;width:560px"><div style="width:380px;flex:none;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding-right:20px;background:#1F3B3A;box-shadow:inset 0 0 0 1.5px #78B5AA"><span style="width:4px;height:100%;background:#2E7D6E;flex:none"></span><span style="width:14px;flex:none"></span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" style="flex:none" fill="none" stroke="#A4B5AE" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.1" y="3.6" width="15.8" height="12.8" rx="1.4"></rect><path d="M6.3 3.6h2.2v7.1h-2.2zM11.5 3.6h2.2v7.1h-2.2z" fill="currentColor" stroke="none"></path></svg><b>Violas</b><span style="flex:1;font-size:11px;color:#A4B5AE;white-space:nowrap">{{ link }}</span><span style="display:flex;gap:8px;margin-right:4px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" style="flex:none" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7.5"></circle><circle cx="10" cy="10" r="3"></circle></svg><span style="color:#A4B5AE;display:flex"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" style="flex:none" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7.5H5L10 3V17L5 12.5H2Z" fill="currentColor" stroke="none"></path><path d="M13 14L15.5 7L18 14M13.8 12H17.2"></path></svg></span></span><span style="display:flex;gap:2px"><span style="width:22px;height:20px;line-height:20px;text-align:center;border-radius:4px;background:#1F2F32;color:#E3E8E5;font-size:11px;font-weight:700">M</span><span style="width:22px;height:20px;line-height:20px;text-align:center;border-radius:4px;background:#1F2F32;color:#E3E8E5;font-size:11px;font-weight:700">S</span></span></div><div style="position:relative;width:180px;background-color:#111C1F;background-image:repeating-linear-gradient(90deg,#3A4D50 0 1px,transparent 1px 100px)"><div style="position:absolute;left:0px;top:2px;bottom:2px;width:178px;border-radius:4px;background:#2E7D6E;overflow:hidden;"><span style="position:absolute;left:6px;top:2px;font-size:11px;font-weight:600">Theme A</span><span style="position:absolute;left:12px;top:19px;width:24px;height:2.5px;background:#E3E8E5"></span><span style="position:absolute;left:44px;top:24px;width:24px;height:2.5px;background:#E3E8E5"></span><span style="position:absolute;left:76px;top:29px;width:24px;height:2.5px;background:#E3E8E5"></span><span style="position:absolute;left:108px;top:23px;width:24px;height:2.5px;background:#E3E8E5"></span></div></div></div></div>
+<div style="font-size:12px;line-height:18px;color:#A4B5AE;">The instrument and channel stand beside the name. The track has no level meter, because it has no sound of its own.</div>
+<div style="font-size:12px;line-height:18px;color:#A4B5AE;">A small line under a number marks a channel that is already played. You can still choose it: the notes and controllers add up.</div>
+<div style="font-size:12px;line-height:18px;color:#A4B5AE;">In a rack with several instruments each one is listed. Tracks that are linked themselves are not in the list.</div>
+</div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1180,"height":610}}'>
+const I=[['Strings','Kontakt 8',{1:'Violins I',2:'Violins II',4:'Cellos'}],['Woodwinds','Kontakt 8',{1:'Woodwinds'}],['Brass','Falcon',{}],['Percussion','VProm3, in a rack',{1:'Percussion'}],['Percussion','Kontakt 8, in a rack',{1:'Percussion',10:'Taiko'}]];
+const free=(i)=>{for(let c=1;c<=16;c++) if(!I[i][2][c]) return c; return 1;};
+class Component extends DCLogic {
+  state={q:'',i:0,c:3};
+  renderVals(){
+    const s=this.state,q=s.q.trim().toLowerCase(),used=I[s.i][2];
+    const rows=I.map((x,i)=>({t:x[0],i:x[1],k:Object.keys(x[2]).length?Object.keys(x[2]).length+(Object.keys(x[2]).length===1?' track':' tracks'):'',on:i===s.i,bg:i===s.i?'#1F2F32':'transparent',tick:i===s.i?'#78B5AA':'none',pick:()=>this.setState({i,c:free(i)})})).filter((r)=>(r.t+' '+r.i).toLowerCase().includes(q));
+    const chans=Array.from({length:16},(_,k)=>{const n=k+1,on=n===s.c;return {n,on,bg:on?'#336A64':'#1F2F32',dot:used[n]?'#A4B5AE':'transparent',tip:'Channel '+n+(used[n]?', played by '+used[n]:', free'),pick:()=>this.setState({c:n})};});
+    return {q:s.q,setQ:(e)=>this.setState({q:e.target.value}),rows,none:!rows.length,chans,link:I[s.i][0]+' · Ch '+s.c,
+      hint:used[s.c]?'Channel '+s.c+' is also played by '+used[s.c]+'. Their notes and controllers add up.':'Channel '+s.c+' is free. Use the same channel inside '+I[s.i][1].split(',')[0]+'.'};
+  }
+}
+</script>
+</body>
+</html>

@@ -1,4 +1,5 @@
 #include "Mixer.h"
+#include "InstrumentOutputsView.h"
 #include "EngineHost.h"
 #include <ComposerStyleChannel.h>
 #include "TrackFilter.h"
@@ -116,7 +117,7 @@ public:
         fader.setSkewFactorFromMidPoint(-18.0);
         bind(fader, Parameter::gain, "Channel fader", 0.0);
         // Routing channels carry their role colour on the cap, like the arrangement badge.
-        if (role != ProjectSession::TrackRole::hybrid) fader.setColour(juce::Slider::thumbColourId, roleColour(role));
+        if (!trackRole::usesTrackColour(role)) fader.setColour(juce::Slider::thumbColourId, roleColour(role));
         for (auto* knob : { &pan, &trim })
         {
             knob->setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
@@ -205,6 +206,11 @@ public:
         build();
     }
 
+    // D150: an output channel whose instrument has no such output, in words; empty for every other strip.
+    juce::String missingText(const juce::String& before) const
+    {
+        return missing.isEmpty() ? juce::String() : before + "This instrument has n" + missing.substring(1) + ". The channel is silent";
+    }
     // Rebuilds the slot buttons when names change; values are synced every refresh.
     void build()
     {
@@ -215,13 +221,15 @@ public:
         owned.clear();
         inputRows.clear(); insertRows.clear(); sendRows.clear(); sendSides.clear(); sendValues.clear(); liveSends.clear();
         const bool hybrid = trackRole::acceptsClips(role);
+        missing = session.missingOutput(track);
         name.setText(session.trackName(track), juce::dontSendNotification);
         // D101: only a search shows a D54-hidden channel; its name is dimmed.
         if (session.trackHidden(track)) name.setColour(juce::Label::textColourId, palette::secondary);
         else name.removeColour(juce::Label::textColourId);
         name.setBorderSize({ 0, session.trackHidden(track) ? hiddenGlyphRoom : 4, 0, 4 });
         name.setTooltip(session.trackName(track) + (role == ProjectSession::TrackRole::hybrid ? juce::String()
-            : " (" + trackRole::label(role) + ")") + ". Double-click to rename, right-click for the track menu, drag to reorder.");
+            : role == ProjectSession::TrackRole::output ? " (output of " + session.trackName(session.outputInstrument(track)) + ")"
+            : " (" + trackRole::label(role) + ")") + missingText(". ") + ". Double-click to rename, right-click for the track menu, drag to reorder.");
         if (role != ProjectSession::TrackRole::master)
         {
             if (hybrid)
@@ -241,6 +249,14 @@ public:
                     inputRows.push_back(&button("MIDI: " + midi, "Choose the MIDI input", [this] { ask(mixer.onInputMenu); }));
                 }
                 for (auto* row : inputRows) menuAnchor::mark(*row, "input");
+            }
+            else if (role == ProjectSession::TrackRole::output)
+            {
+                const auto owner = session.outputInstrument(track);
+                auto& source = button(session.outputSource(track), missing.isNotEmpty() ? missingText({})
+                    : "Output " + session.outputSource(track) + " of the instrument on " + session.trackName(owner), [] {});
+                source.setEnabled(false);
+                inputRows.push_back(&source);
             }
             else
             {
@@ -450,12 +466,13 @@ public:
                 arm.setTooltip(arm.getTooltip() + "\nRecording latency not calibrated for this buffer");
         }
         else monitor.setTooltip(showMonitorState(monitor, session, track));
-        const bool frozen = hybrid && session.trackFrozen(track);
+        const bool frozen = session.trackFrozen(track);
         const bool disabled = session.trackDisabled(track);
         arm.setEnabled(!session.isRecording() && !frozen && !disabled); // D81, D83: neither arms nor monitors
         monitor.setEnabled(!session.isRecording() && !frozen && !disabled);
-        if (disable.isVisible() == master) { disable.setVisible(!master); resized(); }
-        if (!master)
+        const bool isOutput = role == ProjectSession::TrackRole::output; // disabled with its instrument, never alone
+        if (const bool wanted = !master && !isOutput; disable.isVisible() != wanted) { disable.setVisible(wanted); resized(); }
+        if (!master && !isOutput)
         {
             const auto by = session.disablingFolder(track);
             const auto refusal = session.disableRefusal(track);
@@ -467,9 +484,9 @@ public:
         }
         // A disabled strip is dimmed; its controls stay editable.
         for (auto* c : std::initializer_list<juce::Component*> { &fader, &pan, &trim, &width, &faderValue, &panValue, &trimValue, &widthValue, &output, &modeChip, &name })
-            c->setAlpha(disabled ? 0.45f : 1.0f);
-        if (freeze.isVisible() != hybrid) { freeze.setVisible(hybrid); resized(); }
-        if (hybrid)
+            c->setAlpha(disabled || (missing.isNotEmpty() && c != &output && c != &modeChip && c != &name) ? 0.45f : 1.0f);
+        if (freeze.isVisible() != (hybrid || isOutput)) { freeze.setVisible(hybrid || isOutput); resized(); }
+        if (hybrid || isOutput)
         {
             const bool stale = frozen && session.freezeStale(track);
             const auto refusal = frozen ? juce::String() : session.freezeRefusal(track);
@@ -513,7 +530,8 @@ public:
     {
         juce::String signature = session.trackName(track) + "|" + session.instrumentName(track)
             + (session.instrumentBypassed(track) ? "b" : "") + "|q" + session.slotQuarantine(-1, track) + "|" + session.midiInputID(track) + "|" + session.audioInputName(track)
-            + "|ara" + session.trackAra(track).id + session.trackAra(track).problem; // D123
+            + "|ara" + session.trackAra(track).id + session.trackAra(track).problem // D123
+            + (role == ProjectSession::TrackRole::output ? "|out" + session.outputSource(track) + "|" + session.trackName(session.outputInstrument(track)) : juce::String()); // D150
         const auto effects = session.effectNames(track);
         for (int i = 0; i < effects.size(); ++i)
             signature += "|fx" + effects[i] + (session.effectBypassed(i, track) ? "b" : "") + "|q" + session.slotQuarantine(i, track)
@@ -524,6 +542,7 @@ public:
         return signature;
     }
 
+    bool freezable() const { return trackRole::acceptsClips(role) || role == ProjectSession::TrackRole::output; }
     int insertCount() const { return static_cast<int>(insertRows.size()); }
     // In rows: every send, the empty "+" one included, takes two (controls above, slot below).
     int sendCount() const { return static_cast<int>(sendRows.size()) * 2; }
@@ -577,7 +596,7 @@ public:
             arm.setBounds(x, y, row + 2, row);
             monitor.setBounds(x + row + 6, y, row + 2, row);
             // D81: freeze sits beside monitoring, where the row has room, on part tracks.
-            if (trackRole::acceptsClips(role)) freeze.setBounds(x + 2 * (row + 6), y, row + 2, row);
+            if (freezable()) freeze.setBounds(x + 2 * (row + 6), y, row + 2, row);
             y += row + sectionGap;
         }
         else hide({ &arm, &monitor });
@@ -668,11 +687,15 @@ public:
         {
             // D83, D81: disable, M, S in thirds; freeze joins them in quarters on a part track only when the
             // TRACK row (where it sits beside monitoring) is hidden.
-            const bool clips = trackRole::acceptsClips(role) && !show(ProjectSession::mixerRecord);
-            const int count = clips ? 4 : 3;
+            // D150: an output channel has no disable button.
+            const bool clips = freezable() && !show(ProjectSession::mixerRecord), power = role != ProjectSession::TrackRole::output;
+            const int count = 2 + (clips ? 1 : 0) + (power ? 1 : 0);
             const int each = (states.getWidth() - 2 * (count - 1)) / count;
-            disable.setBounds(states.removeFromLeft(each));
-            states.removeFromLeft(2);
+            if (power)
+            {
+                disable.setBounds(states.removeFromLeft(each));
+                states.removeFromLeft(2);
+            }
             if (clips)
             {
                 freeze.setBounds(states.removeFromLeft(each));
@@ -711,9 +734,12 @@ public:
             && !style::drawTrackIcon(g, trackIcons::read(track), iconArea.toFloat(), palette::secondary))
             style::drawIcon(g, trackKind::isAudio(track) ? style::Icon::trackAudio : style::Icon::trackMidi,
                             iconArea.toFloat().reduced(1.0f), palette::secondary);
+        if (!iconArea.isEmpty() && role == ProjectSession::TrackRole::output) // D150
+            style::drawIcon(g, missing.isEmpty() ? style::Icon::trackOutput : style::Icon::warning, iconArea.toFloat().reduced(1.0f),
+                            missing.isEmpty() ? palette::secondary : palette::danger);
         // The name box carries the track colour (the arrangement's header stripe) or the role accent.
         const auto box = name.getBounds().toFloat();
-        const auto boxColour = colour.value_or(role != ProjectSession::TrackRole::hybrid ? roleColour(role) : palette::divider);
+        const auto boxColour = colour.value_or(!trackRole::usesTrackColour(role) ? roleColour(role) : palette::divider);
         style::paintChannelName(g, box, boxColour);
         // D101: the search's match is washed behind the name; a D54-hidden channel shown by the search
         // carries the crossed-out eye and a dimmed name.
@@ -857,6 +883,7 @@ public:
 
 private:
     friend class Mixer;
+    juce::String missing; // D150: "No output 5"
     // Hold and sweep across strips to apply the same mute or solo state, as in the arrangement.
     struct SweepButton final : style::MuteSoloButton
     {
@@ -1244,7 +1271,8 @@ juce::String Mixer::structureSignature() const
     const auto current = session.mixerLayout(filter);
     for (const auto& column : current.bank)
         signature += "|" + column.folders.joinIntoString("/") + ":" + (column.track.isValid()
-            ? column.track[tracktion::IDs::id].toString() : juce::String("-"));
+            ? column.track[tracktion::IDs::id].toString() : juce::String("-"))
+            + (column.instrument.isValid() ? "@" + column.instrument[tracktion::IDs::id].toString() : juce::String());
     for (const auto& channel : current.dock) signature += "|d" + channel[tracktion::IDs::id].toString();
     for (const auto& folder : session.folders()) signature += "|f" + folder.id + folder.name + folder.colour.toString();
     return signature;
@@ -1406,6 +1434,14 @@ void Mixer::rebuild()
                 bars.back().last = i;
             else bars.push_back({ chain[depth], depth, i, i });
         }
+    // D150: an instrument with output channels and the channels shown beside it, one row under their folders' bars.
+    for (int i = 0; i < static_cast<int>(layout.bank.size()); ++i)
+        if (const auto& column = layout.bank[static_cast<size_t>(i)]; column.instrument.isValid())
+        {
+            barDepth = juce::jmax(barDepth, column.folders.size() + 1);
+            if (!bars.empty() && bars.back().instrument == column.instrument && bars.back().last == i - 1) bars.back().last = i;
+            else bars.push_back({ {}, column.folders.size(), i, i, column.instrument });
+        }
     syncMacroColumns();
     layoutStrips();
     repaint();
@@ -1477,6 +1513,7 @@ void Mixer::paintBars(juce::Graphics& g)
     g.setFont(style::font(style::metrics::small));
     for (const auto& bar : bars)
     {
+        if (bar.instrument.isValid()) { paintOutputsBar(g, bar); continue; }
         const auto definition = session.folder(bar.folder);
         const auto area = barBounds(bar);
         const auto colour = definition.colour.getAlpha() > 0 ? definition.colour : palette::secondary;
@@ -1495,6 +1532,38 @@ void Mixer::paintBars(juce::Graphics& g)
         g.fillRect((dropMarker < static_cast<int>(bankX.size()) ? bankX[(size_t) dropMarker] : bankContent.getWidth()) - 1, barDepth * barHeight, 2, bankContent.getHeight() - barDepth * barHeight);
     }
 }
+
+// D150: open, the instrument's name and how many outputs it has; closed, over one strip, the count alone.
+void Mixer::paintOutputsBar(juce::Graphics& g, const Bar& bar)
+{
+    auto area = barBounds(bar);
+    const bool open = outputsBarOpen(bar);
+    g.setColour(palette::surface);
+    g.fillRect(area);
+    g.setColour(palette::secondary.withAlpha(style::trackWashAlpha));
+    g.fillRect(area);
+    style::drawDisclosure(g, juce::Rectangle<float>(16.0f, 16.0f).withCentre(area.withWidth(barHeight).toFloat().getCentre()), open, palette::text);
+    area = area.withTrimmedLeft(barHeight + 2).withTrimmedRight(6);
+    const auto count = outputCountText(static_cast<int>(session.outputChannels(bar.instrument).size()));
+    const auto plain = style::font(style::metrics::small);
+    g.setColour(palette::text);
+    if (open)
+    {
+        const int width = juce::GlyphArrangement::getStringWidthInt(plain, count) + 2;
+        // A group of one shown channel (a search) has room for its name only.
+        if (area.getWidth() >= width + 60)
+        {
+            g.setFont(plain);
+            g.drawText(count, area.removeFromRight(width), juce::Justification::centredRight, false);
+            area.removeFromRight(6);
+        }
+    }
+    g.setFont(plain.boldened());
+    g.drawText(open ? style::shortenName(plain.boldened(), session.trackName(bar.instrument), static_cast<float>(area.getWidth())) : count,
+               area, juce::Justification::centredLeft, true);
+    g.setFont(plain);
+}
+bool Mixer::outputsBarOpen(const Bar& bar) const { return filter.isNotEmpty() || !session.outputsCollapsed(bar.instrument, true); }
 
 juce::Rectangle<int> Mixer::barBounds(const Bar& bar) const
 {
@@ -1515,15 +1584,24 @@ juce::String Mixer::shownBarName(const Bar& bar) const
 juce::String Mixer::barTooltip(juce::Point<int> position) const
 {
     for (const auto& bar : bars)
-        if (barBounds(bar).contains(position))
-            if (const auto name = session.folder(bar.folder).name; !shownBarName(bar).startsWith(name)) return name;
+        if (!barBounds(bar).contains(position)) continue;
+        else if (bar.instrument.isValid())
+            return (outputsBarOpen(bar) ? "Hide the output channels of " : "Show the output channels of ") + session.trackName(bar.instrument);
+        else if (const auto name = session.folder(bar.folder).name; !shownBarName(bar).startsWith(name)) return name;
     return {};
 }
 
 juce::Rectangle<int> Mixer::folderBarBounds(const juce::String& folder) const
 {
     for (const auto& bar : bars)
-        if (bar.folder == folder) return barBounds(bar);
+        if (folder.isNotEmpty() && bar.folder == folder) return barBounds(bar);
+    return {};
+}
+
+juce::Rectangle<int> Mixer::outputsBarBounds(const juce::ValueTree& instrument) const
+{
+    for (const auto& bar : bars)
+        if (bar.instrument.isValid() && bar.instrument == instrument) return barBounds(bar);
     return {};
 }
 
@@ -1536,6 +1614,12 @@ void Mixer::mouseDown(const juce::MouseEvent& e)
             if (barBounds(bar).contains(position))
             {
                 // The mixer's own disclosure: the arrangement keeps its folders as they are.
+                if (bar.instrument.isValid())
+                {
+                    session.setOutputsCollapsed(bar.instrument, true, !session.outputsCollapsed(bar.instrument, true));
+                    changed();
+                    return;
+                }
                 session.setMixerFolderCollapsed(bar.folder, !session.mixerFolderCollapsed(bar.folder));
                 changed();
                 return;

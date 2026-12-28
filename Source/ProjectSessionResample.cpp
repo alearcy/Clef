@@ -85,7 +85,13 @@ ProjectSession::ResamplePlan ProjectSession::resamplePlan(const std::vector<juce
     for (auto* track : channelTracks(*edit))
         if (std::find(selected.begin(), selected.end(), track->state) != selected.end()
             && trackRole::read(track->state) != TrackRole::master && !trackDisabled(track->state))
-            plan.tracks.push_back(track->state);
+        {
+            if (const auto link = trackLink(track->state)) // D151
+                plan.refusal = track->getName() + " only sends MIDI." + (link->problem.isEmpty() ? " Resample " + link->trackName + ", where it sounds." : juce::String());
+            else plan.tracks.push_back(track->state);
+        }
+    if (plan.tracks.empty() && plan.refusal.isNotEmpty()) return plan;
+    plan.refusal.clear();
     if (plan.tracks.empty()) { plan.refusal = "Select the tracks to resample."; return plan; }
     const auto barAt = [this](double seconds)
     {

@@ -36,6 +36,8 @@ struct RenderStatusView final : juce::Component, private juce::Timer
         startTimerHz(10);
     }
     ~RenderStatusView() override { stopTimer(); }
+    // D150: the rows render together, in one pass (an instrument and its outputs), under this heading.
+    void setTogether(const juce::String& text) { together = text; }
     void timerCallback() override
     {
         if (isShowing() && !hasKeyboardFocus(true))
@@ -117,7 +119,7 @@ struct RenderStatusView final : juce::Component, private juce::Timer
             g.drawText(juce::String::fromUTF8("Preparing audio\xe2\x80\xa6"), heading, juce::Justification::centredLeft, false);
         else
         {
-            g.drawText((progress.finishing ? juce::String("Finishing ") : verb + " ") + juce::String(progress.file + 1) + " of " + juce::String(plan.size()),
+            g.drawText(together.isNotEmpty() ? verb + " " + together : (progress.finishing ? juce::String("Finishing ") : verb + " ") + juce::String(progress.file + 1) + " of " + juce::String(plan.size()),
                        heading, juce::Justification::centredLeft, false);
             const auto elapsed = (juce::Time::getMillisecondCounterHiRes() - started) / 1000.0;
             if (progress.total > 0.02f)
@@ -130,10 +132,26 @@ struct RenderStatusView final : juce::Component, private juce::Timer
         area.removeFromTop(10);
         bar(g, area.removeFromTop(4), progress.preparing ? 0.0f : progress.total, progress.preparing ? style::colours::controlEdge : palette::content);
         area.removeFromTop(10);
+        if (together.isNotEmpty())
+        {
+            const auto fraction = progress.preparing ? 0.0f : juce::jlimit(0.0f, 1.0f, progress.fileProgress);
+            for (int i = 0; i < std::min(4, plan.size()); ++i)
+            {
+                auto row = area.removeFromTop(22);
+                const bool rest = i == 3 && plan.size() > 4; // the last row stands for the ones that do not fit
+                g.setFont(style::font());
+                g.setColour(palette::text);
+                g.drawText(rest ? "and " + juce::String(plan.size() - 3) + " more" : plan[i], row.removeFromLeft(110).withTrimmedRight(8), juce::Justification::centredLeft, true);
+                g.setFont(style::font(11.0f));
+                g.setColour(palette::secondary);
+                g.drawText(juce::String(juce::roundToInt(fraction * 100.0f)) + " %", row.removeFromRight(48), juce::Justification::centredRight, false);
+                bar(g, row.withSizeKeepingCentre(row.getWidth(), 4), fraction, palette::content);
+            }
+        }
         // The files around the current one: two done, the current one, one waiting.
         const int current = progress.preparing ? -1 : progress.file;
         const int from = std::max(0, std::min(current - 2, plan.size() - 4));
-        for (int i = from; i < std::min(from + 4, plan.size()); ++i)
+        if (together.isEmpty()) for (int i = from; i < std::min(from + 4, plan.size()); ++i)
         {
             auto row = area.removeFromTop(22);
             const bool isDone = i < current, isCurrent = i == current;
@@ -190,7 +208,7 @@ private:
         return names;
     }
     juce::StringArray plan; // one row per file (or per track of a freeze)
-    juce::String tagText, verb, caption;
+    juce::String tagText, verb, caption, together;
     bool summary = false;
     ProjectSession::RenderProgress progress;
     ProjectSession::RenderOutcome outcome;

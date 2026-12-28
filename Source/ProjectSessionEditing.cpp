@@ -231,6 +231,7 @@ juce::Result ProjectSession::pastePart(int trackIndex, double start)
     // D05: an audio part pastes with its length in seconds, onto audio and MIDI tracks alike.
     const bool audioCopy = clipboard.part->getState().hasType(te::IDs::AUDIOCLIP);
     if (!audioCopy && trackKind::isAudio(tracks[trackIndex]->state)) return juce::Result::fail(trackKind::midiPartRefusal);
+    if (audioCopy && linkedTrack::linkOf(*tracks[trackIndex])) return juce::Result::fail(linkedAudioMessage); // D151
     if (audioCopy)
     {
         // D111: the copy names its file relative to its own project. Another project gets its own copy of the
@@ -1380,6 +1381,7 @@ bool ProjectSession::undoTransaction()
     updateAudioInputs();
     reconcileFreezes(false); // D81: a restored freeze without its file plays live
     reconcileDisabled(); // D83: the plugins follow the restored flags
+    reconcileOutputs(); // D150
     edit->restartPlayback();
     updateLowLatency();
     syncMacrosFromState();
@@ -1416,6 +1418,7 @@ bool ProjectSession::redoTransaction()
     updateAudioInputs();
     reconcileFreezes(false); // D81: a restored freeze without its file plays live
     reconcileDisabled(); // D83: the plugins follow the restored flags
+    reconcileOutputs(); // D150
     edit->restartPlayback();
     updateLowLatency();
     syncMacrosFromState();

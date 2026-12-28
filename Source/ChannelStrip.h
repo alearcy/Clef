@@ -34,7 +34,7 @@ inline std::optional<juce::Colour> channelColour(const ProjectSession& session, 
 {
     if (!channel.isValid()) return std::nullopt;
     const auto role = session.role(channel);
-    if (role == ProjectSession::TrackRole::hybrid) return session.trackColour(channel);
+    if (trackRole::usesTrackColour(role)) return session.trackColour(channel);
     if (role == ProjectSession::TrackRole::bus)
         for (const auto& folder : session.folders())
             if (folder.bus == channel && folder.colour.getAlpha() > 0) return folder.colour;
@@ -96,6 +96,7 @@ public:
     int controlCount() const;
 
     std::function<void()> onInputMenu, onInstrumentMenu, onSendsMenu, onOutputMenu;
+    std::function<void()> onLinkedChannel;  // D151: the channel slot of a linked track
     std::function<void()> onInstrumentPick; // UI10.7: an empty instrument slot opens the picker
     std::function<void()> onAraSlot, onAraMenu; // D123: the audio track's ARA slot (click, right click)
     std::function<void()> onNewSend; // create an FX return with an effect and send into it
@@ -157,6 +158,8 @@ private:
     void notifyChanged();
     bool inControlCallback = false;
     void rebuild();
+    void pushLinkedInstrument(const ProjectSession::TrackLink&);
+    void finishRebuild();
     void layoutContent();
     Sections measureSections() const;
     juce::ValueTree currentChannel() const { return channelSource ? channelSource() : session.selectedTrackIdentity(); }

@@ -25,12 +25,18 @@ AudioDiagnostics::~AudioDiagnostics()
     flush();
 }
 
-void AudioDiagnostics::update(const Device& device, const juce::String& projectName, const std::function<std::optional<Place>(const void*)>& placeOf)
+void AudioDiagnostics::update(const Device& device, const juce::String& projectName, const std::function<std::optional<Place>(const void*)>& placeOf, bool opening)
 {
     if (!started || !(device == current.device) || projectName != project)
     {
         const bool deviceChanged = started && !(device == current.device);
         startSession(device, projectName, !started ? "opened" : deviceChanged ? "device change" : "project change");
+    }
+    if (opening)
+    {
+        if (current.blocks > 0) startSession(device, projectName, "project change"); // the project before it ends here
+        countFromHere(device.xruns);
+        return;
     }
 
     // The blocks since the last update: statistics, load, the slowest block and the worst overrun among them.
@@ -98,23 +104,29 @@ void AudioDiagnostics::finish()
 void AudioDiagnostics::startSession(const Device& device, const juce::String& projectName, const juce::String& reason)
 {
     if (started) writeSummary();
-    audioDiagnostics::probe.drain([](const audioDiagnostics::Block&) {}); // what belongs to the old session
     started = true;
     project = projectName;
     current = {};
     current.device = device;
     current.budgetMs = device.rate > 0 ? device.buffer * 1000.0 / device.rate : 0;
-    current.since = juce::Time::getCurrentTime();
     current.sinceReason = reason;
-    blocksBase = audioDiagnostics::probe.blocks.load();
-    overrunsBase = audioDiagnostics::probe.overruns.load();
-    xrunsBase = device.xruns;
-    current.driverDropouts = device.xruns ? std::optional<int>(0) : std::nullopt;
     histogram.fill(0);
     histogramCount = 0;
     worst = 0;
     slowestBefore = {};
     heaviestCounts.clear();
+    countFromHere(device.xruns);
+}
+
+void AudioDiagnostics::countFromHere(const std::optional<int>& xruns)
+{
+    audioDiagnostics::probe.drain([](const audioDiagnostics::Block&) {}); // what came before
+    current.since = juce::Time::getCurrentTime();
+    blocksBase = audioDiagnostics::probe.blocks.load();
+    overrunsBase = audioDiagnostics::probe.overruns.load();
+    xrunsBase = xruns;
+    current.device.xruns = xruns;
+    current.driverDropouts = xruns ? std::optional<int>(0) : std::nullopt;
 }
 
 void AudioDiagnostics::addDuration(float duration)

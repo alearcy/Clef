@@ -1,6 +1,8 @@
 #include "ArrangementTimeline.h"
 #include "ArrangementHelpers.h"
 #include "TrackIconPicker.h"
+#include "InstrumentOutputsView.h"
+#include "LinkedTrackViews.h"
 #include "TrackIcons.h"
 
 namespace composer
@@ -387,9 +389,11 @@ juce::PopupMenu Arrangement::trackMenu(const juce::ValueTree& identity) const
     const auto role = session.role(identity);
     const bool master = role == ProjectSession::TrackRole::master;
     const bool hybrid = role == ProjectSession::TrackRole::hybrid;
+    const bool output = role == ProjectSession::TrackRole::output; // D150: it follows its instrument, so nothing that would part them
     // D100: MIDI-only and audio-only entries appear on their own kind only.
     const bool midiTrack = trackKind::isMidi(identity), audioTrack = trackKind::isAudio(identity);
     const bool recording = session.isRecording();
+    const bool linked = session.isLinkedTrack(identity); // D151: it only sends MIDI, so nothing of an audio path is offered
     const auto add = [&](int id, const juce::String& label, bool enabled, bool ticked = false, juce::Colour colour = {})
     {
         juce::PopupMenu::Item item(label);
@@ -422,12 +426,15 @@ juce::PopupMenu Arrangement::trackMenu(const juce::ValueTree& identity) const
 
     menu.addSectionHeader("Play and Record");
     add(command::trackMute, "Mute", true, session.trackMuted(identity));
-    // D81: on tracks that hold parts.
-    if (hybrid)
+    // D81: on tracks that hold parts, and (D150) on output channels, for their whole instrument.
+    if (hybrid || output)
     {
         const bool frozen = session.trackFrozen(identity);
         add(command::toggleFreeze, frozen ? (several ? "Unfreeze Tracks" : "Unfreeze Track") : (several ? "Freeze Tracks" : "Freeze Track"),
             !recording && (frozen || session.freezeRefusal(identity).isEmpty()), frozen);
+    }
+    if (hybrid)
+    {
         // D82: the selected tracks' parts, whole.
         const bool bounceable = !recording && session.trackHasParts(identity);
         add(command::bounceInPlace, juce::String::fromUTF8("Bounce in Place\xe2\x80\xa6"), bounceable);
@@ -437,10 +444,10 @@ juce::PopupMenu Arrangement::trackMenu(const juce::ValueTree& identity) const
                             !commandEnabled || commandEnabled(command::mergeMonoTracks));
     }
     // D127: any channel but the master can be printed.
-    if (!master) add(command::resampleSelected, juce::String::fromUTF8("Resample Selected Tracks\xe2\x80\xa6"),
+    if (!master && !linked) add(command::resampleSelected, juce::String::fromUTF8("Resample Selected Tracks\xe2\x80\xa6"),
                      !commandEnabled || commandEnabled(command::resampleSelected));
     // D83: on every channel but the master; the clicked track, or every selected one when it is among them.
-    if (!master)
+    if (!master && !output)
     {
         const bool off = session.disabledOwn(identity);
         add(command::toggleTrackEnabled, off ? (several ? "Enable Tracks" : "Enable Track") : (several ? "Disable Tracks" : "Disable Track"),
@@ -484,8 +491,8 @@ juce::PopupMenu Arrangement::trackMenu(const juce::ValueTree& identity) const
     }
 
     // D05: audio files onto this track at the playhead (the command imports onto the selected track).
-    if (hybrid) add(command::importAudio, juce::String::fromUTF8("Import Audio…"), single && !recording);
-    if (hybrid)
+    if (hybrid && !linked) add(command::importAudio, juce::String::fromUTF8("Import Audio…"), single && !recording);
+    if (hybrid && !linked)
     {
         // D75 board 2: the stretch mode the track's audio parts in Auto play with; Auto names the project's.
         juce::PopupMenu modes;
@@ -526,14 +533,44 @@ juce::PopupMenu Arrangement::trackMenu(const juce::ValueTree& identity) const
     else
     {
         if (midiTrack) add(command::instruments, "Plugin: " + session.instrumentName(identity) + "...", true);
-        add(command::trackEffect, "Audio Effects...", true);
-        add(command::trackSends, "Sends...", trackRole::acceptsSends(role) && !recording);
-        add(command::trackBusOutput, "Output: " + session.audioOutputName(identity) + "...", true);
-        if (hybrid) add(command::trackOutput, "Audio Interface Output...", true);
-        // D93: the Tracks-menu actions on the clicked selection, one undo step each.
-        add(command::routeSelectionToNewBus, several ? "Route Selected to New Bus" : "Route to New Bus", !recording);
-        add(command::sendSelectionToNewFx, several ? "Send Selected to New FX Track" : "Send to New FX Track",
-            trackRole::acceptsSends(role) && !recording);
+        if (midiTrack || output)
+        {
+            const auto text = [](const char* label, const juce::String& refusal) { return rowWithReason(juce::String::fromUTF8(label), refusal); };
+            if (midiTrack) // D151
+            {
+                const auto refusal = session.linkRefusal(identity);
+                const bool ready = single && refusal.isEmpty();
+                add(command::linkInstrument, text("Play Another Track's Instrument\xe2\x80\xa6", refusal), ready);
+                if (linked)
+                {
+                    add(command::linkedChannel, text("Set Linked MIDI Channel\xe2\x80\xa6", refusal), ready);
+                    add(command::unlinkInstrument, text("Unlink Instrument", refusal), ready, false, palette::danger);
+                }
+            }
+            if (!linked)
+            {
+                const auto refusal = session.addLinkedRefusal(identity);
+                add(command::addLinkedTracks, text("Add Linked MIDI Tracks\xe2\x80\xa6", refusal), single && refusal.isEmpty());
+            }
+        }
+        if ((midiTrack && !linked) || output)
+        {
+            const auto refusal = session.instrumentOutputs(identity).refusal;
+            add(command::instrumentOutputs, instrumentOutputsLabel(refusal), single && refusal.isEmpty());
+            if (const auto owner = output ? session.outputInstrument(identity) : identity; !session.outputChannels(owner).empty())
+                add(command::toggleOutputChannels, session.outputsOpen(owner) ? "Hide Output Channels" : "Show Output Channels", true);
+        }
+        if (!linked)
+        {
+            add(command::trackEffect, "Audio Effects...", true);
+            add(command::trackSends, "Sends...", trackRole::acceptsSends(role) && !recording);
+            add(command::trackBusOutput, "Output: " + session.audioOutputName(identity) + "...", true);
+            if (hybrid) add(command::trackOutput, "Audio Interface Output...", true);
+            // D93: the Tracks-menu actions on the clicked selection, one undo step each.
+            add(command::routeSelectionToNewBus, several ? "Route Selected to New Bus" : "Route to New Bus", !recording);
+            add(command::sendSelectionToNewFx, several ? "Send Selected to New FX Track" : "Send to New FX Track",
+                trackRole::acceptsSends(role) && !recording);
+        }
     }
 
     if (midiTrack)
@@ -545,6 +582,12 @@ juce::PopupMenu Arrangement::trackMenu(const juce::ValueTree& identity) const
 
     // Deleting the master is never offered: it is the document's fixed output stage.
     if (master) return menu;
+    if (output)
+    {
+        menu.addSeparator();
+        add(command::removeOutputChannel, several ? "Remove Output Channels" : "Remove Output Channel", !recording, false, palette::danger);
+        return menu;
+    }
     menu.addSectionHeader("Organise");
     add(command::saveTrackPreset, juce::String::fromUTF8("Save Track as Preset…"), single);
     add(command::hideSelectedTracks, several ? "Hide Selected Tracks" : "Hide Track", true);

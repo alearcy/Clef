@@ -103,12 +103,15 @@ juce::Colour foregroundFor(juce::Colour opaqueBackground);
 enum class Icon { select, draw, erase, paint, folder, chevronRight, chevronDown, plus, close, play, stop, record,
     rewind, loop, settings, metronome, punch, minus, fitWidth, fitHeight, marker, arrangement, chain, chainBroken,
     sendPre, sendPost, panelLeft, scissors, conductor, shape, capture, search, warning, chord, hidden, triplet, dotted,
-    trackMidi, trackAudio, reverse, muted, layers, gainLine, transpose, glue, freeze, range, sequencer, editor, racks, mixer, assistant, info, pin };
+    trackMidi, trackAudio, reverse, muted, layers, gainLine, transpose, glue, freeze, range, sequencer, editor, racks, mixer, assistant, info, pin, trackOutput };
 void drawIcon(juce::Graphics&, Icon, juce::Rectangle<float>, juce::Colour);
 // UI19: the one expand/collapse arrow. A chevron (right = closed, down = open) of `size` pixels centred in `area`;
 // 14 px is the smallest that reads as a control, 16 px in list rows and headers.
 inline void drawDisclosure(juce::Graphics& g, juce::Rectangle<float> area, bool open, juce::Colour colour, float size = 16.0f)
 { drawIcon(g, open ? Icon::chevronDown : Icon::chevronRight, area.withSizeKeepingCentre(size, size), colour); }
+// The one checkbox: a 16-px box with an `accent` tick, `disabled` when it cannot change. The toggle button and list
+// rows that carry a tick draw it.
+void paintCheckbox(juce::Graphics&, juce::Rectangle<float> box, bool ticked, bool enabled, float hover);
 // A caption naming a menu: a trailing "▾" in `text` is drawn as the chevron (the typed character is too small to read).
 // Uses the current font; text without the mark is drawn as it is.
 void drawMenuCaption(juce::Graphics&, const juce::String& text, juce::Rectangle<int> area, juce::Justification, juce::Colour);

@@ -173,6 +173,7 @@ ProjectSession::MixerLayout ProjectSession::mixerLayout(const juce::String& filt
     {
         const auto identity = track->state;
         const auto role = trackRole::read(identity);
+        if (linkedTrack::linkOf(*track)) continue; // D151: only its instrument's channels carry sound
         if (trackRole::isPinned(role) ? trackHidden(identity)
             : filtering ? !trackFilter::matches(trackName(identity), filter) : trackHidden(identity)) continue;
         if (trackRole::isPinned(role))
@@ -182,6 +183,9 @@ ProjectSession::MixerLayout ProjectSession::mixerLayout(const juce::String& filt
             dock.emplace_back(role == TrackRole::fx ? 0 : role == TrackRole::bus ? 1 : 2, identity);
             continue;
         }
+        auto instrument = role == TrackRole::output ? outputInstrument(identity) : juce::ValueTree();
+        if (instrument.isValid() && !filtering && outputsCollapsed(instrument, true)) continue;
+        if (role == TrackRole::hybrid && !outputChannels(identity).empty()) instrument = identity;
         const auto chain = path(identity[trackFolder::trackProperty].toString());
         if (const auto collapsed = collapsedAt(chain); collapsed >= 0)
         {
@@ -191,7 +195,7 @@ ProjectSession::MixerLayout ProjectSession::mixerLayout(const juce::String& filt
             continue;
         }
         open(chain);
-        layout.bank.push_back({ identity, chain });
+        layout.bank.push_back({ identity, chain, instrument });
     }
     // shortcut: an empty folder's column closes the bank instead of sitting beside its parent's
     // members; place it in arrangement order if nested empty folders become common.
@@ -226,8 +230,10 @@ bool ProjectSession::folderIsAncestor(const juce::String& candidate, const juce:
         if (current == candidate) return true;
     return false;
 }
-juce::Result ProjectSession::createFolder(const juce::String& name, const std::vector<juce::ValueTree>& members)
+juce::Result ProjectSession::createFolder(const juce::String& name, const std::vector<juce::ValueTree>& requested)
 {
+    std::vector<juce::ValueTree> members;
+    if (const auto refused = withoutOutputs(requested, members); refused.failed()) return refused;
     const auto trimmed = name.trim();
     if (trimmed.isEmpty()) return juce::Result::fail("Enter a folder name.");
     juce::Array<te::AudioTrack*> targets;
@@ -251,6 +257,7 @@ juce::Result ProjectSession::createFolder(const juce::String& name, const std::v
     list.addChild(definition, -1, &history);
     for (auto* track : targets)
         track->state.setProperty(trackFolder::trackProperty, folderID, &history);
+    gatherOutputs(); // D150
     modified = true;
     selectedFolderID = folderID;
     return juce::Result::ok();
@@ -306,6 +313,7 @@ juce::Result ProjectSession::placeTrack(const juce::ValueTree& identity, int bef
 {
     auto* track = resolveTrack(identity);
     if (track == nullptr) return juce::Result::fail("Track no longer exists.");
+    if (trackRole::read(track->state) == TrackRole::output) return juce::Result::fail(outputStaysMessage); // D150
     if (trackRole::read(track->state) == TrackRole::bus)
         return juce::Result::fail("A bus channel already stands for its folder and cannot be dragged.");
     if (trackRole::isPinned(trackRole::read(track->state)))
@@ -389,8 +397,10 @@ juce::Result ProjectSession::placeTrack(const juce::ValueTree& identity, int bef
     modified = true;
     return juce::Result::ok();
 }
-juce::Result ProjectSession::placeTracks(const std::vector<juce::ValueTree>& identities, int beforeTrackIndex, const juce::String& folderID)
+juce::Result ProjectSession::placeTracks(const std::vector<juce::ValueTree>& requested, int beforeTrackIndex, const juce::String& folderID)
 {
+    std::vector<juce::ValueTree> identities; // D150: output channels follow their instruments
+    if (const auto refused = withoutOutputs(requested, identities); refused.failed()) return refused;
     if (identities.size() <= 1)
         return identities.empty() ? juce::Result::ok() : placeTrack(identities.front(), beforeTrackIndex, folderID);
     const auto tracks = channelTracks(*edit);
@@ -644,8 +654,10 @@ void ProjectSession::restoreSavedOutput(te::AudioTrack& track, const juce::Strin
     // No usable saved route (or its channel is gone): the main output is the master.
     routeToMainOutput(track);
 }
-juce::Result ProjectSession::moveTracksToFolder(const std::vector<juce::ValueTree>& members, const juce::String& folderID)
+juce::Result ProjectSession::moveTracksToFolder(const std::vector<juce::ValueTree>& requested, const juce::String& folderID)
 {
+    std::vector<juce::ValueTree> members;
+    if (const auto refused = withoutOutputs(requested, members); refused.failed()) return refused;
     if (members.empty()) return juce::Result::fail("Select a track to move.");
     FolderInfo destination;
     if (folderID.isNotEmpty())
@@ -683,6 +695,7 @@ juce::Result ProjectSession::moveTracksToFolder(const std::vector<juce::ValueTre
         else track->state.setProperty(trackFolder::trackProperty, folderID, &history);
         applyFolderRouting(*track, folderID, current);
     }
+    gatherOutputs(); // D150
     modified = true;
     return juce::Result::ok();
 }
@@ -894,7 +907,9 @@ juce::Result ProjectSession::setFolderHeight(const juce::String& id, int height)
 }
 bool ProjectSession::trackHidden(const juce::ValueTree& identity) const
 {
-    return identity[trackFolder::trackHidden].toString().getIntValue() != 0;
+    if (identity[trackFolder::trackHidden].toString().getIntValue() != 0) return true;
+    const auto instrument = edit ? outputChannel::instrumentState(edit->state, identity) : juce::ValueTree(); // D150: hidden with its instrument
+    return instrument.isValid() && instrument[trackFolder::trackHidden].toString().getIntValue() != 0;
 }
 juce::Result ProjectSession::setTracksHidden(const std::vector<juce::ValueTree>& tracks, bool hidden)
 {
@@ -984,6 +999,7 @@ juce::Result ProjectSession::recallViewPreset(int slot)
 }
 bool ProjectSession::pinnedTop(const juce::ValueTree& identity) const
 {
+    if (const auto instrument = edit ? outputChannel::instrumentState(edit->state, identity) : juce::ValueTree(); instrument.isValid()) return pinnedTop(instrument); // D150
     return identity[trackFolder::trackPinnedTop].toString().getIntValue() != 0
         && identity[trackFolder::trackProperty].toString().isEmpty() && !trackRole::isPinned(trackRole::read(identity));
 }
@@ -1000,6 +1016,7 @@ juce::Result ProjectSession::setPinnedTop(const std::vector<juce::ValueTree>& tr
     {
         auto* track = resolveTrack(identity);
         if (track == nullptr) return juce::Result::fail("Track no longer exists.");
+        if (trackRole::read(track->state) == TrackRole::output) return juce::Result::fail(outputStaysMessage); // D150
         if (trackRole::isPinned(trackRole::read(track->state)))
             return juce::Result::fail("Buses, FX returns and the master stay in the bottom block.");
         if (track->state[trackFolder::trackProperty].toString().isNotEmpty())

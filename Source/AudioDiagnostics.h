@@ -49,7 +49,9 @@ public:
 
     // About 10 Hz. A new device, rate, buffer or project starts a new session (the old one is summarised).
     // `placeOf` names a plugin the probe recorded, empty once it is gone; asked only when something happened.
-    void update(const Device&, const juce::String& project, const std::function<std::optional<Place>(const void*)>& placeOf);
+    // While a project is `opening` nothing counts: its plugins load and its graph starts, and a late block then is no
+    // dropout of the music. The session counts from the first update after it.
+    void update(const Device&, const juce::String& project, const std::function<std::optional<Place>(const void*)>& placeOf, bool opening = false);
     void reset(const juce::String& reason);
     // Summarises the current session (closing the project, quitting).
     void finish();
@@ -62,6 +64,7 @@ public:
 
 private:
     void startSession(const Device&, const juce::String& project, const juce::String& reason);
+    void countFromHere(const std::optional<int>& xruns);
     void writeSummary();
     void addDuration(float ms);
     void updateStatistics();

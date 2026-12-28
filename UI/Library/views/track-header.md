@@ -118,3 +118,19 @@ row, unavailable while a folder disables the track; the folder menu carries Disa
 ## Bounce in Place (D82)
 On part tracks the context menu's Play and Record section carries Bounce in Place… and Bounce in Place Again after
 the freeze row; they act on the selected tracks' parts, whole. See [bounce](../views/bounce.md).
+
+## Instrument outputs (D150)
+Snapshot `snapshots/instrument-outputs-headers.png`. An instrument with output channels has a 16-px disclosure arrow before its glyph; while
+any track of the list has one, every MIDI and audio track keeps that column, so the names stay aligned. The channels are rows one step in, with a
+[rail](../components/hierarchy-rail.md) in the instrument's colour, the `trackOutput` glyph, M, S, A n and the meter. Closed, "3 outputs" follows
+the name in 11-px `secondary`. A missing output shows the warning glyph in `danger` and "No output 5" after the name. The arrow neither selects
+the track nor changes the mixer. The menu of an output channel leaves out what would part it from its instrument (hide, pin, folders, disable,
+delete, record, preset) and ends with Remove Output Channel in `danger`.
+
+## Linked MIDI tracks (D151)
+[D151](https://claude.ai/artifact/LriNwLTwd4vrSxro5vDbYo); snapshots `snapshots/linked-tracks-rows.png`, `linked-tracks-muted.png`, `linked-tracks-soloed.png`, `linked-tracks-lost.png`. A MIDI
+track that plays another track's instrument says which after its name, in 11-px `secondary`: "Strings · Ch 3", or "Strings muted" while its
+instrument silences it (its own M stays off). It has no level meter: the sound is on the instrument's track. Without an instrument the glyph is
+the warning in `danger`, the note is "No instrument · Ch 3" in `danger` and the tooltip gives the reason. Its parts are attenuated like a disabled
+track's while the instrument is muted or lost, or while only other tracks of the same instrument are soloed. The menu leaves out effects, sends,
+outputs, Resample and audio import, and has Play Another Track's Instrument…, Set Linked MIDI Channel… and Unlink Instrument in `danger`.

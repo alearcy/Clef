@@ -47,9 +47,20 @@ inline int sendsWidth(const Node& node)
     return juce::roundToInt(std::ceil(width));
 }
 
+// A rail is as wide as its labels need: D150's output channels put their names on Rack Out.
+inline int railWidth(const Node& node)
+{
+    float width = 52;
+    const auto font = style::font(style::metrics::small);
+    for (const auto* pins : { &node.inputs, &node.outputs })
+        for (const auto& pin : *pins) width = std::max(width, juce::TextLayout::getStringWidth(font, pin.name) + 14.0f);
+    if (node.caption.isNotEmpty()) width = std::max(width, juce::TextLayout::getStringWidth(font, node.caption) + 14.0f); // D151
+    return juce::roundToInt(std::ceil(std::min(width, 120.0f)));
+}
+
 inline int nodeWidth(const Node& node)
 {
-    if (isEnd(node)) return 52;
+    if (isEnd(node)) return railWidth(node);
     if (node.type == rackNode::gainType) return 210;
     if (node.type == rackNode::crossoverType) return 330;
     if (node.type == rackNode::mixType) return 168;
@@ -72,6 +83,7 @@ inline int nodeWidth(const Node& node)
     if (node.type == rackNode::lfoType) return 400;
     if (node.type == rackNode::envelopeType) return 480;
     if (node.type == rackNode::pumpType) return 440;
+    if (node.type == rackNode::linkType) return 230;
     return 184;
 }
 
@@ -100,6 +112,7 @@ inline int nodeHeight(const Node& node)
     if (node.type == rackNode::envelopeType) body = std::max(body, 26 + 24 + 70 + 58 + 26 + node.modTargets.size() * 18 + 8);
     if (node.type == rackNode::pumpType) body = std::max(body, 26 + 28 + 72 + 68 + node.modTargets.size() * 18 + 8);
     if (node.plugin) body = std::max(body, pluginBody) + (node.exposed.size() + exposedPerRow - 1) / exposedPerRow * exposedRow;
+    if (node.type == rackNode::linkType) body = std::max(body, 104);
     if (node.missing) body = std::max(body, 96); // D59.5: the caption and Replace… under the pins
     return body;
 }
@@ -144,6 +157,7 @@ inline juce::String kindOf(const Node& node)
     if (node.plugin) return node.quarantined ? "quarantined" : node.missing ? "missing" : "plugin";
     if (node.type == rackNode::emptyType) return node.caption.isNotEmpty() ? node.caption : juce::String("empty");
     if (node.type == rackNode::midiMergeType) return "routing";
+    if (node.type == rackNode::linkType) return "Linked"; // D151
     if (rackNode::isMidiType(node.type)) return "MIDI FX";
     if (node.type == rackNode::pumpType) return "FX " + juce::String::fromUTF8("·") + " modulator";
     if (node.modulator) return "modulator";

@@ -1,4 +1,5 @@
 #include "ProjectSession.h"
+#include "LinkedTracks.h"
 #include "AppClipboard.h"
 #include "AudioAnalysis.h"
 #include "AudioQuantise.h"
@@ -485,6 +486,8 @@ juce::Result ProjectSession::placeRange(const AppClipboard::Range& copiedRange, 
             if (trackKind::isAudio(targets[static_cast<size_t>(part.track)]->state)) return juce::Result::fail(trackKind::midiPartRefusal);
             continue;
         }
+        if (const auto* target = dynamic_cast<te::AudioTrack*>(targets[static_cast<size_t>(part.track)]); target != nullptr && linkedTrack::linkOf(*target))
+            return juce::Result::fail(linkedAudioMessage); // D151
         references[i] = part.state[te::IDs::source].toString();
         if (projectPackage::resolve(mediaRoot(), references[i]) != part.file)
             if (auto adopted = adoptMediaFile(part.file, references[i]); adopted.failed()) return adopted;

@@ -2,6 +2,7 @@
 // Private to the files split from ProjectSession.cpp: helpers more than one of them uses.
 #include "ProjectSession.h"
 #include "TrackDisable.h"
+#include "LinkedTracks.h"
 #include "AudioRecordQueue.h"
 #include "SessionRecovery.h"
 #include "TrackFilter.h"
@@ -37,6 +38,8 @@ namespace te = tracktion;
 
 namespace composer
 {
+// D150 (ProjectSessionOutputs.cpp): the rack instance an output channel plays.
+te::RackInstance* outputInstance(te::AudioTrack& channel);
 // D45: marker lane list on the edit root and the composer properties on each MarkerClip.
 inline const juce::Identifier markerLaneList ("COMPOSERMARKERLANES"), markerLaneItem ("LANE"),
     markerLaneId ("id"), markerLaneName ("name"), markerLaneHeightId ("height"), markerLaneCollapsedId ("collapsed"),
@@ -48,6 +51,7 @@ int auxBusOf(te::AuxReturnPlugin& ret);
 // True when routing source into destination would close a feedback loop.
 // D93: buses take sends too, so the walk follows outputs and aux sends together.
 bool routingWouldCycle(te::AudioTrack& source, te::AudioTrack& destination);
+bool channelReaches(te::AudioTrack& from, te::AudioTrack& target); // the same walk, through sidechains, outputs and links too
 // One message-thread registration on the selected channel's own Tracktion meter. The meter sums
 // post-fader on the audio thread; this client only reads and clears the peaks for display.
 // The plugin reference keeps the measurer alive until the client is removed, even after its

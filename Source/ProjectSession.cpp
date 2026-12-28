@@ -33,6 +33,7 @@
 #include <stdexcept>
 #include <unordered_set>
 #include "ProjectSessionHelpers.h"
+#include "OutputChannels.h"
 
 namespace te = tracktion;
 namespace composer
@@ -332,6 +333,7 @@ juce::Array<juce::PluginDescription> ProjectSession::instruments() const
 juce::String ProjectSession::instrumentName(const juce::ValueTree& target) const
 {
     auto* track = resolveTrack(target);
+    if (track != nullptr) if (const auto link = trackLink(track->state)) return link->label(); // D151
     if (auto* p = instrument(track)) return p->getName() + (p->isMissing() ? " (missing)" : "");
     if (auto* rack = track != nullptr ? instrumentRackOf(*track) : nullptr) return rack->type->rackName.get();
     return "None";
@@ -391,6 +393,7 @@ void ProjectSession::cancelInstrumentLoad()
     stopTimer();
     pendingInstrument = nullptr;
     pendingTrack = {};
+    addingToRack = false;
     loadStatus.clear();
     instrumentQueue.clear();
     finishInstrumentStep(juce::Result::fail("The instrument load was cancelled."));
@@ -462,19 +465,38 @@ void ProjectSession::placeInstrument()
             {
                 edit->getUndoManager().beginNewTransaction("Add instrument to rack");
                 pendingInstrument->state.removeProperty("composerInstrument", nullptr);
-                if (!addToInstrumentRack(*rack->type, *pendingInstrument))
+                // D150: with output channels the rack came with them, so its one instrument is replaced and the
+                // channels keep their numbers. An instrument chosen in the rack itself still joins it.
+                te::Plugin* only = nullptr;
+                int instruments = 0;
+                for (auto* node : rack->type->getPlugins()) if (node->isSynth()) { only = node; ++instruments; }
+                const bool replaces = !addingToRack && instruments == 1 && !outputChannel::channelsOf(*track).empty();
+                if (replaces ? !replaceRackInstrument(*track, *rack->type, *only, *pendingInstrument)
+                             : !addToInstrumentRack(*rack->type, *pendingInstrument))
                 {
                     loadStatus = "Failed to add " + plugin->getName() + " to the rack.";
                     break;
                 }
+                // D151: in a linked track's rack it takes the place of the link.
+                if (const auto link = linkedTrack::linkOf(*track))
+                {
+                    const auto fed = removeLinkNode(*track);
+                    for (const auto* connection : rack->type->getConnections())
+                        if (connection->destID.get() == plugin->itemID && connection->destPin.get() == 0) { rack->type->removeConnection(connection->sourceID.get(), connection->sourcePin.get(), plugin->itemID, 0); break; }
+                    for (const auto& [source, pin] : fed) rack->type->addConnection(source, pin, plugin->itemID, 0);
+                }
+                adoptLinks(*track, plugin);
+                if (!replaces) adoptOutputs(*track, *rack->type, *pendingInstrument);
+                reconcileOutputs();
                 modified = true;
                 loadStatus = "Added " + plugin->getName() + " to " + rack->type->rackName.get();
                 if (instrumentQueue.empty()) showOnLoad(*plugin);
                 break;
             }
             edit->getUndoManager().beginNewTransaction("Replace instrument");
-            if (auto* old = instrument(track)) { old->windowState->closeWindowExplicitly(); old->deleteFromParent(); pruneSidechains(); }
+            if (auto* old = instrumentSlot(track)) { old->windowState->closeWindowExplicitly(); old->deleteFromParent(); pruneSidechains(); }
             track->pluginList.insertPlugin(pendingInstrument, 0, nullptr);
+            adoptLinks(*track, plugin); // D151
             // Instruments are the first FX slot, independent of an existing audio destination.
             if (midiRoute(*track).isNotEmpty()) routeToMainOutput(*track);
             modified = true;
@@ -496,6 +518,7 @@ void ProjectSession::timerCallback()
         loadStatus = "Failed to load instrument: " + plugin->getLoadError() + ". Previous instrument retained.";
         pendingInstrument = nullptr;
         pendingTrack = {};
+        addingToRack = false;
         instrumentQueue.clear();
         finishInstrumentStep(juce::Result::fail(loadStatus));
         return;
@@ -504,6 +527,7 @@ void ProjectSession::timerCallback()
     else runUndoStep(instrumentStep, [this] { placeInstrument(); return !loadStatus.startsWith("Failed"); });
     pendingInstrument = nullptr;
     pendingTrack = {};
+    addingToRack = false;
     finishInstrumentStep(loadStatus.startsWith("Failed") ? juce::Result::fail(loadStatus) : juce::Result::ok());
     // D93: a multi-track load continues with the next track once this one has finished.
     while (!instrumentQueue.empty())
@@ -526,11 +550,13 @@ juce::Result ProjectSession::removeInstrument()
         // The rack's definition goes with its one instance; undo restores both.
         stop();
         edit->getUndoManager().beginNewTransaction("Remove instrument rack");
-        removeRack(*edit, *rack);
+        const auto result = removeInstrumentRack(*rack);
+        reconcileOutputs();
         pruneSidechains();
         modified = true;
-        return juce::Result::ok();
+        return result;
     }
+    if (selectedTrack() != nullptr && linkedTrack::linkOf(*selectedTrack())) return unlinkInstrument(selectedTrackIdentity()); // D151
     if (auto* p = instrument(selectedTrack()))
     {
         stop();
@@ -545,10 +571,14 @@ juce::Result ProjectSession::removeInstrument()
 }
 juce::Result ProjectSession::showInstrumentEditor()
 {
-    if (selectedTrack() != nullptr && instrumentRackOf(*selectedTrack()) != nullptr)
+    // D151: a linked track opens the window of the instrument it plays, in a rack or not.
+    const auto link = selectedTrack() != nullptr ? linkedTrack::linkOf(*selectedTrack()) : linkedTrack::Link();
+    if (link) if (const auto state = trackLink(selectedTrack()->state); state->problem.isNotEmpty()) return juce::Result::fail(state->problem);
+    auto* host = link ? linkedTrack::trackOf(*edit, link) : selectedTrack();
+    if (!link && host != nullptr && instrumentRackOf(*host) != nullptr)
         return juce::Result::fail("An instrument rack is edited in the FX Racks tab.");
-    if (selectedTrack() != nullptr && trackDisabled(selectedTrack()->state)) return juce::Result::fail(trackDisable::message); // D83
-    auto* p = instrument(selectedTrack());
+    if (host != nullptr && trackDisabled(host->state)) return juce::Result::fail(trackDisable::message); // D83
+    auto* p = link ? dynamic_cast<te::ExternalPlugin*>(linkedTrack::instrumentOf(*edit, link)) : instrument(host);
     if (p && p->isDisabled()) return juce::Result::fail(quarantineMessage(p->getName(), quarantine->reason(p->getIdentifierString())));
     if (!p || !p->getAudioPluginInstance()) return juce::Result::fail("Instrument unavailable. Scan plugins and load or replace the instrument.");
     p->showWindowExplicitly();
@@ -1143,6 +1173,7 @@ juce::Result ProjectSession::moveParts(const std::vector<juce::ValueTree>& ident
         if (!trackRole::acceptsClips(trackRole::read(tracks[track]->state)))
             return juce::Result::fail("Routing channels and the master cannot hold MIDI or audio parts.");
         if (midi && trackKind::isAudio(tracks[track]->state)) return juce::Result::fail(trackKind::midiPartRefusal);
+        if (!midi && linkedTrack::linkOf(*tracks[track])) return juce::Result::fail(linkedAudioMessage); // D151
         moves.push_back({ part, midi, track, start });
     }
     if (moves.empty() || (trackOffset == 0 && std::abs(beatOffset) < 1.0e-9)) return juce::Result::ok();
@@ -1410,6 +1441,8 @@ juce::Colour ProjectSession::trackColour(const juce::ValueTree& target) const
     if (track == nullptr) return defaultTrackColour;
     if (const auto colour = track->getColour(); colour.getAlpha() > 0)
         return colour;
+    // D150: an output channel without a colour of its own wears its instrument's.
+    if (const auto owner = outputInstrument(track->state); owner.isValid()) return trackColour(owner);
     // Tracktion stores the colour through IDs::colour with the Edit UndoManager;
     // missing values and explicit transparent values both mean "no custom colour".
     // D52: derived, never written: leaving the folder or recolouring it updates the child.
@@ -1420,6 +1453,7 @@ juce::Colour ProjectSession::trackColour(const juce::ValueTree& target) const
 bool ProjectSession::trackHasColour(const juce::ValueTree& target) const
 {
     if (trackHasCustomColour(target)) return true;
+    if (const auto owner = outputInstrument(target); owner.isValid()) return trackHasColour(owner);
     for (auto id = trackFolder(target); id.isNotEmpty(); id = folder(id).parent)
         if (folder(id).colour.getAlpha() > 0) return true;
     return false;
@@ -1564,6 +1598,9 @@ juce::Result ProjectSession::deleteTracksInTransaction(const std::vector<juce::V
     juce::Array<te::AudioTrack*> targets;
     for (const auto& identity : identities)
         for (auto* track : all) if (track->state == identity) { targets.addIfNotAlreadyThere(track); break; }
+    // D150: an instrument's output channels go with it.
+    for (int i = 0, count = targets.size(); i < count; ++i)
+        for (auto* channel : outputChannel::channelsOf(*targets[i])) targets.addIfNotAlreadyThere(channel);
     // Defensive: no path (folder deletion included) may remove the master channel.
     targets.removeIf([](auto* track) { return trackRole::read(track->state) == TrackRole::master; });
     if (targets.isEmpty()) return juce::Result::ok();
@@ -1594,6 +1631,13 @@ juce::Result ProjectSession::deleteTracksInTransaction(const std::vector<juce::V
         if (std::none_of(targets.begin(), targets.end(), [&](auto* track) { return track->state == selected; }))
             survivors.push_back(selected);
     const bool activeDeleted = std::any_of(targets.begin(), targets.end(), [&](auto* track) { return track->state == activeTrack; });
+    for (auto* track : targets)
+        for (auto* linked : linkedTrack::tracksOf(*track)) // D151: they stay, and say what they lost
+        {
+            linkedTrack::linkOf(*linked).node->state.setProperty(rackNode::linkNameID, track->getName(), &edit->getUndoManager());
+            if (!targets.contains(linked) && trackFrozen(linked->state)) thawTrack(*linked, &edit->getUndoManager()); // its file goes with the instrument
+        }
+    for (auto* track : targets) if (outputChannel::is(track->state)) detachOutput(*track);
     for (auto* track : targets) edit->deleteTrack(track);
     // D58: a deleted source or host takes its sidechain links with it, in this undo step.
     pruneSidechains();

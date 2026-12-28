@@ -11,9 +11,13 @@ namespace composer
 juce::Result validateArticulationBase(te::Edit& edit, te::AutomatableParameter& parameter, float value);
 te::RackType::Ptr findRack(te::Edit& edit, const juce::String& id);
 te::Plugin* findNode(te::RackType& rack, const juce::String& id);
+// Takes a node out of its rack, its cables first. Left to Tracktion, the cables go from inside the node's own removal:
+// undo then restores them in another order, and the steps before it, which work by position, undo the wrong items.
+void deleteNode(te::RackType& rack, te::Plugin& node);
 // D59.3a: a rack in the Plugin slot, where MIDI nodes and instruments belong.
 bool isInstrumentRack(te::Edit& edit, te::RackType& rack);
 rackNode::MorphNode* morphOf(te::RackType& rack);
+te::RackInstance* instrumentRackOf(te::AudioTrack&); // ProjectSession.cpp
 // Never drawn as nodes: a split's outlets and the D59.4 snapshot holder.
 bool isHidden(const te::Plugin& plugin);
 // A new rack: no cables (the user wires In and Out), with its macros.

@@ -4,6 +4,7 @@
 #include "ArticulationValidation.h"
 #include "RackModulatorNodes.h"
 #include "MorphRender.h"
+#include "OutputChannels.h"
 
 namespace te = tracktion;
 
@@ -1279,6 +1280,14 @@ std::vector<HeldCable> cablesAt(te::RackType& rack, te::EditItemID node)
     return held;
 }
 
+// The track whose Plugin slot holds this rack, if one does.
+te::AudioTrack* findOwner(te::Edit& edit, te::RackType& rack)
+{
+    for (auto* track : te::getAudioTracks(edit))
+        if (auto* instance = instrumentRackOf(*track); instance != nullptr && te::EditItemID::fromProperty(instance->state, te::IDs::rackType) == rack.itemID) return track;
+    return nullptr;
+}
+
 // Re-cables `held` onto `node`, skipping pins it does not have.
 void recable(te::RackType& rack, te::EditItemID node, const std::vector<HeldCable>& held)
 {
@@ -1302,6 +1311,16 @@ void remapRackReferences(juce::ValueTree tree, const te::EditItemID::IDMap& map)
         return found != map.end() ? found->second.toString() : id;
     };
     if (tree.hasProperty(rackNode::outletOfID)) tree.setProperty(rackNode::outletOfID, mapped(tree[rackNode::outletOfID].toString()), nullptr);
+    // D150: an output channel's instrument track and node.
+    for (const auto& link : { outputChannel::instrumentID, outputChannel::nodeID })
+        if (tree.hasProperty(link)) tree.setProperty(link, mapped(tree[link].toString()), nullptr);
+    // D151: a link to an instrument that did not come along leads nowhere, never to a track that has the same number here.
+    for (const auto& link : { rackNode::linkTrackID, rackNode::linkInstrumentID })
+        if (tree.hasProperty(link))
+        {
+            const auto found = map.find(te::EditItemID::fromString(tree[link].toString()));
+            tree.setProperty(link, found != map.end() ? found->second.toString() : juce::String(), nullptr);
+        }
     if (tree.hasProperty(powerMacroID)) tree.setProperty(powerMacroID, mapped(tree[powerMacroID].toString()), nullptr);
     for (const bool b : { false, true })
     {
@@ -1336,7 +1355,16 @@ juce::ValueTree ProjectSession::rackPreset(const juce::String& rackID) const
     juce::ValueTree preset(rackPresetType);
     preset.setProperty(presetVersionID, 1, nullptr);
     preset.setProperty(presetKindID, isInstrumentRack(*edit, *type) ? "instrument" : "effect", nullptr);
-    preset.appendChild(type->state.createCopy(), nullptr);
+    auto copy = type->state.createCopy();
+    // D150: a rack preset holds the rack alone, so the Rack Out inputs of its output channels stay behind.
+    for (int i = copy.getNumChildren(), outputs = type->getOutputNames().size(); --i >= 0;)
+    {
+        const auto child = copy.getChild(i);
+        if (child.hasType(te::IDs::OUTPUT)) { if (outputs-- > 3) copy.removeChild(i, nullptr); }
+        else if (child.hasType(te::IDs::CONNECTION) && !te::EditItemID::fromProperty(child, te::IDs::dst).isValid() && static_cast<int>(child[te::IDs::dstPin]) > 2)
+            copy.removeChild(i, nullptr);
+    }
+    preset.appendChild(copy, nullptr);
     return preset;
 }
 
@@ -1438,9 +1466,12 @@ juce::Result ProjectSession::replaceRackNode(const juce::String& rackID, const j
     const auto at = type->getPluginPosition(old);
     const auto held = cablesAt(*type, old->itemID);
     old->windowState->closeWindowExplicitly();
-    old->deleteFromParent();
+    deleteNode(*type, *old);
     if (!type->addPlugin(plugin, at, false)) { history.undoCurrentTransactionOnly(); return juce::Result::fail("The plugin cannot live in a rack."); }
     recable(*type, plugin->itemID, held);
+    // D150: the instrument that takes a missing one's place takes its output channels too.
+    if (auto* owner = findOwner(*edit, *type); owner != nullptr && plugin->isSynth()) { adoptOutputs(*owner, *type, *plugin); adoptLinks(*owner, plugin.get()); }
+    reconcileOutputs();
     history.beginNewTransaction();
     modified = true;
     showOnLoad(*plugin);
@@ -1466,7 +1497,7 @@ juce::Result ProjectSession::placeOnEmptyNode(const juce::String& rackID, const 
         if (cable.outgoing) type->removeConnection(plugin->itemID, cable.ownPin, cable.other, cable.otherPin);
         else type->removeConnection(cable.other, cable.otherPin, plugin->itemID, cable.ownPin);
     }
-    empty->deleteFromParent();
+    deleteNode(*type, *empty);
     type->setPluginPosition(type->getPlugins().indexOf(plugin.get()), at);
     recable(*type, plugin->itemID, held);
     history.beginNewTransaction();

@@ -1000,7 +1000,7 @@ std::set<size_t> Arrangement::automationSelection(const juce::ValueTree& track, 
 }
 void Arrangement::showAutomationPicker(const juce::ValueTree& track, juce::Component* anchor, bool region)
 {
-    if (!track.isValid() || !session.automationTarget(track, "channel/volume")) return;
+    if (!track.isValid() || session.automationTargets(track).empty()) return; // D151: a linked track without MIDI nodes has none
     if (anchor == nullptr)
         for (auto& c : timeline->controls)
             if (c->target == track && c->isVisible()) anchor = c->automationToggle.isVisible() ? static_cast<juce::Component*>(&c->automationToggle) : c.get();

@@ -1,6 +1,7 @@
 #pragma once
 #include <juce_data_structures/juce_data_structures.h>
 #include "TrackFolders.h"
+#include "TrackRouting.h"
 
 // D83: a disabled track leaves the playback and render graphs and its hosted plugins are unloaded. The state is
 // a property on the track, or on a folder definition (it then covers every member, nested folders and the
@@ -57,6 +58,9 @@ inline juce::String byFolder(const juce::ValueTree& edit, const juce::ValueTree&
 
 inline bool effective(const juce::ValueTree& edit, const juce::ValueTree& track)
 {
-    return own(track) || byFolder(edit, track).isNotEmpty();
+    if (own(track) || byFolder(edit, track).isNotEmpty()) return true;
+    // D150: an instrument's output channels are disabled with it.
+    const auto instrument = outputChannel::instrumentState(edit, track);
+    return instrument.isValid() && (own(instrument) || byFolder(edit, instrument).isNotEmpty());
 }
 }

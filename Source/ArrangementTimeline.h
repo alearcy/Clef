@@ -244,6 +244,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
         {
             // The meter always owns a full-height column at the right edge; the controls sit left of it.
             meter.setBounds(getWidth() - HeaderMeter::width - 2, 2, HeaderMeter::width, std::max(4, getHeight() - 4));
+            meter.setVisible(!timeline.owner.session.isLinkedTrack(target)); // D151: its sound is on the instrument's track
             // UI10.5: every control on the name line, in the list's shared columns (kit layout).
             const bool masterRow = isMaster();
             const auto kind = Timeline::headerKind(role(), folderHeader);
@@ -261,7 +262,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
             mono.setVisible(masterRow && !layout.mono.isEmpty());
             mono.setBounds(layout.mono);
             place(freeze, style::HeaderSlot::freeze, hybrid());
-            place(power, style::HeaderSlot::power, !masterRow);
+            place(power, style::HeaderSlot::power, !masterRow && role() != ProjectSession::TrackRole::output);
             place(arm, style::HeaderSlot::arm, hybrid());
             place(monitor, style::HeaderSlot::monitor, hybrid());
             place(notes, style::HeaderSlot::notes, midi());
@@ -757,8 +758,14 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
         bool takeLane() const { return take >= 0; }
         bool macroLane() const { return laneOf >= 0 && automation.isEmpty() && !addLane && take < 0; }
         bool automationLane() const { return laneOf >= 0 && automation.isNotEmpty(); }
+        int outputs = 0;  // D150: how many output channels this instrument track has
         int owner() const { return track >= 0 ? track : laneOf; }
     };
+    // D150: while an instrument has output channels, MIDI and audio rows leave room for its arrow, so the names line up.
+    static constexpr int outputArrowWidth = 16;
+    bool outputArrows = false;
+    int arrowRoom(ProjectSession::TrackRole role) const { return outputArrows && trackRole::acceptsClips(role) ? outputArrowWidth : 0; }
+    juce::Rectangle<float> outputArrowArea(int row) const; // empty for a row without output channels
     // D59.2: the lane's header grid of pinned macros, one per channel with an open lane.
     std::map<juce::String, std::unique_ptr<PinnedMacroGrid>> laneGrids;
     // D61: automation lanes. One header per open lane, one "+ Lane" button per gap, keyed by
@@ -1973,6 +1980,14 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
         if (const int x = pointer.x - owner.viewport.getViewPositionX(); x >= 0 && x < labelWidth)
         {
             const int row = rowAt(static_cast<float>(pointer.y));
+            if (outputArrowArea(row).expanded(2.0f).contains(pointer.toFloat())) // D150
+            {
+                const auto track = owner.session.trackIdentity(rows[static_cast<size_t>(row)].track);
+                return (owner.session.outputsCollapsed(track, false) ? "Show the output channels of " : "Hide the output channels of ") + owner.session.trackName(track);
+            }
+            if (row >= 0 && rows[static_cast<size_t>(row)].track >= 0)
+                if (const auto missing = owner.session.missingOutput(owner.session.trackIdentity(rows[static_cast<size_t>(row)].track)); missing.isNotEmpty())
+                    return "This instrument has n" + missing.substring(1) + ". The channel is silent.";
             // D149: the icon says its name and the kind it stands in for.
             if (const auto icon = shownHeaderIcon(row); icon.isNotEmpty() && headerIconArea(row).contains(pointer.toFloat()))
             {
@@ -1980,6 +1995,11 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
                 return style::trackIcon::find(icon)->name + ", " + (entry.isFolder ? juce::String("folder")
                     : trackKind::isAudio(owner.session.trackIdentity(entry.track)) ? juce::String("audio track") : juce::String("MIDI track"));
             }
+            if (row >= 0 && rows[static_cast<size_t>(row)].track >= 0) // D151
+                if (const auto link = owner.session.trackLink(owner.session.trackIdentity(rows[static_cast<size_t>(row)].track)))
+                    return link->problem.isNotEmpty() ? link->problem
+                        : headerNameTooltip(row) + (headerNameTooltip(row).isEmpty() ? "" : "\n") + "Plays " + link->instrumentName + " on " + link->trackName
+                              + ", channel " + juce::String(link->channel) + (link->silence.isEmpty() ? juce::String(".") : ". Silent: " + link->silence + ".");
             return headerNameTooltip(row);
         }
         const auto part = partAt(pointer.toFloat());

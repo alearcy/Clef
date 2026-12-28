@@ -64,3 +64,11 @@ editable. Its meter is blank (the channel is out of the graph). Snapshot `snapsh
 Strips of tracks that hold parts show the [freeze button](../components/freeze-button.md) in the TRACK row, beside
 monitoring (composer request 2026-12-21: more room there than among M / S). When the TRACK section is hidden it falls
 back to the bottom row, in quarters (disable, freeze, M, S). A frozen strip's arm and monitor are disabled.
+
+## Instrument outputs (D150)
+Snapshot `snapshots/instrument-outputs-mixer.png`. The output channels of an instrument stand to its right, in output order, under one 18-px
+bar in the folder bars' neutral grey that spans the group: disclosure arrow, instrument name in bold, "3 outputs" at the right. Closed, only the
+instrument stays and its bar reads "▸ 3 outputs". A click opens or closes the mixer's channels only; a search finds closed ones.
+An output strip has freeze, M and S (no power button, arm, monitor or Plugin slot), a source row naming its output, and the `trackOutput`
+glyph in the icon row. A missing output shows the warning glyph, dims the fader, knobs and readouts, and says "This instrument has no output 5.
+The channel is silent."

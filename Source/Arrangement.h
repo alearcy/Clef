@@ -318,6 +318,8 @@ private:
     friend struct LoadTestChecks; // E08: the same, at project scale
     friend struct PartSelectionChecks; // the title band and the selection tone
     friend struct TrackIconChecks; // D149
+    friend struct InstrumentOutputUIChecks; // D150
+    friend struct LinkedTrackUIChecks; // D151
     friend struct GlueUIChecks; // D79: the Glue stroke and snapshots
     // D05 check hooks into the timeline: part geometry, the left trim, the drop ghosts and the call-out.
     juce::Rectangle<float> partBounds(const PartInfo&) const;

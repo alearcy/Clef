@@ -146,6 +146,7 @@ juce::String roleName(const ProjectSession& session, const juce::ValueTree& iden
         case ProjectSession::TrackRole::fx: return "fx";
         case ProjectSession::TrackRole::bus: return "bus";
         case ProjectSession::TrackRole::master: return "master";
+        case ProjectSession::TrackRole::output: return "instrument output";
         case ProjectSession::TrackRole::hybrid: break;
     }
     return session.canAcceptMidiParts(identity) ? "midi" : "audio";

@@ -538,7 +538,7 @@ void Arrangement::Timeline::updateAutomationControls()
         const auto name = !target ? key : target->group == "Channel" ? target->name
                                             : target->group + juce::String::fromUTF8(" \xe2\x80\xba ") + target->name;
         const bool hasCurve = owner.session.hasAutomation(track, key);
-        const auto stripe = (owner.session.role(track) == ProjectSession::TrackRole::hybrid || owner.session.trackHasColour(track))
+        const auto stripe = (trackRole::usesTrackColour(owner.session.role(track)) || owner.session.trackHasColour(track))
                             ? owner.session.trackColour(track) : juce::Colour();
         header->show(track, key, name, stripe, owner.session.automationLaneRead(track, key), hasCurve,
                      owner.session.automationLaneRegion(track, key),
@@ -948,6 +948,11 @@ void Arrangement::Timeline::rebuildRows()
         for (auto f = owner.session.trackFolder(id); f.isNotEmpty() && !nonEmptyFolders.contains(f); f = folderByID(f).parent)
             nonEmptyFolders.add(f);
     }
+    std::map<juce::String, int> outputsOf; // D150: output channels by instrument track ID
+    for (int i = 0; i < count; ++i)
+        if (const auto id = owner.session.trackIdentity(i); owner.session.role(id) == ProjectSession::TrackRole::output)
+            ++outputsOf[id[outputChannel::instrumentID].toString()];
+    outputArrows = !outputsOf.empty();
     juce::StringArray emitted;
     std::function<void(const juce::String&)> emitFolder = [&](const juce::String& id)
     {
@@ -989,9 +994,13 @@ void Arrangement::Timeline::rebuildRows()
             emitFolder(folderID);
             if (!filtering && (owner.session.folderCollapsed(folderID) || hiddenByAncestor(folderID))) continue;
         }
+        // D150: an output channel is a row under its instrument, one step in, while the instrument's arrow is open.
+        const bool output = owner.session.role(identity) == ProjectSession::TrackRole::output;
+        if (output && !filtering && owner.session.outputsCollapsed(owner.session.outputInstrument(identity), false)) continue;
         Row row;
         row.track = i;
-        row.depth = folderID.isEmpty() ? 0 : depthOf(folderID) + 1;
+        row.depth = (folderID.isEmpty() ? 0 : depthOf(folderID) + 1) + (output ? 1 : 0);
+        if (const auto found = outputsOf.find(identity[tracktion::IDs::id].toString()); found != outputsOf.end()) row.outputs = found->second;
         rows.push_back(row);
         // D66: the open take lanes, one per take index, right under the track.
         if (owner.session.takeLanesShown(identity))

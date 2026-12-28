@@ -9,6 +9,8 @@
 #include "SettingsPanel.h"
 #include "MarkerList.h"
 #include "MenuAnchor.h"
+#include "InstrumentOutputsView.h"
+#include "LinkedTrackViews.h"
 #include "PluginPicker.h"
 #include "SidechainHeader.h"
 #include <algorithm>
@@ -530,25 +532,53 @@ std::vector<juce::ValueTree> MainComponent::freezeTargets(const juce::ValueTree&
     const auto active = clicked.isValid() ? clicked : session.selectedTrackIdentity();
     return active.isValid() ? std::vector<juce::ValueTree> { active } : std::vector<juce::ValueTree> {};
 }
+juce::ValueTree MainComponent::freezeOwner(const juce::ValueTree& track) const
+{
+    if (const auto owner = session.outputInstrument(track); owner.isValid()) return owner;
+    const auto link = session.trackLink(track);
+    return link && link->track.isValid() ? link->track : track;
+}
+// "Strings, 3 outputs and 4 linked tracks"
+juce::String MainComponent::freezeGroupText(const juce::ValueTree& track) const
+{
+    const auto outputs = static_cast<int>(session.outputChannels(track).size()), linked = static_cast<int>(session.linkedTracks(track).size());
+    auto text = session.trackName(track);
+    if (outputs > 0) text << (linked > 0 ? ", " : " and ") << outputCountText(outputs);
+    if (linked > 0) text << " and " << linkedCountText(linked); // D151
+    return text;
+}
 void MainComponent::freezeTracks(const std::vector<juce::ValueTree>& tracks)
 {
     if (rendering || freezeNotice) return;
     std::vector<juce::ValueTree> able;
     juce::StringArray names;
     juce::String refusal;
-    for (const auto& track : tracks)
+    for (auto track : tracks)
     {
+        // D150, D151: an instrument, its output channels and its linked tracks freeze as one, whichever of them was asked.
+        track = freezeOwner(track);
+        if (std::find(able.begin(), able.end(), track) != able.end()) continue;
         const auto reason = session.freezeRefusal(track);
-        if (reason.isEmpty()) { able.push_back(track); names.add(session.trackName(track)); }
+        if (reason.isEmpty()) { able.push_back(track); names.add(freezeGroupText(track)); }
         else if (refusal.isEmpty()) refusal = reason;
     }
+    juce::String group;
+    if (able.size() == 1)
+        if (const auto outputs = session.outputChannels(able.front()); !outputs.empty() || !session.linkedTracks(able.front()).empty())
+        {
+            group = names[0];
+            names = { session.trackName(able.front()) };
+            for (const auto& output : outputs) names.add(session.trackName(output));
+        }
     if (able.empty()) { showStatus(refusal.isNotEmpty() ? refusal : juce::String("Select a track to freeze."), true); return; }
     int frozen = 0;
     juce::Result result = juce::Result::ok();
     {
         const juce::ScopedValueSetter<bool> busy(rendering, true);
         renderStatus = std::make_unique<RenderStatusView>(names, "FREEZE " + juce::String::fromUTF8("\xc2\xb7") + " RENDERING", "Freezing",
-                                                          "Cancel keeps the tracks already frozen; the current one stays live.");
+                                                          group.isEmpty() ? "Cancel keeps the tracks already frozen; the current one stays live."
+                                                                          : "Cancel leaves the instrument and everything it plays live.");
+        renderStatus->setTogether(group);
         addAndMakeVisible(*renderStatus);
         renderStatus->setBounds(getLocalBounds());
         renderStatus->toFront(true);
@@ -573,7 +603,11 @@ void MainComponent::unfreezeTracks(const std::vector<juce::ValueTree>& tracks)
 {
     if (rendering) return;
     std::vector<juce::ValueTree> frozen;
-    for (const auto& track : tracks) if (session.trackFrozen(track)) frozen.push_back(track);
+    for (auto track : tracks)
+    {
+        track = freezeOwner(track);
+        if (session.trackFrozen(track) && std::find(frozen.begin(), frozen.end(), track) == frozen.end()) frozen.push_back(track);
+    }
     const auto result = session.unfreezeTracks(frozen);
     if (result.failed()) showResult(result);
     else showStatus(juce::String(static_cast<int>(frozen.size())) + (frozen.size() == 1 ? " track unfrozen." : " tracks unfrozen."));
@@ -653,7 +687,7 @@ void MainComponent::openBounceDialog()
     // Nothing that any choice could bounce: say why, with no dialog.
     ProjectSession::BounceSettings widest;
     widest.signal = ProjectSession::BounceSignal::instrument;
-    if (const auto plan = session.bouncePlan(widest, source); plan.targets.empty()) { arrangement.showRefusal(juce::Desktop::getMousePosition(), plan.refusal); return; }
+    if (const auto plan = session.bouncePlan(widest, source); plan.targets.empty()) { refuseBounce(plan); return; }
     juce::Component::SafePointer<MainComponent> safe(this);
     const auto close = [safe] { juce::MessageManager::callAsync([safe] { if (safe) { safe->bounceWindow.reset(); safe->focusEditor(); } }); };
     auto dialog = std::make_unique<BounceDialog>(session.lastBounceSettings().value_or(ProjectSession::BounceSettings()),
@@ -674,6 +708,19 @@ void MainComponent::openBounceDialog()
     bounceWindow->setVisible(true);
     bounceWindow->toFront(true);
 }
+// D150: an instrument with output channels has stems instead; the call-out leads there.
+void MainComponent::refuseBounce(const ProjectSession::BouncePlan& plan)
+{
+    const auto pointer = juce::Desktop::getMousePosition();
+    if (!plan.outputsOf.isValid()) { arrangement.showRefusal(pointer, plan.refusal); return; }
+    auto view = plan.linked.isNotEmpty() ? OutputsBounceView::forLinked(plan.linked, session.trackName(plan.outputsOf)) // D151
+        : std::make_unique<OutputsBounceView>(session.trackName(plan.outputsOf), static_cast<int>(session.outputChannels(plan.outputsOf).size()));
+    juce::Component::SafePointer<MainComponent> safe(this);
+    view->onRender = [safe] { if (safe) safe->openRenderDialog(); };
+    auto& box = juce::CallOutBox::launchAsynchronously(std::move(view), juce::Rectangle<int>(1, 1).withPosition(pointer), nullptr);
+    box.setLookAndFeel(&look);
+    showStatus(plan.refusal, true);
+}
 void MainComponent::bounceAgain()
 {
     if (const auto last = session.lastBounceSettings()) runBounce(*last, bounceSource());
@@ -682,7 +729,7 @@ void MainComponent::runBounce(const ProjectSession::BounceSettings& settings, co
 {
     if (rendering) return;
     const auto plan = session.bouncePlan(settings, source);
-    if (plan.targets.empty()) { arrangement.showRefusal(juce::Desktop::getMousePosition(), plan.refusal); return; }
+    if (plan.targets.empty()) { refuseBounce(plan); return; }
     juce::StringArray names;
     for (const auto& target : plan.targets) names.add(target.trackName + juce::String::fromUTF8(" \xc2\xb7 ") + target.name);
     int parts = 0, tracks = 0;
@@ -773,7 +820,7 @@ bool MainComponent::canResampleSelection() const
 {
     const auto master = session.masterTrackIdentity();
     const auto& tracks = session.selectedTrackIdentities();
-    return std::any_of(tracks.begin(), tracks.end(), [&](const auto& track) { return track != master; });
+    return std::any_of(tracks.begin(), tracks.end(), [&](const auto& track) { return track != master && !session.isLinkedTrack(track); });
 }
 void MainComponent::openResampleDialog()
 {
