@@ -148,7 +148,7 @@ static void checkTrackColours(const juce::File& directory)
     int colourID = 0, resetID = 0;
     bool colourEnabled = false, resetEnabled = false, renameEnabled = false;
     juce::String colourText, resetText;
-    for (juce::PopupMenu::MenuItemIterator it(single); it.next();)
+    for (juce::PopupMenu::MenuItemIterator it(single, true); it.next();)
     {
         const auto& item = it.getItem();
         if (item.itemID == command::chooseTrackColour)
@@ -163,7 +163,7 @@ static void checkTrackColours(const juce::File& directory)
     require(session.selectTrack(1, true), "Extend selection to a group");
     arrangement.refresh();
     const auto grouped = ArrangementChecks::trackMenu(arrangement, session.trackIdentity(0));
-    for (juce::PopupMenu::MenuItemIterator it(grouped); it.next();)
+    for (juce::PopupMenu::MenuItemIterator it(grouped, true); it.next();)
     {
         const auto& item = it.getItem();
         if (item.itemID == command::chooseTrackColour || item.itemID == command::resetTrackColour)

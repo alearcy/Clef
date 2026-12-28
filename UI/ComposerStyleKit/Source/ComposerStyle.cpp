@@ -15,6 +15,29 @@ void paintLiftShadow(juce::Graphics& g, const juce::Path& lifted)
     static auto shadow = liftedShadow();
     if (!lifted.isEmpty()) shadow.render(g, lifted);
 }
+void paintOverlapEdgeShadow(juce::Graphics& g, juce::Rectangle<float> lowerPartBounds, float edgeX, bool castLeft)
+{
+    constexpr float maxWidth = 10.0f;
+    const float available = castLeft ? (edgeX - lowerPartBounds.getX()) : (lowerPartBounds.getRight() - edgeX);
+    const float width = std::min(maxWidth, available);
+    if (width <= 0.5f || lowerPartBounds.isEmpty()) return;
+    const bool light = isLightTheme();
+    const float peak = light ? 0.24f : 0.42f;
+    const float edgeAlpha = light ? 0.30f : 0.55f;
+    juce::Path clip;
+    clip.addRoundedRectangle(lowerPartBounds, metrics::controlRadius);
+    const juce::Graphics::ScopedSaveState saved(g);
+    g.reduceClipRegion(clip);
+    const float x0 = castLeft ? edgeX - width : edgeX;
+    juce::ColourGradient gradient(juce::Colours::black.withAlpha(peak), edgeX, lowerPartBounds.getY(),
+                                  juce::Colours::black.withAlpha(0.0f), castLeft ? edgeX - width : edgeX + width,
+                                  lowerPartBounds.getY(), false);
+    gradient.addColour(0.45, juce::Colours::black.withAlpha(peak * 0.42f));
+    g.setGradientFill(gradient);
+    g.fillRect(x0, lowerPartBounds.getY(), width, lowerPartBounds.getHeight());
+    g.setColour(juce::Colours::black.withAlpha(edgeAlpha));
+    g.fillRect(castLeft ? edgeX - 1.0f : edgeX, lowerPartBounds.getY(), 1.0f, lowerPartBounds.getHeight());
+}
 juce::Font font(float h) { return juce::Font(juce::FontOptions(h)); }
 
 juce::Colour foregroundFor(juce::Colour c)
@@ -109,12 +132,11 @@ void drawIcon(juce::Graphics& g, Icon icon, juce::Rectangle<float> r, juce::Colo
             p.startNewSubPath(3.1f, 6); p.lineTo(16.9f, 14); p.startNewSubPath(16.9f, 6); p.lineTo(3.1f, 14);
             p.startNewSubPath(7.8f, 3.4f); p.lineTo(10, 5.4f); p.lineTo(12.2f, 3.4f);
             p.startNewSubPath(7.8f, 16.6f); p.lineTo(10, 14.6f); p.lineTo(12.2f, 16.6f); break;
-        // D112: a stretch of time between two bars, a double arrow over a faint fill (the fill is drawn below).
+        // D112 (updated 2026-12-28): classic single vertical I-beam with top and bottom serifs (Range tool).
         case Icon::range:
-            p.startNewSubPath(3, 2); p.lineTo(3, 18); p.startNewSubPath(17, 2); p.lineTo(17, 18);
-            p.startNewSubPath(6, 10); p.lineTo(14, 10);
-            p.startNewSubPath(8.5f, 7.5f); p.lineTo(6, 10); p.lineTo(8.5f, 12.5f);
-            p.startNewSubPath(11.5f, 7.5f); p.lineTo(14, 10); p.lineTo(11.5f, 12.5f); break;
+            p.startNewSubPath(10, 2.5f); p.lineTo(10, 17.5f);
+            p.startNewSubPath(6.5f, 2.5f); p.lineTo(13.5f, 2.5f);
+            p.startNewSubPath(6.5f, 17.5f); p.lineTo(13.5f, 17.5f); break;
         case Icon::warning:
             // D88: a triangle with its mark: a quarantined plugin.
             p.addTriangle(10, 2.5f, 18.5f, 17.5f, 1.5f, 17.5f);
@@ -153,6 +175,10 @@ void drawIcon(juce::Graphics& g, Icon icon, juce::Rectangle<float> r, juce::Colo
             // D101: an eye crossed out: a track hidden by a view preset, shown because it matches a search.
             p.startNewSubPath(2, 10); p.quadraticTo(10, 2.5f, 18, 10); p.quadraticTo(10, 17.5f, 2, 10);
             p.addEllipse(7.5f, 7.5f, 5, 5); p.startNewSubPath(3.5f, 17); p.lineTo(16.5f, 3); break;
+        case Icon::visibility:
+            // D153: an open eye (counterpart to Icon::hidden): the Visibility drawer toggle and header glyph.
+            p.startNewSubPath(2, 10); p.quadraticTo(10, 2.5f, 18, 10); p.quadraticTo(10, 17.5f, 2, 10);
+            p.addEllipse(7.5f, 7.5f, 5, 5); break;
         // D102: the feel toggles. Triplet: a bracket over a 3. Dotted: a note head and stem with its dot.
         case Icon::triplet:
             p.startNewSubPath(3, 7); p.lineTo(3, 3); p.lineTo(17, 3); p.lineTo(17, 7);
@@ -265,11 +291,6 @@ void drawIcon(juce::Graphics& g, Icon icon, juce::Rectangle<float> r, juce::Colo
             p.startNewSubPath(8.3f, 11.7f); p.lineTo(3.0f, 17.0f); break;
     }
     const auto t = juce::AffineTransform::scale(r.getWidth() / 20, r.getHeight() / 20).translated(r.getX(), r.getY());
-    if (icon == Icon::range)
-    {
-        g.setColour(colour.withMultipliedAlpha(0.22f));
-        g.fillRect(juce::Rectangle<float>(3, 4, 14, 12).transformedBy(t));
-    }
     g.setColour(colour);
     if (filled) g.fillPath(p, t);
     else g.strokePath(p, juce::PathStrokeType(1.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded), t);

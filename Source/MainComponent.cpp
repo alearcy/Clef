@@ -105,6 +105,40 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     browser.onCommand = [this](int id) { commands.invoke(id); };
     browser.commandShortcut = [this](int id) { return commands.shortcut(id); };
     browser.onLayoutChanged = [this] { resized(); };
+    // D153: the Visibility panel shares the right dock beside Assistant and Browser.
+    addChildComponent(visibilityPanel);
+    addAndMakeVisible(visibilityButton);
+    visibilityButton.setTitle("Show visibility panel");
+    visibilityButton.setClickingTogglesState(false);
+    visibilityButton.setMouseClickGrabsKeyboardFocus(false);
+    visibilityButton.onClick = [this] { commands.invoke(command::showVisibilityPanel); };
+    visibilityPanel.onCommand = [this](int id) { commands.invoke(id); };
+    visibilityPanel.commandShortcut = [this](int id) { return commands.shortcut(id); };
+    visibilityPanel.onChanged = [this] { refresh(); };
+    visibilityPanel.onLayoutChanged = [this] { resized(); };
+    visibilityPanel.onStatus = [this](const juce::String& text) { showStatus(text); };
+    visibilityPanel.onAssignViewShortcut = [this](int slot, std::optional<juce::KeyPress> key)
+    {
+        if (slot < 1 || slot > ProjectSession::viewPresetCount) return;
+        const int cmdId = command::recallViewPreset1 + slot - 1;
+        auto& mappings = *commands.manager.getKeyMappings();
+        mappings.clearAllKeyPresses(cmdId);
+        if (key) mappings.addKeyPress(cmdId, *key);
+        updateCommandHints();
+        refresh();
+    };
+    session.onViewPresetMidiRecalled = [this](int slot)
+    {
+        juce::String name = "View " + juce::String(slot);
+        for (const auto& p : session.viewPresets()) if (p.slot == slot) { name = p.name; break; }
+        refresh();
+        showStatus("Recalled view " + juce::String(slot) + ": " + name);
+    };
+    session.onViewPresetMidiLearned = [this](int slot, std::optional<viewTrigger::Trigger> trigger)
+    {
+        visibilityPanel.refresh();
+        if (trigger) showStatus("MIDI trigger for View " + juce::String(slot) + ": " + trigger->describe());
+    };
     const auto selectedName = [this] { const auto t = session.selectedTrackIdentity(); return t.isValid() ? session.trackName(t) : juce::String(); };
     for (auto* list : { &browser.trackPresets(), &browser.rackPresets() })
     {
@@ -2231,6 +2265,7 @@ void MainComponent::refresh()
     inspectorButton.setToggleState(inspectorVisible, juce::dontSendNotification);
     infoButton.setToggleState(statusInfoVisible, juce::dontSendNotification);
     projectOverview.refresh();
+    visibilityPanel.refresh();
     editorButton.setToggleState(rollShown || audioTab, juce::dontSendNotification);
     sequencerButton.setToggleState(!visible, juce::dontSendNotification);
     arrangement.setToolRowShown(!rollShown); // the roll's tools take the row's place; the other views keep it

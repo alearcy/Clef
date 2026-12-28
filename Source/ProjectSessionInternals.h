@@ -149,6 +149,9 @@ protected:
     bool chordTakeOnly = false; // a take with no MIDI track: the transport plays, only chords record
     std::optional<tap::Trigger> tapTriggerState;
     int tapControllerValue = 0;
+    std::array<std::optional<viewTrigger::Trigger>, 10> viewPresetTriggers;
+    std::array<int, 10> viewPresetLastCc {};
+    int viewPresetLearnSlot = 0;
     juce::File rackLibrary, trackLibrary, templateLibrary; // D59.5, D94, D110: empty for the default libraries
     bool playlistOn = false, playlistStarted = false, playlistPosted = false;
     int playlistEntry = -1, playlistIdleTicks = 0;

@@ -1047,10 +1047,10 @@ void MainComponent::initialiseCommands()
         arrange(command::appendBlockToPlaylist), hasBlock);
     add(command::clearPlaylist, "Clear playlist", "Arrangement", "Remove every playlist entry", {}, arrange(command::clearPlaylist), hasPlaylist);
     add(command::togglePlaylistPanel, "Show playlist panel", "View", "Show or hide the playlist docked right of the arrangement", {},
-        [this] { playlistVisible = !playlistVisible; monitorFxVisible = browserVisible = false; refresh(); }, [] { return true; });
+        [this] { playlistVisible = !playlistVisible; monitorFxVisible = browserVisible = visibilityVisible = false; refresh(); }, [] { return true; });
     // D60: Monitor FX is machine state, so neither command depends on the document being editable.
     add(command::toggleMonitorFxPanel, "Show Monitor FX panel", "View", "Show or hide the listening-only effects per output pair, docked right", {},
-        [this] { monitorFxVisible = !monitorFxVisible; playlistVisible = browserVisible = false; refresh(); }, [] { return true; });
+        [this] { monitorFxVisible = !monitorFxVisible; playlistVisible = browserVisible = visibilityVisible = false; refresh(); }, [] { return true; });
     add(command::bypassMonitorFx, "Bypass Monitor", "Audio",
         "Switch Monitor off, so the master plays on its own route, or on again through every output pair's Monitor FX", {},
         [this] { session.monitorFx().setEnabled(!session.monitorFx().enabled()); }, [] { return true; });
@@ -1400,6 +1400,9 @@ void MainComponent::initialiseCommands()
     add(command::showBrowser, "Show browser", "View",
         "Show or hide the Browser docked right of the arrangement: track presets, rack presets and plugins", {},
         [this] { showBrowser(browser.segment()); }, [] { return true; });
+    add(command::showVisibilityPanel, "Show visibility panel", "View",
+        "Show or hide the track Visibility drawer docked right beside Assistant and Browser", {},
+        [this] { toggleVisibilityPanel(); }, [] { return true; });
     add(command::browserTracks, "Browser: Tracks", "View", "Show the Browser on its track presets", {},
         [this] { showBrowser(Browser::tracks); }, [] { return true; });
     add(command::browserRacks, "Browser: Racks", "View", "Show the Browser on its rack templates and presets", {},
@@ -2065,8 +2068,10 @@ void MainComponent::updateCommandHints()
     hint(conductorButton, command::conductor);
     updateMonitorFx();
     browser.updateHints();
+    visibilityPanel.updateHints();
     rackEditor.refresh();
     browserButton.setTooltip(withShortcut("Show browser", commands.shortcut(command::showBrowser), "  ("));
+    visibilityButton.setTooltip(withShortcut("Show visibility panel", commands.shortcut(command::showVisibilityPanel), "  ("));
     // The caret has no binding of its own: it names both play-start modes with their live bindings.
     {
         juce::StringArray modes;

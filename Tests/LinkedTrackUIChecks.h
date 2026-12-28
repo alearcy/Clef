@@ -57,7 +57,7 @@ struct LinkedTrackUIChecks
         const auto labels = [](const juce::PopupMenu& menu)
         {
             juce::StringArray result;
-            for (juce::PopupMenu::MenuItemIterator it(menu); it.next();) result.add(it.getItem().text + (it.getItem().isEnabled ? "" : " (off)"));
+            for (juce::PopupMenu::MenuItemIterator it(menu, true); it.next();) result.add(it.getItem().text + (it.getItem().isEnabled ? "" : " (off)"));
             return result;
         };
         const auto dots = [](const char* text) { return juce::String(text) + juce::String::fromUTF8("\xe2\x80\xa6"); };

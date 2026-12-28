@@ -184,6 +184,100 @@ struct ProjectSession::TapLearn : juce::AsyncUpdater
     juce::SpinLock lock;
     std::optional<tap::Trigger> heard;
 };
+// D153: lock-free MIDI-thread listener for saved view triggers (slots 1-10) and MIDI Learn.
+struct ProjectSession::ViewTriggerHub final : juce::AsyncUpdater
+{
+    struct Ear final : te::PhysicalMidiInputDevice::Listener
+    {
+        Ear(ViewTriggerHub& o, te::PhysicalMidiInputDevice& d) : owner(o), device(&d), name(d.getName())
+        { for (auto& p : packed) p.store(-1, std::memory_order_relaxed); }
+        void handleIncomingMidiMessage(const juce::MidiMessage& m) override
+        {
+            if (const int slot = owner.learningSlot.load(std::memory_order_acquire); slot >= 1 && slot <= viewPresetCount)
+            {
+                if (const auto captured = viewTrigger::Trigger::capture(name, m))
+                {
+                    const juce::SpinLock::ScopedLockType lock(owner.learnLock);
+                    if (!owner.heard)
+                    {
+                        owner.heard = captured;
+                        owner.heardSlot = slot;
+                        owner.learningSlot.store(0, std::memory_order_release);
+                        owner.triggerAsyncUpdate();
+                    }
+                }
+                return;
+            }
+            for (int i = 0; i < viewPresetCount; ++i)
+            {
+                const int p = packed[(size_t) i].load(std::memory_order_relaxed);
+                if (p >= 0 && viewTrigger::Trigger::matchesPacked(p, m, lastCc[(size_t) i]))
+                {
+                    owner.pendingRecall.store(i + 1, std::memory_order_release);
+                    owner.triggerAsyncUpdate();
+                    return;
+                }
+            }
+        }
+        ViewTriggerHub& owner;
+        te::PhysicalMidiInputDevice* device = nullptr;
+        juce::String name;
+        std::array<std::atomic<int>, viewPresetCount> packed;
+        std::array<int, viewPresetCount> lastCc {};
+    };
+    explicit ViewTriggerHub(ProjectSession& s) : session(s) {}
+    ~ViewTriggerHub() override { cancelPendingUpdate(); detach(); }
+    void detach()
+    {
+        for (const auto& device : session.engine->getDeviceManager().getMidiInDevices())
+            for (const auto& ear : ears)
+                if (ear->device == device.get()) ear->device->removeListener(ear.get());
+        ears.clear();
+    }
+    void sync(int learnSlot)
+    {
+        detach();
+        learningSlot.store(learnSlot, std::memory_order_release);
+        bool any = learnSlot > 0;
+        for (const auto& t : session.viewPresetTriggers) if (t.has_value()) { any = true; break; }
+        if (!any) return;
+        for (const auto& device : session.engine->getDeviceManager().getMidiInDevices())
+            if (auto* physical = dynamic_cast<te::PhysicalMidiInputDevice*>(device.get()))
+            {
+                auto ear = std::make_unique<Ear>(*this, *physical);
+                for (int i = 0; i < viewPresetCount; ++i)
+                    if (const auto& trig = session.viewPresetTriggers[(size_t) i]; trig && trig->device == ear->name)
+                        ear->packed[(size_t) i].store(trig->pack(), std::memory_order_relaxed);
+                physical->addListener(ear.get());
+                ears.push_back(std::move(ear));
+            }
+    }
+    void handleAsyncUpdate() override
+    {
+        std::optional<viewTrigger::Trigger> learned;
+        int slot = 0;
+        {
+            const juce::SpinLock::ScopedLockType lock(learnLock);
+            learned = std::exchange(heard, std::nullopt);
+            slot = std::exchange(heardSlot, 0);
+        }
+        if (learned && slot >= 1 && slot <= viewPresetCount)
+        {
+            session.viewPresetLearnSlot = 0;
+            session.setViewPresetMidiTrigger(slot, learned);
+            if (session.onViewPresetMidiLearned) session.onViewPresetMidiLearned(slot, learned);
+        }
+        if (const int recall = pendingRecall.exchange(0, std::memory_order_acq_rel); recall >= 1 && recall <= viewPresetCount)
+            if (session.recallViewPreset(recall).wasOk() && session.onViewPresetMidiRecalled)
+                session.onViewPresetMidiRecalled(recall);
+    }
+    ProjectSession& session;
+    std::vector<std::unique_ptr<Ear>> ears;
+    std::atomic<int> learningSlot { 0 }, pendingRecall { 0 };
+    juce::SpinLock learnLock;
+    std::optional<viewTrigger::Trigger> heard;
+    int heardSlot = 0;
+};
 double clipBeats(const te::Clip& clip);
 bool validPartRange(te::Edit& edit, double start, double length);
 }

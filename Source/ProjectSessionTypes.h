@@ -17,6 +17,7 @@
 #include "ArrangementTrack.h"
 #include "Locators.h"
 #include "TapTempo.h"
+#include "ViewTriggers.h"
 #include "Timecode.h"
 #include "TempoMap.h"
 #include "TrackHeight.h"

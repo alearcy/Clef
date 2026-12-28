@@ -32,7 +32,7 @@ struct ArrangementStateChecks
         require(session.setPinnedTop({ session.masterTrackIdentity() }, {}, true).failed(), "The master stays in the bottom block");
 
         Arrangement view(session);
-        view.setSize(900, 720);
+        view.setSize(1040, 720);
         view.onChanged = [&] { view.refresh(); };
         view.refresh();
         const auto lastIndex = session.musicalTrackCount() - 1;
@@ -142,7 +142,7 @@ struct ArrangementStateChecks
         require(session.newComposition().wasOk() && session.addTrack().wasOk() && session.addBusTrack().wasOk(), "Meter fixture");
         require(session.setTrackHeight(session.trackIdentity(0), 152).wasOk(), "One tall row");
         Arrangement view(session);
-        view.setSize(900, 520);
+        view.setSize(1040, 520);
         view.refresh();
         std::vector<juce::Component*> meters;
         std::function<void(juce::Component&)> collect = [&](juce::Component& c)
@@ -340,7 +340,7 @@ struct ArrangementStateChecks
         require(session.redo(), "Redo the resize");
 
         Arrangement view(session);
-        view.setSize(900, 520);
+        view.setSize(1040, 520);
         view.refresh();
         const auto rows = view.rowInfo();
         const auto folderRow = static_cast<int>(std::find_if(rows.begin(), rows.end(), [&](const auto& r) { return r.isFolder && r.folder == outer; }) - rows.begin());

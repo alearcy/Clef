@@ -636,17 +636,25 @@ void Arrangement::Timeline::mouseDown(const juce::MouseEvent& e)
     if (const auto hit = fadeHandleAt(e.position)) { beginFadeDrag(*hit, e.position.x); return; }
     if (const auto start = partStartAt(e.position))
     {
-        // D05: an audio part's left edge trims: the start moves and the file offset follows.
+        // D05 + MIDI left-edge trim: the start moves non-destructively while the content stays in place.
         partKeyboardTarget = true;
         owner.session.selectPart(start->identity);
         if (owner.onChanged) owner.onChanged();
-        const auto view = audioView(start->identity);
-        if (!view) return;
+        if (start->audio)
+        {
+            const auto view = audioView(start->identity);
+            if (!view) return;
+            trimEarliest = owner.session.beatAtSeconds(std::max(0.0, view->startSeconds - view->offsetSeconds));
+        }
+        else
+        {
+            trimEarliest = 0.0;
+        }
         trimmingPart = start->identity;
         trimOriginal = trimPreview = start->start;
         trimEnd = start->start + start->length;
-        trimEarliest = owner.session.beatAtSeconds(std::max(0.0, view->startSeconds - view->offsetSeconds));
         trimDownX = e.position.x;
+        trimReadout.clear();
         setMouseCursor(juce::MouseCursor::LeftRightResizeCursor);
         return;
     }
@@ -927,17 +935,25 @@ void Arrangement::Timeline::mouseDrag(const juce::MouseEvent& e)
     if (fadeDrag || shapeDrag) { dragFade(e); return; } // D70
     if (trimmingPart.isValid())
     {
-        auto start = snapAudio(trimOriginal + (e.position.x - trimDownX) / scale, e.mods.isAltDown());
-        trimPreview = std::clamp(start, std::min(trimEarliest, trimOriginal), std::max(trimEarliest, trimEnd - 1.0 / 960.0));
-        // The peacock readout: the new start and the offset into the file.
         if (const auto view = audioView(trimmingPart))
         {
+            auto start = snapAudio(trimOriginal + (e.position.x - trimDownX) / scale, e.mods.isAltDown());
+            trimPreview = std::clamp(start, std::min(trimEarliest, trimOriginal), std::max(trimEarliest, trimEnd - 1.0 / 960.0));
+            // The peacock readout: the new start and the offset into the file.
             const auto seconds = owner.session.secondsAtBeat(trimPreview);
             trimReadout = "Start " + clockText(seconds) + juce::String::fromUTF8(" · offset +")
                         + juce::String(std::max(0.0, view->offsetSeconds + seconds - view->startSeconds), 3) + " s";
             if (atSampleDepth(trimPreview)) // D105: the start to a tenth of a millisecond, and its sample
                 trimReadout = "Start " + clockText(seconds, 4) + juce::String::fromUTF8(" · ") + sampleText(trimPreview) + juce::String::fromUTF8(" · offset +")
                             + juce::String(std::max(0.0, view->offsetSeconds + seconds - view->startSeconds), 4) + " s";
+        }
+        else
+        {
+            auto start = trimOriginal + (e.position.x - trimDownX) / scale;
+            if (!e.mods.isAltDown()) start = owner.session.snapToGrid(start, scale);
+            trimPreview = std::clamp(start, trimEarliest, std::max(trimEarliest, trimEnd - 1.0 / 960.0));
+            trimReadout = "Start " + owner.session.formatPosition(timecode::Format::bars, trimPreview)
+                        + juce::String::fromUTF8(" · ") + barsLength(trimPreview, trimEnd - trimPreview);
         }
         repaint();
         return;

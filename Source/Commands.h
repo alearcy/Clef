@@ -60,7 +60,7 @@ enum ID
     arrangementZoomInVertically, arrangementZoomOutVertically, rollZoomInVertically, rollZoomOutVertically,
     inlineEditing, inlineVelocityLane, editVelocity,
     pinToTop,
-    hideSelectedTracks, showAllTracks, trackVisibility, saveViewPreset,
+    hideSelectedTracks, showAllTracks, trackVisibility, showVisibilityPanel, saveViewPreset,
     recallViewPreset1, recallViewPreset2, recallViewPreset3, recallViewPreset4, recallViewPreset5,
     recallViewPreset6, recallViewPreset7, recallViewPreset8, recallViewPreset9, recallViewPreset10,
     showArrangementTrack, addArrangementBlock, toggleArrangementWeld, renameArrangementBlock, duplicateArrangementBlock,

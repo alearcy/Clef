@@ -150,9 +150,14 @@ juce::Result ProjectSession::resizePart(const juce::ValueTree& identity, double 
     if (std::abs(current - length) < 1.0e-6) return juce::Result::ok();
     // The part may grow at will, but shortening must never cut a note: leave the composer to move
     // or delete the tail first instead of silently truncating music.
+    const auto lead = partLeadInBeats(*target);
     for (auto* note : target->getSequence().getNotes())
-        if (note->getStartBeat().inBeats() + note->getLengthBeats().inBeats() > length + 1.0e-6)
+    {
+        const auto localStart = note->getStartBeat().inBeats() - lead;
+        if (localStart < -1.0e-6) continue;
+        if (localStart + note->getLengthBeats().inBeats() > length + 1.0e-6)
             return juce::Result::fail("The part has notes beyond the new end.");
+    }
     const auto loopRange = loopRangeInBeats();
     const auto loopCoversPart = loopEnabled
         && std::abs(loopRange.startBeats - start) < 1.0e-6
@@ -469,11 +474,16 @@ std::vector<NoteEdit> ProjectSession::readEditorNotes() const
         if (part == editedTakePart())
         {
             // D66: every note of the take in the editor, played or parked.
+            const auto lead = partLeadInBeats(*part);
             list.clear();
             for (const auto& e : takes::eventsOf(*part, takeInEditor->take))
                 if (e.tree.hasType(te::IDs::NOTE))
-                    list.push_back({ e.tree, { takes::beatOf(e.tree), static_cast<double>(e.tree[te::IDs::l]),
+                {
+                    const auto start = takes::beatOf(e.tree) - lead;
+                    if (start < -1.0e-6) continue;
+                    list.push_back({ e.tree, { start, static_cast<double>(e.tree[te::IDs::l]),
                                                static_cast<int>(e.tree[te::IDs::p]), static_cast<int>(e.tree[te::IDs::v]) } });
+                }
         }
         for (auto note : list)
         {
@@ -503,8 +513,25 @@ std::vector<NoteEdit> ProjectSession::notes(const juce::ValueTree& identity) con
     std::vector<NoteEdit> result;
     auto* part = findPart(identity);
     if (!part) return result;
+    const auto lead = partLeadInBeats(*part);
     for (auto* note : part->getSequence().getNotes())
-        result.push_back({ note->state, { note->getStartBeat().inBeats(), note->getLengthBeats().inBeats(),
+    {
+        const auto start = note->getStartBeat().inBeats() - lead;
+        if (start < -1.0e-6) continue;
+        result.push_back({ note->state, { start, note->getLengthBeats().inBeats(),
+                                         note->getNoteNumber(), note->getVelocity() } });
+    }
+    return result;
+}
+
+std::vector<NoteEdit> ProjectSession::notesForStart(const juce::ValueTree& identity, double startBeat) const
+{
+    std::vector<NoteEdit> result;
+    auto* part = findPart(identity);
+    if (!part) return result;
+    const auto shift = part->getContentStartBeat().inBeats() - startBeat;
+    for (auto* note : part->getSequence().getNotes())
+        result.push_back({ note->state, { note->getStartBeat().inBeats() + shift, note->getLengthBeats().inBeats(),
                                          note->getNoteNumber(), note->getVelocity() } });
     return result;
 }
@@ -527,11 +554,16 @@ std::vector<controller::Point> ProjectSession::controllerPoints (const juce::Val
             if (e.tree.hasType (te::IDs::CONTROL)) copies.appendChild (e.tree.createCopy(), nullptr);
     std::optional<te::MidiList> take;
     if (part == editedTakePart()) take.emplace (copies, nullptr);
+    const auto lead = partLeadInBeats (*part);
     for (auto* event : (take ? *take : part->getSequence()).getControllerEvents())
         if (event != nullptr && event->getType() == type)
-            points.push_back ({ event->getBeatPosition().inBeats(),
+        {
+            const auto beat = event->getBeatPosition().inBeats() - lead;
+            if (beat < -1.0e-6) continue;
+            points.push_back ({ beat,
                                 controller::editableValue (type, event->getControllerValue()),
                                 controller::curveOf (*event) });
+        }
     std::sort (points.begin(), points.end(), [] (const controller::Point& a, const controller::Point& b)
     { return a.beat < b.beat; });
     return points;
@@ -567,13 +599,14 @@ juce::Result ProjectSession::setControllerPoints (const juce::ValueTree& identit
     auto& history = edit->getUndoManager();
     TakeFocus focus (*this, history, part);
     focus.begin (transaction);
+    const auto lead = partLeadInBeats (*part);
     auto& sequence = part->getSequence();
     std::vector<te::MidiControllerEvent*> stale;
     for (auto* event : sequence.getControllerEvents())
-        if (event != nullptr && event->getType() == type) stale.push_back (event);
+        if (event != nullptr && event->getType() == type && event->getBeatPosition().inBeats() >= lead - 1.0e-6) stale.push_back (event);
     for (auto* event : stale) sequence.removeControllerEvent (*event, &history);
     for (const auto& point : points)
-        if (auto* event = sequence.addControllerEvent (te::BeatPosition::fromBeats (point.beat), type,
+        if (auto* event = sequence.addControllerEvent (te::BeatPosition::fromBeats (point.beat + lead), type,
                                                        controller::storedValue (type, point.value), &history);
             event != nullptr && std::abs (point.curve) > 1.0e-9)
             event->state.setProperty (controller::curveProperty, point.curve, &history);
@@ -794,12 +827,20 @@ void ProjectSession::applyNoteDrivenPartGrowth(te::MidiClip& part, double newSta
         te::BeatPosition::fromBeats(newStart),
         te::BeatPosition::fromBeats(newStart + newLength) });
     const auto contentStart = part.getContentStartBeat().inBeats();
-    part.setPosition({ range, part.getPosition().offset });
-    if (std::abs(shift) > 1.0e-9)
+    const auto previousPosition = part.getPosition();
+    const bool hasOffset = previousPosition.getOffset() > te::TimeDuration();
+    const bool withinLead = hasOffset && newStart >= contentStart - 1.0e-9;
+    const auto newOffset = withinLead
+        ? (std::abs(newStart - contentStart) < 1.0e-9 ? te::TimeDuration()
+           : std::max(te::TimeDuration(), previousPosition.getOffset() + (range.getStart() - previousPosition.getStart())))
+        : te::TimeDuration();
+    const auto sequenceShift = withinLead ? 0.0 : (hasOffset ? std::max(0.0, contentStart - newStart) : shift);
+    part.setPosition({ range, newOffset });
+    if (std::abs(sequenceShift) > 1.0e-9)
     {
-        part.getSequence().moveAllBeatPositions(te::BeatDuration::fromBeats(shift), &history);
-        takes::shift(part.state, shift, &history); // D66: comp sections and parked takes keep their place
-        if (!articulationChanges.empty()) directions::write(part.state, directions::shifted(articulationChanges, shift, false, 0, 0), &history);
+        part.getSequence().moveAllBeatPositions(te::BeatDuration::fromBeats(sequenceShift), &history);
+        takes::shift(part.state, sequenceShift, &history); // D66: comp sections and parked takes keep their place
+        if (!articulationChanges.empty()) directions::write(part.state, directions::shifted(articulationChanges, sequenceShift, false, 0, 0), &history);
     }
     moveRegionAutomation(part, contentStart - part.getContentStartBeat().inBeats(), false, history);
     if (loopCoversPart) applyLoopRange();
@@ -824,6 +865,11 @@ double ProjectSession::partStartInBeats(const te::MidiClip& part) const
     return edit->tempoSequence.toBeats(part.getPosition().time.getStart()).inBeats();
 }
 
+double ProjectSession::partLeadInBeats(const te::MidiClip& part) const
+{
+    return partStartInBeats(part) - part.getContentStartBeat().inBeats();
+}
+
 juce::Result ProjectSession::validate(const NoteValue& value, double clipLength)
 {
     // A part's length comes back from seconds, so a note ending exactly on the part end may overshoot
@@ -846,13 +892,17 @@ juce::Result ProjectSession::addNotes(const std::vector<NoteValue>& values, std:
     // D46: values arrive in the editor frame; new notes always go into the active part.
     auto& history = edit->getUndoManager();
     TakeFocus focus(*this, history, clip.get());
-    const auto toLocal = editorOriginInBeats() - selectedPartStartInBeats();
+    const auto oldPartStart = selectedPartStartInBeats();
+    const auto toLocal = editorOriginInBeats() - oldPartStart;
+    const auto lead = partLeadInBeats(*clip);
     auto& sequence = clip->getSequence();
     double minimumStart = 0.0, maximumEnd = 0.0;
     for (auto* note : sequence.getNotes())
     {
-        minimumStart = std::min(minimumStart, note->getStartBeat().inBeats());
-        maximumEnd = std::max(maximumEnd, note->getStartBeat().inBeats() + note->getLengthBeats().inBeats());
+        const auto localStart = note->getStartBeat().inBeats() - lead;
+        if (localStart < -1.0e-6) continue;
+        minimumStart = std::min(minimumStart, localStart);
+        maximumEnd = std::max(maximumEnd, localStart + note->getLengthBeats().inBeats());
     }
     for (const auto& value : values)
     {
@@ -866,16 +916,23 @@ juce::Result ProjectSession::addNotes(const std::vector<NoteValue>& values, std:
     if (growth->grow)
     {
         auto p = directions::describe(*clip);
+        const auto contentStart = clip->getContentStartBeat().inBeats();
+        const bool hasOffset = clip->getPosition().getOffset() > te::TimeDuration();
+        const bool withinLead = hasOffset && growth->start >= contentStart - 1.0e-9;
+        const auto newStartTime = edit->tempoSequence.toTime(te::BeatPosition::fromBeats(growth->start));
         p.start = growth->start; p.end = growth->start + growth->length;
-        p.changes = directions::shifted(p.changes, growth->shift, false, 0, 0);
+        p.offsetSeconds = withinLead ? std::max(0.0, (clip->getPosition().getOffset() + (newStartTime - clip->getPosition().getStart())).inSeconds()) : 0.0;
+        const auto seqShift = withinLead ? 0.0 : (hasOffset ? std::max(0.0, contentStart - growth->start) : growth->shift);
+        if (seqShift > 1.0e-9) p.changes = directions::shifted(p.changes, seqShift, false, 0, 0);
         if (auto result = directions::preflight(*edit, { p }); result.failed()) return result;
     }
     focus.begin(undoName);
     if (growth->grow)
         applyNoteDrivenPartGrowth(*clip, growth->start, growth->length, growth->shift, history);
+    const auto newContentStart = clip->getContentStartBeat().inBeats();
     added.clear();
     for (const auto& value : values)
-        added.push_back(sequence.addNote(value.pitch, te::BeatPosition::fromBeats(value.start + toLocal + growth->shift),
+        added.push_back(sequence.addNote(value.pitch, te::BeatPosition::fromBeats(oldPartStart + value.start + toLocal - newContentStart),
             te::BeatDuration::fromBeats(value.duration), value.velocity, 0, &history)->state);
     modified = true;
     return juce::Result::ok();
@@ -908,20 +965,27 @@ juce::Result ProjectSession::editNotes(const std::vector<NoteEdit>& changes, con
         auto local = change.value;
         local.start += origin - partStartInBeats(*owner);
         byPart[owner].push_back({ note, local });
-        differs |= NoteValue { note->getStartBeat().inBeats(), note->getLengthBeats().inBeats(),
+        const auto lead = partLeadInBeats(*owner);
+        differs |= NoteValue { note->getStartBeat().inBeats() - lead, note->getLengthBeats().inBeats(),
                                note->getNoteNumber(), note->getVelocity() } != local;
     }
     std::map<te::MidiClip*, PartGrowth> growths;
+    std::map<te::MidiClip*, double> oldPartStarts;
     bool grow = false;
     for (auto& [part, targets] : byPart)
     {
+        oldPartStarts[part] = partStartInBeats(*part);
+        const auto lead = partLeadInBeats(*part);
         double minimumStart = 0.0, maximumEnd = 0.0;
         for (auto* note : part->getSequence().getNotes())
         {
-            auto value = NoteValue { note->getStartBeat().inBeats(), note->getLengthBeats().inBeats(),
+            const auto localStart = note->getStartBeat().inBeats() - lead;
+            auto value = NoteValue { localStart, note->getLengthBeats().inBeats(),
                                      note->getNoteNumber(), note->getVelocity() };
+            bool targeted = false;
             for (const auto& target : targets)
-                if (target.note == note) value = target.value;
+                if (target.note == note) { value = target.value; targeted = true; }
+            if (!targeted && localStart < -1.0e-6) continue;
             minimumStart = std::min(minimumStart, value.start);
             maximumEnd = std::max(maximumEnd, value.start + value.duration);
         }
@@ -937,8 +1001,14 @@ juce::Result ProjectSession::editNotes(const std::vector<NoteEdit>& changes, con
         if (growth.grow)
         {
             auto p = directions::describe(*part);
+            const auto contentStart = part->getContentStartBeat().inBeats();
+            const bool hasOffset = part->getPosition().getOffset() > te::TimeDuration();
+            const bool withinLead = hasOffset && growth.start >= contentStart - 1.0e-9;
+            const auto newStartTime = edit->tempoSequence.toTime(te::BeatPosition::fromBeats(growth.start));
             p.start = growth.start; p.end = growth.start + growth.length;
-            p.changes = directions::shifted(p.changes, growth.shift, false, 0, 0);
+            p.offsetSeconds = withinLead ? std::max(0.0, (part->getPosition().getOffset() + (newStartTime - part->getPosition().getStart())).inSeconds()) : 0.0;
+            const auto seqShift = withinLead ? 0.0 : (hasOffset ? std::max(0.0, contentStart - growth.start) : growth.shift);
+            if (seqShift > 1.0e-9) p.changes = directions::shifted(p.changes, seqShift, false, 0, 0);
             articulationGrowth.push_back(std::move(p));
         }
     if (!articulationGrowth.empty())
@@ -949,9 +1019,11 @@ juce::Result ProjectSession::editNotes(const std::vector<NoteEdit>& changes, con
         const auto& growth = growths[part];
         if (growth.grow)
             applyNoteDrivenPartGrowth(*part, growth.start, growth.length, growth.shift, history);
+        const auto newContentStart = part->getContentStartBeat().inBeats();
+        const auto oldStart = oldPartStarts[part];
         for (const auto& target : targets)
         {
-            target.note->setStartAndLength(te::BeatPosition::fromBeats(target.value.start + growth.shift),
+            target.note->setStartAndLength(te::BeatPosition::fromBeats(oldStart + target.value.start - newContentStart),
                                            te::BeatDuration::fromBeats(target.value.duration), &history);
             target.note->setNoteNumber(target.value.pitch, &history);
             target.note->setVelocity(target.value.velocity, &history);
@@ -1092,7 +1164,7 @@ juce::Result ProjectSession::splitNotes(const std::vector<juce::ValueTree>& iden
         for (auto* part : selected)
             if ((note = part->getSequence().getNoteFor(identity)) != nullptr) { owner = part; break; }
         if (!note) return juce::Result::fail("Note not found.");
-        const auto shift = origin - partStartInBeats(*owner);
+        const auto shift = origin - partStartInBeats(*owner) + partLeadInBeats(*owner);
         const auto start = note->getStartBeat().inBeats();
         std::vector<double> local;
         for (const auto beat : beats) local.push_back(beat + shift);
@@ -1124,10 +1196,11 @@ bool ProjectSession::splitCrossesNotes(const std::vector<juce::ValueTree>& ident
         if (auto* part = findPart(identity))
         {
             const auto start = partStartInBeats(*part);
+            const auto contentStart = part->getContentStartBeat().inBeats();
             for (const auto cut : cutsInside(beats, start, start + clipBeats(*part)))
                 for (auto* note : part->getSequence().getNotes())
                 {
-                    const auto from = start + note->getStartBeat().inBeats();
+                    const auto from = contentStart + note->getStartBeat().inBeats();
                     if (from < cut - 1.0e-6 && from + note->getLengthBeats().inBeats() > cut + 1.0e-6) return true;
                 }
         }

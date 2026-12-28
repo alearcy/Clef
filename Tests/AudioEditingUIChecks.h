@@ -206,6 +206,52 @@ struct AudioEditingUIChecks
             main.refresh();
         }
 
+        // ---- MIDI left-edge trim: same 6 px left band, live preview + readout, non-destructive hide/reveal ----
+        {
+            const auto midiParts = [&]
+            {
+                std::vector<PartInfo> list;
+                for (const auto& p : session.parts()) if (!p.audio && p.track == indexOf(session, strings)) list.push_back(p);
+                return list;
+            };
+            const auto midi = midiParts().front();
+            std::vector<juce::ValueTree> added;
+            require(session.selectPart(midi.identity) && session.addNotes({ { 0.5, 1.0, 60, 90 }, { 4.5, 1.0, 67, 95 } }, added).wasOk(),
+                    "MIDI left trim UI fixture notes");
+            main.refresh();
+            const auto rect = partRect(midi);
+            const juce::Point<float> edge { rect.getX() + 2.0f, rect.getCentreY() };
+            require(main.arrangement.audioTrimBandAt(edge) && !main.arrangement.audioTrimBandAt({ rect.getCentreX(), rect.getCentreY() }),
+                    "MIDI UI: the left 6 px of a MIDI part are its trim band");
+            timeline.mouseMove(event(timeline, edge, {}));
+            require(timeline.getMouseCursor() == juce::MouseCursor::LeftRightResizeCursor,
+                    "MIDI UI: hovering left edge shows resize cursor");
+            const float dragPx = static_cast<float>(main.arrangement.timelineScale() * 2.0);
+            timeline.mouseDown(event(timeline, edge, juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier)));
+            timeline.mouseDrag(event(timeline, edge.translated(dragPx, 0), juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier)));
+            require(main.arrangement.trimmingAudioPart() == midi.identity && main.arrangement.audioTrimPreview() > midi.start,
+                    "MIDI UI: left trim previews a later start");
+            require(main.arrangement.audioTrimReadout().startsWith("Start "), "MIDI UI: left trim shows start readout");
+            (void) main.arrangement.createComponentSnapshot(rowsArea(main, { strings }).expanded(0, 24));
+            timeline.mouseUp(event(timeline, edge.translated(dragPx, 0), {}));
+            const auto after = midiParts().front();
+            require(after.start > midi.start + 1.0 && std::abs((after.start + after.length) - (midi.start + midi.length)) < 1e-6,
+                    "MIDI UI: left trim moved start and preserved end");
+            require(session.notes(midi.identity).size() == 1 && session.notes(midi.identity)[0].value.pitch == 67,
+                    "MIDI UI: left trim hid the earlier note non-destructively");
+            // Dragging back left restores the hidden note.
+            main.refresh();
+            const auto trimmedRect = partRect(after);
+            const juce::Point<float> trimmedEdge { trimmedRect.getX() + 2.0f, trimmedRect.getCentreY() };
+            timeline.mouseDown(event(timeline, trimmedEdge, juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier)));
+            timeline.mouseDrag(event(timeline, trimmedEdge.translated(-dragPx, 0), juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier)));
+            timeline.mouseUp(event(timeline, trimmedEdge.translated(-dragPx, 0), {}));
+            require(session.notes(midi.identity).size() == 2 && session.notes(midi.identity)[0].value.pitch == 60,
+                    "MIDI UI: extending left edge back reveals the hidden note");
+            require(session.undo() && session.undo() && session.undo(), "MIDI UI: undo restores fixture state");
+            main.refresh();
+        }
+
         // ---- Finder drops: ghosts over a track, new-track rows below, refusals ----
         auto* files = &main.arrangement.fileDropTarget();
         require(files != nullptr && files->isInterestedInFileDrag({ horn.getFullPathName() }), "D05 UI: the timeline takes Finder drops");
@@ -520,6 +566,99 @@ struct AudioEditingUIChecks
             settle(main);
             require(main.commands.invoke(command::browserRemoveAudioFolder) && session.audioFolders().isEmpty() && horn.existsAsFile(),
                     "D05 UI: removing the folder touches no file");
+        }
+        // ---- D152: overlap shadow on the top part's cut edge (MIDI left/nested, touching = none, audio Xfade vs sum) ----
+        {
+            MainComponent overlapMain(directory.getChildFile("OverlapShadowUI"));
+            overlapMain.setSize(1280, 960);
+            auto& s = overlapMain.session;
+            require(s.newComposition().wasOk(), "D152 UI: fresh composition");
+            const auto t1 = s.trackIdentity(0);
+            require(s.renameTrack(t1, "Violins I").wasOk() && s.setTrackColour(t1, style::colours::tracks[1]).wasOk(), "D152 UI: track 1");
+            require(s.addTrack().wasOk(), "D152 UI: track 2");
+            const auto t2 = s.trackIdentity(1);
+            require(s.renameTrack(t2, "Cellos").wasOk() && s.setTrackColour(t2, style::colours::tracks[0]).wasOk(), "D152 UI: track 2 colour");
+            require(s.addTrack().wasOk(), "D152 UI: track 3");
+            const auto t3 = s.trackIdentity(2);
+            require(s.renameTrack(t3, "Horns").wasOk() && s.setTrackColour(t3, style::colours::tracks[2]).wasOk(), "D152 UI: track 3 colour");
+            require(s.addAudioTrack().wasOk(), "D152 UI: track 4");
+            const auto t4 = s.trackIdentity(3);
+            require(s.renameTrack(t4, "Solo Cello").wasOk() && s.setTrackColour(t4, style::colours::tracks[3]).wasOk(), "D152 UI: track 4 colour");
+            // Track 1: overlapping MIDI parts (0.5..6.5 and 3..8 -> left cut at beat 3)
+            const auto p1a = s.selectedPart();
+            require(s.movePart(p1a, 0, 0.5).wasOk() && s.resizePart(p1a, 6.0).wasOk() && s.renamePart(p1a, "Legato").wasOk(), "D152 UI: t1 lower");
+            require(s.addPart(0, 3.0, 5.0).wasOk(), "D152 UI: t1 upper");
+            const auto p1b = s.selectedPart();
+            require(s.renamePart(p1b, "Staccato").wasOk(), "D152 UI: t1 upper name");
+            // Track 2: nested MIDI part (0.5..13.5 and 4.5..8.5 -> both left and right cuts)
+            require(s.addPart(1, 0.5, 13.0).wasOk(), "D152 UI: t2 lower");
+            const auto p2a = s.selectedPart();
+            require(s.renamePart(p2a, "Sustain").wasOk(), "D152 UI: t2 lower name");
+            require(s.addPart(1, 4.5, 4.0).wasOk(), "D152 UI: t2 nested");
+            const auto p2b = s.selectedPart();
+            require(s.renamePart(p2b, "Pizzicato").wasOk(), "D152 UI: t2 nested name");
+            // Track 3: adjacent touching MIDI parts (0.5..5.5 and 5.5..10.5 -> no overlap, no shadow)
+            require(s.addPart(2, 0.5, 5.0).wasOk(), "D152 UI: t3 left");
+            const auto p3a = s.selectedPart();
+            require(s.renamePart(p3a, "Phrase A").wasOk(), "D152 UI: t3 left name");
+            require(s.addPart(2, 5.5, 5.0).wasOk(), "D152 UI: t3 right");
+            const auto p3b = s.selectedPart();
+            require(s.renamePart(p3b, "Phrase B").wasOk(), "D152 UI: t3 right name");
+            // Track 4: audio crossfade (no overlap shadow on crossfaded edge) vs removed fades (summing overlap -> shadow).
+            require(s.importAudio({ cello }, t4, 0.5).wasOk(), "D152 UI: audio 1");
+            settle(overlapMain);
+            const auto a1 = audioOn(s, t4).front().identity;
+            require(s.resizePart(a1, 5.0).wasOk() && s.renamePart(a1, "Take 1").wasOk(), "D152 UI: audio 1 trim");
+            require(s.importAudio({ cello }, t4, 4.0).wasOk(), "D152 UI: audio 2");
+            settle(overlapMain);
+            const auto a2 = audioOn(s, t4).back().identity;
+            require(s.resizePart(a2, 3.5).wasOk() && s.renamePart(a2, "Take 2 (Xfade)").wasOk(), "D152 UI: audio 2 trim");
+            require(s.importAudio({ cello }, t4, 8.0).wasOk(), "D152 UI: audio 3");
+            settle(overlapMain);
+            const auto a3 = audioOn(s, t4).back().identity;
+            require(s.resizePart(a3, 5.0).wasOk() && s.renamePart(a3, "Take 3").wasOk(), "D152 UI: audio 3 trim");
+            require(s.importAudio({ cello }, t4, 12.0).wasOk(), "D152 UI: audio 4");
+            settle(overlapMain);
+            const auto a4 = audioOn(s, t4).back().identity;
+            require(s.resizePart(a4, 3.5).wasOk() && s.renamePart(a4, "Take 4 (Sum)").wasOk(), "D152 UI: audio 4 trim");
+            require(s.removeAudioFades({ a3, a4 }).wasOk(), "D152 UI: remove crossfade on right audio pair");
+            s.clearPartSelection();
+            for (const auto& t : { t1, t2, t3, t4 }) require(s.setTrackHeight(t, 76).wasOk(), "D152 UI: big height");
+            overlapMain.refresh();
+            loadWaveforms(overlapMain);
+            const auto snap = overlapMain.arrangement.createComponentSnapshot(overlapMain.arrangement.getLocalBounds(), true, 1.0f);
+            const auto midY = [&](const juce::ValueTree& track)
+            {
+                const int row = overlapMain.arrangement.rowOfTrackIndex(indexOf(s, track));
+                return overlapMain.arrangement.viewport.getY() + overlapMain.arrangement.rowTop(row) + overlapMain.arrangement.rowHeight(row) / 2;
+            };
+            const auto bandY = [&](const juce::ValueTree& track)
+            {
+                const int row = overlapMain.arrangement.rowOfTrackIndex(indexOf(s, track));
+                return overlapMain.arrangement.viewport.getY() + overlapMain.arrangement.rowTop(row) + 9;
+            };
+            const auto xOf = [&](double beat) { return juce::roundToInt(overlapMain.arrangement.timelineX(beat)); };
+            const auto luma = [&](int x, int y) { return snap.getPixelAt(x, y).getPerceivedBrightness(); };
+            require(overlapMain.arrangement.getLocalBounds().contains(xOf(12.0), bandY(t4)),
+                    "D152 UI: all four fixture rows are inside the arrangement viewport");
+            // Track 1: 2 px left of beat 3 is darker than 16 px left of beat 3.
+            require(luma(xOf(3.0) - 2, midY(t1)) < luma(xOf(3.0) - 16, midY(t1)) - 0.05f,
+                    "D152 UI: overlapping top MIDI part casts shadow onto exposed lower part at left cut");
+            // Track 2: nested part casts shadows on both left (beat 4.5) and right (beat 8.5) cuts.
+            require(luma(xOf(4.5) - 2, midY(t2)) < luma(xOf(4.5) - 16, midY(t2)) - 0.05f
+                    && luma(xOf(8.5) + 2, midY(t2)) < luma(xOf(8.5) + 16, midY(t2)) - 0.05f,
+                    "D152 UI: nested MIDI part casts shadow on both cut edges");
+            // Track 3: touching parts (no overlap) do not darken to the left of the seam.
+            require(std::abs(luma(xOf(5.5) - 2, midY(t3)) - luma(xOf(5.5) - 16, midY(t3))) < 0.02f,
+                    "D152 UI: adjacent non-overlapping parts cast no shadow");
+            // Track 4: active crossfade at beat 4.0 casts no overlap shadow to its left; summing overlap at beat 12.0 does.
+            require(std::abs(luma(xOf(4.0) - 2, bandY(t4)) - luma(xOf(4.0) - 16, bandY(t4))) < 0.02f,
+                    "D152 UI: active D70 crossfade omits the overlap edge shadow");
+            require(luma(xOf(12.0) - 2, bandY(t4)) < luma(xOf(12.0) - 16, bandY(t4)) - 0.05f,
+                    "D152 UI: non-crossfaded summing audio overlap casts the overlap edge shadow");
+            if (renders != juce::File())
+                write(overlapMain.arrangement.createComponentSnapshot(rowsArea(overlapMain, { t1, t2, t3, t4 }).expanded(0, 4)),
+                      renders.getChildFile("part-overlap-shadow.png"));
         }
         std::cout << "PASS: D05 window (parts, menu, keys, trim, drops, refusals, pending import, missing notice, Browser Audio, details, waveform zoom)\n";
     }

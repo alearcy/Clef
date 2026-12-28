@@ -97,10 +97,14 @@ juce::Result ProjectSession::classifyArticulations(const std::vector<juce::Value
         const auto base = directions::origin(proposal, edit->tempoSequence);
         const auto from = proposal.loopLength > 0 ? proposal.loopStart : std::max(0.0, proposal.start - base);
         const auto end = proposal.loopLength > 0 ? proposal.loopStart + proposal.loopLength : proposal.end - base;
+        const auto lead = proposal.start - base;
         std::vector<classifier::Note> played;
         for (const auto& note : notes(identity))
-            if (note.value.start >= from - directions::epsilon && note.value.start < end - directions::epsilon)
-                played.push_back({ note.value.start, note.value.duration, note.value.pitch });
+        {
+            const auto beat = note.value.start + lead;
+            if (beat >= from - directions::epsilon && beat < end - directions::epsilon)
+                played.push_back({ beat, note.value.duration, note.value.pitch });
+        }
         std::vector<juce::String> removed;
         for (const auto& d : proposal.changes)
             if (directions::resolve(d, *target)) removed.push_back(d.id);

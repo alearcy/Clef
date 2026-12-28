@@ -1,4 +1,6 @@
 #include "ProjectSession.h"
+#include "ProjectSessionHelpers.h"
+#include <unordered_set>
 #include "TrackDisable.h"
 #include "AudioRecordQueue.h"
 #include "SessionRecovery.h"
@@ -932,6 +934,35 @@ juce::Result ProjectSession::setTracksHidden(const std::vector<juce::ValueTree>&
     modified = true;
     return juce::Result::ok();
 }
+juce::Result ProjectSession::setTrackVisibility(const std::vector<juce::ValueTree>& show, const std::vector<juce::ValueTree>& hide,
+                                                const juce::String& undoName)
+{
+    std::vector<std::pair<te::AudioTrack*, bool>> changes;
+    std::unordered_set<te::AudioTrack*> seen;
+    const auto collect = [&](const std::vector<juce::ValueTree>& list, bool hidden) -> juce::Result
+    {
+        for (const auto& identity : list)
+        {
+            auto* track = resolveTrack(identity);
+            if (track == nullptr) return juce::Result::fail("Track no longer exists.");
+            if (seen.insert(track).second && trackHidden(track->state) != hidden) changes.emplace_back(track, hidden);
+        }
+        return juce::Result::ok();
+    };
+    if (const auto r = collect(show, false); r.failed()) return r;
+    if (const auto r = collect(hide, true); r.failed()) return r;
+    if (changes.empty()) return juce::Result::ok();
+    auto& history = edit->getUndoManager();
+    history.beginNewTransaction(undoName);
+    for (auto [track, hidden] : changes)
+    {
+        if (hidden) track->state.setProperty(trackFolder::trackHidden, 1, &history);
+        else track->state.removeProperty(trackFolder::trackHidden, &history);
+    }
+    history.beginNewTransaction();
+    modified = true;
+    return juce::Result::ok();
+}
 std::vector<ProjectSession::ViewPreset> ProjectSession::viewPresets() const
 {
     std::vector<ViewPreset> result;
@@ -968,6 +999,53 @@ juce::Result ProjectSession::saveViewPreset(int slot, const juce::String& name)
     modified = true;
     return juce::Result::ok();
 }
+juce::Result ProjectSession::renameViewPreset(int slot, const juce::String& name)
+{
+    if (slot < 1 || slot > viewPresetCount) return juce::Result::fail("View presets are numbered 1 to 10.");
+    const auto trimmed = name.trim();
+    if (trimmed.isEmpty()) return juce::Result::fail("Enter a view preset name.");
+    auto list = edit->state.getChildWithName(trackFolder::presets);
+    for (auto child : list)
+        if (child.hasType(trackFolder::preset) && child[trackFolder::slot].toString().getIntValue() == slot)
+        {
+            if (child[trackFolder::name].toString() == trimmed) return juce::Result::ok();
+            auto& history = edit->getUndoManager();
+            history.beginNewTransaction("Rename view preset");
+            child.setProperty(trackFolder::name, trimmed, &history);
+            history.beginNewTransaction();
+            modified = true;
+            return juce::Result::ok();
+        }
+    return juce::Result::fail("View preset " + juce::String(slot) + " is empty.");
+}
+juce::Result ProjectSession::deleteViewPreset(int slot)
+{
+    if (slot < 1 || slot > viewPresetCount) return juce::Result::fail("View presets are numbered 1 to 10.");
+    auto list = edit->state.getChildWithName(trackFolder::presets);
+    for (const auto& child : list)
+        if (child.hasType(trackFolder::preset) && child[trackFolder::slot].toString().getIntValue() == slot)
+        {
+            auto& history = edit->getUndoManager();
+            history.beginNewTransaction("Delete view preset");
+            list.removeChild(child, &history);
+            history.beginNewTransaction();
+            modified = true;
+            return juce::Result::ok();
+        }
+    return juce::Result::fail("View preset " + juce::String(slot) + " is empty.");
+}
+bool ProjectSession::viewPresetMatchesCurrent(int slot) const
+{
+    if (!edit || slot < 1 || slot > viewPresetCount) return false;
+    juce::ValueTree preset;
+    for (const auto& child : edit->state.getChildWithName(trackFolder::presets))
+        if (child.hasType(trackFolder::preset) && child[trackFolder::slot].toString().getIntValue() == slot) { preset = child; break; }
+    if (!preset.isValid()) return false;
+    const auto hidden = juce::StringArray::fromTokens(preset[trackFolder::hidden].toString(), " ", {});
+    for (auto* track : channelTracks(*edit))
+        if (trackHidden(track->state) != hidden.contains(track->state[te::IDs::id].toString())) return false;
+    return true;
+}
 juce::Result ProjectSession::recallViewPreset(int slot)
 {
     juce::ValueTree preset;
@@ -996,6 +1074,64 @@ juce::Result ProjectSession::recallViewPreset(int slot)
     history.beginNewTransaction();
     modified = true;
     return juce::Result::ok();
+}
+
+void ProjectSession::loadViewPresetMidiTriggers()
+{
+    auto& properties = engine->getPropertyStorage().getPropertiesFile();
+    for (int i = 0; i < viewPresetCount; ++i)
+    {
+        viewPresetTriggers[(size_t) i] = viewTrigger::Trigger::fromString(
+            properties.getValue("viewPresetMidiTrigger" + juce::String(i + 1)));
+        viewPresetLastCc[(size_t) i] = 0;
+    }
+}
+void ProjectSession::refreshViewTriggerListeners()
+{
+    if (!isFront()) { viewTriggerHub.reset(); return; }
+    if (!viewTriggerHub) viewTriggerHub = std::make_unique<ViewTriggerHub>(*this);
+    viewTriggerHub->sync(viewPresetLearnSlot);
+}
+std::optional<viewTrigger::Trigger> ProjectSession::viewPresetMidiTrigger(int slot) const
+{
+    if (slot < 1 || slot > viewPresetCount) return std::nullopt;
+    return viewPresetTriggers[(size_t) (slot - 1)];
+}
+void ProjectSession::setViewPresetMidiTrigger(int slot, std::optional<viewTrigger::Trigger> trigger)
+{
+    if (slot < 1 || slot > viewPresetCount) return;
+    viewPresetTriggers[(size_t) (slot - 1)] = std::move(trigger);
+    viewPresetLastCc[(size_t) (slot - 1)] = 0;
+    engine->getPropertyStorage().getPropertiesFile().setValue(
+        "viewPresetMidiTrigger" + juce::String(slot),
+        viewPresetTriggers[(size_t) (slot - 1)] ? viewPresetTriggers[(size_t) (slot - 1)]->toString() : juce::String());
+    refreshViewTriggerListeners();
+}
+void ProjectSession::learnViewPresetMidiTrigger(int slot)
+{
+    viewPresetLearnSlot = (slot >= 1 && slot <= viewPresetCount) ? slot : 0;
+    refreshViewTriggerListeners();
+}
+int ProjectSession::learningViewPresetMidiTrigger() const { return viewPresetLearnSlot; }
+void ProjectSession::handleViewPresetMidiMessage(const juce::String& deviceName, const juce::MidiMessage& m)
+{
+    if (viewPresetLearnSlot >= 1 && viewPresetLearnSlot <= viewPresetCount)
+    {
+        if (const auto captured = viewTrigger::Trigger::capture(deviceName, m))
+        {
+            const int slot = std::exchange(viewPresetLearnSlot, 0);
+            setViewPresetMidiTrigger(slot, captured);
+            if (onViewPresetMidiLearned) onViewPresetMidiLearned(slot, captured);
+        }
+        return;
+    }
+    for (int i = 0; i < viewPresetCount; ++i)
+        if (const auto& trig = viewPresetTriggers[(size_t) i]; trig && trig->device == deviceName
+            && viewTrigger::Trigger::matchesPacked(trig->pack(), m, viewPresetLastCc[(size_t) i]))
+        {
+            if (recallViewPreset(i + 1).wasOk() && onViewPresetMidiRecalled) onViewPresetMidiRecalled(i + 1);
+            return;
+        }
 }
 bool ProjectSession::pinnedTop(const juce::ValueTree& identity) const
 {

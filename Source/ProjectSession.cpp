@@ -165,6 +165,8 @@ void ProjectSession::activate()
         tapController = engine->getExternalControllerManager().addController(surface);
         setTapTrigger(tap::Trigger::fromString(properties.getValue("tapTempoMidiTrigger")));
     }
+    loadViewPresetMidiTriggers();
+    refreshViewTriggerListeners();
     engine->getDeviceManager().addChangeListener(this);
     engine->getDeviceManager().deviceManager.addChangeListener(this);
     engine->getPluginManager().knownPluginList.addChangeListener(this); // D87: a scan can bring an ARA plugin back
@@ -196,6 +198,8 @@ void ProjectSession::deactivate()
     stop();
     stopStepListening(); // D103: no device may keep calling a listener of a project that is behind
     tapLearn.reset();
+    viewTriggerHub.reset();
+    viewPresetLearnSlot = 0;
     armMacroMap({}, {});
     detachLiveInputFeedback();
     resetMeterClient();
@@ -241,6 +245,7 @@ ProjectSession::~ProjectSession()
     midiPreviewState.reset(); // D102: its undo hold must not outlive the edit
     stopStepListening(); // D103: no device may keep calling a listener that is about to go
     tapLearn.reset();
+    viewTriggerHub.reset();
     releaseMacroListeners();
     automationTouch.reset();
     deactivate();
@@ -256,6 +261,7 @@ void ProjectSession::changeListenerCallback(juce::ChangeBroadcaster* source)
     // D106: a device, rate or input change stops an audio take first, keeping what it recorded.
     if (!recordingAudioTracks.empty() && deviceFingerprint() != audioTakeDevice) stop();
     audioInputCacheDirty = true;
+    refreshViewTriggerListeners();
     const auto result = updateLowLatency();
     if (result.failed()) lowLatencyError = result.getErrorMessage();
 }

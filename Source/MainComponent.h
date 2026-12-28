@@ -22,6 +22,7 @@
 #include "McpServer.h"
 #include "MonitorFxPanel.h"
 #include "Browser.h"
+#include "VisibilityPanel.h"
 #include "StartupChooser.h"
 #include "QuarantineViews.h"
 #include "RecordingLatency.h"
@@ -117,6 +118,7 @@ friend struct TemplateUIChecks;
     friend struct PlayheadUIChecks; // D143
     friend struct InterfaceScaleChecks; // D145
     friend struct AudioFadeUIChecks;
+    friend struct VisibilityPanelUIChecks;
     friend struct SelectedTracksUIChecks;
     friend struct AudioTakesUIChecks;
     friend struct UIPerformanceChecks;
@@ -504,6 +506,7 @@ friend struct TemplateUIChecks;
     // D94: the Browser in the right dock (exclusive with the Playlist and Monitor FX), shown on a segment;
     // shown already on that segment, it closes.
     void showBrowser(Browser::Segment);
+    void toggleVisibilityPanel();
     void showInAudioBrowser(const juce::File&);
     // D94: inserting from the Browser. A track preset or instrument goes below the selected track (in its
     // folder), an effect into a new rack on it; an instrument dropped on a track asks before replacing.
@@ -683,6 +686,10 @@ friend struct TemplateUIChecks;
     bool browserVisible = false;
     // The status row's right end: flat text, accent while the Browser shows (UI10, as the panel switch).
     style::TextToggle browserButton { "BROWSER", palette::secondary, style::metrics::body, style::Icon::folder };
+    // D153: Cubase-style Visibility drawer docked right beside Assistant and Browser.
+    VisibilityPanel visibilityPanel { session };
+    bool visibilityVisible = false;
+    style::TextToggle visibilityButton { "VISIBILITY", palette::secondary, style::metrics::body, style::Icon::visibility };
     PresetSaver trackSaver;
     style::ScopedDialog instrumentQuestion, linkedDialog;
     style::ScopedDialog templateDialog; // D110: Save as Template, rename, new category and their questions

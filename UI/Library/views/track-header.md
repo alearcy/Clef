@@ -70,7 +70,7 @@ to left, ending 8 pixels before the meter: S, M (22 each), monitor, arm, inline 
 (32), T n (30), 2 pixels apart. The arrangement computes the list's
 `HeaderColumns` once (arm and notes if any track takes input, T n if any has two takes) and every
 row keeps those columns, so a row without a control leaves its column empty.
-Inline notes stays beside arm with `needs = 0` so its column is always kept at the default 320-pixel
+Inline notes stays beside arm with `needs = 0` so its column is always kept at the default 380-pixel
 header width; A n (240) and T n (280) leave whole from the end as the list's header narrows while
 the name keeps 72 pixels; nested rows use the list's width, so the indent never removes a column.
 Targets are 20 pixels on every D18 height, centred on the name line (the name line is 22 pixels
@@ -81,20 +81,13 @@ badge when its input is unavailable). An audio track shows no notes glyph and no
 in its column and arms it for audio recording (D106): audio tracks arm independently, any number at
 once, while a MIDI arm replaces the previous MIDI arm only; a recording track squares its target.
 Folders show M, S and A n; routing rows show M, S and A n; the master shows MONO across the arm and
-monitor columns, M and A n. The default header column is 320 pixels (user decision, 2026-11-11).
+monitor columns, M and A n. The default header column is 380 pixels (user decision, 2026-12-28; previously 320).
 Hidden controls stay in the track context menu as the same commands.
 
-## Context menu (UI10 Fix 6)
-Right-click on a header (or a mixer strip) opens one menu, `Arrangement::trackMenu`, in sections:
-the track's name (Rename, Track Height ▸, colours); **Play and Record** (Mute, Solo or MONO on the
-master; Record Enable, MIDI Monitoring, Record Mode ▸, take lanes and New Take on MIDI tracks; Record
-Enable and Audio Monitoring on audio tracks; then D78's Follow Global Transposition (ticked = follows) on MIDI and audio tracks, then Import Audio… and D75's Default Stretch Mode ▸ — Auto
-(Project: …), Polyphonic, Rhythmic, Light, Tape — on tracks that hold audio); **Input** (MIDI Input… on MIDI tracks;
-Audio Input… and Configure Audio Input Groups… on audio tracks); **Routing** (Plugin… on MIDI tracks,
-Audio Effects…, Sends…, Output…, Audio Interface Output… on MIDI and audio tracks, Route to New Bus,
-Send to New FX Track; the master only its effects and output); **Editing** on MIDI tracks (Inline
-Note Editing, Inline Velocity Lane); **Organise** (preset, hide, pin, folders);
-then Delete Track in `danger` (never on the master). On/off entries carry a tick, every entry is a
+## Context menu (UI10 Fix 6, grouped 2026-12-28)
+Right-click on a header (or a mixer strip) opens one compact menu, `Arrangement::trackMenu`, with primary actions at the top level and secondary groups in submenus:
+the track's name (`Rename Track`, `Track Height ▸`, `Appearance ▸` holding Track Colour, Reset, Random and — on part tracks — Track Icon, Icon from Name, Remove Icon); **Play and Record** (`Mute`, `Solo` or `MONO Listening` on the master, `Disable Track`, `Record Enable`, `MIDI/Audio Monitoring`, `Follow Global Transposition`, then submenus `Freeze & Render ▸` for Freeze, Bounce in Place, Bounce in Place Again, Merge Mono and Resample, `Recording & Takes ▸` for Record Mode ▸, Show Take Lanes and New Take, and `Audio ▸` for Import Audio… and Default Stretch Mode ▸); **Input** (`MIDI Input…` on MIDI tracks; `Audio Input…` and `Configure Audio Input Groups…` on audio tracks); **Routing** (`Plugin…` on MIDI tracks, `Audio Effects…`, `Sends…`, `Output…`, and `Routing & Links ▸` for Linked MIDI actions, Instrument Outputs, Audio Interface Output…, Route to New Bus and Send to New FX Track; the master only its effects and output); then `Inline Editing ▸` (MIDI tracks: Inline Note Editing, Inline Velocity Lane) and `Organise ▸` (Save Track as Preset…, Hide Track, Pin to Top, Group in New Folder, Move to Folder…);
+finally `Delete Track` in `danger` (or `Remove Output Channel` on output channels; never on the master). On/off entries carry a tick, every entry is a
 registry command with its live shortcut (see [track state button](../components/track-state-button.md)).
 
 ## Empty space (D100)

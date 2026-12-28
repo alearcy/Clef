@@ -472,6 +472,14 @@ void Arrangement::Timeline::paintTrimmedAway(juce::Graphics& g, const PartInfo& 
             paintPartWaveform(g, area.withLeft(x0).withRight(x1), *view, from + s0, from + s1, colour.withAlpha(0.55f), false);
         });
     }
+    else if (!part.audio)
+    {
+        const juce::Graphics::ScopedSaveState saved(g);
+        g.reduceClipRegion(rect.toNearestInt());
+        g.setColour(colour.withAlpha(0.55f));
+        for (const auto& mark : notePreview(owner.session.notesForStart(part.identity, part.start), away.length, previewBounds(rect)))
+            g.fillRect(mark);
+    }
 }
 
 auto Arrangement::Timeline::stretchEdgeAt(juce::Point<float> position) const -> std::optional<std::pair<PartInfo, bool>>
@@ -1340,7 +1348,6 @@ auto Arrangement::Timeline::partStartAt(juce::Point<float> position) const -> st
     const auto parts = owner.session.parts();
     for (auto it = parts.rbegin(); it != parts.rend(); ++it)
     {
-        if (!it->audio) continue;
         const auto rect = bounds(*it);
         if (position.y < rect.getY() || position.y > rect.getBottom()) continue;
         if (position.x >= rect.getX() - 3.0f && position.x <= rect.getX() + 6.0f && rect.getWidth() > 14.0f) return *it;

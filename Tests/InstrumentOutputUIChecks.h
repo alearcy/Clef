@@ -85,7 +85,7 @@ struct InstrumentOutputUIChecks
         const auto labels = [](const juce::PopupMenu& menu)
         {
             juce::StringArray result;
-            for (juce::PopupMenu::MenuItemIterator it(menu); it.next();) result.add(it.getItem().text + (it.getItem().isEnabled ? "" : " (off)"));
+            for (juce::PopupMenu::MenuItemIterator it(menu, true); it.next();) result.add(it.getItem().text + (it.getItem().isEnabled ? "" : " (off)"));
             return result;
         };
         const auto outputsRow = juce::String::fromUTF8("Instrument Outputs\xe2\x80\xa6");

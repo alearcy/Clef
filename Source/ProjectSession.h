@@ -1313,15 +1313,28 @@ public:
     bool canPasteRange() const;
     // `tracks`: the channels from the destination downward, as the arrangement shows them.
     juce::Result pasteRange(const std::vector<juce::ValueTree>& tracks, double at, bool cutNotes);
-    // D54: hidden channels leave the arrangement rows but keep playing; saved and undoable.
+    // D54/D153: hidden channels leave the arrangement rows but keep playing; saved and undoable.
     bool trackHidden(const juce::ValueTree&) const;
     juce::Result setTracksHidden(const std::vector<juce::ValueTree>&, bool hidden);
+    juce::Result setTrackVisibility(const std::vector<juce::ValueTree>& show, const std::vector<juce::ValueTree>& hide,
+                                    const juce::String& undoName = "Change track visibility");
     // Ten named view presets in the document: the hidden channels plus the collapsed folders.
     static constexpr int viewPresetCount = 10;
     std::vector<ViewPreset> viewPresets() const;
     juce::Result saveViewPreset(int slot, const juce::String& name);
+    juce::Result renameViewPreset(int slot, const juce::String& name);
+    juce::Result deleteViewPreset(int slot);
+    bool viewPresetMatchesCurrent(int slot) const;
     // Visibility is one undo step; folder collapse stays view state.
     juce::Result recallViewPreset(int slot);
+    // D153: per-user MIDI triggers (Note/CC/PC) for recalling saved views 1-10.
+    std::optional<viewTrigger::Trigger> viewPresetMidiTrigger(int slot) const;
+    void setViewPresetMidiTrigger(int slot, std::optional<viewTrigger::Trigger>);
+    void learnViewPresetMidiTrigger(int slot); // 1..10 starts learn, 0 cancels
+    int learningViewPresetMidiTrigger() const;
+    void handleViewPresetMidiMessage(const juce::String& deviceName, const juce::MidiMessage&);
+    std::function<void(int)> onViewPresetMidiRecalled;
+    std::function<void(int, std::optional<viewTrigger::Trigger>)> onViewPresetMidiLearned;
     juce::String selectedFolder() const { return selectedFolderID; }
     void selectFolder(const juce::String&);
     // Selected folder, else the folder of the selected channel.
@@ -1716,6 +1729,7 @@ public:
     print::Source scorePrintSource(const print::Settings&, int instrument) const;
     std::vector<NoteEdit> notes() const;
     std::vector<NoteEdit> notes(const juce::ValueTree& part) const;
+    std::vector<NoteEdit> notesForStart(const juce::ValueTree& part, double startBeat) const;
     // D28 controller lanes. Points live in the part's MidiList; lane membership, height and collapse
     // state are view state of the part, so they reopen with the document and never enter history.
     std::vector<controller::Point> controllerPoints(const juce::ValueTree& part, int type) const;
@@ -1980,6 +1994,10 @@ private:
     tracktion::ExternalController* tapController = nullptr;
     TapSurface* tapSurface = nullptr;
     std::unique_ptr<TapLearn> tapLearn;
+    struct ViewTriggerHub;
+    std::unique_ptr<ViewTriggerHub> viewTriggerHub;
+    void loadViewPresetMidiTriggers();
+    void refreshViewTriggerListeners();
     // D59.2: map-mode touch listener, and the MIDI listener for learning and following macro CCs.
     struct MacroTouch;
     struct MacroMidi;
@@ -2066,6 +2084,7 @@ private:
     void applyNoteDrivenPartGrowth(tracktion::MidiClip&, double newStart, double newLength, double shift, juce::UndoManager&);
     std::optional<PartGrowth> planPartGrowth(const tracktion::MidiClip&, double minimumStart, double maximumEnd) const;
     double partStartInBeats(const tracktion::MidiClip&) const;
+    double partLeadInBeats(const tracktion::MidiClip&) const;
     std::vector<tracktion::MidiClip*> editorParts(bool includeGhosts) const;
     tracktion::AudioTrack* insertChannel(const juce::String&, TrackRole, juce::Colour = {}, TrackKind = TrackKind::midi);
     // D93 building blocks: no transaction of their own, so compound gestures stay one undo step.

@@ -883,14 +883,20 @@ void MainComponent::showBrowser(Browser::Segment segment)
 {
     const bool closing = browserVisible && browser.segment() == segment;
     browserVisible = !closing;
-    if (browserVisible) { playlistVisible = monitorFxVisible = false; browser.setSegment(segment); browser.rescan(); }
+    if (browserVisible) { playlistVisible = monitorFxVisible = visibilityVisible = false; browser.setSegment(segment); browser.rescan(); }
+    resized();
+}
+void MainComponent::toggleVisibilityPanel()
+{
+    visibilityVisible = !visibilityVisible;
+    if (visibilityVisible) { playlistVisible = monitorFxVisible = browserVisible = assistantVisible = false; visibilityPanel.refresh(); }
     resized();
 }
 void MainComponent::showInAudioBrowser(const juce::File& file)
 {
     if (!file.existsAsFile()) return;
     browserVisible = true;
-    playlistVisible = monitorFxVisible = false;
+    playlistVisible = monitorFxVisible = visibilityVisible = false;
     browser.setSegment(Browser::audio);
     browser.rescan();
     resized();
@@ -1098,6 +1104,7 @@ juce::PopupMenu MainComponent::AppMenuModel::getMenuForIndex(int index, const ju
         add(command::trackVisibility, true); add(command::hideSelectedTracks); add(command::showAllTracks);
         add(command::saveViewPreset);
         add(command::togglePlaylistPanel, true);
+        add(command::showVisibilityPanel, true);
         add(command::toggleAssistant, true);
         add(command::toggleMonitorFxPanel); add(command::bypassMonitorFx);
         add(command::showBrowser); add(command::browserTracks); add(command::browserRacks); add(command::browserPlugins);

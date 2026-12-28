@@ -431,8 +431,8 @@ int main(int argc, char** argv)
     }
     // Chrome glyphs: each icon paints inside its target and leaves the border untouched, so no
     // transport or settings control becomes a tile.
-    for (const auto icon : { Icon::rewind, Icon::loop, Icon::metronome, Icon::punch, Icon::minus, Icon::fitWidth, Icon::fitHeight, Icon::settings, Icon::play, Icon::stop, Icon::record, Icon::marker, Icon::arrangement, Icon::chain, Icon::chainBroken, Icon::sendPre, Icon::sendPost, Icon::shape, Icon::capture, Icon::search, Icon::warning, Icon::chord, Icon::triplet, Icon::dotted, Icon::trackMidi, Icon::trackAudio, Icon::reverse, Icon::muted, Icon::layers, Icon::glue,
-                             Icon::sequencer, Icon::editor, Icon::racks, Icon::mixer, Icon::assistant, Icon::folder })
+    for (const auto icon : { Icon::rewind, Icon::loop, Icon::metronome, Icon::punch, Icon::minus, Icon::fitWidth, Icon::fitHeight, Icon::settings, Icon::play, Icon::stop, Icon::record, Icon::marker, Icon::arrangement, Icon::chain, Icon::chainBroken, Icon::sendPre, Icon::sendPost, Icon::shape, Icon::capture, Icon::search, Icon::warning, Icon::chord, Icon::triplet, Icon::dotted, Icon::trackMidi, Icon::trackAudio, Icon::reverse, Icon::muted, Icon::layers, Icon::glue, Icon::range,
+                             Icon::sequencer, Icon::editor, Icon::racks, Icon::mixer, Icon::assistant, Icon::folder, Icon::visibility })
     {
         juce::Image glyphImage(juce::Image::ARGB, metrics::toolTarget, metrics::toolTarget, true);
         {
@@ -450,6 +450,20 @@ int main(int argc, char** argv)
                 cornerClear = cornerClear && pixel == colours::background;
         }
         check(painted > 12 && cornerClear, "Chrome glyph paints inside its 16-pixel box without a tile");
+    }
+    {
+        juce::Image rangeImg(juce::Image::ARGB, 20, 20, true);
+        {
+            juce::Graphics g(rangeImg);
+            g.fillAll(colours::background);
+            drawIcon(g, Icon::range, rangeImg.getBounds().toFloat(), colours::text);
+        }
+        check(rangeImg.getPixelAt(10, 10) != colours::background
+              && rangeImg.getPixelAt(10, 3) != colours::background
+              && rangeImg.getPixelAt(10, 17) != colours::background
+              && rangeImg.getPixelAt(3, 10) == colours::background
+              && rangeImg.getPixelAt(17, 10) == colours::background,
+              "Range icon draws a single centred vertical I-beam without side bars or fill");
     }
     {
         juce::Image bar(juce::Image::ARGB, 200, metrics::transportHeight, true);
@@ -894,6 +908,34 @@ int main(int argc, char** argv)
     }
     check(darker(liftImage.getPixelAt(30, 25), colours::panel) && liftImage.getPixelAt(2, 2) == colours::panel,
           "A lift shadow darkens just below the shape and fades out");
+    // D152: overlap edge shadow darkens immediately beside the cut edge on the cast side, fades by 10 px,
+    // and never leaks outside the lower part's bounds in either dark or light theme.
+    for (const auto theme : { Theme::dark, Theme::light })
+    {
+        setTheme(theme);
+        const auto partFill = colours::tracks[1];
+        const juce::Rectangle<float> lower(10.0f, 8.0f, 60.0f, 24.0f);
+        for (const bool castLeft : { true, false })
+        {
+            juce::Image overlapImg(juce::Image::ARGB, 90, 40, true);
+            {
+                juce::Graphics g(overlapImg);
+                g.fillAll(colours::canvas);
+                g.setColour(partFill);
+                g.fillRoundedRectangle(lower, metrics::controlRadius);
+                paintOverlapEdgeShadow(g, lower, 40.0f, castLeft);
+            }
+            const int nearX = castLeft ? 38 : 41;
+            const int farX = castLeft ? 22 : 58;
+            const int oppositeX = castLeft ? 43 : 36;
+            check(darker(overlapImg.getPixelAt(nearX, 20), partFill), "D152: shadow darkens beside the cut edge");
+            check(overlapImg.getPixelAt(farX, 20) == partFill, "D152: shadow fades out beyond 10 px");
+            check(overlapImg.getPixelAt(oppositeX, 20) == partFill, "D152: shadow casts only on the exposed side");
+            check(overlapImg.getPixelAt(nearX, 4) == colours::canvas && overlapImg.getPixelAt(nearX, 36) == colours::canvas,
+                  "D152: shadow clips strictly to the lower part bounds");
+        }
+    }
+    setTheme(Theme::dark);
     const auto renderWidth = [](float width)
     {
         juce::Image image(juce::Image::ARGB, 44, 44, true);

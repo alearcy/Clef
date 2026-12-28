@@ -879,7 +879,7 @@ struct ChromeChecks
                 "Arrangement returns to the arrow for Select");
 
         // Artwork check: 26-pixel cursor images with a transparent background and a solid glyph.
-        const std::array<style::Icon, 3> icons { style::Icon::draw, style::Icon::paint, style::Icon::erase };
+        const std::array<style::Icon, 4> icons { style::Icon::draw, style::Icon::paint, style::Icon::erase, style::Icon::range };
         for (const auto icon : icons)
         {
             const auto art = style::toolCursorImage(icon);
@@ -1415,6 +1415,7 @@ struct ChromeChecks
        #endif
         main.setSize(1920, 864);
         const int preferredColumn = main.arrangement.trackColumnWidth();
+        require(preferredColumn == 380, "Default track header column width is 380 px");
         for (const int width : { 1024, 1040, 1152, 1180, 1240, 1280, 1366, 1440, 1536, 1920, 2560 })
         {
             main.setSize(width, 864);
@@ -1438,7 +1439,8 @@ struct ChromeChecks
                     && main.racksButton.getRight() < main.mixerButton.getX()
                     && main.inspectorButton.getRight() < main.infoButton.getX()
                     && main.mixerButton.getRight() < (below ? main.projectOverview.getX() : main.commandsButton.getX())
-                    && main.projectOverview.getRight() < main.assistantButton.getX()
+                    && main.projectOverview.getRight() < main.visibilityButton.getX()
+                    && main.visibilityButton.getRight() < main.assistantButton.getX()
                     && main.assistantButton.getRight() < main.browserButton.getX(),
                     "UI15: the counter, view switch, overview and drawers never overlap");
             require((width != 1024 || below) && (width != 1240 || (!below && main.editorButton.getWidth() == style::metrics::toolTarget))

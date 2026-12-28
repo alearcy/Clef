@@ -439,7 +439,7 @@ void MainComponent::addAssistantCommands(std::vector<Commands::Entry>& entries)
         [this]
         {
             assistantVisible = !assistantVisible;
-            if (assistantVisible) playlistVisible = monitorFxVisible = browserVisible = false;
+            if (assistantVisible) playlistVisible = monitorFxVisible = browserVisible = visibilityVisible = false;
             refresh();
             refreshAssistant();
             if (assistantVisible && assistantPanel.message().isShowing() && assistantPanel.message().isEnabled()) assistantPanel.message().grabKeyboardFocus();

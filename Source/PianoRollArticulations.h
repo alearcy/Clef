@@ -72,13 +72,15 @@ struct PianoRoll::Articulations : juce::Component, juce::SettableTooltipClient, 
     {
         if (bypass || !descriptor) return beat;
         std::optional<double> nearest;
+        const auto lead = descriptor->start - base;
         for (const auto& note : owner.session.notes(part))
         {
-            auto attack = base + note.value.start;
+            const auto seqStart = note.value.start + lead;
+            auto attack = base + seqStart;
             if (descriptor->loopLength > 0)
             {
                 const auto length = descriptor->loopLength;
-                if (note.value.start < descriptor->loopStart || note.value.start >= descriptor->loopStart + length) continue;
+                if (seqStart < descriptor->loopStart || seqStart >= descriptor->loopStart + length) continue;
                 attack -= descriptor->loopStart;
                 const auto first = std::ceil((descriptor->start - attack) / length);
                 const auto last = std::ceil((descriptor->end - attack) / length) - 1;
