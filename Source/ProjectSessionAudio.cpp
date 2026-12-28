@@ -1,5 +1,7 @@
 #include "ProjectSession.h"
+#include "ArticulationDirections.h"
 #include "LinkedTracks.h"
+#include "MidiTakes.h"
 #include "ProjectPackage.h"
 #include "AraSourceRate.h"
 
@@ -209,18 +211,62 @@ juce::ValueTree ProjectSession::activeArrangementPart() const
 }
 juce::Result ProjectSession::trimPartStart(const juce::ValueTree& identity, double startBeat)
 {
-    auto* wave = findAudioPart(identity);
-    if (!wave) return juce::Result::fail("Only audio parts trim from the start.");
+    if (partFrozen(identity)) return juce::Result::fail(frozenMessage); // D81
     if (!std::isfinite(startBeat)) return juce::Result::fail("Invalid part start.");
-    const auto position = wave->getPosition();
-    const auto earliest = position.getStart() - position.getOffset();
-    auto start = std::max(timeAt(*edit, std::max(0.0, startBeat)), earliest);
-    start = std::min(start, position.getEnd() - te::TimeDuration::fromSeconds(minimumAudioSeconds));
-    if (start < te::TimePosition()) return juce::Result::fail("Invalid part start.");
-    if (std::abs((start - position.getStart()).inSeconds()) < 1.0e-9) return juce::Result::ok();
-    edit->getUndoManager().beginNewTransaction("Trim audio part");
-    wave->setPosition({ { start, position.getEnd() }, position.getOffset() + (start - position.getStart()) });
-    reconcileCrossfades(); // D70
+    if (auto* wave = findAudioPart(identity))
+    {
+        const auto position = wave->getPosition();
+        const auto earliest = position.getStart() - position.getOffset();
+        auto start = std::max(timeAt(*edit, std::max(0.0, startBeat)), earliest);
+        start = std::min(start, position.getEnd() - te::TimeDuration::fromSeconds(minimumAudioSeconds));
+        if (start < te::TimePosition()) return juce::Result::fail("Invalid part start.");
+        if (std::abs((start - position.getStart()).inSeconds()) < 1.0e-9) return juce::Result::ok();
+        edit->getUndoManager().beginNewTransaction("Trim audio part");
+        wave->setPosition({ { start, position.getEnd() }, position.getOffset() + (start - position.getStart()) });
+        reconcileCrossfades(); // D70
+        modified = true;
+        return juce::Result::ok();
+    }
+    auto* midi = findPart(identity);
+    if (!midi) return juce::Result::fail("Part no longer exists.");
+    if (midi->isLooping()) return juce::Result::fail("A looped MIDI part cannot be trimmed from the start.");
+    constexpr double minimumMidiBeats = 1.0 / 960.0;
+    const auto position = midi->getPosition();
+    const auto oldStart = partStartInBeats(*midi);
+    const auto oldEnd = beatAt(*edit, position.getEnd());
+    const auto contentStart = midi->getContentStartBeat().inBeats();
+    const auto newStart = std::clamp(startBeat, 0.0, std::max(0.0, oldEnd - minimumMidiBeats));
+    if (newStart >= oldEnd - minimumMidiBeats * 0.5) return juce::Result::fail("Invalid part start.");
+    if (std::abs(newStart - oldStart) < 1.0e-9) return juce::Result::ok();
+    const auto newStartTime = timeAt(*edit, newStart);
+    const bool withinContent = newStart >= contentStart - 1.0e-9;
+    const auto newOffset = withinContent
+        ? (std::abs(newStart - contentStart) < 1.0e-9 ? te::TimeDuration()
+           : std::max(te::TimeDuration(), position.getOffset() + (newStartTime - position.getStart())))
+        : te::TimeDuration();
+    const double shift = withinContent ? 0.0 : contentStart - newStart;
+    auto articulationTrim = directions::describe(*midi);
+    articulationTrim.start = newStart;
+    articulationTrim.offsetSeconds = newOffset.inSeconds();
+    if (shift > 1.0e-9 && !articulationTrim.changes.empty())
+        articulationTrim.changes = directions::shifted(articulationTrim.changes, shift, false, 0, 0);
+    if (auto result = directions::preflight(*edit, { articulationTrim }); result.failed()) return result;
+    const auto loopRange = loopRangeInBeats();
+    const auto loopCoversPart = loopEnabled
+        && std::abs(loopRange.startBeats - oldStart) < 1.0e-6
+        && std::abs(loopRange.endBeats - oldEnd) < 1.0e-6;
+    auto& history = edit->getUndoManager();
+    history.beginNewTransaction("Trim MIDI part");
+    midi->setPosition({ { newStartTime, position.getEnd() }, newOffset });
+    if (shift > 1.0e-9)
+    {
+        midi->getSequence().moveAllBeatPositions(te::BeatDuration::fromBeats(shift), &history);
+        takes::shift(midi->state, shift, &history);
+        if (!articulationTrim.changes.empty()) directions::write(midi->state, articulationTrim.changes, &history);
+        moveRegionAutomation(*midi, shift, false, history);
+    }
+    if (midi == clip.get()) setActiveTrack(midi->getTrack()->state);
+    if (loopCoversPart) applyLoopRange();
     modified = true;
     return juce::Result::ok();
 }

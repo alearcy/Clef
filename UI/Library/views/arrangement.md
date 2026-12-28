@@ -39,8 +39,10 @@ part, alone or with others, keeps the band in the track colour with a bold name,
 `selectedPart` (one neutral light blue on every track) with dark notes or waveform and a 1-pixel edge in the
 track colour. A muted or missing part takes the quieter `selectedPartMuted`. A part under 28 pixels high has
 no band: selected, it turns whole inside a 2-pixel edge in the track colour. A MIDI part resizes
-from a 6-pixel end band in whole beats (Alt free); a trim that would cut a note is refused with a
-status message. Folder stripes carry members' parts as dimmed miniatures (45 %), one band per
+from a 6-pixel right end band on the project grid (Alt free; a trim that would cut a note is refused with a
+status message) and trims non-destructively from its 6-pixel left edge band (snapping to the project grid, Alt free;
+shortening hides earlier notes via clip offset with the same 22 % trimmed-away preview and peacock readout as audio,
+lengthening reveals them or opens empty pickup space down to beat 0). Folder stripes carry members' parts as dimmed miniatures (45 %), one band per
 member, clipped to the stripe, never editable. A Select drag from empty space draws the
 [range overlay](../components/range-overlay.md); a click there, or Esc, deselects every part. Parts lift with a shadow while dragged. Cmd-drag copies instead (the part, or the whole selection when the pressed part is in it, to any track that takes it): the originals stay drawn at 35 % of their track colour with a 1-pixel edge under the lifted copies; Cmd-click without a drag still toggles the part. Dragging a selected track's header moves every selected track with it, in their order; a click without a drag selects that track alone.
 - **Several selected tracks** (composer, 2026-12-17): a gesture on a part of one of them acts on all of them, in one
@@ -184,8 +186,7 @@ Approved boards: [Fades and Crossfades (D70)](https://claude.ai/artifact/8cNxVaN
 ## Part-edge time stretch (D71)
 Approved boards: [D71 Part-Edge Stretch](https://claude.ai/artifact/MunZusFeJH89xRSmwgJvDv). Snapshots:
 `snapshots/stretch-hover.png`, `stretch-midi.png`, `stretch-audio.png`, `stretch-badge.png`.
-- **Target**: with Control held, a part's left and right 6-pixel edge bands (MIDI parts too, which have no left
-  trim band) show the kit [stretch cursor](../components/icons.md) and the band lifts with the part's ink at
+- **Target**: with Control held, a part's left and right 6-pixel edge bands (MIDI and audio alike) show the kit [stretch cursor](../components/icons.md) and the band lifts with the part's ink at
   18 %. A D70 fade handle keeps its place in the band. Without Control the band trims or resizes as before.
 - **Drag**: Control + drag past 3 px stretches; Control-click without moving does nothing (D112: only the right
   button opens a menu on the arrangement timeline).

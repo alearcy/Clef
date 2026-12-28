@@ -206,6 +206,52 @@ struct AudioEditingUIChecks
             main.refresh();
         }
 
+        // ---- MIDI left-edge trim: same 6 px left band, live preview + readout, non-destructive hide/reveal ----
+        {
+            const auto midiParts = [&]
+            {
+                std::vector<PartInfo> list;
+                for (const auto& p : session.parts()) if (!p.audio && p.track == indexOf(session, strings)) list.push_back(p);
+                return list;
+            };
+            const auto midi = midiParts().front();
+            std::vector<juce::ValueTree> added;
+            require(session.selectPart(midi.identity) && session.addNotes({ { 0.5, 1.0, 60, 90 }, { 4.5, 1.0, 67, 95 } }, added).wasOk(),
+                    "MIDI left trim UI fixture notes");
+            main.refresh();
+            const auto rect = partRect(midi);
+            const juce::Point<float> edge { rect.getX() + 2.0f, rect.getCentreY() };
+            require(main.arrangement.audioTrimBandAt(edge) && !main.arrangement.audioTrimBandAt({ rect.getCentreX(), rect.getCentreY() }),
+                    "MIDI UI: the left 6 px of a MIDI part are its trim band");
+            timeline.mouseMove(event(timeline, edge, {}));
+            require(timeline.getMouseCursor() == juce::MouseCursor::LeftRightResizeCursor,
+                    "MIDI UI: hovering left edge shows resize cursor");
+            const float dragPx = static_cast<float>(main.arrangement.timelineScale() * 2.0);
+            timeline.mouseDown(event(timeline, edge, juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier)));
+            timeline.mouseDrag(event(timeline, edge.translated(dragPx, 0), juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier)));
+            require(main.arrangement.trimmingAudioPart() == midi.identity && main.arrangement.audioTrimPreview() > midi.start,
+                    "MIDI UI: left trim previews a later start");
+            require(main.arrangement.audioTrimReadout().startsWith("Start "), "MIDI UI: left trim shows start readout");
+            (void) main.arrangement.createComponentSnapshot(rowsArea(main, { strings }).expanded(0, 24));
+            timeline.mouseUp(event(timeline, edge.translated(dragPx, 0), {}));
+            const auto after = midiParts().front();
+            require(after.start > midi.start + 1.0 && std::abs((after.start + after.length) - (midi.start + midi.length)) < 1e-6,
+                    "MIDI UI: left trim moved start and preserved end");
+            require(session.notes(midi.identity).size() == 1 && session.notes(midi.identity)[0].value.pitch == 67,
+                    "MIDI UI: left trim hid the earlier note non-destructively");
+            // Dragging back left restores the hidden note.
+            main.refresh();
+            const auto trimmedRect = partRect(after);
+            const juce::Point<float> trimmedEdge { trimmedRect.getX() + 2.0f, trimmedRect.getCentreY() };
+            timeline.mouseDown(event(timeline, trimmedEdge, juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier)));
+            timeline.mouseDrag(event(timeline, trimmedEdge.translated(-dragPx, 0), juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier)));
+            timeline.mouseUp(event(timeline, trimmedEdge.translated(-dragPx, 0), {}));
+            require(session.notes(midi.identity).size() == 2 && session.notes(midi.identity)[0].value.pitch == 60,
+                    "MIDI UI: extending left edge back reveals the hidden note");
+            require(session.undo() && session.undo() && session.undo(), "MIDI UI: undo restores fixture state");
+            main.refresh();
+        }
+
         // ---- Finder drops: ghosts over a track, new-track rows below, refusals ----
         auto* files = &main.arrangement.fileDropTarget();
         require(files != nullptr && files->isInterestedInFileDrag({ horn.getFullPathName() }), "D05 UI: the timeline takes Finder drops");

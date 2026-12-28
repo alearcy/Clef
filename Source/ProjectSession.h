@@ -1716,6 +1716,7 @@ public:
     print::Source scorePrintSource(const print::Settings&, int instrument) const;
     std::vector<NoteEdit> notes() const;
     std::vector<NoteEdit> notes(const juce::ValueTree& part) const;
+    std::vector<NoteEdit> notesForStart(const juce::ValueTree& part, double startBeat) const;
     // D28 controller lanes. Points live in the part's MidiList; lane membership, height and collapse
     // state are view state of the part, so they reopen with the document and never enter history.
     std::vector<controller::Point> controllerPoints(const juce::ValueTree& part, int type) const;
@@ -2066,6 +2067,7 @@ private:
     void applyNoteDrivenPartGrowth(tracktion::MidiClip&, double newStart, double newLength, double shift, juce::UndoManager&);
     std::optional<PartGrowth> planPartGrowth(const tracktion::MidiClip&, double minimumStart, double maximumEnd) const;
     double partStartInBeats(const tracktion::MidiClip&) const;
+    double partLeadInBeats(const tracktion::MidiClip&) const;
     std::vector<tracktion::MidiClip*> editorParts(bool includeGhosts) const;
     tracktion::AudioTrack* insertChannel(const juce::String&, TrackRole, juce::Colour = {}, TrackKind = TrackKind::midi);
     // D93 building blocks: no transaction of their own, so compound gestures stay one undo step.

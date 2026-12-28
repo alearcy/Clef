@@ -210,11 +210,13 @@ juce::Result ProjectSession::applyArticulation(const juce::ValueTree& identity, 
     const auto from = proposal.loopLength > 0 ? proposal.loopStart : std::max(0.0, proposal.start - base);
     const auto end = proposal.loopLength > 0 ? proposal.loopStart + proposal.loopLength : proposal.end - base;
     // One articulation at a time: an attack is selected when any note on it is.
+    const auto lead = proposal.start - base;
     std::map<double, bool> attacks;
     for (const auto& note : notes(identity))
     {
-        if (note.value.start < from - directions::epsilon || note.value.start >= end - directions::epsilon) continue;
-        attacks[note.value.start] = attacks[note.value.start]
+        const auto beat = note.value.start + lead;
+        if (beat < from - directions::epsilon || beat >= end - directions::epsilon) continue;
+        attacks[beat] = attacks[beat]
             || std::find(selection.begin(), selection.end(), note.identity) != selection.end();
     }
     const auto linked = target->links.count(abstract) ? target->links.at(abstract)

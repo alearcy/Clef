@@ -223,7 +223,10 @@ void Arrangement::Timeline::paintTimeline(juce::Graphics& g, juce::Rectangle<int
         const bool slipped = slipping(part.identity); // D104: the notes as the slip moves them
         if (inlinePart(part) && !stretched && !slipped) { paintInline(g, part, look.body); continue; }
         const auto previewArea = previewBounds(rect);
-        for (const auto& mark : notePreview(slippedNotes(part.identity), stretched ? unstretchedLength : part.length, previewArea))
+        const auto previewNotes = trimmingPart.isValid() && part.identity == trimmingPart
+            ? owner.session.notesForStart(part.identity, part.start)
+            : slippedNotes(part.identity);
+        for (const auto& mark : notePreview(previewNotes, stretched ? unstretchedLength : part.length, previewArea))
             g.fillRect(mark);
         if (slipped) continue;
         if (!stretched) paintCompMarks(g, part.identity, it->start, rect, foregroundOn(look.body));

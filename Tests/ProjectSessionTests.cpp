@@ -1501,6 +1501,80 @@ int main(int argc, char** argv)
                     "A resized part saves and reopens with its notes");
         }
         {
+            // Non-destructive MIDI left-edge trim (matching audio): hides earlier notes via clip offset,
+            // reveals them on re-extend, and opens empty pickup space when extended past original content start.
+            ProjectSession session(directory.getChildFile("MidiLeftTrim"));
+            require(session.newComposition().wasOk(), "Left-trim fixture");
+            const auto part = session.selectedPart();
+            require(session.movePart(part, 0, 4.0).wasOk() && session.resizePart(part, 8.0).wasOk(), "Part at 4..12");
+            std::vector<juce::ValueTree> added;
+            require(session.addNotes({ { 0.5, 1.0, 60, 90 }, { 3.0, 1.0, 64, 100 } }, added).wasOk(), "Seed notes at 4.5 and 7.0");
+            require(session.setControllerPoints(part, 1, { { 0.5, 40, 0.0 }, { 3.0, 100, 0.0 } }).wasOk(), "Seed CC1 at 4.5 and 7.0");
+
+            // Shorten from left: 4..12 -> 6..12; note at 4.5 hidden, note at 7.0 sits at part-local 1.0.
+            require(session.trimPartStart(part, 6.0).wasOk(), "Shorten MIDI part from left");
+            const auto trimmed = session.parts().front();
+            require(std::abs(trimmed.start - 6.0) < 1e-6 && std::abs(trimmed.length - 6.0) < 1e-6, "Trim moves start and keeps end fixed");
+            const auto visibleNotes = session.notes(part);
+            require(visibleNotes.size() == 1 && visibleNotes[0].value.pitch == 64 && std::abs(visibleNotes[0].value.start - 1.0) < 1e-6,
+                    "Earlier note is hidden non-destructively and visible note stays at project beat 7");
+            require(session.notes().size() == 1 && std::abs(session.notes()[0].value.start - 1.0) < 1e-6,
+                    "Editor notes match part-local beat on left-trimmed MIDI part");
+            require(session.notesForStart(part, 4.0).size() == 2, "Preview notes keep hidden note for live reveal");
+            const auto visibleCc = session.controllerPoints(part, 1);
+            require(visibleCc.size() == 1 && std::abs(visibleCc[0].beat - 1.0) < 1e-6 && visibleCc[0].value == 100,
+                    "Earlier CC is hidden non-destructively and visible CC stays at project beat 7");
+
+            // Right-edge resize, note add/edit, CC edit and splitCrossesNotes work accurately with lead > 0.
+            require(session.resizePart(part, 2.5).wasOk() && std::abs(session.parts().front().length - 2.5) < 1e-6,
+                    "Right-edge resize on a left-trimmed part measures note end from trimmed start");
+            require(session.resizePart(part, 1.5).failed(), "Right-edge resize still blocks cutting the visible note at local 1..2");
+            require(session.resizePart(part, 6.0).wasOk(), "Restore length to 6");
+            std::vector<juce::ValueTree> extra;
+            require(session.addNotes({ { 2.0, 1.0, 67, 88 } }, extra).wasOk(), "Add note at local 2.0 (project 8.0)");
+            require(session.notes(part).size() == 2 && std::abs(session.notes(part)[1].value.start - 2.0) < 1e-6,
+                    "Added note lands at exact project beat on trimmed part");
+            require(session.splitCrossesNotes({ part }, { 7.5 }) && !session.splitCrossesNotes({ part }, { 6.5 }),
+                    "splitCrossesNotes uses content origin on left-trimmed MIDI part");
+            require(session.setControllerPoints(part, 1, { { 1.0, 110, 0.0 } }).wasOk(), "Edit visible CC on trimmed part");
+            require(session.undo() && session.undo(), "Undo CC edit and added note");
+
+            // Save and reopen preserves the trimmed start, offset and hidden note.
+            const auto file = directory.getChildFile("MidiLeftTrim.composer");
+            require(session.save(file).wasOk() && session.newComposition().wasOk() && session.open(file).wasOk(),
+                    "Save and reopen left-trimmed MIDI part");
+            const auto reopened = session.parts().front();
+            require(std::abs(reopened.start - 6.0) < 1e-6 && std::abs(reopened.length - 6.0) < 1e-6
+                    && session.notes(reopened.identity).size() == 1 && std::abs(session.notes(reopened.identity)[0].value.start - 1.0) < 1e-6,
+                    "Reopened MIDI part keeps trimmed bounds and visible notes");
+
+            // Lengthening back left to 4.0 reveals the hidden note and CC completely intact.
+            require(session.trimPartStart(reopened.identity, 4.0).wasOk(), "Reveal hidden MIDI notes by dragging left edge back");
+            const auto revealed = session.notes(reopened.identity);
+            require(revealed.size() == 2 && revealed[0].value.pitch == 60 && std::abs(revealed[0].value.start - 0.5) < 1e-6
+                    && revealed[1].value.pitch == 64 && std::abs(revealed[1].value.start - 3.0) < 1e-6,
+                    "Hidden note reappears at exact original position");
+            const auto revealedCc = session.controllerPoints(reopened.identity, 1);
+            require(revealedCc.size() == 2 && std::abs(revealedCc[0].beat - 0.5) < 1e-6 && revealedCc[0].value == 40,
+                    "Hidden CC reappears at exact original position");
+
+            // Extending left past original content start (4 -> 2) adds empty space while keeping project beats fixed.
+            require(session.trimPartStart(reopened.identity, 2.0).wasOk(), "Extend MIDI part left past content start");
+            const auto extended = session.parts().front();
+            require(std::abs(extended.start - 2.0) < 1e-6 && std::abs(extended.length - 10.0) < 1e-6,
+                    "Extending past content start grows length and keeps end fixed");
+            const auto extendedNotes = session.notes(reopened.identity);
+            require(extendedNotes.size() == 2 && std::abs(extendedNotes[0].value.start - 2.5) < 1e-6
+                    && std::abs(extendedNotes[1].value.start - 5.0) < 1e-6,
+                    "Notes stay at exact project beats 4.5 and 7.0 when extending left");
+            require(session.undo() && std::abs(session.parts().front().start - 4.0) < 1e-6
+                    && std::abs(session.notes(reopened.identity)[0].value.start - 0.5) < 1e-6,
+                    "One undo restores extending left past content start");
+            require(session.undo() && std::abs(session.parts().front().start - 6.0) < 1e-6
+                    && session.notes(reopened.identity).size() == 1,
+                    "One undo restores hiding note on left trim");
+        }
+        {
             ProjectSession session(directory);
             std::vector<juce::ValueTree> added;
             const auto first = session.selectedPart();
