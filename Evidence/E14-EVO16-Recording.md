@@ -15,3 +15,9 @@ The first attempt recorded only noise (−84 dBFS) because of the interface rout
 Result: channel identity and polarity correct; compensation is perfectly repeatable within a buffer size but over-compensates, leaving a residual of 37–56 samples (recorded audio lands early), and the residual depends on the buffer size. Not yet measured: other sample rates, drift over long takes, MIDI alignment, plugin latency, punch/loop/count-in, the two-hour run, faults and recovery.
 
 Settings restored after the run (buffer and low-latency buffer 256); input 1 stays enabled in Audio settings.
+
+## 2026-12-28 — scope reduced
+
+- Composer: "non posso fare una registrazione di due ore, quindi quel test eliminalo". The two-hour run is removed from the specification.
+- The early placement measured above was corrected by [D137](../Specs/D137-Recording-Latency-Calibration.md): takes within one sample at
+  48 and 44.1 kHz, buffers 64, 128 and 256, input 1.

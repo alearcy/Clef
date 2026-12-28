@@ -107,3 +107,8 @@ Verdict: full pass go. Adjust under 1 s for the notes; with Detect instruments t
   round-trip; Adjust in the session (two previews, Cancel restores tracks and notes, Apply is one undo step after
   the transcription's own); the store's limit, pruning and a decode of a dropped record; command count 630.
 - Not yet verified: Adjust with the real networks in the running app, and the composer's acceptance on Suno stems.
+
+## Closed (2026-12-28)
+
+- Composer: "La prova D139 considerala fatta e chiusa". Closed by this decision; no new check was run. Adjust with the real networks in the
+  app and the real-weights grouper fixture have no recorded result here. The CI criterion was dropped with GitHub CI (2026-12-22).

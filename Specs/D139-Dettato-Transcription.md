@@ -1,6 +1,6 @@
 # D139 — Dettato transcription, adjustable, with tempo from the audio
 
-Status: spec and mockup approved by Arcy 2026-12-21 ("Approvo tutto"), including the three open points with their
+Status: done; closed by the composer 2026-12-28. Spec and mockup approved by Arcy 2026-12-21 ("Approvo tutto"), including the three open points with their
 recommendations; probe done (full pass go); Adjust timing decided 2026-12-21. Interview 2026-12-21.
 [Mockup](https://claude.ai/artifact/WcziNb8MGCByCDcbZTNNw7) (Claude Design, sources in `UI/Mockups/D139/`): board 1 the
 dialog (interactive), board 2 Advanced open with One instrument and Sections, board 3 Adjust with the live preview,
@@ -214,7 +214,6 @@ approved before UI implementation.
   piano-and-bass fixture with two tracks.
 - The composer transcribes strings, brass and woodwind stems of a Suno song, adjusts them with the preview, sets the
   tempo with Constant and warp on, and judges notes and grid usable for loops.
-- CI green on the merged commit.
 
 ## Resolved points (2026-12-21)
 
