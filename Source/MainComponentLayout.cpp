@@ -227,12 +227,15 @@ void MainComponent::resized()
     juce::Component* const dock = playlistVisible ? static_cast<juce::Component*>(&playlistPanel)
                                 : monitorFxVisible ? static_cast<juce::Component*>(&monitorFxPanel)
                                 : browserVisible ? static_cast<juce::Component*>(&browser)
+                                : visibilityVisible ? static_cast<juce::Component*>(&visibilityPanel)
                                 : assistantVisible ? static_cast<juce::Component*>(&assistantPanel) : nullptr;
     if (dock != nullptr)
     {
         lastDock = dock;
-        lastDockWidth = dock == &browser ? browser.preferredWidth() : dock == &assistantPanel ? AssistantPanel::width
-                                                                     : style::metrics::inspectorWidth;
+        lastDockWidth = dock == &browser ? browser.preferredWidth()
+                      : dock == &visibilityPanel ? visibilityPanel.preferredWidth()
+                      : dock == &assistantPanel ? AssistantPanel::width
+                                                : style::metrics::inspectorWidth;
     }
     glide(leftDrawerShown, inspectorVisible ? 1.0f : 0.0f);
     glide(dockShown, dock != nullptr ? 1.0f : 0.0f);
@@ -309,8 +312,12 @@ void MainComponent::resized()
     monitorFxPanel.setBounds(playlistPanel.getBounds());
     browser.setVisible(docked(browser));
     browser.setBounds(getWidth() - pad - browser.preferredWidth() + rightSlide, contentTop, browser.preferredWidth(), drawerHeight);
+    // D153: Visibility shares the right dock; opening another drawer closes it.
+    if (playlistVisible || monitorFxVisible || browserVisible) visibilityVisible = false;
+    visibilityPanel.setVisible(docked(visibilityPanel));
+    visibilityPanel.setBounds(getWidth() - pad - visibilityPanel.preferredWidth() + rightSlide, contentTop, visibilityPanel.preferredWidth(), drawerHeight);
     // D89: the Assistant shares the right dock; opening any other drawer closes it.
-    if (playlistVisible || monitorFxVisible || browserVisible) assistantVisible = false;
+    if (playlistVisible || monitorFxVisible || browserVisible || visibilityVisible) assistantVisible = false;
     assistantPanel.setVisible(docked(assistantPanel));
     assistantPanel.setBounds(getWidth() - pad - AssistantPanel::width + rightSlide, contentTop, AssistantPanel::width, drawerHeight);
     assistantButton.setToggleState(assistantVisible, juce::dontSendNotification);
@@ -334,8 +341,10 @@ void MainComponent::resized()
     browserButton.setBounds(getWidth() - 18 - targetWidth(browserButton), getHeight() - 34, targetWidth(browserButton), 26);
     browserButton.setToggleState(browserVisible, juce::dontSendNotification);
     assistantButton.setBounds(browserButton.getX() - gap - targetWidth(assistantButton), getHeight() - 34, targetWidth(assistantButton), 26);
-    mcpIndicator.setBounds(assistantButton.getX() - 56, getHeight() - 33, 52, 24);
-    int statusRight = mcpIndicator.isVisible() ? mcpIndicator.getX() : assistantButton.getX();
+    visibilityButton.setBounds(assistantButton.getX() - gap - targetWidth(visibilityButton), getHeight() - 34, targetWidth(visibilityButton), 26);
+    visibilityButton.setToggleState(visibilityVisible, juce::dontSendNotification);
+    mcpIndicator.setBounds(visibilityButton.getX() - 56, getHeight() - 33, 52, 24);
+    int statusRight = mcpIndicator.isVisible() ? mcpIndicator.getX() : visibilityButton.getX();
     const int overviewLeft = (viewsBelow ? mixerButton.getRight() : infoButton.getRight()) + 12;
     if (updateBadge.isVisible())
     {

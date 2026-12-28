@@ -39,7 +39,8 @@ range (D112, updated 2026-12-28: a classic single vertical I-beam with top and b
 `drawIcon(g, icon, area, colour)` strokes the glyph into `area`.
 
 Compact navigation uses `sequencer` (three clip rows), `editor` (notes
-beside keys), `racks` (two rack units), `mixer` (three faders), `assistant`
+beside keys), `racks` (two rack units), `mixer` (three faders), `visibility`
+(open eye, counterpart to `hidden`, for the D153 Visibility drawer), `assistant`
 (speech bubble) and `folder` (Browser). [Navigation](tabs.md) supplies
 the active fill. Tools retain bare glyphs.
 

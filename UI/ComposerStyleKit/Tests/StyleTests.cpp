@@ -432,7 +432,7 @@ int main(int argc, char** argv)
     // Chrome glyphs: each icon paints inside its target and leaves the border untouched, so no
     // transport or settings control becomes a tile.
     for (const auto icon : { Icon::rewind, Icon::loop, Icon::metronome, Icon::punch, Icon::minus, Icon::fitWidth, Icon::fitHeight, Icon::settings, Icon::play, Icon::stop, Icon::record, Icon::marker, Icon::arrangement, Icon::chain, Icon::chainBroken, Icon::sendPre, Icon::sendPost, Icon::shape, Icon::capture, Icon::search, Icon::warning, Icon::chord, Icon::triplet, Icon::dotted, Icon::trackMidi, Icon::trackAudio, Icon::reverse, Icon::muted, Icon::layers, Icon::glue, Icon::range,
-                             Icon::sequencer, Icon::editor, Icon::racks, Icon::mixer, Icon::assistant, Icon::folder })
+                             Icon::sequencer, Icon::editor, Icon::racks, Icon::mixer, Icon::assistant, Icon::folder, Icon::visibility })
     {
         juce::Image glyphImage(juce::Image::ARGB, metrics::toolTarget, metrics::toolTarget, true);
         {

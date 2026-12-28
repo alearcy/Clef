@@ -103,7 +103,7 @@ juce::Colour foregroundFor(juce::Colour opaqueBackground);
 enum class Icon { select, draw, erase, paint, folder, chevronRight, chevronDown, plus, close, play, stop, record,
     rewind, loop, settings, metronome, punch, minus, fitWidth, fitHeight, marker, arrangement, chain, chainBroken,
     sendPre, sendPost, panelLeft, scissors, conductor, shape, capture, search, warning, chord, hidden, triplet, dotted,
-    trackMidi, trackAudio, reverse, muted, layers, gainLine, transpose, glue, freeze, range, sequencer, editor, racks, mixer, assistant, info, pin, trackOutput };
+    trackMidi, trackAudio, reverse, muted, layers, gainLine, transpose, glue, freeze, range, sequencer, editor, racks, mixer, assistant, info, pin, trackOutput, visibility };
 void drawIcon(juce::Graphics&, Icon, juce::Rectangle<float>, juce::Colour);
 // UI19: the one expand/collapse arrow. A chevron (right = closed, down = open) of `size` pixels centred in `area`;
 // 14 px is the smallest that reads as a control, 16 px in list rows and headers.

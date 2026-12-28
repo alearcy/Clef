@@ -99,6 +99,7 @@ void require(bool condition, const char* message)
 #include "DocumentStateChecks.h"
 #include "AudioEditingChecks.h"
 #include "AudioEditingUIChecks.h"
+#include "VisibilityPanelUIChecks.h"
 #include "AudioFadeChecks.h"
 #include "AudioFadeUIChecks.h"
 #include "SelectedTracksUIChecks.h"
@@ -702,6 +703,12 @@ int main(int argc, char** argv)
         if (argc > 1 && juce::String(argv[1]) == "--audio-editing-ui")
         {
             composer::AudioEditingUIChecks::run(directory, argc > 2 ? juce::File(argv[2]) : juce::File());
+            directory.deleteRecursively();
+            return 0;
+        }
+        if (argc > 1 && juce::String(argv[1]) == "--visibility-panel-ui")
+        {
+            composer::VisibilityPanelUIChecks::run(directory, argc > 2 ? juce::File(argv[2]) : juce::File());
             directory.deleteRecursively();
             return 0;
         }

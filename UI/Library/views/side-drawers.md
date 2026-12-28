@@ -2,7 +2,7 @@
 name: Side drawers
 kind: view
 status: app-local
-source: [Source/Browser.cpp, Source/PlaylistPanel.cpp, Source/MonitorFxPanel.cpp, Source/PluginList.cpp, Source/PresetList.cpp, Source/AudioFileList.cpp]
+source: [Source/Browser.cpp, Source/VisibilityPanel.cpp, Source/PlaylistPanel.cpp, Source/MonitorFxPanel.cpp, Source/PluginList.cpp, Source/PresetList.cpp, Source/AudioFileList.cpp]
 components: [list-row, segmented-control, text-field, power-button, chip]
 snapshot: snapshots/side-drawers.png
 ---
@@ -10,7 +10,9 @@ snapshot: snapshots/side-drawers.png
 # Side drawers
 
 Full-height drawers from below the transport to the status row. Left: the
-[channel strip](channel-strip.md). Right, one at a time: Playlist, Monitor FX, Browser, [Assistant](assistant.md).
+[channel strip](channel-strip.md). Right, one at a time: Playlist, Monitor FX, Visibility, Browser, [Assistant](assistant.md).
+
+- **Visibility** (D153, `snapshots/visibility-panel.png`): 248 wide (200–400 by its left edge), × closes, `VISIBILITY` chip (`Icon::visibility`) in the status row left of `ASSISTANT` and `BROWSER`. Bold title with visible/total counter, kit `SearchField` ("Filter tracks…"), `All` button and `Agents ▾` filter menu (Selected Only, With Parts, MIDI Only, Audio Only, Routing & Master Only, Hide Muted, Hide Disabled, Invert Visibility — each one undo step). Hierarchical scrollable tree mirroring arrangement order (pinned, nested folders with tri-state checkboxes, tracks with colour stripe, icon/glyph and D144-shortened name, bottom `ROUTING` section); dragging vertically over checkboxes drag-paints visibility in one undo step. Pinned `VIEWS` footer under a 1-pixel `divider` with `+ Save` and the 10 named D54 slots showing active indicator dot, live keyboard shortcut and/or MIDI trigger badge; click recalls, right-click offers Update View, Rename…, Assign/Clear Keyboard Shortcut, Learn/Clear MIDI Trigger and Delete View (`danger`).
 
 - **Browser** (D94): 248 wide (200–400 by its left edge), × closes, BROWSER chip in the status row.
   Bold title; a `field` well with Tracks | Racks | Plugins | Audio segments (`peacock` active), each with its

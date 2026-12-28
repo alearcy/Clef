@@ -175,6 +175,10 @@ void drawIcon(juce::Graphics& g, Icon icon, juce::Rectangle<float> r, juce::Colo
             // D101: an eye crossed out: a track hidden by a view preset, shown because it matches a search.
             p.startNewSubPath(2, 10); p.quadraticTo(10, 2.5f, 18, 10); p.quadraticTo(10, 17.5f, 2, 10);
             p.addEllipse(7.5f, 7.5f, 5, 5); p.startNewSubPath(3.5f, 17); p.lineTo(16.5f, 3); break;
+        case Icon::visibility:
+            // D153: an open eye (counterpart to Icon::hidden): the Visibility drawer toggle and header glyph.
+            p.startNewSubPath(2, 10); p.quadraticTo(10, 2.5f, 18, 10); p.quadraticTo(10, 17.5f, 2, 10);
+            p.addEllipse(7.5f, 7.5f, 5, 5); break;
         // D102: the feel toggles. Triplet: a bracket over a 3. Dotted: a note head and stem with its dot.
         case Icon::triplet:
             p.startNewSubPath(3, 7); p.lineTo(3, 3); p.lineTo(17, 3); p.lineTo(17, 7);

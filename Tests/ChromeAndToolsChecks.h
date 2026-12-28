@@ -1439,7 +1439,8 @@ struct ChromeChecks
                     && main.racksButton.getRight() < main.mixerButton.getX()
                     && main.inspectorButton.getRight() < main.infoButton.getX()
                     && main.mixerButton.getRight() < (below ? main.projectOverview.getX() : main.commandsButton.getX())
-                    && main.projectOverview.getRight() < main.assistantButton.getX()
+                    && main.projectOverview.getRight() < main.visibilityButton.getX()
+                    && main.visibilityButton.getRight() < main.assistantButton.getX()
                     && main.assistantButton.getRight() < main.browserButton.getX(),
                     "UI15: the counter, view switch, overview and drawers never overlap");
             require((width != 1024 || below) && (width != 1240 || (!below && main.editorButton.getWidth() == style::metrics::toolTarget))

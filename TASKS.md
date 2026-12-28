@@ -6,7 +6,7 @@ A spec in `Specs/` that this list does not link is done.
 
 **Current branch (`composer-fixes-2026-12-28`).** One task at a time; finish verification and commit before starting the next.
 - [D152 — Overlap shadow on the top part's cut edge](Specs/D152-Part-Overlap-Shadow.md) — implemented, awaiting composer check in app
-- New feature: right-side Visibility panel beside Browser and Assistant with saved views (spec pending)
+- [D153 — Right-side Visibility panel and saved views](Specs/D153-Track-Visibility-Panel.md) — implemented, awaiting composer check in app
 
 **Previous branch (`composer-fixes-2026-12-20`).** Done.
 
