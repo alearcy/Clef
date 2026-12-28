@@ -879,7 +879,7 @@ struct ChromeChecks
                 "Arrangement returns to the arrow for Select");
 
         // Artwork check: 26-pixel cursor images with a transparent background and a solid glyph.
-        const std::array<style::Icon, 3> icons { style::Icon::draw, style::Icon::paint, style::Icon::erase };
+        const std::array<style::Icon, 4> icons { style::Icon::draw, style::Icon::paint, style::Icon::erase, style::Icon::range };
         for (const auto icon : icons)
         {
             const auto art = style::toolCursorImage(icon);

@@ -431,7 +431,7 @@ int main(int argc, char** argv)
     }
     // Chrome glyphs: each icon paints inside its target and leaves the border untouched, so no
     // transport or settings control becomes a tile.
-    for (const auto icon : { Icon::rewind, Icon::loop, Icon::metronome, Icon::punch, Icon::minus, Icon::fitWidth, Icon::fitHeight, Icon::settings, Icon::play, Icon::stop, Icon::record, Icon::marker, Icon::arrangement, Icon::chain, Icon::chainBroken, Icon::sendPre, Icon::sendPost, Icon::shape, Icon::capture, Icon::search, Icon::warning, Icon::chord, Icon::triplet, Icon::dotted, Icon::trackMidi, Icon::trackAudio, Icon::reverse, Icon::muted, Icon::layers, Icon::glue,
+    for (const auto icon : { Icon::rewind, Icon::loop, Icon::metronome, Icon::punch, Icon::minus, Icon::fitWidth, Icon::fitHeight, Icon::settings, Icon::play, Icon::stop, Icon::record, Icon::marker, Icon::arrangement, Icon::chain, Icon::chainBroken, Icon::sendPre, Icon::sendPost, Icon::shape, Icon::capture, Icon::search, Icon::warning, Icon::chord, Icon::triplet, Icon::dotted, Icon::trackMidi, Icon::trackAudio, Icon::reverse, Icon::muted, Icon::layers, Icon::glue, Icon::range,
                              Icon::sequencer, Icon::editor, Icon::racks, Icon::mixer, Icon::assistant, Icon::folder })
     {
         juce::Image glyphImage(juce::Image::ARGB, metrics::toolTarget, metrics::toolTarget, true);
@@ -450,6 +450,20 @@ int main(int argc, char** argv)
                 cornerClear = cornerClear && pixel == colours::background;
         }
         check(painted > 12 && cornerClear, "Chrome glyph paints inside its 16-pixel box without a tile");
+    }
+    {
+        juce::Image rangeImg(juce::Image::ARGB, 20, 20, true);
+        {
+            juce::Graphics g(rangeImg);
+            g.fillAll(colours::background);
+            drawIcon(g, Icon::range, rangeImg.getBounds().toFloat(), colours::text);
+        }
+        check(rangeImg.getPixelAt(10, 10) != colours::background
+              && rangeImg.getPixelAt(10, 3) != colours::background
+              && rangeImg.getPixelAt(10, 17) != colours::background
+              && rangeImg.getPixelAt(3, 10) == colours::background
+              && rangeImg.getPixelAt(17, 10) == colours::background,
+              "Range icon draws a single centred vertical I-beam without side bars or fill");
     }
     {
         juce::Image bar(juce::Image::ARGB, 200, metrics::transportHeight, true);

@@ -35,7 +35,7 @@ bar, the reversed audio part's name-row badge in the part's ink at 75 %, 11 px),
 crossed out, after a muted part's name), layers (D106: two stacked parts, the "N muted below" badge of a
 part that covers muted pieces) and glue (D79: a glue tube tilted 45°, nozzle down-left, one solid drop at its tip; the
 arrangement's Glue tool, its cursor hotspot on the drop).
-range (D112: two upright bars with a double arrow between them over a 22 % fill, the Range tool).
+range (D112, updated 2026-12-28: a classic single vertical I-beam with top and bottom serifs, the Range tool and its cursor).
 `drawIcon(g, icon, area, colour)` strokes the glyph into `area`.
 
 Compact navigation uses `sequencer` (three clip rows), `editor` (notes

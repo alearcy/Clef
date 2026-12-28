@@ -109,12 +109,11 @@ void drawIcon(juce::Graphics& g, Icon icon, juce::Rectangle<float> r, juce::Colo
             p.startNewSubPath(3.1f, 6); p.lineTo(16.9f, 14); p.startNewSubPath(16.9f, 6); p.lineTo(3.1f, 14);
             p.startNewSubPath(7.8f, 3.4f); p.lineTo(10, 5.4f); p.lineTo(12.2f, 3.4f);
             p.startNewSubPath(7.8f, 16.6f); p.lineTo(10, 14.6f); p.lineTo(12.2f, 16.6f); break;
-        // D112: a stretch of time between two bars, a double arrow over a faint fill (the fill is drawn below).
+        // D112 (updated 2026-12-28): classic single vertical I-beam with top and bottom serifs (Range tool).
         case Icon::range:
-            p.startNewSubPath(3, 2); p.lineTo(3, 18); p.startNewSubPath(17, 2); p.lineTo(17, 18);
-            p.startNewSubPath(6, 10); p.lineTo(14, 10);
-            p.startNewSubPath(8.5f, 7.5f); p.lineTo(6, 10); p.lineTo(8.5f, 12.5f);
-            p.startNewSubPath(11.5f, 7.5f); p.lineTo(14, 10); p.lineTo(11.5f, 12.5f); break;
+            p.startNewSubPath(10, 2.5f); p.lineTo(10, 17.5f);
+            p.startNewSubPath(6.5f, 2.5f); p.lineTo(13.5f, 2.5f);
+            p.startNewSubPath(6.5f, 17.5f); p.lineTo(13.5f, 17.5f); break;
         case Icon::warning:
             // D88: a triangle with its mark: a quarantined plugin.
             p.addTriangle(10, 2.5f, 18.5f, 17.5f, 1.5f, 17.5f);
@@ -265,11 +264,6 @@ void drawIcon(juce::Graphics& g, Icon icon, juce::Rectangle<float> r, juce::Colo
             p.startNewSubPath(8.3f, 11.7f); p.lineTo(3.0f, 17.0f); break;
     }
     const auto t = juce::AffineTransform::scale(r.getWidth() / 20, r.getHeight() / 20).translated(r.getX(), r.getY());
-    if (icon == Icon::range)
-    {
-        g.setColour(colour.withMultipliedAlpha(0.22f));
-        g.fillRect(juce::Rectangle<float>(3, 4, 14, 12).transformedBy(t));
-    }
     g.setColour(colour);
     if (filled) g.fillPath(p, t);
     else g.strokePath(p, juce::PathStrokeType(1.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded), t);
