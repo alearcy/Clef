@@ -9,8 +9,7 @@ A spec in `Specs/` that this list does not link is done.
 **P0 — Protect recordings and delivered audio.** Work in this order, one task at a time.
 
 **P1 — Real-time safety, DSP accuracy and studio qualification.** Reproduce suspected defects before changing the engine.
-- [E13 — Qualify real orchestral templates and playback deadlines](Specs/E13-Orchestral-Stress.md)
-- [E14 — Qualify multichannel recording and physical latency on EVO 16](Specs/E14-EVO16-Recording.md)
+- [E14 — Qualify multichannel recording and physical latency on EVO 16](Specs/E14-EVO16-Recording.md) — to do; postponed by the composer 2026-12-28, needs loopback cables
 
 **P2 — Plugin isolation and audio interchange.** Confirm new feature workflows before implementation.
 - [E03 — Probe out-of-process plugin hosting](Specs/E03-Plugin-Isolation.md)
@@ -18,7 +17,7 @@ A spec in `Specs/` that this list does not link is done.
 - [D116 — Write BWF timestamps for stem placement in other DAWs](Specs/D116-BWF-Stem-Placement.md)
 
 **Important findings of the 2026-12-23 audit** (composer, 2026-12-23: after the critical ones, before the minor ones in
-`TECH_DEBT.md`). E03/D136, E13 and E14 above belong to the same group.
+`TECH_DEBT.md`). E03/D136 and E14 above belong to the same group.
 Done.
 
 **Process** — development cost and verification; no change to the app's behaviour
@@ -64,7 +63,6 @@ Done.
 
 **14 Suno stems to articulated orchestral MIDI** — one JSON map per sample library; articulations are D63 directions
 Done.
-- [D139 — Dettato transcription, adjustable, with tempo from the audio](Specs/D139-Dettato-Transcription.md) — approved; implemented; open: Adjust with real models in the app, real-weights grouper fixture, composer acceptance, CI
 
 **Nice to have** — not in the first release
 - D64 — MPE with per-note automation

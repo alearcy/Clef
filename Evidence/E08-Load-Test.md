@@ -99,3 +99,9 @@
   `RackUndoPlayback`) and three JUCE assertions in the window harness.
 - 2026-12-09: CI run 48283852072 green on 165cec8 (D114/D84 withdrawal, D86 spec, harness assertion fixes), PR #29.
 - 2026-12-09: CI run 48287183711 green on c67e4b9 (PR #29 after merging main with D59), PR #29.
+
+## 2026-12-17 — LoadTest100 on 6b307a8 (kept from E13)
+
+- 5,625 hosted blocks at 48 kHz/256 with synthetic instruments: median 0.854 ms, p99 1.265 ms, maximum 6.412 ms, one over 5.333 ms. All 157
+  virtual notes were recorded. Hardware dropouts were not measured.
+- E13 (qualification with a real 100-track template) was closed and deleted by the composer on 2026-12-28, not carried out.

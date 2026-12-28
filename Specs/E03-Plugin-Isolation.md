@@ -1,6 +1,6 @@
 # E03 — Probe out-of-process plugin hosting
 
-Extends [D88](D88-Plugin-Sandboxing.md), [D38](D38-Latency-Compensation.md) and [E13](E13-Orchestral-Stress.md).
+Extends [D88](D88-Plugin-Sandboxing.md) and [D38](D38-Latency-Compensation.md).
 
 ## Scope and behaviour
 
