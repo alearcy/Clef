@@ -4,7 +4,14 @@ The single ordered plan: take the first line of the first incomplete wave, spec 
 A line becomes a link once its specification exists in `Specs/`; when the task is done its line is removed.
 A spec in `Specs/` that this list does not link is done.
 
-**Current branch (`composer-fixes-2026-12-20`).** Done.
+**Current branch (`composer-fixes-2026-12-28`).** One task at a time; finish verification and commit before starting the next.
+- Fix: change Range tool icon and cursor to the classic single vertical I-beam bar
+- Bug: enable non-destructive left-edge trim for MIDI parts (matching audio)
+- UI fix: reorganise track header context menu into submenus
+- New feature: overlap shadow on the top part's cut edge (spec pending)
+- New feature: right-side Visibility panel beside Browser and Assistant with saved views (spec pending)
+
+**Previous branch (`composer-fixes-2026-12-20`).** Done.
 
 **P0 — Protect recordings and delivered audio.** Work in this order, one task at a time.
 

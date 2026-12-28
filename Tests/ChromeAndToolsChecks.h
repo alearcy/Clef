@@ -1415,6 +1415,7 @@ struct ChromeChecks
        #endif
         main.setSize(1920, 864);
         const int preferredColumn = main.arrangement.trackColumnWidth();
+        require(preferredColumn == 380, "Default track header column width is 380 px");
         for (const int width : { 1024, 1040, 1152, 1180, 1240, 1280, 1366, 1440, 1536, 1920, 2560 })
         {
             main.setSize(width, 864);

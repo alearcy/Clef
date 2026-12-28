@@ -70,7 +70,7 @@ to left, ending 8 pixels before the meter: S, M (22 each), monitor, arm, inline 
 (32), T n (30), 2 pixels apart. The arrangement computes the list's
 `HeaderColumns` once (arm and notes if any track takes input, T n if any has two takes) and every
 row keeps those columns, so a row without a control leaves its column empty.
-Inline notes stays beside arm with `needs = 0` so its column is always kept at the default 320-pixel
+Inline notes stays beside arm with `needs = 0` so its column is always kept at the default 380-pixel
 header width; A n (240) and T n (280) leave whole from the end as the list's header narrows while
 the name keeps 72 pixels; nested rows use the list's width, so the indent never removes a column.
 Targets are 20 pixels on every D18 height, centred on the name line (the name line is 22 pixels
@@ -81,7 +81,7 @@ badge when its input is unavailable). An audio track shows no notes glyph and no
 in its column and arms it for audio recording (D106): audio tracks arm independently, any number at
 once, while a MIDI arm replaces the previous MIDI arm only; a recording track squares its target.
 Folders show M, S and A n; routing rows show M, S and A n; the master shows MONO across the arm and
-monitor columns, M and A n. The default header column is 320 pixels (user decision, 2026-11-11).
+monitor columns, M and A n. The default header column is 380 pixels (user decision, 2026-12-28; previously 320).
 Hidden controls stay in the track context menu as the same commands.
 
 ## Context menu (UI10 Fix 6)
