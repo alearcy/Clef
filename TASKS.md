@@ -5,7 +5,7 @@ A line becomes a link once its specification exists in `Specs/`; when the task i
 A spec in `Specs/` that this list does not link is done.
 
 **Current branch (`composer-fixes-2026-12-28`).** One task at a time; finish verification and commit before starting the next.
-- New feature: overlap shadow on the top part's cut edge (spec pending)
+- [D152 — Overlap shadow on the top part's cut edge](Specs/D152-Part-Overlap-Shadow.md) — implemented, awaiting composer check in app
 - New feature: right-side Visibility panel beside Browser and Assistant with saved views (spec pending)
 
 **Previous branch (`composer-fixes-2026-12-20`).** Done.

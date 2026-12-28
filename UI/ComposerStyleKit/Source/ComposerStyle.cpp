@@ -15,6 +15,29 @@ void paintLiftShadow(juce::Graphics& g, const juce::Path& lifted)
     static auto shadow = liftedShadow();
     if (!lifted.isEmpty()) shadow.render(g, lifted);
 }
+void paintOverlapEdgeShadow(juce::Graphics& g, juce::Rectangle<float> lowerPartBounds, float edgeX, bool castLeft)
+{
+    constexpr float maxWidth = 10.0f;
+    const float available = castLeft ? (edgeX - lowerPartBounds.getX()) : (lowerPartBounds.getRight() - edgeX);
+    const float width = std::min(maxWidth, available);
+    if (width <= 0.5f || lowerPartBounds.isEmpty()) return;
+    const bool light = isLightTheme();
+    const float peak = light ? 0.24f : 0.42f;
+    const float edgeAlpha = light ? 0.30f : 0.55f;
+    juce::Path clip;
+    clip.addRoundedRectangle(lowerPartBounds, metrics::controlRadius);
+    const juce::Graphics::ScopedSaveState saved(g);
+    g.reduceClipRegion(clip);
+    const float x0 = castLeft ? edgeX - width : edgeX;
+    juce::ColourGradient gradient(juce::Colours::black.withAlpha(peak), edgeX, lowerPartBounds.getY(),
+                                  juce::Colours::black.withAlpha(0.0f), castLeft ? edgeX - width : edgeX + width,
+                                  lowerPartBounds.getY(), false);
+    gradient.addColour(0.45, juce::Colours::black.withAlpha(peak * 0.42f));
+    g.setGradientFill(gradient);
+    g.fillRect(x0, lowerPartBounds.getY(), width, lowerPartBounds.getHeight());
+    g.setColour(juce::Colours::black.withAlpha(edgeAlpha));
+    g.fillRect(castLeft ? edgeX - 1.0f : edgeX, lowerPartBounds.getY(), 1.0f, lowerPartBounds.getHeight());
+}
 juce::Font font(float h) { return juce::Font(juce::FontOptions(h)); }
 
 juce::Colour foregroundFor(juce::Colour c)

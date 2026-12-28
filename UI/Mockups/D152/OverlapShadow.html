@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>D152 — Part Overlap Shadow Mockup</title>
+  <style>
+    body { margin: 0; padding: 16px; background: #101A1C; color: #E3E8E5; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; font-size: 12px; }
+    button { padding: 5px 10px; border-radius: 4px; border: 1px solid #2B3B3D; background: #1F2F32; color: #E3E8E5; cursor: pointer; font-size: 12px; }
+    button.active { background: #336A64; border-color: #78B5AA; }
+    canvas { display: block; width: 100%; max-width: 920px; border: 1px solid #2B3B3D; border-radius: 6px; cursor: ew-resize; }
+    .hint { margin-top: 8px; font-size: 12px; color: #A4B5AE; }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <div>
+      <button id="btnAfter" class="active">D152 (With overlap shadow)</button>
+      <button id="btnBefore">Before (No shadow)</button>
+    </div>
+    <div>
+      <button id="btnTheme">Theme: Dark</button>
+      <label style="margin-left:8px;">Width <input id="widthRange" type="range" min="6" max="16" value="10" /> <span id="widthVal">10 px</span></label>
+    </div>
+  </div>
+  <canvas id="board" height="344"></canvas>
+  <div class="hint" id="status">Drag "Staccato" (row 1) horizontally to inspect left overlap, nested overlap and touching parts.</div>
+  <script>
+    const THEMES = {
+      dark: { name: 'Dark', panel: '#172326', canvas: '#111C1F', barShade: 'rgba(0,0,0,0.16)', grid: '#243236', barLine: '#3A4D50', divider: '#2B3B3D', text: '#E3E8E5', secondary: '#A4B5AE', shadowEdge: 0.55, shadowStart: 0.42, tracks: { ochre: '#A8703A', peacock: '#2E7D6E', slate: '#4A6BA8', lavender: '#8B6FA8' } },
+      light: { name: 'Light', panel: '#F1F2F2', canvas: '#EAEBEB', barShade: 'rgba(0,0,0,0.045)', grid: '#D3D7D7', barLine: '#A8B0B0', divider: '#C1C7C7', text: '#202829', secondary: '#3D494B', shadowEdge: 0.30, shadowStart: 0.24, tracks: { ochre: '#A8703A', peacock: '#2E7D6E', slate: '#4A6BA8', lavender: '#8B6FA8' } }
+    };
+    let themeKey = 'dark', showShadow = true, shadowWidth = 10, dragPartStart = 2.6, dragging = false, dragOffsetBeats = 0;
+    const canvas = document.getElementById('board'), ctx = canvas.getContext('2d');
+    const HEADER_W = 152, RULER_H = 24, ROW_H = 78, TOTAL_BEATS = 16, RADIUS = 4, TITLE_H = 16;
+    function rr(x, y, w, h, r) { const k = Math.min(r, w/2, h/2); ctx.beginPath(); ctx.moveTo(x+k, y); ctx.lineTo(x+w-k, y); ctx.quadraticCurveTo(x+w, y, x+w, y+k); ctx.lineTo(x+w, y+h-k); ctx.quadraticCurveTo(x+w, y+h, x+w-k, y+h); ctx.lineTo(x+k, y+h); ctx.quadraticCurveTo(x, y+h, x, y+h-k); ctx.lineTo(x, y+k); ctx.quadraticCurveTo(x, y, x+k, y); ctx.closePath(); }
+    function fg(hex) { const r=parseInt(hex.slice(1,3),16)/255, g=parseInt(hex.slice(3,5),16)/255, b=parseInt(hex.slice(5,7),16)/255, l=s=>s<=0.04045?s/12.92:Math.pow((s+0.055)/1.055,2.4); const y=0.2126*l(r)+0.7152*l(g)+0.0722*l(b); return (y+0.05)/0.05>=1.05/(y+0.05)?'#000':'#FFF'; }
+    function shadow(lower, edgeX, castLeft, t) {
+      const avail = castLeft ? edgeX - lower.x : lower.x + lower.w - edgeX, w = Math.min(shadowWidth, avail);
+      if (w <= 0.5) return;
+      ctx.save(); rr(lower.x, lower.y, lower.w, lower.h, RADIUS); ctx.clip();
+      const grad = castLeft ? ctx.createLinearGradient(edgeX, 0, edgeX - w, 0) : ctx.createLinearGradient(edgeX, 0, edgeX + w, 0);
+      grad.addColorStop(0, `rgba(0,0,0,${t.shadowStart})`); grad.addColorStop(0.45, `rgba(0,0,0,${(t.shadowStart*0.42).toFixed(3)})`); grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad; ctx.fillRect(castLeft ? edgeX - w : edgeX, lower.y, w, lower.h);
+      ctx.fillStyle = `rgba(0,0,0,${t.shadowEdge})`; ctx.fillRect(castLeft ? edgeX - 1 : edgeX, lower.y, 1, lower.h);
+      ctx.restore();
+    }
+    function part(rect, col, name, kind, seed, xf) {
+      const ink = fg(col); ctx.save(); rr(rect.x, rect.y, rect.w, rect.h, RADIUS); ctx.fillStyle = col; ctx.fill(); ctx.clip();
+      ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(rect.x, rect.y + TITLE_H - 1, rect.w, 1);
+      ctx.fillStyle = ink; ctx.font = '600 11px -apple-system, sans-serif'; ctx.textBaseline = 'middle'; ctx.fillText(name, rect.x + (xf ? 26 : 7), rect.y + TITLE_H/2 + 0.5);
+      const by = rect.y + TITLE_H + 5, bh = rect.h - TITLE_H - 10;
+      if (kind === 'midi') { ctx.fillStyle = ink === '#FFF' ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.82)'; for (let i=0; i<Math.max(4, Math.floor(rect.w/18)); i++) { const nx=rect.x+8+((i*23+seed*7)%Math.max(12,Math.floor(rect.w-22))), nw=Math.min(18,Math.max(5,7+((i*5+seed)%11))), ny=by+((Math.sin(i*1.4+seed)*0.42+0.5)*(bh-4)); ctx.fillRect(nx, ny, Math.min(nw, rect.x+rect.w-nx-4), 2.5); } }
+      else { ctx.fillStyle = ink === '#FFF' ? 'rgba(255,255,255,0.68)' : 'rgba(0,0,0,0.62)'; const my=by+bh/2; ctx.beginPath(); ctx.moveTo(rect.x, my); for (let px=0; px<=rect.w; px+=3) ctx.lineTo(rect.x+px, my-(0.25+0.65*Math.abs(Math.sin((px+seed*40)*0.045)*Math.cos((px+seed*17)*0.11)))*(bh*0.46)); for (let px=rect.w; px>=0; px-=3) ctx.lineTo(rect.x+px, my+(0.25+0.65*Math.abs(Math.sin((px+seed*40)*0.045)*Math.cos((px+seed*17)*0.11)))*(bh*0.46)); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+    }
+    function xfade(x0, x1, y, h, col, t) { const ink=fg(col); ctx.save(); rr(x0, y, x1-x0, h, 2); ctx.clip(); ctx.fillStyle=t.canvas; ctx.globalAlpha=0.22; ctx.fillRect(x0,y,x1-x0,h); ctx.globalAlpha=0.85; ctx.strokeStyle=ink; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(x0,y+h); ctx.quadraticCurveTo((x0+x1)/2,y+h*0.2,x1,y); ctx.moveTo(x0,y); ctx.quadraticCurveTo((x0+x1)/2,y+h*0.2,x1,y+h); ctx.stroke(); ctx.restore(); }
+    function draw() {
+      const dpr = window.devicePixelRatio || 1, cssW = Math.max(640, canvas.clientWidth || 840), cssH = RULER_H + ROW_H*4 + 8, px = (cssW - HEADER_W) / TOTAL_BEATS;
+      canvas.width = Math.round(cssW*dpr); canvas.height = Math.round(cssH*dpr); canvas.style.height = cssH + 'px'; ctx.setTransform(dpr,0,0,dpr,0,0);
+      const t = THEMES[themeKey]; ctx.fillStyle = t.canvas; ctx.fillRect(0,0,cssW,cssH); ctx.fillStyle = t.panel; ctx.fillRect(0,0,cssW,RULER_H); ctx.fillStyle = t.divider; ctx.fillRect(0,RULER_H-1,cssW,1);
+      for (let b=0; b<TOTAL_BEATS; b++) { const x=HEADER_W+b*px; if (b%8===4) { ctx.fillStyle=t.barShade; ctx.fillRect(x,RULER_H,px*4,cssH-RULER_H); } ctx.fillStyle=b%4===0?t.barLine:t.grid; ctx.fillRect(Math.round(x),RULER_H,1,cssH-RULER_H); if (b%4===0) { ctx.fillStyle=t.secondary; ctx.font='11px -apple-system,sans-serif'; ctx.textBaseline='middle'; ctx.fillText(String(b/4+1), x+5, RULER_H/2); } }
+      const rows = [
+        { label: 'Violins I', sub: 'MIDI · left cut', colour: t.tracks.ochre, kind: 'midi', parts: [{ start: 0.5, len: 6.5, name: 'Legato', seed: 1 }, { start: dragPartStart, len: 5.2, name: 'Staccato (drag)', seed: 4 }] },
+        { label: 'Cellos', sub: 'MIDI · nested', colour: t.tracks.peacock, kind: 'midi', parts: [{ start: 0.5, len: 13.5, name: 'Sustain', seed: 2 }, { start: 4.5, len: 4.5, name: 'Pizzicato', seed: 7 }] },
+        { label: 'Horns', sub: 'MIDI · touching (0)', colour: t.tracks.slate, kind: 'midi', parts: [{ start: 0.5, len: 5.5, name: 'Phrase A', seed: 3 }, { start: 6.0, len: 6.0, name: 'Phrase B', seed: 5 }] },
+        { label: 'Solo Cello', sub: 'Audio · D70 vs Sum', colour: t.tracks.lavender, kind: 'audio', parts: [{ start: 0.5, len: 4.5, name: 'Take 1', seed: 8 }, { start: 3.4, len: 3.6, name: 'Take 2 (Xfade)', seed: 11, xf: true }, { start: 8.5, len: 4.5, name: 'Take 3', seed: 13 }, { start: 11.2, len: 3.8, name: 'Take 4 (no Xfade)', seed: 16 }] }
+      ];
+      rows.forEach((row, idx) => {
+        const y = RULER_H + idx*ROW_H; ctx.fillStyle=t.panel; ctx.fillRect(0,y,HEADER_W,ROW_H); ctx.fillStyle=row.colour; ctx.fillRect(0,y,4,ROW_H); ctx.fillStyle=t.divider; ctx.fillRect(0,y+ROW_H-1,cssW,1); ctx.fillRect(HEADER_W-1,y,1,ROW_H);
+        ctx.fillStyle=t.text; ctx.font='600 12px -apple-system,sans-serif'; ctx.textBaseline='top'; ctx.fillText(row.label,12,y+20); ctx.fillStyle=t.secondary; ctx.font='11px -apple-system,sans-serif'; ctx.fillText(row.sub,12,y+38);
+        const rects = row.parts.map(p => ({ ...p, end: p.start+p.len, rect: { x: HEADER_W+p.start*px, y: y+7, w: p.len*px, h: ROW_H-15 } }));
+        rects.forEach((b, bi) => {
+          if (showShadow) for (let ai=0; ai<bi; ai++) { const a=rects[ai]; if (Math.min(a.end,b.end)-Math.max(a.start,b.start)<=1e-6) continue; if (!b.xf && a.start<b.start-1e-6 && b.start<a.end-1e-6) shadow(a.rect, b.rect.x, true, t); if (a.start<b.end-1e-6 && b.end<a.end-1e-6) shadow(a.rect, b.rect.x+b.rect.w, false, t); }
+          part(b.rect, row.colour, b.name, row.kind, b.seed, !!b.xf);
+          if (b.xf && bi>0) xfade(b.rect.x, rects[bi-1].rect.x+rects[bi-1].rect.w, b.rect.y, b.rect.h, row.colour, t);
+        });
+      });
+    }
+    document.getElementById('btnAfter').onclick = () => { showShadow=true; document.getElementById('btnAfter').className='active'; document.getElementById('btnBefore').className=''; draw(); };
+    document.getElementById('btnBefore').onclick = () => { showShadow=false; document.getElementById('btnBefore').className='active'; document.getElementById('btnAfter').className=''; draw(); };
+    document.getElementById('btnTheme').onclick = () => { themeKey=themeKey==='dark'?'light':'dark'; document.getElementById('btnTheme').textContent='Theme: '+THEMES[themeKey].name; draw(); };
+    document.getElementById('widthRange').oninput = e => { shadowWidth=Number(e.target.value); document.getElementById('widthVal').textContent=shadowWidth+' px'; draw(); };
+    canvas.addEventListener('pointerdown', e => { const r=canvas.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top, px=(Math.max(640,canvas.clientWidth||840)-HEADER_W)/TOTAL_BEATS; if (y<RULER_H||y>RULER_H+ROW_H||x<HEADER_W) return; const b=(x-HEADER_W)/px; if (b>=dragPartStart&&b<=dragPartStart+5.2){dragging=true;dragOffsetBeats=b-dragPartStart;canvas.setPointerCapture(e.pointerId);} });
+    canvas.addEventListener('pointermove', e => { if (!dragging) return; const r=canvas.getBoundingClientRect(), px=(Math.max(640,canvas.clientWidth||840)-HEADER_W)/TOTAL_BEATS; dragPartStart=Math.max(0,Math.min(TOTAL_BEATS-5.2,Math.round(((e.clientX-r.left-HEADER_W)/px-dragOffsetBeats)*10)/10)); draw(); });
+    canvas.addEventListener('pointerup', () => { dragging=false; });
+    window.addEventListener('resize', draw);
+    draw();
+  </script>
+</body>
+</html>

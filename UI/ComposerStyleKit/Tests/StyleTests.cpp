@@ -908,6 +908,34 @@ int main(int argc, char** argv)
     }
     check(darker(liftImage.getPixelAt(30, 25), colours::panel) && liftImage.getPixelAt(2, 2) == colours::panel,
           "A lift shadow darkens just below the shape and fades out");
+    // D152: overlap edge shadow darkens immediately beside the cut edge on the cast side, fades by 10 px,
+    // and never leaks outside the lower part's bounds in either dark or light theme.
+    for (const auto theme : { Theme::dark, Theme::light })
+    {
+        setTheme(theme);
+        const auto partFill = colours::tracks[1];
+        const juce::Rectangle<float> lower(10.0f, 8.0f, 60.0f, 24.0f);
+        for (const bool castLeft : { true, false })
+        {
+            juce::Image overlapImg(juce::Image::ARGB, 90, 40, true);
+            {
+                juce::Graphics g(overlapImg);
+                g.fillAll(colours::canvas);
+                g.setColour(partFill);
+                g.fillRoundedRectangle(lower, metrics::controlRadius);
+                paintOverlapEdgeShadow(g, lower, 40.0f, castLeft);
+            }
+            const int nearX = castLeft ? 38 : 41;
+            const int farX = castLeft ? 22 : 58;
+            const int oppositeX = castLeft ? 43 : 36;
+            check(darker(overlapImg.getPixelAt(nearX, 20), partFill), "D152: shadow darkens beside the cut edge");
+            check(overlapImg.getPixelAt(farX, 20) == partFill, "D152: shadow fades out beyond 10 px");
+            check(overlapImg.getPixelAt(oppositeX, 20) == partFill, "D152: shadow casts only on the exposed side");
+            check(overlapImg.getPixelAt(nearX, 4) == colours::canvas && overlapImg.getPixelAt(nearX, 36) == colours::canvas,
+                  "D152: shadow clips strictly to the lower part bounds");
+        }
+    }
+    setTheme(Theme::dark);
     const auto renderWidth = [](float width)
     {
         juce::Image image(juce::Image::ARGB, 44, 44, true);

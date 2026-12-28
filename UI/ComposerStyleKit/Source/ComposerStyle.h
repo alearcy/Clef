@@ -687,6 +687,8 @@ void paintGroupRail(juce::Graphics&, juce::Rectangle<int>, juce::Colour);
 void paintRangeOverlay(juce::Graphics&, juce::Rectangle<float>, bool focused);
 // UI09: the shadow under notes or parts the composer is dragging; paint it, then the lifted shapes.
 void paintLiftShadow(juce::Graphics&, const juce::Path& lifted);
+// D152: soft directional shadow cast by an overlapping upper part's cut edge onto the exposed lower part.
+void paintOverlapEdgeShadow(juce::Graphics&, juce::Rectangle<float> lowerPartBounds, float edgeX, bool castLeft);
 // D62 automation mode chip: field fill, the mode's word and ▾ (Read secondary, Touch and Latch accent,
 // Write danger), a 6 px danger dot first while the channel writes; dimmed to disabled when global read
 // is off. Text colour only: mute and solo stay the only lamps.

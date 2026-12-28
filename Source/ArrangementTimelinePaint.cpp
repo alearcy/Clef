@@ -71,6 +71,8 @@ void Arrangement::Timeline::paintTimeline(juce::Graphics& g, juce::Rectangle<int
                                                    [&](const auto& part) { return !(lifting && isMoving(part)); });
     struct Painted { PartInfo part; juce::Rectangle<float> rect; PartLook look; };
     std::vector<Painted> audioPainted; // D70: their overlaps paint over every part
+    struct PaintedUnder { int track; double start, end; juce::Rectangle<float> rect; };
+    std::vector<PaintedUnder> paintedUnder; // D152: earlier non-lifted parts that a higher part's cut edge can cast onto
     struct Framed { juce::Rectangle<float> rect; juce::Colour colour; float width; };
     std::vector<Framed> framed; // the selected parts' edges, over their content
     const auto shown = area.toFloat();
@@ -146,6 +148,27 @@ void Arrangement::Timeline::paintTimeline(juce::Graphics& g, juce::Rectangle<int
         const float arrival = owner.partArrival(part);
         struct Layer { juce::Graphics& g; bool on; ~Layer() { if (on) g.endTransparencyLayer(); } } layer { g, arrival < 1.0f };
         if (layer.on) g.beginTransparencyLayer(arrival);
+        // D152: a higher non-lifted part casts a soft shadow from its cut edge(s) onto any overlapped lower part,
+        // except on an audio edge with an active D70 crossfade (which already marks the overlap).
+        if (it < firstLifted && !part.muted)
+        {
+            const double b0 = part.start, b1 = part.start + part.length;
+            const bool crossfadedLeft = part.audio && [&]
+            {
+                const auto layout = fadeLayout(part, rect);
+                return layout && layout->crossfadeOn();
+            }();
+            for (const auto& under : paintedUnder)
+            {
+                if (under.track != part.track) continue;
+                if (std::min(under.end, b1) <= std::max(under.start, b0) + 1.0e-6) continue;
+                if (!crossfadedLeft && under.start < b0 - 1.0e-6 && b0 < under.end - 1.0e-6)
+                    style::paintOverlapEdgeShadow(g, under.rect, rect.getX(), true);
+                if (under.start < b1 - 1.0e-6 && b1 < under.end - 1.0e-6)
+                    style::paintOverlapEdgeShadow(g, under.rect, rect.getRight(), false);
+            }
+        }
+        if (it < firstLifted) paintedUnder.push_back({ part.track, part.start, part.start + part.length, rect });
         // The title band keeps the track colour, selected or not; selection replaces only the content's fill.
         const auto look = partLook(part, rect, colour, selected);
         g.setColour(part.missing ? colour.withAlpha(0.20f) : part.muted ? colour.withAlpha(0.22f) : colour);

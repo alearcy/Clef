@@ -43,7 +43,10 @@ from a 6-pixel right end band on the project grid (Alt free; a trim that would c
 status message) and trims non-destructively from its 6-pixel left edge band (snapping to the project grid, Alt free;
 shortening hides earlier notes via clip offset with the same 22 % trimmed-away preview and peacock readout as audio,
 lengthening reveals them or opens empty pickup space down to beat 0). Folder stripes carry members' parts as dimmed miniatures (45 %), one band per
-member, clipped to the stripe, never editable. A Select drag from empty space draws the
+member, clipped to the stripe, never editable. When two parts overlap on the same track (MIDI or non-crossfaded audio),
+each cut edge of the higher part casts a 10-pixel directional [overlap shadow](../components/shadows.md) onto the exposed
+stretch of the lower part (`snapshots/part-overlap-shadow.png`; omitted on an audio edge carrying an active D70 crossfade,
+and on touching parts that do not overlap). A Select drag from empty space draws the
 [range overlay](../components/range-overlay.md); a click there, or Esc, deselects every part. Parts lift with a shadow while dragged. Cmd-drag copies instead (the part, or the whole selection when the pressed part is in it, to any track that takes it): the originals stay drawn at 35 % of their track colour with a 1-pixel edge under the lifted copies; Cmd-click without a drag still toggles the part. Dragging a selected track's header moves every selected track with it, in their order; a click without a drag selects that track alone.
 - **Several selected tracks** (composer, 2026-12-17): a gesture on a part of one of them acts on all of them, in one
   undo step, and leaves them selected. A move and a fade in take the parts that start with it, a fade out the parts
