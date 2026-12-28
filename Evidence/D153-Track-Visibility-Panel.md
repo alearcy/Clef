@@ -20,4 +20,4 @@
 - **Real-component snapshot comparison:**
   - Rendered via `rtk proxy build-tracktion-matched/ProjectSessionTests_artefacts/Debug/ProjectSessionTests --visibility-panel-ui /tmp/d153-renders` and saved to `UI/Library/snapshots/visibility-panel.png`.
   - Visually inspected against `UI/Mockups/D153/VisibilityPanel.html`: matches header (`Visibility`, `5 / 8` counter, close button), `SearchField`, `All` + `Agents ▾` controls, hierarchical tree with tri-state checkboxes, colour stripes, track/output icons, muted badge, disabled text state, `ROUTING` section, pinned `VIEWS · 3 / 10` footer with `+ Save`, active dot, keyboard shortcut (`^⌥1`) and MIDI trigger chips (`CC 21`, `C3`, `PC 4`), and right-aligned status bar (`VISIBILITY | ASSISTANT | BROWSER`).
-- **Native GUI / physical hardware MIDI:** composer visual verification in the running app and physical MIDI controller Learn/recall test pending; no audio DSP changes.
+- **Native GUI / physical hardware MIDI:** composer verified the Visibility panel, saved views and bindings in the running app (`Clef.app`) on 2026-12-28 ("tutto perfetto"); no audio DSP changes.

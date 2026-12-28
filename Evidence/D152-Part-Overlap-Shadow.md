@@ -12,4 +12,4 @@
 - **Real-component snapshot comparison:**
   - Rendered via `rtk proxy build-tracktion-matched/ProjectSessionTests_artefacts/Debug/ProjectSessionTests --audio-editing-ui /tmp/d152-renders` and saved to `UI/Library/snapshots/part-overlap-shadow.png`.
   - Visually inspected against `UI/Mockups/D152/OverlapShadow.html`: matches the approved 10 px directional gradient + 1 px edge hairline on Violins I (left cut), Cellos (nested left+right cuts), Horns (zero shadow on touching seam), and Solo Cello (clean D70 crossfade vs summing overlap shadow), with zero canvas bleed.
-- **Native GUI / listening:** composer visual check in the running app pending; no audio/DSP changes.
+- **Native GUI / listening:** composer verified in the running app (`Clef.app`) on 2026-12-28 ("tutto perfetto"); no audio/DSP changes.

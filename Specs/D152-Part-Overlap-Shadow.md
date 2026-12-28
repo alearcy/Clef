@@ -1,6 +1,6 @@
 # D152 — Overlap shadow on the top part's cut edge
 
-Status: IMPLEMENTED 2026-12-28 — spec and mockup (`UI/Mockups/D152/OverlapShadow.html`) approved by composer; automated checks and real-component snapshot (`UI/Library/snapshots/part-overlap-shadow.png`) pass; composer check in running app pending.
+Status: DONE 2026-12-28 — verified by composer in the running app; automated checks and real-component snapshot (`UI/Library/snapshots/part-overlap-shadow.png`) pass.
 [History and evidence](../Evidence/D152-Part-Overlap-Shadow.md).
 Builds on [D03](D03-Arrangement.md) (arrangement parts), [D70](D70-Fades-And-Crossfades.md) (audio crossfades),
 [D79](D79-Glue-Tool.md) (Glue tool) and [UI09](UI09-Soft-Shadows.md) (soft shadows).

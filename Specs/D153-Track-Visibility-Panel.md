@@ -1,6 +1,6 @@
 # D153 — Right-side Visibility panel and saved views
 
-Status: IMPLEMENTED 2026-12-28 — awaiting composer check in app (mockup `UI/Mockups/D153/VisibilityPanel.html` approved; real-component snapshot verified at `UI/Library/snapshots/visibility-panel.png`).
+Status: DONE 2026-12-28 — verified by composer in the running app (mockup `UI/Mockups/D153/VisibilityPanel.html` approved; real-component snapshot verified at `UI/Library/snapshots/visibility-panel.png`).
 [History and evidence](../Evidence/D153-Track-Visibility-Panel.md).
 Extends [D54](D54-Track-Visibility-Presets.md) (track show/hide flags and ten named view presets),
 [D27](D27-Track-Folders.md) (folder hierarchy and collapse), [D17](D17-Commands-And-Keybindings.md) (shared command
