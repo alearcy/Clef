@@ -244,7 +244,7 @@ static void checkTrackRouting(const juce::File& directory, const juce::File& ren
     const auto scan = [](const juce::PopupMenu& menu)
     {
         juce::StringArray texts;
-        for (juce::PopupMenu::MenuItemIterator it(menu); it.next();) texts.add(it.getItem().text);
+        for (juce::PopupMenu::MenuItemIterator it(menu, true); it.next();) texts.add(it.getItem().text);
         return texts;
     };
     const auto busMenu = scan(ArrangementChecks::trackMenu(arrangement, busBefore));
@@ -264,12 +264,25 @@ static void checkTrackRouting(const juce::File& directory, const juce::File& ren
     for (const auto* entry : { "Audio Monitoring", "Configure Audio Input Groups..." })
         require(!hybridMenu.contains(entry), "D100: a MIDI track's menu has no audio input entries");
     {
-        juce::StringArray headers;
+        juce::StringArray headers, submenus;
+        int topLevelRows = 0;
         const auto sectioned = ArrangementChecks::trackMenu(arrangement, session.trackIdentity(0));
         for (juce::PopupMenu::MenuItemIterator it(sectioned); it.next();)
-            if (it.getItem().isSectionHeader) headers.add(it.getItem().text);
-        require(headers.contains("Play and Record") && headers.contains("Input") && headers.contains("Routing")
-                && headers.contains("Editing") && headers.contains("Organise"), "Track menu is split into sections");
+        {
+            const auto& item = it.getItem();
+            if (item.isSectionHeader) headers.add(item.text);
+            else if (!item.isSeparator)
+            {
+                ++topLevelRows;
+                if (item.subMenu != nullptr) submenus.add(item.text);
+            }
+        }
+        require(headers.contains("Play and Record") && headers.contains("Input") && headers.contains("Routing"),
+                "Track menu is split into sections");
+        for (const auto* sub : { "Track Height", "Appearance", "Freeze & Render", "Recording & Takes", "Audio",
+                                 "Routing & Links", "Inline Editing", "Organise" })
+            require(submenus.contains(sub), "Track menu groups secondary actions into submenus");
+        require(topLevelRows <= 24, "Track menu top level stays compact");
     }
     require(!busMenu.contains("Record Enable") && !busMenu.contains("MIDI Input..."), "A bus menu has no record or input entries");
 

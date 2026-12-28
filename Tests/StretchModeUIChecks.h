@@ -21,7 +21,7 @@ struct StretchModeUIChecks
     }
     static juce::PopupMenu submenu(const juce::PopupMenu& menu, const juce::String& name)
     {
-        for (juce::PopupMenu::MenuItemIterator it(menu); it.next();)
+        for (juce::PopupMenu::MenuItemIterator it(menu, true); it.next();)
             if (it.getItem().text == name && it.getItem().subMenu != nullptr) return *it.getItem().subMenu;
         require(false, ("D75 UI: the " + name + " submenu exists").toRawUTF8());
         return {};

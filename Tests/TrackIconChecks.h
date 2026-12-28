@@ -152,7 +152,7 @@ struct TrackIconChecks
         const auto labels = [](const juce::PopupMenu& menu)
         {
             juce::StringArray result;
-            for (juce::PopupMenu::MenuItemIterator it(menu); it.next();) result.add(it.getItem().text);
+            for (juce::PopupMenu::MenuItemIterator it(menu, true); it.next();) result.add(it.getItem().text);
             return result;
         };
         const auto several = labels(a.trackMenu(all[7]));

@@ -5,7 +5,6 @@ A line becomes a link once its specification exists in `Specs/`; when the task i
 A spec in `Specs/` that this list does not link is done.
 
 **Current branch (`composer-fixes-2026-12-28`).** One task at a time; finish verification and commit before starting the next.
-- UI fix: reorganise track header context menu into submenus
 - New feature: overlap shadow on the top part's cut edge (spec pending)
 - New feature: right-side Visibility panel beside Browser and Assistant with saved views (spec pending)
 
