@@ -603,7 +603,7 @@ void VisibilityPanel::paint(juce::Graphics& g)
         g.setColour(palette::divider);
         g.fillRect(viewsSectionArea.getX(), viewsSectionArea.getY(), viewsSectionArea.getWidth(), 1);
         g.setColour(palette::secondary);
-        g.setFont(style::font(10.5f).boldened());
+        g.setFont(style::font(style::metrics::small).boldened());
         const auto heading = "VIEWS" + juce::String::fromUTF8(" · ") + juce::String(static_cast<int>(presets.size()))
                            + " / " + juce::String(ProjectSession::viewPresetCount);
         g.drawText(heading, viewsHeaderArea.withTrimmedRight(62), juce::Justification::centredLeft, false);
@@ -694,7 +694,7 @@ void VisibilityPanel::TreeList::paint(juce::Graphics& g)
         if (r.kind == Row::Kind::heading)
         {
             g.setColour(palette::secondary);
-            g.setFont(style::font(10.0f).boldened());
+            g.setFont(style::font(style::metrics::small).boldened());
             g.drawText(r.name, bounds.withTrimmedLeft(8), juce::Justification::centredLeft, false);
             continue;
         }
@@ -751,7 +751,7 @@ void VisibilityPanel::TreeList::paint(juce::Graphics& g)
             g.setColour(style::colours::oxblood);
             g.fillRoundedRectangle(badge, 2.0f);
             g.setColour(juce::Colours::white);
-            g.setFont(style::font(9.5f).boldened());
+            g.setFont(style::font(style::metrics::small).boldened());
             g.drawText("M", badge.toNearestInt(), juce::Justification::centred, false);
             rightLimit -= 18.0f;
         }
