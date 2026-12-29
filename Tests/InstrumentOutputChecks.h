@@ -409,6 +409,15 @@ void checkChangedOutputs()
     loaded->configure(1);
     shows("Out 1 mono*,Out 2 mono,Aux,Out 4 mono,Out 5", "the list has the outputs the instrument has now");
     expect("1/1", "a mono main output");
+    // The rack made while the main output is mono: it stays centred, whether or not the output after it has a channel.
+    {
+        const auto mono = session.instrumentOutputs(track).groups.front().node;
+        check(session.setInstrumentOutputs(track, { { mono, 4 } }).wasOk(), "D150 the fifth output beside a mono main one");
+        expect("16/17", "a mono main output in a new rack");
+        check(session.undo() && session.setInstrumentOutputs(track, { { mono, 1 }, { mono, 4 } }).wasOk(), "D150 the second output too");
+        expect("126/127", "a mono main output and the output after it, in a new rack");
+        check(session.undo() && session.instrumentRack(track).isEmpty(), "D150 back to no rack");
+    }
     loaded->configure(0);
     shows("Main*,Close,Ribbon mono", "and has the first ones again");
     expect("1/2", "a stereo main output again");

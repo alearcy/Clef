@@ -88,3 +88,19 @@ Tracktion calls `enableAllBuses` on load and maps outputs per `RackInstance`.
 ## Accepted (2026-12-26)
 
 - The composer closed the task after the third round: "Sì, chiudi D150".
+
+## Mono main output in a new rack (2026-12-29)
+
+- Found in the composer's project (0.1.7, Kontakt 7 with 8 mono outputs): `KT Out 1 (Mono)` was cabled to the left of Rack Out only.
+  `addToInstrumentRack` cabled plugin channels 1 and 2 to left and right, so the output after a mono main one took the right side, and
+  left it silent once it had its own channel. It now cables the main output alone, a mono one to both sides.
+- Test added to `checkChangedOutputs`: a rack made while the main output is mono. Before the fix it heard 126/27, now 126/127.
+- Racks already saved keep their cables: the missing one is added by hand in the rack.
+- The same project has six rack output pairs (Out 2 to 7) cabled with no channel reading them. They are silent. Cause not found: about 2,000
+  random operations on the synthetic instrument (outputs, delete, undo, redo, replace, disable, freeze, folder, preset, reopen) left none.
+  Import, templates and the real Kontakt were not tried.
+- Kontakt numbers its outputs by the order of its mixer: with 8 mono, one stereo and 4 aux, the stereo channel must be on 9|10. On 17|18 it
+  plays from the output named `KT Aux 4` (measured offline with the project's state).
+- `ctest -LE needs- -j 6` without `PartGainLifetime` and `PlaylistTiming`: one failure, `InterfaceScale` (three texts below 11 in
+  `VisibilityPanel.cpp`, from D153, not touched here). `PartGainLifetime` and `PlaylistTiming` alone: passed. `-L needs-melodyne`: not run.
+- Composer's check in the app (build of `50fa7ad`), 2026-12-29: a mono main output is centred in a new rack ("Sì, funziona").
