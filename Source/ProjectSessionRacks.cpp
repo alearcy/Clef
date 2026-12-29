@@ -429,10 +429,9 @@ bool addToInstrumentRack(te::RackType& rack, te::Plugin& plugin, juce::Point<flo
             if (auto* node = rack.getPluginForID(connection->destID.get()); node != nullptr && node->getPluginType() == rackNode::articulationType)
                 midiSource = node->itemID;
     rack.addConnection(midiSource, 0, plugin.itemID, 0);
-    juce::StringArray ins, outs;
-    plugin.getChannelNames(&ins, &outs);
-    for (int channel = 0; channel < 2 && outs.size() > 0; ++channel)
-        rack.addConnection(plugin.itemID, std::min(channel, outs.size() - 1) + 1, {}, channel + 1);
+    // The main output alone: a mono one feeds both sides, never the output after it (D150).
+    if (const auto pins = outputPins(plugin); !pins.empty())
+        for (int side = 0; side < 2; ++side) rack.addConnection(plugin.itemID, pins.front().first + std::min(side, pins.front().count - 1), {}, side + 1);
     return true;
 }
 
