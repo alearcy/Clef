@@ -103,3 +103,4 @@ Tracktion calls `enableAllBuses` on load and maps outputs per `RackInstance`.
   plays from the output named `KT Aux 4` (measured offline with the project's state).
 - `ctest -LE needs- -j 6` without `PartGainLifetime` and `PlaylistTiming`: one failure, `InterfaceScale` (three texts below 11 in
   `VisibilityPanel.cpp`, from D153, not touched here). `PartGainLifetime` and `PlaylistTiming` alone: passed. `-L needs-melodyne`: not run.
+- Composer's check in the app (build of `50fa7ad`), 2026-12-29: a mono main output is centred in a new rack ("Sì, funziona").
