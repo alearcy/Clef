@@ -18,7 +18,10 @@ instrument (violin I, violin II, viola, cello…).
     rhythmed exactly as today, then the rendered notes go through the same split instead of into one
     track. The conflict question does not apply (the targets are new). Works with no MIDI track
     selected.
-- **Voices follow polyphony, top-down.** N voices = the maximum number of notes sounding at once.
+- **Notes → tracks follows the lines** ([D154](D154-Orchestra-View.md), Follow lines): N voices = the most notes
+  sounding at once, short legato overlaps left out; each voice goes on from its own last note. Notes that start within
+  25 ms are one chord.
+- **Chord track → tracks follows polyphony, top-down.** N voices = the maximum number of notes sounding at once.
   Notes are taken in onset order (ties: higher pitch first); a note goes to voice *r*, its rank from the
   top among the notes sounding at its onset (1 = highest). If voice *r* is still sounding, it takes the
   nearest free voice, below first, then above. Notes are never cut, so a voice never overlaps itself.
@@ -32,11 +35,11 @@ instrument (violin I, violin II, viola, cello…).
   alert (`juce::AlertWindow::showScopedAsync`, as the instrument and chord-conflict questions).
   Delete removes exactly the split notes; empty parts are kept.
 - **Refusals** (status message, no history): no notes; fewer than two voices ("Nothing to split: the
-  notes never overlap."); sources on several tracks; while recording.
+  notes are one voice."); sources on several tracks; while recording.
 - **One undo step** per split, named *Split chord into tracks*; Cancel leaves no history.
 - **Command** (registry, Actions list, Commands search, user-assignable, no default key): *Split chord
   into tracks*, category Chords, available when the piano roll has selected notes or MIDI parts are
-  selected and the notes overlap (at least two voices), so the command and its menu entries are disabled
+  selected and the notes make at least two voices, so the command and its menu entries are disabled
   otherwise instead of failing. It also appears in the part menu, after Duplicate, with its live binding. (The piano
   roll has no note context menu; adding one is new UI, so the notes entry is the command there.
   Resolved 2026-11-12 during implementation.)

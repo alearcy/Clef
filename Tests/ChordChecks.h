@@ -948,8 +948,8 @@ struct ChordChecks
         for (int t = 1; t <= 4; ++t)
             require(s.role(s.trackIdentity(t)) == ProjectSession::TrackRole::hybrid && s.instrumentName(s.trackIdentity(t)) == "None",
                     "Each voice is a MIDI track with no instrument");
-        require(trackPitches(s, 1) == Pitches({ 71, 69 }) && trackPitches(s, 2) == Pitches({ 67, 65 }) && trackPitches(s, 3) == Pitches({ 64, 62 })
-                    && trackPitches(s, 4) == Pitches({ 60 }), "Top-down voices; the lowest rests under the triad");
+        require(trackPitches(s, 1) == Pitches({ 71, 69 }) && trackPitches(s, 2) == Pitches({ 67 }) && trackPitches(s, 3) == Pitches({ 64, 65 })
+                    && trackPitches(s, 4) == Pitches({ 60, 62 }), "The voices move least: the top and the bottom go on, an inner one rests (D154)");
         juce::String sourceName;
         for (const auto& p : s.parts()) if (p.identity == part) sourceName = p.name;
         for (const auto& p : s.parts())
@@ -965,6 +965,15 @@ struct ChordChecks
                     && trackPitches(s, 1) == Pitches({ 71, 69 }),
                 "Delete removes the originals and keeps the part");
         require(s.undo() && s.trackNames().size() == tracksBefore && s.notes(part).size() == 7, "Undo restores the deleted notes");
+
+        // D154: a legato melody that overlaps itself and rests keeps one track over a held chord.
+        const auto tune = addAll(s, { { 8, 1.55, 79, 90 }, { 9.5, 1.55, 77, 90 }, { 11, 1.05, 76, 90 }, { 14.01, 1.9, 79, 90 },
+                                      { 8, 4, 65, 80 }, { 12, 4, 67, 80 }, { 8, 4, 46, 80 }, { 12, 4, 48, 80 } });
+        require(s.voicesToSplit(tune, voices).wasOk() && voices == 3, "The melody and two held notes are three voices");
+        require(s.splitIntoVoiceTracks(tune, true).wasOk() && trackPitches(s, 1) == Pitches({ 79, 77, 76, 79 })
+                    && trackPitches(s, 2) == Pitches({ 65, 67 }) && trackPitches(s, 3) == Pitches({ 46, 48 }),
+                "The melody stays on the first new track");
+        require(s.undo() && s.deleteNotes(tune).wasOk(), "The melody is removed again");
 
         // Refusals: nothing to split, no notes.
         const auto line = addAll(s, { { 8, 1, 72, 90 }, { 9, 1, 74, 90 } });

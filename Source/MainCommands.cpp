@@ -274,7 +274,7 @@ void MainComponent::initialiseCommands()
         [this] { splitChordIntoTracks(); },
         [this, editable]
         {
-            int voices = 0; // disabled while the notes never overlap (fewer than two voices)
+            int voices = 0; // disabled while the notes are one voice
             return editable() && !session.isRecording() && session.voicesToSplit(splitSourceNotes(), voices).wasOk();
         });
     // D69: the selected notes (else the selected MIDI parts) onto the scale in force, ties downward.

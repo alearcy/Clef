@@ -1,6 +1,7 @@
 #include "ProjectSession.h"
 #include "ChordInput.h"
 #include "ChordPlayback.h"
+#include "VoiceLines.h"
 
 // D06.1: the chord lane's model (chords and scale changes on the edit state, under the edit's undo
 // manager), the chord heard on the MIDI inputs and armed chord recording. D06.2: writing chords
@@ -764,6 +765,17 @@ void ProjectSession::setChordGesturesUseCommand(bool useCommand)
 
 namespace composer
 {
+// D154: the voices of the notes found, by Follow lines; notes that start within 25 ms at their tempo are one chord.
+static chord::VoiceSplit followedVoices(const te::Edit& edit, const auto& found)
+{
+    std::vector<chord::HeldNote> held;
+    for (const auto& n : found) held.push_back(n.held);
+    if (held.empty()) return {};
+    const auto first = std::min_element(held.begin(), held.end(), [](const auto& a, const auto& b) { return a.start < b.start; });
+    const auto& tempo = edit.tempoSequence;
+    return voice::followLines(held, voice::chordSeconds * tempo.getBeatsPerSecondAt(tempo.toTime(te::BeatPosition::fromBeats(first->start))));
+}
+
 juce::Result ProjectSession::voiceNotes(const std::vector<juce::ValueTree>& notes, std::vector<VoiceNote>& result) const
 {
     result.clear();
@@ -789,10 +801,8 @@ juce::Result ProjectSession::voicesToSplit(const std::vector<juce::ValueTree>& n
     voices = 0;
     std::vector<VoiceNote> found;
     if (auto result = voiceNotes(notes, found); result.failed()) return result;
-    std::vector<chord::HeldNote> held;
-    for (const auto& n : found) held.push_back(n.held);
-    voices = chord::splitVoices(held).voices;
-    if (voices < 2) return juce::Result::fail("Nothing to split: the notes never overlap.");
+    voices = followedVoices(*edit, found).voices;
+    if (voices < 2) return juce::Result::fail("Nothing to split: the notes are one voice.");
     return juce::Result::ok();
 }
 
@@ -813,9 +823,7 @@ juce::Result ProjectSession::splitIntoVoiceTracks(const std::vector<juce::ValueT
     if (auto result = voicesToSplit(notes, voices); result.failed()) return result;
     std::vector<VoiceNote> found;
     voiceNotes(notes, found);
-    std::vector<chord::HeldNote> held;
-    for (const auto& n : found) held.push_back(n.held);
-    const auto split = chord::splitVoices(held);
+    const auto split = followedVoices(*edit, found);
     auto* owner = dynamic_cast<te::AudioTrack*>(found.front().part->getTrack());
     if (!owner) return juce::Result::fail("Track no longer exists.");
     // The source parts in timeline order, each once.

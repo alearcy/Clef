@@ -64,7 +64,7 @@ Done.
 - [D09 — CLAP instruments](Specs/D09-CLAP-Instruments.md) — deferred until a hosting adapter exists
 
 **14 Suno stems to articulated orchestral MIDI** — one JSON map per sample library; articulations are D63 directions
-Done.
+- [D154 — Orchestra view: share the voices of a part among tracks](Specs/D154-Orchestra-View.md) — approved; step 1 of 4 done (branch `d154-orchestra-view`)
 
 **Nice to have** — not in the first release
 - D64 — MPE with per-note automation
