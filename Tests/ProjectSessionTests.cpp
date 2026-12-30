@@ -82,6 +82,8 @@ void require(bool condition, const char* message)
 #include "DawProjectChecks.h"
 #include "ProjectTabChecks.h"
 #include "ChordChecks.h"
+#include "OrchestraChecks.h"
+#include "OrchestraUIChecks.h"
 #include "TranspositionChecks.h"
 #include "LocatorChecks.h"
 #include "MultiPartChecks.h"
@@ -796,6 +798,20 @@ int main(int argc, char** argv)
             directory.deleteRecursively();
             return status;
         }
+        if (argc > 1 && juce::String(argv[1]) == "--orchestra")
+        {
+            composer::OrchestraChecks::run(directory);
+            directory.deleteRecursively();
+            std::cout << "Orchestra checks passed\n";
+            return 0;
+        }
+        if (argc > 1 && juce::String(argv[1]) == "--orchestra-ui")
+        {
+            composer::OrchestraUIChecks::run(directory, argc > 2 ? juce::File(argv[2]) : juce::File());
+            directory.deleteRecursively();
+            std::cout << "Orchestra UI checks passed\n";
+            return 0;
+        }
         if (argc > 1 && juce::String(argv[1]) == "--chords")
         {
             checkChords(directory);
@@ -1022,14 +1038,14 @@ int main(int argc, char** argv)
                 if (!it.getItem().isSeparator)
                 {
                     labels.add(it.getItem().text);
-                    // D68's split, D69's quantise, D102's four functions, D106's Mute Part, D82's Bounce in Place Again and
-                    // D139's Adjust Transcription have no default key: they show their live binding once one is assigned.
+                    // D68's split, D69's quantise, D102's four functions, D106's Mute Part, D82's Bounce in Place Again,
+                    // D139's Adjust Transcription and D154's Orchestrate have no default key: they show their live binding once one is assigned.
                     require(it.getItem().shortcutKeyDescription.isNotEmpty() || (it.getItem().itemID >= 7 && it.getItem().itemID <= 13)
                                 || it.getItem().itemID == command::mutePart || it.getItem().itemID == command::bounceAgain
-                                || it.getItem().itemID == command::adjustTranscription,
+                                || it.getItem().itemID == command::adjustTranscription || it.getItem().itemID == command::orchestrate,
                             "Every part menu action displays its shortcut");
                 }
-            require(labels == juce::StringArray{"Copy", "Open in Piano Roll", "Rename Part...", "Duplicate", "Mute Part", "Split at Playhead", "Glue Parts", juce::String::fromUTF8("Bounce in Place\xe2\x80\xa6"), "Bounce in Place Again", juce::String::fromUTF8("Split chord into tracks\xe2\x80\xa6"), "Quantise pitch to scale", "Quantize", "Humanize", "Transpose", "Note operator", "Strum", juce::String::fromUTF8("Adjust Transcription\xe2\x80\xa6"), "Delete", "Paste"},
+            require(labels == juce::StringArray{"Copy", "Open in Piano Roll", "Rename Part...", "Duplicate", "Mute Part", "Split at Playhead", "Glue Parts", juce::String::fromUTF8("Bounce in Place\xe2\x80\xa6"), "Bounce in Place Again", juce::String::fromUTF8("Orchestrate\xe2\x80\xa6"), juce::String::fromUTF8("Split chord into tracks\xe2\x80\xa6"), "Quantise pitch to scale", "Quantize", "Humanize", "Transpose", "Note operator", "Strum", juce::String::fromUTF8("Adjust Transcription\xe2\x80\xa6"), "Delete", "Paste"},
                 "Part menu exposes the requested actions and Paste");
             require(!session.canPastePart() && session.pastePart(0, 0).failed(), "Empty clipboard cannot paste");
             ArrangementChecks::act(arrangement, 1, source);

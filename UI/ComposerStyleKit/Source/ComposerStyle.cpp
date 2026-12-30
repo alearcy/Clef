@@ -289,6 +289,14 @@ void drawIcon(juce::Graphics& g, Icon icon, juce::Rectangle<float> r, juce::Colo
             solid.lineTo(11.8f, 5.5f); solid.lineTo(10.5f, 4.0f);
             solid.closeSubPath();
             p.startNewSubPath(8.3f, 11.7f); p.lineTo(3.0f, 17.0f); break;
+        case Icon::orchestra:
+            // One line opening into three: a part shared among players.
+            p.startNewSubPath(2.5f, 10.0f); p.lineTo(7.0f, 10.0f);
+            p.startNewSubPath(7.0f, 10.0f); p.cubicTo(10.0f, 10.0f, 9.0f, 4.0f, 13.0f, 4.0f); p.lineTo(14.0f, 4.0f);
+            p.startNewSubPath(7.0f, 10.0f); p.lineTo(14.0f, 10.0f);
+            p.startNewSubPath(7.0f, 10.0f); p.cubicTo(10.0f, 10.0f, 9.0f, 16.0f, 13.0f, 16.0f); p.lineTo(14.0f, 16.0f);
+            for (const float y : { 4.0f, 10.0f, 16.0f }) solid.addEllipse(14.0f, y - 1.8f, 3.6f, 3.6f);
+            break;
     }
     const auto t = juce::AffineTransform::scale(r.getWidth() / 20, r.getHeight() / 20).translated(r.getX(), r.getY());
     g.setColour(colour);
@@ -2274,6 +2282,35 @@ void paintFolderPreview(juce::Graphics& g, juce::Rectangle<float> area, std::spa
     for (const auto& part : parts)
         if (const auto r = folderPartBounds(area, part, start, length, rows))
         { g.setColour(part.colour.withMultipliedAlpha(0.75f)); g.fillRect(*r); }
+}
+void paintVoiceNumber(juce::Graphics& g, juce::Rectangle<float> area, int number, juce::Colour voice, bool outlined, bool picked)
+{
+    const float corner = std::min(3.0f, area.getHeight() * 0.5f);
+    g.setColour(outlined ? colours::canvas : voice);
+    g.fillRoundedRectangle(area, corner);
+    if (outlined || picked)
+    {
+        g.setColour(outlined ? voice : colours::text);
+        g.drawRoundedRectangle(area.reduced(0.75f), corner, 1.5f);
+    }
+    g.setColour(outlined ? voice : foregroundFor(voice));
+    g.setFont(font(metrics::small).boldened());
+    g.drawText(juce::String(number), area, juce::Justification::centred, false);
+}
+void paintRangeBar(juce::Graphics& g, juce::Rectangle<float> area, bool plays, bool over, bool target, const juce::String& label)
+{
+    const auto fill = plays ? colours::controlEdge.withAlpha(0.75f) : colours::field.withAlpha(0.6f);
+    g.setColour(over || target ? fill.withAlpha(1.0f) : fill);
+    g.fillRoundedRectangle(area, metrics::controlRadius);
+    if (target)
+    {
+        g.setColour(colours::accent);
+        g.drawRoundedRectangle(area.reduced(0.75f), metrics::controlRadius, 1.5f);
+    }
+    if (label.isEmpty()) return;
+    g.setColour(colours::disabled);
+    g.setFont(font(metrics::small));
+    g.drawText(label, area.reduced(9.0f, 0.0f), juce::Justification::centredLeft, true);
 }
 void paintGroupRail(juce::Graphics& g, juce::Rectangle<int> b, juce::Colour c)
 {

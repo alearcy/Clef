@@ -1,4 +1,5 @@
 #include "ProjectSession.h"
+#include "Orchestra.h"
 #include "AraSourceRate.h"
 #include "TrackDisable.h"
 #include "AudioRecordQueue.h"
@@ -902,6 +903,7 @@ std::vector<PartInfo> ProjectSession::readParts() const
                     edit->tempoSequence.toBeats(wave->getPosition().time.getStart()).inBeats(), clipBeats(*wave), true,
                     mediaMissing(wave->state[te::IDs::source].toString()) });
     for (auto& part : result) part.muted = static_cast<bool>(part.identity[te::IDs::mute]); // D106
+    if (edit->state.getChildWithName(orchestra::listID).isValid()) for (auto& part : result) part.linked = orchestra::linkOf(part.identity).linked(); // D154
     return result;
 }
 juce::StringArray ProjectSession::trackNames() const
@@ -1166,8 +1168,22 @@ juce::Result ProjectSession::moveParts(const std::vector<juce::ValueTree>& ident
     const auto tracks = channelTracks(*edit);
     struct Move { te::Clip* part; te::MidiClip* midi; int track; double start; };
     std::vector<Move> moves;
+    // D154: a linked part goes where its source goes, on its own track.
+    const auto among = [&identities](const juce::ValueTree& part) { return std::find(identities.begin(), identities.end(), part) != identities.end(); };
+    std::vector<juce::ValueTree> following;
     for (const auto& identity : identities)
     {
+        if (const auto link = orchestra::linkOf(identity); link.linked())
+        {
+            if (!among(orchestra::sourceOf(link.item))) return juce::Result::fail(orchestra::linkedMessage);
+            continue;
+        }
+        else if (link.source)
+            for (const auto& linked : orchestra::linkedParts(identity))
+            {
+                if (partFrozen(linked) && std::abs(beatOffset) >= 1.0e-9) return juce::Result::fail(frozenMessage);
+                following.push_back(linked);
+            }
         auto* part = findAnyPart(identity);
         if (!part) return juce::Result::fail("Part no longer exists.");
         auto* midi = dynamic_cast<te::MidiClip*>(part);
@@ -1183,6 +1199,10 @@ juce::Result ProjectSession::moveParts(const std::vector<juce::ValueTree>& ident
         moves.push_back({ part, midi, track, start });
     }
     if (moves.empty() || (trackOffset == 0 && std::abs(beatOffset) < 1.0e-9)) return juce::Result::ok();
+    if (std::abs(beatOffset) >= 1.0e-9)
+        for (const auto& linked : following)
+            if (auto* part = findPart(linked))
+                moves.push_back({ part, part, tracks.indexOf(dynamic_cast<te::AudioTrack*>(part->getTrack())), partStartInBeats(*part) + beatOffset });
     std::vector<directions::Part> articulationMoves;
     for (const auto& move : moves)
     {
@@ -1643,6 +1663,7 @@ juce::Result ProjectSession::deleteTracksInTransaction(const std::vector<juce::V
             linkedTrack::linkOf(*linked).node->state.setProperty(rackNode::linkNameID, track->getName(), &edit->getUndoManager());
             if (!targets.contains(linked) && trackFrozen(linked->state)) thawTrack(*linked, &edit->getUndoManager()); // its file goes with the instrument
         }
+    for (auto* track : targets) for (auto* part : track->getClips()) orchestrationLoses(part->state); // D154
     for (auto* track : targets) if (outputChannel::is(track->state)) detachOutput(*track);
     for (auto* track : targets) edit->deleteTrack(track);
     // D58: a deleted source or host takes its sidechain links with it, in this undo step.

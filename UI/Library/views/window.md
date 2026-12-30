@@ -23,7 +23,8 @@ snapshot: snapshots/ui17-light.png, snapshots/ui17-dark.png, snapshots/ui17-grey
      [tool row](tool-row.md), 28), **Editor** (piano roll, the [ARA editor](ara-editor.md) for an ARA
      audio part, or the [audio editor](audio-editor.md) for a plain one) or **FX Racks**. Editor and FX
      Racks lie over the timeline right of the track column, which stays to choose tracks, always under
-     the tool row and the timeline header (ruler and global lanes). In the Editor the roll's tools take
+     the tool row and the timeline header (ruler and global lanes). A project with an orchestration has a fourth view,
+     [Orchestra](orchestra.md) (D154), over the whole area. In the Editor the roll's tools take
      the row and the roll follows the arrangement's ruler: one ruler, one tool row. A hybrid track (MIDI and
      audio parts) shows MIDI | AUDIO (`TextToggle`, as the view switch) at the right end of the track band. Below a 6-pixel drag
      divider the **lower panel** holds only the [mixer](mixer.md), open or closed on its own, at most

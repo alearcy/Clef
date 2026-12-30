@@ -80,6 +80,7 @@ struct PartInfo
     // D05: an audio part (a Tracktion wave clip, locked to real time); missing when its file is not found.
     bool audio = false, missing = false;
     bool muted = false; // D106: Tracktion clip mute; a muted part plays nothing
+    bool linked = false; // D154: written by an orchestration and kept up to date
 };
 
 struct NoteEdit

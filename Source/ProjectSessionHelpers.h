@@ -278,6 +278,26 @@ struct ProjectSession::ViewTriggerHub final : juce::AsyncUpdater
     std::optional<viewTrigger::Trigger> heard;
     int heardSlot = 0;
 };
+// Tracktion's own order of a track's children (tracktion_ClipOwner.cpp), applied by it on a later message-loop turn
+// after parts are added or moved, through the same UndoManager.
+struct ClipOrder
+{
+    static int priority(const juce::Identifier& type)
+    {
+        if (type == tracktion::IDs::AUTOMATIONTRACK) return 0;
+        if (tracktion::Clip::isClipState(type)) return 1;
+        if (type == tracktion::IDs::PLUGIN) return 2;
+        if (type == tracktion::IDs::OUTPUTDEVICES) return 3;
+        return type == tracktion::IDs::LFOS ? 4 : -1;
+    }
+    int compareElements(const juce::ValueTree& first, const juce::ValueTree& second) const noexcept
+    {
+        if (const auto difference = priority(first.getType()) - priority(second.getType())) return difference;
+        if (!tracktion::Clip::isClipState(first)) return 0;
+        const double a = first[tracktion::IDs::start], b = second[tracktion::IDs::start];
+        return a < b ? -1 : (b < a ? 1 : 0);
+    }
+};
 double clipBeats(const te::Clip& clip);
 bool validPartRange(te::Edit& edit, double start, double length);
 }

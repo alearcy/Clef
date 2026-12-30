@@ -39,6 +39,7 @@ void MainComponent::updatePlayheads(double frame)
     roll.movePlayhead(beat);
     arrangement.movePlayhead(beat);
     if (audioPanel.isVisible()) audioPanel.movePlayhead(session.secondsAtBeat(beat));
+    orchestraView->movePlayhead(beat); // D154
     projectOverview.setPlayhead(beat);
 }
 // Follow playhead, Page: the view jumps when the playhead leaves it. Also a locate while stopped.

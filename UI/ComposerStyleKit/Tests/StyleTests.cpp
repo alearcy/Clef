@@ -878,6 +878,28 @@ int main(int argc, char** argv)
                 + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2])));
         }
     check(closestTrackPair >= 18.0, "Adjacent track colours stay measurably apart (CIELAB >= 18)");
+    // D154: the voices of an orchestration, told apart as notes on the canvas and as numbers with dark text.
+    double closestVoicePair = 1.0e9;
+    for (size_t i = 0; i < colours::voices.size(); ++i)
+    {
+        for (size_t j = i + 1; j < colours::voices.size(); ++j)
+        {
+            const auto a = labOf(colours::voices[i]), b = labOf(colours::voices[j]);
+            closestVoicePair = juce::jmin(closestVoicePair, std::sqrt((a[0] - b[0]) * (a[0] - b[0])
+                + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2])));
+        }
+        check(contrast(colours::voices[i], colours::canvas) >= 4.5, "Every voice colour carries dark text and shows on the canvas");
+    }
+    check(closestVoicePair >= 18.0, "Voice colours stay measurably apart (CIELAB >= 18)");
+    {
+        const auto painted = [](auto&& paint) { juce::Image image(juce::Image::ARGB, 80, 24, true); juce::Graphics g(image); g.fillAll(colours::canvas); paint(g); return image; };
+        const auto number = [&](bool outlined, bool picked) { return painted([&](juce::Graphics& g) { paintVoiceNumber(g, { 4, 4, 16, 16 }, 1, colours::voices[0], outlined, picked); }); };
+        check(number(false, false).getPixelAt(7, 12) == colours::voices[0] && number(true, false).getPixelAt(7, 12) != colours::voices[0],
+              "A voice number is filled, hollow when a note is out of range");
+        check(number(false, true).getPixelAt(12, 4) != number(false, false).getPixelAt(12, 4), "The picked voice has a light edge");
+        const auto range = [&](bool plays, bool over, bool target) { return painted([&](juce::Graphics& g) { paintRangeBar(g, { 4, 2, 72, 20 }, plays, over, target); }).getPixelAt(40, 12); };
+        check(range(true, false, false) != range(false, false, false) && range(false, false, true) != range(false, false, false), "A range bar shows its player and a drop");
+    }
     for (const auto c : colours::tracks)
         check(contrast(c, colours::canvas) >= 2.6, "Every track colour stays visible against the timeline canvas");
 
@@ -1167,6 +1189,11 @@ int main(int argc, char** argv)
     if (tracks && tracks->size() == (int) colours::tracks.size())
         for (size_t i = 0; i < colours::tracks.size(); ++i)
             check(juce::Colour::fromString("ff" + (*tracks)[(int) i]["colour"].toString().substring(1)) == colours::tracks[i], "Track palette matches C++");
+    const auto* voices = tokens["voices"].getArray();
+    check(voices != nullptr && voices->size() == (int) colours::voices.size(), "Portable voice palette has eight colours");
+    if (voices && voices->size() == (int) colours::voices.size())
+        for (size_t i = 0; i < colours::voices.size(); ++i)
+            check(juce::Colour::fromString("ff" + (*voices)[(int) i].toString().substring(1)) == colours::voices[i], "Voice palette matches C++");
 
     const auto uiDirectory = file.getParentDirectory().getParentDirectory();
     // UI10: the library's foundations restate every palette colour and metric; they must match the C++.
@@ -1177,6 +1204,8 @@ int main(int argc, char** argv)
               && foundations.containsIgnoreCase("#" + c.toDisplayString(false)), "Library palette matches C++");
     for (const auto& c : colours::tracks)
         check(foundations.containsIgnoreCase("#" + c.toDisplayString(false)), "Library track palette matches C++");
+    for (const auto& c : colours::voices)
+        check(foundations.containsIgnoreCase("#" + c.toDisplayString(false)), "Library voice palette matches C++");
     const auto metricRow = [&foundations](const juce::String& name, int value)
     {
         for (const auto& line : juce::StringArray::fromLines(foundations))

@@ -41,6 +41,10 @@ selected notes of each pitch in a part into one, first start to last end, first 
 - [Rulers](timeline-rulers.md) above, [articulation band](articulation-band.md) between the locators
   and the grid, [controller lanes](controller-lanes.md) below.
 
+## Linked part (D154)
+A part written by an [orchestration](orchestra.md) is read-only. The track band above the roll shows the `chain` glyph, "This part
+follows its source.", **Open in Orchestra** and **Write This Part**. An edit is refused with the same reason in the status row.
+
 ## Harmony (D06.3)
 Mockup: https://claude.ai/artifact/QCicLZHJHyQtvGv5TrqRWb, board 4.
 - **Scale rows** (revised 2026-11-13, mockup board 6 option C): a row outside the scale in force is

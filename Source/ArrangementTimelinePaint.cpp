@@ -222,7 +222,19 @@ void Arrangement::Timeline::paintTimeline(juce::Graphics& g, juce::Rectangle<int
         }
         g.setFont(selected ? style::font(11.0f).boldened() : style::font(11.0f));
         const float lead = stickyLead(rect, 7.0f, part.name);
-        const auto caption = captionArea(rect, lead, look.band);
+        auto caption = captionArea(rect, lead, look.band);
+        if (part.linked)
+        {
+            // D154: a part that follows its source: a dashed edge, and the link before its name.
+            juce::Path outline, dashed;
+            outline.addRoundedRectangle(rect.reduced(1.0f), style::metrics::controlRadius);
+            const float dashes[] { 5.0f, 3.0f };
+            juce::PathStrokeType(1.0f).createDashedStroke(dashed, outline, dashes, 2);
+            g.setColour(look.title.withAlpha(0.75f));
+            g.fillPath(dashed);
+            if (caption.getWidth() > 24.0f) style::drawIcon(g, style::Icon::chain, caption.removeFromLeft(17.0f).withWidth(12.0f).withSizeKeepingCentre(12.0f, 12.0f), look.title);
+            g.setColour(ink);
+        }
         if (!captionCoveredByRecording(part.track, caption))
         {
             if (part.muted)

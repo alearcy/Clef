@@ -648,6 +648,7 @@ juce::Result ProjectSession::writeChords(const juce::ValueTree& trackState, cons
     const auto planned = chordWriteTarget(trackState, from, to, part);
     auto* target = planned.part.isValid() ? findPart(planned.part) : nullptr;
     if (part.isValid() && !target) return juce::Result::fail("Part no longer exists.");
+    if (auto locked = target ? partLocked(target->state) : juce::Result::ok(); locked.failed()) return locked; // D154
     auto& history = edit->getUndoManager();
     std::optional<PartGrowth> growth;
     if (target)

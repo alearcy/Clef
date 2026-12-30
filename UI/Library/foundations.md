@@ -102,6 +102,13 @@ unselected notes, velocity bars, controller curves, folder previews, the mixer n
 never washes a track header, channel strip or mixer strip background. A child without a colour
 shows its nearest coloured folder's.
 
+### Voice colours
+
+Eight light hues (`colours::voices`, D154), one per role of a voice, minimum pairwise CIELAB distance 18, each with a
+4.5:1 dark label: Melody #DB8A72, Second #D9AE52, Third #C48BC4, Middle #86B878, fifth #C9D3A0, sixth #B09A8C,
+Tenor #5FB4BC, Bass #8FA5DE. They colour the notes, keys and [numbers](components/voice-number.md) of the
+[Orchestra view](views/orchestra.md) and nothing else. The number is always shown beside the colour.
+
 ### Lamps and state colour
 
 - Mute, solo, freeze and disable are the filled lamps of headers and strips: mute oxblood, solo yellow with a dark

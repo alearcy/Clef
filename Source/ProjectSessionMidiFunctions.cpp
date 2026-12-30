@@ -62,6 +62,7 @@ juce::Result ProjectSession::writeMidiFunction(const MidiFunctionRequest& reques
         if (!state.isValid() || !state.hasType(te::IDs::NOTE)) continue;
         auto* part = findPart(partOfNote(state));
         if (!part) continue;
+        if (auto locked = partLocked(part->state); locked.failed()) return locked; // D154
         auto* note = part->getSequence().getNoteFor(state);
         if (!note || std::any_of(items.begin(), items.end(), [note](const Item& i) { return i.note == note; })) continue;
         const auto content = part->getContentStartBeat().inBeats();

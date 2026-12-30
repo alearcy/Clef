@@ -211,7 +211,7 @@ juce::ValueTree ProjectSession::activeArrangementPart() const
 }
 juce::Result ProjectSession::trimPartStart(const juce::ValueTree& identity, double startBeat)
 {
-    if (partFrozen(identity)) return juce::Result::fail(frozenMessage); // D81
+    if (auto locked = partLocked(identity); locked.failed()) return locked; // D81, D154
     if (!std::isfinite(startBeat)) return juce::Result::fail("Invalid part start.");
     if (auto* wave = findAudioPart(identity))
     {

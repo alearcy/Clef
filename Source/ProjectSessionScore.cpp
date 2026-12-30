@@ -593,6 +593,7 @@ juce::Result ProjectSession::setScoreDynamics(const juce::ValueTree& identity, s
 {
     auto* part = findPart(identity);
     if (part == nullptr) return juce::Result::fail("Select a MIDI part before writing dynamics.");
+    if (auto locked = partLocked(part->state); locked.failed()) return locked; // D154
     for (const auto& mark : marks)
         if (!dynamics::isValid(mark) || mark.beat < 0) return juce::Result::fail("A dynamic is outside the part.");
     std::stable_sort(marks.begin(), marks.end(), [](const auto& a, const auto& b) { return a.beat < b.beat; });

@@ -326,7 +326,7 @@ void MainComponent::handleTemplateAction(TemplateAction action, const TemplateRo
 
 // ---- Track presets in the creation menus -----------------------------------------------------------------
 
-juce::PopupMenu MainComponent::trackPresetMenu()
+juce::PopupMenu MainComponent::trackPresetMenu(std::function<void(const juce::ValueTree&, const juce::String&)> chosen)
 {
     juce::PopupMenu menu;
     juce::Component::SafePointer<MainComponent> safe(this);
@@ -338,11 +338,12 @@ juce::PopupMenu MainComponent::trackPresetMenu()
         {
             juce::PopupMenu::Item item(preset.name);
             item.itemID = -1; // an action item: presets are data, not registry commands
-            item.action = [safe, file = preset.file, name = preset.name]
+            item.action = [safe, chosen, file = preset.file, name = preset.name]
             {
                 if (!safe) return;
                 const auto tree = presetLibrary::load(file);
                 if (!tree.hasType(ProjectSession::trackPresetType)) { safe->showStatus(name + " could not be read as a track preset.", true); return; }
+                if (chosen) { chosen(tree, name); return; } // D154: a new player
                 const auto [index, folder] = safe->belowSelection();
                 safe->insertTrackPreset(tree, index, folder);
             };

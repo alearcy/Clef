@@ -146,6 +146,8 @@ Approved board: [D106 Audio Recording](https://claude.ai/artifact/Fog4bUWpYRKwRA
   followed by " · Muted" and the `muted` glyph (11 px). Muted parts paint first, under the parts that cover them; they
   neither overlap nor crossfade (D70 ignores them). Both part menus (audio and MIDI) list **Mute Part** after Duplicate,
   ticked while the part is muted, a registry command with its live binding (unassigned by default).
+- **Linked part** (D154): written and kept up to date by an [orchestration](orchestra.md). A dashed 1-pixel edge (5 on, 3 off) in
+  the label colour at 75 % and the `chain` glyph (12 px) before the name.
 - **"N muted below"**: a part that covers muted pieces shows, in its lower-left corner, a `background` 55 % box (15 high,
   4 in) with the `layers` glyph and "N muted below" in 11-px `text` at 75 %. It drops on a part under 34 px or too
   narrow for it.

@@ -218,6 +218,13 @@ juce::PopupMenu Arrangement::partMenu(const juce::ValueTree& identity) const
         addAction(3, "Duplicate");
         addMuteItem();
         addSplitGlue();
+        {
+            juce::PopupMenu::Item item(juce::String::fromUTF8("Orchestrate…")); // D154
+            item.itemID = command::orchestrate;
+            item.isEnabled = !commandEnabled || commandEnabled(command::orchestrate);
+            if (commandShortcut) item.shortcutKeyDescription = commandShortcut(command::orchestrate);
+            menu.addItem(std::move(item));
+        }
         addAction(7, juce::String::fromUTF8("Split chord into tracks…"),
                   !session.isRecording() && (!commandEnabled || commandEnabled(command::splitChordIntoTracks))); // D68
         addAction(8, "Quantise pitch to scale", !session.isRecording()); // D69
@@ -317,6 +324,7 @@ void Arrangement::performPartAction(int action, const juce::ValueTree& identity,
     if ((action == command::araFollowTrack || action == command::araOpenEditor) && onCommand) { onCommand(action); return; } // D123
     if ((action == command::splitAtPlayhead || action == command::glueParts) && onCommand) { onCommand(action); return; } // D79
     if ((action == command::bounceInPlace || action == command::bounceAgain) && onCommand) { onCommand(action); return; } // D82
+    if (action == command::orchestrate && onCommand) { onCommand(action); return; } // D154
     if ((action == command::separateStems || action == command::transcribeToMidi || action == command::adjustTranscription) && onCommand) { onCommand(action); return; } // D131, D139, D146
     if (action == showInBrowserAction)
     {

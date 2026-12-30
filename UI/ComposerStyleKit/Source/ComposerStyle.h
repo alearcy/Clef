@@ -74,6 +74,12 @@ inline const std::array<juce::Colour, 9> tracks {{
     juce::Colour(0xff8b6fa8), juce::Colour(0xff5e8f62), juce::Colour(0xffa83c2c),
     juce::Colour(0xff6e9ab8), juce::Colour(0xff8f8a34), juce::Colour(0xffb06a7c)
 }};
+// D154: the voices found in a part, by role from the top: Melody, Second, Third, Middle, Voice 5, Voice 6, Tenor, Bass.
+// Lighter than the track colours, so a voice's number stays dark and never reads as a track.
+inline const std::array<juce::Colour, 8> voices {{
+    juce::Colour(0xffdb8a72), juce::Colour(0xffd9ae52), juce::Colour(0xffc48bc4), juce::Colour(0xff86b878),
+    juce::Colour(0xffc9d3a0), juce::Colour(0xffb09a8c), juce::Colour(0xff5fb4bc), juce::Colour(0xff8fa5de)
+}};
 }
 namespace metrics
 {
@@ -103,7 +109,7 @@ juce::Colour foregroundFor(juce::Colour opaqueBackground);
 enum class Icon { select, draw, erase, paint, folder, chevronRight, chevronDown, plus, close, play, stop, record,
     rewind, loop, settings, metronome, punch, minus, fitWidth, fitHeight, marker, arrangement, chain, chainBroken,
     sendPre, sendPost, panelLeft, scissors, conductor, shape, capture, search, warning, chord, hidden, triplet, dotted,
-    trackMidi, trackAudio, reverse, muted, layers, gainLine, transpose, glue, freeze, range, sequencer, editor, racks, mixer, assistant, info, pin, trackOutput, visibility };
+    trackMidi, trackAudio, reverse, muted, layers, gainLine, transpose, glue, freeze, range, sequencer, editor, racks, mixer, assistant, info, pin, trackOutput, visibility, orchestra };
 void drawIcon(juce::Graphics&, Icon, juce::Rectangle<float>, juce::Colour);
 // UI19: the one expand/collapse arrow. A chevron (right = closed, down = open) of `size` pixels centred in `area`;
 // 14 px is the smallest that reads as a control, 16 px in list rows and headers.
@@ -684,6 +690,13 @@ struct WorkspaceRects
 WorkspaceRects layoutWorkspace(juce::Rectangle<int> bounds, bool editorOpen);
 
 void paintGroupRail(juce::Graphics&, juce::Rectangle<int>, juce::Colour);
+// D154: the number of a voice, bold and dark on the voice's colour. `outlined` (a note it plays is out of the
+// instrument's range) draws it hollow; `picked` adds a light edge.
+inline constexpr int voiceNumberSize = 16;
+void paintVoiceNumber(juce::Graphics&, juce::Rectangle<float>, int number, juce::Colour voice, bool outlined = false, bool picked = false);
+// D154: the range of an instrument on a keyboard that runs from left to right. A player without a voice is faint and
+// says so in `label`; `target` marks where a dragged voice would land.
+void paintRangeBar(juce::Graphics&, juce::Rectangle<float>, bool plays, bool over, bool target, const juce::String& label = {});
 void paintRangeOverlay(juce::Graphics&, juce::Rectangle<float>, bool focused);
 // UI09: the shadow under notes or parts the composer is dragging; paint it, then the lifted shapes.
 void paintLiftShadow(juce::Graphics&, const juce::Path& lifted);

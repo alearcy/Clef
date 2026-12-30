@@ -302,6 +302,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     };
     createTranscription();
     createStemSeparation();
+    createOrchestra();
     arrangement.onChanged = [this] { roll.cancelGesture(); followTrackSelection(); refresh(); };
     // D44: both rulers open the same registry menu of timeline rows.
     arrangement.rulerRowsMenu = [this] { return rulerRowsMenu(); };
@@ -2018,9 +2019,16 @@ int MainComponent::lowerPanelHeight() const
 void MainComponent::showView(CentreView view)
 {
     roll.cancelGesture();
-    if (view == CentreView::sequencer) { setEditorOpen(false); return; }
     // D121: the view shown now is read before FX Racks changes, so Editor <-> FX Racks is a view change too.
     const auto shown = centreView();
+    // D154: the Orchestra lies over the Sequencer, so opening it closes the Editor first.
+    orchestraShown = view == CentreView::orchestra;
+    if (view == CentreView::sequencer || orchestraShown)
+    {
+        setEditorOpen(false, shown);
+        if (orchestraShown) orchestraView->takeKeys();
+        return;
+    }
     session.setRacksShown(view == CentreView::racks);
     setEditorOpen(true, shown);
 }
@@ -2116,7 +2124,7 @@ void MainComponent::followTrackSelection(bool force)
 }
 MainComponent::CentreView MainComponent::centreView() const
 {
-    return !editorOpen ? CentreView::sequencer : session.racksShown() ? CentreView::racks : CentreView::editor;
+    return !editorOpen ? (orchestraShown ? CentreView::orchestra : CentreView::sequencer) : session.racksShown() ? CentreView::racks : CentreView::editor;
 }
 void MainComponent::setMixerOpen(bool open)
 {
@@ -2232,6 +2240,7 @@ void MainComponent::syncGridControls()
 }
 void MainComponent::refresh()
 {
+    syncOrchestra(); // D154: the linked parts follow before anything shows them
     roll.refresh();
     syncFunctionsDrawer();
     syncHarmonyControls();
@@ -2267,7 +2276,7 @@ void MainComponent::refresh()
     projectOverview.refresh();
     visibilityPanel.refresh();
     editorButton.setToggleState(rollShown || audioTab, juce::dontSendNotification);
-    sequencerButton.setToggleState(!visible, juce::dontSendNotification);
+    sequencerButton.setToggleState(centreView() == CentreView::sequencer, juce::dontSendNotification);
     arrangement.setToolRowShown(!rollShown); // the roll's tools take the row's place; the other views keep it
     audioPanel.setVisible(audioTab);
     if (audioTab) audioPanel.show(audioEditorParts(), session.activeArrangementPart());
@@ -2394,7 +2403,7 @@ bool MainComponent::keyPressed(const juce::KeyPress& key)
     }
     if (dispatchCommandKey(key, commandContext())) return true;
     // D121: Esc with nothing else to cancel returns to the Sequencer.
-    if (key.getKeyCode() == juce::KeyPress::escapeKey && editorOpen) return commands.invoke(command::closeEditor);
+    if (key.getKeyCode() == juce::KeyPress::escapeKey && centreView() != CentreView::sequencer) return commands.invoke(command::closeEditor);
     return false;
 }
 

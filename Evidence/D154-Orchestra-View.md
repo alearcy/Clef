@@ -44,3 +44,25 @@ has one in the same bars.
   7 of 7 passed. `VoiceLines` covers the fragment of the mockup, loose chords, a bass alone, fewer voices, 300 random parts and
   20 000 notes (23 ms).
 - Not checked: the command in the running app, a real Suno transcription, listening.
+
+## 2026-12-30 — Repeated notes
+
+"Tieni le due note", in answer to whether slightly overlapping repeated notes should stay two notes or become one.
+
+## 2026-12-30 — Step 2: the view with a MIDI source
+
+- Session: `Source/Orchestration.h` (roles, voices, what a player plays), `Source/Orchestra.h/.cpp` (the stored orchestration, linked parts, writing).
+  View: `Source/OrchestraView.h/.cpp`; window, menus, detached window and the piano roll's notice: `Source/MainComponentOrchestra.cpp`.
+  Kit: voice colours, voice number, range bar, the `orchestra` glyph.
+- Built as decided on the way: the notes of a linked part are derived after every change and are not undo steps; voice finding runs on the
+  message thread (20 000 notes in 23 ms, Debug); the notice of a linked part sits in the track band above the roll, because over the
+  grid it covered notes.
+- Snapshot of the real window compared with the mockup's MIDI board: same three columns, list, notes, keyboard, rows and footer. Expression &
+  Output shows only Source part, the summary and writing until step 4. Fixed after the comparison: size of the detach glyph, selected row
+  without a wash, "No instrument" only on rows that play, the section title whole at 1024 px.
+- Debug `build-tracktion-matched`, `ctest -j 4 -LE "needs-weights|needs-realtime"`: two failures, `Orchestra` (a new check that compared
+  identities) and `ProjectSession` (the count of registered actions, 653 to 667). After that, `ProjectSession` found a real defect: Orchestrate…
+  in the part menu read its shortcut outside a table. Fixed; the affected tests were run again and pass. `LoadTemplate` is skipped on this Mac.
+  Kit: `ComposerStyle` passes.
+- `Orchestra` also checks that a written part equals the linked one but for its identity, so it plays, freezes and renders the same.
+- Not run: tests labelled `needs-realtime` and `needs-weights`. Not checked: the running app by hand, listening, a real Suno part.

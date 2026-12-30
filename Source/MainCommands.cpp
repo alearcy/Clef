@@ -16,6 +16,8 @@ MainComponent::CommandContext MainComponent::commandContext() const
     if (dynamic_cast<juce::TextEditor*>(focused)) return CommandContext::text;
     if (focused && rackEditor.owns(focused)) return CommandContext::racks; // the tab or a detached rack window
     if (focused && roll.isVisible() && (&roll == focused || roll.isParentOf(focused))) return CommandContext::notes;
+    // D154: the Orchestra covers the arrangement, so no key reaches the parts and tracks under it.
+    if (centreView() == CentreView::orchestra || (focused && orchestraView->isParentOf(focused)) || focused == orchestraView.get()) return CommandContext::orchestra;
     if (arrangement.tempoKeysTarget()) return CommandContext::tempo;
     if (arrangement.markerKeysTarget()) return CommandContext::markers;
     if (arrangement.chordKeysTarget()) return CommandContext::chords;
@@ -1181,7 +1183,7 @@ void MainComponent::initialiseCommands()
     },
         [this] { return session.selectedPart().isValid() || araEditorPart().isValid() || audioEditorPart().isValid(); });
     add(command::closeEditor, "Show Sequencer", "View", "Show the arrangement timeline in the arrangement's area", {key('E', cmd | shift)},
-        [this] { showView(CentreView::sequencer); }, [this] { return editorOpen; });
+        [this] { showView(CentreView::sequencer); }, [this] { return centreView() != CentreView::sequencer; });
     add(command::showPianoRoll, "Show Editor", "View", "Show the selected tracks' parts in the editor, in the arrangement's area", {},
         [this] { if (araEditorPart().isValid()) openAraEditor(); else showView(CentreView::editor); },
         [this] { return session.selectedPart().isValid() || araEditorPart().isValid() || audioEditorPart().isValid(); });
@@ -1191,6 +1193,31 @@ void MainComponent::initialiseCommands()
     // D59: the FX Racks view and its graph actions; the shared Delete removes rack nodes or cables.
     add(command::showFxRacks, "Show FX Racks", "View", "Show or hide the selected track's racks and their graphs in the arrangement's area", {},
         [this] { showView(centreView() == CentreView::racks ? CentreView::sequencer : CentreView::racks); }, [] { return true; });
+    // D154: the Orchestra view. No default keystrokes.
+    add(command::orchestrate, juce::String::fromUTF8("Orchestrate…"), "Orchestra",
+        "Share the voices of the selected MIDI part among tracks, in the Orchestra view", {},
+        [this] { showOrchestra(true); },
+        [this, editable] { return editable() && orchestra.openRefusal(session.activeArrangementPart()).isEmpty(); });
+    add(command::showOrchestra, "Show Orchestra", "Orchestra", "Show or hide the Orchestra view in the arrangement's area", {},
+        [this] { if (centreView() == CentreView::orchestra) showView(CentreView::sequencer); else showOrchestra(false); }, [this] { return orchestra.any(); });
+    const auto orchestraEdit = [this](const std::function<juce::Result()>& change, const juce::String& done)
+    { if (showResult(change()) && done.isNotEmpty()) showStatus(done); refresh(); };
+    add(command::orchestraWrite, "Orchestra: Write to Tracks", "Orchestra", "Turn the linked parts into ordinary parts that can be edited", {},
+        [this, orchestraEdit] { orchestraEdit([this] { return orchestra.write(); }, "Written. The parts are yours to edit."); },
+        [this, editable] { return editable() && orchestra.any() && orchestra.picture().linked > 0; });
+    add(command::orchestraLinkAgain, "Orchestra: Link Again", "Orchestra", "Make the written parts follow the source again", {},
+        [this] { if (!orchestraView->isShowing()) showOrchestra(false); orchestraView->linkAgain(); },
+        [this, editable] { return editable() && orchestra.any() && orchestra.picture().written > 0; });
+    add(command::orchestraRemove, "Orchestra: Remove Orchestration", "Orchestra", "Delete the linked parts and unmute the source; written parts and new tracks stay", {},
+        [this, orchestraEdit] { orchestraEdit([this] { return orchestra.remove(); }, "Orchestration removed."); }, [this, editable] { return editable() && orchestra.any(); });
+    add(command::orchestraClearCorrections, "Orchestra: Clear Corrections", "Orchestra", "Give every note back the voice it was found in", {},
+        [this, orchestraEdit] { orchestraEdit([this] { return orchestra.clearCorrections(); }, {}); },
+        [this, editable] { return editable() && orchestra.any() && orchestra.picture().voices.byHand > 0; });
+    for (int i = 0; i < 8; ++i)
+        add(command::orchestraGiveVoice1 + i, "Orchestra: Give Voice " + juce::String(i + 1) + " to Selected Track", "Orchestra",
+            "Give the voice to the selected track, or take it back; with notes selected in the Orchestra view, give them to the voice", {},
+            [this, i, orchestraEdit] { orchestraEdit([this, i] { return orchestraView->giveVoice(i + 1); }, {}); },
+            [this, i, editable] { return editable() && orchestraView->canGiveVoice(i + 1); });
     // D121: a hybrid track's MIDI | AUDIO choice in the Editor.
     add(command::showMidiParts, "Editor: Show MIDI parts", "View", "In the Editor, open the selected hybrid tracks' MIDI parts in the piano roll", {},
         [this] { showEditorParts(false); }, [this] { return centreView() == CentreView::editor && hybridSelected(); });
@@ -2040,6 +2067,7 @@ void MainComponent::showCommandPalette()
     commandPalette->setVisible(true);
     commandPalette->toFront(false);
     commandPalette->begin(paletteContext == CommandContext::notes ? "Piano Roll"
+        : paletteContext == CommandContext::orchestra ? "Orchestra"
         : paletteContext == CommandContext::tracks ? "Tracks" : "Parts");
 }
 void MainComponent::dismissCommandPalette()
@@ -2089,6 +2117,7 @@ void MainComponent::updateCommandHints()
     hint(assistantButton, command::toggleAssistant);
     hint(editorButton, command::toggleEditor); hint(closeEditorButton, command::closeEditor);
     hint(mixerButton, command::showMixer); hint(racksButton, command::showFxRacks);
+    hint(orchestraButton, command::showOrchestra);
     hint(hybridMidiButton, command::showMidiParts); hint(hybridAudioButton, command::showAudioParts); hint(inspectorButton, command::trackInspector);
     hint(infoButton, command::toggleStatusInfo);
     hint(rollSelectButton, command::noteSelect); hint(rollDrawButton, command::noteDraw);

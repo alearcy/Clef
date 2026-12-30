@@ -16,6 +16,10 @@ protected:
     // frees a parked Edit while the engine still exists (the loader thread has been joined by then).
     struct PendingOpen { std::mutex lock; std::unique_ptr<tracktion::Edit> edit; };
     struct LiveNote { NoteValue value; int channel; bool held; };
+    // D68: a note to split with its part and project-beat span.
+    struct VoiceNote { juce::ValueTree note; tracktion::MidiClip* part = nullptr; chord::HeldNote held; };
+    // D81: `boundary` is the list index of the first live plugin. D150: several files are an instrument and its channels.
+    struct FreezeFile { tracktion::AudioTrack* track; int boundary; juce::File file; };
     struct ConductorPass
     {
         const tracktion::Edit* edit = nullptr;

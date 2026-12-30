@@ -255,6 +255,7 @@ juce::Result ProjectSession::renderParts(const PartsRender& request, const juce:
 juce::Result ProjectSession::glueParts(const std::vector<juce::ValueTree>& identities, const std::function<bool(float)>& progress)
 {
     if (!edit) return juce::Result::fail("No project.");
+    for (const auto& candidate : identities) if (auto locked = partLocked(candidate); locked.failed()) return locked; // D154
     const auto groups = glueGroups(identities);
     if (groups.empty()) return juce::Result::ok();
     if (const auto refusal = glueRefusal(groups); refusal.isNotEmpty()) return juce::Result::fail(refusal);

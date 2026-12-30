@@ -17,6 +17,7 @@
 #include "Mixer.h"
 #include "PlayheadMotion.h"
 #include "RackEditor.h"
+#include "OrchestraView.h"
 #include "PlaylistPanel.h"
 #include "AssistantPanel.h"
 #include "McpServer.h"
@@ -113,6 +114,7 @@ private:
     friend struct RecordingLatencyUIChecks; // D137
     friend struct RecordingLatencyDeviceChecks;
     friend struct LoadTestChecks; // E08: measures the window at project scale
+    friend struct OrchestraUIChecks; // D154
 friend struct TemplateUIChecks;
     friend struct ImportSessionChecks; // D148
     friend struct PlayheadUIChecks; // D143
@@ -176,7 +178,7 @@ friend struct TemplateUIChecks;
     friend struct ProjectTabChecks; // D111
     friend class ProjectTabs;
     // inlineNotes: the arrangement's inline parts (D49) edit the shared note selection.
-    enum class CommandContext { parts, tracks, notes, inlineNotes, tempo, markers, chords, text, racks };
+    enum class CommandContext { parts, tracks, notes, inlineNotes, tempo, markers, chords, text, racks, orchestra };
     CommandContext commandContext() const;
     bool dispatchCommandKey(const juce::KeyPress&, CommandContext);
     void initialiseCommands();
@@ -191,7 +193,7 @@ friend struct TemplateUIChecks;
     void timerCallback() override;
     // D121: the arrangement's area shows the Sequencer, the Editor (piano roll, audio or ARA editor) or
     // the FX Racks; the lower panel holds only the Mixer, open or closed on its own.
-    enum class CentreView { sequencer, editor, racks };
+    enum class CentreView { sequencer, editor, racks, orchestra };
     void setEditorOpen(bool, std::optional<CentreView> shown = std::nullopt); // shown: the view before a change already made to FX Racks
     void showView(CentreView);
     CentreView centreView() const;
@@ -380,7 +382,7 @@ friend struct TemplateUIChecks;
     void setDefaultTemplate(const juce::File& package);
     juce::PopupMenu newFromTemplateMenu();
     // D110: the track presets by category, as items that create the track below the selection (D94).
-    juce::PopupMenu trackPresetMenu();
+    juce::PopupMenu trackPresetMenu(std::function<void(const juce::ValueTree& preset, const juce::String& name)> chosen = {}); // by default it adds the track below the selection
     // D98: the chooser, opening a document through the D97 loading screen, and the recent list's menu.
     void showStartupChooser(const juce::File& crashed);
     // templateOrigin: `file` is the work copy of that template, opened untitled (D110).
@@ -671,6 +673,19 @@ friend struct TemplateUIChecks;
     // The plugin's native view takes the keyboard: the transport keys are picked up before it (macOS).
     bool handleAraEditorKey(const juce::KeyPress&);
     AraKeyMonitor araKeys { *this, [this](const juce::KeyPress& key) { return handleAraEditorKey(key); } };
+    // D154: the Orchestra covers the arrangement's whole area, its track column too, or lives in its own window.
+    Orchestra orchestra { session };
+    class LinkedPartNotice;
+    std::unique_ptr<OrchestraView> orchestraView;
+    std::unique_ptr<juce::Component> linkedNotice; // a LinkedPartNotice
+    std::unique_ptr<juce::DocumentWindow> orchestraWindow;
+    bool orchestraShown = false; // view state, not saved
+    void createOrchestra();
+    void attachOrchestra();
+    void showOrchestra(bool ofSelectedPart);
+    void syncOrchestra();
+    void layoutLinkedNotice();
+    style::TextToggle orchestraButton { "ORCHESTRA", palette::secondary, style::metrics::body, style::Icon::orchestra };
     style::TextToggle racksButton { "FX RACKS", palette::secondary, style::metrics::body, style::Icon::racks };
     // D121: MIDI | AUDIO at the right of the track band, for hybrid tracks in the Editor.
     style::TextToggle hybridMidiButton { "MIDI", palette::secondary, style::metrics::body };

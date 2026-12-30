@@ -106,6 +106,7 @@ juce::Result ProjectSession::editArticulationDirections(const juce::ValueTree& i
 {
     auto* part = findPart(identity);
     if (part == nullptr) return juce::Result::fail("Part no longer exists.");
+    if (auto locked = partLocked(part->state); locked.failed()) return locked; // D154
     auto proposal = directions::describe(*part);
     const auto base = directions::origin(proposal, edit->tempoSequence);
     const auto from = proposal.loopLength > 0 ? proposal.loopStart : std::max(0.0, proposal.start - base);

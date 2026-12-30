@@ -1,4 +1,5 @@
 #include "ProjectSession.h"
+#include "Orchestra.h"
 #include "AppClipboard.h"
 #include "AudioMedia.h"
 #include "TrackDisable.h"
@@ -88,7 +89,13 @@ juce::Result ProjectSession::addParts(const std::vector<PartSpec>& specs)
 }
 juce::Result ProjectSession::movePart(const juce::ValueTree& identity, int trackIndex, double start)
 {
-    if (partFrozen(identity)) return juce::Result::fail(frozenMessage); // D81
+    if (auto locked = partLocked(identity); locked.failed()) return locked; // D81, D154
+    if (orchestra::linkOf(identity).source) // its linked parts move with it
+        if (auto* source = findPart(identity))
+        {
+            const auto from = channelTracks(*edit).indexOf(dynamic_cast<te::AudioTrack*>(source->getTrack()));
+            return moveParts({ identity }, trackIndex - from, start - partStartInBeats(*source));
+        }
     if (auto* audio = findAudioPart(identity))
     {
         // D05: an audio part moves like one member of a group move.
@@ -121,7 +128,7 @@ juce::Result ProjectSession::movePart(const juce::ValueTree& identity, int track
 }
 juce::Result ProjectSession::resizePart(const juce::ValueTree& identity, double length)
 {
-    if (partFrozen(identity)) return juce::Result::fail(frozenMessage); // D81
+    if (auto locked = partLocked(identity); locked.failed()) return locked; // D81, D154
     if (auto* audio = findAudioPart(identity))
     {
         // D05: the end moves in time; it never passes the end of the file (nor grows while it is missing). D71: the
@@ -173,6 +180,8 @@ juce::Result ProjectSession::resizePart(const juce::ValueTree& identity, double 
     const auto range = edit->tempoSequence.toTime(te::BeatRange { te::BeatPosition::fromBeats(start),
         te::BeatPosition::fromBeats(start + length) });
     target->setPosition({ range, target->getPosition().offset });
+    for (const auto& linked : orchestra::linkedParts(identity)) // D154
+        if (auto* part = findPart(linked)) part->setPosition({ range, te::TimeDuration() });
     if (!articulationResize.changes.empty() || target->state.getChildWithName(directions::listType).isValid())
         directions::write(target->state, articulationResize.changes, &edit->getUndoManager());
     if (target == clip.get()) setActiveTrack(target->getTrack()->state);
@@ -389,6 +398,7 @@ juce::Result ProjectSession::deletePart(const juce::ValueTree& identity)
     if (!target) return juce::Result::fail("Part no longer exists.");
     edit->getUndoManager().beginNewTransaction(dynamic_cast<te::WaveAudioClip*>(target) ? "Delete audio part" : "Delete MIDI part");
     const bool audio = dynamic_cast<te::WaveAudioClip*>(target) != nullptr;
+    orchestrationLoses(target->state); // D154
     target->removeFromParent();
     if (audio) reconcileCrossfades(); // D70: a crossfade with the deleted part ends
     restoreSelection();
@@ -414,6 +424,7 @@ juce::Result ProjectSession::deleteParts(const std::vector<juce::ValueTree>& ide
     const bool anyAudio = std::any_of(targets.begin(), targets.end(), [](auto* t) { return dynamic_cast<te::WaveAudioClip*>(t) != nullptr; });
     const bool anyMidi = std::any_of(targets.begin(), targets.end(), [](auto* t) { return dynamic_cast<te::MidiClip*>(t) != nullptr; });
     edit->getUndoManager().beginNewTransaction(anyAudio && anyMidi ? "Delete parts" : anyAudio ? "Delete audio parts" : "Delete MIDI parts");
+    for (auto* target : targets) orchestrationLoses(target->state); // D154
     for (auto* target : targets) target->removeFromParent();
     if (anyAudio) reconcileCrossfades(); // D70
     restoreSelection();
@@ -573,6 +584,7 @@ juce::Result ProjectSession::setControllerPoints (const juce::ValueTree& identit
                                                   std::vector<controller::Point> points,
                                                   const juce::String& transaction)
 {
+    if (auto locked = partLocked (identity); locked.failed()) return locked; // D154
     auto* part = findPart (identity);
     if (part == nullptr) return juce::Result::fail ("Select a part before editing its controllers.");
     if (! controller::isEditable (type)) return juce::Result::fail ("This controller has no lane.");
@@ -885,7 +897,7 @@ juce::Result ProjectSession::validate(const NoteValue& value, double clipLength)
 
 juce::Result ProjectSession::addNotes(const std::vector<NoteValue>& values, std::vector<juce::ValueTree>& added, const juce::String& undoName)
 {
-    if (clip && partFrozen(clip->state)) return juce::Result::fail(frozenMessage); // D81
+    if (auto locked = clip ? partLocked(clip->state) : juce::Result::ok(); locked.failed()) return locked; // D81, D154
     if (!clip) return juce::Result::fail("Select a MIDI part before editing notes.");
     if (values.empty())
         return juce::Result::ok();
@@ -940,7 +952,7 @@ juce::Result ProjectSession::addNotes(const std::vector<NoteValue>& values, std:
 
 juce::Result ProjectSession::editNotes(const std::vector<NoteEdit>& changes, const juce::String& undoName)
 {
-    if (clip && partFrozen(clip->state)) return juce::Result::fail(frozenMessage); // D81
+    if (auto locked = clip ? partLocked(clip->state) : juce::Result::ok(); locked.failed()) return locked; // D81, D154
     if (!clip) return juce::Result::fail("Select a MIDI part before editing notes.");
     // D46: a change may touch notes of several selected parts; each stays in its own part and grows
     // on its own, all in one transaction. Values arrive in the editor frame.
@@ -962,6 +974,7 @@ juce::Result ProjectSession::editNotes(const std::vector<NoteEdit>& changes, con
             if ((note = part->getSequence().getNoteFor(change.identity)) != nullptr) { owner = part; break; }
         if (!note || !unique.insert(note).second)
             return juce::Result::fail("A note is missing or repeated in the selection.");
+        if (auto locked = partLocked(owner->state); locked.failed()) return locked;
         auto local = change.value;
         local.start += origin - partStartInBeats(*owner);
         byPart[owner].push_back({ note, local });
@@ -1035,7 +1048,7 @@ juce::Result ProjectSession::editNotes(const std::vector<NoteEdit>& changes, con
 
 juce::Result ProjectSession::deleteNotes(const std::vector<juce::ValueTree>& identities, const juce::String& undoName)
 {
-    if (clip && partFrozen(clip->state)) return juce::Result::fail(frozenMessage); // D81
+    if (auto locked = clip ? partLocked(clip->state) : juce::Result::ok(); locked.failed()) return locked; // D81, D154
     if (!clip) return juce::Result::fail("Select a MIDI part before editing notes.");
     auto& history = edit->getUndoManager();
     TakeFocus focus(*this, history, clip.get());
@@ -1050,6 +1063,7 @@ juce::Result ProjectSession::deleteNotes(const std::vector<juce::ValueTree>& ide
             if ((note = part->getSequence().getNoteFor(identity)) != nullptr) { owner = part; break; }
         if (!note || !unique.insert(note).second)
             return juce::Result::fail("A note is missing or repeated in the selection.");
+        if (auto locked = partLocked(owner->state); locked.failed()) return locked;
         targets.emplace_back(owner, note);
     }
     if (targets.empty())
@@ -1081,7 +1095,7 @@ std::vector<double> cutsInside(std::vector<double> beats, double start, double e
 
 juce::Result ProjectSession::glueNotes(const std::vector<juce::ValueTree>& identities)
 {
-    if (clip && partFrozen(clip->state)) return juce::Result::fail(frozenMessage); // D81
+    if (auto locked = clip ? partLocked(clip->state) : juce::Result::ok(); locked.failed()) return locked; // D81, D154
     if (!clip) return juce::Result::fail("Select a MIDI part before editing notes.");
     const auto selected = editorParts(true);
     // Grouped by part and pitch, each group in start order.
@@ -1149,7 +1163,7 @@ juce::Result ProjectSession::pasteNotes(double at, std::vector<juce::ValueTree>&
 }
 juce::Result ProjectSession::splitNotes(const std::vector<juce::ValueTree>& identities, const std::vector<double>& beats)
 {
-    if (clip && partFrozen(clip->state)) return juce::Result::fail(frozenMessage); // D81
+    if (auto locked = clip ? partLocked(clip->state) : juce::Result::ok(); locked.failed()) return locked; // D81, D154
     if (!clip) return juce::Result::fail("Select a MIDI part before editing notes.");
     auto& history = edit->getUndoManager();
     TakeFocus focus(*this, history, clip.get());
@@ -1164,6 +1178,7 @@ juce::Result ProjectSession::splitNotes(const std::vector<juce::ValueTree>& iden
         for (auto* part : selected)
             if ((note = part->getSequence().getNoteFor(identity)) != nullptr) { owner = part; break; }
         if (!note) return juce::Result::fail("Note not found.");
+        if (auto locked = partLocked(owner->state); locked.failed()) return locked;
         const auto shift = origin - partStartInBeats(*owner) + partLeadInBeats(*owner);
         const auto start = note->getStartBeat().inBeats();
         std::vector<double> local;
@@ -1209,7 +1224,16 @@ bool ProjectSession::splitCrossesNotes(const std::vector<juce::ValueTree>& ident
 
 juce::Result ProjectSession::splitParts(const std::vector<juce::ValueTree>& identities, const std::vector<double>& beats, bool cutNotes)
 {
-    for (const auto& candidate : identities) if (partFrozen(candidate)) return juce::Result::fail(frozenMessage); // D81
+    for (const auto& candidate : identities)
+    {
+        if (partFrozen(candidate)) return juce::Result::fail(frozenMessage); // D81
+        // D154: an orchestrated part is only cut together with every part linked to it (a cut through the whole project).
+        const auto link = orchestra::linkOf(candidate);
+        const auto among = [&](const juce::ValueTree& part) { return std::find(identities.begin(), identities.end(), part) != identities.end(); };
+        if (link.linked() && !among(orchestra::sourceOf(link.item))) return juce::Result::fail(orchestra::linkedMessage);
+        if (const auto linked = link.source ? orchestra::linkedParts(candidate) : std::vector<juce::ValueTree>(); !std::all_of(linked.begin(), linked.end(), among))
+            return juce::Result::fail(orchestra::sourceCutMessage);
+    }
     struct Job { te::MidiClip* part; std::vector<double> cuts; };
     std::vector<Job> jobs;
     struct AudioJob { te::WaveAudioClip* part; std::vector<double> cuts; };
@@ -1325,26 +1349,6 @@ void waitForNewMillisecond()
     const auto now = juce::Time::currentTimeMillis();
     while (juce::Time::currentTimeMillis() <= now) juce::Thread::sleep(1);
 }
-// Tracktion's own order of a track's children (tracktion_ClipOwner.cpp), applied by it on a later message-loop turn
-// after parts are added or moved, through the same UndoManager.
-struct ClipOrder
-{
-    static int priority(const juce::Identifier& type)
-    {
-        if (type == tracktion::IDs::AUTOMATIONTRACK) return 0;
-        if (tracktion::Clip::isClipState(type)) return 1;
-        if (type == tracktion::IDs::PLUGIN) return 2;
-        if (type == tracktion::IDs::OUTPUTDEVICES) return 3;
-        return type == tracktion::IDs::LFOS ? 4 : -1;
-    }
-    int compareElements(const juce::ValueTree& first, const juce::ValueTree& second) const noexcept
-    {
-        if (const auto difference = priority(first.getType()) - priority(second.getType())) return difference;
-        if (!tracktion::Clip::isClipState(first)) return 0;
-        const double a = first[tracktion::IDs::start], b = second[tracktion::IDs::start];
-        return a < b ? -1 : (b < a ? 1 : 0);
-    }
-};
 // The tracks Tracktion will reorder: those that gain or lose a part, or have one moved or resized.
 struct ClipChanges : juce::ValueTree::Listener
 {

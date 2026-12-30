@@ -10,13 +10,18 @@ using chord::HeldNote;
 using chord::VoiceSplit;
 using chord::epsilon;
 
+// A note may hold over the start of the next by a third of its length, half a beat at most: legato, not another voice.
+inline constexpr double legatoShare = 1.0 / 3.0, legatoBeats = 0.5;
+inline double legatoOverlap(const HeldNote& n) { return std::min(legatoBeats, (n.end - n.start) * legatoShare); }
+
 // ---- Clean-up -----------------------------------------------------------------------------------
 
 struct CleanUp
 {
     double shortest = 0;    // notes shorter than this are removed; 0 keeps them all
     double together = 0;    // notes that start this close to a chord's first note start together; 0 moves none
-    bool mergeSame = false; // a note that starts while its pitch still sounds becomes part of it
+    bool mergeSame = false; // a note that starts while its pitch still sounds becomes part of it; a legato overlap is a
+                            // repeated note, so the first one ends there instead
 };
 struct Cleaned
 {
@@ -43,6 +48,12 @@ inline Cleaned clean(const std::vector<HeldNote>& notes, const CleanUp& settings
             const auto found = sounding.find(notes[i].pitch);
             if (found == sounding.end() || result.notes[found->second].end <= notes[i].start + epsilon) { sounding[notes[i].pitch] = i; continue; }
             auto& held = result.notes[found->second];
+            if (notes[i].start > held.start + epsilon && held.end - notes[i].start <= legatoOverlap(held) + epsilon)
+            {
+                held.end = notes[i].start;
+                sounding[notes[i].pitch] = i;
+                continue;
+            }
             held.end = std::max(held.end, notes[i].end);
             result.into[i] = static_cast<int>(found->second);
         }
@@ -83,10 +94,87 @@ inline Cleaned clean(const std::vector<HeldNote>& notes, const CleanUp& settings
 // Notes that start this close together are one chord.
 inline constexpr double chordSeconds = 0.025;
 
+// ---- Chords -------------------------------------------------------------------------------------
+
+// Notes that start together, highest first, with the earlier notes still held under them.
+struct Chord { double at = 0; std::vector<size_t> starting, held; };
+struct Chords
+{
+    std::vector<Chord> list;
+    std::vector<double> frees; // where each note leaves its voice free: its end, or the start of the note it overlaps in legato
+    size_t sounding = 0;       // the most notes at once
+    double close = epsilon;
+};
+inline Chords chordsOf(const std::vector<HeldNote>& notes, double together)
+{
+    Chords result;
+    result.close = std::max(together, 0.0) + epsilon;
+    const auto close = result.close;
+    const auto order = inOnsetOrder(notes);
+    std::vector<double> starts;
+    for (const auto i : order) starts.push_back(notes[i].start);
+    result.frees.resize(notes.size());
+    for (size_t i = 0; i < notes.size(); ++i)
+    {
+        const auto& n = notes[i];
+        const auto next = std::upper_bound(starts.begin(), starts.end(), std::max(n.start + close, n.end - legatoOverlap(n) - epsilon));
+        result.frees[i] = next != starts.end() && *next < n.end ? *next : n.end;
+    }
+    for (const auto i : order)
+    {
+        if (result.list.empty() || notes[i].start - result.list.back().at > close) result.list.push_back({ notes[i].start, {}, {} });
+        result.list.back().starting.push_back(i);
+    }
+    std::vector<size_t> held;
+    for (auto& c : result.list)
+    {
+        held.erase(std::remove_if(held.begin(), held.end(), [&](size_t i) { return result.frees[i] <= c.at + close; }), held.end());
+        c.held = held;
+        std::stable_sort(c.starting.begin(), c.starting.end(), [&notes](size_t a, size_t b) { return notes[a].pitch > notes[b].pitch; });
+        held.insert(held.end(), c.starting.begin(), c.starting.end());
+        result.sounding = std::max(result.sounding, held.size());
+    }
+    return result;
+}
+
+// ---- Top down -----------------------------------------------------------------------------------
+
+// The highest note sounding is voice 0, the next voice 1 and so on, at every chord. With fewer voices than notes the
+// inner notes closest to each other share a voice.
+inline VoiceSplit topDown(const std::vector<HeldNote>& notes, double together = 0, int most = 0)
+{
+    VoiceSplit result;
+    result.voiceOf.assign(notes.size(), -1);
+    const auto chords = chordsOf(notes, together);
+    const auto voices = most > 0 ? std::min(chords.sounding, static_cast<size_t>(most)) : chords.sounding;
+    result.voices = static_cast<int>(voices);
+    for (const auto& c : chords.list)
+    {
+        auto sounding = c.held;
+        sounding.insert(sounding.end(), c.starting.begin(), c.starting.end());
+        std::stable_sort(sounding.begin(), sounding.end(), [&notes](size_t a, size_t b) { return notes[a].pitch > notes[b].pitch; });
+        std::vector<size_t> first; // the place in `sounding` where each voice begins
+        for (size_t i = 0; i < sounding.size(); ++i) first.push_back(i);
+        while (first.size() > voices)
+        {
+            // Voices i - 1 and i become one: two inner ones when there are, so the top and the bottom stay whole.
+            const bool inner = first.size() > 3;
+            size_t found = inner ? 2 : 1;
+            int distance = 128;
+            for (size_t i = inner ? 2 : 1; i + (inner ? 1 : 0) < first.size(); ++i)
+                if (const int d = notes[sounding[first[i] - 1]].pitch - notes[sounding[first[i]]].pitch; d < distance) { distance = d; found = i; }
+            first.erase(first.begin() + static_cast<std::ptrdiff_t>(found));
+        }
+        for (size_t v = 0; v < first.size(); ++v)
+            for (size_t i = first[v]; i < (v + 1 < first.size() ? first[v + 1] : sounding.size()); ++i)
+                if (std::find(c.starting.begin(), c.starting.end(), sounding[i]) != c.starting.end())
+                    result.voiceOf[sounding[i]] = static_cast<int>(v);
+    }
+    return result;
+}
+
 // ---- Follow lines -------------------------------------------------------------------------------
 
-// A note may hold over the start of the next by a third of its length, half a beat at most: legato, not another voice.
-inline constexpr double legatoShare = 1.0 / 3.0, legatoBeats = 0.5;
 // In semitones of movement: crossing a voice that is sounding, resting the top or the bottom voice instead of an
 // inner one, and adding a chord note to the top or the bottom voice.
 inline constexpr double crossingCost = 5, outerRestCost = 0.5, outerChordCost = 12;
@@ -100,39 +188,11 @@ inline VoiceSplit followLines(const std::vector<HeldNote>& notes, double togethe
     VoiceSplit result;
     result.voiceOf.assign(notes.size(), -1);
     if (notes.empty()) return result;
-    const auto order = inOnsetOrder(notes);
-    const double close = std::max(together, 0.0) + epsilon;
-
-    // Where each note leaves its voice free: its end, or the start of the note it overlaps in legato.
-    std::vector<double> starts;
-    for (const auto i : order) starts.push_back(notes[i].start);
-    std::vector<double> frees(notes.size());
-    for (size_t i = 0; i < notes.size(); ++i)
-    {
-        const auto& n = notes[i];
-        const double overlap = std::min(legatoBeats, (n.end - n.start) * legatoShare);
-        const auto next = std::upper_bound(starts.begin(), starts.end(), std::max(n.start + close, n.end - overlap - epsilon));
-        frees[i] = next != starts.end() && *next < n.end ? *next : n.end;
-    }
-
-    // The chords: notes that start together, highest first, with the earlier notes still held under them.
-    struct Chord { double at = 0; std::vector<size_t> starting, held; };
-    std::vector<Chord> chords;
-    for (const auto i : order)
-    {
-        if (chords.empty() || notes[i].start - chords.back().at > close) chords.push_back({ notes[i].start, {}, {} });
-        chords.back().starting.push_back(i);
-    }
-    size_t sounding = 0;
-    std::vector<size_t> held;
-    for (auto& c : chords)
-    {
-        held.erase(std::remove_if(held.begin(), held.end(), [&](size_t i) { return frees[i] <= c.at + close; }), held.end());
-        c.held = held;
-        std::stable_sort(c.starting.begin(), c.starting.end(), [&notes](size_t a, size_t b) { return notes[a].pitch > notes[b].pitch; });
-        held.insert(held.end(), c.starting.begin(), c.starting.end());
-        sounding = std::max(sounding, held.size());
-    }
+    const auto found = chordsOf(notes, together);
+    const auto& chords = found.list;
+    const auto& frees = found.frees;
+    const auto sounding = found.sounding;
+    const auto close = found.close;
     const auto voices = most > 0 ? std::min(sounding, static_cast<size_t>(most)) : sounding;
     result.voices = static_cast<int>(voices);
 

@@ -290,6 +290,9 @@ enum ID
     instrumentOutputs, removeOutputChannel, toggleOutputChannels,
     // D151: MIDI tracks that play the instrument of another track.
     linkInstrument, addLinkedTracks, linkedChannel, unlinkInstrument,
+    // D154: the Orchestra view. orchestraGiveVoice1 … orchestraGiveVoice1 + 7.
+    orchestrate, showOrchestra, orchestraWrite, orchestraLinkAgain, orchestraRemove, orchestraClearCorrections,
+    orchestraGiveVoice1, orchestraGiveVoice8 = orchestraGiveVoice1 + 7,
 };
 
 inline constexpr std::array<int, 5> trackHeightIds { trackMicro, trackMini, trackNormal, trackBig, trackJumbo };

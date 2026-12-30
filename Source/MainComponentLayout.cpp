@@ -170,11 +170,14 @@ void MainComponent::resized()
         ;
     const int available = transportEnd - x - 64 - 6 - 112 - style::metrics::sectionGap;
     const int gap = 4, mixerGap = style::metrics::sectionGap;
-    const auto views = { &sequencerButton, &editorButton, &racksButton, &mixerButton };
-    int viewWidth = 2 * gap + mixerGap;
+    // D154: ORCHESTRA is there while the project has an orchestration.
+    std::vector<style::TextToggle*> views { &sequencerButton, &editorButton, &racksButton, &mixerButton };
+    if (orchestraButton.isVisible()) views.insert(views.begin() + 2, &orchestraButton);
+    const int viewCount = static_cast<int>(views.size());
+    int viewWidth = (viewCount - 2) * gap + mixerGap;
     for (auto* b : views) viewWidth += textWidth(*b);
     const bool icons = viewWidth + 6 + 112 > available;
-    if (icons) viewWidth = 4 * style::metrics::toolTarget + 2 * gap + mixerGap;
+    if (icons) viewWidth = viewCount * style::metrics::toolTarget + (viewCount - 2) * gap + mixerGap;
     const auto targetWidth = [&](const juce::Button& b) { return icons ? style::metrics::toolTarget : textWidth(b); };
     const bool viewsBelow = viewWidth > available;
     const int rightGroup = viewsBelow ? transportEnd : transportEnd - viewWidth - style::metrics::sectionGap;
@@ -382,5 +385,7 @@ void MainComponent::resized()
     // D121: in the Editor the timeline keeps room before beat 0 for the keybed and the drawer.
     arrangement.setLeadIn(midiEditor ? roll.keybedRight() : 0);
     syncRollTimeline();
+    if (orchestraWindow == nullptr) orchestraView->setBounds(arrangement.getBounds()); // D154
+    layoutLinkedNotice();
 }
 }

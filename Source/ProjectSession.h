@@ -1847,6 +1847,8 @@ public:
     static constexpr const char* frozenMessage = "Track is frozen. Unfreeze to edit.";
     bool trackFrozen(const juce::ValueTree& track) const;
     bool partFrozen(const juce::ValueTree& part) const;
+    juce::Result partLocked(const juce::ValueTree& part) const; // why its content cannot be edited: frozen, or linked (D154)
+    void orchestrationLoses(const juce::ValueTree& part); // D154: about to be deleted, in the caller's step
     // Why the track cannot be frozen (no parts, a routing channel, a plugin feeding other channels…), or empty.
     juce::String freezeRefusal(const juce::ValueTree& track) const;
     bool takesInput(tracktion::AudioTrack&) const; // F08: !getInputTracks().isEmpty(), linear rather than quadratic
@@ -2030,8 +2032,6 @@ private:
     // rewrites a channel's output and puts it back would re-read that stale name; this writes every route as it
     // resolves now (no undo; the route itself does not change).
     void settleTrackOutputs();
-    // D81: `boundary` is the list index of the first live plugin. D150: several files are an instrument and its channels.
-    struct FreezeFile { tracktion::AudioTrack* track; int boundary; juce::File file; };
     juce::Result renderFreeze(const std::vector<FreezeFile>&, const std::function<bool(float)>& progress);
     void applyFreeze(tracktion::AudioTrack&, const juce::String& reference, int boundary, juce::UndoManager*);
     void thawTrack(tracktion::AudioTrack&, juce::UndoManager*);
@@ -2327,7 +2327,6 @@ private:
     bool midiPreviewIsCurrent() const;
     juce::Result writeMidiFunction(const MidiFunctionRequest&, int& changed, std::vector<juce::ValueTree>* produced);
     // D68: the given notes with their parts and project-beat spans; fails when they cannot be split.
-    struct VoiceNote { juce::ValueTree note; tracktion::MidiClip* part = nullptr; chord::HeldNote held; };
     juce::Result voiceNotes(const std::vector<juce::ValueTree>& notes, std::vector<VoiceNote>&) const;
     // D68: a new MIDI track after `after` (else at the end) in its folder; no transaction of its own.
     tracktion::AudioTrack* insertVoiceTrack(const juce::String& name, tracktion::AudioTrack* after, tracktion::AudioTrack* folderOf);
@@ -2343,6 +2342,7 @@ private:
     tracktion::Engine* engine = nullptr; // the host's
     void allocatePlayback(); // the playback graph, for the front project only
     friend class EngineHost;
+    friend class Orchestra; friend struct OrchestraChecks; // D154
     friend struct ProjectTabChecks; // D111
     bool emptyDocument = false; // D111: made by newComposition, neither loaded nor from a template
     std::unique_ptr<tracktion::Edit> edit;

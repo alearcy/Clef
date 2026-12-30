@@ -1,6 +1,6 @@
 # D154 — Orchestra view
 
-Status: spec and mockup approved by Arcy 2026-12-29 ("Approvo"). In progress: step 1 of the order of work done.
+Status: spec and mockup approved by Arcy 2026-12-29 ("Approvo"). In progress: steps 1 and 2 of the order of work done.
 [Mockup](https://claude.ai/artifact/6Fet28vyA9o6DeDus8TL6F) (source in `UI/Mockups/D154/`; the first round of three
 proposals is in `first-round/`). History: [evidence](../Evidence/D154-Orchestra-View.md).
 
@@ -57,7 +57,9 @@ to date.
 8. **MIDI.** Three clean-ups, all on at first:
    - **Remove short notes**: shorter than 60 ms;
    - **Align chord onsets**: notes that start within 25 ms of each other start together, at their mean;
-   - **Merge same-pitch overlaps**: a note that starts while the same pitch still sounds becomes part of it.
+   - **Merge same-pitch overlaps**: a note that starts while the same pitch still sounds becomes part of it. When the
+     overlap is short (the legato of behaviour 10) it is a repeated note: both stay, and the first ends where the second
+     starts.
    The two times can be edited, 10–250 ms and 5–60 ms. A change made to the source in the piano roll updates the view.
 9. **Show removed notes** draws what the clean-up left out as outlines. The section counts the notes kept, the notes
    left out and those corrected by hand.
@@ -135,8 +137,11 @@ tracks" (D68) keeps its command and gains the Follow lines rule.
 ## Engine and safety
 
 - Linked parts are normal Tracktion clips written on the message thread: no change to the audio thread and no new
-  playback source. Finding voices and decoding run on a worker; only the latest result is applied, and never while a
-  gesture on the document is in progress.
+  playback source. Finding voices takes about a millisecond per thousand notes and runs there too. Decoding the audio
+  source (step 3) runs on a worker; only the latest result is applied, and never while a gesture on the document is in
+  progress.
+- Which part is linked, to what, and the settings are undoable; the notes of a linked part are derived from them after
+  every change, undo included, and are no undo step of their own.
 - Voice finding, clean-up and range folding are pure functions with no JUCE UI, beside `ChordNotes.h`. The view and its
   session code get their own files (`MainComponent.cpp` is near the size limit).
 - Classify, Write Dynamics and Level match call the existing D132 and D133 code on the linked parts; no second copy.
@@ -172,3 +177,4 @@ view is compared with the mockup.
 ## Resolved points
 
 1. Material already on the destination track: both play and the row warns (behaviour 25), approved 2026-12-29.
+2. Repeated notes that overlap slightly stay two notes (behaviour 8), decided 2026-12-30.

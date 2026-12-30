@@ -155,7 +155,7 @@ juce::Result ProjectSession::writeDynamics(const std::vector<juce::ValueTree>& p
         if (auto* part = findPart(identity)) clips.push_back(part);
     if (clips.empty()) return juce::Result::fail("Select MIDI parts first.");
     for (auto* part : clips)
-        if (partFrozen(part->state)) return juce::Result::fail(frozenMessage);
+        if (auto locked = partLocked(part->state); locked.failed()) return locked;
     stop();
     auto& undo = edit->getUndoManager();
     undo.beginNewTransaction("Write Dynamics");
