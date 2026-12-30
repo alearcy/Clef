@@ -66,6 +66,7 @@ struct Settings
     int smallestTrack = 30;             // notes
     double drumThreshold = 0.5;
     int drumGap = 3;                    // frames of 20 ms
+    bool leftOut = false;               // D154: Result::leftOut too; not a choice of the composer, not stored
     // The project tempo from the audio (Spec D139 › Tempo).
     struct Tempo
     {
@@ -357,6 +358,7 @@ struct Result
 {
     std::vector<Note> notes;
     std::vector<Dynamic> dynamics;
+    std::vector<Note> leftOut;  // what Clean-up and Shortest note took away, when Settings::leftOut asks
     tempoAnalysis::Beats beats; // in the part's time, when the tempo is to be set
 };
 

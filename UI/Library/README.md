@@ -131,6 +131,7 @@ Code. Omit a section only when it would be empty.
 | [sheen](components/sheen.md) | Translucent light that crosses a surface: background work, update notice | kit |
 | [voice-number](components/voice-number.md) | D154: number of a voice on its colour | kit |
 | [range-bar](components/range-bar.md) | D154: an instrument's range over a shared keyboard | kit |
+| [value-bar](components/value-bar.md) | D154: a value with its name inside the bar that sets it | kit |
 | [hierarchy-rail](components/hierarchy-rail.md) | Folder rails in the header gutter | kit |
 | [caption-and-heading](components/caption-and-heading.md) | Section heading, caption, readout text | app-local |
 | [project-overview](components/project-overview.md) | Footer horizontal project overview minimap with playhead, loop and viewport drag/zoom | app-local |

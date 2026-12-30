@@ -14,11 +14,11 @@ namespace composer
 {
 // D139: the Transcribe to MIDI dialog's body, and Adjust Transcription's (Mockup UI/Mockups/D139/, boards 1–3):
 // Instruments, Notes with the macros and the folded Advanced values, Tempo. Adjust shows Notes only, with the
-// preview's lines. The settings are the truth; every control shows them and a moved control changes them.
+// preview's lines. D154: source asks only what the audio is; advanced shows only the Advanced values that shape notes. The settings are the truth; every control shows them and a moved control changes them.
 class TranscriptionPanel final : public juce::Component
 {
 public:
-    enum class Mode { transcribe, adjust };
+    enum class Mode { transcribe, adjust, source, advanced };
     struct Context
     {
         juce::StringArray parts;             // the selected audio parts' names, for the tempo source
@@ -65,8 +65,10 @@ class TranscriptionStrip final : public JobStrip
 {
 public:
     explicit TranscriptionStrip(ProjectSession&);
+    // Takes the record of a finished job in place of new tracks (D154).
+    using Receiver = std::function<juce::Result(transcription::Record, std::vector<transcription::Result>)>;
     // names: the parts' names, for the progress line.
-    void start(std::unique_ptr<transcription::Job>, std::vector<juce::ValueTree> parts, juce::StringArray names);
+    void start(std::unique_ptr<transcription::Job>, std::vector<juce::ValueTree> parts, juce::StringArray names, Receiver = {});
     std::function<void(transcription::Record)> onKept; // D139: what Adjust needs, once the result joined the project
 
 private:
@@ -78,6 +80,7 @@ private:
     Notice finish(bool add) override;
     ProjectSession& session;
     std::unique_ptr<transcription::Job> job;
+    Receiver receiver;
     std::vector<juce::ValueTree> parts;
     juce::StringArray names;
 };

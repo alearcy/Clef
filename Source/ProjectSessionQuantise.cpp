@@ -456,6 +456,15 @@ double ProjectSession::partSecondsOf(const juce::ValueTree& identity, double sou
     auto* wave = findAudioPart(identity);
     return wave ? mappingOf(*wave, audioFileSeconds(identity)).partOfSource(source) : 0.0;
 }
+std::vector<double> ProjectSession::partSecondsOf(const juce::ValueTree& identity, std::vector<double> seconds) const
+{
+    if (auto* wave = findAudioPart(identity))
+    {
+        const auto mapping = mappingOf(*wave, audioFileSeconds(identity));
+        for (auto& at : seconds) at = mapping.partOfSource(at);
+    }
+    return seconds;
+}
 double ProjectSession::sourceSecondsOf(const juce::ValueTree& identity, double part) const
 {
     auto* wave = findAudioPart(identity);

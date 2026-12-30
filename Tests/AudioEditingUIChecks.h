@@ -134,7 +134,7 @@ struct AudioEditingUIChecks
                                                 juce::String::fromUTF8("Quantize Audio…"), "Reset Warp", "Guide Part", // D73
                                                 "Reverse", juce::String::fromUTF8("Normalise…"), "Reset Part Gain", juce::String::fromUTF8("Part Gain…"), "Reset Gain Curve", // D77
                                                 juce::String::fromUTF8("Strip Silence…"), juce::String::fromUTF8("Separate Stems…"), // D146
-                                                juce::String::fromUTF8("Transcribe to MIDI…"), "Paste" }, // D131
+                                                juce::String::fromUTF8("Transcribe to MIDI…"), juce::String::fromUTF8("Orchestrate…"), "Paste" }, // D131
                     "D05 UI: an audio part's menu: Copy, Rename, Duplicate, Delete, Show in Browser, the D87 ARA rows, the D70 fade rows, the D71 Reset Stretch, the D73 rows, the D72 and D77 rows, D146 Separate Stems, D131 Transcribe to MIDI, Paste");
             main.arrangement.performPartAction(Arrangement::showInBrowserAction, bouncePart.identity, strings, 0);
             require(main.browser.isVisible() && main.browser.segment() == Browser::audio

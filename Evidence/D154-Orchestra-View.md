@@ -66,3 +66,24 @@ has one in the same bars.
   Kit: `ComposerStyle` passes.
 - `Orchestra` also checks that a written part equals the linked one but for its identity, so it plays, freezes and renders the same.
 - Not run: tests labelled `needs-realtime` and `needs-weights`. Not checked: the running app by hand, listening, a real Suno part.
+
+## 2026-12-30 — Step 3: the audio source
+
+"Vai col passo 3".
+
+- Session: `Source/Orchestra.*` keeps the notes heard in the orchestration, in seconds of the original file, with Dettato's settings; a preview
+  outside the history becomes one step on release. `Source/TranscriptionBackend.h` (`decodePart`) also returns the notes the clean-up leaves
+  out; `Source/TranscriptionStore.*` gives the orchestra its own record, sharing the analysis. Host: `Source/MainComponentOrchestra.cpp`.
+  Kit: `ValueBar`. Separate Stems now marks its parts with the stem's name; stems made before do not show it.
+- Decided on the way: the question is a dialog and the progress is D139's strip, because there is no orchestration to show before the result;
+  the mockup's "80 BPM" of the card is left out, because Clef does not know the tempo of an audio part.
+- Snapshot of the real window compared with the mockup's audio board: same order, bars, buttons and texts; saved as
+  `UI/Library/snapshots/orchestra-audio.png`.
+- `Orchestra` and `OrchestraUI` (Debug, a fake engine whose decode obeys the settings): move, trim, stretch, reverse, warp, corrections kept,
+  preview and undo, save and reopen, the question, the drag, Advanced, Transcribe Again. 2 400 notes over five players: 88 ms from a decoded
+  result to the linked parts.
+- `TranscriptionWeights` (the real models, a synthesized four-minute part): 0.38 s to decode with the notes left out. The first decode of a
+  session took 1.34 s, model loading included.
+- The library asks that every number can be typed: a double-click on a value bar's number does it.
+- Debug `build-tracktion-matched`, `ctest -j 4 -LE "needs-weights|needs-realtime"`: 128 of 128, `LoadTemplate` skipped on this Mac. Kit: passes.
+- Not run: `needs-realtime`. Not checked: the running app by hand, listening, a real Suno stem.

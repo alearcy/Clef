@@ -17,6 +17,12 @@ public:
     std::function<void()> onDetach;
     std::function<void(const juce::ValueTree& part)> onOpenPart; // in the piano roll
     std::function<void(int command)> onCommand;
+    // An audio source: how its Dettato controls stand, and what they do. `pending`: a change not in the project yet;
+    // `kept`: the analysis they need is there; `running`: a transcription is.
+    struct Dettato { std::optional<transcription::Settings> pending; bool kept = false, running = false; };
+    std::function<Dettato()> hearing;
+    std::function<void(const transcription::Settings&, bool released)> onHear;
+    std::function<void()> onAdvanced;
     // The saved track presets by category; an entry calls back with its preset.
     std::function<juce::PopupMenu(std::function<void(const juce::ValueTree&, const juce::String&)>)> presetMenu;
 

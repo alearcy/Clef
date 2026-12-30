@@ -1512,6 +1512,7 @@ public:
     bool canResetWarp(const std::vector<juce::ValueTree>& parts) const;
     juce::Result resetWarp(const std::vector<juce::ValueTree>& parts);
     double partSecondsOf(const juce::ValueTree& part, double sourceSeconds) const;
+    std::vector<double> partSecondsOf(const juce::ValueTree& part, std::vector<double> sourceSeconds) const; // the warp is read once
     double sourceSecondsOf(const juce::ValueTree& part, double partSeconds) const;
     // The warp marker that would put `sourceSeconds` at `partSeconds` of the part (its warped-file seconds).
     double warpSecondsAt(const juce::ValueTree& part, double partSeconds) const;
@@ -2342,7 +2343,7 @@ private:
     tracktion::Engine* engine = nullptr; // the host's
     void allocatePlayback(); // the playback graph, for the front project only
     friend class EngineHost;
-    friend class Orchestra; friend struct OrchestraChecks; // D154
+    friend class Orchestra; friend struct OrchestraChecks; friend struct OrchestraAudioChecks; // D154
     friend struct ProjectTabChecks; // D111
     bool emptyDocument = false; // D111: made by newComposition, neither loaded nor from a template
     std::unique_ptr<tracktion::Edit> edit;

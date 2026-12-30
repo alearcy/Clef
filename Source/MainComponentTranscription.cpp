@@ -39,7 +39,7 @@ void pruneTranscriptions(transcription::Store& store, const ProjectSession& sess
     { return std::any_of(parts.begin(), parts.end(), [&](const auto& part) { return part.identity == identity; }); };
     store.prune([&](const transcription::Record& record)
     {
-        return !record.midiParts.empty() && std::all_of(record.midiParts.begin(), record.midiParts.end(), present)
+        return (record.orchestra || !record.midiParts.empty()) && std::all_of(record.midiParts.begin(), record.midiParts.end(), present)
             && std::all_of(record.parts.begin(), record.parts.end(), [&](const auto& part) { return present(part.audio); });
     });
 }
@@ -130,6 +130,7 @@ bool MainComponent::canAdjustTranscription() const
 void MainComponent::showAdjustTranscription()
 {
     if (!canAdjustTranscription()) return;
+    settleHearing(); // D154: the decoder is one
     auto* record = adjustable(*transcriptions, session);
     const auto id = record->id;
     auto panel = std::make_shared<TranscriptionPanel>(TranscriptionPanel::Mode::adjust, record->settings, TranscriptionPanel::Context {});

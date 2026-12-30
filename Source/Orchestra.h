@@ -1,11 +1,13 @@
 #pragma once
 #include "Orchestration.h"
 #include "ProjectSession.h"
+#include "Transcription.h"
 
 // D154: the orchestrations of a project. Each has one source part and its players: tracks that play voices of the
 // source through a linked part, an ordinary Tracktion MIDI part whose notes Clef writes. What the composer decides
 // (settings, voices, players, linked parts added and removed) is in the undo history; the notes of a linked part are
-// derived from it and from the source, so sync() writes them outside the history. Message thread only.
+// derived from it and from the source, so sync() writes them outside the history. An audio source keeps the notes Dettato
+// heard in it, in the seconds of its file, so they follow the part when it is moved, trimmed or stretched. Message thread only.
 namespace composer
 {
 namespace orchestra
@@ -15,6 +17,8 @@ inline const juce::Identifier sourceID { "source" }, voicesID { "voices" }, topD
     alignID { "align" }, alignMsID { "alignMs" }, mergeID { "merge" }, playsID { "sourcePlays" }, wasMutedID { "sourceWasMuted" }, shownID { "shown" };
 inline const juce::Identifier trackID { "track" }, rolesID { "roles" }, octaveID { "octave" }, doublingID { "doubling" }, instrumentID { "instrument" },
     linkedID { "linked" }, writtenID { "written" }, stampID { "stamp" };
+// What was heard in an audio source: the file, Dettato's settings, and the notes (from, to: seconds of the original file).
+inline const juce::Identifier heardID { "HEARD" }, fileID { "file" }, fromID { "from" }, toID { "to" }, dettatoID { "dettato" }, leftOutID { "leftOut" };
 // On a source note: the role chosen by hand.
 inline const juce::Identifier noteRoleID { "composerVoice" };
 
@@ -47,7 +51,12 @@ public:
     juce::ValueTree current() const; // the one the view shows: the last chosen, else the first
     void show(const juce::ValueTree& item);
     juce::String openRefusal(const juce::ValueTree& part) const; // why Orchestrate… cannot take the part, or empty
-    juce::Result open(const juce::ValueTree& part);              // shows the part's orchestration, making it when it has none
+    // What Dettato heard in an audio part.
+    struct Hearing { transcription::Settings settings; audioAnalysis::Region region; transcription::Result result; };
+    // Shows the part's orchestration, making it when it has none; an audio part then needs what was heard in it.
+    juce::Result open(const juce::ValueTree& part, const Hearing* = nullptr);
+    // What an audio part plays now of its original file, a warped part too: Dettato hears the file, and the notes follow the part.
+    std::optional<audioAnalysis::Region> regionOf(const juce::ValueTree& part) const;
 
     // ---- What the view shows ----
     struct Note { juce::ValueTree note; double start = 0, end = 0; int pitch = 60, role = -1; bool corrected = false; }; // role -1: left out
@@ -77,6 +86,12 @@ public:
         std::vector<Note> notes; // in the part's beats
         std::vector<Player> players;
         bool sourcePlays = false;
+        bool audio = false;              // the source is audio, and `dettato` how it was heard
+        transcription::Settings dettato;
+        bool sourceChanged = false;      // the audio plays another file than the one heard
+        juce::String stem;               // of D146, when Separate Stems made it
+        double sampleRate = 0;           // 0: the file is missing
+        bool warped = false;
         int linked = 0, written = 0;
         const Player* player(const juce::ValueTree& track) const;
     };
@@ -87,6 +102,14 @@ public:
 
     // ---- Changes: one undo step each ----
     juce::Result setSettings(const orchestra::Settings&, const juce::String& step);
+    // The shown audio source heard again: its notes change, the corrections stay on the notes that are still there.
+    juce::Result hear(const Hearing&, const juce::String& step);
+    // The same without a step, while a control moves: the view shows it and the linked parts play it, and the project
+    // keeps what it had until keepPreview(). Any other change keeps it first.
+    void preview(const Hearing&);
+    bool previewing() const { return previewed.isValid(); }
+    juce::Result keepPreview();
+    void dropPreview();
     juce::Result setRoles(const juce::ValueTree& track, unsigned roles);
     juce::Result moveRole(const juce::ValueTree& from, const juce::ValueTree& to, int role);
     juce::Result setOctave(const juce::ValueTree& track, int octave);
@@ -117,10 +140,14 @@ private:
     struct Derived { std::vector<Note> notes; orchestra::Voices voices; double length = 0; };
     ProjectSession& session;
     Picture shown;
+    juce::ValueTree previewedItem, previewed; // an orchestration and its HEARD tree, not in the project
     std::uint64_t pictureGeneration = ~std::uint64_t {}, syncGeneration = ~std::uint64_t {};
     juce::ValueTree list(bool create = false) const;
     juce::ValueTree findPart(const juce::var& id) const;
     juce::ValueTree playerOf(juce::ValueTree item, const juce::ValueTree& track, bool create);
+    juce::ValueTree heardOf(const juce::ValueTree& item) const;
+    juce::ValueTree heardTree(const Hearing&, const juce::ValueTree& before) const;
+    void invalidate() { pictureGeneration = syncGeneration = ~std::uint64_t {}; }
     Derived derive(const juce::ValueTree& item, const juce::ValueTree& source) const;
     orchestra::Playing playingOf(const juce::ValueTree& player, const juce::ValueTree& track) const;
     std::vector<juce::ValueTree> notesFor(const Derived&, const orchestra::Playing&) const;
@@ -128,6 +155,7 @@ private:
     bool writeNotes(juce::ValueTree part, const std::vector<juce::ValueTree>& notes, bool compare = false) const;
     juce::ValueTree addPart(const juce::ValueTree& source, const juce::ValueTree& track);
     void removePart(const juce::ValueTree& part);
+    juce::Result change(const juce::String& step, juce::ValueTree item, const std::function<juce::Result(juce::ValueTree item)>&);
     juce::Result change(const juce::String& step, const std::function<juce::Result(juce::ValueTree item)>&);
     juce::Result applyRoles(juce::ValueTree item, const juce::ValueTree& track, unsigned roles);
     void applySourceMute(juce::ValueTree item);

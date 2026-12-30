@@ -482,6 +482,35 @@ inline int checkTranscriptionWeights(const juce::File& directory)
     require(answered && status.wasOk() && again.size() == 1 && again.front().notes.size() <= notes.size(),
             "D139 Adjust decodes the kept analysis again");
     std::cout << "D139 adjust: " << again.front().notes.size() << " note(s) in " << juce::String(seconds, 2) << " s\n";
+
+    // D154: a control of the Orchestra on a four-minute part, with the notes the clean-up leaves out.
+    juce::AudioFormatManager formats;
+    formats.registerBasicFormats();
+    const std::unique_ptr<juce::AudioFormatReader> reader(formats.createReaderFor(region.file));
+    juce::AudioBuffer<float> phrase(1, static_cast<int>(reader->lengthInSamples)), whole(1, phrase.getNumSamples() * 48);
+    reader->read(&phrase, 0, phrase.getNumSamples(), 0, true, false);
+    for (int i = 0; i < 48; ++i) whole.copyFrom(0, i * phrase.getNumSamples(), phrase, 0, 0, phrase.getNumSamples());
+    const auto file = directory.getChildFile("four-minutes.wav");
+    {
+        std::unique_ptr<juce::OutputStream> stream(file.createOutputStream().release());
+        auto writer = juce::WavAudioFormat().createWriterFor(stream, juce::AudioFormatWriterOptions().withSampleRate(48000).withNumChannels(1).withBitsPerSample(24));
+        require(writer != nullptr && writer->writeFromAudioSampleBuffer(whole, 0, whole.getNumSamples()), "D154 a four-minute part");
+    }
+    auto live = piano;
+    live.leftOut = true;
+    Job longer(makeDettatoBackend(), { { file, 0.0, 240.0, 1.0, false } }, live, directory.getChildFile("Analyses"));
+    for (int i = 0; i < 50000 && !longer.done(); ++i) juce::Thread::sleep(10);
+    require(longer.done() && longer.outcome().wasOk(), "D154 it is transcribed");
+    Record part;
+    part.parts.push_back({ {}, longer.regions().front(), longer.analyses().front(), longer.audio().front(), {} });
+    const auto kept = store.add(std::move(part));
+    live.onset = macros::onset(70);
+    answered = false;
+    store.decode(kept, live, [&](juce::Result r, std::vector<Result> results, double s) { answered = true; status = r; again = std::move(results); seconds = s; });
+    for (int i = 0; i < 3000 && !answered; ++i) juce::MessageManager::getInstance()->runDispatchLoopUntil(10);
+    require(answered && status.wasOk() && again.front().notes.size() >= 48 * 4, "D154 its controls decode it again");
+    std::cout << "D154 live, four minutes: " << again.front().notes.size() << " note(s), " << again.front().leftOut.size() << " left out, in " << juce::String(seconds, 2) << " s\n";
+    require(seconds < 1.0, "D154 within a second");
     return 0;
 }
 }

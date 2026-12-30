@@ -1195,9 +1195,9 @@ void MainComponent::initialiseCommands()
         [this] { showView(centreView() == CentreView::racks ? CentreView::sequencer : CentreView::racks); }, [] { return true; });
     // D154: the Orchestra view. No default keystrokes.
     add(command::orchestrate, juce::String::fromUTF8("Orchestrate…"), "Orchestra",
-        "Share the voices of the selected MIDI part among tracks, in the Orchestra view", {},
+        "Share the voices of the selected audio or MIDI part among tracks, in the Orchestra view", {},
         [this] { showOrchestra(true); },
-        [this, editable] { return editable() && orchestra.openRefusal(session.activeArrangementPart()).isEmpty(); });
+        [this, editable] { return editable() && canOrchestrate(); });
     add(command::showOrchestra, "Show Orchestra", "Orchestra", "Show or hide the Orchestra view in the arrangement's area", {},
         [this] { if (centreView() == CentreView::orchestra) showView(CentreView::sequencer); else showOrchestra(false); }, [this] { return orchestra.any(); });
     const auto orchestraEdit = [this](const std::function<juce::Result()>& change, const juce::String& done)
@@ -1210,6 +1210,8 @@ void MainComponent::initialiseCommands()
         [this, editable] { return editable() && orchestra.any() && orchestra.picture().written > 0; });
     add(command::orchestraRemove, "Orchestra: Remove Orchestration", "Orchestra", "Delete the linked parts and unmute the source; written parts and new tracks stay", {},
         [this, orchestraEdit] { orchestraEdit([this] { return orchestra.remove(); }, "Orchestration removed."); }, [this, editable] { return editable() && orchestra.any(); });
+    add(command::orchestraTranscribeAgain, "Orchestra: Transcribe Again", "Orchestra", "Hear the audio source again with Dettato, so that its controls work", {},
+        [this] { transcribeOrchestraAgain(); }, [this, editable] { return editable() && canTranscribeOrchestraAgain(); });
     add(command::orchestraClearCorrections, "Orchestra: Clear Corrections", "Orchestra", "Give every note back the voice it was found in", {},
         [this, orchestraEdit] { orchestraEdit([this] { return orchestra.clearCorrections(); }, {}); },
         [this, editable] { return editable() && orchestra.any() && orchestra.picture().voices.byHand > 0; });

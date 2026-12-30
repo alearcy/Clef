@@ -65,7 +65,9 @@ TranscriptionPanel::TranscriptionPanel(Mode m, const transcription::Settings& in
     : content(std::make_unique<Content>()), mode(m), context(std::move(c)), current(initial)
 {
     auto& k = *content;
-    setTitle(mode == Mode::adjust ? "Adjust Transcription" : "Transcribe to MIDI");
+    setTitle(mode == Mode::adjust ? "Adjust Transcription" : mode == Mode::source ? "What the audio is" : mode == Mode::advanced ? "Advanced" : "Transcribe to MIDI");
+    advanced = mode == Mode::advanced;
+    if (mode == Mode::source) current.detectInstruments = false;
     viewport.setViewedComponent(content.get(), false);
     viewport.setScrollBarsShown(true, false);
     addAndMakeVisible(viewport);
@@ -357,7 +359,11 @@ int TranscriptionPanel::layOut(bool place)
     const int w = place ? k.getWidth() : width;
     constexpr int row = 26, gap = 8, nameWidth = 150, valueWidth = 70;
     int y = 0;
-    if (place) k.lines.clear();
+    if (place)
+    {
+        k.lines.clear();
+        if (mode == Mode::source || mode == Mode::advanced) for (auto* child : k.getChildren()) child->setVisible(false);
+    }
     const auto put = [&](juce::Component& c, juce::Rectangle<int> r, bool visible = true)
     {
         if (!place) return;
@@ -388,13 +394,43 @@ int TranscriptionPanel::layOut(bool place)
     }
     else hide({ &k.warning });
 
+    // D154: the values under Advanced, in two columns; Orchestra leaves out those of instruments and drums.
+    const auto advancedFields = [&]
+    {
+        const int columnWidth = (w - 24) / 2, fieldWidth = 72;
+        int cell = 0;
+        for (int i = 0; i < fieldCount; ++i)
+        {
+            if (mode == Mode::advanced && (fields[i].count == &Settings::smallestTrack || fields[i].count == &Settings::drumGap || fields[i].real == &Settings::drumThreshold)) continue;
+            const int x = (cell % 2) * (columnWidth + 24), top = y + (cell / 2) * (row + 4);
+            put(k.fieldNames[i], { x, top, columnWidth - fieldWidth - gap, row });
+            put(k.fieldEditors[i], { x + columnWidth - fieldWidth, top + 1, fieldWidth, 24 });
+            ++cell;
+        }
+        y += ((cell + 1) / 2) * (row + 4);
+        const auto h = textHeight(k.advancedNote, w);
+        put(k.advancedNote, { 0, y, w, h });
+        y += h;
+    };
+    if (mode == Mode::advanced)
+    {
+        put(k.voicesName, { 0, y, nameWidth, row });
+        put(k.twoVoices, { nameWidth, y, 240, row });
+        put(k.resetButton, { w - 80, y, 80, row });
+        y += row + gap;
+        advancedFields();
+        return y;
+    }
+
     if (!adjust)
     {
-        caption(k.instrumentsCaption);
-        put(k.instrumentMode, { 0, y, 340, 24 });
-        y += 24 + gap;
+        const bool asks = mode == Mode::source;
         const auto one = !current.detectInstruments;
+        if (!asks)
         {
+            caption(k.instrumentsCaption);
+            put(k.instrumentMode, { 0, y, 340, 24 });
+            y += 24 + gap;
             const auto h = std::max(18, textHeight(k.instrumentHint, w));
             put(k.instrumentHint, { 0, y, w, h });
             y += h + gap;
@@ -413,6 +449,7 @@ int TranscriptionPanel::layOut(bool place)
             put(k.single, { 0, y, 130, row });
             put(k.instrument, { 136, y, 240, row });
             y += row + gap;
+            if (asks) return y;
         }
         else hide({ &k.single, &k.instrument });
         const auto drumsWidth = juce::GlyphArrangement::getStringWidthInt(style::font(style::metrics::body), "Drums") + 34;
@@ -452,17 +489,7 @@ int TranscriptionPanel::layOut(bool place)
     if (advanced)
     {
         y += gap;
-        const int columnWidth = (w - 24) / 2, fieldWidth = 72;
-        for (int i = 0; i < fieldCount; ++i)
-        {
-            const int x = (i % 2) * (columnWidth + 24), top = y + (i / 2) * (row + 4);
-            put(k.fieldNames[i], { x, top, columnWidth - fieldWidth - gap, row });
-            put(k.fieldEditors[i], { x + columnWidth - fieldWidth, top + 1, fieldWidth, 24 });
-        }
-        y += ((fieldCount + 1) / 2) * (row + 4);
-        const auto h = textHeight(k.advancedNote, w);
-        put(k.advancedNote, { 0, y, w, h });
-        y += h;
+        advancedFields();
     }
     else if (place)
     {
@@ -514,8 +541,9 @@ int TranscriptionPanel::layOut(bool place)
 
 TranscriptionStrip::TranscriptionStrip(ProjectSession& s) : JobStrip("Transcription"), session(s) {}
 
-void TranscriptionStrip::start(std::unique_ptr<transcription::Job> toRun, std::vector<juce::ValueTree> sources, juce::StringArray partNames)
+void TranscriptionStrip::start(std::unique_ptr<transcription::Job> toRun, std::vector<juce::ValueTree> sources, juce::StringArray partNames, Receiver takes)
 {
+    receiver = std::move(takes);
     job = std::move(toRun);
     parts = std::move(sources);
     names = std::move(partNames);
@@ -547,6 +575,7 @@ juce::String TranscriptionStrip::text() const
 JobStrip::Notice TranscriptionStrip::finish(bool add)
 {
     const auto finished = std::move(job);
+    const juce::ScopeGuard forget { [this] { receiver = {}; } };
     juce::String heading, message;
     if (add)
     {
@@ -569,9 +598,23 @@ JobStrip::Notice TranscriptionStrip::finish(bool add)
             }
             else
             {
+                transcription::Record record;
+                record.settings = finished->settings();
+                for (size_t i = 0; i < parts.size() && i < finished->results().size() && i < finished->analyses().size()
+                                    && i < finished->audio().size(); ++i)
+                    record.parts.push_back({ parts[i], finished->regions()[i], finished->analyses()[i], finished->audio()[i],
+                                             finished->results()[i].beats });
                 transcription::Writing writing;
                 writing.settings = finished->settings();
-                if (const auto result = session.addTranscription(found, writing); result.failed())
+                if (const auto receive = std::exchange(receiver, {}))
+                {
+                    if (const auto result = receive(std::move(record), finished->results()); result.failed())
+                    {
+                        heading = "Transcription not used";
+                        message = result.getErrorMessage();
+                    }
+                }
+                else if (const auto result = session.addTranscription(found, writing); result.failed())
                 {
                     heading = "Transcription failed";
                     message = result.getErrorMessage();
@@ -585,12 +628,7 @@ JobStrip::Notice TranscriptionStrip::finish(bool add)
                     }
                     if (onKept)
                     {
-                        transcription::Record record;
                         record.settings = writing.settings;
-                        for (size_t i = 0; i < parts.size() && i < finished->results().size() && i < finished->analyses().size()
-                                            && i < finished->audio().size(); ++i)
-                            record.parts.push_back({ parts[i], finished->regions()[i], finished->analyses()[i], finished->audio()[i],
-                                                     finished->results()[i].beats });
                         record.tracks = writing.tracks;
                         record.midiParts = writing.parts;
                         record.warps = writing.warps;

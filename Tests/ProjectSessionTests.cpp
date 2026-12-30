@@ -136,6 +136,7 @@ void require(bool condition, const char* message)
 #include "TemplateChecks.h"
 #include "ImportSessionChecks.h"
 #include "TranscriptionChecks.h"
+#include "OrchestraAudioChecks.h"
 #include "TempoChecks.h"
 #include "ClassifyChecks.h"
 #include "MeasureChecks.h"
@@ -801,6 +802,9 @@ int main(int argc, char** argv)
         if (argc > 1 && juce::String(argv[1]) == "--orchestra")
         {
             composer::OrchestraChecks::run(directory);
+            composer::OrchestraAudioChecks::session(directory);
+            composer::OrchestraAudioChecks::store();
+            composer::OrchestraAudioChecks::speed(directory);
             directory.deleteRecursively();
             std::cout << "Orchestra checks passed\n";
             return 0;
@@ -808,6 +812,7 @@ int main(int argc, char** argv)
         if (argc > 1 && juce::String(argv[1]) == "--orchestra-ui")
         {
             composer::OrchestraUIChecks::run(directory, argc > 2 ? juce::File(argv[2]) : juce::File());
+            composer::OrchestraAudioChecks::ui(directory, argc > 2 ? juce::File(argv[2]) : juce::File());
             directory.deleteRecursively();
             std::cout << "Orchestra UI checks passed\n";
             return 0;

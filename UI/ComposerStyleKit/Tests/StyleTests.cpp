@@ -899,6 +899,20 @@ int main(int argc, char** argv)
         check(number(false, true).getPixelAt(12, 4) != number(false, false).getPixelAt(12, 4), "The picked voice has a light edge");
         const auto range = [&](bool plays, bool over, bool target) { return painted([&](juce::Graphics& g) { paintRangeBar(g, { 4, 2, 72, 20 }, plays, over, target); }).getPixelAt(40, 12); };
         check(range(true, false, false) != range(false, false, false) && range(false, false, true) != range(false, false, false), "A range bar shows its player and a drop");
+        const auto value = [&](double at, bool enabled)
+        {
+            ValueBar bar("Level");
+            bar.setRange(0, 100, 1);
+            bar.setSize(80, 24);
+            bar.setValue(at, juce::dontSendNotification);
+            bar.setEnabled(enabled);
+            return painted([&](juce::Graphics& g) { bar.paint(g); });
+        };
+        check(value(50, true).getPixelAt(20, 2) == colours::peacock && value(50, true).getPixelAt(60, 2) == colours::field && value(0, true).getPixelAt(4, 12) == colours::field
+                  && value(50, false).getPixelAt(20, 2) != colours::peacock, "A value bar fills up to its value, dimmed when it is off");
+        ValueBar named("Level");
+        named.setInstead("Custom");
+        check(named.valueText() == "Custom" && named.getTitle() == "Level", "Its text can be replaced, and it has a name for VoiceOver");
     }
     for (const auto c : colours::tracks)
         check(contrast(c, colours::canvas) >= 2.6, "Every track colour stays visible against the timeline canvas");

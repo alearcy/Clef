@@ -91,10 +91,10 @@ juce::Result ProjectSession::movePart(const juce::ValueTree& identity, int track
 {
     if (auto locked = partLocked(identity); locked.failed()) return locked; // D81, D154
     if (orchestra::linkOf(identity).source) // its linked parts move with it
-        if (auto* source = findPart(identity))
+        if (auto* source = findAnyPart(identity))
         {
             const auto from = channelTracks(*edit).indexOf(dynamic_cast<te::AudioTrack*>(source->getTrack()));
-            return moveParts({ identity }, trackIndex - from, start - partStartInBeats(*source));
+            return moveParts({ identity }, trackIndex - from, start - edit->tempoSequence.toBeats(source->getPosition().getStart()).inBeats());
         }
     if (auto* audio = findAudioPart(identity))
     {

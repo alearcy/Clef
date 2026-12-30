@@ -1087,6 +1087,81 @@ void makeValueSlider(juce::Slider& slider, double defaultValue, bool bipolar)
     slider.getProperties().set("composerBipolar", bipolar);
 }
 
+ValueBar::ValueBar(const juce::String& name) : juce::Slider(juce::Slider::LinearBar, juce::Slider::NoTextBox)
+{
+    setName(name);
+    setTitle(name);
+    setVelocityModeParameters(0.15, 1, 0.0, true, juce::ModifierKeys::shiftModifier);
+    setScrollWheelEnabled(false); // a panel scrolled under the pointer must not change values
+    setWantsKeyboardFocus(true);
+}
+juce::Rectangle<int> ValueBar::valueBounds()
+{
+    return getLocalBounds().reduced(8, 0).removeFromRight(std::max(24, juce::GlyphArrangement::getStringWidthInt(font(), valueText()) + 2));
+}
+void ValueBar::resized()
+{
+    juce::Slider::resized();
+    if (typing) typing->setBounds(getLocalBounds().removeFromRight(64).reduced(2));
+}
+void ValueBar::mouseDown(const juce::MouseEvent& e)
+{
+    setSliderSnapsToMousePosition(!valueBounds().contains(e.getPosition())); // a press on the number never jumps there
+    juce::Slider::mouseDown(e);
+}
+void ValueBar::mouseDoubleClick(const juce::MouseEvent& e)
+{
+    if (isEnabled() && valueBounds().contains(e.getMouseDownPosition())) typeValue();
+    else juce::Slider::mouseDoubleClick(e);
+}
+void ValueBar::typeValue()
+{
+    typing = std::make_unique<juce::TextEditor>();
+    typing->setTitle(getName());
+    typing->setFont(font());
+    typing->setJustification(juce::Justification::centredRight);
+    typing->setInputRestrictions(8, "0123456789.,-");
+    typing->setText(juce::String(getValue()), false);
+    typing->selectAll();
+    // The editor is on the call stack when it ends: it goes away once its callback returned.
+    const auto end = [safe = juce::Component::SafePointer<ValueBar>(this)](bool keep) { juce::MessageManager::callAsync([safe, keep] { if (safe) safe->endTyping(keep); }); };
+    typing->onReturnKey = [end] { end(true); };
+    typing->onFocusLost = [end] { end(true); };
+    typing->onEscapeKey = [end] { end(false); };
+    addAndMakeVisible(*typing);
+    resized();
+    if (isShowing()) typing->grabKeyboardFocus();
+    repaint();
+}
+void ValueBar::endTyping(bool keep)
+{
+    if (typing == nullptr) return;
+    const auto text = std::exchange(typing, nullptr)->getText().replaceCharacter(',', '.');
+    if (keep && text.containsAnyOf("0123456789")) setValue(text.getDoubleValue(), juce::sendNotificationSync);
+    repaint();
+}
+void ValueBar::paint(juce::Graphics& g)
+{
+    const auto area = getLocalBounds().toFloat();
+    const bool on = isEnabled();
+    g.setColour(colours::field);
+    g.fillRoundedRectangle(area, metrics::controlRadius);
+    if (const auto part = static_cast<float>(valueToProportionOfLength(getValue())); part > 0)
+    {
+        juce::Graphics::ScopedSaveState clip(g);
+        g.reduceClipRegion(area.withWidth(area.getWidth() * part).toNearestInt());
+        const juce::Colour fill = colours::peacock;
+        g.setColour(!on ? fill.withAlpha(0.35f) : isMouseOverOrDragging() ? fill.brighter(0.08f) : fill);
+        g.fillRoundedRectangle(area, metrics::controlRadius);
+    }
+    g.setFont(font());
+    g.setColour(on ? colours::text : colours::disabled);
+    const auto value = valueBounds();
+    if (typing == nullptr) g.drawText(valueText(), value, juce::Justification::centredRight, false);
+    g.drawText(getName(), getLocalBounds().withTrimmedLeft(8).withRight(value.getX()), juce::Justification::centredLeft, true);
+    if (showsFocusRing(*this)) { g.setColour(colours::accent); g.drawRoundedRectangle(area.reduced(0.5f), metrics::controlRadius, 1.0f); }
+}
+
 GlyphToggle::GlyphToggle(Icon i, const juce::String& accessibleName) : juce::Button(accessibleName), icon(i)
 {
     setTitle(accessibleName);

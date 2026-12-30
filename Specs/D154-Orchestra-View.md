@@ -1,6 +1,6 @@
 # D154 — Orchestra view
 
-Status: spec and mockup approved by Arcy 2026-12-29 ("Approvo"). In progress: steps 1 and 2 of the order of work done.
+Status: spec and mockup approved by Arcy 2026-12-29 ("Approvo"). In progress: steps 1, 2 and 3 of the order of work done.
 [Mockup](https://claude.ai/artifact/6Fet28vyA9o6DeDus8TL6F) (source in `UI/Mockups/D154/`; the first round of three
 proposals is in `first-round/`). History: [evidence](../Evidence/D154-Orchestra-View.md).
 
@@ -39,9 +39,10 @@ to date.
    button opens it in its own window.
 2. A source has at most one orchestration. Orchestrate… on a source that has one opens it. The project may hold several;
    the source card's menu chooses which is shown.
-3. An audio part not yet transcribed starts Dettato first: the view asks what the audio is (Detect instruments is not
-   offered: the source is treated as one ensemble), then shows the progress. A part already transcribed in this session
-   uses its kept analysis at once.
+3. An audio part not yet transcribed starts Dettato first: a dialog asks what the audio is (Detect instruments is not
+   offered: the source is treated as one ensemble), the strip of D139 shows the progress and can cancel it, and the view
+   opens with the result. A part already transcribed in this session uses its kept analysis at once, with the settings
+   it was transcribed with. A part warped before it was transcribed (D73) is heard again for the orchestra.
 4. The transcription made here creates no track of its own and does not change the project tempo. To set the tempo from
    the audio, the composer uses Transcribe to MIDI… first (D139).
 
@@ -51,9 +52,12 @@ to date.
    Dettato). The source itself is never changed.
 6. **Audio.** Sensitivity, Note length, Shortest note and Clean-up (Off, Gentle, Std, Strong), with D139's ranges and
    meaning; Advanced… shows D139's advanced values; Reset restores its defaults. Every move decodes the kept analysis
-   again: notes, voices and linked parts change together, within 1 s for a 4-minute part.
+   again: notes, voices and linked parts change together, within 1 s for a 4-minute part (the first move of a session also
+   loads the model). Undo before the change is in the project takes back the change itself.
 7. After the project is reopened the analysis is gone. The notes are kept in the project, so everything else works; the
-   Dettato controls are disabled and **Transcribe Again** brings them back.
+   Dettato controls are disabled and **Transcribe Again** brings them back. The same happens when the part is lengthened
+   beyond what was heard, or plays another file. The notes are kept at their place in the original file, so they follow the
+   part when it is moved, trimmed, stretched, reversed or warped, and when the tempo changes.
 8. **MIDI.** Three clean-ups, all on at first:
    - **Remove short notes**: shorter than 60 ms;
    - **Align chord onsets**: notes that start within 25 ms of each other start together, at their mean;
@@ -138,8 +142,9 @@ tracks" (D68) keeps its command and gains the Follow lines rule.
 
 - Linked parts are normal Tracktion clips written on the message thread: no change to the audio thread and no new
   playback source. Finding voices takes about a millisecond per thousand notes and runs there too. Decoding the audio
-  source (step 3) runs on a worker; only the latest result is applied, and never while a gesture on the document is in
-  progress.
+  source runs on a worker, one decode at a time and then the newest settings, so a drag keeps showing results; a result is
+  never applied while another gesture is in progress. Until the control is released the result is only a preview: the
+  linked parts play it, but it is not in the project.
 - Which part is linked, to what, and the settings are undoable; the notes of a linked part are derived from them after
   every change, undo included, and are no undo step of their own.
 - Voice finding, clean-up and range folding are pure functions with no JUCE UI, beside `ChordNotes.h`. The view and its

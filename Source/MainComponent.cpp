@@ -2366,6 +2366,7 @@ void MainComponent::undo()
 {
     const auto context = commandContext();
     const bool inAudioEditor = audioPanel.isVisible() && audioPanel.hasKeyboardFocus(true); // D77: it keeps the keys
+    if (dropHearing()) { refresh(); showStatus(juce::String::fromUTF8("Undo · Adjust notes")); return; } // D154: not in the history yet
     const auto step = session.undoDescription();
     roll.cancelGesture();
     const bool undone = session.undo();
@@ -2381,6 +2382,7 @@ void MainComponent::redo()
 {
     const auto context = commandContext();
     const bool inAudioEditor = audioPanel.isVisible() && audioPanel.hasKeyboardFocus(true); // D77: it keeps the keys
+    dropHearing();
     const auto step = session.redoDescription();
     roll.cancelGesture();
     const bool redone = session.redo();

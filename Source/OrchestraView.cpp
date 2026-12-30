@@ -81,6 +81,47 @@ public:
             };
             addAndMakeVisible(row.value);
         }
+        for (int i = 0; i < 3; ++i)
+        {
+            auto& bar = bars[static_cast<size_t>(i)];
+            if (i == 2) bar.setRange(0, 250, 10); else bar.setRange(0, 100, 1);
+            bar.setDoubleClickReturnValue(true, i == 2 ? 0 : 50);
+            bar.textFromValueFunction = [i](double v) { return i < 2 ? juce::String(juce::roundToInt(v)) + " %" : v <= 0 ? juce::String("Off") : juce::String(juce::roundToInt(v)) + " ms"; };
+            bar.setTooltip(i == 0 ? "How faint a note may be and still count" : i == 1 ? "How long notes are held" : "Shorter notes are left out");
+            bar.onDragStart = [this] { dragging = true; };
+            bar.onDragEnd = [this] { dragging = false; hear(dettato, true); };
+            bar.onValueChange = [this, i]
+            {
+                auto s = dettato;
+                const double v = bars[static_cast<size_t>(i)].getValue();
+                const int percent = juce::roundToInt(v);
+                if (i == 0) { s.onset = transcription::macros::onset(percent); s.secondVoice = transcription::macros::secondVoice(percent); }
+                if (i == 1) s.frame = transcription::macros::frame(percent);
+                if (i == 2) s.shortestNote = v / 1000.0;
+                hear(s, !dragging);
+            };
+            addChildComponent(bar);
+        }
+        cleanup.onSelect = [this](int i)
+        {
+            auto s = dettato;
+            s.repair = i > 0;
+            if (i > 0) { s.keep = transcription::macros::cleanupKeep[i]; s.insert = transcription::macros::cleanupInsert[i]; }
+            hear(s, true);
+        };
+        cleanup.setTitle("Clean-up");
+        advanced.onClick = [this] { if (view.onAdvanced) view.onAdvanced(); };
+        reset.onClick = [this]
+        {
+            transcription::Settings s;
+            s.detectInstruments = dettato.detectInstruments;
+            s.instrument = dettato.instrument;
+            hear(s, true);
+        };
+        reset.setTooltip("Dettato's own values");
+        again.onClick = [this] { if (view.onCommand) view.onCommand(command::orchestraTranscribeAgain); };
+        again.setTooltip("Hear the audio again, so that these controls work");
+        for (auto* c : std::initializer_list<juce::Component*> { &cleanup, &advanced, &reset, &again }) addChildComponent(c);
         removed.onClick = [this] { view.showRemoved = !view.showRemoved; view.refresh(); };
         removed.setTitle("Show removed notes");
         addAndMakeVisible(removed);
@@ -95,6 +136,31 @@ public:
         rows[1].value.setText(utf8("± ") + juce::String(p.settings.alignMs) + " ms", juce::dontSendNotification);
         for (size_t i = 0; i < 2; ++i) rows[i].value.setColour(juce::Label::textColourId, on[i] ? palette::secondary : palette::disabled);
         removed.setToggleState(view.showRemoved, juce::dontSendNotification);
+        state = p.audio && view.hearing ? view.hearing() : Dettato {};
+        dettato = state.pending ? *state.pending : p.dettato;
+        using namespace transcription;
+        // A value set in Advanced shows its bar at the nearest percent, named Custom.
+        const auto percent = [](style::ValueBar& bar, double value, double (*mapping)(int))
+        {
+            const int exact = macros::percentOf(value, mapping);
+            int nearest = std::max(0, exact);
+            if (exact < 0) for (int i = 1; i <= 100; ++i) if (std::abs(mapping(i) - value) < std::abs(mapping(nearest) - value)) nearest = i;
+            bar.setValue(nearest, juce::dontSendNotification);
+            bar.setInstead(exact < 0 ? "Custom" : juce::String());
+        };
+        percent(bars[0], dettato.onset, macros::onset);
+        percent(bars[1], dettato.frame, macros::frame);
+        bars[2].setValue(dettato.shortestNote * 1000.0, juce::dontSendNotification);
+        cleanup.setSelected(macros::cleanupOf(dettato));
+        for (auto& bar : bars) { bar.setVisible(p.audio); bar.setEnabled(state.kept); }
+        for (int i = 0; i < cleanup.size(); ++i) cleanup.segment(i).setEnabled(state.kept);
+        cleanup.setVisible(p.audio);
+        advanced.setVisible(p.audio && state.kept);
+        reset.setVisible(p.audio && state.kept);
+        again.setVisible(p.audio && !state.kept);
+        again.setEnabled(!state.running);
+        for (size_t i = 0; i < 3; ++i) { rows[i].tick.setVisible(!p.audio); rows[i].value.setVisible(!p.audio && i < 2); }
+        resized();
         repaint();
     }
     void resized() override
@@ -105,7 +171,19 @@ public:
         area.removeFromTop(8);
         caption = area.removeFromTop(20);
         area.removeFromTop(2);
-        for (auto& row : rows)
+        if (view.picture().audio)
+        {
+            for (auto& bar : bars) { bar.setBounds(area.removeFromTop(style::ValueBar::preferredHeight)); area.removeFromTop(rowGap); }
+            cleanupName = area.removeFromTop(20);
+            cleanup.setBounds(area.removeFromTop(24));
+            area.removeFromTop(8);
+            auto buttons = area.removeFromTop(24);
+            again.setBounds(buttons.withWidth(widthOf(plain(), again.getButtonText()) + 24));
+            advanced.setBounds(buttons.removeFromLeft(widthOf(plain(), advanced.getButtonText()) + 20));
+            buttons.removeFromLeft(6);
+            reset.setBounds(buttons.removeFromLeft(widthOf(plain(), reset.getButtonText()) + 20));
+        }
+        else for (auto& row : rows)
         {
             row.area = area.removeFromTop(lineHeight);
             row.tick.setBounds(row.area.withLeft(row.area.getRight() - lineHeight));
@@ -124,7 +202,7 @@ public:
     {
         const auto& p = view.picture();
         panel(g, getLocalBounds(), palette::surface);
-        const juce::String state = "MIDI ready";
+        const juce::String state = !p.audio ? "MIDI ready" : this->state.running ? "Transcribing" : this->state.kept ? "Analysis kept" : "No analysis";
         const auto name = utf8("1 · SOURCE & CLEAN-UP");
         const auto chip = title.withSizeKeepingCentre(title.getWidth(), 20).removeFromRight(widthOf(plain(metrics::small), state) + 14);
         heading(g, title, name);
@@ -146,21 +224,36 @@ public:
         juce::String range;
         if (meter::barAt(bars, p.start, first) && meter::barAt(bars, std::max(p.start, p.start + p.length - 0.001), last))
             range = first.number == last.number ? "bar " + juce::String(first.number) : "bars " + juce::String(first.number) + utf8("–") + juce::String(last.number);
-        text(g, "Track: " + p.track + utf8(" · ") + range, inside.removeFromTop(19), plain(metrics::small), palette::secondary);
-        text(g, plural(static_cast<int>(p.notes.size()), "note", "notes") + utf8(" · up to ") + juce::String(p.voices.together) + " at once", inside,
+        if (p.audio)
+        {
+            if (p.sampleRate > 0) range << utf8(" · ") << juce::String(p.sampleRate / 1000.0) << " kHz";
+            if (p.warped) range << utf8(" · ") << "warped";
+            text(g, range, inside.removeFromTop(19), plain(metrics::small), palette::secondary);
+            juce::StringArray origin;
+            if (p.stem.isNotEmpty()) origin.add("Stem: " + p.stem);
+            if (!p.dettato.detectInstruments) origin.add("Dettato: " + transcription::instrumentName(p.dettato.instrument));
+            if (origin.isEmpty()) origin.add("Track: " + p.track);
+            text(g, origin.joinIntoString(utf8(" · ")), inside, plain(metrics::small), palette::secondary);
+        }
+        else text(g, "Track: " + p.track + utf8(" · ") + range, inside.removeFromTop(19), plain(metrics::small), palette::secondary);
+        if (!p.audio) text(g, plural(static_cast<int>(p.notes.size()), "note", "notes") + utf8(" · up to ") + juce::String(p.voices.together) + " at once", inside,
              plain(metrics::small), palette::secondary);
 
-        text(g, "MIDI CLEAN-UP", caption, bold(metrics::small), palette::secondary);
-        for (size_t i = 0; i < rows.size(); ++i) row(g, rows[i].area, names[i]);
+        text(g, p.audio ? "DETTATO, LIVE" : "MIDI CLEAN-UP", caption, bold(metrics::small), palette::secondary);
+        if (p.audio) text(g, "Clean-up", cleanupName, plain(), palette::secondary);
+        else for (size_t i = 0; i < rows.size(); ++i) row(g, rows[i].area, names[i]);
         text(g, plural(p.voices.kept, "note", "notes") + " in " + plural(static_cast<int>(p.voices.roles.size()), "voice", "voices"), count, bold(metrics::heading), palette::text);
-        auto details = p.voices.leftOut == 0 ? juce::String("Nothing removed") : juce::String(p.voices.leftOut) + " removed or merged";
+        auto details = p.voices.leftOut == 0 ? juce::String("Nothing removed") : juce::String(p.voices.leftOut) + (p.audio ? " left out" : " removed or merged");
         if (p.voices.byHand > 0) details << utf8(" · ") << p.voices.byHand << " by hand";
         text(g, details, left, plain(metrics::small), palette::secondary);
         row(g, removedRow, "Show removed notes");
         g.setFont(plain(metrics::small));
         g.setColour(palette::secondary);
         if (note.getHeight() > 34)
-            g.drawFittedText("The source part is not changed. Edit it in the piano roll and this view follows.", note, juce::Justification::bottomLeft, 3, 1.0f);
+            g.drawFittedText(!p.audio ? "The source part is not changed. Edit it in the piano roll and this view follows."
+                             : p.sourceChanged ? "The part plays another file than the one transcribed. Transcribe Again hears it."
+                             : this->state.kept ? "The audio is not changed. These controls work on the kept analysis, without a new transcription."
+                                                : "The notes are kept in the project. Transcribe Again brings these controls back.", note, juce::Justification::bottomLeft, 4, 1.0f);
     }
     void mouseMove(const juce::MouseEvent& e) override
     {
@@ -172,7 +265,7 @@ public:
     void mouseUp(const juce::MouseEvent& e) override
     {
         if (!e.mouseWasClicked()) return;
-        for (size_t i = 0; i < rows.size(); ++i)
+        for (size_t i = 0; i < rows.size() && !view.picture().audio; ++i)
             if (rows[i].area.contains(e.getPosition())) { rows[i].tick.triggerClick(); return; }
         if (removedRow.contains(e.getPosition())) { removed.triggerClick(); return; }
         if (!card.contains(e.getPosition())) return;
@@ -189,7 +282,7 @@ public:
             menu.addItem(std::move(entry));
         }
         menu.addSeparator();
-        juce::PopupMenu::Item open("Open Source in Piano Roll");
+        juce::PopupMenu::Item open(view.picture().audio ? "Open Source in Audio Editor" : "Open Source in Piano Roll");
         open.setID(-1);
         open.action = [safe] { if (safe && safe->onOpenPart) safe->onOpenPart(safe->picture().source); };
         menu.addItem(std::move(open));
@@ -218,8 +311,22 @@ private:
         g.fillRoundedRectangle(area.toFloat(), static_cast<float>(metrics::controlRadius));
         text(g, name, area.withTrimmedLeft(8).withTrimmedRight(lineHeight), plain(), palette::text);
     }
+    void hear(const transcription::Settings& s, bool released)
+    {
+        dettato = s;
+        if (view.onHear) view.onHear(s, released);
+        if (!dragging) view.refresh();
+    }
     OrchestraView& view;
     std::array<Row, 3> rows;
+    // The Dettato controls of an audio source; `dettato` is what they show.
+    Dettato state;
+    transcription::Settings dettato;
+    bool dragging = false;
+    std::array<style::ValueBar, 3> bars { style::ValueBar("Sensitivity"), style::ValueBar("Note length"), style::ValueBar("Shortest note") };
+    style::SegmentedControl cleanup { { "Off", "Gentle", "Std", "Strong" } };
+    juce::TextButton advanced { utf8("Advanced…") }, reset { "Reset" }, again { "Transcribe Again" };
+    juce::Rectangle<int> cleanupName;
     Tick removed;
     juce::Rectangle<int> title, card, caption, count, left, removedRow, note;
     bool overCard = false;

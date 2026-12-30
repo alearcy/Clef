@@ -1,15 +1,9 @@
 // D139: the kept transcriptions and the Adjust decode. See TranscriptionStore.h.
 #include "TranscriptionStore.h"
+#include <set>
 
 namespace composer::transcription
 {
-size_t Record::bytes() const
-{
-    size_t total = 0;
-    for (const auto& part : parts) total += (part.analysis ? part.analysis->bytes() : 0) + part.samples.size() * sizeof(float);
-    return total;
-}
-
 juce::int64 notesHash(const std::vector<juce::ValueTree>& midiParts)
 {
     juce::String text;
@@ -30,6 +24,8 @@ Store::~Store()
 
 int Store::add(Record record)
 {
+    if (record.orchestra) // one for each audio part
+        std::erase_if(records, [&](const auto& r) { return r->orchestra && r->parts.front().audio == record.parts.front().audio; });
     record.id = nextId++;
     const auto id = record.id;
     records.push_back(std::make_unique<Record>(std::move(record)));
@@ -50,6 +46,37 @@ Record* Store::recordOf(const juce::ValueTree& midiPart)
     return nullptr;
 }
 
+namespace
+{
+const KeptPart* heardIn(const Record& record, const juce::ValueTree& audio, const audioAnalysis::Region& now)
+{
+    constexpr double slack = 0.01; // file seconds
+    for (const auto& part : record.parts)
+        if (part.audio == audio && part.region.file.getFileName() == now.file.getFileName() && part.region.reversed == now.reversed
+            && part.region.fileFrom <= now.fileFrom + slack && part.region.fileTo >= now.fileTo - slack) return &part;
+    return nullptr;
+}
+}
+
+const Record* Store::hearing(const juce::ValueTree& audio, const audioAnalysis::Region& now) const
+{
+    const Record* found = nullptr;
+    for (const auto& r : records)
+        if (heardIn(*r, audio, now) != nullptr && (found == nullptr || r->orchestra || !found->orchestra)) found = r.get();
+    return found;
+}
+
+int Store::orchestraRecord(const juce::ValueTree& audio, const audioAnalysis::Region& now)
+{
+    const auto* from = hearing(audio, now);
+    if (from == nullptr || from->orchestra) return from == nullptr ? 0 : from->id;
+    Record own;
+    own.settings = from->settings;
+    own.parts = { *heardIn(*from, audio, now) };
+    own.orchestra = true;
+    return add(std::move(own));
+}
+
 void Store::remove(int id)
 {
     records.erase(std::remove_if(records.begin(), records.end(), [id](const auto& r) { return r->id == id; }), records.end());
@@ -62,8 +89,12 @@ void Store::prune(const std::function<bool(const Record&)>& alive)
 
 size_t Store::bytes() const
 {
+    // An analysis two records share (Adjust and Orchestra, D154) counts once.
     size_t total = 0;
-    for (const auto& r : records) total += r->bytes();
+    std::set<const Analysis*> counted;
+    for (const auto& r : records)
+        for (const auto& part : r->parts)
+            total += part.samples.size() * sizeof(float) + (part.analysis && counted.insert(part.analysis.get()).second ? part.analysis->bytes() : 0);
     return total;
 }
 
@@ -118,16 +149,15 @@ void Store::run()
         answer.generation = ticket;
         if (!loaded)
         {
-            backend = makeDettatoBackend();
+            backend = engine();
             answer.status = backend->load(cancel);
             loaded = answer.status.wasOk();
         }
         for (size_t i = 0; answer.status.wasOk() && i < request->parts.size(); ++i)
         {
-            std::vector<Note> notes;
-            answer.status = backend->decode(*request->parts[i].first, request->settings, cancel, notes);
+            Result result;
+            answer.status = decodePart(*backend, *request->parts[i].first, request->settings, request->parts[i].second.first, request->parts[i].second.second, cancel, result);
             if (answer.status.failed()) break;
-            auto result = analyse(std::move(notes), request->parts[i].second.first, modelSampleRate, request->parts[i].second.second);
             result.beats = request->beats[i];
             answer.results.push_back(std::move(result));
         }

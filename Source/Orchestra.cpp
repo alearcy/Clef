@@ -138,22 +138,44 @@ void Orchestra::show(const juce::ValueTree& item)
 }
 juce::String Orchestra::openRefusal(const juce::ValueTree& part) const
 {
-    if (session.edit == nullptr || !part.isValid()) return "Select a MIDI part to orchestrate.";
+    if (session.edit == nullptr || !part.isValid()) return "Select an audio or MIDI part to orchestrate.";
     const auto link = linkOf(part);
     if (link.source || link.linked()) return {};
+    if (session.isRecording()) return "Stop recording before orchestrating.";
+    if (session.findAudioPart(part) != nullptr) return regionOf(part) ? juce::String() : juce::String("The part's audio file is missing.");
     auto* midi = session.findPart(part);
-    if (midi == nullptr) return "Select a MIDI part to orchestrate.";
+    if (midi == nullptr) return "Select an audio or MIDI part to orchestrate.";
     if (midi->isLooping()) return "A looped part cannot be orchestrated. Turn its loop off first.";
     if (session.notes(part).empty()) return "The part has no notes to orchestrate.";
-    if (session.isRecording()) return "Stop recording before orchestrating.";
     return {};
 }
-juce::Result Orchestra::open(const juce::ValueTree& part)
+std::optional<audioAnalysis::Region> Orchestra::regionOf(const juce::ValueTree& part) const
+{
+    auto* wave = session.findAudioPart(part);
+    const auto length = session.audioFileSeconds(part); // 0: missing
+    if (wave == nullptr || length <= 0) return {};
+    const auto a = session.sourceSecondsOf(part, 0), b = session.sourceSecondsOf(part, wave->getPosition().getLength().inSeconds());
+    audioAnalysis::Region region;
+    region.file = session.audioOriginalFile(part);
+    region.fileFrom = juce::jlimit(0.0, length, std::min(a, b));
+    region.fileTo = juce::jlimit(region.fileFrom, length, std::max(a, b));
+    region.stretch = ProjectSession::stretchRatioOf(*wave);
+    region.reversed = wave->getIsReversed();
+    return region.fileTo > region.fileFrom ? std::optional(region) : std::nullopt;
+}
+juce::Result Orchestra::open(const juce::ValueTree& part, const Hearing* hearing)
 {
     if (const auto refusal = openRefusal(part); refusal.isNotEmpty()) return juce::Result::fail(refusal);
     if (const auto link = linkOf(part); link.item.isValid()) { show(link.item); return juce::Result::ok(); }
     juce::ValueTree item(itemID);
     item.setProperty(sourceID, part[te::IDs::id], nullptr);
+    if (session.findAudioPart(part) != nullptr)
+    {
+        if (hearing == nullptr || hearing->result.notes.empty()) return juce::Result::fail("No notes were heard in the audio.");
+        // Dettato has its own clean-up.
+        for (const auto& id : { removeShortID, alignID, mergeID }) item.setProperty(id, false, nullptr);
+        item.appendChild(heardTree(*hearing, {}), nullptr);
+    }
     const auto result = session.inOneStep("Orchestrate", [&]
     {
         list(true).appendChild(item, &session.edit->getUndoManager());
@@ -196,14 +218,77 @@ Playing Orchestra::playingOf(const juce::ValueTree& player, const juce::ValueTre
     for (const auto& range : rackNode::instrumentRanges()) if (name == range.name) { result.low = range.low; result.high = range.high; }
     return result;
 }
+juce::ValueTree Orchestra::heardOf(const juce::ValueTree& item) const { return previewed.isValid() && previewedItem == item ? previewed : item.getChildWithName(heardID); }
+juce::ValueTree Orchestra::heardTree(const Hearing& hearing, const juce::ValueTree& before) const
+{
+    const auto& region = hearing.region;
+    juce::ValueTree heard(heardID);
+    heard.setProperty(fileID, region.file.getFileName(), nullptr);
+    heard.setProperty(dettatoID, transcription::toText(hearing.settings), nullptr);
+    // The corrected notes there were, by pitch: a note within doubledSeconds of one is that note.
+    std::multimap<int, juce::ValueTree> corrected;
+    if (before[fileID].toString() == region.file.getFileName())
+        for (const auto& note : before) if (number(note, noteRoleID, -1) >= 0) corrected.emplace(static_cast<int>(note[te::IDs::p]), note);
+    const auto add = [&](const transcription::Note& note, bool out)
+    {
+        const auto inFile = [&region](double partSeconds) { const auto at = partSeconds / region.stretch; return region.reversed ? region.fileTo - at : region.fileFrom + at; };
+        const auto a = inFile(note.onset), b = inFile(note.offset);
+        juce::ValueTree added(te::IDs::NOTE);
+        added.setProperty(te::IDs::p, note.pitch, nullptr);
+        added.setProperty(te::IDs::v, juce::jlimit(1, 127, note.velocity), nullptr);
+        added.setProperty(te::IDs::c, 0, nullptr);
+        added.setProperty(fromID, std::min(a, b), nullptr);
+        added.setProperty(toID, std::max(a, b), nullptr);
+        if (out) added.setProperty(leftOutID, true, nullptr);
+        else
+        {
+            const auto& start = region.reversed ? toID : fromID;
+            const auto [first, last] = corrected.equal_range(note.pitch);
+            for (auto it = first; it != last; ++it)
+                if (std::abs(static_cast<double>(it->second[start]) - a) <= transcription::doubledSeconds)
+                {
+                    added.setProperty(noteRoleID, it->second[noteRoleID], nullptr);
+                    corrected.erase(it);
+                    break;
+                }
+        }
+        heard.appendChild(added, nullptr);
+    };
+    for (const auto& note : hearing.result.notes) add(note, false);
+    for (const auto& note : hearing.result.leftOut) add(note, true);
+    return heard;
+}
 Orchestra::Derived Orchestra::derive(const juce::ValueTree& item, const juce::ValueTree& source) const
 {
     Derived result;
-    auto* part = session.findPart(source);
+    auto* part = session.findAnyPart(source);
     if (part == nullptr) return result;
     result.length = clipBeats(*part);
     std::vector<SourceNote> notes;
-    for (const auto& note : session.notes(source))
+    std::vector<Note> leftOut;
+    const auto& tempo = session.edit->tempoSequence;
+    if (const auto heard = heardOf(item); heard.isValid())
+    {
+        const auto from = part->getPosition().getStart();
+        const auto first = tempo.toBeats(from).inBeats();
+        std::vector<double> seconds; // from and to of each note, in the file, then where the part plays them now
+        for (const auto& note : heard) { seconds.push_back(note[fromID]); seconds.push_back(note[toID]); }
+        seconds = session.partSecondsOf(source, std::move(seconds));
+        const auto beatAt = [&](size_t i) { return tempo.toBeats(from + te::TimeDuration::fromSeconds(seconds[i])).inBeats() - first; };
+        size_t index = 0;
+        for (const auto& note : heard)
+        {
+            const auto a = beatAt(index), b = beatAt(index + 1);
+            index += 2;
+            const auto start = std::max(0.0, std::min(a, b)), end = std::min(result.length, std::max(a, b));
+            if (end - start <= voice::epsilon) continue; // outside the part
+            const int pitch = note[te::IDs::p], role = number(note, noteRoleID, -1);
+            if (on(note, leftOutID, false)) { leftOut.push_back({ note, start, end, pitch }); continue; }
+            notes.push_back({ { start, end, pitch }, note[te::IDs::v], role < mostVoices ? role : -1 });
+            result.notes.push_back({ note, start, end, pitch });
+        }
+    }
+    else for (const auto& note : session.notes(source))
     {
         const auto start = std::max(0.0, note.value.start), end = std::min(result.length, note.value.start + note.value.duration);
         if (static_cast<bool>(note.identity[te::IDs::m]) || end - start <= voice::epsilon) continue; // muted, or outside the part
@@ -211,7 +296,6 @@ Orchestra::Derived Orchestra::derive(const juce::ValueTree& item, const juce::Va
         notes.push_back({ { start, end, note.value.pitch }, note.value.velocity, role >= 0 && role < mostVoices ? role : -1 });
         result.notes.push_back({ note.identity, start, end, note.value.pitch });
     }
-    const auto& tempo = session.edit->tempoSequence;
     result.voices = findVoices(notes, settingsOf(item), tempo.getBeatsPerSecondAt(part->getPosition().getStart()));
     for (size_t i = 0; i < result.notes.size(); ++i)
     {
@@ -220,6 +304,8 @@ Orchestra::Derived Orchestra::derive(const juce::ValueTree& item, const juce::Va
         note.corrected = result.voices.corrected[i];
         if (note.role >= 0) { note.start = result.voices.notes[i].start; note.end = result.voices.notes[i].end; }
     }
+    result.voices.leftOut += static_cast<int>(leftOut.size());
+    result.notes.insert(result.notes.end(), leftOut.begin(), leftOut.end()); // after those the voices count
     return result;
 }
 std::vector<juce::ValueTree> Orchestra::notesFor(const Derived& derived, const Playing& playing) const
@@ -230,7 +316,7 @@ std::vector<juce::ValueTree> Orchestra::notesFor(const Derived& derived, const P
         const auto& from = derived.notes[played.note];
         juce::ValueTree note(te::IDs::NOTE);
         note.copyPropertiesFrom(from.note, nullptr); // velocity, colour and per-note data stay
-        note.removeProperty(noteRoleID, nullptr);
+        for (const auto& id : { noteRoleID, fromID, toID }) note.removeProperty(id, nullptr);
         note.setProperty(te::IDs::p, played.pitch, nullptr);
         note.setProperty(te::IDs::b, from.start, nullptr);
         note.setProperty(te::IDs::l, std::min(from.end, derived.length) - from.start, nullptr);
@@ -271,8 +357,9 @@ void Orchestra::sync()
     for (const auto& [item, source, name] : items())
     {
         std::optional<Derived> derived;
-        auto* from = session.findPart(source);
+        auto* from = session.findAnyPart(source);
         if (from == nullptr) continue;
+        if (heardOf(item).isValid() && !regionOf(source)) continue; // its file is missing: the parts keep what they have
         for (const auto& player : item)
         {
             auto part = findPart(player[linkedID]);
@@ -309,12 +396,22 @@ const Orchestra::Picture& Orchestra::picture()
     shown.item = item;
     if (!item.isValid()) return shown;
     shown.source = sourceOf(item);
-    auto* source = session.findPart(shown.source);
+    auto* source = session.findAnyPart(shown.source);
     if (source == nullptr) return shown;
     const auto time = source->getPosition().time;
     shown.name = source->getName();
     shown.track = source->getTrack()->getName();
-    shown.start = session.partStartInBeats(*source);
+    shown.start = session.edit->tempoSequence.toBeats(time.getStart()).inBeats();
+    if (const auto heard = heardOf(item); heard.isValid())
+    {
+        shown.audio = true;
+        shown.dettato = transcription::settingsFromText(heard[dettatoID].toString());
+        const auto now = regionOf(shown.source);
+        shown.sourceChanged = now && now->file.getFileName() != heard[fileID].toString();
+        shown.stem = shown.source["composerStem"].toString();
+        shown.warped = session.isWarped(shown.source);
+        if (now) shown.sampleRate = te::AudioFile(session.edit->engine, now->file).getSampleRate();
+    }
     shown.length = clipBeats(*source);
     shown.settings = settingsOf(item);
     auto derived = derive(item, shown.source);
@@ -366,8 +463,60 @@ const Orchestra::Picture& Orchestra::picture()
 
 juce::Result Orchestra::change(const juce::String& step, const std::function<juce::Result(juce::ValueTree)>& write)
 {
+    if (const auto kept = keepPreview(); kept.failed()) return kept;
+    return change(step, current(), write);
+}
+juce::Result Orchestra::hear(const Hearing& hearing, const juce::String& step)
+{
+    dropPreview();
+    return change(step, [&](juce::ValueTree item)
+    {
+        auto& history = session.edit->getUndoManager();
+        const auto before = item.getChildWithName(heardID);
+        if (!before.isValid()) return juce::Result::fail("The source is not an audio part.");
+        const auto heard = heardTree(hearing, before);
+        item.removeChild(before, &history);
+        item.appendChild(heard, &history);
+        return juce::Result::ok();
+    });
+}
+void Orchestra::preview(const Hearing& hearing)
+{
     const auto item = current();
-    if (!item.isValid()) return juce::Result::fail("Nothing is orchestrated. Select a MIDI part and choose Orchestrate.");
+    const auto before = item.getChildWithName(heardID);
+    if (!before.isValid() || session.isRecording()) return;
+    previewed = heardTree(hearing, before);
+    previewedItem = item;
+    invalidate();
+    sync();
+}
+juce::Result Orchestra::keepPreview()
+{
+    const auto heard = std::exchange(previewed, {});
+    const auto item = std::exchange(previewedItem, {});
+    if (!heard.isValid()) return juce::Result::ok();
+    invalidate();
+    const auto before = item.getChildWithName(heardID);
+    if (session.edit == nullptr || !item.isAChildOf(session.edit->state) || !before.isValid()) return juce::Result::ok(); // undone meanwhile, or another project
+    if (heard[dettatoID] == before[dettatoID]) { sync(); return juce::Result::ok(); } // moved and put back
+    return change("Adjust notes", item, [&](juce::ValueTree target)
+    {
+        auto& history = session.edit->getUndoManager();
+        target.removeChild(before, &history);
+        target.appendChild(heard, &history);
+        return juce::Result::ok();
+    });
+}
+void Orchestra::dropPreview()
+{
+    if (!previewing()) return;
+    previewed = previewedItem = {};
+    invalidate();
+    sync();
+}
+juce::Result Orchestra::change(const juce::String& step, juce::ValueTree item, const std::function<juce::Result(juce::ValueTree)>& write)
+{
+    if (!item.isValid()) return juce::Result::fail("Nothing is orchestrated. Select an audio or MIDI part and choose Orchestrate.");
     if (session.isRecording()) return juce::Result::fail("Stop recording before changing the orchestra.");
     const auto result = session.inOneStep(step, [&] { return write(item); });
     if (result.wasOk())
@@ -390,7 +539,7 @@ juce::ValueTree Orchestra::playerOf(juce::ValueTree item, const juce::ValueTree&
 }
 juce::ValueTree Orchestra::addPart(const juce::ValueTree& source, const juce::ValueTree& track)
 {
-    auto* from = session.findPart(source);
+    auto* from = session.findAnyPart(source);
     auto* to = session.channelOf(track);
     if (from == nullptr || to == nullptr) return {};
     const auto added = te::insertMIDIClip(*to, from->getName(), from->getPosition().time);
@@ -403,7 +552,7 @@ void Orchestra::removePart(const juce::ValueTree& part)
 // The source is muted while tracks play its voices, unless the composer chose Plays.
 void Orchestra::applySourceMute(juce::ValueTree item)
 {
-    auto* source = session.findPart(sourceOf(item));
+    auto* source = session.findAnyPart(sourceOf(item));
     if (source == nullptr) return;
     auto& history = session.edit->getUndoManager();
     if (playersWithVoices(item) == 0) { source->setMuted(on(item, wasMutedID, false)); return; }
@@ -512,6 +661,7 @@ juce::Result Orchestra::clearCorrections()
 {
     return change("Clear corrections", [&](juce::ValueTree item)
     {
+        for (auto note : heardOf(item)) note.removeProperty(noteRoleID, &session.edit->getUndoManager());
         for (const auto& note : session.notes(sourceOf(item)))
             juce::ValueTree(note.identity).removeProperty(noteRoleID, &session.edit->getUndoManager());
         return juce::Result::ok();
@@ -524,7 +674,7 @@ juce::Result Orchestra::setSourcePlays(bool plays)
     {
         item.setProperty(playsID, plays, &session.edit->getUndoManager());
         if (playersWithVoices(item) > 0)
-            if (auto* source = session.findPart(sourceOf(item))) source->setMuted(!plays);
+            if (auto* source = session.findAnyPart(sourceOf(item))) source->setMuted(!plays);
         return juce::Result::ok();
     });
 }
@@ -703,7 +853,7 @@ juce::Result Orchestra::remove()
         const auto source = sourceOf(item);
         for (const auto& player : item) removePart(findPart(player[linkedID]));
         for (const auto& note : session.notes(source)) juce::ValueTree(note.identity).removeProperty(noteRoleID, &history);
-        if (auto* part = session.findPart(source); part != nullptr && playersWithVoices(item) > 0) part->setMuted(on(item, wasMutedID, false));
+        if (auto* part = session.findAnyPart(source); part != nullptr && playersWithVoices(item) > 0) part->setMuted(on(item, wasMutedID, false));
         item.getParent().removeChild(item, &history);
         return juce::Result::ok();
     });

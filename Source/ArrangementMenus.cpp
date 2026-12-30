@@ -208,6 +208,7 @@ juce::PopupMenu Arrangement::partMenu(const juce::ValueTree& identity) const
         addCommand(menu, command::stripSilence, juce::String::fromUTF8("Strip Silence…"));
         addCommand(menu, command::separateStems, juce::String::fromUTF8("Separate Stems…")); // D146
         addCommand(menu, command::transcribeToMidi, juce::String::fromUTF8("Transcribe to MIDI…")); // D131
+        addCommand(menu, command::orchestrate, juce::String::fromUTF8("Orchestrate…")); // D154
         menu.addSeparator();
     }
     else if (identity.isValid())

@@ -156,6 +156,7 @@ juce::Result ProjectSession::addStems(const std::vector<stems::Source>& sources,
                                                   { position.time, {} }, false);
                 if (!wave) return fail("Unable to add the stems.");
                 wave->state.setProperty(te::IDs::source, item.references[stem], &history); // relative to the package, as imports are
+                wave->state.setProperty("composerStem", names[stem], &history); // D154: the Orchestra names it
                 wave->sourceMediaChanged();
                 if (item.region.reversed) wave->setIsReversed(true);
                 setStretchRatio(*wave, stretch, &history);

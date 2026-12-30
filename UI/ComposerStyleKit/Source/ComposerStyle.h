@@ -446,6 +446,30 @@ private:
 void makeValueSlider(juce::Slider&, double defaultValue, bool bipolar = false);
 inline constexpr int valueSliderTextWidth = 60;
 
+// D154: a value set by dragging along a bar as wide as its panel: the name at the left and the value at the right, both
+// inside, over a peacock fill from the minimum. A click sets the value there, ⇧-drag moves it finely, a double-click
+// on the value types it and elsewhere returns to the default, the arrow keys step. The host sets the range and textFromValueFunction; `instead` replaces the
+// value's text ("Custom").
+class ValueBar : public juce::Slider
+{
+public:
+    explicit ValueBar(const juce::String& name);
+    void setInstead(const juce::String& text) { if (std::exchange(instead, text) != text) repaint(); }
+    juce::String valueText() { return instead.isNotEmpty() ? instead : getTextFromValue(getValue()); }
+    void paint(juce::Graphics&) override;
+    void resized() override;
+    void mouseDown(const juce::MouseEvent&) override;
+    void mouseDoubleClick(const juce::MouseEvent&) override;
+    void typeValue(); // Return or a click elsewhere keeps what was typed, Escape does not
+    juce::TextEditor* editor() const { return typing.get(); }
+    static constexpr int preferredHeight = 26;
+private:
+    juce::Rectangle<int> valueBounds();
+    void endTyping(bool keep);
+    juce::String instead;
+    std::unique_ptr<juce::TextEditor> typing;
+};
+
 // D102: a glyph-only toggle on a flat field body (the triplet and dotted feels): lit is a peacock
 // body with a `text` glyph, at rest a `secondary` glyph. The host owns the state and any exclusivity.
 class GlyphToggle : public juce::Button

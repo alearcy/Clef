@@ -1,20 +1,20 @@
 ---
 name: Orchestra
 kind: view
-kit: paintVoiceNumber, paintRangeBar, drawTrackIcon, DetachButton, NoticeBox
+kit: paintVoiceNumber, paintRangeBar, ValueBar, drawTrackIcon, DetachButton, NoticeBox
 status: app-local
 source: [Source/OrchestraView.cpp, Source/MainComponentOrchestra.cpp, Source/Orchestra.cpp]
-components: [voice-number, range-bar, text-button, checkbox, segmented-control, mute-solo, menus, detach-button, notice-box, selection-edge]
+components: [voice-number, range-bar, value-bar, dialog, text-button, checkbox, segmented-control, mute-solo, menus, detach-button, notice-box, selection-edge]
 views: [window, arrangement, piano-roll]
-snapshot: snapshots/orchestra.png
+snapshot: snapshots/orchestra.png, snapshots/orchestra-audio.png
 ---
 
 # Orchestra
 
 ## Purpose
 Share the voices of one part among tracks (D154). Rules of behaviour: [spec](../../../Specs/D154-Orchestra-View.md).
-Mockup: https://claude.ai/artifact/6Fet28vyA9o6DeDus8TL6F. Today the source is a MIDI part; the audio source and the rest of
-Expression & Output come with the next steps of the spec.
+Mockup: https://claude.ai/artifact/6Fet28vyA9o6DeDus8TL6F. The source is an audio or MIDI part; the rest of
+Expression & Output comes with the last step of the spec.
 
 ## Place
 A centre view over the arrangement's whole area, its track column too. ORCHESTRA is in the view switch only while the project has
@@ -26,6 +26,10 @@ Three columns, separated by space and tone:
 - **1 · Source & Clean-up** (`surface`): the source card, whose menu lists the project's orchestrations and has Clear Corrections and
   Remove Orchestration; the three clean-ups, each a row with its time (dragged, or typed after a double-click) and a checkbox;
   the count of notes kept, removed and corrected; Show removed notes. A narrow panel leaves out the state chip.
+  For an audio source the card names its range, sample rate, stem and the instrument told to Dettato, and the clean-ups give way
+  to DETTATO, LIVE: [value bars](../components/value-bar.md) for Sensitivity, Note length and Shortest note, Clean-up Off | Gentle |
+  Std | Strong, Advanced… and Reset. The chip says Analysis kept, Transcribing or No analysis; without the analysis the controls
+  are disabled and Transcribe Again takes the place of Advanced… and Reset.
 - **2 · Voices & Players** (on the background): number of voices, Follow lines | Top down, detach; the voices beside their notes,
   with bar numbers; the keyboard shared by the rows below, with the notes at the playhead or at the bar clicked; the players in
   their folders, 31 px a row: icon, name, M and S, [range](../components/range-bar.md), octave, double and range state;
@@ -40,6 +44,11 @@ Three columns, separated by space and tone:
   others quieter; removed notes are outlines.
 - A click on a name selects the track; a double-click opens its part in the Editor.
 - Rows are components only while in view, so a template of hundreds of tracks costs nothing.
+
+- Audio source: Orchestrate… on a part not heard yet asks "What is this audio?" in a [dialog](../components/dialog.md); the strip at the
+  bottom of the window shows the transcription, and the view opens with its result. While a Dettato control moves, the notes, the
+  voices and the linked parts follow; releasing it makes one undo step. Advanced… opens Dettato's values in a dialog with the same
+  live preview: Apply keeps it, Cancel takes it back.
 
 ## In other views
 - [Arrangement](arrangement.md): a linked part has a dashed edge in the label colour and the `chain` glyph before its name.

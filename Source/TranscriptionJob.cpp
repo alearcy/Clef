@@ -125,11 +125,10 @@ juce::Result Job::work()
         if (const auto result = backend->analyse(audio, folder, cancel, [&](float part) { report(part * analysing); }, analysis);
             result.failed())
             return result;
-        std::vector<Note> notes;
+        Result result;
         step.store(static_cast<int>(wanted.detectInstruments ? Stage::detecting : Stage::cleaning));
-        if (const auto result = backend->decode(*analysis, wanted, cancel, notes); result.failed()) return result;
+        if (const auto decoded = decodePart(*backend, *analysis, wanted, audio.samples, inputs[i].stretch, cancel, result); decoded.failed()) return decoded;
         report(1.0f);
-        auto result = analyse(std::move(notes), audio.samples, modelSampleRate, inputs[i].stretch);
         if (wanted.tempo.set) step.store(static_cast<int>(Stage::tempo));
         if (wanted.tempo.set) result.beats = beatsOf(audio.samples, result.notes, inputs[i].stretch, wanted.tempo.numerator);
         transcribed.push_back(std::move(result));

@@ -30,7 +30,7 @@ struct Record
     juce::String tempoSummary;            // empty when it did not set the tempo
     juce::int64 notesHash = 0;            // the notes as written: a different hash means hand edits since
     int noteCount = 0;
-    size_t bytes() const;
+    bool orchestra = false;               // D154: the analysis of an orchestrated part: one part, no tracks
 };
 
 // The notes of these MIDI parts, for Record::notesHash.
@@ -47,6 +47,12 @@ public:
     Record* find(int id);
     // The record that wrote this MIDI part, if it is still kept.
     Record* recordOf(const juce::ValueTree& midiPart);
+    // D154: a record that heard all this audio part plays now, an orchestra's first, else the newest. By file name: the
+    // first save moves an untitled project's files.
+    const Record* hearing(const juce::ValueTree& audio, const audioAnalysis::Region& now) const;
+    // The orchestra's own record of it, made from the one that heard it (they share the analysis); 0 when none did.
+    int orchestraRecord(const juce::ValueTree& audio, const audioAnalysis::Region& now);
+    std::function<std::unique_ptr<TranscriptionBackend>()> engine { makeDettatoBackend }; // the checks give their own
     void remove(int id);
     // Drops the records `alive` rejects (their tracks are gone, or another document is open).
     void prune(const std::function<bool(const Record&)>& alive);

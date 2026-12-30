@@ -115,6 +115,7 @@ private:
     friend struct RecordingLatencyDeviceChecks;
     friend struct LoadTestChecks; // E08: measures the window at project scale
     friend struct OrchestraUIChecks; // D154
+    friend struct OrchestraAudioChecks; // D154
 friend struct TemplateUIChecks;
     friend struct ImportSessionChecks; // D148
     friend struct PlayheadUIChecks; // D143
@@ -684,6 +685,22 @@ friend struct TemplateUIChecks;
     void attachOrchestra();
     void showOrchestra(bool ofSelectedPart);
     void syncOrchestra();
+    // An audio source: Dettato hears it once, then its controls decode the kept analysis again while they move. The
+    // decode runs on the store's worker; one at a time, always followed by the newest settings.
+    struct Hearing { juce::ValueTree item; transcription::Settings wanted; bool waiting = false, changed = false, released = false; };
+    std::optional<Hearing> hearing; // a change of the controls that is not in the project yet
+    bool canOrchestrate() const;
+    void orchestrateAudio(const juce::ValueTree& part);
+    void hearForOrchestra(const juce::ValueTree& part, const transcription::Settings&);
+    bool analysisKept();
+    bool canTranscribeOrchestraAgain();
+    void transcribeOrchestraAgain();
+    void adjustHearing(const transcription::Settings&, bool released);
+    void requestHearing();
+    void showHeard(const transcription::Settings&, const Orchestra::Hearing&);
+    bool dropHearing();   // false: there was none
+    void settleHearing(); // keeps what the view shows
+    void showHearingAdvanced();
     void layoutLinkedNotice();
     style::TextToggle orchestraButton { "ORCHESTRA", palette::secondary, style::metrics::body, style::Icon::orchestra };
     style::TextToggle racksButton { "FX RACKS", palette::secondary, style::metrics::body, style::Icon::racks };
