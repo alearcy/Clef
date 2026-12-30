@@ -9,7 +9,8 @@ void Arrangement::Timeline::paintGrid(juce::Graphics& g, juce::Rectangle<int> ar
     // D61.3 review: the project grid draws here as in the piano roll (`grid` lines, bars in `barLine`), so a
     // snap change shows; a grid finer than 8 px (twice the roll's limit: rows of parts, not notes) is left undrawn
     // but still snaps.
-    const auto fromBeat = std::max(0.0, beatOfX(area.getX()));
+    // From a pixel before the area: a line just left of it rounds onto its first column (see the piano roll).
+    const auto fromBeat = std::max(0.0, beatOfX(area.getX() - 1));
     const auto toBeat = beatOfX(area.getRight()) + 1.0;
     // The view decides how the bars thin, never the clip: a partial repaint keeps the same bars shaded.
     const int left = owner.viewport.getViewPositionX();

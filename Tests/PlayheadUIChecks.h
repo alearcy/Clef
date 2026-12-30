@@ -44,6 +44,26 @@ struct PlayheadUIChecks
         int rollCentre() const { return (main.roll.getWidth() - main.roll.keybedRight() - ZoomScrollBars::thickness) / 2; }
     };
 
+    // The moving playhead repaints 10 px strips: one that starts on any pixel must leave what a whole paint draws.
+    static bool stripsMatch(juce::Component& c, juce::Rectangle<int> area)
+    {
+        const auto whole = c.createComponentSnapshot(area, true, 1.0f);
+        auto swept = whole.createCopy();
+        for (int x = area.getX(); x < area.getRight(); ++x)
+        {
+            juce::Graphics g(swept);
+            g.setOrigin(-area.getX(), -area.getY());
+            g.reduceClipRegion(x, area.getY(), 10, area.getHeight());
+            c.paintEntireComponent(g, false);
+        }
+        int lost = 0;
+        for (int x = 0; x < whole.getWidth(); ++x)
+            for (int y = 0; y < whole.getHeight(); ++y)
+                if (whole.getPixelAt(x, y) != swept.getPixelAt(x, y)) { ++lost; break; }
+        if (lost > 0) std::cout << "  " << lost << " of " << whole.getWidth() << " columns differ after the strips\n";
+        return lost == 0;
+    }
+
     static void run(const juce::File& directory, const juce::File& renders)
     {
         style::LookAndFeel look;
@@ -69,6 +89,9 @@ struct PlayheadUIChecks
         const auto scale = [&](double pixelsPerBeat) { a.restoreView(pixelsPerBeat, 0); };
         const auto stop = [&] { s.stop(); p.frame(); };
         const auto play = [&](double beat) { stop(); require(s.seek(beat).wasOk(), "D143 UI: locate"); p.frame(); a.scrollViewTo(0); require(s.play().wasOk(), "D143 UI: play"); };
+        // Grid lines between pixels, as at most zooms: the playhead passing over them leaves them in place.
+        scale(61.3);
+        const bool sequencerGrid = stripsMatch(a, { a.timeAreaX() + 20, a.getHeight() / 2, 300, 40 });
         scale(60);
 
         // ---- The playhead between two blocks; Page is the default and jumps as before ----
@@ -199,6 +222,10 @@ struct PlayheadUIChecks
         main.showView(MainComponent::CentreView::editor);
         main.resized();
         require(main.roll.timelineLocked(), "D143 UI: the roll shares the ruler");
+        scale(61.3);
+        const bool rollGrid = stripsMatch(main.roll, { main.roll.keybedRight() + 20, main.roll.gridTop() + 40, 300, 40 });
+        require(rollGrid, "D39 UI: the playhead passing over the piano roll keeps its grid lines");
+        require(sequencerGrid, "D39 UI: the playhead passing over the Sequencer keeps its grid lines");
         scale(60);
         play(100);
         p.run(0.5);

@@ -20,3 +20,11 @@
 
 Not claimed: native gestures, key presses with focus in each surface, VoiceOver, listening, Release
 and Windows.
+
+## 2026-12-30 — Grid lines lost under the playhead
+
+Composer: with the Editor open, the grid sometimes vanishes where the playhead passes and returns on stop or on a note
+move. A partial repaint asked for the grid lines from its exact left edge, so a line just left of it, which rounds onto
+its first column, was not drawn again. The piano roll and the Sequencer now ask from one pixel earlier. `--playhead-ui`
+repaints 10 px strips on every column and compares them with a whole paint: 12 of 300 columns differed on both
+surfaces before the fix, none after. Not yet checked by the composer in the app.

@@ -107,7 +107,9 @@ struct PianoRoll::Canvas : juce::Component
             const auto lastBeat = owner.timelineLock
                 ? (clip.getRight() / owner.pixelsPerQuarter + 1.0)
                 : std::min(owner.displayLengthInBeats(), clip.getRight() / owner.pixelsPerQuarter + 1.0);
-            for (const auto beat : owner.session.gridLines(project(std::max(0.0, clip.getX() / owner.pixelsPerQuarter)),
+            // From a pixel before the clip: a line just left of it rounds onto its first column, which a playhead
+            // strip would otherwise repaint without the line.
+            for (const auto beat : owner.session.gridLines(project(std::max(0.0, (clip.getX() - 1) / owner.pixelsPerQuarter)),
                                                            project(lastBeat), owner.pixelsPerQuarter))
                 g.drawVerticalLine(juce::roundToInt(canvas(beat) * owner.pixelsPerQuarter),
                                    static_cast<float>(clip.getY()), static_cast<float>(clip.getBottom()));
