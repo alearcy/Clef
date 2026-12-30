@@ -5,7 +5,6 @@ A line becomes a link once its specification exists in `Specs/`; when the task i
 A spec in `Specs/` that this list does not link is done.
 
 **Current branch (`composer-fixes-2026-12-30`).**
-- [D156 — Draw and duplicate with a modifier](Specs/D156-Draw-And-Duplicate-Modifier.md) — implemented; manual check by the composer open
 
 **Previous branch (`composer-fixes-2026-12-28`).** Done.
 

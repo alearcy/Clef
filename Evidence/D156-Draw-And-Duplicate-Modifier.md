@@ -19,4 +19,7 @@ The composer approved the specification on 2026-12-30.
   `ControllerLaneChecks` and `AutomationChecks`: drawing on each surface, copies from two parts, press-decides, toggle,
   return to start, Escape, undo, part growth, Shift marquee, Control swap, cursors.
 - A snapshot of the real roll during a copy drag was inspected: plain originals, outlined copies.
-- Not done: the gestures, cursors and sound in the running app.
+
+## Acceptance, 2026-12-30
+
+The composer tried the optimised build and accepted the task ("Funziona, chiudi D156").

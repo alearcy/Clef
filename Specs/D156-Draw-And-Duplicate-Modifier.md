@@ -1,6 +1,6 @@
 # D156 — Draw and duplicate with a modifier
 
-Status: approved 2026-12-30; implemented, manual check by the composer open.
+Status: done.
 [History and evidence](../Evidence/D156-Draw-And-Duplicate-Modifier.md).
 Extends [D32](D32-Note-Entry.md) (note entry), [D46](D46-Multi-Part-Editor.md) (Cmd-drag copies parts),
 [D49](D49-Inline-MIDI-Editing.md) (inline notes), [D28](D28-MIDI-Controller-Lanes.md) and
