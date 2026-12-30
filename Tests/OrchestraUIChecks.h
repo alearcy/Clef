@@ -14,6 +14,11 @@ struct OrchestraUIChecks
         return { juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier | mods), 1.0f, 0, 0, 0, 0,
                  &target, &target, juce::Time::getCurrentTime(), down, juce::Time::getCurrentTime(), 1, dragged };
     }
+    // Delivers posted messages until `done`: how long they take depends on the machine's load.
+    static void settle(const std::function<bool()>& done)
+    {
+        for (int i = 0; i < 100 && (i == 0 || !done()); ++i) juce::MessageManager::getInstance()->runDispatchLoopUntil(50);
+    }
     static void click(juce::Component& c, juce::Point<float> at, int mods = 0)
     {
         c.mouseDown(event(c, at, at, mods, false));
@@ -204,7 +209,7 @@ struct OrchestraUIChecks
         require(main.commands.invoke(command::orchestraLinkAgain) && view.question != nullptr, "Link Again asks");
         snapshot(view, renders, "orchestra-link-again.png");
         view.question->primaryButton().onClick();
-        juce::MessageManager::getInstance()->runDispatchLoopUntil(50);
+        settle([&] { return view.question == nullptr; });
         require(view.question == nullptr && view.picture().linked == 4 && view.picture().written == 1, "Keep Edited links the others");
 
         // Its own window.
@@ -212,7 +217,7 @@ struct OrchestraUIChecks
         require(main.orchestraWindow != nullptr && main.centreView() == View::sequencer && view.isShowing() && !view.detach.isVisible(), "Detached");
         require(main.commands.invoke(command::showOrchestra) && main.centreView() == View::sequencer, "Show Orchestra brings the window forward");
         main.orchestraWindow->closeButtonPressed();
-        juce::MessageManager::getInstance()->runDispatchLoopUntil(50);
+        settle([&] { return main.orchestraWindow == nullptr; });
         require(main.orchestraWindow == nullptr && view.getParentComponent() == &main && !view.isVisible(), "Closing it brings the view back to the window");
         main.commands.invoke(command::showOrchestra);
 
