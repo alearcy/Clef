@@ -203,7 +203,7 @@ Implemented 2026-11-05 (`AutomationLane.*`, `AutomationControls.*`, `Arrangement
   shape, one undo step ("Shape automation"); a discrete lane gets the shape in steps. Outside automation lanes
   Shape acts as Select; on a Region lane it stays in its part and is refused outside parts.
 - Marquee: Select on a lane's empty band drags a range overlay; in the arrangement it covers every lane it crosses
-  (each part of a Region lane), in the roll its lane. Shift or Cmd adds to the selection. The arrangement has no
+  (each part of a Region lane), in the roll its lane. Shift adds to the selection (Cmd draws, D156). The arrangement has no
   time-range selection, so this marquee is the "range across lanes". A press on a selected point keeps every lane's
   selection; the drag moves that lane's points.
 - Clipboard (shared by arrangement and roll, not saved): Copy keeps every selected lane's points in project beats.

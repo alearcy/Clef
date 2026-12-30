@@ -174,6 +174,8 @@ auto Arrangement::Timeline::inlineNotesOf(const PartInfo& part) const -> std::ve
     if (noteGesture != NoteGesture::none && part.identity == notePart.identity)
         for (const auto& edit : notePreviewEdits)
         {
+            // D156: a copy shows beside its original, as a note being drawn does.
+            if (noteGesture == NoteGesture::copy) { notes.push_back({ {}, edit.value }); continue; }
             const auto at = std::find_if(notes.begin(), notes.end(), [&](const auto& n)
                                          { return edit.identity.isValid() && n.identity == edit.identity; });
             if (at != notes.end()) *at = edit; else notes.push_back(edit);
@@ -364,6 +366,18 @@ void Arrangement::Timeline::beginNoteGesture(const PartInfo& part, const juce::M
     if (const auto hit = owner.tool != Arrangement::Tool::paint ? inlineNoteAt(part, e.position) : std::nullopt)
     {
         const auto& id = hit->note.identity;
+        if (quickModifier(e.mods))
+        {
+            // D156: a drag copies the note, or the selection it belongs to; a click toggles it on release.
+            if (!contains(selection, id)) noteStarting = { hit->note };
+            else for (const auto& note : notes) if (contains(selection, note.identity)) noteStarting.push_back(note);
+            noteAnchor = hit->note.value;
+            noteCopyPressed = id;
+            noteCopyMoved = false;
+            noteGesture = NoteGesture::copy;
+            setMouseCursor(juce::MouseCursor::CopyingCursor);
+            return;
+        }
         if (e.mods.isShiftDown() && contains(selection, id))
         {
             std::erase(selection, id);
@@ -390,8 +404,9 @@ void Arrangement::Timeline::beginNoteGesture(const PartInfo& part, const juce::M
         extendNotePaint(e.position.x, e.mods.isAltDown());
         return;
     }
-    if (owner.tool == Arrangement::Tool::draw && !e.mods.isShiftDown())
+    if ((owner.tool == Arrangement::Tool::draw || quickModifier(e.mods)) && !e.mods.isShiftDown())
     {
+        setMouseCursor(style::toolCursor(style::Icon::draw));
         // As in the editor: the press places the note, dragging before release sets its length.
         const auto length = owner.noteLength ? owner.noteLength(false) : 1.0;
         noteAnchor = { std::min(cellAt(e.position.x, e.mods.isAltDown()), part.length - 1.0 / 960.0), length, pitch, 80 };
@@ -447,6 +462,10 @@ void Arrangement::Timeline::dragNoteGesture(const juce::MouseEvent& e)
     const auto dx = (e.position.x - noteDown.x) / scale;
     switch (noteGesture)
     {
+        case NoteGesture::copy:
+            if (!noteCopyMoved && e.position.getDistanceFrom(noteDown) <= 2.0f) return;
+            noteCopyMoved = true;
+            [[fallthrough]];
         case NoteGesture::move:
         {
             const auto layout = inlineLayout(notePart);
@@ -505,11 +524,29 @@ void Arrangement::Timeline::commitNoteGesture()
     const auto edits = toFrame(notePreviewEdits);
     const auto erased = noteErase;
     const auto lane = lanePreview;
+    const auto pressed = noteCopyPressed;
+    const bool placed = noteCopyMoved && !std::equal(notePreviewEdits.begin(), notePreviewEdits.end(), noteStarting.begin(), noteStarting.end(),
+        [](const auto& a, const auto& b) { return a.value == b.value; });
     cancelNoteGesture();
     switch (gesture)
     {
         case NoteGesture::move: case NoteGesture::resize: case NoteGesture::resizeStart: case NoteGesture::velocity:
             if (!edits.empty()) owner.apply(owner.session.editNotes(edits));
+            break;
+        case NoteGesture::copy:
+            if (!noteCopyMoved)
+            {
+                auto selection = noteSelection();
+                if (contains(selection, pressed)) std::erase(selection, pressed); else selection.push_back(pressed);
+                selectNotes(selection);
+            }
+            else if (placed)
+            {
+                std::vector<juce::ValueTree> added;
+                const auto result = owner.session.duplicateNotes(edits, added);
+                owner.apply(result);
+                if (result.wasOk()) selectNotes(added);
+            }
             break;
         case NoteGesture::draw:
         {

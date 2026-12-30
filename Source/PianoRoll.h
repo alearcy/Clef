@@ -300,7 +300,7 @@ private:
     void partsChanged();
     // The column plus the keybed: where the note grid starts.
     int leftWidth() const;
-    enum class Gesture { none, move, resize, resizeStart, draw, paint, erase, cut, marquee, velocity, build, strum };
+    enum class Gesture { none, move, resize, resizeStart, draw, paint, erase, cut, marquee, velocity, build, strum, copy };
     // D06.3: the rows shown top to bottom and each pitch's row (-1 when folded away). Rebuilt from the
     // fold, the scales over the editor range and the shown notes, never during a gesture.
     std::vector<int> rowPitches;
@@ -312,6 +312,10 @@ private:
     int pitchRowsAbove(int pitch, int rows) const;
     // D06.3 build and strum.
     bool chordModifier(const juce::ModifierKeys&) const;
+    // D156: with Select, Cmd (Control when the chord gestures use Cmd) draws on empty grid and copies a dragged note.
+    bool quickModifier(const juce::ModifierKeys&) const;
+    juce::ValueTree copyPressed; // the note under the press of a copy drag
+    bool copyMoved = false;
     bool beginChordGesture(const juce::MouseEvent&);
     void popupNoteMenu(const juce::MouseEvent&);
     void updateBuild(const juce::MouseEvent&);
@@ -472,7 +476,7 @@ private:
     int paintPitch = -1;
     // Pointer state for the ghost: where it is, whether it is inside, and whether Alt bypasses snap.
     juce::Point<float> pointerInCanvas;
-    bool pointerInside = false, pointerAlt = false;
+    bool pointerInside = false, pointerAlt = false, pointerDraws = false; // D156: the modifier draws under Select
     // noteLength is the visible Durata seed; drawLastLength is Draw's session-local memory.
     double pixelsPerQuarter = 88, noteLength = 1;
     std::optional<double> stepCursor;

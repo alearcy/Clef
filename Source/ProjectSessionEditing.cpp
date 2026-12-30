@@ -952,6 +952,18 @@ juce::Result ProjectSession::addNotes(const std::vector<NoteValue>& values, std:
 
 juce::Result ProjectSession::editNotes(const std::vector<NoteEdit>& changes, const juce::String& undoName)
 {
+    return changeNotes(changes, undoName, nullptr);
+}
+juce::Result ProjectSession::duplicateNotes(const std::vector<NoteEdit>& copies, std::vector<juce::ValueTree>& added)
+{
+    std::vector<juce::ValueTree> made;
+    const auto result = copies.empty() ? juce::Result::ok() : changeNotes(copies, "Duplicate notes", &made);
+    if (result.wasOk()) added = std::move(made);
+    return result;
+}
+// With `copies`, the changes become new notes beside their originals, which stay as they are.
+juce::Result ProjectSession::changeNotes(const std::vector<NoteEdit>& changes, const juce::String& undoName, std::vector<juce::ValueTree>* copies)
+{
     if (auto locked = clip ? partLocked(clip->state) : juce::Result::ok(); locked.failed()) return locked; // D81, D154
     if (!clip) return juce::Result::fail("Select a MIDI part before editing notes.");
     // D46: a change may touch notes of several selected parts; each stays in its own part and grows
@@ -962,7 +974,7 @@ juce::Result ProjectSession::editNotes(const std::vector<NoteEdit>& changes, con
     struct Target { te::MidiNote* note; NoteValue value; };
     std::map<te::MidiClip*, std::vector<Target>> byPart;
     std::unordered_set<te::MidiNote*> unique;
-    bool differs = false;
+    bool differs = copies != nullptr;
     const auto selected = editorParts(true);
     for (const auto& change : changes)
     {
@@ -997,11 +1009,17 @@ juce::Result ProjectSession::editNotes(const std::vector<NoteEdit>& changes, con
                                      note->getNoteNumber(), note->getVelocity() };
             bool targeted = false;
             for (const auto& target : targets)
-                if (target.note == note) { value = target.value; targeted = true; }
+                if (target.note == note && copies == nullptr) { value = target.value; targeted = true; }
             if (!targeted && localStart < -1.0e-6) continue;
             minimumStart = std::min(minimumStart, value.start);
             maximumEnd = std::max(maximumEnd, value.start + value.duration);
         }
+        if (copies != nullptr)
+            for (const auto& target : targets)
+            {
+                minimumStart = std::min(minimumStart, target.value.start);
+                maximumEnd = std::max(maximumEnd, target.value.start + target.value.duration);
+            }
         const auto growth = planPartGrowth(*part, minimumStart, maximumEnd);
         if (!growth) return juce::Result::fail("Notes cannot start before the project start.");
         growths[part] = *growth;
@@ -1036,8 +1054,14 @@ juce::Result ProjectSession::editNotes(const std::vector<NoteEdit>& changes, con
         const auto oldStart = oldPartStarts[part];
         for (const auto& target : targets)
         {
-            target.note->setStartAndLength(te::BeatPosition::fromBeats(oldStart + target.value.start - newContentStart),
-                                           te::BeatDuration::fromBeats(target.value.duration), &history);
+            const auto start = te::BeatPosition::fromBeats(oldStart + target.value.start - newContentStart);
+            const auto length = te::BeatDuration::fromBeats(target.value.duration);
+            if (copies != nullptr)
+            {
+                copies->push_back(part->getSequence().addNote(target.value.pitch, start, length, target.value.velocity, 0, &history)->state);
+                continue;
+            }
+            target.note->setStartAndLength(start, length, &history);
             target.note->setNoteNumber(target.value.pitch, &history);
             target.note->setVelocity(target.value.velocity, &history);
         }

@@ -386,6 +386,21 @@ struct AutomationLaneChecks
         click({ frame.x(4.0) + 1.0f, frame.y(0.6) });
         require(session.automationPoints(track, volume).size() == 3 && session.regionAutomationPoints(part, volume).size() == 2,
             "D61.2 UI: back in Track mode Draw writes Track points over the part");
+        {
+            // D156: with Select, Cmd draws in a sequencer lane and shows the pencil there.
+            arrangement.setTool(Arrangement::Tool::select);
+            const juce::Point<float> at(frame.x(20.0) + 1.0f, frame.y(0.8));
+            const auto now = juce::Time::getCurrentTime();
+            const auto with = [&](int mods) { return juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys(mods), 1.0f, 0, 0, 0, 0, &timeline, &timeline, now, at, now, 1, false); };
+            timeline.mouseMove(with(juce::ModifierKeys::commandModifier));
+            require(timeline.getMouseCursor() == style::toolCursor(style::Icon::draw), "D156: Cmd shows the pencil in an automation lane");
+            const auto press = with(juce::ModifierKeys::leftButtonModifier | juce::ModifierKeys::commandModifier);
+            timeline.mouseDown(press);
+            timeline.mouseUp(press);
+            require(session.automationPoints(track, volume).size() == 4 && session.undo() && session.automationPoints(track, volume).size() == 3,
+                "D156: Cmd draws an automation point in the sequencer");
+            arrangement.refresh();
+        }
         header = arrangement.automationHeader(track, volume);
         header->onMode(true);
 
@@ -423,6 +438,21 @@ struct AutomationLaneChecks
         again.mouseDown(event(&again, { rollFrame.x(5.0), rollFrame.y(points[1].value) }));
         again.mouseUp(event(&again, { rollFrame.x(5.0), rollFrame.y(points[1].value) }));
         require(roll.hasAutomationSelection(), "D61.2 UI: Select picks a Region point in the roll");
+        {
+            // D156: with Select, Cmd draws in the Region lane.
+            const auto size = points.size();
+            const juce::Point<float> at(rollFrame.x(3.0), rollFrame.y(0.2));
+            const auto now = juce::Time::getCurrentTime();
+            const juce::MouseEvent press(juce::Desktop::getInstance().getMainMouseSource(), at,
+                juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier | juce::ModifierKeys::commandModifier), 1.0f, 0, 0, 0, 0,
+                &again, &again, now, at, now, 1, false);
+            again.mouseDown(press);
+            again.mouseUp(press);
+            require(session.regionAutomationPoints(part, volume).size() == size + 1 && session.undo(), "D156: Cmd draws a Region point");
+            roll.refresh();
+            again.mouseDown(event(&again, { rollFrame.x(5.0), rollFrame.y(points[1].value) }));
+            again.mouseUp(event(&again, { rollFrame.x(5.0), rollFrame.y(points[1].value) }));
+        }
         roll.deleteAutomationSelection();
         require(session.regionAutomationPoints(part, volume).size() == 2, "D61.2 UI: Delete removes it");
     }

@@ -364,6 +364,11 @@ std::optional<size_t> Editor::pointUnder(const ProjectSession& session, const Co
     return pointAt(load(session, c.track, c.key, c.part), c.frame, p);
 }
 
+bool Editor::quickDraw(const ProjectSession& session, const Context& c, juce::Point<float> position, juce::ModifierKeys mods) const
+{
+    return mods.isCommandDown() && !mods.isShiftDown() && !pointUnder(session, c, position);
+}
+
 bool Editor::press(ProjectSession& session, const Context& c, Tool tool, const juce::MouseEvent& e)
 {
     cancel();

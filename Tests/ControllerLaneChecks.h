@@ -133,6 +133,24 @@ static void checkControllerPointEditing (const juce::File& directory)
         lane->mouseDown (event);
         lane->mouseUp (event);
     };
+    {
+        // D156: with Select, Cmd off every point draws; on a point it toggles the point.
+        const auto cmdClick = [lane] (juce::Point<float> point)
+        {
+            const auto now = juce::Time::getCurrentTime();
+            juce::MouseEvent event (juce::Desktop::getInstance().getMainMouseSource(), point,
+                juce::ModifierKeys (juce::ModifierKeys::leftButtonModifier | juce::ModifierKeys::commandModifier), 1.0f, 0, 0, 0, 0,
+                lane, lane, now, point, now, 1, false);
+            lane->mouseDown (event);
+            lane->mouseUp (event);
+        };
+        cmdClick ({ 176.0f, yFor (100) });
+        require (session.controllerPoints (part, 1).size() == 3 && session.undo(), "D156: Cmd draws a controller point");
+        roll.refresh();
+        cmdClick ({ 88.0f, yFor (40) });
+        require (roll.hasControllerSelection() && session.controllerPoints (part, 1).size() == 2, "D156: Cmd on a point selects it");
+        cmdClick ({ 88.0f, yFor (40) });
+    }
     require (! roll.hasControllerSelection(), "A lane starts without a point selection");
     click ({ 88.0f, yFor (40) });                       // beat 1 at the default 88 px per quarter
     require (roll.hasControllerSelection(), "Clicking a point with the Select tool selects it");

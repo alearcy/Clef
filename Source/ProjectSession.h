@@ -1763,6 +1763,8 @@ public:
     // D06.3: the build and strum gestures name their own undo step.
     juce::Result addNotes(const std::vector<NoteValue>&, std::vector<juce::ValueTree>& added, const juce::String& undoName = "Insert notes");
     juce::Result editNotes(const std::vector<NoteEdit>&, const juce::String& undoName = "Edit notes");
+    // D156: each edit names the note to copy and the copy's values; the copy goes into that note's part.
+    juce::Result duplicateNotes(const std::vector<NoteEdit>&, std::vector<juce::ValueTree>& added);
     juce::Result deleteNotes(const std::vector<juce::ValueTree>&, const juce::String& undoName = "Delete notes");
     // D92 scissors, one transaction each. Note cuts are editor-frame beats; part cuts are project beats.
     // A cut closer than one tick to an edge, or to another cut, is ignored.
@@ -2417,6 +2419,7 @@ private:
     std::optional<AudioPartView> readAudioPart(const juce::ValueTree&) const;
     mutable std::unordered_map<juce::String, AudioPartRead> audioPartsRead;
     // The editor's notes (notes()), kept while the edit and what the editor shows are unchanged.
+    juce::Result changeNotes(const std::vector<NoteEdit>&, const juce::String& undoName, std::vector<juce::ValueTree>* copies);
     std::vector<NoteEdit> readEditorNotes() const;
     mutable EditorNotesKey editorNotesKey;
     mutable std::vector<NoteEdit> editorNotesRead;

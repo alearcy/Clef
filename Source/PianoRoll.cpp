@@ -536,7 +536,8 @@ std::vector<NoteEdit> PianoRoll::visibleNotes() const
         if (shaped) break;
         // A Paint stroke has many transient notes with no identity. Merging them by identity would
         // collapse the stroke to its last note; only a resize/move preview replaces a real note.
-        if (note.identity.isValid())
+        // D156: a copy draws beside its original.
+        if (note.identity.isValid() && gesture != Gesture::copy)
         {
             auto it = std::find_if(result.begin(), result.end(), [&](const auto& existing)
             { return existing.identity == note.identity; });
@@ -1284,7 +1285,7 @@ void PianoRoll::updateGhost(juce::Point<float> canvasPoint)
     const auto insideNoteArea = canvasPoint.x >= 0.0f && canvasPoint.y >= 0.0f
                              && canvasPoint.y < (float) (rowCount() * rowHeight);
     if (pointerInside && insideNoteArea && gesture == Gesture::none
-        && (tool == Tool::draw || tool == Tool::paint))
+        && (tool == Tool::draw || tool == Tool::paint || pointerDraws))
     {
         const auto start = std::clamp(cellStart(canvasPoint.x / pixelsPerQuarter - displayShiftInBeats(), pointerAlt),
                                       0.0, std::max(0.0, session.editorLengthInBeats() - 1.0 / 960.0));
@@ -1388,6 +1389,24 @@ void PianoRoll::commitGesture()
             if (edited) selection.insert(selection.end(), added.begin(), added.end());
         }
     }
+    else if (gesture == Gesture::copy)
+    {
+        // D156: a click toggles the note; a drag leaves copies, unless it came back to where it started.
+        const bool placed = !preview.empty() && !std::equal(preview.begin(), preview.end(), starting.begin(), starting.end(),
+            [](const auto& a, const auto& b) { return a.value == b.value; });
+        if (!copyMoved)
+        {
+            if (isSelected(copyPressed)) std::erase(selection, copyPressed);
+            else { selection.push_back(copyPressed); primaryNote = copyPressed; }
+            noteFadesHeld = false;
+            selectionChanged();
+        }
+        else if (placed)
+        {
+            result = session.duplicateNotes(preview, selection);
+            edited = result.wasOk();
+        }
+    }
     else if (gesture == Gesture::strum)
     {
         if (!preview.empty())
@@ -1415,6 +1434,7 @@ void PianoRoll::cancelGesture()
     const bool active = gesture != Gesture::none || !preview.empty();
     const bool building = !built.empty();
     preview.clear(); starting.clear(); marquee = {}; eraseTargets.clear(); cutTargets.clear(); cutBeats.clear(); gesture = Gesture::none;
+    copyPressed = {}; copyMoved = false;
     built.clear(); builtSource.clear(); buildSteps = 0;
     drawSteps = 0; drawStrum = 0; drawStrumUp = true; strumRefX.reset(); paintPitchShift = 0; drawModifierHeld = false;
     if (building && canvas) canvas->repaint();
@@ -1820,6 +1840,11 @@ juce::String PianoRoll::harmonyReadout() const
 bool PianoRoll::chordModifier(const juce::ModifierKeys& mods) const
 {
     return mods.isLeftButtonDown() && (session.chordGesturesUseCommand() ? mods.isCommandDown() : mods.isCtrlDown());
+}
+
+bool PianoRoll::quickModifier(const juce::ModifierKeys& mods) const
+{
+    return tool == Tool::select && (session.chordGesturesUseCommand() ? mods.isCtrlDown() : mods.isCommandDown());
 }
 
 void PianoRoll::popupNoteMenu(const juce::MouseEvent& e)

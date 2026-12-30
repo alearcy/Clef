@@ -1401,7 +1401,7 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     void finishTrackDrag();
     // D49: inline note editing, one part at a time. Values are part-local beats; the pitch axis stays
     // frozen while a gesture runs and refits on release. One gesture is one Tracktion transaction.
-    enum class NoteGesture { none, move, resize, resizeStart, lasso, paint, erase, velocity, laneResize, draw };
+    enum class NoteGesture { none, move, resize, resizeStart, lasso, paint, erase, velocity, laneResize, draw, copy };
     NoteGesture noteGesture = NoteGesture::none;
     bool noteKeyboardTarget = false;
     PartInfo notePart;
@@ -1409,6 +1409,8 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     std::vector<NoteEdit> noteStarting, notePreviewEdits;
     std::vector<juce::ValueTree> noteBase, noteErase;
     NoteValue noteAnchor;
+    juce::ValueTree noteCopyPressed; // D156: the note under the press of a copy drag
+    bool noteCopyMoved = false;
     juce::Point<float> noteDown, noteLast;
     juce::Rectangle<float> noteLasso;
     double paintAnchor = 0;
@@ -1872,6 +1874,11 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
         return stretchHover.has_value() || stretchDrag.has_value();
     }
     void modifierKeysChanged(const juce::ModifierKeys& mods) override;
+    // The cursor for a still pointer whose modifiers changed.
+    void pointAgain(juce::Point<float> position, juce::ModifierKeys mods);
+    // D156: with Select, Cmd draws on empty space and copies a dragged inline note. The cursor that says which.
+    bool quickModifier(juce::ModifierKeys mods) const { return owner.tool == Arrangement::Tool::select && mods.isCommandDown(); }
+    std::optional<juce::MouseCursor> quickCursorAt(juce::Point<float> position, juce::ModifierKeys mods) const;
     void armStretch(const PartInfo& part, bool fromLeft, const juce::MouseEvent& e);
     void dragStretch(const juce::MouseEvent& e);
     void finishStretch();

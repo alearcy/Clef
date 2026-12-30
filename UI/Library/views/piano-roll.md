@@ -26,6 +26,10 @@ playhead (the part's start when the playhead is outside it) and selects the past
 ruler or a drag of the playhead leaves the keys with the editor (grid or articulation lanes), so copy, locate,
 paste works; a ruler drag that selects time gives them to the arrangement. Glue Notes (Cmd-J) joins the
 selected notes of each pitch in a part into one, first start to last end, first velocity.
+With Select, holding Cmd (Control when the chord gestures use Cmd) over empty grid shows the pencil and the ghost, and a
+press draws; over a note, edges included, it shows the macOS copy cursor: a drag leaves the originals plain and lifts
+outlined copies, a click toggles the note. In the controller and Region lanes Cmd draws off every point (pencil) and
+toggles the point under it (D156).
 - **Parts column** (with more than one open part): 160 wide (100–320, hideable), 26-pixel rows with
   a 3-pixel stripe, a visibility mark (dot shown, ring ghost, dash hidden), part and track name;
   active row a 35 % selection fill.

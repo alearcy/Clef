@@ -11,7 +11,7 @@ panel), [D16](D16-Part-Context-Menu.md) (part actions), [D22](D22-Track-Colours.
 1. **Multi-part selection in the arrangement.** Cmd-click adds or removes a part. Shift-click selects
    every part between the last clicked part and this one: the time range from the earlier start to
    the later end, on the tracks between the two (inclusive). With the Select tool, a drag from empty
-   track space draws a marquee that selects the parts it touches (Cmd adds to the selection). A
+   track space draws a marquee that selects the parts it touches (Shift adds to the selection, D156). A
    command **Select all parts of track** selects every part of the selected track(s). A plain click
    selects one part, as today.
 2. **Group move and delete.** Dragging a selected part moves the whole selection by the same time
@@ -52,7 +52,7 @@ of track (needs a selected track with parts), Deselect all parts (needs a select
 
 - A shift-click without a previous click behaves as a plain click.
 - A click on the empty grid, or a marquee that touches nothing, deselects every part (one or several); the
-  press still selects the track under it. With Cmd the selection stays.
+  press still selects the track under it. With Shift the selection stays.
 - Escape deselects every part too, after it has cancelled a gesture. With no part selected the MIDI editor
   shows none, and an edit or its undo does not pick a part again; a reopened document may.
 - A note edit touching notes of several parts grows each part on its own; one undo step for all.

@@ -156,7 +156,10 @@ struct PianoRoll::Canvas : juce::Component
             return lifting && note.identity.isValid() && std::any_of(owner.preview.begin(), owner.preview.end(),
                                                                      [&](const auto& p) { return p.identity == note.identity; });
         };
-        const auto firstLifted = std::stable_partition(notes.begin(), notes.end(), [&](const auto& n) { return !isLifted(n); });
+        // D156: the copies of a drag follow the notes of the parts; they alone are outlined and lifted.
+        const bool copying = owner.gesture == Gesture::copy;
+        const auto firstLifted = copying ? notes.end() - static_cast<std::ptrdiff_t>(std::min(notes.size(), owner.preview.size()))
+                                         : std::stable_partition(notes.begin(), notes.end(), [&](const auto& n) { return !isLifted(n); });
         // D59.3b: the range of each note's track (its first Range Guard), looked up once per track.
         std::vector<std::pair<juce::ValueTree, std::optional<std::pair<int, int>>>> ranges;
         const auto outOfRange = [&](const auto& note)
@@ -199,7 +202,7 @@ struct PianoRoll::Canvas : juce::Component
             // Every note keeps its part's track colour; selected and transient notes add a white
             // outline (composer, 2026-11-13: no red selection). Only the primary selected note carries
             // the two handles.
-            const bool selected = note.identity.isValid() && owner.isSelected(note.identity);
+            const bool selected = note.identity.isValid() && (copying ? it >= firstLifted : owner.isSelected(note.identity));
             const bool primary = selected && note.identity == owner.primaryNote;
             if (note.identity.isValid() && owner.isEraseTarget(note.identity))
             {
@@ -315,8 +318,9 @@ struct PianoRoll::Canvas : juce::Component
         // Control-click is also a popup-menu click, so this is decided first.
         if (owner.chordModifier(e.mods) && owner.beginChordGesture(e)) { grabKeyboardFocus(); return; }
         // With Draw or Paint a modified press on empty grid starts the stroke: the chord follows in the drag.
+        const bool quick = owner.quickModifier(e.mods) && e.mods.isLeftButtonDown(); // D156
         const bool chordStroke = owner.chordModifier(e.mods) && (owner.tool == Tool::draw || owner.tool == Tool::paint);
-        if (e.mods.isPopupMenu() && !chordStroke) { owner.popupNoteMenu(e); return; }
+        if (e.mods.isPopupMenu() && !chordStroke && !quick) { owner.popupNoteMenu(e); return; }
         if (isShowing()) grabKeyboardFocus();
         owner.cancelGesture();
         owner.down = e.position;
@@ -349,6 +353,19 @@ struct PianoRoll::Canvas : juce::Component
                 owner.selection = kept;
                 owner.primaryNote = primary;
             }
+            if (quick)
+            {
+                // D156: a drag copies the note, or the selection it belongs to; a click toggles it on release.
+                const bool selected = owner.isSelected(it->identity);
+                owner.anchor = it->value;
+                owner.copyPressed = it->identity;
+                owner.starting = selected ? owner.selectedNotes() : std::vector<NoteEdit> { *it };
+                owner.gesture = Gesture::copy;
+                setMouseCursor(juce::MouseCursor::CopyingCursor);
+                owner.clearGhost();
+                if (!selected) owner.previewNotes(owner.starting);
+                return;
+            }
             if (e.mods.isShiftDown() && owner.isSelected(it->identity))
             {
                 std::erase(owner.selection, it->identity);
@@ -374,8 +391,11 @@ struct PianoRoll::Canvas : juce::Component
         }
         if (owner.tool == Tool::paint && !e.mods.isShiftDown())
             owner.beginPaint(e);
-        else if (owner.tool == Tool::draw && !e.mods.isShiftDown())
+        else if ((owner.tool == Tool::draw || quick) && !e.mods.isShiftDown())
+        {
+            setMouseCursor(style::toolCursor(style::Icon::draw));
             owner.beginDraw(e);
+        }
         else
         {
             owner.marqueeBase = e.mods.isShiftDown() ? owner.selection : std::vector<juce::ValueTree>{};
@@ -404,6 +424,10 @@ struct PianoRoll::Canvas : juce::Component
         const auto dx = (e.position.x - owner.down.x) / owner.pixelsPerQuarter;
         switch (owner.gesture)
         {
+            case Gesture::copy:
+                if (!owner.copyMoved && e.position.getDistanceFrom(owner.down) <= 2.0f) return;
+                owner.copyMoved = true;
+                [[fallthrough]];
             case Gesture::move:
                 owner.preview = movedNotes(owner.starting, owner.session.editorLengthInBeats(),
                     owner.quantise(owner.anchor.start + dx, e.mods.isAltDown()) - owner.anchor.start,
@@ -443,9 +467,7 @@ struct PianoRoll::Canvas : juce::Component
     void mouseUp(const juce::MouseEvent& e) override
     {
         owner.commitGesture();
-        owner.pointerInCanvas = e.position;
-        owner.pointerAlt = e.mods.isAltDown();
-        owner.updateGhost(e.position);
+        hover(e.position, e.mods.withoutMouseButtons());
     }
     void mouseExit(const juce::MouseEvent& e) override
     {
@@ -456,19 +478,37 @@ struct PianoRoll::Canvas : juce::Component
     }
     void mouseMove(const juce::MouseEvent& e) override
     {
-        owner.pointerInCanvas = e.position;
         owner.pointerInside = true;
-        owner.pointerAlt = e.mods.isAltDown();
         owner.setHoverPitch(owner.pitchAtRow(e.position.y));
-        owner.updateGhost(e.position);
-        bool resize = false;
+        hover(e.position, e.mods);
+    }
+    // D156: the modifier shows what it will do as soon as it is held, without waiting for the pointer to move.
+    void modifierKeysChanged(const juce::ModifierKeys& mods) override
+    {
+        if (owner.pointerInside && owner.gesture == Gesture::none) hover(owner.pointerInCanvas, mods);
+        juce::Component::modifierKeysChanged(mods);
+    }
+    void hover(juce::Point<float> position, juce::ModifierKeys mods)
+    {
+        const bool quick = owner.quickModifier(mods);
+        owner.pointerInCanvas = position;
+        owner.pointerAlt = mods.isAltDown();
+        owner.pointerDraws = quick && !mods.isShiftDown();
+        owner.updateGhost(position);
+        bool resize = false, over = false;
         for (const auto& note : owner.session.notes())
         {
             const auto bounds = owner.noteBounds(note.value);
-            if (!bounds.contains(e.position)) continue;
+            if (!bounds.contains(position)) continue;
+            over = true;
             const auto handle = std::min(7.0f, bounds.getWidth() * 0.4f);
-            resize |= e.position.x <= bounds.getX() + handle
-                   || e.position.x >= bounds.getRight() - handle;
+            resize |= position.x <= bounds.getX() + handle
+                   || position.x >= bounds.getRight() - handle;
+        }
+        if (quick && (over || owner.pointerDraws))
+        {
+            setMouseCursor(over ? juce::MouseCursor(juce::MouseCursor::CopyingCursor) : style::toolCursor(style::Icon::draw));
+            return;
         }
         // The armed tool owns the pointer; either resize handle still wins, except for Erase, which
         // removes the note it is over instead of resizing it.
@@ -1126,9 +1166,19 @@ struct PianoRoll::Controller : juce::Component
         return std::any_of(beats.begin(), beats.end(),
                            [beat](double selected) { return std::abs(selected - beat) <= 1.0e-6; });
     }
-    void applyCursor()
+    void applyCursor(juce::Point<float> position = {}, juce::ModifierKeys mods = {})
     {
-        setMouseCursor(style::toolCursor(owner.currentToolIcon()));
+        setMouseCursor(style::toolCursor(quickDraw(position, mods) ? style::Icon::draw : owner.currentToolIcon()));
+    }
+    // D156: with Select, Cmd off every point draws.
+    bool quickDraw(juce::Point<float> position, juce::ModifierKeys mods) const
+    {
+        return owner.tool == Tool::select && mods.isCommandDown() && !mods.isShiftDown() && !lane.collapsed && hitPoint(position) < 0;
+    }
+    void modifierKeysChanged(const juce::ModifierKeys& mods) override
+    {
+        if (!mods.isAnyMouseButtonDown()) applyCursor(getMouseXYRelative().toFloat(), mods);
+        juce::Component::modifierKeysChanged(mods);
     }
     void readModel()
     {
@@ -1218,7 +1268,7 @@ struct PianoRoll::Controller : juce::Component
             g.drawRect(getLocalBounds(), 1);
         }
     }
-    void mouseMove(const juce::MouseEvent&) override { applyCursor(); }
+    void mouseMove(const juce::MouseEvent& e) override { applyCursor(e.position, e.mods); }
     void mouseDown(const juce::MouseEvent& e) override
     {
         if (e.mods.isPopupMenu())
@@ -1231,7 +1281,7 @@ struct PianoRoll::Controller : juce::Component
         owner.focusEditor();
         owner.focusControllerLane(laneIndex);
         if (lane.collapsed) return;
-        if (owner.tool == Tool::select || owner.tool == Tool::shape)
+        if ((owner.tool == Tool::select || owner.tool == Tool::shape) && !quickDraw(e.position, e.mods))
         {
             const auto index = hitPoint(e.position);
             const auto extend = e.mods.isShiftDown() || e.mods.isCommandDown();
@@ -1473,9 +1523,16 @@ struct PianoRoll::RegionLane : juce::Component
         std::tie(c.period, c.periodName) = automationLane::shapePeriod(owner.session, owner.session.selectedPartStartInBeats(), ppq);
         return c;
     }
-    void applyCursor()
+    void applyCursor(juce::Point<float> position = {}, juce::ModifierKeys mods = {})
     {
-        setMouseCursor(style::toolCursor(owner.currentToolIcon()));
+        setMouseCursor(style::toolCursor(quickDraw(position, mods) ? style::Icon::draw : owner.currentToolIcon()));
+    }
+    bool quickDraw(juce::Point<float> position, juce::ModifierKeys mods) const // D156
+    { return owner.tool == Tool::select && editor.quickDraw(owner.session, context(), position, mods); }
+    void modifierKeysChanged(const juce::ModifierKeys& mods) override
+    {
+        if (!editor.active()) applyCursor(getMouseXYRelative().toFloat(), mods);
+        juce::Component::modifierKeysChanged(mods);
     }
     void paint(juce::Graphics& g) override
     {
@@ -1512,7 +1569,7 @@ struct PianoRoll::RegionLane : juce::Component
             g.drawRect(getLocalBounds(), 1);
         }
     }
-    void mouseMove(const juce::MouseEvent&) override { applyCursor(); }
+    void mouseMove(const juce::MouseEvent& e) override { applyCursor(e.position, e.mods); }
     void mouseDown(const juce::MouseEvent& e) override
     {
         owner.focusRegionLane(index);
@@ -1523,7 +1580,7 @@ struct PianoRoll::RegionLane : juce::Component
         }
         owner.focusEditor();
         using T = automationLane::Editor::Tool;
-        const auto tool = owner.tool == Tool::draw ? T::draw : owner.tool == Tool::paint ? T::paint
+        const auto tool = owner.tool == Tool::draw || quickDraw(e.position, e.mods) ? T::draw : owner.tool == Tool::paint ? T::paint
                         : owner.tool == Tool::erase ? T::erase : owner.tool == Tool::cut ? T::cut
                         : owner.tool == Tool::shape ? T::shape : T::select;
         editor.press(owner.session, context(), tool, e);

@@ -501,10 +501,15 @@ void Arrangement::Timeline::modifierKeysChanged(const juce::ModifierKeys& mods)
 {
     // D104: Shift pressed or released mid-slip snaps or frees the grabbed point at once.
     if (slipDrag) { slipDrag->shift = mods.isShiftDown(); updateSlip(); return; }
-    if (stretchDrag || !isMouseOver(true)) return;
+    if (stretchDrag || noteGesture != NoteGesture::none || automationEditor.active() || !isMouseOver(true)) return;
     const auto position = getMouseXYRelative().toFloat();
     if (updateStretchHover(position, mods)) return;
     // Control released: the pointer takes the cursor it has without it.
+    pointAgain(position, mods);
+}
+
+void Arrangement::Timeline::pointAgain(juce::Point<float> position, juce::ModifierKeys mods)
+{
     auto source = juce::Desktop::getInstance().getMainMouseSource();
     const auto now = juce::Time::getCurrentTime();
     mouseMove(juce::MouseEvent(source, position, mods, juce::MouseInputSource::defaultPressure, 0, 0, 0, 0, this, this,

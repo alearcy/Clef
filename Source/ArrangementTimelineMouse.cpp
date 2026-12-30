@@ -9,6 +9,7 @@ void Arrangement::Timeline::mouseMove(const juce::MouseEvent& e)
     updateFadeHover(e.position); // D70: handles and the crossfade chip of the part under the pointer
     if (updateStretchHover(e.position, e.mods)) return; // D71: Control over an edge band
     if (updateSlipHover(e.position, e.mods)) return; // D104: Cmd + Option over a part's body
+    if (const auto quick = quickCursorAt(e.position, e.mods)) { setMouseCursor(*quick); return; } // D156
     if (owner.tool == Arrangement::Tool::cut) repaint();
     const bool partEnd = resizingPart.isValid() || trimmingPart.isValid() || (owner.tool != Arrangement::Tool::paint
         && owner.tool != Arrangement::Tool::erase && owner.tool != Arrangement::Tool::cut && owner.tool != Arrangement::Tool::glue
@@ -61,6 +62,30 @@ void Arrangement::Timeline::mouseMove(const juce::MouseEvent& e)
                   : partEnd              ? juce::MouseCursor::LeftRightResizeCursor
                   : inTrackColumn(e.position) ? juce::MouseCursor::NormalCursor // the tool's pointer belongs to the sequencer only
                                          : style::toolCursor(owner.currentToolIcon()));
+}
+
+std::optional<juce::MouseCursor> Arrangement::Timeline::quickCursorAt(juce::Point<float> position, juce::ModifierKeys mods) const
+{
+    if (!quickModifier(mods) || mods.isCtrlDown() || mods.isAnyMouseButtonDown() || position.y < bodyTop() || inTrackColumn(position)
+        || inRuler(position) || inLocatorBand(position) || edgeAt(position) >= 0 || laneEdgeAt(position) >= 0) return {};
+    const auto pencil = [&]() -> std::optional<juce::MouseCursor>
+    { return mods.isShiftDown() ? std::nullopt : std::optional(style::toolCursor(style::Icon::draw)); };
+    const int r = rowAt(position.y);
+    if (r < 0) return {};
+    const auto& row = rows[static_cast<size_t>(r)];
+    if (row.automationLane())
+    {
+        const auto context = laneContext(r, position.x);
+        return context && automationEditor.quickDraw(owner.session, *context, position, mods) ? pencil() : std::nullopt;
+    }
+    if (row.takeLane() || row.addLane) return {};
+    if (const auto part = inlineAreaAt(position))
+    {
+        if (inlineNoteAt(*part, position)) return juce::MouseCursor(juce::MouseCursor::CopyingCursor);
+        return inlineLayout(*part).notes.contains(position) ? pencil() : std::nullopt;
+    }
+    if (partAt(position) || partEndAt(position) || partStartAt(position)) return {};
+    return row.track >= 0 && owner.session.canAcceptMidiParts(owner.session.trackIdentity(row.track)) ? pencil() : std::nullopt;
 }
 
 juce::String Arrangement::Timeline::sampleText(double beat) const
@@ -515,13 +540,16 @@ void Arrangement::Timeline::mouseDown(const juce::MouseEvent& e)
     {
         const auto& row = rows[static_cast<size_t>(laneRow)];
         focusLane(owner.session.trackIdentity(row.laneOf), row.automation);
-        const auto tool = owner.tool == Arrangement::Tool::draw ? automationLane::Editor::Tool::draw
+        const auto context = laneContext(laneRow, e.position.x);
+        // D156: with Select, Cmd draws too.
+        const bool quick = quickModifier(e.mods) && (context ? automationEditor.quickDraw(owner.session, *context, e.position, e.mods) : !e.mods.isShiftDown());
+        const auto tool = owner.tool == Arrangement::Tool::draw || quick ? automationLane::Editor::Tool::draw
                         : owner.tool == Arrangement::Tool::paint ? automationLane::Editor::Tool::paint
                         : owner.tool == Arrangement::Tool::erase ? automationLane::Editor::Tool::erase
                         : owner.tool == Arrangement::Tool::cut ? automationLane::Editor::Tool::cut
                         : owner.tool == Arrangement::Tool::shape ? automationLane::Editor::Tool::shape
                                                                 : automationLane::Editor::Tool::select;
-        if (const auto context = laneContext(laneRow, e.position.x))
+        if (context)
             automationEditor.press(owner.session, *context, tool, e);
         else if (tool == automationLane::Editor::Tool::draw || tool == automationLane::Editor::Tool::paint
                  || tool == automationLane::Editor::Tool::shape)
@@ -732,7 +760,8 @@ void Arrangement::Timeline::mouseDown(const juce::MouseEvent& e)
         partKeyboardTarget = false;
         const auto track = trackAt(e.position.y);
         // Drawing stays on hybrid channels; FX returns and buses never host clips.
-        if (owner.tool == Arrangement::Tool::draw && track >= 0 && track < owner.session.trackNames().size()
+        const bool quick = quickModifier(e.mods) && !e.mods.isShiftDown(); // D156
+        if ((owner.tool == Arrangement::Tool::draw || quick) && track >= 0 && track < owner.session.trackNames().size()
             && owner.session.canAcceptMidiParts(owner.session.trackIdentity(track)))
         {
             partKeyboardTarget = true;
@@ -745,7 +774,7 @@ void Arrangement::Timeline::mouseDown(const juce::MouseEvent& e)
             if (owner.tool == Arrangement::Tool::select || owner.tool == Arrangement::Tool::shape)
             {
                 marqueeArmed = true;
-                marqueeExtend = e.mods.isCommandDown();
+                marqueeExtend = e.mods.isShiftDown() || e.mods.isCommandDown();
                 marqueeDown = e.position;
                 marqueeRect = {};
                 marqueeHits.clear();
@@ -1160,7 +1189,7 @@ void Arrangement::Timeline::mouseUp(const juce::MouseEvent& e)
         setMouseCursor(style::toolCursor(owner.currentToolIcon()));
         return;
     }
-    if (noteGesture != NoteGesture::none) { commitNoteGesture(); return; }
+    if (noteGesture != NoteGesture::none) { commitNoteGesture(); pointAgain(e.position, e.mods.withoutMouseButtons()); return; }
     if (locatorGesture)
     {
         const auto gesture = *locatorGesture;
@@ -1246,7 +1275,7 @@ void Arrangement::Timeline::mouseUp(const juce::MouseEvent& e)
         repaint();
         if (hits.empty())
         {
-            // Empty space deselects the parts; Cmd adds to the selection, so it keeps it.
+            // Empty space deselects the parts; Shift adds to the selection, so it keeps it.
             if (!marqueeExtend) clearPartSelection();
             return;
         }

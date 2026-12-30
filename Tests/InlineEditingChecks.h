@@ -171,6 +171,21 @@ struct InlineEditingChecks
         require(s.undo(), "Undo the delete");
         main.refresh();
 
+        {
+            // D156: with Select, Cmd copies a dragged inline note and draws on the empty part.
+            const auto cmd = juce::ModifierKeys::commandModifier;
+            main.roll.setSelectedNotes({});
+            drag(*timeline, at(0.5, 60), at(0.5, 60), cmd);
+            require(selected().size() == 1 && s.notes(part).size() == 2, "D156: Cmd-click toggles an inline note");
+            drag(*timeline, at(0.5, 60), at(5.5, 62), cmd);
+            require(s.notes(part).size() == 3 && noteAt(s, part, 0, 60) && noteAt(s, part, 5, 62) && selected().size() == 1
+                        && selected().front().value.pitch == 62, "D156: Cmd-drag copies an inline note and selects the copy");
+            require(s.undo() && s.notes(part).size() == 2, "D156: the inline copy is one undo step");
+            main.refresh();
+            drag(*timeline, at(6.1, 62), at(6.1, 62), cmd);
+            require(noteAt(s, part, 6, 62) && s.undo() && s.notes(part).size() == 2, "D156: Cmd draws an inline note");
+            main.refresh();
+        }
         require(main.commands.invoke(command::inlineVelocityLane) && s.inlineVelocityLane(track), "The velocity lane command");
         main.refresh();
         const auto lane = layoutNow();

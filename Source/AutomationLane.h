@@ -109,6 +109,8 @@ public:
     // One lane's selected points (a part's Region points with part).
     struct Picked { juce::ValueTree track; juce::String key; juce::ValueTree part; std::set<size_t> indices; };
     struct ShapePreview { std::vector<Point> points; juce::String readout; };
+    // D156: with Select, Cmd off every point of an automation lane draws; on a point it toggles the point.
+    bool quickDraw(const ProjectSession&, const Context&, juce::Point<float>, juce::ModifierKeys) const;
     // True when the press started a gesture on this lane.
     bool press(ProjectSession&, const Context&, Tool, const juce::MouseEvent&);
     void drag(const juce::MouseEvent&);
