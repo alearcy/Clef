@@ -1164,7 +1164,7 @@ void MainComponent::initialiseCommands()
     add(command::selectAll, "Select all", "Piano Roll", "Select every note in the part, or every point of the focused controller lane", {key('A', cmd)}, [this]
     {
         if (commandContext() == CommandContext::notes && roll.articulationFocus()) roll.articulationCommand(command::selectAll);
-        else if (commandContext() == CommandContext::notes && roll.controllerLaneType() >= 0) roll.selectAllControllerPoints();
+        else if (commandContext() == CommandContext::notes && roll.controllerLaneFocused()) roll.selectAllControllerPoints();
         else if (commandContext() == CommandContext::notes || commandContext() == CommandContext::inlineNotes) roll.selectAll();
         else
         {

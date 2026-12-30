@@ -926,6 +926,8 @@ void PianoRoll::refresh()
     partResizeStartInBeats = 0;
     gesture = Gesture::none;
     auto notes = session.notes();
+    // Another part opens with the keys on its notes, not on the lane last used in the previous one.
+    if (shownNotesPart != session.selectedPart()) focusedLane = focusedRegion = -1;
     trackNotePresence(notes);
     std::erase_if(selection, [&](const auto& id)
     {

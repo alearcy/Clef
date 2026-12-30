@@ -310,6 +310,7 @@ struct PianoRoll::Canvas : juce::Component
     bool keyPressed(const juce::KeyPress& key) override { return owner.handleKey(key); }
     void mouseDown(const juce::MouseEvent& e) override
     {
+        owner.focusRegionLane(-1); // a press on the notes takes the edit keys back from any lane
         // D06.3: ⌃ (the setting's modifier) on a note builds a chord, with ⌥ strums one. On macOS a
         // Control-click is also a popup-menu click, so this is decided first.
         if (owner.chordModifier(e.mods) && owner.beginChordGesture(e)) { grabKeyboardFocus(); return; }
@@ -958,6 +959,7 @@ struct PianoRoll::Velocity : juce::Component
     {
         if (e.mods.isPopupMenu()) return;
         owner.focusEditor();
+        owner.focusRegionLane(-1);
         owner.cancelGesture();
         const auto found = dotAt(e.position);
         if (!found) return;

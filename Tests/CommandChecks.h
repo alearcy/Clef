@@ -837,6 +837,25 @@ struct CommandChecks
                     "Add Multiple Tracks shows AU or VST3 beside each instrument");
             }
             main.setEditorOpen(true);
+            {
+                // Select all goes to the notes unless a controller lane was the last thing pressed.
+                const auto part = main.session.selectedPart();
+                require(main.session.addControllerLane(part, 1).wasOk(), "Open a lane under the notes");
+                main.refresh();
+                const juce::ScopedValueSetter<std::optional<MainComponent::CommandContext>> scope(main.commandContextOverride, MainComponent::CommandContext::notes);
+                main.commands.invoke(command::selectAll);
+                require(main.roll.selectedNotes().size() == main.session.notes().size() && !main.session.notes().empty(),
+                    "Select all takes every note when a lane is open but not focused");
+                main.roll.focusControllerLane(0);
+                main.roll.selection.clear();
+                main.commands.invoke(command::selectAll);
+                require(main.roll.selectedNotes().empty(), "Select all acts on the focused controller lane");
+                main.roll.shownNotesPart = {};
+                main.roll.refresh();
+                require(!main.roll.controllerLaneFocused(), "Opening another part gives the edit keys back to the notes");
+                require(main.session.removeControllerLane(part, 1).wasOk(), "Close the lane again");
+                main.refresh();
+            }
             main.roll.selectAll();
             require(!main.roll.handleKey(cmdKey('D')) && main.roll.handleKey(replacement)
                 && main.session.notes().size() == 2 && main.session.parts().size() == count + 1,

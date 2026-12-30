@@ -50,7 +50,8 @@ public:
     // D86 check hook: the written noteheads painted last, in the lane's frame, with their source notes.
     std::vector<std::pair<juce::Rectangle<float>, juce::ValueTree>> scoreHeads() const;
     // D28 controller lanes: the commands act on the focused lane, or the first one.
-    int controllerLaneType() const;
+    int controllerLaneType() const; // the focused lane, else the first: what the lane commands act on
+    bool controllerLaneFocused() const { return focusedLane >= 0; } // the lane holds the edit keys, not the notes
     void focusControllerLane(int index);
     // Adding a lane that already exists focuses it instead of creating a second one.
     void focusControllerLaneType(int type);

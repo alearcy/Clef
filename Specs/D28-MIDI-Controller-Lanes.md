@@ -110,6 +110,7 @@ Decisions taken during feedback. Where they differ from the text above, they win
 - Lanes and velocity (40–240 px) resize from the header's top border; heights are saved per part. Only the chevron collapses; a collapsed lane previews its curve.
 - Headers state the controller number. Lanes can be renamed (double-click or menu; Enter, Escape, Tab/Shift-Tab; 48 characters; empty restores the controller name; command `renameControllerLane`).
 - With Select, points are selectable (click, Shift/Cmd, marquee) and can be moved, deleted, copied, pasted (overwriting the pasted span) and duplicated, one undo step each.
+- The edit keys (Select all, Copy, Delete…) act on a lane only after a press in it. A press on the notes or the velocity lane, or opening another part, gives them back to the notes.
 - A lane header has a close target and a right-click menu with *Remove controller lane*; removal keeps the controller data in the part.
 
 ## Evidence
