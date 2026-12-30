@@ -364,6 +364,162 @@ static void checkKeybedAudition(const juce::File& directory)
     std::cout << "UI08 keybed audition render PASS; listening NOT VERIFIED\n";
 }
 
+// D155: the notes pressed, moved in pitch or drawn in the note area sound on their own tracks, and nothing hangs.
+static void checkNotePreview(const juce::File& directory)
+{
+    struct PreviewInstrument : composer::HeldNoteInstrument
+    {
+        std::array<std::atomic<int>, 128> down {};
+        std::atomic<int> ons { 0 }, velocity { 0 };
+        void processBlock(juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi) override
+        {
+            audio.clear();
+            for (const auto item : midi)
+            {
+                const auto message = item.getMessage();
+                if (message.isAllNotesOff()) for (auto& count : down) count = 0;
+                else if (message.isNoteOn()) { ++down[(size_t) message.getNoteNumber()]; ++ons; velocity = message.getVelocity(); }
+                else if (message.isNoteOff() && down[(size_t) message.getNoteNumber()] > 0) --down[(size_t) message.getNoteNumber()]; // an all-notes-off may come first
+            }
+        }
+        std::vector<int> held() const
+        {
+            std::vector<int> result;
+            for (int pitch = 0; pitch < 128; ++pitch) if (down[(size_t) pitch] != 0) result.push_back(pitch);
+            return result;
+        }
+    };
+    using Pitches = std::vector<int>;
+    ProjectSession session(directory.getChildFile("NotePreview"));
+    te::Engine* engine = nullptr;
+    for (auto* candidate : te::Engine::getEngines())
+        if (!candidate->getActiveEdits().getEdits().isEmpty()) { engine = candidate; break; }
+    require(engine != nullptr, "D155: the session engine");
+    std::vector<PreviewInstrument*> instruments;
+    engine->getPluginManager().createPluginInstance = [&](const juce::PluginDescription& description, double, int, juce::String&)
+        -> std::unique_ptr<juce::AudioPluginInstance>
+    {
+        if (description.name != "D08 test instrument") return {};
+        auto instance = std::make_unique<PreviewInstrument>();
+        instruments.push_back(instance.get());
+        return instance;
+    };
+    juce::PluginDescription description;
+    HeldNoteInstrument().fillInPluginDescription(description);
+    session.setNotePreview(true);
+    require(session.addTrack().wasOk(), "D155: a second track");
+    std::vector<juce::ValueTree> parts, low, high;
+    for (int track = 0; track < 2; ++track)
+    {
+        require(session.selectTrack(track) && session.addPart(track, 0).wasOk(), "D155: a part per track");
+        parts.push_back(session.selectedPart());
+        require(session.loadInstrument(description).wasOk() && (int) instruments.size() == track + 1, "D155: an instrument per track");
+        require(session.addNotes(track == 0 ? std::vector<NoteValue> { { 1, 1, 60, 90 }, { 2, 1, 64, 70 }, { 4, 1, 60, 50 } }
+                                            : std::vector<NoteValue> { { 6, 1, 67, 40 } }, track == 0 ? low : high).wasOk(), "D155: notes");
+    }
+    require(session.selectParts(parts, parts[0]), "D155: both parts open");
+    auto* edit = engine->getActiveEdits().getEdits()[0];
+    const te::HostedAudioDeviceInterface::Parameters params {
+        .sampleRate = 44100.0, .blockSize = 512, .useMidiDevices = false, .inputChannels = 0, .outputChannels = 2 };
+    auto player = te::test_utilities::createEnginePlayer(*edit, params);
+    PianoRoll roll(session);
+    roll.setSize(1200, 700);
+    roll.refresh();
+    juce::Component* canvas = nullptr;
+    for (auto* child : roll.getChildren())
+        if (auto* viewport = dynamic_cast<juce::Viewport*>(child)) canvas = viewport->getViewedComponent();
+    require(canvas != nullptr, "D155: the note area");
+    const auto event = [canvas](juce::Point<float> point, int mods = 0)
+    {
+        return juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), point,
+            juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier | mods), 1.0f, 0, 0, 0, 0,
+            canvas, canvas, juce::Time::getCurrentTime(), point, juce::Time::getCurrentTime(), 1, false);
+    };
+    const auto zoom = session.viewZoom();
+    const auto at = [&zoom](double start, int pitch) // the middle of a one-beat note
+    { return juce::Point<float>((float) ((start + 0.5) * zoom.rollPixelsPerQuarter), (127.5f - (float) pitch) * (float) zoom.rollRowHeight); };
+    const auto sounds = [&](const Pitches& first, const Pitches& second, const char* what)
+    {
+        player->process(512);
+        if (instruments[0]->held() != first || instruments[1]->held() != second)
+            for (const auto* instrument : instruments)
+                for (const auto pitch : instrument->held()) std::cerr << "track " << (instrument == instruments[1]) << " holds " << pitch << '\n';
+        require(instruments[0]->held() == first && instruments[1]->held() == second, what);
+    };
+    sounds({}, {}, "D155: silent before a press");
+    const bool couldUndo = session.canUndo(), wasModified = session.isModified();
+
+    canvas->mouseDown(event(at(1, 60)));
+    sounds({ 60 }, {}, "D155: a pressed note sounds");
+    require(instruments[0]->velocity == 90 && session.auditionedPitches()[60], "D155: at its own velocity, with its key lit");
+    canvas->mouseUp(event(at(1, 60)));
+    sounds({}, {}, "D155: release silences it");
+
+    auto all = low; all.insert(all.end(), high.begin(), high.end());
+    roll.setSelectedNotes(all);
+    int before = instruments[0]->ons;
+    canvas->mouseDown(event(at(2, 64)));
+    sounds({ 60, 64 }, { 67 }, "D155: a selected note sounds the whole selection, each note on its own track");
+    require(instruments[0]->ons == before + 2, "D155: a repeated pitch sounds once");
+    canvas->mouseUp(event(at(2, 64)));
+    sounds({}, {}, "D155: release silences every track");
+    canvas->mouseDown(event(at(2, 64), juce::ModifierKeys::shiftModifier));
+    sounds({}, {}, "D155: a Shift press that deselects is silent");
+    canvas->mouseUp(event(at(2, 64), juce::ModifierKeys::shiftModifier));
+    require(session.canUndo() == couldUndo && session.isModified() == wasModified, "D155: a preview leaves document and history untouched");
+
+    roll.setSelectedNotes({});
+    canvas->mouseDown(event(at(2, 64)));
+    player->process(512);
+    before = instruments[0]->ons;
+    canvas->mouseDrag(event(at(3, 64)));
+    sounds({ 64 }, {}, "D155: a move in time keeps the note");
+    require(instruments[0]->ons == before, "D155: without retriggering it");
+    canvas->mouseDrag(event(at(2, 65)));
+    sounds({ 65 }, {}, "D155: a move in pitch sounds the new pitch only");
+    roll.cancelGesture();
+    sounds({}, {}, "D155: a cancelled drag leaves nothing sounding");
+    canvas->mouseUp(event(at(2, 65)));
+
+    roll.setTool(PianoRoll::Tool::draw);
+    canvas->mouseDown(event(at(8, 62)));
+    sounds({ 62 }, {}, "D155: a drawn note sounds");
+    canvas->mouseUp(event(at(8, 62)));
+    sounds({}, {}, "D155: and stops on release");
+    roll.setTool(PianoRoll::Tool::paint);
+    canvas->mouseDown(event(at(10, 62)));
+    player->process(512);
+    before = instruments[0]->ons;
+    canvas->mouseDrag(event(at(12, 62)));
+    sounds({ 62 }, {}, "D155: a painted note sounds");
+    require(instruments[0]->ons > before, "D155: the same pitch in the next cell sounds again");
+    canvas->mouseUp(event(at(12, 62)));
+    roll.setTool(PianoRoll::Tool::erase);
+    canvas->mouseDown(event(at(1, 60)));
+    sounds({}, {}, "D155: Erase is silent");
+    roll.cancelGesture();
+    roll.setTool(PianoRoll::Tool::select);
+
+    canvas->mouseDown(event(at(1, 60)));
+    sounds({ 60 }, {}, "D155: sounding before the switch");
+    session.setNotePreview(false);
+    sounds({}, {}, "D155: switching off releases it");
+    canvas->mouseUp(event(at(1, 60)));
+    canvas->mouseDown(event(at(1, 60)));
+    require(session.auditionKeyDown(64, 100).wasOk(), "D155: a silenced key is no error");
+    sounds({}, {}, "D155: off, notes and keys are silent");
+    canvas->mouseUp(event(at(1, 60)));
+    session.setNotePreview(true);
+    // A key plays the track that is selected now, not the one the last key played.
+    require(session.auditionKeyDown(64, 100).wasOk(), "D155: a key on the first track");
+    session.auditionKeyUp(64);
+    require(session.selectTrack(1) && session.auditionKeyDown(64, 100).wasOk(), "D155: a key on the second track");
+    sounds({}, { 64 }, "D155: the key follows the selected track");
+    session.stop();
+    sounds({}, {}, "D155: Stop releases a held preview");
+    std::cout << "D155 note preview render PASS; listening NOT VERIFIED\n";
+}
+
 // D59.3a: an instrument rack in the Plugin slot sounds when played live: the slot's instrument
 // wrapped in a rack, and an instrument chosen while the slot holds a rack. Notes are injected live,
 // as the keybed and a MIDI input deliver them, with the transport stopped.
@@ -1273,6 +1429,7 @@ int main(int argc, char** argv)
         checkMetronomeAudio(directory);
         checkCountInAudio(directory);
         checkKeybedAudition(directory);
+        checkNotePreview(directory);
         checkInstrumentRackLive(directory);
         directory.deleteRecursively();
         std::cout << "Transport PASS\n";

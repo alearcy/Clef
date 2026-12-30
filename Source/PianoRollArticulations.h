@@ -187,9 +187,9 @@ struct PianoRoll::Articulations : juce::Component, juce::SettableTooltipClient, 
     {
         g.fillAll(palette::canvas);
         g.setColour(palette::surface); g.fillRect(0, 0, getWidth(), headerHeight);
-        style::drawDisclosure(g, juce::Rectangle<float>(16.0f, 16.0f).withCentre({ 10.0f, 12.0f }), !folded(), palette::secondary);
+        style::drawDisclosure(g, juce::Rectangle<float>(16.0f, 16.0f).withCentre({ owner.keyWidth + 10.0f, 12.0f }), !folded(), palette::secondary);
         g.setColour(palette::text); g.setFont(style::font(11));
-        g.drawText(heading, 24, 0, std::max(0, getWidth() - 32), headerHeight, juce::Justification::centredLeft);
+        g.drawText(heading, owner.keyWidth + 24, 0, std::max(0, getWidth() - owner.keyWidth - 32), headerHeight, juce::Justification::centredLeft);
         if (folded()) return;
         if (rows.empty())
         {
@@ -441,6 +441,6 @@ bool PianoRoll::canEditArticulations() const { return articulations && articulat
 bool PianoRoll::hasArticulationSelection() const { return articulationFocus() && !articulations->selected.empty(); }
 bool PianoRoll::canPasteArticulations() const { return articulationFocus() && !session.engineHost().clipboard->articulations.empty() && canEditArticulations(); }
 void PianoRoll::articulationCommand(int id) { articulations->command(id); }
-int PianoRoll::articulationHeight() const { return articulations ? articulations->height() : 0; }
+int PianoRoll::articulationHeight() const { return articulations ? std::max(Articulations::headerHeight, articulations->height()) : 0; }
 int PianoRoll::noteTop() const { return rulerHeight() + transposeRowExtent() + articulationHeight(); }
 juce::Component* PianoRoll::articulationLane() const { return articulations.get(); }

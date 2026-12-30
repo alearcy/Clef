@@ -4,7 +4,7 @@ kind: component
 kit: composer::style::TrackStateButton
 status: kit
 tokens: [panel, field, oxblood, accent, text]
-used-in: [track-header, channel-strip, mixer]
+used-in: [track-header, channel-strip, mixer, piano-roll]
 snapshot: snapshots/shared-controls.png, snapshots/monitor-states.png
 ---
 

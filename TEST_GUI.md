@@ -230,3 +230,10 @@ linked track and play its articulations. Change a channel while it plays: no not
 off. Solo a linked track: only its notes play. Freeze from a linked track, play, compare, unfreeze. Try Bounce in Place on one: it leads to Render.
 Link a track that has effects and sends, then unlink it: they are back. Delete the Kontakt track: the linked tracks say so and are silent; undo brings
 them back. Save, reopen, compare. Run the four commands from Commands search and assign a keystroke to one.
+
+## D155 — Note preview
+
+Follow [D155](Specs/D155-Note-Preview.md). With an instrument loaded, open a part in the Editor. Hold a note: it sounds until released. Select a chord
+and press one of its notes: the chord sounds. Drag up and down: each new pitch sounds and none hangs. Draw a note, paint a few. Open parts of two
+tracks, select notes of both and press one: each plays its own instrument. Click the speaker above the keybed: notes and keys are silent, the chord
+lane still sounds. Quit and reopen: the switch is as left. Hide the articulation lanes: the speaker stays. Assign a keystroke to **Toggle note preview**.

@@ -4,9 +4,9 @@ kind: view
 kit: paintKeybed, keybedKeyBounds, paintPitchRows, pitchRowBounds, paintKeyRows, paintScaleMark, paintRollGrid, paintRollRuler, paintPlayhead, paintNote
 status: mixed
 source: [Source/PianoRoll*, Source/PianoRoll.h]
-components: [note, range-overlay, shadows, scroll-zoom-bars]
+components: [track-state-button, note, range-overlay, shadows, scroll-zoom-bars]
 views: [timeline-rulers, controller-lanes, articulation-band, tool-row, midi-functions]
-snapshot: snapshots/ui17-editor.png, snapshots/piano-roll.png, snapshots/piano-roll-harmony.png, snapshots/piano-roll-build.png, snapshots/piano-roll-fold.png, snapshots/midi-functions.png, snapshots/step-input.png
+snapshot: snapshots/ui17-editor.png, snapshots/piano-roll.png, snapshots/piano-roll-harmony.png, snapshots/piano-roll-build.png, snapshots/piano-roll-fold.png, snapshots/midi-functions.png, snapshots/step-input.png, snapshots/note-preview-on.png, snapshots/note-preview-off.png
 ---
 
 # Piano roll
@@ -34,6 +34,10 @@ selected notes of each pitch in a part into one, first start to last end, first 
   A sounding key lights in the track colour; the pointer's pitch gets a weaker `accent` fill. The
   keybed auditions on the selected track's instrument, left edge loudest, right edge softest.
   Inline (D49) keybeds are 20 wide with `compactLabels`.
+- **Note preview** (D155): a 24 × 24 [speaker](../components/track-state-button.md) at the right end of the key column,
+  in the 24-pixel row above the keybed; wave and `accent` on, X off. On, a pressed, pitch-dragged or drawn
+  note sounds (a selected one with the whole selection); off, notes and keybed are silent. The row stays with the button only
+  while the articulation lanes are hidden.
 - **Grid**: rows carry the pitch class (white-key rows lighter, black-key rows on `canvas`); seals at
   E–F and B–C, the B–C one darker as the only octave rule. Pitch rows 12 by default (6–24).
 - **Notes**: see [note](../components/note.md). The selected part's end is a vertical line with a

@@ -462,6 +462,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
     rollScaleButton.setClickingTogglesState(false);
     rollScaleButton.setColour(juce::TextButton::buttonOnColourId, palette::content);
     rollScaleButton.onClick = [this] { commands.invoke(command::toggleScaleRows); };
+    roll.onNotePreview = [this] { commands.invoke(command::toggleNotePreview); };
     roll.onFoldMenu = [this](juce::Component& button)
     {
         juce::PopupMenu menu;
@@ -760,6 +761,9 @@ void MainComponent::syncHarmonyControls()
     roll.syncFoldButton();
     roll.foldButton.setTooltip(withShortcut("Fold the pitch rows: Off, Scale or Used notes", commands.shortcut(command::foldToScale), " (Scale ", ")"));
     rollScaleButton.setToggleState(view.scaleRows, juce::dontSendNotification);
+    roll.notePreviewButton.setToggleState(session.notePreview(), juce::dontSendNotification);
+    roll.notePreviewButton.setTooltip(withShortcut(session.notePreview() ? "Note preview: on" : "Note preview: off",
+                                                   commands.shortcut(command::toggleNotePreview)));
     rollScaleButton.setTooltip(withShortcut("Shade rows outside the scale and mark in-scale keys", commands.shortcut(command::toggleScaleRows)));
     rollHarmony.setText(roll.harmonyReadout(), juce::dontSendNotification);
 }

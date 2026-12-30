@@ -240,6 +240,9 @@ public:
     juce::TextButton foldButton;
     std::function<void(juce::Component&)> onFoldMenu;
     void syncFoldButton();
+    // D155: the note preview switch above the keybed; the host runs the registry command.
+    style::TrackStateButton notePreviewButton { style::TrackStateButton::Kind::monitor };
+    std::function<void()> onNotePreview;
     void toggleScaleRows();
     void toggleTransposeRow();
     // The rows shown, top to bottom (all 128 with no fold).
@@ -364,6 +367,10 @@ private:
     // only: the session injects the live note and nothing enters the model or the history.
     void auditionKeyAt(juce::Point<float> keybedPoint);
     void endAudition();
+    // D155: a press in the note area sounds these notes, each on its own part's track, until the gesture ends;
+    // the same pitches again leave them sounding.
+    void previewNotes(const std::vector<NoteEdit>&);
+    void endNotePreview();
     // Pitch under a keybed point: black keys win over the white deck they lie on.
     int keybedPitchAt(juce::Point<float>) const;
     // Hover cue: the pitch row under the pointer in the note area, -1 outside it.
@@ -457,6 +464,7 @@ private:
     std::array<bool, 128> sounding {};
     // The key a pointer press is currently holding down, and the pitch row under the pointer.
     int auditionPitch = -1, hoverPitch = -1;
+    std::vector<ProjectSession::AuditionNote> previewed; // D155: what the gesture sounds
     // Last painted grid cell, so a paint stroke adds one note per cell crossed.
     double paintCell = -1;
     int paintPitch = -1;

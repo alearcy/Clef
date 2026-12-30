@@ -336,6 +336,13 @@ void MainComponent::initialiseCommands()
         "The selected notes (else the selected MIDI parts) down one degree of the scale in force at each note", {},
         [this] { transposeStep(-1, 0, true); }, functionAvailable);
     const auto rollView = [this](std::function<void()> change) { return [this, change] { change(); syncHarmonyControls(); }; };
+    add(command::toggleNotePreview, "Toggle note preview", "Piano Roll",
+        "Hear notes and keys as they are clicked, moved in pitch or drawn in the MIDI editor", {},
+        rollView([this]
+        {
+            session.setNotePreview(!session.notePreview());
+            showStatus(session.notePreview() ? "Note preview on" : "Note preview off");
+        }));
     add(command::toggleScaleRows, "Toggle scale rows", "Chords",
         "Shade the piano-roll rows outside the scale in force and mark the in-scale keys on the keybed", {},
         rollView([this] { roll.toggleScaleRows(); }), editable);

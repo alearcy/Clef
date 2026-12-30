@@ -47,10 +47,14 @@ PianoRoll::PianoRoll(ProjectSession& s) : session(s)
         addAndMakeVisible(component);
     addChildComponent(*partColumn);
     addAndMakeVisible(*articulations);
+    notePreviewButton.setTitle("Note preview");
+    notePreviewButton.onClick = [this] { if (onNotePreview) onNotePreview(); };
+    addAndMakeVisible(notePreviewButton); // over the articulation header's key column
     refresh();
 }
 PianoRoll::~PianoRoll()
 {
+    endNotePreview();
     scrollBars.reset();
     viewport->setViewedComponent(nullptr, false);
 }
@@ -58,6 +62,11 @@ PianoRoll::~PianoRoll()
 void PianoRoll::paint(juce::Graphics& g)
 {
     g.fillAll(palette::canvas);
+    if (!articulationsShown()) // D155: the row keeps the note preview switch
+    {
+        g.setColour(palette::surface);
+        g.fillRect(columnLeft(), rulerHeight() + transposeRowExtent(), getWidth() - columnLeft(), articulationHeight());
+    }
     g.setColour(palette::secondary);
     g.setFont(11.0f);
     g.setOrigin(columnLeft(), 0);
@@ -300,6 +309,25 @@ void PianoRoll::endAudition()
     session.auditionKeyUp(pitch);
     if (keyboard) keyboard->repaint();
 }
+void PianoRoll::previewNotes(const std::vector<NoteEdit>& notes)
+{
+    std::vector<ProjectSession::AuditionNote> next;
+    next.reserve(notes.size());
+    for (const auto& note : notes) // a note being drawn has no identity yet: it goes into the active part
+        next.push_back({ (note.identity.isValid() ? session.partOfNote(note.identity) : session.selectedPart()).getParent(),
+                         note.value.pitch, note.value.velocity });
+    if (std::equal(next.begin(), next.end(), previewed.begin(), previewed.end(),
+                   [](const auto& a, const auto& b) { return a.pitch == b.pitch && a.track == b.track; })) return;
+    previewed = std::move(next);
+    session.auditionNotes(previewed);
+    updateAtPlayhead(playheadBeat + session.editorOriginInBeats());
+}
+void PianoRoll::endNotePreview()
+{
+    if (previewed.empty()) return;
+    previewed.clear();
+    session.auditionKeyUpAll();
+}
 bool PianoRoll::isInterestedInDragSource(const SourceDetails& details)
 {
     return session.selectedPart().isValid() && !ChordLane::draggedChords(details.description).empty();
@@ -402,6 +430,8 @@ void PianoRoll::resized()
     // D06.3 follow-up: Fold sits by the keys, in the column beside the ruler's bars row.
     if (!timelineLock) foldButton.setBounds(column + 4, 3, std::min(86, keyWidth - 40), rulerBase - 8); // D121: locked, the host's tool row holds it
     articulations->setBounds(column, rulerHeight() + transposeRowExtent(), keyWidth + viewport->getMaximumVisibleWidth(), articulationHeight());
+    notePreviewButton.setBounds(column + keyWidth - Articulations::headerHeight - 4, articulations->getY(),
+                                Articulations::headerHeight, Articulations::headerHeight);
     const auto laneWidth = viewport->getMaximumVisibleWidth();
     laneRects.assign(lanes.size(), {});
     int cursor = getHeight() - stack;
@@ -881,6 +911,7 @@ void PianoRoll::rebuildLanes()
 }
 void PianoRoll::refresh()
 {
+    endNotePreview();
     // D48: the session owns the zoom, so a reopened document brings its own.
     if (!(zoomGlide && zoomGlide->moving())) // UI13: a glide in flight lands on the session's zoom itself
     {
@@ -1092,6 +1123,7 @@ void PianoRoll::beginPaint(const juce::MouseEvent& e)
     paintPitch = pitch;
     gesture = Gesture::paint;
     selectionChanged();
+    previewNotes(preview);
 }
 void PianoRoll::extendPaint(const juce::MouseEvent& e)
 {
@@ -1112,6 +1144,8 @@ void PianoRoll::extendPaint(const juce::MouseEvent& e)
     paintPitch = pitch;
     preview.push_back({ {}, { start, duration, pitch, 80 } });
     selectionChanged();
+    endNotePreview(); // the same pitch in the next cell sounds again
+    previewNotes({ preview.back() });
 }
 void PianoRoll::leaveArticulations() { if (articulations) { articulations->focused = false; articulations->repaint(); } }
 void PianoRoll::focusEditor() { leaveArticulations(); if (isShowing()) canvas->grabKeyboardFocus(); }
@@ -1280,6 +1314,7 @@ void PianoRoll::beginDraw(const juce::MouseEvent& e)
     selection.clear();
     gesture = Gesture::draw;
     selectionChanged();
+    previewNotes(preview);
 }
 void PianoRoll::report(const juce::Result& result)
 {
@@ -1288,6 +1323,7 @@ void PianoRoll::report(const juce::Result& result)
 }
 void PianoRoll::commitGesture()
 {
+    endNotePreview(); // before the edit, on the tracks that sounded
     // UI13: what a drag placed is already drawn where it lands; only erase fades its notes out.
     noteFadesHeld = gesture != Gesture::erase && gesture != Gesture::none && gesture != Gesture::marquee;
     auto result = juce::Result::ok();
@@ -1370,6 +1406,7 @@ void PianoRoll::commitGesture()
 }
 void PianoRoll::cancelGesture()
 {
+    endNotePreview();
     cancelPartResize();
     if (ruler) ruler->cancelLocator();
     if (articulations) articulations->cancel();

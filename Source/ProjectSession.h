@@ -263,6 +263,13 @@ public:
     juce::Result auditionKeyDown(int pitch, int velocity);
     void auditionKeyUp(int pitch);
     void auditionKeyUpAll();
+    // D155: the notes a press in the note area sounds together, each on its own track, in place of whatever
+    // was held. A pitch repeated on one track sounds once, at its highest velocity; a track that cannot sound is skipped.
+    struct AuditionNote { juce::ValueTree track; int pitch = 60, velocity = 100; };
+    void auditionNotes(const std::vector<AuditionNote>&);
+    // D155: the application setting behind both; off, notes and keybed are silent and anything held is released.
+    bool notePreview() const;
+    void setNotePreview(bool);
     std::array<bool, 128> auditionedPitches() const; // Keybed lights only.
     bool canPlay() const;
     juce::Result play();
@@ -1947,10 +1954,11 @@ private:
     std::unique_ptr<LiveInputFeedback> liveFeedback;
     std::vector<tracktion::PhysicalMidiInputDevice*> liveFeedbackDevices;
     juce::String liveFeedbackInput;
-    // Keybed audition: the pitches a pointer press is holding down, and the live-input source that
-    // told the track's instrument about them. Never musical state and never part of the history.
-    std::array<bool, 128> auditioned {};
-    juce::ValueTree auditionTrack;
+    // Keybed and note audition: the notes a pointer press is holding down, and the live-input source that
+    // told each track's instrument about them. Never musical state and never part of the history.
+    std::vector<AuditionNote> auditioned;
+    juce::Result auditionReady(tracktion::AudioTrack*);
+    void auditionNoteOn(tracktion::AudioTrack&, int pitch, int velocity);
     tracktion::MPESourceID auditionSource = tracktion::createUniqueMPESourceID();
     void syncLiveInputFeedback();
     void detachLiveInputFeedback();

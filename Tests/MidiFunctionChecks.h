@@ -250,6 +250,26 @@ struct MidiFunctionChecks
                     "D102 actions are registered with no default key");
         }
 
+        // D155: the note preview switch above the keybed is a registry action and an application setting.
+        {
+            s.setNotePreview(true);
+            main.refresh();
+            const auto* entry = main.commands.find(command::toggleNotePreview);
+            require(entry && entry->category == "Piano Roll" && entry->defaults.isEmpty(), "D155: a registry action");
+            auto& button = main.roll.notePreviewButton;
+            const auto keys = main.roll.keybedBounds();
+            require(button.isVisible() && button.getToggleState() && button.getRight() <= keys.getRight() && button.getX() >= keys.getX()
+                        && button.getBottom() <= keys.getY(), "D155: the switch sits above the keybed, lit");
+            const auto undoDepth = depth(main.session);
+            button.onClick();
+            require(!s.notePreview() && !button.getToggleState() && button.getTooltip().startsWith("Note preview: off"), "D155: the button turns it off");
+            require(main.commands.invoke(command::articulationShow) && !main.roll.articulationsShown()
+                        && button.isVisible() && button.getBottom() <= main.roll.keybedBounds().getY(), "D155: it stays with the articulations hidden");
+            require(main.commands.invoke(command::articulationShow) && main.roll.articulationsShown(), "D155: articulations back");
+            require(main.commands.invoke(command::toggleNotePreview) && s.notePreview() && button.getToggleState()
+                        && depth(main.session) == undoDepth, "D155: the command turns it on, outside the history");
+        }
+
         // Layout (D121): the drawer at the editor's left edge under the roll's header rows; the keybed after it.
         auto& drawer = main.functionsDrawer;
         require(drawer.isVisible() && drawer.getWidth() == MidiFunctionsDrawer::expandedWidth && drawer.getX() == main.roll.getX()

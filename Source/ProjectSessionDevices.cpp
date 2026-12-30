@@ -205,7 +205,9 @@ std::array<bool, 128> ProjectSession::liveSoundingPitches() const
 
 std::array<bool, 128> ProjectSession::auditionedPitches() const
 {
-    return auditioned;
+    std::array<bool, 128> result {};
+    for (const auto& note : auditioned) result[(size_t) note.pitch] = true;
+    return result;
 }
 juce::Result ProjectSession::selectAllAudioChannels(bool inputs)
 {

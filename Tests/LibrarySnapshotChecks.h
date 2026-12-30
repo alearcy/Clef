@@ -307,6 +307,13 @@ struct LibrarySnapshotChecks
             const auto rollArea = roll.getBounds().withTop(rollHost.rollScaleButton.getY() - 8)
                                       .withRight(rollHost.closeEditorButton.getRight() + 8).withBottom(roll.getY() + 420);
             write(band(rollArea), folder, "piano-roll-harmony.png");
+            // D155: the switch above the keybed, off, over an open and a hidden articulation block.
+            rollHost.commands.invoke(command::toggleNotePreview);
+            const auto keysArea = roll.keybedBounds() + roll.getPosition();
+            const auto previewArea = keysArea.withTop(keysArea.getY() - 52).withWidth(440).withHeight(264);
+            write(band(previewArea), folder, "note-preview-off.png");
+            rollHost.commands.invoke(command::toggleNotePreview);
+            write(band(previewArea), folder, "note-preview-on.png");
             juce::Component* canvas = nullptr;
             for (auto* child : roll.getChildren())
                 if (auto* viewport = dynamic_cast<juce::Viewport*>(child)) canvas = viewport->getViewedComponent();

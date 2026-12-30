@@ -824,6 +824,7 @@ juce::Result ProjectSession::newComposition(bool starterPianoPart)
         transpose::Registry::instance().clear();
     }
     chordAuditioned.clear();
+    auditioned.clear();
     armMacroMap({}, {}); // D59.2: map mode listens to the old edit's parameters
     automationTouch.reset(); lastTouched = nullptr; // D61: the touch watcher listens to the old edit
     endTrackStateGesture(); tapSequence.reset(); tapInhibitor.reset(); // F06: no undo hold may outlive the old edit

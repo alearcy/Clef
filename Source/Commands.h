@@ -294,6 +294,8 @@ enum ID
     orchestrate, showOrchestra, orchestraWrite, orchestraLinkAgain, orchestraRemove, orchestraClearCorrections,
     orchestraGiveVoice1, orchestraGiveVoice8 = orchestraGiveVoice1 + 7,
     orchestraTranscribeAgain,
+    // D155: the MIDI editor's note and keybed preview.
+    toggleNotePreview,
 };
 
 inline constexpr std::array<int, 5> trackHeightIds { trackMicro, trackMini, trackNormal, trackBig, trackJumbo };

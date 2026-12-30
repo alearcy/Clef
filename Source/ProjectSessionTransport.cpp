@@ -76,12 +76,19 @@ void ProjectSession::receiveTapMidi(const juce::MidiMessage& m)
     tapTempo(stamp);
 }
 
-juce::Result ProjectSession::auditionKeyDown(int pitch, int velocity)
+bool ProjectSession::notePreview() const
 {
-    if (edit == nullptr || !juce::isPositiveAndBelow(pitch, 128))
-        return juce::Result::fail("Select a part before auditioning its keys.");
-    auto* targetTrack = resolveTrack(auditionTrack);
-    if (targetTrack == nullptr) targetTrack = selectedTrack();
+    return engine->getPropertyStorage().getPropertiesFile().getBoolValue("notePreview", true);
+}
+void ProjectSession::setNotePreview(bool on)
+{
+    auto& properties = engine->getPropertyStorage().getPropertiesFile();
+    properties.setValue("notePreview", on);
+    properties.saveIfNeeded();
+    if (!on) auditionKeyUpAll();
+}
+juce::Result ProjectSession::auditionReady(te::AudioTrack* targetTrack)
+{
     if (targetTrack == nullptr) return juce::Result::fail("Select a track before auditioning its keys.");
     if (instrumentSlot(targetTrack) == nullptr && midiRoute(*targetTrack).isEmpty())
         return juce::Result::fail("Load an instrument on this track to hear the keys.");
@@ -89,34 +96,70 @@ juce::Result ProjectSession::auditionKeyDown(int pitch, int velocity)
     // The graph has to exist before a live note can travel through it; this is the same allocation
     // Play performs, so a press never waits for a first transport start. A context already allocated
     // by the host (a rendered graph) is used as it is, so auditioning never needs its own device.
-    auto& transport = edit->getTransport();
-    if (transport.getCurrentPlaybackContext() == nullptr)
+    if (edit->getTransport().getCurrentPlaybackContext() == nullptr)
     {
         if (const auto result = initialisePlayback(); result.failed()) return result;
         allocatePlayback();
     }
+    return juce::Result::ok();
+}
+void ProjectSession::auditionNoteOn(te::AudioTrack& targetTrack, int pitch, int velocity)
+{
+    const auto clamped = juce::jlimit(1, 127, velocity);
+    targetTrack.injectLiveMidiMessage(juce::MidiMessage::noteOn(1, pitch, (juce::uint8) clamped), auditionSource);
+    auditioned.push_back({ targetTrack.state, pitch, clamped });
+}
+juce::Result ProjectSession::auditionKeyDown(int pitch, int velocity)
+{
+    if (!notePreview()) return juce::Result::ok();
+    if (edit == nullptr || !juce::isPositiveAndBelow(pitch, 128))
+        return juce::Result::fail("Select a part before auditioning its keys.");
     // One key at a time: a glissando releases the previous key before the new one starts, so a press
     // can never leave a note hanging on the instrument.
     auditionKeyUpAll();
-    const auto clamped = juce::jlimit(1, 127, velocity);
-    targetTrack->injectLiveMidiMessage(juce::MidiMessage::noteOn(1, pitch, (juce::uint8) clamped), auditionSource);
-    auditioned[(size_t) pitch] = true;
-    auditionTrack = targetTrack->state;
+    auto* targetTrack = selectedTrack();
+    if (const auto result = auditionReady(targetTrack); result.failed()) return result;
+    auditionNoteOn(*targetTrack, pitch, velocity);
     return juce::Result::ok();
 }
-
+void ProjectSession::auditionNotes(const std::vector<AuditionNote>& notes)
+{
+    auditionKeyUpAll();
+    if (edit == nullptr || !notePreview()) return;
+    std::vector<AuditionNote> wanted;
+    for (const auto& note : notes)
+    {
+        if (!juce::isPositiveAndBelow(note.pitch, 128)) continue;
+        const auto same = std::find_if(wanted.begin(), wanted.end(), [&](const auto& w) { return w.pitch == note.pitch && w.track == note.track; });
+        if (same == wanted.end()) wanted.push_back(note);
+        else same->velocity = std::max(same->velocity, note.velocity);
+    }
+    std::vector<std::pair<juce::ValueTree, te::AudioTrack*>> targets; // null: this track cannot sound
+    for (const auto& note : wanted)
+    {
+        auto found = std::find_if(targets.begin(), targets.end(), [&](const auto& t) { return t.first == note.track; });
+        if (found == targets.end())
+        {
+            auto* target = resolveTrack(note.track);
+            if (auditionReady(target).failed()) target = nullptr;
+            found = targets.insert(targets.end(), { note.track, target });
+        }
+        if (found->second != nullptr) auditionNoteOn(*found->second, note.pitch, note.velocity);
+    }
+}
 void ProjectSession::auditionKeyUp(int pitch)
 {
-    if (!juce::isPositiveAndBelow(pitch, 128) || !auditioned[(size_t) pitch]) return;
-    auditioned[(size_t) pitch] = false;
-    if (auto* targetTrack = resolveTrack(auditionTrack))
-        targetTrack->injectLiveMidiMessage(juce::MidiMessage::noteOff(1, pitch), auditionSource);
+    std::erase_if(auditioned, [&](const auto& note)
+    {
+        if (note.pitch != pitch) return false;
+        if (auto* targetTrack = resolveTrack(note.track))
+            targetTrack->injectLiveMidiMessage(juce::MidiMessage::noteOff(1, pitch), auditionSource);
+        return true;
+    });
 }
-
 void ProjectSession::auditionKeyUpAll()
 {
-    for (int pitch = 0; pitch < 128; ++pitch) auditionKeyUp(pitch);
-    auditionTrack = {};
+    while (!auditioned.empty()) auditionKeyUp(auditioned.back().pitch);
 }
 void ProjectSession::updateRecordingPreview()
 {

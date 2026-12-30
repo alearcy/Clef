@@ -316,7 +316,7 @@ struct PianoRoll::Canvas : juce::Component
         // With Draw or Paint a modified press on empty grid starts the stroke: the chord follows in the drag.
         const bool chordStroke = owner.chordModifier(e.mods) && (owner.tool == Tool::draw || owner.tool == Tool::paint);
         if (e.mods.isPopupMenu() && !chordStroke) { owner.popupNoteMenu(e); return; }
-        grabKeyboardFocus();
+        if (isShowing()) grabKeyboardFocus();
         owner.cancelGesture();
         owner.down = e.position;
         if (owner.tool == Tool::erase)
@@ -368,6 +368,7 @@ struct PianoRoll::Canvas : juce::Component
             else if (e.position.x >= bounds.getRight() - handle) owner.gesture = Gesture::resize;
             else owner.gesture = Gesture::move;
             owner.selectionChanged();
+            owner.previewNotes(owner.starting);
             return;
         }
         if (owner.tool == Tool::paint && !e.mods.isShiftDown())
@@ -407,6 +408,7 @@ struct PianoRoll::Canvas : juce::Component
                     owner.quantise(owner.anchor.start + dx, e.mods.isAltDown()) - owner.anchor.start,
                     owner.pitchRowsAbove(owner.anchor.pitch, juce::roundToInt((owner.down.y - e.position.y) / owner.rowHeight)) - owner.anchor.pitch,
                     owner.session.editorOriginInBeats());
+                owner.previewNotes(owner.preview);
                 break;
             case Gesture::resize:
                 owner.preview = resizedNotes(owner.starting, owner.session.editorLengthInBeats(),
