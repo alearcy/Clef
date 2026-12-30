@@ -41,6 +41,7 @@ Settings settingsOf(const juce::ValueTree& item)
     s.alignMs = juce::jlimit(leastAlignMs, mostAlignMs, static_cast<double>(item.getProperty(alignMsID, s.alignMs)));
     return s;
 }
+Expression expressionOf(const juce::ValueTree& item) { return { on(item, classifyID, true), on(item, dynamicsID, true), on(item, levelsID, true) }; }
 // What a part holds, for telling whether a written part was edited since.
 juce::String contentStamp(const te::MidiClip& part)
 {
@@ -50,6 +51,12 @@ juce::String contentStamp(const te::MidiClip& part)
     for (auto* note : part.getSequence().getNotes())
         rows.push_back(beats(note->getStartBeat().inBeats()) + "," + beats(note->getLengthBeats().inBeats()) + "," + juce::String(note->getNoteNumber())
                        + "," + juce::String(note->getVelocity()));
+    for (auto* event : part.getSequence().getControllerEvents())
+        rows.push_back("c" + juce::String(event->getType()) + "," + beats(event->getBeatPosition().inBeats()) + "," + juce::String(event->getControllerValue()));
+    std::vector<directions::Direction> changes;
+    directions::read(part.state, changes);
+    for (const auto& d : changes) rows.push_back("a" + beats(d.beat) + "," + d.abstract + (d.generated ? "" : d.row));
+    for (const auto& mark : dynamics::read(part.state)) rows.push_back("d" + beats(mark.beat) + "," + beats(mark.length) + "," + juce::String(mark.value));
     std::sort(rows.begin(), rows.end());
     for (const auto& row : rows) text << row << ";";
     text << beats(part.getPosition().getStart().inSeconds()) << "," << beats(part.getPosition().getLength().inSeconds());
@@ -228,10 +235,10 @@ juce::ValueTree Orchestra::heardTree(const Hearing& hearing, const juce::ValueTr
     // The corrected notes there were, by pitch: a note within doubledSeconds of one is that note.
     std::multimap<int, juce::ValueTree> corrected;
     if (before[fileID].toString() == region.file.getFileName())
-        for (const auto& note : before) if (number(note, noteRoleID, -1) >= 0) corrected.emplace(static_cast<int>(note[te::IDs::p]), note);
+        for (const auto& note : before) if (note.hasType(te::IDs::NOTE) && number(note, noteRoleID, -1) >= 0) corrected.emplace(static_cast<int>(note[te::IDs::p]), note);
+    const auto inFile = [&region](double partSeconds) { const auto at = partSeconds / region.stretch; return region.reversed ? region.fileTo - at : region.fileFrom + at; };
     const auto add = [&](const transcription::Note& note, bool out)
     {
-        const auto inFile = [&region](double partSeconds) { const auto at = partSeconds / region.stretch; return region.reversed ? region.fileTo - at : region.fileFrom + at; };
         const auto a = inFile(note.onset), b = inFile(note.offset);
         juce::ValueTree added(te::IDs::NOTE);
         added.setProperty(te::IDs::p, note.pitch, nullptr);
@@ -256,6 +263,19 @@ juce::ValueTree Orchestra::heardTree(const Hearing& hearing, const juce::ValueTr
     };
     for (const auto& note : hearing.result.notes) add(note, false);
     for (const auto& note : hearing.result.leftOut) add(note, true);
+    const auto& dynamics = hearing.result.dynamics;
+    for (size_t i = 0; i < dynamics.size(); ++i)
+    {
+        const auto& dynamic = dynamics[i];
+        const auto until = dynamic.hairpin() ? dynamic.time + dynamic.length : i + 1 < dynamics.size() ? dynamics[i + 1].time : (region.fileTo - region.fileFrom) * region.stretch;
+        const auto a = inFile(dynamic.time), b = inFile(until);
+        juce::ValueTree added(dynamicMarkID);
+        added.setProperty(fromID, std::min(a, b), nullptr);
+        added.setProperty(toID, std::max(a, b), nullptr);
+        added.setProperty(te::IDs::v, dynamic.hairpin() && region.reversed ? 1 - dynamic.value : dynamic.value, nullptr);
+        if (dynamic.hairpin()) added.setProperty(hairpinID, true, nullptr);
+        heard.appendChild(added, nullptr);
+    }
     return heard;
 }
 Orchestra::Derived Orchestra::derive(const juce::ValueTree& item, const juce::ValueTree& source) const
@@ -272,12 +292,13 @@ Orchestra::Derived Orchestra::derive(const juce::ValueTree& item, const juce::Va
         const auto from = part->getPosition().getStart();
         const auto first = tempo.toBeats(from).inBeats();
         std::vector<double> seconds; // from and to of each note, in the file, then where the part plays them now
-        for (const auto& note : heard) { seconds.push_back(note[fromID]); seconds.push_back(note[toID]); }
+        for (const auto& note : heard) if (note.hasType(te::IDs::NOTE)) { seconds.push_back(note[fromID]); seconds.push_back(note[toID]); }
         seconds = session.partSecondsOf(source, std::move(seconds));
         const auto beatAt = [&](size_t i) { return tempo.toBeats(from + te::TimeDuration::fromSeconds(seconds[i])).inBeats() - first; };
         size_t index = 0;
         for (const auto& note : heard)
         {
+            if (!note.hasType(te::IDs::NOTE)) continue;
             const auto a = beatAt(index), b = beatAt(index + 1);
             index += 2;
             const auto start = std::max(0.0, std::min(a, b)), end = std::min(result.length, std::max(a, b));
@@ -287,6 +308,7 @@ Orchestra::Derived Orchestra::derive(const juce::ValueTree& item, const juce::Va
             notes.push_back({ { start, end, pitch }, note[te::IDs::v], role < mostVoices ? role : -1 });
             result.notes.push_back({ note, start, end, pitch });
         }
+        result.marks = heardMarks(heard, source, result.length);
     }
     else for (const auto& note : session.notes(source))
     {
@@ -296,6 +318,8 @@ Orchestra::Derived Orchestra::derive(const juce::ValueTree& item, const juce::Va
         notes.push_back({ { start, end, note.value.pitch }, note.value.velocity, role >= 0 && role < mostVoices ? role : -1 });
         result.notes.push_back({ note.identity, start, end, note.value.pitch });
     }
+    if (!heardOf(item).isValid())
+        for (const auto& mark : dynamics::read(source)) if (mark.beat < result.length - voice::epsilon) result.marks.push_back(mark);
     result.voices = findVoices(notes, settingsOf(item), tempo.getBeatsPerSecondAt(part->getPosition().getStart()));
     for (size_t i = 0; i < result.notes.size(); ++i)
     {
@@ -306,6 +330,36 @@ Orchestra::Derived Orchestra::derive(const juce::ValueTree& item, const juce::Va
     }
     result.voices.leftOut += static_cast<int>(leftOut.size());
     result.notes.insert(result.notes.end(), leftOut.begin(), leftOut.end()); // after those the voices count
+    return result;
+}
+// The level heard, as notation in the part's beats. A part reversed since plays it backwards, its hairpins too.
+std::vector<dynamics::Mark> Orchestra::heardMarks(const juce::ValueTree& heard, const juce::ValueTree& source, double length) const
+{
+    const auto from = session.findAnyPart(source)->getPosition().getStart();
+    const auto& tempo = session.edit->tempoSequence;
+    std::vector<double> seconds;
+    for (const auto& dynamic : heard) if (dynamic.hasType(dynamicMarkID)) { seconds.push_back(dynamic[fromID]); seconds.push_back(dynamic[toID]); }
+    seconds = session.partSecondsOf(source, std::move(seconds));
+    std::vector<transcription::Dynamic> found;
+    std::optional<std::pair<double, int>> before; // the level that ended last before the part starts
+    size_t index = 0;
+    for (const auto& dynamic : heard)
+    {
+        if (!dynamic.hasType(dynamicMarkID)) continue;
+        const auto beatAt = [&](double at) { return tempo.toBeats(from + te::TimeDuration::fromSeconds(at)).inBeats() - tempo.toBeats(from).inBeats(); };
+        const auto a = beatAt(seconds[index]), b = beatAt(seconds[index + 1]);
+        index += 2;
+        const bool hairpin = on(dynamic, hairpinID, false);
+        const int value = dynamic[te::IDs::v];
+        const auto start = std::max(0.0, std::min(a, b)), end = std::min(length, std::max(a, b));
+        if (!hairpin && std::max(a, b) <= voice::epsilon && (!before || std::max(a, b) > before->first)) before = { std::max(a, b), value };
+        if (end - start <= voice::epsilon) continue; // outside the part
+        found.push_back({ start, hairpin ? end - start : 0.0, hairpin && a > b ? 1 - value : value });
+    }
+    std::stable_sort(found.begin(), found.end(), [](const auto& a, const auto& b) { return a.time < b.time; });
+    if (before && !found.empty() && found.front().hairpin()) found.insert(found.begin(), { 0.0, 0.0, before->second });
+    std::vector<dynamics::Mark> result;
+    for (const auto& dynamic : transcription::merged(found, 1.0)) result.push_back({ dynamic.time, dynamic.length, dynamic.value });
     return result;
 }
 std::vector<juce::ValueTree> Orchestra::notesFor(const Derived& derived, const Playing& playing) const
@@ -323,6 +377,127 @@ std::vector<juce::ValueTree> Orchestra::notesFor(const Derived& derived, const P
         result.push_back(std::move(note));
     }
     return result;
+}
+Orchestra::Splits::Splits(te::Edit& edit) : targets(directions::targets(edit)), parts(directions::parts(edit))
+{
+    parts.erase(std::remove_if(parts.begin(), parts.end(), [](const auto& part) { return part.changes.empty(); }), parts.end());
+}
+// D132 and D133 on what the player plays: after voices, octaves and range.
+Orchestra::Performed Orchestra::perform(const Derived& derived, const juce::ValueTree& item, const juce::ValueTree& player, const juce::ValueTree& track,
+                                        const Splits& splits) const
+{
+    Performed result;
+    result.notes = notesFor(derived, playingOf(player, track));
+    const auto wanted = expressionOf(item);
+    const auto* split = performance::splitOf(splits.targets, track);
+    if (split != nullptr && (split->links.empty() || on(player, noMapID, false))) split = nullptr;
+    std::vector<dynamicsWrite::InForce> inForce;
+    if (wanted.classify && split != nullptr)
+    {
+        std::vector<classifier::Note> played;
+        for (const auto& note : result.notes) played.push_back({ note[te::IDs::b], note[te::IDs::l], note[te::IDs::p] });
+        const auto changes = classifier::classify(played);
+        result.directions = performance::generated(*split, changes);
+        for (auto& d : result.directions)
+        {
+            d.nodeToken = split->nodeToken;
+            if (const auto token = split->rowTokens.find(d.row); token != split->rowTokens.end()) d.rowToken = token->second;
+        }
+        // Two parts cannot ask one split for two articulations: the part that was there keeps its own.
+        const auto own = player[linkedID].toString().isNotEmpty() ? player[linkedID].toString() : player[writtenID].toString();
+        if (const auto* source = session.findAnyPart(sourceOf(item)))
+        {
+            const auto& tempo = session.edit->tempoSequence;
+            const auto time = source->getPosition().time;
+            directions::Part mine { {}, track, tempo.toBeats(time.getStart()).inBeats(), tempo.toBeats(time.getEnd()).inBeats(), 0, 0, 0, true, result.directions };
+            std::vector<directions::Part> together;
+            for (const auto& other : splits.parts)
+                if (other.track == track && idOf(other.identity) != own && other.start < mine.end && other.end > mine.start)
+                {
+                    together.push_back(other);
+                    together.back().gives = false; // another orchestration's part came first
+                }
+            if (!together.empty())
+            {
+                together.push_back(std::move(mine));
+                std::vector<directions::Span> spans;
+                result.clash = directions::compile(together, { *split }, tempo, spans).failed();
+            }
+        }
+        if (result.clash) result.directions.clear();
+        else for (const auto& change : changes)
+        {
+            result.articulations[static_cast<size_t>(change.articulation)] += change.notes;
+            inForce.push_back({ change.beat, change.articulation });
+        }
+    }
+    if (!wanted.dynamics || derived.marks.empty()) return result;
+    const auto library = split != nullptr ? performance::libraryOf(session, *split) : std::nullopt;
+    std::vector<double> attacks;
+    for (const auto& note : result.notes) attacks.push_back(note[te::IDs::b]);
+    auto written = dynamicsWrite::written(derived.marks, inForce, library ? &*library : nullptr, attacks, derived.length, wanted.levels);
+    for (size_t i = 0; i < result.notes.size(); ++i)
+        if (written.velocities[i]) result.notes[i].setProperty(te::IDs::v, *written.velocities[i], nullptr);
+    result.marks = derived.marks;
+    result.controllers = std::move(written.controllers);
+    return result;
+}
+// The identity a split and its rows need before a direction can name them; like the directions, outside the history.
+void Orchestra::nameRows(directions::Target& target) const
+{
+    const auto name = [&](const juce::String& id, juce::String& token, const juce::Identifier& key)
+    {
+        if (token.isNotEmpty()) return;
+        for (auto* plugin : te::getAllPlugins(*session.edit, false))
+            if (plugin->itemID.toString() == id) { token = juce::Uuid().toString(); plugin->state.setProperty(key, token, nullptr); return; }
+    };
+    name(target.node, target.nodeToken, directions::nodeTokenKey);
+    for (const auto& row : target.rows) name(row, target.rowTokens[row], directions::rowTokenKey);
+}
+bool Orchestra::writePart(juce::ValueTree state, const Performed& performed, bool compare) const
+{
+    auto* part = session.findPart(state);
+    if (part == nullptr) return false;
+    bool differs = writeNotes(state, performed.notes, compare);
+    if (compare && differs) return true;
+
+    std::vector<directions::Direction> now;
+    directions::read(state, now);
+    const auto sameDirection = [](const directions::Direction& a, const directions::Direction& b)
+    {
+        return std::abs(a.beat - b.beat) < 1.0e-6 && a.abstract == b.abstract && a.rack == b.rack && a.node == b.node && a.row == b.row
+            && a.nodeToken == b.nodeToken && a.rowToken == b.rowToken && a.generated == b.generated;
+    };
+    if (!std::equal(now.begin(), now.end(), performed.directions.begin(), performed.directions.end(), sameDirection))
+    {
+        if (compare) return true;
+        directions::write(state, performed.directions, nullptr, true);
+        differs = true;
+    }
+    if (const auto marks = dynamics::read(state); marks != performed.marks)
+    {
+        if (compare) return true;
+        if (performed.marks.empty()) state.removeChild(state.getChildWithName(dynamics::listID), nullptr);
+        else dynamics::write(state, performed.marks, nullptr);
+        differs = true;
+    }
+    auto& sequence = part->getSequence();
+    bool replaced = false;
+    for (const int type : { 1, 7, 11 }) // the controllers Write Dynamics writes
+    {
+        const auto wanted = performed.controllers.find(type);
+        static const std::vector<controller::Point> none;
+        const auto& points = wanted != performed.controllers.end() ? wanted->second : none;
+        std::vector<te::MidiControllerEvent*> events;
+        for (auto* event : sequence.getControllerEvents()) if (event->getType() == type) events.push_back(event);
+        if (std::equal(events.begin(), events.end(), points.begin(), points.end(), [type](auto* event, const auto& point)
+            { return std::abs(event->getBeatPosition().inBeats() - point.beat) < 1.0e-6 && event->getControllerValue() == controller::storedValue(type, point.value); })) continue;
+        if (compare) return true;
+        for (auto* event : events) sequence.removeControllerEvent(*event, nullptr);
+        for (const auto& point : points) sequence.addControllerEvent(te::BeatPosition::fromBeats(point.beat), type, controller::storedValue(type, point.value), nullptr);
+        replaced = true;
+    }
+    return differs || replaced;
 }
 bool Orchestra::writeNotes(juce::ValueTree state, const std::vector<juce::ValueTree>& notes, bool compare) const
 {
@@ -354,6 +529,8 @@ bool Orchestra::writeNotes(juce::ValueTree state, const std::vector<juce::ValueT
 void Orchestra::sync()
 {
     if (session.edit == nullptr || session.isRecording() || (syncGeneration == session.editGeneration())) return;
+    std::optional<Splits> splits;
+    bool changed = false;
     for (const auto& [item, source, name] : items())
     {
         std::optional<Derived> derived;
@@ -376,9 +553,19 @@ void Orchestra::sync()
                 part.getParent().sort(order, nullptr, true);
             }
             if (!derived) derived = derive(item, source);
-            writeNotes(part, notesFor(*derived, playingOf(player, part.getParent())));
+            if (!splits)
+            {
+                splits.emplace(*session.edit);
+                for (auto& target : splits->targets) nameRows(target);
+            }
+            if (!writePart(part, perform(*derived, item, player, part.getParent(), *splits))) continue;
+            changed = true;
+            // The next player must see these directions, not the ones that were there.
+            splits->parts.erase(std::remove_if(splits->parts.begin(), splits->parts.end(), [&part](const auto& other) { return other.identity == part; }), splits->parts.end());
+            if (auto now = directions::describe(*to); !now.changes.empty()) splits->parts.push_back(std::move(now));
         }
     }
+    if (changed) session.refreshMidiChase();
     syncGeneration = session.editGeneration();
 }
 
@@ -414,7 +601,9 @@ const Orchestra::Picture& Orchestra::picture()
     }
     shown.length = clipBeats(*source);
     shown.settings = settingsOf(item);
+    shown.expression = expressionOf(item);
     auto derived = derive(item, shown.source);
+    const Splits splits(*session.edit);
     for (auto* track : channelTracks(*session.edit))
     {
         if (track == source->getTrack() || trackRole::read(track->state) != ProjectSession::TrackRole::hybrid || !trackKind::isMidi(track->state)) continue;
@@ -443,7 +632,23 @@ const Orchestra::Picture& Orchestra::picture()
         row.linked = linked.isValid();
         row.written = !row.linked && written.isValid();
         row.part = row.linked ? linked : written;
-        row.outOfDate = row.frozen && row.linked && writeNotes(linked, notesFor(derived, row.playing), true);
+        row.made = on(player, "made", false);
+        row.noMap = on(player, noMapID, false);
+        if (const auto* split = performance::splitOf(splits.targets, track->state))
+        {
+            const auto from = session.articulationLibraryLink(split->rack, split->node);
+            row.split = true;
+            row.mapped = !row.noMap && !split->links.empty();
+            row.library = row.noMap || (!from && split->links.empty()) ? juce::String() : from ? from->name : juce::String("Own rows");
+            shown.levelsDiffer |= row.active() && row.mapped && from && from->embedded && dynamicsWrite::levelsDiffer(*from->embedded);
+        }
+        if (row.active())
+        {
+            const auto performed = perform(derived, item, player, track->state, splits);
+            row.articulations = performed.articulations;
+            row.clash = performed.clash;
+            row.outOfDate = row.frozen && row.linked && writePart(linked, performed, true);
+        }
         if (row.active())
         {
             for (auto* other : track->getClips())
@@ -456,6 +661,17 @@ const Orchestra::Picture& Orchestra::picture()
     shown.sourcePlays = playersWithVoices(item) > 0 ? !source->isMuted() : on(item, playsID, false);
     shown.voices = std::move(derived.voices);
     shown.notes = std::move(derived.notes);
+    shown.marks = std::move(derived.marks);
+    // A folder whose players share a library is one line; every other player has its own.
+    for (const auto& player : shown.players)
+    {
+        if (!player.active()) continue;
+        const bool shares = player.folder.isNotEmpty() && std::all_of(shown.players.begin(), shown.players.end(), [&player](const auto& other)
+            { return !other.active() || other.folder != player.folder || other.library == player.library; });
+        if (shares && !shown.libraries.empty() && shown.libraries.back().folder && session.trackFolder(shown.libraries.back().tracks.front()) == player.folder)
+            shown.libraries.back().tracks.push_back(player.track);
+        else shown.libraries.push_back({ shares ? session.folder(player.folder).name : player.name, player.library, { player.track }, shares });
+    }
     return shown;
 }
 
@@ -601,6 +817,50 @@ juce::Result Orchestra::setSettings(const Settings& wanted, const juce::String& 
         return juce::Result::ok();
     });
 }
+juce::Result Orchestra::setExpression(const Expression& wanted, const juce::String& step)
+{
+    if (expressionOf(current()) == wanted) return juce::Result::ok();
+    return change(step, [&](juce::ValueTree item)
+    {
+        auto& history = session.edit->getUndoManager();
+        item.setProperty(classifyID, wanted.classify, &history);
+        item.setProperty(dynamicsID, wanted.dynamics, &history);
+        item.setProperty(levelsID, wanted.levels, &history);
+        return juce::Result::ok();
+    });
+}
+juce::Result Orchestra::setLibrary(const std::vector<juce::ValueTree>& tracks, const articulationmap::Map* library)
+{
+    for (const auto& track : tracks) if (session.trackFrozen(track)) return juce::Result::fail(ProjectSession::frozenMessage);
+    return change(library != nullptr ? "Articulation library" : "No articulation map", [&](juce::ValueTree item)
+    {
+        auto& history = session.edit->getUndoManager();
+        // One transaction for all the tracks (as Classify Articulations): the history keeps a limited number of them.
+        session.transactionHeld = true;
+        const juce::ScopeGuard release { [this] { session.transactionHeld = false; } };
+        for (const auto& track : tracks)
+        {
+            auto player = playerOf(item, track, true);
+            if (library == nullptr) { player.setProperty(noMapID, true, &history); continue; }
+            player.removeProperty(noMapID, &history);
+            const auto targets = directions::targets(*session.edit);
+            const auto* split = performance::splitOf(targets, track);
+            if (split != nullptr)
+                if (const auto link = session.articulationLibraryLink(split->rack, split->node); link && link->embedded && *link->embedded == *library && !link->rowsEdited) continue;
+            if (const auto loaded = split != nullptr ? session.loadArticulationLibrary(split->rack, split->node, *library) : session.addArticulationSplit(track, *library);
+                loaded.failed()) { history.undoCurrentTransactionOnly(); return loaded; }
+        }
+        return juce::Result::ok();
+    });
+}
+int Orchestra::editedRows(const std::vector<juce::ValueTree>& tracks) const
+{
+    const auto targets = directions::targets(*session.edit);
+    int count = 0;
+    for (const auto& track : tracks)
+        if (const auto* split = performance::splitOf(targets, track)) count += !session.articulationRowsReplaceable(split->rack, split->node);
+    return count;
+}
 juce::Result Orchestra::setRoles(const juce::ValueTree& track, unsigned roles)
 {
     const auto before = static_cast<unsigned>(number(playerOf(current(), track, false), rolesID));
@@ -661,7 +921,7 @@ juce::Result Orchestra::clearCorrections()
 {
     return change("Clear corrections", [&](juce::ValueTree item)
     {
-        for (auto note : heardOf(item)) note.removeProperty(noteRoleID, &session.edit->getUndoManager());
+        for (auto note : heardOf(item)) if (note.hasType(te::IDs::NOTE)) note.removeProperty(noteRoleID, &session.edit->getUndoManager());
         for (const auto& note : session.notes(sourceOf(item)))
             juce::ValueTree(note.identity).removeProperty(noteRoleID, &session.edit->getUndoManager());
         return juce::Result::ok();
@@ -792,6 +1052,14 @@ juce::Result Orchestra::release(juce::ValueTree, juce::ValueTree player)
     player.removeProperty(linkedID, &history);
     player.setProperty(writtenID, added->state[te::IDs::id], &history);
     player.setProperty(stampID, contentStamp(*added), &history);
+    // As after Write Dynamics (D132): it knows these values as its own, and their lanes are open.
+    if (!added->getSequence().getControllerEvents().isEmpty())
+    {
+        added->state.setProperty(performance::dynamicsWrittenID, performance::dynamicsFingerprint(*added), &history);
+        for (const int type : { 1, 7, 11 })
+            if (std::any_of(added->getSequence().getControllerEvents().begin(), added->getSequence().getControllerEvents().end(), [type](auto* event) { return event->getType() == type; }))
+                session.addControllerLane(added->state, type);
+    }
     return juce::Result::ok();
 }
 void Orchestra::releaseAll(juce::ValueTree item)

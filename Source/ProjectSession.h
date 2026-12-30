@@ -2343,7 +2343,7 @@ private:
     tracktion::Engine* engine = nullptr; // the host's
     void allocatePlayback(); // the playback graph, for the front project only
     friend class EngineHost;
-    friend class Orchestra; friend struct OrchestraChecks; friend struct OrchestraAudioChecks; // D154
+    friend class Orchestra; friend struct OrchestraChecks; friend struct OrchestraAudioChecks; friend struct OrchestraExpressionChecks; // D154
     friend struct ProjectTabChecks; // D111
     bool emptyDocument = false; // D111: made by newComposition, neither loaded nor from a template
     std::unique_ptr<tracktion::Edit> edit;

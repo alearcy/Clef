@@ -7,6 +7,9 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <map>
+#include <optional>
+#include <set>
 #include <vector>
 
 namespace composer::dynamicsWrite
@@ -90,5 +93,58 @@ inline bool levelsDiffer(const articulationmap::Map& map)
 inline int levelValue(const articulationmap::Map& map, articulationmap::Articulation a)
 {
     return juce::jlimit(1, 127, static_cast<int>(std::lround(referenceVolume * std::pow(10.0, -offsetOf(map, a) / 40.0))));
+}
+
+// An articulation in force from a beat on; Sustain before the first.
+struct InForce
+{
+    double beat = 0;
+    articulationmap::Articulation articulation = articulationmap::Articulation::sustain;
+};
+// What Write Dynamics puts in a part: a velocity for the notes whose articulation takes its dynamics from it, and every
+// point of the controllers it writes.
+struct Written
+{
+    std::vector<std::optional<int>> velocities; // per attack
+    std::map<int, std::vector<controller::Point>> controllers;
+};
+// `library` says what drives each articulation and how loud it is (null: the defaults); `levels`: D133's CC7.
+inline Written written(const std::vector<dynamics::Mark>& marks, const std::vector<InForce>& changes, const articulationmap::Map* library,
+                       const std::vector<double>& attacks, double length, bool levels = true)
+{
+    using articulationmap::Articulation;
+    using articulationmap::Dynamics;
+    const auto driverOf = [&](Articulation a)
+    {
+        const auto* def = library ? library->find(a) : nullptr;
+        return def != nullptr ? def->dynamics() : articulationmap::defaultDynamics(a);
+    };
+    Written result;
+    for (const auto attack : attacks)
+    {
+        auto now = Articulation::sustain;
+        for (const auto& change : changes) if (change.beat <= attack + 1.0e-9) now = change.articulation;
+        result.velocities.push_back(driverOf(now) != Dynamics::velocity ? std::nullopt
+            : std::optional(juce::jlimit(1, 127, static_cast<int>(std::lround(levelAt(marks, attack))))));
+    }
+    // A controller follows the level over the whole part, so it never jumps when its articulation returns.
+    std::set<Dynamics> drivers { driverOf(Articulation::sustain) };
+    for (const auto& change : changes) drivers.insert(driverOf(change.articulation));
+    for (const auto driver : drivers)
+        if (driver != Dynamics::velocity) result.controllers[driver == Dynamics::cc1 ? 1 : 11] = curve(marks, length);
+    // D133: CC7 steps with the articulation in force, so each one sounds as loud as its dynamic says.
+    if (!levels || library == nullptr || !levelsDiffer(*library)) return result;
+    auto& volume = result.controllers[7];
+    const auto put = [&](double beat, int value)
+    {
+        const int last = volume.empty() ? -1 : volume.back().value;
+        if (value == last) return;
+        // A step, as the lane draws it: the old value holds up to a hair before the new one (like the dynamics curve).
+        if (last >= 0 && beat > stepEdge) volume.push_back({ beat - stepEdge, last });
+        volume.push_back({ beat, value });
+    };
+    put(0.0, levelValue(*library, Articulation::sustain));
+    for (const auto& change : changes) put(std::max(0.0, change.beat), levelValue(*library, change.articulation));
+    return result;
 }
 }

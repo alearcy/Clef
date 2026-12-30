@@ -137,6 +137,7 @@ void require(bool condition, const char* message)
 #include "ImportSessionChecks.h"
 #include "TranscriptionChecks.h"
 #include "OrchestraAudioChecks.h"
+#include "OrchestraExpressionChecks.h"
 #include "TempoChecks.h"
 #include "ClassifyChecks.h"
 #include "MeasureChecks.h"
@@ -803,6 +804,7 @@ int main(int argc, char** argv)
         {
             composer::OrchestraChecks::run(directory);
             composer::OrchestraAudioChecks::session(directory);
+            composer::OrchestraExpressionChecks::run(directory);
             composer::OrchestraAudioChecks::store();
             composer::OrchestraAudioChecks::speed(directory);
             directory.deleteRecursively();

@@ -42,6 +42,13 @@ struct Settings
 };
 inline constexpr double leastShortMs = 10, mostShortMs = 250, leastAlignMs = 5, mostAlignMs = 60;
 
+// D132, D133 on the linked parts: articulations from the notes, dynamics as controllers and velocity, and CC7.
+struct Expression
+{
+    bool classify = true, dynamics = true, levels = true;
+    bool operator==(const Expression&) const = default;
+};
+
 struct SourceNote
 {
     voice::HeldNote held;

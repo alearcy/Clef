@@ -87,3 +87,25 @@ has one in the same bars.
 - The library asks that every number can be typed: a double-click on a value bar's number does it.
 - Debug `build-tracktion-matched`, `ctest -j 4 -LE "needs-weights|needs-realtime"`: 128 of 128, `LoadTemplate` skipped on this Mac. Kit: passes.
 - Not run: `needs-realtime`. Not checked: the running app by hand, listening, a real Suno stem.
+
+## 2026-12-30 — Step 4: expression and output
+
+"Vai col passo 4".
+
+- `Source/PartPerformance.h` and `dynamicsWrite::written` (`Source/DynamicsWriting.h`) hold what Classify Articulations and Write Dynamics
+  do; both commands and the linked parts call them. `Source/Orchestra.*` derives articulations, dynamics marks, CC1, CC11, CC7 and velocity
+  with the notes, outside the history. `Source/OrchestraLinks.h` lets the articulation checks know a linked part: its directions give way, so
+  an articulation drawn by hand in another part of the same bars is never refused because of them.
+- Found by the checks: loading a library on five tracks made more transactions than the history keeps, so it was several undo steps; it is
+  now one transaction.
+- `Orchestra` (new `Tests/OrchestraExpressionChecks.h`): library, No map, the three options, undo and redo, a part with its own
+  articulations, save and reopen; after Write to Tracks, Classify Articulations and Write Dynamics change nothing. The level heard follows
+  trim and reverse. `OrchestraUI`: the lines, the menu, the options, the question before replacing rows.
+- 2 400 notes over five players with articulations and dynamics: 121 ms (Debug), from a decoded result to the linked parts.
+- Snapshot of the real window compared with the mockup: same order, lines, bar and texts. Different on purpose: a chevron on every library,
+  because each line opens the menu; a panel too short leaves out the two explanations and the number of tracks. Saved again as
+  `UI/Library/snapshots/orchestra-audio.png` and `orchestra.png`.
+- Debug `build-tracktion-matched`, `ctest -j 4 -LE "needs-weights|needs-realtime"`: 128 of 128, `LoadTemplate` skipped on this Mac.
+- Seen in Debug: with several tracks that have a rack, Tracktion asserts that node identifiers are not unique (`SinkNode`). From the engine's
+  source, the node keeps no state and nothing looks it up, so no effect is expected; the engine was not changed.
+- Not run: `needs-realtime`, `needs-weights`. Not checked: the running app by hand, listening, a real library, a real Suno stem.

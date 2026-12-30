@@ -1,8 +1,10 @@
 // D154: the Orchestra view. See OrchestraView.h.
 #include "OrchestraView.h"
 #include "Commands.h"
+#include "ArticulationNodeRows.h"
 #include "MeterMap.h"
 #include <ComposerStyleTrackIcons.h>
+#include <numeric>
 
 namespace composer
 {
@@ -30,6 +32,27 @@ void panel(juce::Graphics& g, juce::Rectangle<int> area, juce::Colour colour)
 void heading(juce::Graphics& g, juce::Rectangle<int> area, const juce::String& title) { text(g, title, area, bold(metrics::small), palette::accent); }
 void toggle(juce::TextButton& button, bool on) { button.setToggleState(on, juce::dontSendNotification); }
 juce::String utf8(const char* s) { return juce::String::fromUTF8(s); }
+// An option of a panel: its name on a field and a checkbox at the right; the host lets a click anywhere on it tick.
+struct Tick final : juce::Button
+{
+    Tick() : juce::Button("Tick") {}
+    void paintButton(juce::Graphics& g, bool over, bool) override
+    { style::paintCheckbox(g, getLocalBounds().toFloat().withSizeKeepingCentre(16, 16), getToggleState(), isEnabled(), over ? 1.0f : 0.0f); }
+};
+void row(juce::Graphics& g, juce::Rectangle<int> area, const juce::String& name, bool enabled = true)
+{
+    g.setColour(palette::field);
+    g.fillRoundedRectangle(area.toFloat(), static_cast<float>(metrics::controlRadius));
+    text(g, name, area.withTrimmedLeft(8).withTrimmedRight(lineHeight), plain(), enabled ? palette::text : palette::disabled);
+}
+// By articulationmap::Articulation: Sustain, Legato, Staccato, Spiccato, Marcato, Pizzicato.
+juce::Colour articulationColour(size_t i)
+{
+    const auto& v = style::colours::voices;
+    const juce::Colour colours[] { v[7], palette::accent, v[1], v[0], v[2], v[3] };
+    return colours[i];
+}
+juce::String capitalised(const juce::String& s) { return s.substring(0, 1).toUpperCase() + s.substring(1); }
 }
 
 // ---- 1 · Source & Clean-up -----------------------------------------------------------------------
@@ -298,19 +321,7 @@ public:
 
 private:
     static constexpr const char* names[] { "Remove short notes", "Align chord onsets", "Merge same-pitch overlaps" };
-    struct Tick final : juce::Button
-    {
-        Tick() : juce::Button("Tick") {}
-        void paintButton(juce::Graphics& g, bool over, bool) override
-        { style::paintCheckbox(g, getLocalBounds().toFloat().withSizeKeepingCentre(16, 16), getToggleState(), isEnabled(), over ? 1.0f : 0.0f); }
-    };
     struct Row { juce::Rectangle<int> area; Tick tick; juce::Label value; };
-    static void row(juce::Graphics& g, juce::Rectangle<int> area, const juce::String& name)
-    {
-        g.setColour(palette::field);
-        g.fillRoundedRectangle(area.toFloat(), static_cast<float>(metrics::controlRadius));
-        text(g, name, area.withTrimmedLeft(8).withTrimmedRight(lineHeight), plain(), palette::text);
-    }
     void hear(const transcription::Settings& s, bool released)
     {
         dettato = s;
@@ -989,6 +1000,26 @@ class OrchestraView::Output final : public juce::Component
 public:
     explicit Output(OrchestraView& o) : view(o)
     {
+        lines.setViewedComponent(&list, false);
+        lines.setScrollBarsShown(true, false);
+        lines.setScrollBarThickness(6);
+        addAndMakeVisible(lines);
+        const char* tips[] { "Each note gets its articulation from how it is played: legato, staccato, spiccato or sustain",
+                             "The dynamics move CC1, CC11 or the velocity, as each articulation of the library asks",
+                             "CC7 evens out how loud each articulation of a library is" };
+        for (size_t i = 0; i < ticks.size(); ++i)
+        {
+            ticks[i].setTitle(names[i]);
+            ticks[i].setTooltip(tips[i]);
+            ticks[i].onClick = [this, i]
+            {
+                auto e = view.picture().expression;
+                auto& on = i == 0 ? e.classify : i == 1 ? e.dynamics : e.levels;
+                on = !on;
+                view.apply(view.orchestra.setExpression(e, juce::String(names[i])));
+            };
+            addAndMakeVisible(ticks[i]);
+        }
         sourcePart.onSelect = [this](int index) { view.apply(view.orchestra.setSourcePlays(index == 1)); };
         sourcePart.segment(0).setTooltip("The source part is muted while tracks play its voices");
         sourcePart.segment(1).setTooltip("The source part plays with the tracks");
@@ -1002,21 +1033,25 @@ public:
     void refresh()
     {
         const auto& p = view.picture();
+        const bool marks = !p.marks.empty(), on[] { p.expression.classify, marks && p.expression.dynamics, marks && p.expression.dynamics && p.expression.levels };
+        for (size_t i = 0; i < ticks.size(); ++i)
+        {
+            ticks[i].setToggleState(on[i], juce::dontSendNotification);
+            ticks[i].setEnabled(i == 0 || (marks && (i == 1 || p.expression.dynamics)));
+        }
+        list.setLines(p.libraries, view);
         sourcePart.setSelected(p.sourcePlays ? 1 : 0);
         const bool again = p.linked == 0 && p.written > 0;
         action.setButtonText(again ? "Link Again" : "Write to Tracks");
         action.setTooltip(again ? "The written parts follow the source again" : "The linked parts become ordinary parts you can edit");
         action.setEnabled(p.linked > 0 || p.written > 0);
+        resized();
         repaint();
     }
     void resized() override
     {
         auto area = getLocalBounds().reduced(inset, 0);
         title = area.removeFromTop(42);
-        caption = area.removeFromTop(20);
-        area.removeFromTop(2);
-        source = area.removeFromTop(lineHeight);
-        sourcePart.setBounds(source.withLeft(source.getRight() - 116).reduced(0, 2));
         area.removeFromBottom(inset);
         action.setBounds(area.removeFromBottom(30));
         area.removeFromBottom(8);
@@ -1024,28 +1059,76 @@ public:
         area.removeFromBottom(2);
         sentence = area.removeFromBottom(34);
         count = area.removeFromBottom(22);
+        // What is left holds the libraries and the options; a short panel leaves out the options' sentences.
+        constexpr int captions = 3 * 22, box = 66, hints = 2 * 32;
+        const int fixed = captions + 8 + 3 * (lineHeight + rowGap) + box + rowGap + lineHeight + 8;
+        const int wanted = std::max(1, list.count()) * LibraryRow::height + 8;
+        hinted = area.getHeight() >= fixed + hints + std::min(wanted, 3 * LibraryRow::height + 8);
+        const auto caption = [&area](juce::Rectangle<int>& place) { place = area.removeFromTop(20); area.removeFromTop(2); };
+        caption(librariesCaption);
+        libraries = area.removeFromTop(juce::jlimit(LibraryRow::height + 8, std::max(LibraryRow::height + 8, wanted), area.getHeight() - (fixed - 22) - (hinted ? hints : 0)));
+        lines.setBounds(libraries.reduced(0, 4));
+        list.setSize(lines.getMaximumVisibleWidth(), std::max(list.count() * LibraryRow::height, 1));
+        area.removeFromTop(8);
+        caption(performanceCaption);
+        const auto option = [&](size_t i)
+        {
+            rows[i] = area.removeFromTop(lineHeight);
+            ticks[i].setBounds(rows[i].withLeft(rows[i].getRight() - lineHeight));
+            area.removeFromTop(i == 0 || !hinted ? rowGap : 2);
+            if (i > 0 && hinted) sentences[i - 1] = area.removeFromTop(30);
+        };
+        option(0);
+        shares = area.removeFromTop(box);
+        area.removeFromTop(rowGap);
+        option(1);
+        option(2);
+        caption(outputCaption);
+        source = area.removeFromTop(lineHeight);
+        sourcePart.setBounds(source.withLeft(source.getRight() - 116).reduced(0, 2));
     }
     void paint(juce::Graphics& g) override
     {
         const auto& p = view.picture();
         panel(g, getLocalBounds(), palette::surface);
         heading(g, title, utf8("3 · EXPRESSION & OUTPUT"));
-        text(g, "OUTPUT", caption, bold(metrics::small), palette::secondary);
+        const auto small = [&g](const juce::String& s, juce::Rectangle<int> area)
+        {
+            g.setFont(plain(metrics::small));
+            g.setColour(palette::secondary);
+            g.drawFittedText(s, area, juce::Justification::topLeft, 2, 1.0f);
+        };
+        text(g, "ARTICULATION LIBRARIES", librariesCaption, bold(metrics::small), palette::secondary);
+        g.setColour(palette::field);
+        g.fillRoundedRectangle(libraries.toFloat(), static_cast<float>(metrics::controlRadius));
+        if (list.count() == 0) text(g, "The tracks that play appear here", libraries.reduced(8, 0), plain(metrics::small), palette::secondary);
+        text(g, "PERFORMANCE", performanceCaption, bold(metrics::small), palette::secondary);
+        for (size_t i = 0; i < rows.size(); ++i) row(g, rows[i], i == 1 ? utf8("Dynamics → CC1 / velocity") : juce::String(names[i]), ticks[i].isEnabled());
+        paintShares(g);
+        if (hinted)
+        {
+            small(dynamicsText(), sentences[0]);
+            small(p.marks.empty() || !p.expression.dynamics ? "Works together with Dynamics."
+                  : p.levelsDiffer ? "Evens out the articulations with the levels of each library."
+                                   : "The libraries in use have no levels yet: nothing to even out.", sentences[1]);
+        }
+        text(g, "OUTPUT", outputCaption, bold(metrics::small), palette::secondary);
         text(g, "Source part", source, plain(), palette::text);
-        int playing = 0, silent = 0, placed = 0;
+
+        int playing = 0, silent = 0, placed = 0, created = 0;
         unsigned given = 0;
         for (const auto& player : p.players)
-            if (player.active()) { ++playing; silent += player.silent; given |= player.playing.roles; }
+            if (player.active()) { ++playing; silent += player.silent; created += player.made; given |= player.playing.roles; }
         for (const int role : p.voices.roles) placed += (given >> role & 1u) != 0;
-        text(g, playing == 0 ? "No tracks yet" : plural(playing, "track", "tracks"), count, bold(metrics::heading), palette::text);
+        text(g, playing == 0 ? "No tracks yet" : plural(playing, "track", "tracks") + (created > 0 ? ", " + juce::String(created) + " new" : juce::String()),
+             count, bold(metrics::heading), palette::text);
         const auto missing = static_cast<int>(p.voices.roles.size()) - placed;
-        g.setFont(plain(metrics::small));
-        g.setColour(palette::secondary);
-        g.drawFittedText(playing == 0 ? "Pick a voice, then click the range of the track that plays it."
-                         : missing > 0 ? plural(missing, "voice has", "voices have") + " no track yet."
-                         : silent > 0 ? plural(silent, "track has", "tracks have") + " no instrument yet."
-                                      : juce::String("Every voice has its track."),
-                         sentence, juce::Justification::topLeft, 2, 1.0f);
+        const auto without = static_cast<int>(std::count_if(p.libraries.begin(), p.libraries.end(), [](const auto& l) { return l.library.isEmpty(); }));
+        small(playing == 0 ? "Pick a voice, then click the range of the track that plays it."
+              : missing > 0 ? plural(missing, "voice has", "voices have") + " no track yet."
+              : silent > 0 ? plural(silent, "track has", "tracks have") + " no instrument yet."
+              : without > 0 && p.expression.classify ? plural(without, "track or family has", "tracks or families have") + " no library: notes only."
+                                                     : juce::String("Every voice has its track."), sentence);
         if (playing == 0) return;
         const bool linked = p.linked > 0;
         style::drawIcon(g, linked ? style::Icon::chain : style::Icon::chainBroken, link.withWidth(14).withSizeKeepingCentre(14, 14).toFloat(), linked ? palette::accent : palette::secondary);
@@ -1053,12 +1136,135 @@ public:
                 : linked ? juce::String("Linked: tracks follow every change") : juce::String("Written: the parts are yours to edit"),
              link.withTrimmedLeft(20), plain(metrics::small), linked ? palette::accent : palette::secondary);
     }
+    void mouseUp(const juce::MouseEvent& e) override
+    {
+        if (e.mouseWasClicked())
+            for (size_t i = 0; i < rows.size(); ++i)
+                if (rows[i].contains(e.getPosition()) && ticks[i].isEnabled()) ticks[i].triggerClick();
+    }
+    // The player whose articulations show: the selected track, else the first in use.
+    const Orchestra::Player* shown() const
+    {
+        const auto& p = view.picture();
+        if (const auto* selected = p.player(view.session.selectedTrackIdentity())) return selected;
+        const auto first = std::find_if(p.players.begin(), p.players.end(), [](const auto& player) { return player.active(); });
+        return first != p.players.end() ? &*first : nullptr;
+    }
+    juce::String dynamicsText() const
+    {
+        const auto& p = view.picture();
+        if (p.marks.empty()) return p.audio ? "No dynamics were read from the audio: the velocities are kept." : "The MIDI has no dynamics marks: its velocities are kept.";
+        int low = dynamics::levels, high = -1;
+        for (const auto& mark : p.marks) if (!mark.hairpin()) { low = std::min(low, mark.value); high = std::max(high, mark.value); }
+        juce::String range;
+        if (high >= 0) range << dynamics::names[low] << (low != high ? juce::String(" to ") + dynamics::names[high] : juce::String()) << ", ";
+        return (p.audio ? "Read from the audio level: " : "From the source's dynamics: ") + range + plural(static_cast<int>(p.marks.size()), "mark.", "marks.");
+    }
 
 private:
+    static constexpr const char* names[] { "Classify articulations", "Dynamics", "Level match (CC7)" };
+    // A line of the articulation libraries: who, and the library, which opens the menu.
+    struct LibraryRow final : juce::Button
+    {
+        static constexpr int height = 26;
+        LibraryRow() : juce::Button("Library") {}
+        void paintButton(juce::Graphics& g, bool over, bool) override
+        {
+            if (over || hasKeyboardFocus(true)) { g.setColour(style::colours::controlEdge.withAlpha(0.6f)); g.fillRect(getLocalBounds()); }
+            auto area = getLocalBounds().reduced(8, 0);
+            const bool none = line.library.isEmpty();
+            const auto chosen = none ? utf8("No map · Pick") : line.library;
+            style::drawDisclosure(g, area.removeFromRight(14).toFloat(), true, none ? palette::danger.brighter(0.3f) : juce::Colour(palette::accent), 12.0f);
+            const int room = area.getWidth(), wanted = widthOf(plain(), chosen) + 4;
+            // A narrow panel leaves out the count before it cuts a name.
+            auto who = line.name;
+            const auto counted = line.name + " (" + plural(static_cast<int>(line.tracks.size()), "track", "tracks") + ")";
+            if (line.folder && widthOf(plain(), counted) + 10 + wanted <= room) who = counted;
+            composer::text(g, chosen, area.removeFromRight(std::min(wanted, std::max(room / 2, room - widthOf(plain(), who) - 8))), plain(),
+                 none ? palette::danger.brighter(0.3f) : juce::Colour(palette::accent), juce::Justification::centredRight);
+            composer::text(g, who, area.withTrimmedRight(6), plain(), palette::text);
+        }
+        Orchestra::Library line;
+    };
+    struct List final : juce::Component
+    {
+        int count() const { return static_cast<int>(rows.size()); }
+        void setLines(const std::vector<Orchestra::Library>& lines, OrchestraView& view)
+        {
+            while (rows.size() > lines.size()) rows.pop_back();
+            while (rows.size() < lines.size())
+            {
+                rows.push_back(std::make_unique<LibraryRow>());
+                auto* row = rows.back().get();
+                row->onClick = [row, &view] { view.libraryMenu(row->line).showMenuAsync(juce::PopupMenu::Options().withTargetComponent(row)); };
+                addAndMakeVisible(row);
+            }
+            for (size_t i = 0; i < rows.size(); ++i)
+            {
+                rows[i]->line = lines[i];
+                rows[i]->setTitle("Articulation library of " + lines[i].name + ": " + (lines[i].library.isEmpty() ? "No map" : lines[i].library));
+                rows[i]->setTooltip(lines[i].library.isEmpty() ? "Choose an articulation library; without one the notes play as they are" : lines[i].library);
+                rows[i]->repaint();
+            }
+            resized();
+        }
+        void resized() override
+        { for (size_t i = 0; i < rows.size(); ++i) rows[i]->setBounds(0, static_cast<int>(i) * LibraryRow::height, getWidth(), LibraryRow::height); }
+        std::vector<std::unique_ptr<LibraryRow>> rows;
+    };
+    // The share of each articulation on the selected player.
+    void paintShares(juce::Graphics& g) const
+    {
+        const auto& p = view.picture();
+        panel(g, shares, palette::canvas);
+        auto area = shares.reduced(8, 7);
+        auto line = area.removeFromTop(14);
+        const auto* player = shown();
+        if (player == nullptr) { text(g, "No track yet", line, plain(metrics::small), palette::secondary); return; }
+        const auto library = player->library.isEmpty() ? juce::String("No library") : player->library;
+        text(g, library, line.removeFromRight(std::min(line.getWidth() / 2, widthOf(plain(metrics::small), library) + 2)), plain(metrics::small), palette::secondary, juce::Justification::centredRight);
+        text(g, player->name, line, bold(metrics::small), palette::text);
+        area.removeFromTop(6);
+        const int total = std::accumulate(player->articulations.begin(), player->articulations.end(), 0);
+        if (total == 0)
+        {
+            g.setFont(plain(metrics::small));
+            g.setColour(palette::secondary);
+            g.drawFittedText(!player->active() ? "Rests: no voice yet." : !p.expression.classify ? "Notes only, no articulations."
+                             : !player->mapped ? "Pick a library to classify this track." : player->clash ? "Another part here has its own articulations." : "Nothing to play here.",
+                             area, juce::Justification::topLeft, 2, 1.0f);
+            return;
+        }
+        auto bar = area.removeFromTop(8).toFloat();
+        area.removeFromTop(4);
+        const float width = bar.getWidth();
+        int x = area.getX(), y = area.getY();
+        for (size_t i = 0; i < player->articulations.size(); ++i)
+        {
+            const int notes = player->articulations[i];
+            if (notes == 0) continue;
+            g.setColour(articulationColour(i));
+            g.fillRect(bar.removeFromLeft(width * static_cast<float>(notes) / static_cast<float>(total)).withTrimmedRight(1.0f));
+            const auto name = capitalised(articulationmap::articulationNames[i]) + " " + juce::String(juce::roundToInt(100.0 * notes / total)) + "%";
+            const int room = widthOf(plain(metrics::small), name) + 12;
+            if (x > area.getX() && x + room > area.getRight()) { x = area.getX(); y += 13; }
+            if (y + 13 > shares.getBottom()) continue;
+            g.fillRoundedRectangle(static_cast<float>(x), static_cast<float>(y) + 4.0f, 7.0f, 7.0f, 2.0f);
+            text(g, name, { x + 11, y, room, 14 }, plain(metrics::small), palette::text);
+            x += room + 10;
+        }
+    }
+
     OrchestraView& view;
+    juce::Viewport lines;
+    List list;
+    std::array<Tick, 3> ticks;
     style::SegmentedControl sourcePart { { "Muted", "Plays" } };
     juce::TextButton action;
-    juce::Rectangle<int> title, caption, source, count, sentence, link;
+    std::array<juce::Rectangle<int>, 3> rows;
+    std::array<juce::Rectangle<int>, 2> sentences;
+    juce::Rectangle<int> title, librariesCaption, libraries, performanceCaption, shares, outputCaption, source, count, sentence, link;
+    bool hinted = true;
 };
 
 class OrchestraView::DragNumber final : public juce::Component
@@ -1428,6 +1634,56 @@ OrchestraView::RowPlace OrchestraView::rowPlace(const juce::ValueTree& track) co
 juce::Rectangle<float> OrchestraView::noteBounds(const Orchestra::Note& note) const { return notes->boundsOf(note); }
 int OrchestraView::rowsShown() const { return players->rowsShown(); }
 int OrchestraView::listHeight() const { return players->contentHeight(); }
+
+// ---- Articulation libraries ----------------------------------------------------------------------
+
+juce::PopupMenu OrchestraView::libraryMenu(const Orchestra::Library& line)
+{
+    juce::PopupMenu menu;
+    juce::Component::SafePointer<OrchestraView> safe(this);
+    const auto add = [&](const juce::String& name, bool ticked, std::function<void()> action)
+    {
+        juce::PopupMenu::Item item(name);
+        item.setID(-1).setTicked(ticked);
+        item.action = std::move(action);
+        menu.addItem(std::move(item));
+    };
+    add("No map", line.library.isEmpty(), [safe, tracks = line.tracks] { if (safe) safe->chooseLibrary(tracks, {}); });
+    menu.addSeparator();
+    auto* store = libraries ? libraries() : nullptr;
+    if (store != nullptr) store->refresh();
+    bool any = false;
+    if (store != nullptr)
+        for (const auto& entry : store->entries())
+            if (entry.result.map)
+            {
+                any = true;
+                add(entry.result.map->library, entry.result.map->library == line.library, [safe, tracks = line.tracks, map = *entry.result.map] { if (safe) safe->chooseLibrary(tracks, map); });
+            }
+    if (any) menu.addSeparator();
+    add(utf8("Articulation Libraries Settings…"), false, [safe] { if (safe && safe->onCommand) safe->onCommand(command::openArticulationLibraries); });
+    return menu;
+}
+void OrchestraView::chooseLibrary(const std::vector<juce::ValueTree>& tracks, std::optional<articulationmap::Map> library)
+{
+    const auto run = [safe = juce::Component::SafePointer<OrchestraView>(this), tracks, library]
+    {
+        if (!safe) return;
+        const auto result = safe->orchestra.setLibrary(tracks, library ? &*library : nullptr);
+        safe->apply(result);
+        if (result.failed() || !library) return;
+        if (const auto warnings = articulationmap::buildRows(*library).warnings; !warnings.isEmpty())
+            style::Dialog::notify(safe.getComponent(), "Some rows are not complete", warnings.joinIntoString("\n"));
+    };
+    const auto edited = library ? orchestra.editedRows(tracks) : 0;
+    if (edited == 0) { run(); return; }
+    // D128: rows made by hand are never replaced without asking.
+    libraryDialog = style::Dialog::showScopedAsync(style::Dialog::Options()
+        .withTitle(edited == 1 ? "Replace the rows of an Articulation Split?" : "Replace the rows of " + juce::String(edited) + " Articulation Splits?")
+        .withMessage("\"" + library->library + "\" will replace the rows, including the changes you made to them. You can undo it.")
+        .withAssociatedComponent(this).withButton("Replace", 1).withButton("Cancel", 0),
+        [run](int result) { if (result == 1) run(); });
+}
 
 // ---- Dragging a voice ----------------------------------------------------------------------------
 

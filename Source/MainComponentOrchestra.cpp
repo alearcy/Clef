@@ -92,6 +92,7 @@ void MainComponent::createOrchestra()
     };
     orchestraView->presetMenu = [this](std::function<void(const juce::ValueTree&, const juce::String&)> chosen)
     { return trackPresetMenu(std::move(chosen)); };
+    orchestraView->libraries = [this] { return &articulationLibraryStore; };
     orchestraView->hearing = [this]
     {
         OrchestraView::Dettato d;

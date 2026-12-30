@@ -1,5 +1,7 @@
 #pragma once
+#include "OrchestraLinks.h"
 #include "Orchestration.h"
+#include "PartPerformance.h"
 #include "ProjectSession.h"
 #include "Transcription.h"
 
@@ -12,13 +14,17 @@ namespace composer
 {
 namespace orchestra
 {
-inline const juce::Identifier listID { "composerOrchestrations" }, itemID { "ORCHESTRATION" }, playerID { "PLAYER" };
+inline const juce::Identifier itemID { "ORCHESTRATION" }, playerID { "PLAYER" };
 inline const juce::Identifier sourceID { "source" }, voicesID { "voices" }, topDownID { "topDown" }, removeShortID { "removeShort" }, shortMsID { "shortMs" },
-    alignID { "align" }, alignMsID { "alignMs" }, mergeID { "merge" }, playsID { "sourcePlays" }, wasMutedID { "sourceWasMuted" }, shownID { "shown" };
+    alignID { "align" }, alignMsID { "alignMs" }, mergeID { "merge" }, playsID { "sourcePlays" }, wasMutedID { "sourceWasMuted" }, shownID { "shown" },
+    classifyID { "classify" }, dynamicsID { "dynamics" }, levelsID { "levels" };
 inline const juce::Identifier trackID { "track" }, rolesID { "roles" }, octaveID { "octave" }, doublingID { "doubling" }, instrumentID { "instrument" },
-    linkedID { "linked" }, writtenID { "written" }, stampID { "stamp" };
-// What was heard in an audio source: the file, Dettato's settings, and the notes (from, to: seconds of the original file).
-inline const juce::Identifier heardID { "HEARD" }, fileID { "file" }, fromID { "from" }, toID { "to" }, dettatoID { "dettato" }, leftOutID { "leftOut" };
+    writtenID { "written" }, stampID { "stamp" }, noMapID { "noMap" };
+// What was heard in an audio source: the file, Dettato's settings, the notes and the dynamics (from, to: seconds of the
+// original file). A DYNAMIC is a level (v: 0 ppp to 7 fff) that holds from `from` to `to`, or a hairpin (v: 0 crescendo,
+// 1 diminuendo, as the file plays).
+inline const juce::Identifier heardID { "HEARD" }, fileID { "file" }, fromID { "from" }, toID { "to" }, dettatoID { "dettato" }, leftOutID { "leftOut" },
+    dynamicMarkID { "DYNAMIC" }, hairpinID { "hairpin" };
 // On a source note: the role chosen by hand.
 inline const juce::Identifier noteRoleID { "composerVoice" };
 
@@ -74,7 +80,21 @@ public:
         juce::ValueTree part; // the linked or written part
         bool linked = false, written = false, partHere = false;
         bool outOfDate = false; // frozen, and its voices changed since
+        bool made = false;      // created here, with + New Track or + Ensemble
+        bool split = false;     // it has an Articulation Split, and `library` is where its rows come from (empty: nowhere)
+        juce::String library;
+        bool noMap = false;     // the composer chose No map
+        bool mapped = false;    // its notes can be classified
+        bool clash = false;     // another part in the same bars has articulations of its own: this one has none
+        std::array<int, articulationmap::articulationCount> articulations {}; // attacks of each, as classified
         bool active() const { return playing.roles != 0; }
+    };
+    // One line of the articulation libraries: the players of a folder that share one, or one player.
+    struct Library
+    {
+        juce::String name, library; // empty: no map
+        std::vector<juce::ValueTree> tracks;
+        bool folder = false;
     };
     struct Picture
     {
@@ -92,6 +112,10 @@ public:
         juce::String stem;               // of D146, when Separate Stems made it
         double sampleRate = 0;           // 0: the file is missing
         bool warped = false;
+        orchestra::Expression expression;
+        std::vector<dynamics::Mark> marks; // the source's dynamics, in the part's beats
+        bool levelsDiffer = false;         // a library in use has levels to even out
+        std::vector<Library> libraries;    // of the players in use, in their order
         int linked = 0, written = 0;
         const Player* player(const juce::ValueTree& track) const;
     };
@@ -102,6 +126,12 @@ public:
 
     // ---- Changes: one undo step each ----
     juce::Result setSettings(const orchestra::Settings&, const juce::String& step);
+    juce::Result setExpression(const orchestra::Expression&, const juce::String& step);
+    // The articulation library of these players, loaded in their Articulation Split (added when there is none), or none:
+    // their notes then play without articulations and the split stays as it is.
+    juce::Result setLibrary(const std::vector<juce::ValueTree>& tracks, const articulationmap::Map* library);
+    // The tracks whose split has rows made or edited by hand: a library replaces them.
+    int editedRows(const std::vector<juce::ValueTree>& tracks) const;
     // The shown audio source heard again: its notes change, the corrections stay on the notes that are still there.
     juce::Result hear(const Hearing&, const juce::String& step);
     // The same without a step, while a control moves: the view shows it and the linked parts play it, and the project
@@ -137,7 +167,24 @@ public:
     static juce::StringArray instruments();
 
 private:
-    struct Derived { std::vector<Note> notes; orchestra::Voices voices; double length = 0; };
+    struct Derived { std::vector<Note> notes; orchestra::Voices voices; std::vector<dynamics::Mark> marks; double length = 0; };
+    // What a linked part holds.
+    struct Performed
+    {
+        std::vector<juce::ValueTree> notes;
+        std::vector<directions::Direction> directions;
+        std::vector<dynamics::Mark> marks;
+        std::map<int, std::vector<controller::Point>> controllers;
+        std::array<int, articulationmap::articulationCount> articulations {};
+        bool clash = false;
+    };
+    // The project's Articulation Splits, read once for all the players of a pass.
+    struct Splits
+    {
+        std::vector<directions::Target> targets;
+        std::vector<directions::Part> parts; // that have directions
+        explicit Splits(tracktion::Edit&);
+    };
     ProjectSession& session;
     Picture shown;
     juce::ValueTree previewedItem, previewed; // an orchestration and its HEARD tree, not in the project
@@ -151,8 +198,12 @@ private:
     Derived derive(const juce::ValueTree& item, const juce::ValueTree& source) const;
     orchestra::Playing playingOf(const juce::ValueTree& player, const juce::ValueTree& track) const;
     std::vector<juce::ValueTree> notesFor(const Derived&, const orchestra::Playing&) const;
-    // Makes the part's notes these; `compare` only tells whether they differ.
+    std::vector<dynamics::Mark> heardMarks(const juce::ValueTree& heard, const juce::ValueTree& source, double length) const;
+    Performed perform(const Derived&, const juce::ValueTree& item, const juce::ValueTree& player, const juce::ValueTree& track, const Splits&) const;
+    // Makes the part hold this; `compare` only tells whether it differs.
+    bool writePart(juce::ValueTree part, const Performed&, bool compare = false) const;
     bool writeNotes(juce::ValueTree part, const std::vector<juce::ValueTree>& notes, bool compare = false) const;
+    void nameRows(directions::Target&) const;
     juce::ValueTree addPart(const juce::ValueTree& source, const juce::ValueTree& track);
     void removePart(const juce::ValueTree& part);
     juce::Result change(const juce::String& step, juce::ValueTree item, const std::function<juce::Result(juce::ValueTree item)>&);

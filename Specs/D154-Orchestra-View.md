@@ -1,6 +1,7 @@
 # D154 — Orchestra view
 
-Status: spec and mockup approved by Arcy 2026-12-29 ("Approvo"). In progress: steps 1, 2 and 3 of the order of work done.
+Status: spec and mockup approved by Arcy 2026-12-29 ("Approvo"). All four steps of the order of work are built;
+the composer's trial on a real Suno stem is still open.
 [Mockup](https://claude.ai/artifact/6Fet28vyA9o6DeDus8TL6F) (source in `UI/Mockups/D154/`; the first round of three
 proposals is in `first-round/`). History: [evidence](../Evidence/D154-Orchestra-View.md).
 
@@ -101,13 +102,16 @@ to date.
 
 18. **Articulation libraries.** One line for each folder of players that use the same library, and one for each other
     player: name, number of tracks, library. A track that already has an Articulation Split shows its library. Choosing
-    one loads it as D128 does, for every track of the line. "No map" means the notes play without articulations; it
-    never blocks writing.
+    one loads it as D128 does, for every track of the line, in one undo step; when rows were made or edited by hand it asks
+    before replacing them. "No map" means the notes play without articulations; it leaves the track's split as it is and
+    never blocks writing. New libraries are imported in Settings, which the menu opens.
 19. **Classify articulations** (on): D132's rules on each player's notes, after voices, octaves and range. The box shows
-    the share of each articulation for the selected player.
+    the share of each articulation for the selected player, or the first one that plays. When another part in the same bars
+    asks the same split for different articulations, that part keeps its own and the linked part has none; the box says so.
 20. **Dynamics → CC1 / velocity**: Write Dynamics (D132). For audio the marks come from its level, as in D131. For MIDI
     they are those of the source's Dynamics lane; without marks the option is unavailable and the source's velocities are
-    kept.
+    kept. The level heard is stored with the notes, so it follows the part when it is trimmed, stretched or reversed. An
+    orchestration made before this was stored has no marks until Transcribe Again.
 21. **Level match (CC7)** (on): D133, with the levels of each library; it needs Dynamics. Off, Write Dynamics writes no
     CC7.
 22. **Source part**: Muted (default) or Plays. Muted uses Mute Part, and the part returns as it was when the

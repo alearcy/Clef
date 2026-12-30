@@ -1,6 +1,7 @@
 #pragma once
 #include "ArticulationMap.h"
 #include "ArticulationValidation.h"
+#include "OrchestraLinks.h"
 #include "RackMidiNodes.h"
 #include <algorithm>
 #include <cmath>
@@ -39,6 +40,7 @@ struct Part
     double start = 0, end = 0, offsetSeconds = 0, loopStart = 0, loopLength = 0;
     bool proxy = true;
     std::vector<Direction> changes;
+    bool gives = false; // D154: a linked part, whose directions give way to those of the other parts
 };
 struct Target
 {
@@ -56,6 +58,7 @@ struct Span
     double start = 0, end = 0;
     bool available = false;
     bool substituted = false;
+    bool gives = false;
 };
 using TargetKey = std::tuple<juce::String, juce::String, juce::String>;
 inline TargetKey targetKey(const Direction& d) { return { d.nodeToken, d.rack, d.node }; }
@@ -364,6 +367,7 @@ inline Part describe(tracktion::MidiClip& clip)
         tempo.toBeats(clip.getPosition().getEnd()).inBeats(), clip.getPosition().offset.inSeconds(),
         clip.getLoopStartBeats().inBeats(), clip.getLoopLengthBeats().inBeats(), clip.canUseProxy(), {} };
     read(clip.state, p.changes);
+    p.gives = !p.changes.empty() && orchestra::isLinked(clip.edit.state, clip.itemID.toString());
     return p;
 }
 inline std::vector<Part> parts(tracktion::Edit& edit)
@@ -411,7 +415,7 @@ inline juce::Result compile(const std::vector<Part>& parts, const std::vector<Ta
                 from = std::max(from, part.start); to = std::min(to, part.end);
                 if (to <= from + epsilon) return true;
                 if (spans.size() >= maximumSpans) return false;
-                spans.push_back({ part.identity, part.track, target.rack, target.node, plays.row, from, to, plays.available, plays.substituted });
+                spans.push_back({ part.identity, part.track, target.rack, target.node, plays.row, from, to, plays.available, plays.substituted, part.gives });
                 return true;
             };
             const auto length = part.loopLength > 0 ? part.loopLength : part.end - base;
@@ -447,7 +451,7 @@ inline juce::Result compile(const std::vector<Part>& parts, const std::vector<Ta
     struct Boundary { double beat; juce::String row; int delta; };
     std::map<std::pair<juce::String, juce::String>, std::vector<Boundary>> boundaries;
     for (const auto& span : spans)
-        if (span.available)
+        if (span.available && !span.gives)
         {
             auto& group = boundaries[{ tracktion::EditItemID::fromID(span.track).toString(), span.node }];
             group.push_back({ span.start, span.row, 1 });

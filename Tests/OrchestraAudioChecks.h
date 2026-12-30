@@ -38,11 +38,11 @@ struct OrchestraAudioChecks
             return juce::Result::ok();
         }
     };
-    static juce::File tone(const juce::File& file, double seconds)
+    static juce::File tone(const juce::File& file, double seconds, double softUntil = 0) // softer until then
     {
         constexpr double rate = 48000;
         juce::AudioBuffer<float> audio(1, static_cast<int>(seconds * rate));
-        for (int i = 0; i < audio.getNumSamples(); ++i) audio.setSample(0, i, 0.3f * static_cast<float>(std::sin(juce::MathConstants<double>::twoPi * 220 * i / rate)));
+        for (int i = 0; i < audio.getNumSamples(); ++i) audio.setSample(0, i, (i < softUntil * rate ? 0.06f : 0.3f) * static_cast<float>(std::sin(juce::MathConstants<double>::twoPi * 220 * i / rate)));
         file.deleteFile();
         std::unique_ptr<juce::OutputStream> stream(file.createOutputStream().release());
         auto writer = juce::WavAudioFormat().createWriterFor(stream, juce::AudioFormatWriterOptions().withSampleRate(rate).withNumChannels(1).withBitsPerSample(24));
@@ -89,6 +89,7 @@ struct OrchestraAudioChecks
         heard.region = *region;
         heard.result.notes = { note(0, 2, 76), note(0, 4, 43), note(2, 4, 74), note(4, 6, 72), note(4, 8, 41), note(6, 8, 71) };
         heard.result.leftOut = { note(1, 1.1, 90) };
+        heard.result.dynamics = { { 0, 0, 2 }, { 2, 2, 0 }, { 4, 0, 5 } }; // p, a crescendo, f
         require(o.open(source, &heard).wasOk() && s.edit->getUndoManager().getUndoDescription() == "Orchestrate", "One step");
         const auto& p = o.picture();
         require(p.audio && !p.sourceChanged && near(p.sampleRate, 48000) && !p.warped && p.voices.roles.size() == 2 && p.voices.kept == 6 && p.voices.leftOut == 1
@@ -119,6 +120,11 @@ struct OrchestraAudioChecks
         require(near(notes(violins)[0][0], 77) && s.undo(), "as a step of its own"); o.sync();
         require(o.clearCorrections().wasOk() && o.picture().voices.byHand == 0 && notes(violins).size() == 4, "Corrections cleared");
 
+        // So does the level, as notation; what the part does to it is in the notation too.
+        using Marks = std::vector<dynamics::Mark>;
+        const auto marks = [&] { auto all = o.picture().marks; for (auto& m : all) { m.beat = std::round(m.beat * 1000) / 1000; m.length = std::round(m.length * 1000) / 1000; } return all; };
+        require(marks() == Marks { { 0, 0, 2 }, { 4, 4, 0 }, { 8, 0, 5 } } && dynamics::read(o.picture().player(violins)->part).size() == 3, "p, a crescendo, f, on every player");
+
         // The notes follow the part.
         const auto at = [&](size_t index) { return notes(violins)[index]; };
         const auto audioTrack = [&] { for (const auto& each : s.parts()) if (each.identity == source) return each.track; return -1; }();
@@ -127,6 +133,7 @@ struct OrchestraAudioChecks
         require(s.trimPartStart(source, 12).wasOk(), "Trimmed"); o.sync();
         require(notes(violins).size() == 3 && near(at(0)[0], 74) && near(at(0)[1], 12) && notes(cellos).size() == 2 && near(notes(cellos)[0][1], 12) && near(notes(cellos)[0][2], 4),
                 "What is trimmed away is not played, the rest stays at its time");
+        require(marks() == Marks { { 0, 0, 2 }, { 0, 4, 0 }, { 4, 0, 5 } }, "A crescendo at the start keeps the level it comes from");
         require(s.undo(), "Undo"); o.sync();
         require(notes(violins).size() == 4 && near(at(0)[1], 8), "All back");
         require(s.stretchParts({ source }, 2.0, false).wasOk(), "Stretched"); o.sync();
@@ -136,6 +143,7 @@ struct OrchestraAudioChecks
         for (int i = 0; i < 200 && !o.regionOf(source); ++i) juce::Thread::sleep(5);
         o.sync();
         require(near(at(0)[0], 71) && near(at(0)[1], 8) && near(at(3)[0], 76) && near(at(3)[1], 20), "Backwards");
+        require(marks() == Marks { { 0, 0, 5 }, { 8, 4, 1 }, { 12, 0, 2 } }, "The crescendo is a diminuendo");
         require(s.undo(), "Undo"); o.sync();
         require(s.setWarpMarkers(source, { { 2.0, 3.0, audioQuantise::MarkerKind::guided } }, "Warp").wasOk(), "Warped"); o.sync();
         require(o.picture().warped && !o.picture().sourceChanged && near(at(1)[0], 74) && near(at(1)[1], 14), "A warped moment takes its notes along");
@@ -151,7 +159,7 @@ struct OrchestraAudioChecks
             require(again.open(file).wasOk(), "Reopened");
             reopened.sync();
             require(reopened.picture().audio && reopened.picture().voices.kept == 6 && reopened.picture().voices.leftOut == 1 && reopened.picture().dettato.instrument == 44
-                        && reopened.picture().linked == 2 && !again.canUndo(), "The notes heard are in the project");
+                        && reopened.picture().linked == 2 && reopened.picture().marks.size() == 3 && !again.canUndo(), "The notes heard are in the project");
         }
         require(s.deletePart(source).wasOk() && notes(violins).size() == 4 && !o.any(), "Without its source the notes stay");
         for (auto* clip : s.channelOf(violins)->getClips()) require(s.partLocked(clip->state).wasOk(), "as ordinary parts");
@@ -171,11 +179,14 @@ struct OrchestraAudioChecks
             for (int v = 0; v < 5; ++v) heard.result.notes.push_back(note(chord * 0.5, chord * 0.5 + 0.5, 80 - v * 9 + chord % 5));
         require(o.open(source, &heard).wasOk(), "Open");
         for (size_t i = 0; i < 5; ++i) require(o.setRoles(channelTracks(*s.edit)[static_cast<int>(i)]->state, 1u << o.picture().voices.roles[i]).wasOk(), "A player");
+        for (int i = 0; i < 40; ++i) heard.result.dynamics.push_back({ i * 6.0, 0, 2 + i % 4 });
+        const auto library = articulationmap::newTemplate("Speed");
+        for (size_t i = 0; i < 5; ++i) require(o.setLibrary({ channelTracks(*s.edit)[static_cast<int>(i)]->state }, &library).wasOk(), "A library");
         for (auto& n : heard.result.notes) n.pitch += 1;
         const auto started = juce::Time::getMillisecondCounterHiRes();
         o.preview(heard);
         const auto kept = o.picture().voices.kept;
-        std::cout << "2400 notes over five players: " << juce::roundToInt(juce::Time::getMillisecondCounterHiRes() - started) << " ms\n";
+        std::cout << "2400 notes over five players with articulations and dynamics: " << juce::roundToInt(juce::Time::getMillisecondCounterHiRes() - started) << " ms\n";
         require(kept == 2400, "All there");
     }
 
@@ -210,6 +221,80 @@ struct OrchestraAudioChecks
         require(kept.find(id) == nullptr && kept.orchestraRecord(a, whole) == newer, "One orchestra record for a part");
     }
 
+    // Expression & Output: a library for a family, the options, and what the panel says.
+    static void expression(MainComponent& main, OrchestraView& view, const juce::File& directory, const juce::File& renders)
+    {
+        auto& s = main.session;
+        const auto folder = directory.getChildFile("Maps");
+        folder.createDirectory();
+        articulationmap::LibraryStore store(folder);
+        for (const char* name : { "CSS Strings", "CSW Woodwinds" })
+        {
+            auto map = articulationmap::newTemplate(name);
+            map.gain.present = true;
+            map.gain.offsetsDb[static_cast<size_t>(articulationmap::Articulation::spiccato)] = 6.0;
+            require(folder.getChildFile(juce::String(name) + ".json").replaceWithText(articulationmap::serialise(map)), "A library");
+        }
+        view.libraries = [&store] { return &store; };
+        const char* players[] { "Violins I", "Violins II", "Violas", "Cellos", "Basses" };
+        for (int i = 0; i < 5; ++i) OrchestraUIChecks::give(view, i + 1, players[i]);
+        OrchestraUIChecks::give(view, 1, "Flute");
+        require(main.orchestra.setOctave(OrchestraUIChecks::track(view, "Flute"), 1).wasOk(), "The flute above");
+        juce::ValueTree solo;
+        require(main.orchestra.addTrack("Violin", solo).wasOk() && main.orchestra.setRoles(solo, 1u).wasOk(), "A new soloist");
+        main.refresh();
+        const auto pictured = [&]() -> const Orchestra::Picture& { return main.orchestra.picture(); };
+        const auto line = [&](const juce::String& name) { for (const auto& l : pictured().libraries) if (l.name == name) return l; throw std::runtime_error("No line for " + name.toStdString()); };
+        require(pictured().libraries.size() == 3 && line("Strings").tracks.size() == 5 && line("Strings").folder && line("Woodwinds").tracks.size() == 1 && !line("Violin").folder
+                    && line("Strings").library.isEmpty(), "A line for each family and one for the soloist");
+        const auto choose = [&](const juce::String& of, const juce::String& library)
+        {
+            const auto menu = view.libraryMenu(line(of));
+            for (juce::PopupMenu::MenuItemIterator it(menu); it.next();) if (it.getItem().text == library) { it.getItem().action(); return; }
+            throw std::runtime_error("Not in the menu: " + library.toStdString());
+        };
+        choose("Strings", "CSS Strings");
+        choose("Woodwinds", "CSW Woodwinds");
+        require(line("Strings").library == "CSS Strings" && line("Woodwinds").library == "CSW Woodwinds" && line("Violin").library.isEmpty()
+                    && s.undoDescription() == "Articulation library", "The family has its library, in one step");
+        const auto* violins = pictured().player(OrchestraUIChecks::track(view, "Violins I"));
+        using A = articulationmap::Articulation;
+        require(violins->articulations[static_cast<size_t>(A::spiccato)] == 8 && violins->articulations[static_cast<size_t>(A::legato)] > 8, "Its quick notes are spiccato, the slurred ones legato");
+        require(pictured().marks.size() >= 2 && pictured().marks.front().value < pictured().marks.back().value && pictured().levelsDiffer, "The level heard is notation");
+        const auto part = violins->part;
+        require(!s.controllerPoints(part, 1).empty() && !s.controllerPoints(part, 7).empty(), "written as CC1 and CC7");
+        juce::Component* output = nullptr;
+        for (auto* panel : view.getChildren()) if (panel->getTitle() == "Expression and output") output = panel;
+        const auto tick = [&](const juce::String& title) -> juce::Button&
+        {
+            for (auto* c : output->getChildren()) if (c->getTitle() == title) return dynamic_cast<juce::Button&>(*c);
+            throw std::runtime_error("No option " + title.toStdString());
+        };
+        OrchestraUIChecks::click(*OrchestraUIChecks::row(view, "Violins I").row, { 60, 15 });
+        s.moveTransport(32);
+        main.refresh();
+        OrchestraUIChecks::snapshot(main, renders, "orchestra-audio.png");
+        OrchestraUIChecks::snapshot(view, renders, "orchestra-audio-view.png");
+        tick("Dynamics").onClick();
+        require(!tick("Level match (CC7)").isEnabled() && !tick("Level match (CC7)").getToggleState() && s.controllerPoints(part, 1).empty() && s.controllerPoints(part, 7).empty(), "Level match needs Dynamics");
+        main.undo();
+        require(tick("Level match (CC7)").getToggleState() && !s.controllerPoints(part, 7).empty(), "One undo");
+        tick("Classify articulations").onClick();
+        require(s.articulationDirections(part).empty() && pictured().player(OrchestraUIChecks::track(view, "Violins I"))->articulations[static_cast<size_t>(A::spiccato)] == 0, "Notes only");
+        main.undo();
+        choose("Strings", "No map");
+        require(line("Strings").library.isEmpty() && s.articulationDirections(part).empty(), "No map: notes only");
+        main.undo();
+        require(line("Strings").library == "CSS Strings" && !s.articulationDirections(part).empty(), "Back");
+        // Rows made by hand are asked about first.
+        const auto rack = s.instrumentRack(OrchestraUIChecks::track(view, "Basses"));
+        const auto split = RackMidiChecks::node(*s.rack(rack), rackNode::articulationType)->id;
+        require(s.setRackNodeText(rack, split, "name1", "Mine").wasOk(), "A row by hand"); main.refresh();
+        choose("Strings", "CSW Woodwinds");
+        require(style::Dialog::frontmost() != nullptr && line("Strings").library == "CSS Strings", "It asks");
+        require(view.libraryDialog.get()->answer(0) && line("Strings").library == "CSS Strings", "Cancel keeps them");
+    }
+
     static void ui(const juce::File& directory, const juce::File& renders)
     {
         MainComponent main(directory.getChildFile("OrchestraAudioUI"));
@@ -222,6 +307,11 @@ struct OrchestraAudioChecks
         for (const auto& n : s.notes(sketch))
         {
             const bool tiny = n.value.duration < 0.1;
+            if (n.value.start == 16.0 && n.value.pitch == 77) // a bar begins with quick notes
+            {
+                for (int i = 0; i < 8; ++i) played.push_back({ 8 + i * 0.125, 8.1 + i * 0.125, 77 - i % 2, 0.9 });
+                continue;
+            }
             played.push_back({ n.value.start / 2, (n.value.start + (tiny ? 0.3 : n.value.duration)) / 2, tiny ? n.value.pitch + 26 : n.value.pitch, tiny ? 0.2 : 0.9, false });
         }
         played.push_back({ 3.1, 3.6, 88, 0.9, true });
@@ -235,7 +325,7 @@ struct OrchestraAudioChecks
             return engine;
         };
         require(s.deletePart(sketch).wasOk(), "The sketch makes room");
-        const auto source = import(s, tone(directory.getChildFile("Suno_Other_Strings.wav"), 16), 32);
+        const auto source = import(s, tone(directory.getChildFile("Suno_Other_Strings.wav"), 16, 8), 32);
         main.inspectorVisible = false;
         main.refresh();
         auto& view = *main.orchestraView;
@@ -270,8 +360,6 @@ struct OrchestraAudioChecks
         for (int i = 0; i < 5; ++i) OrchestraUIChecks::give(view, i + 1, players[i]);
         s.moveTransport(32);
         main.refresh();
-        OrchestraUIChecks::snapshot(main, renders, "orchestra-audio.png");
-        OrchestraUIChecks::snapshot(view, renders, "orchestra-audio-view.png");
 
         // A drag shows the notes while it moves and is one step.
         const auto lastStep = [&] { return s.edit->getUndoManager().getUndoDescription(); };
@@ -356,6 +444,7 @@ struct OrchestraAudioChecks
         main.commands.invoke(command::orchestraTranscribeAgain);
         pump([&] { return !main.transcriptionStrip->running(); });
         require(*passes >= 2 && main.analysisKept() && sensitivity.isEnabled() && main.orchestra.picture().voices.kept == kept && lastStep() == "Transcribe Again", "The controls are back");
+        expression(main, view, directory, renders);
         main.setSize(1024, 640);
         OrchestraUIChecks::snapshot(main, renders, "orchestra-audio-small.png");
     }

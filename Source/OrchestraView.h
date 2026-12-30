@@ -1,9 +1,11 @@
 #pragma once
+#include "ArticulationLibraries.h"
+#include "ComposerStyleDialog.h"
 #include "ComposerTheme.h"
 #include "Orchestra.h"
 
 // D154: the Orchestra view, left to right: the source and its clean-up, the voices and the players that play them, and
-// the output. It shows Orchestra::picture() and turns gestures into Orchestra's changes; it keeps no model of its own.
+// their expression and the output. It shows Orchestra::picture() and turns gestures into Orchestra's changes; it keeps no model of its own.
 namespace composer
 {
 class OrchestraView final : public juce::Component
@@ -23,6 +25,7 @@ public:
     std::function<Dettato()> hearing;
     std::function<void(const transcription::Settings&, bool released)> onHear;
     std::function<void()> onAdvanced;
+    std::function<articulationmap::LibraryStore*()> libraries; // of Settings
     // The saved track presets by category; an entry calls back with its preset.
     std::function<juce::PopupMenu(std::function<void(const juce::ValueTree&, const juce::String&)>)> presetMenu;
 
@@ -44,7 +47,7 @@ public:
     void mouseDown(const juce::MouseEvent&) override;
 
 private:
-    friend struct OrchestraUIChecks;
+    friend struct OrchestraUIChecks; friend struct OrchestraAudioChecks;
     class Source;
     class Palette;
     class Notes;
@@ -78,6 +81,7 @@ private:
     std::unique_ptr<Output> output;
     std::unique_ptr<DragNumber> dragNumber;
     std::unique_ptr<style::NoticeBox> question;
+    style::ScopedDialog libraryDialog;
     std::vector<std::unique_ptr<juce::TextButton>> counts; // Auto, 3, 4, 5, 6, and the menu of the others
     juce::TextButton followLines { "Follow lines" }, topDown { "Top down" }, newTrack, newEnsemble, allTracks { "All tracks" }, inUse { "In use" };
     style::DetachButton detach { "Open Orchestra in its own window" };
@@ -100,6 +104,9 @@ private:
     void look(double beat, bool fromClick);
     void readSounding();
     void showCountMenu();
+    // The menu of a line of the articulation libraries, and its choice (null: No map).
+    juce::PopupMenu libraryMenu(const Orchestra::Library&);
+    void chooseLibrary(const std::vector<juce::ValueTree>& tracks, std::optional<articulationmap::Map>);
     void showNewTrackMenu();
     void showEnsembleMenu();
     void showNoteMenu();

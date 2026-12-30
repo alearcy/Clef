@@ -13,8 +13,7 @@ snapshot: snapshots/orchestra.png, snapshots/orchestra-audio.png
 
 ## Purpose
 Share the voices of one part among tracks (D154). Rules of behaviour: [spec](../../../Specs/D154-Orchestra-View.md).
-Mockup: https://claude.ai/artifact/6Fet28vyA9o6DeDus8TL6F. The source is an audio or MIDI part; the rest of
-Expression & Output comes with the last step of the spec.
+Mockup: https://claude.ai/artifact/6Fet28vyA9o6DeDus8TL6F. The source is an audio or MIDI part.
 
 ## Place
 A centre view over the arrangement's whole area, its track column too. ORCHESTRA is in the view switch only while the project has
@@ -34,8 +33,12 @@ Three columns, separated by space and tone:
   with bar numbers; the keyboard shared by the rows below, with the notes at the playhead or at the bar clicked; the players in
   their folders, 31 px a row: icon, name, M and S, [range](../components/range-bar.md), octave, double and range state;
   + New Track, + Ensemble, All tracks | In use.
-- **3 · Expression & Output** (`surface`): Source part Muted | Plays, the count of tracks and what needs attention, the link state
-  and the primary button, Write to Tracks or Link Again.
+- **3 · Expression & Output** (`surface`): ARTICULATION LIBRARIES, a list on a field with one 26 px line per folder or player: its
+  name, then the library in the accent, or "No map · Pick" in light `danger`, with a chevron; the line opens the menu of libraries.
+  PERFORMANCE: Classify articulations, Dynamics → CC1 / velocity and Level match (CC7), each a row with a checkbox; under the first,
+  a box on `canvas` with the selected player, its library and a bar of the share of each articulation, or the reason there is none;
+  under the others a sentence, left out when the panel is short. OUTPUT: Source part Muted | Plays, the count of tracks and what
+  needs attention, the link state and the primary button, Write to Tracks or Link Again.
 
 ## Behaviour
 - Click a voice, or press its number, to pick it; click a range to give it or take it back; drag a number to move it to another

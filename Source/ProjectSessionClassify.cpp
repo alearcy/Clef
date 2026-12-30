@@ -3,35 +3,37 @@
 // Dynamics: the Dynamics lane as velocity, CC1 or CC11, per articulation.
 #include "ProjectSession.h"
 #include "ProjectSessionHelpers.h"
-#include "ArticulationClassifier.h"
-#include "DynamicsWriting.h"
+#include "PartPerformance.h"
 
 namespace composer
 {
-namespace
+namespace performance
 {
 const directions::Target* splitOf(const std::vector<directions::Target>& targets, const juce::ValueTree& track)
 {
     const auto found = std::find_if(targets.begin(), targets.end(), [&](const auto& t) { return t.track == track && !t.rows.empty(); });
     return found != targets.end() ? &*found : nullptr;
 }
-
-std::optional<articulationmap::Map> libraryOf(const ProjectSession& session, const std::vector<directions::Target>& targets, te::MidiClip& part)
+std::optional<articulationmap::Map> libraryOf(const ProjectSession& session, const directions::Target& target)
 {
-    if (const auto* target = splitOf(targets, part.getTrack()->state))
-        if (const auto link = session.articulationLibraryLink(target->rack, target->node); link && link->embedded) return link->embedded;
-    return std::nullopt;
+    const auto link = session.articulationLibraryLink(target.rack, target.node);
+    return link ? link->embedded : std::nullopt;
 }
-
-bool hasController(te::MidiClip& part, int type)
+std::vector<directions::Direction> generated(const directions::Target& target, const std::vector<classifier::Change>& changes)
 {
-    for (auto* event : part.getSequence().getControllerEvents()) if (event->getType() == type) return true;
-    return false;
+    std::vector<directions::Direction> result;
+    for (const auto& change : changes)
+    {
+        const juce::String name = articulationmap::nameOf(change.articulation);
+        const auto row = target.links.count(name) ? target.links.at(name)
+            : target.links.count("sustain") ? target.links.at("sustain") : target.initialRow;
+        directions::Direction direction { {}, change.beat, target.rack, target.node, row };
+        direction.abstract = name;
+        direction.generated = true;
+        result.push_back(std::move(direction));
+    }
+    return result;
 }
-
-const juce::Identifier dynamicsWrittenID { "composerDynamicsWritten" };
-
-// What Write Dynamics leaves in a part: the notes' velocities and the CC1, CC7 and CC11 points, as one fingerprint.
 juce::String dynamicsFingerprint(te::MidiClip& part)
 {
     juce::MemoryOutputStream out;
@@ -41,6 +43,22 @@ juce::String dynamicsFingerprint(te::MidiClip& part)
         if (event->getType() == 1 || event->getType() == 7 || event->getType() == 11)
             out << event->getType() << '@' << event->getBeatPosition().inBeats() << '=' << event->getControllerValue() << ';';
     return juce::String::toHexString(static_cast<juce::int64>(juce::DefaultHashFunctions::generateHash(out.toString(), std::numeric_limits<int>::max())));
+}
+}
+using performance::splitOf;
+using performance::dynamicsFingerprint;
+using performance::dynamicsWrittenID;
+namespace
+{
+std::optional<articulationmap::Map> libraryOf(const ProjectSession& session, const std::vector<directions::Target>& targets, te::MidiClip& part)
+{
+    const auto* target = splitOf(targets, part.getTrack()->state);
+    return target != nullptr ? performance::libraryOf(session, *target) : std::nullopt;
+}
+bool hasController(te::MidiClip& part, int type)
+{
+    for (auto* event : part.getSequence().getControllerEvents()) if (event->getType() == type) return true;
+    return false;
 }
 }
 
@@ -108,18 +126,9 @@ juce::Result ProjectSession::classifyArticulations(const std::vector<juce::Value
         std::vector<juce::String> removed;
         for (const auto& d : proposal.changes)
             if (directions::resolve(d, *target)) removed.push_back(d.id);
-        std::vector<directions::Direction> changes;
-        for (const auto& change : classifier::classify(played))
-        {
-            const juce::String name = articulationmap::nameOf(change.articulation);
-            const auto row = target->links.count(name) ? target->links.at(name)
-                : target->links.count("sustain") ? target->links.at("sustain") : target->initialRow;
-            directions::Direction direction { {}, change.beat, target->rack, target->node, row };
-            direction.abstract = name;
-            direction.generated = true;
-            changes.push_back(std::move(direction));
-            found[static_cast<size_t>(change.articulation)] += change.notes;
-        }
+        const auto classified = classifier::classify(played);
+        for (const auto& change : classified) found[static_cast<size_t>(change.articulation)] += change.notes;
+        auto changes = performance::generated(*target, classified);
         if (changes.empty() && removed.empty()) continue;
         if (auto result = editArticulationDirections(identity, std::move(changes), removed); result.failed()) return fail(result);
     }
@@ -147,7 +156,6 @@ int ProjectSession::dynamicsEditedParts(const std::vector<juce::ValueTree>& part
 
 juce::Result ProjectSession::writeDynamics(const std::vector<juce::ValueTree>& parts)
 {
-    using articulationmap::Dynamics;
     if (!edit) return juce::Result::fail("No composition is open.");
     if (isRecording()) return juce::Result::fail("Stop recording before writing dynamics.");
     std::vector<te::MidiClip*> clips;
@@ -163,66 +171,24 @@ juce::Result ProjectSession::writeDynamics(const std::vector<juce::ValueTree>& p
     std::vector<std::pair<juce::ValueTree, int>> lanes;
     for (auto* part : clips)
     {
-        // What drives each articulation: the track's library, else the defaults.
         const auto library = libraryOf(*this, targets, *part);
-        const auto driverOf = [&](const juce::String& abstract)
-        {
-            const auto articulation = articulationmap::articulationFromName(abstract).value_or(articulationmap::Articulation::sustain);
-            const auto* def = library ? library->find(articulation) : nullptr;
-            return def != nullptr ? def->dynamics() : articulationmap::defaultDynamics(articulation);
-        };
-        const auto changes = directions::describe(*part).changes;
-        const auto driverAt = [&](double beat)
-        {
-            juce::String abstract;
-            for (const auto& d : changes) if (d.beat <= beat + directions::epsilon) abstract = d.abstract;
-            return driverOf(abstract);
-        };
-        const auto marks = dynamics::read(part->state);
-        std::set<Dynamics> drivers { driverAt(-1.0) };
-        for (const auto& d : changes) drivers.insert(driverOf(d.abstract));
-        for (auto* note : part->getSequence().getNotes())
-        {
-            const auto start = note->getStartBeat().inBeats();
-            if (driverAt(start) != Dynamics::velocity) continue;
-            note->setVelocity(juce::jlimit(1, 127, static_cast<int>(std::lround(dynamicsWrite::levelAt(marks, start)))), &undo);
-        }
-        // A controller follows the level over the whole part, so it never jumps when its articulation returns.
+        std::vector<dynamicsWrite::InForce> changes;
+        for (const auto& d : directions::describe(*part).changes)
+            changes.push_back({ d.beat, articulationmap::articulationFromName(d.abstract).value_or(articulationmap::Articulation::sustain) });
         auto& sequence = part->getSequence();
-        for (const auto driver : drivers)
+        std::vector<double> attacks;
+        for (auto* note : sequence.getNotes()) attacks.push_back(note->getStartBeat().inBeats());
+        const auto written = dynamicsWrite::written(dynamics::read(part->state), changes, library ? &*library : nullptr, attacks, clipBeats(*part));
+        for (int i = 0; i < sequence.getNotes().size(); ++i)
+            if (const auto velocity = written.velocities[static_cast<size_t>(i)]) sequence.getNotes()[i]->setVelocity(*velocity, &undo);
+        for (const auto& [type, points] : written.controllers)
         {
-            if (driver == Dynamics::velocity) continue;
-            const int type = driver == Dynamics::cc1 ? 1 : 11;
             std::vector<te::MidiControllerEvent*> stale;
             for (auto* event : sequence.getControllerEvents()) if (event->getType() == type) stale.push_back(event);
             for (auto* event : stale) sequence.removeControllerEvent(*event, &undo);
-            for (const auto& point : dynamicsWrite::curve(marks, clipBeats(*part)))
+            for (const auto& point : points)
                 sequence.addControllerEvent(te::BeatPosition::fromBeats(point.beat), type, controller::storedValue(type, point.value), &undo);
             lanes.emplace_back(part->state, type);
-        }
-        // D133: CC7 steps with the articulation in force, so each one sounds as loud as its dynamic says.
-        if (library && dynamicsWrite::levelsDiffer(*library))
-        {
-            std::vector<te::MidiControllerEvent*> stale;
-            for (auto* event : sequence.getControllerEvents()) if (event->getType() == 7) stale.push_back(event);
-            for (auto* event : stale) sequence.removeControllerEvent(*event, &undo);
-            const auto valueOf = [&](const juce::String& abstract)
-            {
-                return dynamicsWrite::levelValue(*library, articulationmap::articulationFromName(abstract).value_or(articulationmap::Articulation::sustain));
-            };
-            int last = -1;
-            const auto put = [&](double beat, int value)
-            {
-                if (value == last) return;
-                // A step, as the lane draws it: the old value holds up to a hair before the new one (like the dynamics curve).
-                if (last >= 0 && beat > dynamicsWrite::stepEdge)
-                    sequence.addControllerEvent(te::BeatPosition::fromBeats(beat - dynamicsWrite::stepEdge), 7, controller::storedValue(7, last), &undo);
-                sequence.addControllerEvent(te::BeatPosition::fromBeats(beat), 7, controller::storedValue(7, value), &undo);
-                last = value;
-            };
-            put(0.0, valueOf({}));
-            for (const auto& d : changes) put(std::max(0.0, d.beat), valueOf(d.abstract));
-            lanes.emplace_back(part->state, 7);
         }
         part->state.setProperty(dynamicsWrittenID, dynamicsFingerprint(*part), &undo);
     }
