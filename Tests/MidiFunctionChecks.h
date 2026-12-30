@@ -274,7 +274,7 @@ struct MidiFunctionChecks
         auto& drawer = main.functionsDrawer;
         require(drawer.isVisible() && drawer.getWidth() == MidiFunctionsDrawer::expandedWidth && drawer.getX() == main.roll.getX()
                     && drawer.getY() == main.roll.getY() + main.roll.rulerBottom()
-                    && main.roll.leftInsetWidth() == drawer.getWidth() + 8, "Drawer left of the keybed");
+                    && main.roll.leftInsetWidth() == drawer.getWidth(), "Drawer left of the keybed");
         require(drawer.targetText == "All notes of 1 part" && drawer.targetAny, "Target readout: the selected part");
 
         // A parameter change previews; Apply on the drawer keeps one step.
@@ -331,7 +331,7 @@ struct MidiFunctionChecks
                 "A section header's chevron follows its click");
         // Collapse: the rail, the roll widens, the setting persists.
         require(main.commands.invoke(command::midiFunctions) && drawer.getWidth() == MidiFunctionsDrawer::railWidth
-                    && main.roll.leftInsetWidth() == drawer.getWidth() + 8, "Collapse to the rail");
+                    && main.roll.leftInsetWidth() == drawer.getWidth(), "Collapse to the rail");
         require(MidiFunctionsDrawer::fromJson(s.midiFunctionSettings()).collapsed, "Collapsed is an application setting");
         require(main.commands.invoke(command::midiFunctions) && drawer.getWidth() == MidiFunctionsDrawer::expandedWidth, "Expand again");
         s.setMidiFunctionSettings({});

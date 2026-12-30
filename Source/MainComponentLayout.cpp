@@ -279,7 +279,7 @@ void MainComponent::resized()
     rollHarmony.setBounds(room ? juce::Rectangle<int>(right - 104, toolbarY + 2, 104, style::metrics::controlHeight) : juce::Rectangle<int>());
     rollHarmonyCaption.setBounds(room ? juce::Rectangle<int>(right - 104 - 6 - 52, toolbarY + 2, 52, style::metrics::controlHeight) : juce::Rectangle<int>());
     const int drawerWidth = functionsDrawer.preferredWidth();
-    roll.setLeftInset(drawerWidth + 8);
+    roll.setLeftInset(drawerWidth); // the keybed and the lanes rest against the drawer
     const bool midiEditor = centreView() == CentreView::editor && !audioEditorShown();
     arrangement.setEditorLayout(tools.height(), midiEditor ? roll.keybedRight() : 0);
     contentTop = toolbarY;

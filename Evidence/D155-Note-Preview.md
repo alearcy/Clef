@@ -27,3 +27,7 @@ The composer tried it in the optimised app: "funziona". They asked to remove the
 The drawer now starts at the first row under the timeline header instead of at the note grid. Debug build; `ctest -j4 -LE
 needs-realtime`: 129 of 130 passed, `LoadTemplate` skipped. Snapshots `midi-functions.png`, `midi-functions-collapsed.png` and
 `piano-roll-transpose.png` viewed. `build-release` ClefApp rebuilt.
+
+Second request, same day: remove the dark margin left between the drawer and the editor. The keybed and the lanes now rest against
+the drawer (8-pixel gap removed). `ctest` without `needs-realtime`: all passed except `LoadTemplate` (skipped) and `StemsWeights`,
+which failed while two ctest runs shared the machine and passed when rerun alone; the cause of that failure was not established.

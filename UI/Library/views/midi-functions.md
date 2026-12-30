@@ -19,7 +19,7 @@ https://claude.ai/artifact/5BCECRPQKTsLA6D4ZeugKa (boards 1–2, revised after t
 ## Anatomy
 - A `surface` drawer at the MIDI editor's left edge, left of the keybed and the parts column, from
   the first row under the timeline header (beside the Transpose and articulation rows, so no empty `canvas`
-  area is left above it) to the editor's bottom; the roll starts 8 pixels to its right. 232 wide.
+  area is left above it) to the editor's bottom; the keybed (or the parts column) and the lanes rest against it, with no gap. 232 wide.
 - Title row: "MIDI functions" (13 bold) and the collapse chevron (the kit chevron, mirrored). Under it
   the target readout (11 px): `accent` ("5 notes · 1 part", "All notes of 3 parts") or `secondary`
   ("Nothing to process").
