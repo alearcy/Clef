@@ -94,6 +94,7 @@ public:
     // roll's header stays joined to the track column's.
     void setLeftInset(int);
     int gridTop() const { return noteTop(); }
+    int rulerBottom() const { return rulerHeight(); } // where the host's drawer starts
     int keybedRight() const { return columnLeft() + keyWidth; }
     int leftInsetWidth() const { return leftInset; }
     // D121: in the Editor the arrangement's ruler is the only one. Locked, the roll hides its own ruler and

@@ -273,7 +273,7 @@ struct MidiFunctionChecks
         // Layout (D121): the drawer at the editor's left edge under the roll's header rows; the keybed after it.
         auto& drawer = main.functionsDrawer;
         require(drawer.isVisible() && drawer.getWidth() == MidiFunctionsDrawer::expandedWidth && drawer.getX() == main.roll.getX()
-                    && drawer.getY() == main.roll.getY() + main.roll.gridTop()
+                    && drawer.getY() == main.roll.getY() + main.roll.rulerBottom()
                     && main.roll.leftInsetWidth() == drawer.getWidth() + 8, "Drawer left of the keybed");
         require(drawer.targetText == "All notes of 1 part" && drawer.targetAny, "Target readout: the selected part");
 

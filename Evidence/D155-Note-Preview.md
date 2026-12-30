@@ -21,4 +21,9 @@ sound; a press on a selected note sounds the whole selection. The composer appro
 
 Found on the way: a keybed press after changing track played the track of the previous press; it now plays the selected one.
 
-Not verified: listening on a real instrument, and the gestures in the running app.
+## Composer's check — 2026-12-30
+
+The composer tried it in the optimised app: "funziona". They asked to remove the unused dark area above the MIDI functions drawer.
+The drawer now starts at the first row under the timeline header instead of at the note grid. Debug build; `ctest -j4 -LE
+needs-realtime`: 129 of 130 passed, `LoadTemplate` skipped. Snapshots `midi-functions.png`, `midi-functions-collapsed.png` and
+`piano-roll-transpose.png` viewed. `build-release` ClefApp rebuilt.

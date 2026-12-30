@@ -1,6 +1,6 @@
 # D155 — Note preview in the MIDI editor and its on/off button
 
-Status: implemented; the composer's listening check is open.
+Status: done.
 [History and evidence](../Evidence/D155-Note-Preview.md).
 Extends [UI08](UI08-Keybed-Audition-And-Hover.md) (keybed audition) and
 [D46](D46-Multi-Part-Editor.md) (several open parts). Mockup: `UI/Mockups/D155/Main.dc.html`,
@@ -36,6 +36,7 @@ preview of the editor with one button.
   with its wave when on and an X when off, 24 × 24 at the column's right end.
 - The articulation header's chevron and heading start at the grid's left edge, so they never meet the button. While
   the articulation lanes are hidden, the 24-pixel row stays with the button only.
+- The MIDI functions drawer starts level with that row, so no empty dark area is left above it.
 - Off silences notes and keybed. Keys still light under the pointer. The chord lane and the chord editor keep
   sounding.
 - The state is an application setting, on by default, and is kept between launches and projects.

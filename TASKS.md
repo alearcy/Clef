@@ -5,7 +5,6 @@ A line becomes a link once its specification exists in `Specs/`; when the task i
 A spec in `Specs/` that this list does not link is done.
 
 **Current branch (`composer-fixes-2026-12-30`).**
-- [D155 — Note preview in the MIDI editor and its on/off button](Specs/D155-Note-Preview.md) — implemented; open: the composer's listening check on a real instrument
 
 **Previous branch (`composer-fixes-2026-12-28`).** Done.
 

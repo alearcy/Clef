@@ -380,7 +380,7 @@ void MainComponent::resized()
     // D102: the drawer takes the editor's left edge, from below the tool row; the roll keeps the rest.
     // D121: it lies under the roll's ruler rows, so they stay joined to the track column's header.
     roll.setBounds(columnRight, rollY, areaWidth, std::max(0, panelTop - rollY));
-    const int drawerTop = rollY + roll.gridTop();
+    const int drawerTop = rollY + roll.rulerBottom(); // beside the Transpose and articulation rows too
     functionsDrawer.setBounds(columnRight, drawerTop, drawerWidth, std::max(0, panelTop - drawerTop));
     // D121: in the Editor the timeline keeps room before beat 0 for the keybed and the drawer.
     arrangement.setLeadIn(midiEditor ? roll.keybedRight() : 0);
