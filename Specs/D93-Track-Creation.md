@@ -22,7 +22,7 @@ creation gesture, and the Sends menu needs two trips (create the return, then re
 - **Add Multiple Tracks dialog:** type (Audio/MIDI, FX, Bus), count (1–64), base name (numbered `Name 1…n`,
   default per type), colour (shared colour picker; none = default), output (Master, an existing bus, or New bus
   that gathers them), "Put in a new folder", and — Audio/MIDI only — an instrument (none or a VST3/AU instrument,
-  one instance per track). One undo step creates everything except instrument loads, which use the existing
+  one instance per track; each entry ends with its format, "Opus · AU", "Opus · VST3"). One undo step creates everything except instrument loads, which use the existing
   asynchronous loader per track.
 - **Sends can target buses (interview answer 1b).** Every bus owns an Aux Return, created with the bus; older
   buses gain one silently on open. Send menus list FX and bus destinations, excluding self and any destination

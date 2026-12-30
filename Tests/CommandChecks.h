@@ -818,6 +818,24 @@ struct CommandChecks
             mappings.dispatchPendingMessages();
             std::vector<juce::ValueTree> added;
             require(main.session.addNotes({{0, 1, 60, 90}}, added).wasOk(), "Prepare note command context");
+            {
+                // Add Multiple Tracks names each instrument's format: the same instrument is often installed as both.
+                auto& known = tracktion::Engine::getEngines()[0]->getPluginManager().knownPluginList;
+                juce::PluginDescription au;
+                au.name = "Format Probe"; au.pluginFormatName = "AudioUnit"; au.fileOrIdentifier = "format-probe-au"; au.isInstrument = true;
+                auto vst3 = au;
+                vst3.pluginFormatName = "VST3"; vst3.fileOrIdentifier = "format-probe-vst3";
+                known.addType(au); known.addType(vst3);
+                main.showAddTracksDialog();
+                juce::StringArray shown;
+                for (auto* child : main.addTracksWindow->getContentComponent()->getChildren())
+                    if (auto* box = dynamic_cast<juce::ComboBox*>(child); box && box->getTitle() == "Instrument")
+                        for (int i = 0; i < box->getNumItems(); ++i) shown.add(box->getItemText(i));
+                main.addTracksWindow.reset();
+                known.removeType(au); known.removeType(vst3);
+                require(shown.contains(juce::String::fromUTF8("Format Probe \xc2\xb7 AU")) && shown.contains(juce::String::fromUTF8("Format Probe \xc2\xb7 VST3")),
+                    "Add Multiple Tracks shows AU or VST3 beside each instrument");
+            }
             main.setEditorOpen(true);
             main.roll.selectAll();
             require(!main.roll.handleKey(cmdKey('D')) && main.roll.handleKey(replacement)

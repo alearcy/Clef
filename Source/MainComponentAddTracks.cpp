@@ -45,7 +45,7 @@ struct AddTracksPanel final : juce::Component
         for (const auto& description : session.instruments())
         {
             instruments.add(description);
-            instrument.addItem(description.name, 100 + instruments.size() - 1);
+            instrument.addItem(description.name + juce::String::fromUTF8(" \xc2\xb7 ") + PluginList::formatName(description), 100 + instruments.size() - 1);
         }
         instrument.setSelectedId(1, juce::dontSendNotification);
         for (juce::Component* control : { static_cast<juce::Component*>(&type), static_cast<juce::Component*>(&count),

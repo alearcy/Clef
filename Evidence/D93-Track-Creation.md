@@ -36,3 +36,9 @@
 The track context menu (sequencer headers and mixer strips) adds `Route to New Bus` / `Send to New FX Track`,
 pluralised for a multi-selection, invoking the same registry commands with live keys. Automated:
 `TrackRoutingChecks` reads both rows from the hybrid track menu; CTest 5/5 passed. Not driven by hand.
+
+## Follow-up 2026-12-30 — plugin format in the instrument list
+
+The composer reported that an instrument installed as both AU and VST3 appeared as two identical rows. Each row now
+ends with its format. `CommandChecks` opens the dialog with one instrument in both formats; local CTest 122/122
+(`needs-*` labels not run). Not driven by hand.
