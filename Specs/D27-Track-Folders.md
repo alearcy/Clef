@@ -37,6 +37,8 @@ Decisions taken during feedback. Where they differ from the text above, they win
 - Visual folder rows resize from their lower edge (undoable). Nested headers step 12 px per depth with one rail per enclosing folder in its colour. Folder colour uses the shared colour picker plus Reset.
 - A folder action on a multi-selection applies to every selected channel. Every channel inside a bus folder, nested ones included, routes to the innermost enclosing bus; leaving every bus folder restores the earlier output.
 - Dragging channel headers reorders and moves them into or out of folders in one undo step; bus folder headers are not draggable.
+  Near or past the top or bottom of the visible rows the drag scrolls them, faster further out, for as long as the pointer
+  rests there; a release while they scroll lands at the visible edge.
 
 ## Evidence
 

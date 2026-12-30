@@ -976,8 +976,8 @@ void Arrangement::Timeline::mouseDrag(const juce::MouseEvent& e)
     {
         if (!dragActive && std::abs(e.position.y - dragDownPoint.y) < 4
             && std::abs(e.position.x - dragDownPoint.x) < 6) return;
-        dragActive = true;
-        updateDropTarget(e.position);
+        if (!std::exchange(dragActive, true)) beginDragAutoRepeat(30); // keeps scrolling while the pointer rests at an edge
+        updateDropTarget(scrollTrackDrag(e.position));
         repaint();
         return;
     }

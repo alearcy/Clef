@@ -28,7 +28,8 @@ snapshot: snapshots/arrangement.png
    empty-space menu). While filtering, "N of M tracks · Esc clears" sits in
    `secondary` beside it, and an empty result reads "No tracks match "…"". Enclosing folders show open.
 3. **Pinned block**: pinned root tracks and folders, sticky under the band, ending in a 2-pixel seam.
-4. Track rows ([track header](track-header.md) + timeline) with their [lanes](track-lanes.md).
+4. Track rows ([track header](track-header.md) + timeline) with their [lanes](track-lanes.md). A header dragged within 24 px of
+   the top or bottom of the visible rows, or past it, scrolls them until the pointer comes back or the list ends.
 5. Bottom block: buses, FX returns and master, sticky at the bottom of the view; the music scrolls under it (a view too short for both lets it follow the content).
 
 ## Timeline

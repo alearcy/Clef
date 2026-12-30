@@ -85,4 +85,4 @@ unirle per formarne una sola".
 - Debug `ctest`, passed: ProjectSession (a pile of three plus a covered muted part, clicked; overlapping takes; undo),
   GlueUI, GluePlayback, AudioTakes, AudioTakesUI, AudioFadesSession, AudioFadesUI, BounceUI, FreezeUI, RenderUI. The full suite
   was not run.
-- Not verified: the gesture by hand in the app, listening.
+- The composer tried it in the app: "ok funziona". Listening is not recorded separately.

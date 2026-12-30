@@ -58,3 +58,12 @@ Not delegated: this session exposes no subagent/delegation tool and no substitut
 ## User acceptance
 
 2026-10-26: after trying multi-selection grouping, contained-channel bus routing and drag reorder/membership, the user confirmed "funziona" and asked to close the task. Audible summing and formal gesture checks remain unrecorded.
+
+## Scrolling while a header is dragged — 2026-12-30
+
+Composer: "quando trascino una traccia oltre lo spazio visibile, deve scrollare il sequencer mentre tengo ancora in drag la traccia".
+
+- `Timeline::scrollTrackDrag` scrolls the rows from a 24 px zone at their visible top and bottom (between the sticky blocks),
+  2 to 24 px every 30 ms with the distance; `beginDragAutoRepeat` keeps it going while the pointer rests.
+- Debug `ctest` ProjectSession passed (`ArrangementStateChecks::trackDragScroll`: no scroll inside, partway drop at the visible
+  edge, to the end, back to the top, one undo step). The full suite was not run. The gesture by hand is not verified.

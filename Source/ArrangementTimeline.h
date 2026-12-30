@@ -1364,6 +1364,9 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     int dropRow = -1, dropTrackIndex = -1, dropDepth = 0, dropIntoFolderRow = -1;
     juce::String dropFolder, dropBeforeFolder;
     void updateDropTarget(juce::Point<float> point);
+    // Scrolls the rows when a header drag nears or passes their visible top or bottom. Returns where the pointer then is
+    // in the content, held inside the visible rows while there is more to scroll, so a release lands where the line shows.
+    juce::Point<float> scrollTrackDrag(juce::Point<float> point);
     // D94: a track preset or a plugin dragged from the Browser. A plugin over a channel's header, away
     // from its edges, goes to that channel; anything else lands between rows like a moved track, and an
     // effect over empty space lands nowhere.

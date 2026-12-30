@@ -43,8 +43,31 @@ void Arrangement::Timeline::paintDragIndicator(juce::Graphics& g, int left)
     g.fillRect(lineLeft + 3, y - 1, lineWidth - 3, 2);
 }
 
+juce::Point<float> Arrangement::Timeline::scrollTrackDrag(juce::Point<float> point)
+{
+    constexpr float edge = 24.0f;
+    // The sticky blocks cover the rows under them, so the scrolling rows show between the two.
+    const auto rowsBottom = [this]
+    {
+        const int visible = owner.viewport.getViewPositionY() + owner.viewport.getMaximumVisibleHeight();
+        return static_cast<float>(pinnedStart < static_cast<int>(rows.size()) ? std::min(visible, pinnedTop()) : visible);
+    };
+    const int view = owner.viewport.getViewPositionY();
+    const int limit = std::max(0, getHeight() - owner.viewport.getMaximumVisibleHeight());
+    const float above = static_cast<float>(topBlockBottom()) + edge - point.y, below = point.y - rowsBottom() + edge;
+    const auto step = [](float past) { return std::clamp(juce::roundToInt(past * 0.3f), 2, 24); }; // faster further out
+    const int next = below > 0 ? std::min(limit, view + step(below)) : above > 0 ? std::max(0, view - step(above)) : view;
+    if (next == view) return point;
+    owner.viewport.setViewPosition(owner.viewport.getViewPositionX(), next);
+    point.y += static_cast<float>(next - view);
+    if (below > 0 && next < limit) point.y = std::min(point.y, rowsBottom() - 1.0f);
+    if (below <= 0 && next > 0) point.y = std::max(point.y, static_cast<float>(topBlockBottom()));
+    return point;
+}
+
 void Arrangement::Timeline::finishTrackDrag()
 {
+    beginDragAutoRepeat(0);
     const bool active = dragActive;
     const auto target = draggedTrack;
     const auto movedFolder = draggedFolder;

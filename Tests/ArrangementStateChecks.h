@@ -515,8 +515,68 @@ struct ArrangementStateChecks
         view.performFolderCommand(command::deleteFolder);
         require(session.folder(emptyID).id.isEmpty(), "Deleting an empty folder succeeds without crashing");
     }
+    // A header dragged past the visible rows scrolls them while the pointer rests there, and lands where the line shows.
+    static void trackDragScroll(const juce::File& directory)
+    {
+        ProjectSession session(directory.getChildFile("TrackDragScroll"));
+        require(session.newComposition().wasOk(), "Drag scroll fixture");
+        while (session.musicalTrackCount() < 24) require(session.addTrack().wasOk(), "Drag scroll tracks");
+        Arrangement view(session);
+        view.setSize(1040, 720);
+        view.onChanged = [&] { view.refresh(); };
+        view.refresh();
+        auto* timeline = view.viewport.getViewedComponent();
+        const auto dragged = session.trackIdentity(0);
+        const auto position = [&](const juce::ValueTree& track)
+        {
+            for (int i = 0; i < session.musicalTrackCount(); ++i) if (session.trackIdentity(i) == track) return i;
+            return -1;
+        };
+        // `y` is in the viewport: the pointer rests there while the rows move under it.
+        const auto event = [&](float y)
+        {
+            const juce::Point<float> point(6.0f, y + static_cast<float>(view.viewport.getViewPositionY()));
+            return juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), point, juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier),
+                1.0f, 0, 0, 0, 0, timeline, timeline, juce::Time::getCurrentTime(), point, juce::Time::getCurrentTime(), 1, false);
+        };
+        const auto viewY = [&] { return view.viewport.getViewPositionY(); };
+        const auto height = static_cast<float>(view.viewport.getMaximumVisibleHeight());
+        const int limit = timeline->getHeight() - view.viewport.getMaximumVisibleHeight();
+        require(limit > 300, "Fixture: the tracks do not fit in the view");
+
+        timeline->mouseDown(event(static_cast<float>(view.rowTop(0) + 8)));
+        timeline->mouseDrag(event(static_cast<float>(view.rowTop(0) + view.rowHeight(0) + 10)));
+        require(viewY() == 0, "A drag inside the visible rows does not scroll");
+        for (int i = 0; i < 6; ++i) timeline->mouseDrag(event(height + 60));
+        const auto partway = viewY();
+        require(partway > 0 && partway < limit, "Past the bottom the rows scroll while the pointer rests");
+        timeline->mouseUp(event(height + 60));
+        const int landed = position(dragged);
+        const int row = view.rowOfTrackIndex(landed);
+        require(landed > 0 && landed < session.musicalTrackCount() - 1 && view.rowTop(row) < viewY() + view.viewport.getMaximumVisibleHeight(),
+                "A release partway lands at the visible edge, not at the end of the list");
+        timeline->mouseDrag(event(height + 60));
+        require(viewY() == partway, "Nothing scrolls after the release");
+        require(session.undo() && position(dragged) == 0, "The drag is one undo step");
+        view.refresh();
+
+        // To the end, then back up past the header to the very top.
+        view.viewport.setViewPosition(0, 0);
+        timeline->mouseDown(event(static_cast<float>(view.rowTop(0) + 8)));
+        for (int i = 0; i < 400; ++i) timeline->mouseDrag(event(height + 60));
+        require(viewY() == limit, "The rows scroll to the end");
+        timeline->mouseUp(event(height + 60));
+        require(position(dragged) == session.musicalTrackCount() - 1, "The track lands last");
+        view.viewport.setViewPosition(0, limit);
+        timeline->mouseDown(event(static_cast<float>(view.rowTop(view.rowOfTrackIndex(position(dragged))) + 8 - viewY())));
+        for (int i = 0; i < 400; ++i) timeline->mouseDrag(event(-40));
+        require(viewY() == 0, "The rows scroll back to the top");
+        timeline->mouseUp(event(-40));
+        require(position(dragged) == 0, "The track lands first");
+    }
     static void run(const juce::File& directory, const juce::File& renders = {})
     {
+        trackDragScroll(directory);
         emptyFolderMenu(directory);
         playlistPanel(directory, renders);
         monitorFxPanel(directory, renders);
