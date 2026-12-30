@@ -430,7 +430,7 @@ void PianoRoll::resized()
     // D06.3 follow-up: Fold sits by the keys, in the column beside the ruler's bars row.
     if (!timelineLock) foldButton.setBounds(column + 4, 3, std::min(86, keyWidth - 40), rulerBase - 8); // D121: locked, the host's tool row holds it
     articulations->setBounds(column, rulerHeight() + transposeRowExtent(), keyWidth + viewport->getMaximumVisibleWidth(), articulationHeight());
-    notePreviewButton.setBounds(column + keyWidth - Articulations::headerHeight - 4, articulations->getY(),
+    notePreviewButton.setBounds(column + 1, articulations->getY(), // its glyph lines up with the lane captions
                                 Articulations::headerHeight, Articulations::headerHeight);
     const auto laneWidth = viewport->getMaximumVisibleWidth();
     laneRects.assign(lanes.size(), {});

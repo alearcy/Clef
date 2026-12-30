@@ -33,7 +33,8 @@ preview of the editor with one button.
 ### The button
 
 - **Note preview** sits in the key column above the keybed: the kit speaker glyph (`TrackStateButton`, `monitor`),
-  with its wave when on and an X when off, 24 × 24 at the column's right end.
+  with its wave when on and an X when off, 24 × 24 at the column's left end, its glyph in
+  line with the lane captions, away from the articulation header so it does not read as part of it.
 - The articulation header's chevron and heading start at the grid's left edge, so they never meet the button. While
   the articulation lanes are hidden, the 24-pixel row stays with the button only.
 - The MIDI functions drawer starts level with that row, so no empty dark area is left above it.

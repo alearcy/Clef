@@ -31,3 +31,7 @@ needs-realtime`: 129 of 130 passed, `LoadTemplate` skipped. Snapshots `midi-func
 Second request, same day: remove the dark margin left between the drawer and the editor. The keybed and the lanes now rest against
 the drawer (8-pixel gap removed). `ctest` without `needs-realtime`: all passed except `LoadTemplate` (skipped) and `StemsWeights`,
 which failed while two ctest runs shared the machine and passed when rerun alone; the cause of that failure was not established.
+
+Third request, same day: move the switch to the left end of the key column, so it does not look related to the articulations (this
+replaces the mockup's right-end place). `ctest -j4 -LE needs-realtime`: 129 of 130 passed, `LoadTemplate` skipped; snapshots
+`note-preview-on.png` and `midi-functions.png` viewed.

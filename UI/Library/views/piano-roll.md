@@ -34,7 +34,7 @@ selected notes of each pitch in a part into one, first start to last end, first 
   A sounding key lights in the track colour; the pointer's pitch gets a weaker `accent` fill. The
   keybed auditions on the selected track's instrument, left edge loudest, right edge softest.
   Inline (D49) keybeds are 20 wide with `compactLabels`.
-- **Note preview** (D155): a 24 × 24 [speaker](../components/track-state-button.md) at the right end of the key column,
+- **Note preview** (D155): a 24 × 24 [speaker](../components/track-state-button.md) at the left end of the key column (glyph in line with the lane captions),
   in the 24-pixel row above the keybed; wave and `accent` on, X off. On, a pressed, pitch-dragged or drawn
   note sounds (a selected one with the whole selection); off, notes and keybed are silent. The row stays with the button only
   while the articulation lanes are hidden.
