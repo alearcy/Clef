@@ -37,6 +37,10 @@ in the Plugin slot) and [D17](D17-Commands-And-Keybindings.md) (commands).
   highlighted while dragging. Release glues, **per track**, the crossed parts of that track into one part. A track
   with fewer than two crossed parts is untouched. A click on a single part glues it to the next part on its track
   (a gesture that would glue nothing does nothing and leaves no history).
+- Overlapping parts are crossed together: the pointer collects every part under it, the ones hidden below the
+  visible part included. A click on a pile of overlapping parts therefore glues the pile (not the next part). Of
+  parts that start together, the visible one gives the name and colour. Covered **muted** parts (the pieces a
+  recording replaced, D106) are left out and stay.
 - If the pressed part belongs to the selection, the selected parts of the crossed tracks are glued too (as
   Scissors treats a selection).
 - Command **Glue Parts** (default **Cmd+J**): glues the selected parts per track (tracks with fewer than two
@@ -49,8 +53,8 @@ in the Plugin slot) and [D17](D17-Commands-And-Keybindings.md) (commands).
 - **All MIDI → one MIDI part**, from the start of the first to the end of the last; gaps stay empty; every note
   and controller keeps its project time, overlaps included; notes hidden by a part's offset stay hidden (they are
   outside the new part's range only if they were outside their own). Takes kept per index and comp sections kept
-  (D66). Articulation directions (D63) and region automation (D61.2) move into the glued part at their project
-  time. Name, colour and routing of the first part. No render, no question.
+  (D66); where overlapping parts play different takes, the notes of both keep playing. Articulation
+  directions (D63) and region automation (D61.2) move into the glued part at their project time. Name, colour and routing of the first part. No render, no question.
 - **All audio → one audio part on a new rendered file** covering the glued range: each part sounds exactly as it
   plays now (part gain, D77 gain curve, D70 fades and crossfades between the glued parts, D71/D73/D75 stretch and
   warp, D72 reverse); gaps are silence. The new part has neutral part gain, no gain curve, no fades, no warp, no

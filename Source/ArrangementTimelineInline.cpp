@@ -686,6 +686,19 @@ void Arrangement::Timeline::beginGlue(juce::Point<float> at)
     repaint();
 }
 
+void Arrangement::Timeline::collectGlue(juce::Point<float> at)
+{
+    const auto top = partAt(at);
+    if (!top) return;
+    const auto add = [&](const PartInfo& part) { if (!contains(glueCrossed, part.identity)) glueCrossed.push_back(part.identity); };
+    // The visible part first: of parts that start together, the first gives the glued part its name and colour.
+    add(*top);
+    // Covered muted pieces (what a recording replaced, D106) stay out: they do not sound, and gluing would lose them.
+    const auto parts = owner.session.parts();
+    for (auto it = parts.rbegin(); it != parts.rend(); ++it)
+        if (it->track == top->track && !it->muted && bounds(*it).contains(at)) add(*it);
+}
+
 auto Arrangement::Timeline::glueTargets() const -> std::vector<juce::ValueTree>
 {
     auto targets = glueCrossed;

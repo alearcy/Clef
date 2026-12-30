@@ -597,7 +597,14 @@ te::MidiClip* ProjectSession::joinParts(std::vector<te::MidiClip*> parts)
             if (takes::isEvent(e)) park(e, takes::at(otherComp, takes::beatOf(e)));
         for (int take = 0; take < takes::count(other->state); ++take)
             for (const auto& e : takes::park(other->state, take)) park(e, take);
+        // Where the parts overlap the comp now plays the other part's take: what the target played there is copied into
+        // it, so both still sound. The original stays in its own take.
+        std::vector<juce::ValueTree> covered;
+        const auto current = takes::comp(target->state);
+        for (const auto& e : target->getSequence().state)
+            if (takes::isEvent(e) && takes::at(next, takes::beatOf(e)) != takes::at(current, takes::beatOf(e))) covered.push_back(e.createCopy());
         takes::recomp(*target, next, history);
+        for (const auto& e : covered) target->getSequence().state.appendChild(e, history);
         if (const auto moved = directions::describe(*other).changes; !moved.empty())
         {
             auto combined = directions::describe(*target).changes;

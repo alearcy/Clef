@@ -347,7 +347,7 @@ Mockup (approved 2026-11-19): https://claude.ai/artifact/RsZTGfnWfnPs2H6nKv9uKE.
   "→ 1 audio part · rendered" or "→ asks · MIDI rendered with the audio", with an `accent` edge; a track with one
   crossed part gets "1 part crossed · nothing to glue" in `secondary` with a `divider` edge and no band.
 - A press on a selected part brings the selected parts of the crossed tracks; a click glues a part to the next one
-  on its track. A press off every part acts as Select (marquee).
+  on its track, or, where parts overlap, all the parts under the pointer (covered muted pieces excepted). A press off every part acts as Select (marquee).
 - **Question** (MIDI with audio): the [notice box](../components/notice-box.md) question form, "Glue <track> to
   audio?", Cancel and "Glue to Audio ↩"; several rendered tracks get one line per track (hybrid tracks with their
   instrument, then audio tracks).

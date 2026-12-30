@@ -502,11 +502,32 @@ struct TakesChecks
                 "D66 a track left without takes drops its lane names");
     }
 
+    // D79: gluing overlapping parts whose comps play different takes there: what sounded in each still sounds.
+    static void glueOverlap(const juce::File& directory)
+    {
+        ProjectSession s(directory.getChildFile("TakesGlue"));
+        auto& track = emptyTrack(s);
+        auto& under = basePart(s, track);
+        auto& over = basePart(s, track);
+        for (auto* n : juce::Array<te::MidiNote*>(over.getSequence().getNotes())) over.getSequence().removeNote(*n, nullptr);
+        juce::ValueTree note(te::IDs::NOTE, { { te::IDs::p, 72 }, { te::IDs::b, 5.0 }, { te::IDs::l, 1.0 }, { te::IDs::v, 90 }, { te::IDs::c, 0 } });
+        takes::addTake(over, { note }, 4, 12, nullptr);
+        require(pitches(over) == std::vector<int> { 72 } && takes::count(over.state) == 2, "D79 an overlapping part playing its take 2");
+        const auto overState = over.state; // the glue removes the clip, and its undo makes a new one from this state
+        require(s.glueParts({ under.state, overState }).wasOk() && partsOf(track).size() == 1, "D79 glue the overlapping parts");
+        require(pitches(under) == std::vector<int> { 60, 62, 72, 64, 65 } && takes::count(under.state) == 2, "D79 the notes of both parts play");
+        require(s.useWholeTake({ under.state }, 0).wasOk() && pitches(under) == std::vector<int> { 60, 62, 64, 65 }, "D79 take 1 keeps its notes");
+        require(s.undo() && s.undo() && partsOf(track).size() == 2, "D79 undo restores both parts");
+        for (auto* part : partsOf(track))
+            require(pitches(*part) == (part->state == overState ? std::vector<int> { 72 } : std::vector<int> { 60, 62, 64, 65 }), "D79 undo restores their notes");
+    }
+
     static void run(const juce::File& directory)
     {
         comp();
         modes(directory);
         newTake(directory);
+        glueOverlap(directory);
         placement(directory);
         editing(directory);
         lanes(directory);

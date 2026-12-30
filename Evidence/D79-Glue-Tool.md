@@ -72,3 +72,17 @@ Resolved differences from the approved text and boards:
   (`ValueTreeObjectList` in `tracktion_ValueTreeUtilities.h:162`); a plain Delete then Undo shows it too. The
   GluePlayback test therefore does not fail on assertions.
 - Not verified: the GUI by hand, listening, a real hosted instrument and a real ARA/plug-in setup (TEST_GUI.md, Colla).
+
+## Overlapping parts — 2026-12-30
+
+Composer: "fai in modo che se ci sono più parti sovrapposte della stessa misura, io posso con lo strumento colla
+unirle per formarne una sola".
+
+- Cause: the tool hit-tested only the topmost part, so covered parts were never collected, and a click skipped parts
+  that start together (it looks for a later start).
+- `Timeline::collectGlue` collects every unmuted part under the pointer, the visible one first. `joinParts` keeps the
+  notes of both parts playing where their comps play different takes.
+- Debug `ctest`, passed: ProjectSession (a pile of three plus a covered muted part, clicked; overlapping takes; undo),
+  GlueUI, GluePlayback, AudioTakes, AudioTakesUI, AudioFadesSession, AudioFadesUI, BounceUI, FreezeUI, RenderUI. The full suite
+  was not run.
+- Not verified: the gesture by hand in the app, listening.

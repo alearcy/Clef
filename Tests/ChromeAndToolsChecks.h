@@ -268,6 +268,23 @@ struct ChromeChecks
         timeline->mouseDown(event(*timeline, { beatAt(44), lane }));
         timeline->mouseUp(event(*timeline, { beatAt(44), lane }));
         require(glued.empty() && session.parts().size() == three, "D79 UI: the last part has no next one: nothing");
+
+        // Overlapping parts of the same measure: a click glues the whole pile, the covered parts included, and only it.
+        require(session.addParts({ { 0, 40, 8 }, { 0, 40, 8 }, { 0, 40, 8 } }).wasOk(), "D79 UI: three parts over the last one");
+        std::vector<juce::ValueTree> pile;
+        for (const auto& part : session.parts()) if (part.start == 40) pile.push_back(part.identity);
+        require(pile.size() == 4 && session.setPartsMuted({ pile[0] }, true).wasOk(), "D79 UI: a pile of four, one muted");
+        std::vector<juce::ValueTree> written;
+        for (size_t i = 1; i < pile.size(); ++i)
+            require(session.selectPart(pile[i]) && session.addNotes({ { 1, 1, 60 + static_cast<int>(i), 90 } }, written).wasOk(), "D79 UI: a note in each");
+        const auto piled = session.parts().size();
+        arrangement.refresh();
+        timeline->mouseDown(event(*timeline, { beatAt(44), lane }));
+        timeline->mouseUp(event(*timeline, { beatAt(44), lane }));
+        require(glued.size() == 3 && glued.front() == pile.back() && std::find(glued.begin(), glued.end(), pile[0]) == glued.end()
+                && session.parts().size() == piled - 2 && session.selectPart(pile.back()) && session.notes().size() == 3,
+                "D79 UI: a click glues the overlapping parts into one with every note; a covered muted part stays");
+        require(session.undo() && session.parts().size() == piled, "D79 UI: one undo restores the pile");
     }
     static void checkPianoRollTools(const juce::File& directory)
     {

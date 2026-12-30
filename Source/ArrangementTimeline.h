@@ -1635,14 +1635,12 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     bool cutting = false;
     // D79 glue: the parts the stroke crossed, in order, and the stroke itself. A press on a selected part brings the
     // selected parts of every crossed track; a stroke that crossed one part glues it to the next part on its track.
+    // Overlapping parts are crossed together, the covered ones included.
     std::vector<juce::ValueTree> glueCrossed;
     std::vector<juce::Point<float>> glueStroke;
     bool gluing = false, glueWithSelection = false;
     void beginGlue(juce::Point<float> at);
-    void collectGlue(juce::Point<float> at)
-    {
-        if (const auto part = partAt(at); part && !contains(glueCrossed, part->identity)) glueCrossed.push_back(part->identity);
-    }
+    void collectGlue(juce::Point<float> at);
     void extendGlue(juce::Point<float> at)
     {
         // Every 4 pixels along the drag, so a fast stroke still crosses the parts between two mouse events.
