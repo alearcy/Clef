@@ -725,9 +725,11 @@ juce::Result ProjectSession::adoptOpened(std::unique_ptr<te::Edit> candidate, co
             const auto start = candidate->tempoSequence.toBeats(found->getPosition().time.getStart()).inBeats();
             if (!std::isfinite(start) || start < 0 || !std::isfinite(length) || length <= 0 || start + length > 1000000)
                 return juce::Result::fail("Invalid part position or length.");
+            // Only the notes' own values: a note may lie outside the part, hidden by a trim (D34) or a slip (D104), and
+            // after a tempo change one ending on the part's end overshoots it by a rounding error.
             for (auto* note : found->getSequence().getNotes())
-                if (auto result = validate({ note->getStartBeat().inBeats(), note->getLengthBeats().inBeats(),
-                                            note->getNoteNumber(), note->getVelocity() }, length); result.failed())
+                if (auto result = validateNoteFields({ note->getStartBeat().inBeats(), note->getLengthBeats().inBeats(),
+                                                      note->getNoteNumber(), note->getVelocity() }); result.failed())
                     return result;
             if (!midi) midi = found;
         }

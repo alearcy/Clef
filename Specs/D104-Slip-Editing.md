@@ -19,7 +19,7 @@ the D71 stretch already maintain; for MIDI it moves the content in the part's ow
   - MIDI: notes, controllers, takes and comp boundaries (D66), articulation directions (D63) and region
     automation (D61.2) all move by the drag in beats; pitch, length and velocity stay. The editor and the previews
     read a MIDI part's content from its start, not its clip offset, so the content itself moves (as the D37 trims
-    do) and the offset is untouched. Notes slipped past the part's end are hidden, not deleted, and come back
+    do) and the offset is untouched. Notes slipped past the part's end are hidden, not deleted (also when the project is saved and opened), and come back
     when slipped back.
 - **Snap**: free by default. Adding **Shift** while dragging snaps the grabbed point of the content (the beat or
   sample under the pointer at mouse-down, as it moves) to the nearest line of the adaptive arrangement grid

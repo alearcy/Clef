@@ -62,6 +62,15 @@ struct SlipChecks
         // A note slipped out of the part's end and back reappears unchanged; earlier stops at the first event.
         require(session.slipParts({ part }, 4.0).wasOk(), "D104 slip four beats later");
         require(near(S::notes(session, part)[2].start, 10) && near(S::info(session, part).length, 8), "D104 the last note is hidden past the part's end");
+        {
+            const auto file = directory.getChildFile("SlipHidden.composer");
+            require(session.save(file).wasOk(), "D104 save with a hidden note");
+            ProjectSession reopened(directory.getChildFile("SlipReopened"));
+            const auto result = reopened.open(file);
+            require(result.wasOk(), ("D104 a project with a hidden note opens again: " + result.getErrorMessage()).toRawUTF8());
+            const auto n = S::notes(reopened, reopened.parts().front().identity);
+            require(n.size() == 3 && near(n[2].start, 10) && near(n[2].duration, 2), "D104 the hidden note is still there");
+        }
         limits = session.slipLimits({ part });
         require(near(limits.low, -4), "D104 now it can slip back four beats");
         require(session.slipParts({ part }, -4.0).wasOk(), "D104 slip back");
