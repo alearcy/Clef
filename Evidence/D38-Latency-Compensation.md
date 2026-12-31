@@ -90,4 +90,4 @@
 - Regression `TransportTests --live-latency` (CTest `LiveInputLatency`), 128 and 256 frames: without the fix the live note
   sounds at sample 8640; with it, in the first block, stopped and playing. Parts keep the same samples with monitoring on
   and off, and a note-off waiting across a graph rebuild is still delivered.
-- Not done: the physical keyboard-to-sound time on the interface, and listening.
+- Composer's check in the app, 2027-01-01: "funziona". The physical keyboard-to-sound time was not measured.
