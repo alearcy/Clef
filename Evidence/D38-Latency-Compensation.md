@@ -80,3 +80,14 @@
 - Checks: `rtk proxy ctest --test-dir build-tracktion-matched -R '^(Transport|PlaybackStartup)$' --output-on-failure` — PASS, 2/2, 15.30 s (Transport 10.13 s; PlaybackStartup 5.17 s). No assertion or CoreMIDI-error diagnostics in these two logs. Existing D38 impulse/MIDI checks cover 44.1/48/96 kHz and 64/512 frames, bypass/bus/aux/master paths and signed offsets; all 24 startup cases pass with exact first-sound samples. Dynamic latency fixtures prepare fresh graphs; they do not independently measure a live installed-plugin transition. Device policy/persistence fixtures were reviewed; the ProjectSession suite was not rerun for this validation.
 - Static real-time limit: `Source/TrackLatencyNode.h:35` reserves 4096 MIDI events, but `copyFrom` at line 64 can grow the array beyond its capacity, and copying long SysEx messages can allocate through JUCE. Native `PlayHeadPositionNode` uses the same copying mechanism. This prevents an unconditional allocation-free claim; no underrun or D38-exclusive regression was measured.
 - Specialist validation is now completed within this scope. Release allocation/deadline instrumentation, concurrent physical device transitions, native GUI acceptance, listening with actual HWMCT, physical round-trip timing and underrun behavior remain unverified. The Tracktion dependency checkout remains clean. D38 stays in TODO pending the remaining acceptance evidence; the accepted Play startup-fill policy is unchanged.
+
+## Live input beside a negative time offset — 2027-01-01
+
+- Composer: a clear delay between the master keyboard and Clef at a 256 buffer, in "Cuore di mare e di stelle". Two string
+  tracks have a -180 ms offset, so PDC delayed every other channel by 8640 samples at 48 kHz, live notes included.
+- Measured on a copy of the project, hosted silent device, 48 kHz / 256: Piano waits 8689 samples as saved, 49 (1.02 ms, the
+  compressor on two tracks) once monitored with the fix. The live note itself was not timed there: its plugins stayed silent.
+- Regression `TransportTests --live-latency` (CTest `LiveInputLatency`), 128 and 256 frames: without the fix the live note
+  sounds at sample 8640; with it, in the first block, stopped and playing. Parts keep the same samples with monitoring on
+  and off, and a note-off waiting across a graph rebuild is still delivered.
+- Not done: the physical keyboard-to-sound time on the interface, and listening.

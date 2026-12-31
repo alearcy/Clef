@@ -23,6 +23,7 @@ struct AttackContext
     Position position = Position::unbound;
     std::uint64_t routedTarget = 0;
     int routedRow = -1;
+    bool live = false; // D38: played now on a monitored input, so it never waits for the parts' delay
 
     bool isDirected() const noexcept { return directed && part != 0 && target != 0 && epoch != 0; }
 };

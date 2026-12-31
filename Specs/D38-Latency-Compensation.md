@@ -37,6 +37,12 @@ Decisions taken during feedback. Where they differ from the text above, they win
 - Effect inserts load on a hybrid track without an instrument. The Play status reports the graph's PDC startup delay; Stop keeps the audible position.
 - The latency fill at Play is retained: no anticipative prefill (2026-10-28).
 
+- What is played on a monitored MIDI track never waits for another channel's negative time offset (2027-01-01). Its parts
+  wait before the instrument instead of its audio after it, so parts, recording positions and the start wait are
+  unchanged. Still subject to the wait: a monitored audio input, notes auditioned on a track that is not monitored, a
+  track with an Articulation Split, and latency declared by plugins. The PDC wait shown for a monitored MIDI track is
+  the one its live notes meet.
+
 ## Evidence
 
 [History and evidence](../Evidence/D38-Latency-Compensation.md).

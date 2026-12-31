@@ -486,6 +486,7 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
         target_link_libraries(TransportTests PRIVATE ComposerSession Composer::Style ClefScoreData)
         add_test(NAME Transport COMMAND TransportTests)
         add_test(NAME PlaybackStartup COMMAND TransportTests --play-startup)
+        add_test(NAME LiveInputLatency COMMAND TransportTests --live-latency)
         add_test(NAME PlaylistTiming COMMAND TransportTests --playlist-timing)
         set_tests_properties(PlaylistTiming PROPERTIES TIMEOUT 60 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure"
             LABELS needs-realtime)

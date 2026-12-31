@@ -403,6 +403,108 @@ void checkLatencyRecordingPreview()
     std::cout << "D38 large-PDC recording preview matches native commit PASS\n";
 }
 
+// A channel with a negative time offset makes the parts of every other channel wait. Live input must not.
+void checkLiveInputWithPeerAdvance(int block)
+{
+    composer::ProjectSession session(juce::File::getSpecialLocation(juce::File::tempDirectory)
+        .getChildFile("D38Live-" + juce::Uuid().toString()));
+    auto& engine = *te::Engine::getEngines()[0];
+    auto& edit = *engine.getActiveEdits().getEdits()[0];
+    auto& io = engine.getDeviceManager().getHostedAudioDeviceInterface();
+    te::HostedAudioDeviceInterface::Parameters params;
+    params.inputChannels = 0; params.outputChannels = 2; params.sampleRate = 48000; params.blockSize = block;
+    io.initialise(params); io.prepareToPlay(params.sampleRate, params.blockSize);
+    check(session.initialisePlayback().wasOk(), "Prepare live-input device");
+    bool held = false;
+    engine.getPluginManager().createPluginInstance = [&held](const juce::PluginDescription&, double, int, juce::String&)
+        -> std::unique_ptr<juce::AudioPluginInstance>
+    {
+        if (held) return std::make_unique<composer::HeldNoteInstrument>();
+        return std::make_unique<LatencyImpulseInstrument>();
+    };
+    juce::PluginDescription synth; LatencyImpulseInstrument().fillInPluginDescription(synth);
+    std::vector<juce::ValueTree> notes;
+    const auto played = session.trackIdentity(0);
+    check(session.loadInstrument(synth).wasOk() && session.addNotes({{1, 0.25, 60, 100}}, notes).wasOk(), "Played channel with a part");
+    te::MidiInputDevice* input = nullptr;
+    for (const auto& device : engine.getDeviceManager().getMidiInDevices())
+        if (auto* any = dynamic_cast<te::VirtualMidiInputDevice*>(device.get()); any && any->useAllInputs) input = device.get();
+    check(input && session.setMidiInput(input->getDeviceID(), played).wasOk(), "Any input on the played channel");
+    check(session.addTrack().wasOk() && session.addPart(1, 0).wasOk(), "Advanced channel");
+    const auto advanced = session.trackIdentity(1);
+    check(session.loadInstrument(synth).wasOk() && session.addNotes({{1, 0.25, 64, 100}}, notes).wasOk()
+        && session.setTrackTimeOffsetMs(advanced, -180).wasOk(), "Advanced channel plays 180 ms early");
+    check(session.setMidiInput({}, advanced).wasOk(), "The advanced channel takes no input");
+    const int advance = 8640;
+
+    juce::AudioBuffer<float> buffer(2, block); juce::MidiBuffer midi;
+    const auto peaks = [&](int samples)
+    {
+        std::vector<int> found;
+        for (int position = 0; position < samples; position += block)
+        {
+            buffer.clear(); midi.clear(); io.processBlock(buffer, midi);
+            for (int i = 0; i < block; ++i) if (std::abs(buffer.getSample(0, i)) > 0.01f) found.push_back(position + i);
+        }
+        return found;
+    };
+    const auto settle = [&]
+    {
+        juce::MessageManager::getInstance()->runDispatchLoopUntil(60);
+        check(session.initialisePlayback().wasOk(), "Settle live-input device");
+        peaks(advance * 3);
+    };
+    const auto live = [&](const char* when)
+    {
+        input->handleIncomingMidiMessage(juce::MidiMessage::noteOn(1, 72, (juce::uint8) 100), input->getMPESourceID());
+        const auto heard = peaks(advance * 2);
+        input->handleIncomingMidiMessage(juce::MidiMessage::noteOff(1, 72), input->getMPESourceID());
+        peaks(block);
+        if (heard.size() != 1 || heard[0] >= block)
+            throw std::runtime_error(std::string("Live note ") + when + ": expected one sound in the first block, got "
+                + std::to_string(heard.size()) + " first at sample " + (heard.empty() ? "none" : std::to_string(heard[0])));
+    };
+    const auto parts = [&]
+    {
+        check(session.seek(0).wasOk() && session.play().wasOk(), "Play both parts");
+        auto found = peaks(48000);
+        check(session.isPlaying(), "Parts keep playing");
+        return found;
+    };
+
+    session.setMonitoring(false, played); settle();
+    const auto expected = parts();
+    check(expected.size() == 2 && expected[1] - expected[0] == advance, "The offset separates the parts without monitoring");
+    session.stop();
+    session.setMonitoring(true, played); settle();
+    live("while stopped");
+    if (const auto monitored = parts(); monitored != expected)
+    {
+        std::string text = "Monitoring a channel keeps every part where it was: expected";
+        for (auto at : expected) text += " " + std::to_string(at);
+        text += ", got";
+        for (auto at : monitored) text += " " + std::to_string(at);
+        throw std::runtime_error(text);
+    }
+    check(edit.getTransport().getCurrentPlaybackContext()->getLatencySamples() == advance, "The graph latency is the advance, once");
+    live("while playing");
+    session.stop();
+
+    // A note-off still waiting when the graph is rebuilt reaches the instrument.
+    held = true;
+    check(session.loadInstrument(synth, std::vector<juce::ValueTree> { played }).wasOk(), "Sustaining instrument");
+    settle();
+    check(session.seek(0).wasOk() && session.play().wasOk(), "Play a held note");
+    const int noteOff = juce::roundToInt(1.25 * 48000 * 60 / session.tempo());
+    check(!peaks(noteOff + advance / 2).empty(), "The held note sounds");
+    session.setMonitoring(false, played);
+    juce::MessageManager::getInstance()->runDispatchLoopUntil(60);
+    peaks(advance * 3);
+    check(session.isPlaying() && peaks(advance).empty(), "A graph rebuilt while a note-off waits leaves no hanging note");
+    session.stop(); engine.getPluginManager().createPluginInstance = {};
+    std::cout << "D38 live input beside an advanced channel, block " << block << " PASS\n";
+}
+
 void checkPlaybackStartup()
 {
     // Hosted callbacks advance sample time without waiting for a physical device clock.
@@ -475,6 +577,7 @@ void checkLatencyPlayback()
     checkLatencyRemoval();
     checkLatencyStopPosition();
     checkLatencyRecordingPreview();
+    for (int block : {128, 256}) checkLiveInputWithPeerAdvance(block);
     for (double rate : {44100.0, 48000.0, 96000.0}) for (int block : {64, 512})
     {
         checkLatencyEdit(rate, block);
