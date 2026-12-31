@@ -23,7 +23,8 @@ snapshot: snapshots/kit-gallery.png
 - Use 11 px bold names and range values. Paint the existing 4 px resize gutters in the workspace background across both header and data.
 - Headers on `automationHeader` (`panel` while focused) over an `automationLane` band.
 - Shape carries meaning: continuous = filled curve with points and bend handles; switch (64–69) =
-  held steps, no handles. Every lane uses the part's track colour; `accent` marks only focus and
+  held steps, no handles. Points are 7-px dots (8 px selected); the hollow bend handle is 4 px, so
+  position reads before curvature. Every lane uses the part's track colour; `accent` marks only focus and
   selection. No data renders an explicit empty state.
 - Region automation lanes of the shown part follow, with a REGION caption (11-px `accent`).
 - Values crossing the kit are normalised 0…1; the host converts 0…127.

@@ -19,8 +19,8 @@ stripe uninterrupted across the 4-pixel gutter whenever the track has a colour. 
 (picker), R (lane read, `peacock` when on), ✕ (hide). Row 2: Region | Track
 [segments](../components/segmented-control.md) and the value at the playhead with units. A 40-pixel
 lane keeps one row. Band on `automationLane`: the curve in the track colour (or the lane's own
-colour) over a 22 % fill, ringed points, oxblood selected points, a hollow 7-pixel bend handle at
-each segment's middle, held steps for discrete parameters, `disabled` when R is off. Region lanes
+colour) over a 22 % fill, ringed points, oxblood selected points, a hollow 4-pixel bend handle
+(smaller than the 7-pixel points) at each segment's middle, held steps for discrete parameters, `disabled` when R is off. Region lanes
 paint each part as a 10 % band, `automationOutside` elsewhere with the Track curve as a dashed
 `disabled` guide. While writing: a 2-pixel `danger` stroke behind the playhead, "· writing" in the
 header. "+ Add lane" sits alone in a 28-pixel gap under the last lane, flat 11-px `secondary` text.

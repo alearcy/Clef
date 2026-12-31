@@ -523,7 +523,7 @@ void paintControllerLane(juce::Graphics& g, juce::Rectangle<int> area, std::span
         if (!std::isfinite(handle.beat) || !std::isfinite(handle.value)) continue;
         const auto centre = controllerLanePosition(area, handle.beat, handle.value, viewStartBeat, viewLengthBeats);
         if (centre.x < left - 8 || centre.x > right + 8) continue;
-        const auto ring = juce::Rectangle<float>(7.0f, 7.0f).withCentre(centre);
+        const auto ring = juce::Rectangle<float>(4.0f, 4.0f).withCentre(centre); // Smaller than a point: the point leads.
         g.setColour(handle.selected ? colours::oxblood : colours::canvas); g.fillEllipse(ring);
         g.setColour(handle.selected ? colours::text : colours::secondary); g.drawEllipse(ring, 1.2f);
     }
@@ -534,7 +534,7 @@ void paintControllerLane(juce::Graphics& g, juce::Rectangle<int> area, std::span
         if (p.at.x < left || p.at.x > right) continue;
         if (p.at.x - previousX < 6.0f) continue; // Dense data is read as a curve, not as dots.
         previousX = p.at.x;
-        const auto r = p.selected ? 3.5f : 2.0f;
+        const auto r = p.selected ? 4.0f : 3.5f;
         g.setColour(p.selected ? colours::accent : style.colour);
         g.fillEllipse(p.at.x - r, p.at.y - r, r * 2, r * 2);
     }

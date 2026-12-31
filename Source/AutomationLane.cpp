@@ -147,7 +147,7 @@ void paint(juce::Graphics& g, const std::vector<Point>& points, const Frame& fra
     g.fillPath(fill);
     g.setColour(colour);
     g.strokePath(curve, juce::PathStrokeType(1.5f));
-    // Bend handles: a hollow ring at each bendable segment's middle.
+    // Bend handles: a hollow ring at each bendable segment's middle, smaller than a point.
     if (!look.steps && look.read)
         for (size_t i = 0; i + 1 < points.size(); ++i)
         {
@@ -156,9 +156,9 @@ void paint(juce::Graphics& g, const std::vector<Point>& points, const Frame& fra
             if (!clip.expanded(8).contains(handle)) continue;
             // A segment between two selected points is selected too: its handle takes the selection fill.
             g.setColour(selectedSegment(look.selected, i) ? palette::selection : palette::canvas);
-            g.fillEllipse(juce::Rectangle<float>(7.0f, 7.0f).withCentre(handle));
+            g.fillEllipse(juce::Rectangle<float>(4.0f, 4.0f).withCentre(handle));
             g.setColour(selectedSegment(look.selected, i) ? palette::text : palette::secondary);
-            g.drawEllipse(juce::Rectangle<float>(7.0f, 7.0f).withCentre(handle), 1.2f);
+            g.drawEllipse(juce::Rectangle<float>(4.0f, 4.0f).withCentre(handle), 1.2f);
         }
     for (size_t i = 0; i < points.size(); ++i)
     {
