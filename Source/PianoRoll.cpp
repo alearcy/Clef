@@ -1786,19 +1786,10 @@ void PianoRoll::goToPart(const juce::ValueTree& part)
     activatePart(part);
     if (session.selectedPart() == part) revealActivePart();
 }
-// The active part comes into view at the current zoom: its start at the left, its notes in the middle. What is already
-// whole in view does not move.
+// The active part fills the width of the view, its notes in the middle unless they already show.
 void PianoRoll::revealActivePart()
 {
-    const auto xOf = [this](double beat) { return juce::roundToInt((beat - session.editorOriginInBeats() + displayShiftInBeats()) * pixelsPerQuarter); };
-    const auto start = session.selectedPartStartInBeats();
-    const int left = xOf(start), right = xOf(start + session.lengthInBeats()), viewX = viewport->getViewPositionX();
-    if (left < viewX || right > viewX + viewport->getMaximumVisibleWidth())
-    {
-        const int x = std::max(0, left - 24);
-        if (timelineLock && onTimelineScrollTo) onTimelineScrollTo(x);
-        else viewport->setViewPosition(x, viewport->getViewPositionY());
-    }
+    if (timelineLock && onFitActivePart) onFitActivePart();
     int first = std::numeric_limits<int>::max(), last = -1;
     for (const auto& note : session.notes())
         if (isActivePartNote(note.identity))

@@ -74,3 +74,4 @@ The configured DSP specialist was not delegated: this session exposes no subagen
   declares 64 samples of latency. CTest `LiveChanges`.
 - An empty rack is silent until it is cabled (D59), so adding one to a sounding track still mutes that track.
 - Not measured: installed plugins, the physical interface and the cost of a rebuild in a large project.
+- 2027-01-01, composer in the app: "funziona" for playback during track selection, inserts and sends.

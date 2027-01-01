@@ -341,6 +341,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
         const double rollView = std::max(1, roll.getWidth() - roll.keybedRight() - ZoomScrollBars::thickness);
         return std::pair<double, double>(arrangement.maxViewX() + rollView, arrangement.viewX());
     };
+    roll.onFitActivePart = [this] { fitEditorPart(!session.isPlaying() && !session.isRecording()); };
     roll.onTimelineFit = [this](double start, double end, int leading)
     { arrangement.showBeats(start, end, leading, !instantTimelineFit, ProjectSession::ViewZoom::maxRoll); };
     roll.onIdleEscape = [this] { if (!editorOpen) return false; commands.invoke(command::closeEditor); return true; };
@@ -2169,6 +2170,19 @@ juce::PopupMenu MainComponent::mixerSectionsMenu() const
         }
     return menu;
 }
+void MainComponent::fitEditorPart(bool glide)
+{
+    editorFollowWaitRange.reset();
+    followPausedByUserScroll = false;
+    scrollFollow.restart();
+    // Under a picture transition (or during PLAY to prevent zoom-vs-scroll artifacts) the fit lands at once.
+    const juce::ScopedValueSetter<bool> instant(instantTimelineFit, !glide), transitioning(inEditorTransition, true);
+    roll.fitActivePart();
+    if (!session.isPlaying() && !session.isRecording()) return;
+    // The view stays on the part until the playhead reaches it.
+    const auto start = session.selectedPartStartInBeats(), length = session.lengthInBeats(), beat = session.displayPositionInBeats();
+    if (length > 0.0 && (beat < start || beat > start + length)) editorFollowWaitRange = std::pair<double, double>(start, start + length);
+}
 void MainComponent::setEditorOpen(bool open, std::optional<CentreView> shown)
 {
     roll.cancelGesture();
@@ -2212,23 +2226,14 @@ void MainComponent::setEditorOpen(bool open, std::optional<CentreView> shown)
     // On entry the time axis fits the double-clicked part (or the open parts), after the keybed and the drawer.
     if (after == CentreView::editor && before != CentreView::editor && !audioEditorShown())
     {
-        editorFollowWaitRange.reset();
-        followPausedByUserScroll = false;
-        // Under a picture transition (or during PLAY to prevent zoom-vs-scroll artifacts) the fit lands at once.
-        const juce::ScopedValueSetter<bool> instant(instantTimelineFit, !glide);
-        if (fitActivePartOnEntry)
+        if (fitActivePartOnEntry) fitEditorPart(glide);
+        else
         {
-            roll.fitActivePart();
-            if (playing)
-            {
-                const auto partStart = session.selectedPartStartInBeats();
-                const auto partLength = session.lengthInBeats();
-                const auto beat = session.displayPositionInBeats();
-                if (partLength > 0.0 && (beat < partStart || beat > partStart + partLength))
-                    editorFollowWaitRange = std::pair<double, double>(partStart, partStart + partLength);
-            }
+            editorFollowWaitRange.reset();
+            followPausedByUserScroll = false;
+            const juce::ScopedValueSetter<bool> instant(instantTimelineFit, !glide);
+            roll.fitWidth();
         }
-        else roll.fitWidth();
     }
     if (editorOpen && audioEditorShown()) { audioPanel.grabKeyboardFocus(); return; }
     if (editorOpen) roll.focusEditor();

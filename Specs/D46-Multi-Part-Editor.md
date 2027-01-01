@@ -34,8 +34,8 @@ panel), [D16](D16-Part-Context-Menu.md) (part actions), [D22](D22-Track-Colours.
 6. **Colours.** Notes keep their track colour (D22); the active part is full strength, the other
    shown parts slightly dimmed, ghosts dimmer and never selectable.
 7. **Part column.** A narrow, resizable column at the left of the keybed lists the open parts (track
-   colour swatch, part name, track name). Click a row makes that part active and brings it into view: its
-   start at the left and its notes in the middle, at the same zoom, unless it is already whole in view (so do Next
+   colour swatch, part name, track name). Click a row makes that part active and brings it into view: the
+   horizontal zoom fits it to the whole width and its notes come to the middle if they are out of view (so do Next
    and Previous active part; a click on a note moves nothing). Its eye glyph cycles
    shown → ghost → hidden. The column can be hidden.
 8. **Deletion.** A part removed from the set (delete, undo) leaves the set; if it was active the next

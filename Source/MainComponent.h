@@ -202,6 +202,7 @@ friend struct TemplateUIChecks;
     // D121: in the Editor the track column chooses what is open: every MIDI part of the selected tracks.
     // force: reopen even when the part selection already covers the selected tracks (MIDI | AUDIO).
     void followTrackSelection(bool force = false);
+    void fitEditorPart(bool glide); // the Editor's time axis fits the active part
     // D121: hybrid tracks (MIDI and audio parts) choose what the Editor opens.
     std::vector<juce::ValueTree> editorTrackSelection() const;
     bool hybridTrack(const juce::ValueTree& track) const;

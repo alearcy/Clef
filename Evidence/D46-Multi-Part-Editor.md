@@ -25,3 +25,6 @@
 - `Tests/MultiPartChecks.h` `trackSelection` (CTest `ProjectSession`): highlight kept while choosing parts, a part 400 beats
   away, with a low note out of view, comes into view at the same zoom, one clicked track opens its parts alone. The same
   function covers the D11 range (FX track among the music in the model) and Shift+arrows. No check by hand yet.
+- Composer, same day, in the app: "funziona" for the four changes of the branch (playback D26/D67, track range and
+  Shift+arrows D11, editor highlight). Asked that the clicked part also fills the width; the test now checks that
+  instead of an unchanged zoom.

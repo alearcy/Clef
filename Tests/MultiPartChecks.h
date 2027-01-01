@@ -343,17 +343,22 @@ struct MultiPartChecks
         main.syncRollTimeline();
         viewport->setViewPosition(viewport->getViewPositionX(), 0);
         require(!visible(400), "The far part starts out of view");
-        const auto zoom = main.arrangement.viewScale();
         for (const auto& part : { a, b })
         {
             roll.goToPart(part);
             main.followTrackSelection();
             require(s.selectedPart() == part && s.selectedParts().size() == 2 && s.selectedTrackIdentities() == Tracks { first, second }
                         && s.selectedTrackIdentity() == (part == a ? first : second), "Choosing a part keeps every selected track highlighted");
+            juce::MessageManager::getInstance()->runDispatchLoopUntil(600); // the glide to the part
+            const auto x = [&](double beat)
+            { return (beat - s.editorOriginInBeats() + roll.displayShiftInBeats()) * roll.pixelsPerQuarter - viewport->getViewPositionX(); };
+            const auto start = info(s, part).start, end = start + info(s, part).length;
+            const auto width = viewport->getMaximumVisibleWidth();
+            require(x(start) >= -2 && x(end) <= width + 2 && x(end) - x(start) > width * 0.85, "The chosen part fills the width of the view");
         }
         const auto row = roll.rowOf(24) * roll.rowHeight - viewport->getViewPositionY();
-        require(visible(400) && row >= 0 && row < viewport->getMaximumVisibleHeight() && near(zoom, main.arrangement.viewScale()),
-                "The chosen part comes into view, its notes too, at the same zoom");
+        require(visible(400) && row >= 0 && row < viewport->getMaximumVisibleHeight(),
+                "The chosen part comes into view, its notes too");
         // Parts opened by themselves select their tracks; choosing one track opens its parts alone.
         main.setEditorOpen(false);
         require(s.selectParts({ a, b }, a), "Parts on two tracks");
