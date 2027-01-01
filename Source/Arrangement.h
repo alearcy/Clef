@@ -169,6 +169,7 @@ public:
     bool noteKeysTarget() const;
     void toggleInlineEditing(bool velocityLane);
     void focusTimeline();
+    void extendTrackSelection(int direction); // D11: -1 up, 1 down, over the rows shown
     void performCommand(int);
     void updateCommandHints();
     // D05 refinement: the waveform zoom, one drawing scale for every audio part (never a gain). The glyph in

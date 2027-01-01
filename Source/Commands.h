@@ -296,6 +296,8 @@ enum ID
     orchestraTranscribeAgain,
     // D155: the MIDI editor's note and keybed preview.
     toggleNotePreview,
+    // D11: the track selection grows or shrinks from the keyboard.
+    extendTrackSelectionUp, extendTrackSelectionDown,
 };
 
 inline constexpr std::array<int, 5> trackHeightIds { trackMicro, trackMini, trackNormal, trackBig, trackJumbo };

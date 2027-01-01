@@ -312,6 +312,43 @@ void Arrangement::Timeline::setPlayhead(double beat)
     invalidate(playheadBeat);
 }
 
+std::vector<juce::ValueTree> Arrangement::Timeline::rowTracks() const
+{
+    std::vector<juce::ValueTree> tracks;
+    for (const auto& row : rows)
+        if (row.track >= 0) tracks.push_back(owner.session.trackIdentity(row.track));
+    return tracks;
+}
+
+bool Arrangement::Timeline::selectRowTrack(int track, bool extend)
+{
+    return extend ? owner.session.selectTrackRange(rowTracks(), owner.session.trackIdentity(track)) : owner.session.selectTrack(track);
+}
+
+void Arrangement::Timeline::showRow(int row)
+{
+    const int viewY = owner.viewport.getViewPositionY(), visibleHeight = owner.viewport.getMaximumVisibleHeight();
+    if (top(row) < viewY + headerHeight()) owner.viewport.setViewPosition(owner.viewport.getViewPositionX(), top(row) - headerHeight());
+    else if (top(row + 1) > viewY + visibleHeight)
+        owner.viewport.setViewPosition(owner.viewport.getViewPositionX(), top(row + 1) - visibleHeight);
+}
+
+void Arrangement::Timeline::extendTrackSelection(int direction)
+{
+    const auto tracks = rowTracks();
+    const auto at = std::find(tracks.begin(), tracks.end(), owner.session.selectedTrackIdentity());
+    if (at == tracks.end()) return;
+    const auto next = (at - tracks.begin()) + direction;
+    if (!juce::isPositiveAndBelow(static_cast<int>(next), static_cast<int>(tracks.size()))) return;
+    const auto identity = tracks[static_cast<size_t>(next)];
+    owner.session.selectTrackRange(tracks, identity);
+    partKeyboardTarget = false;
+    if (owner.onChanged) owner.onChanged();
+    for (int row = topEnd; row < pinnedStart; ++row)
+        if (rows[static_cast<size_t>(row)].track >= 0 && owner.session.trackIdentity(rows[static_cast<size_t>(row)].track) == identity) { showRow(row); break; }
+    repaint();
+}
+
 void Arrangement::Timeline::selectHeaderRow(juce::Point<float> position, bool extend)
 {
     const int row = rowAt(position.y);
@@ -324,7 +361,7 @@ void Arrangement::Timeline::selectHeaderRow(juce::Point<float> position, bool ex
         const int triangleX = left + 12 + rowData.depth * indentStep;
         if (position.x <= triangleX + 9)
             owner.session.setFolderCollapsed(rowData.folderID, !owner.session.folderCollapsed(rowData.folderID));
-        if (rowData.track >= 0) owner.session.selectTrack(rowData.track, extend);
+        if (rowData.track >= 0) selectRowTrack(rowData.track, extend);
         else owner.session.clearTrackSelection();
         owner.session.selectFolder(rowData.folderID);
         partKeyboardTarget = false;
@@ -343,7 +380,7 @@ void Arrangement::Timeline::selectHeaderRow(juce::Point<float> position, bool ex
         return;
     }
     // A macro lane's header selects the channel it belongs to.
-    if (owner.session.selectTrack(rowData.owner(), extend))
+    if (selectRowTrack(rowData.owner(), extend))
     {
         partKeyboardTarget = false;
         if (isShowing()) grabKeyboardFocus();

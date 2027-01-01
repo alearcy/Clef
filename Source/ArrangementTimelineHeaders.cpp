@@ -198,11 +198,7 @@ void Arrangement::Timeline::beginRename(const juce::ValueTree& target)
     if (row < 0) { closeRename(); return; }
     cancel();
     partKeyboardTarget = false;
-    const int viewY = owner.viewport.getViewPositionY();
-    const int visibleHeight = owner.viewport.getMaximumVisibleHeight();
-    if (top(row) < viewY + headerHeight()) owner.viewport.setViewPosition(owner.viewport.getViewPositionX(), top(row) - headerHeight());
-    else if (top(row + 1) > viewY + visibleHeight)
-        owner.viewport.setViewPosition(owner.viewport.getViewPositionX(), top(row + 1) - visibleHeight);
+    showRow(row);
     nameEditor.setText(owner.session.trackName(target), false);
     nameEditor.setDescription("Enter commits; Escape cancels; Tab edits next track; Shift-Tab edits previous track.");
     nameEditor.setTooltip({});

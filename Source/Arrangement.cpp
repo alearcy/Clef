@@ -544,6 +544,7 @@ void Arrangement::toggleInlineEditing(bool velocityLane)
 }
 bool Arrangement::partKeysTarget() const { return timeline->partKeyboardTarget; }
 void Arrangement::focusTimeline() { if (timeline->isShowing()) timeline->grabKeyboardFocus(); }
+void Arrangement::extendTrackSelection(int direction) { timeline->extendTrackSelection(direction); }
 bool Arrangement::tempoKeysTarget() const { return timeline->lane.hasKeyboardFocus(false); }
 bool Arrangement::tempoHasSelection() const { return timeline->lane.hasSelection(); }
 void Arrangement::focusTempo() { if (timeline->lane.isShowing()) timeline->lane.grabKeyboardFocus(); }

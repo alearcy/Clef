@@ -823,7 +823,10 @@ void VisibilityPanel::TreeList::mouseDown(const juce::MouseEvent& e)
 
     if (r.trackIndex >= 0)
     {
-        panel.session.selectTrack(r.trackIndex, e.mods.isShiftDown());
+        std::vector<juce::ValueTree> shown;
+        for (const auto& other : panel.rows) if (other.trackIndex >= 0) shown.push_back(panel.session.trackIdentity(other.trackIndex));
+        if (!e.mods.isShiftDown() || !panel.session.selectTrackRange(shown, panel.session.trackIdentity(r.trackIndex)))
+            panel.session.selectTrack(r.trackIndex);
         panel.refresh();
         if (panel.onChanged) panel.onChanged();
     }

@@ -1345,6 +1345,10 @@ struct Arrangement::Timeline : juce::Component, juce::Timer, juce::DragAndDropTa
     bool clearPartSelection(); // false when no part was selected
     void mouseDoubleClick(const juce::MouseEvent& e) override;
     void setPlayhead(double beat);
+    std::vector<juce::ValueTree> rowTracks() const; // the channels shown, top to bottom
+    bool selectRowTrack(int track, bool extend);
+    void extendTrackSelection(int direction);
+    void showRow(int row); // scrolls until the row is in the view
     void selectHeaderRow(juce::Point<float> position, bool extend);
     void mouseDown(const juce::MouseEvent& e) override;
     bool keyPressed(const juce::KeyPress& key) override;
