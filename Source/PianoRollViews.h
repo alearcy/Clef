@@ -1984,7 +1984,7 @@ struct PianoRoll::PartColumn : juce::Component
         const auto& part = parts[(size_t) index];
         owner.partColumnTarget = part;
         if (e.x < markWidth + 4) owner.cyclePartVisibility();
-        else owner.activatePart(part);
+        else owner.goToPart(part);
     }
     void mouseDrag(const juce::MouseEvent& e) override
     {

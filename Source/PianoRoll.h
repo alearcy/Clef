@@ -224,6 +224,8 @@ public:
     bool isPartColumnHidden() const { return partColumnHidden; }
     void togglePartColumn();
     void activatePart(const juce::ValueTree&);
+    void goToPart(const juce::ValueTree&); // activates it and brings it into view
+    void revealActivePart();
     // +1/-1: the next or previous shown part becomes active.
     void stepActivePart(int direction);
     // Cycles shown, ghost, hidden on the last part touched in the column, else the active part.

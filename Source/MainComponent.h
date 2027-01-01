@@ -214,7 +214,7 @@ friend struct TemplateUIChecks;
     bool fitActivePartOnEntry = false;
     bool inFollowPlayhead = false, inEditorTransition = false, followPausedByUserScroll = false;
     std::optional<std::pair<double, double>> editorFollowWaitRange; // Double-clicking a part in the Sequencer zooms to that part on entry
-    std::vector<juce::ValueTree> editorTracks;
+    std::vector<juce::ValueTree> editorTracks, editorParts; // the selections the Editor last followed
     int editorMinimum() const;
     // D87: the ARA part the editor panel shows (the selected ARA audio part while no MIDI part is active), the
     // three ARA commands, and the "Render ARA edits first?" question before Reverse, Normalise and Strip Silence.

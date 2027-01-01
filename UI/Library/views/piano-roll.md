@@ -32,7 +32,8 @@ outlined copies, a click toggles the note. In the controller and Region lanes Cm
 toggles the point under it (D156).
 - **Parts column** (with more than one open part): 160 wide (100–320, hideable), 26-pixel rows with
   a 3-pixel stripe, a visibility mark (dot shown, ring ghost, dash hidden), part and track name;
-  active row a 35 % selection fill.
+  active row a 35 % selection fill. A click on a row brings that part into view at the same zoom; the track column
+  keeps every selected track highlighted.
 - **Keybed**, 56 wide: a real piano — seven equal white keys per octave (12/7 rows each, the C key
   closing on the bottom of the C row), black keys 1.25 rows tall and 57 % wide. Names on C keys only.
   A sounding key lights in the track colour; the pointer's pitch gets a weaker `accent` fill. The

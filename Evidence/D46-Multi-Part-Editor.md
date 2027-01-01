@@ -17,3 +17,11 @@
 - GUI: the Debug app launched (process up, macOS microphone prompt); window and gestures not
   inspected. Composer GUI acceptance, listening and hardware: not tested.
 - GUI (composer, 2026-10-30): "perfetto funziona" — accepted.
+
+## Track highlight and going to a part — 2027-01-01
+
+- Composer: with two tracks selected only the clicked part's track was highlighted at the left; wanted all of them
+  highlighted always, and the view to move onto a part clicked in the list.
+- `Tests/MultiPartChecks.h` `trackSelection` (CTest `ProjectSession`): highlight kept while choosing parts, a part 400 beats
+  away and two octaves below the view comes into view at the same zoom, one clicked track opens its parts alone. The same
+  function covers the D11 range (FX track among the music in the model) and Shift+arrows. No check by hand yet.

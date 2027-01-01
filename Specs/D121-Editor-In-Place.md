@@ -129,8 +129,8 @@ selected track; Show Sequencer needs another view shown.
 - **The Mixer is independent**: it can be open under any view; the divider and the close glyph belong
   to it. FX Racks and the Mixer are no longer exclusive.
 - **Selecting tracks in the Editor** opens their MIDI parts in the roll; tracks with audio parts only
-  open those in the audio editor (or the ARA editor). A part selection that already covers every
-  selected track (a click or double-click on parts) stays as it is.
+  open those in the audio editor (or the ARA editor). A part selection (a click, double-click or
+  marquee on parts) opens as it is and its tracks show selected; clicking one of several selected tracks opens its parts alone.
 - **Hybrid tracks** (MIDI and audio parts): MIDI | AUDIO at the right end of the track band, above the
   Editor, shown only in the Editor while a selected track is hybrid (composer, 2026-12-12). It starts on
   MIDI and remembers the choice per track, saved with the document outside the history; the other kind

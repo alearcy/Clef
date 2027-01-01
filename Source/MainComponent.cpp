@@ -2087,19 +2087,27 @@ void MainComponent::showEditorParts(bool audio)
 }
 void MainComponent::followTrackSelection(bool force)
 {
-    if (centreView() != CentreView::editor) { editorTracks.clear(); return; }
+    if (centreView() != CentreView::editor) { editorTracks.clear(); editorParts.clear(); return; }
     const auto tracks = editorTrackSelection();
-    if (tracks == editorTracks && !force) return;
-    editorTracks = tracks;
-    // A part selection that already covers every selected track (a click or double-click on parts
-    // moved the track selection with it) stays as it is.
     const auto selection = session.selectedArrangementParts();
+    const bool partsMoved = selection != editorParts, tracksMoved = tracks != editorTracks;
+    if (!force && !partsMoved && !tracksMoved) return;
+    const auto followed = [this] { editorTracks = editorTrackSelection(); editorParts = session.selectedArrangementParts(); };
     const auto covered = [&](const juce::ValueTree& track)
     {
         return std::any_of(selection.begin(), selection.end(), [&](const juce::ValueTree& part)
         { for (const auto& p : session.parts()) if (p.identity == part) return session.trackIdentity(p.track) == track; return false; });
     };
-    if (!force && !selection.empty() && std::all_of(tracks.begin(), tracks.end(), covered)) return;
+    // Parts chosen by themselves (a click, a marquee, a command) stay open as they are, and every track they lie on
+    // shows selected. A change of the tracks alone opens the parts of exactly those tracks.
+    if (!force && partsMoved && !selection.empty() && std::all_of(tracks.begin(), tracks.end(), covered))
+    {
+        session.selectTracksOfParts();
+        followed();
+        return;
+    }
+    followed();
+    if (!force && !tracksMoved) return;
     // MIDI parts open in the roll; tracks with audio parts only open those in the audio editor (or the
     // ARA editor, for an ARA part).
     const auto beat = session.positionInBeats();
@@ -2124,7 +2132,12 @@ void MainComponent::followTrackSelection(bool force)
     // The active part stays when it is still open; else the one under the playhead, else the first.
     const auto active = session.activeArrangementPart();
     const bool keep = std::find(open.begin(), open.end(), active) != open.end();
+    // D46: every selected track stays selected; only the active one follows the active part.
+    auto kept = session.trackSelectionState();
     session.selectParts(open, keep ? active : underPlayhead.isValid() ? underPlayhead : open.front());
+    kept.active = session.selectedTrackIdentity();
+    session.restoreTrackSelection(kept);
+    followed();
 }
 MainComponent::CentreView MainComponent::centreView() const
 {
@@ -2180,7 +2193,7 @@ void MainComponent::setEditorOpen(bool open, std::optional<CentreView> shown)
     if (after == CentreView::editor && before != CentreView::editor)
         sequencerView = std::pair<double, double>(arrangement.viewScale(), arrangement.viewX());
     editorOpen = next;
-    editorTracks.clear();
+    editorTracks.clear(); editorParts.clear();
     followTrackSelection();
     refresh();
     resized();
