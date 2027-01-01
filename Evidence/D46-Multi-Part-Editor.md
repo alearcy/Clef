@@ -28,3 +28,4 @@
 - Composer, same day, in the app: "funziona" for the four changes of the branch (playback D26/D67, track range and
   Shift+arrows D11, editor highlight). Asked that the clicked part also fills the width; the test now checks that
   instead of an unchanged zoom.
+- 2027-01-02, composer in the app, on the part filling the width: "Va bene".
