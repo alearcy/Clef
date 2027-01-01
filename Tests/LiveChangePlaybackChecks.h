@@ -43,6 +43,7 @@ void checkLiveChanges(int block, bool report)
     params.inputChannels = 0; params.outputChannels = 2; params.sampleRate = 48000; params.blockSize = block;
     io.initialise(params); io.prepareToPlay(params.sampleRate, params.blockSize);
     check(session.initialisePlayback().wasOk(), "Prepare the live-change device");
+    engine.getDeviceManager().setCpuLimitBeforeMuting(1.0e9); // a busy computer must not mute a block here
     int effectLatency = 0;
     engine.getPluginManager().createPluginInstance = [&effectLatency](const juce::PluginDescription& d, double, int, juce::String&)
         -> std::unique_ptr<juce::AudioPluginInstance>
@@ -140,7 +141,8 @@ void checkLiveChanges(int block, bool report)
     input->handleIncomingMidiMessage(juce::MidiMessage::noteOn(1, 64, (juce::uint8) 100), input->getMPESourceID());
     check(run(4800).back() > steady * 1.5f, "The newly selected track plays the key");
     input->handleIncomingMidiMessage(juce::MidiMessage::noteOff(1, 64), input->getMPESourceID());
-    change("release the key", block * 2, [] {});
+    run(block); // at once: Tracktion drops live MIDI that finds the device idle for more than about 100 ms, as in change()
+    change("release the key", 0, [] {});
     session.stop(); engine.getPluginManager().createPluginInstance = {};
     if (!failures.isEmpty()) throw std::runtime_error(("Changes during playback, block " + juce::String(block) + ":\n  " + failures.joinIntoString("\n  ")).toStdString());
     std::cout << "D67 D26 changes during playback, block " << block << " PASS\n";
