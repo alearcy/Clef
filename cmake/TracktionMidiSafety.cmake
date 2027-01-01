@@ -662,7 +662,19 @@ composer_absolute_includes(articulationMidiClip "${_te_module}/model/clips")
 composer_write_if_changed("${_te_generated}/ComposerArticulationMidiClip.cpp" "${articulationMidiClip}")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     "${_te_module}/model/tracks/tracktion_AudioTrack.cpp" "${_te_module}/model/clips/tracktion_MidiClip.cpp")
+# D05: an audio part is locked to real time. Tracktion turns a file that names its tempo ("… 78bpm", whole bars, under a
+# minute) or carries loop metadata into a part following the tempo and key, played from a stretched copy that starts late.
+file(READ "${_te_module}/model/clips/tracktion_ClipOwner.cpp" clipOwner)
+composer_replace_unique(clipOwner "                    if (loopInfo.getRootNote() != -1)"
+    "                    if (clipState.hasType (IDs::EDITCLIP) && loopInfo.getRootNote() != -1)")
+composer_replace_unique(clipOwner "                    if (loopInfo.isLoopable())"
+    "                    if (clipState.hasType (IDs::EDITCLIP) && loopInfo.isLoopable())")
+composer_absolute_includes(clipOwner "${_te_module}/model/clips")
+composer_write_if_changed("${_te_generated}/ComposerClipOwner.cpp" "${clipOwner}")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_te_module}/model/clips/tracktion_ClipOwner.cpp")
 file(READ "${_te_module}/tracktion_engine_model_1.cpp" model1)
+composer_replace_unique(model1 "#include \"model/clips/tracktion_ClipOwner.cpp\""
+    "#include \"${_te_generated}/ComposerClipOwner.cpp\"")
 composer_replace_unique(model1 "#include \"model/clips/tracktion_MidiClip.cpp\""
     "#include \"${CMAKE_SOURCE_DIR}/Source/ArticulationDirections.h\"\n#include \"${_te_generated}/ComposerArticulationMidiClip.cpp\"")
 composer_replace_unique(model1 "#include \"model/automation/tracktion_AutomatableParameter.cpp\""

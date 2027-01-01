@@ -1255,6 +1255,7 @@ juce::Result ProjectSession::loadTrackPreset(const juce::ValueTree& preset, int 
         else copy.removeProperty(trackFolder::trackProperty, nullptr);
         auto* track = dynamic_cast<te::AudioTrack*>(edit->insertTrack(copy, edit->state, preceding, nullptr).get());
         if (track == nullptr) { history.undoCurrentTransactionOnly(); return juce::Result::fail("The preset's channels could not be created."); }
+        lockAudioToTime(*track);
         if (bus >= 0) edit->setAuxBusName(bus, track->getName());
         preceding = track->state;
         inserted.push_back(track);

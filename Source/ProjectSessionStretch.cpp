@@ -103,15 +103,25 @@ void ProjectSession::prepareStretched(te::WaveAudioClip& wave)
     if (wave.state.hasProperty(araDormantId)) { if (std::abs(stretchOf(wave) - 1.0) > 1.0e-6) prepareNow(wave); return; }
     syncWarp(wave);
 }
+void ProjectSession::lockAudioToTime(te::AudioTrack& track)
+{
+    for (auto* clip : track.getClips())
+        if (auto* wave = dynamic_cast<te::WaveAudioClip*>(clip))
+            for (const auto& follows : { te::IDs::autoTempo, te::IDs::autoPitch })
+                if (static_cast<bool>(wave->state[follows])) wave->state.setProperty(follows, false, nullptr);
+}
 void ProjectSession::adoptEarlierStretch(te::Edit& document)
 {
     for (auto* track : te::getAudioTracks(document))
+    {
+        lockAudioToTime(*track);
         for (auto* clip : track->getClips())
             if (auto* wave = dynamic_cast<te::WaveAudioClip*>(clip); wave && !wave->state.hasProperty(stretchId))
             {
                 wave->state.setProperty(stretchId, 1.0 / wave->getSpeedRatio(), nullptr);
                 applyStretchSpeed(*wave, nullptr);
             }
+    }
 }
 te::TimeDuration ProjectSession::playedLength(te::WaveAudioClip& wave) const
 {

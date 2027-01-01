@@ -118,3 +118,16 @@
 - `--file-imports` saves, recovers and reopens a 70 MB project: PASS. By hand, on a copy of `Audio.clefproject`: opened
   in 2.9 s with 834 parts, saved in 0.51 s, reopened with the same parts. A project over 1024 MB was refused and the
   previous document kept.
+
+## 2027-01-01 — a loop named "… 78bpm" played late
+
+- Report (0.2.2): an imported 78 BPM percussion loop sat on the grid but played out of time; still so after the track
+  was excluded from the global transposition.
+- Cause: Tracktion reads a tempo from the file name (or loop metadata) of a file of 1–60 s lasting whole bars and sets
+  `autoTempo` on the new part. The part then played a Signalsmith copy whose latency Tracktion does not remove.
+- Measured at 48 kHz with an impulse at sample 96000 in `Loop_78bpm.wav`, project at 78 BPM: heard at 101760, 5760
+  samples (120 ms) late. With the fix: 96000, one sample, at 78 and 60 BPM and after reopening a project saved with
+  the earlier flags (`TransportTests --audio-editing`).
+- Fix: the generated `tracktion_ClipOwner.cpp` no longer sets `autoTempo`/`autoPitch` on audio parts;
+  `ProjectSession::lockAudioToTime` clears them in opened projects and loaded track presets.
+- Listening in the reported project: pending.

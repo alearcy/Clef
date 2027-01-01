@@ -22,6 +22,8 @@ Browser Audio segment and the File menu commands.
   package with the same name and extension. The original flat file is kept beside it as `Name.composer-legacy`.
 - **Tempo.** An audio part is locked to real time: a tempo or meter change never moves or stretches it. That
   fits film references and director's mockups.
+  A tempo or key in the file's name or metadata changes nothing: the part plays the file as it is. A project saved
+  with a part that followed them is put right when it opens.
 - **Fades** belong entirely to D70. D05 has no fades.
 - **Missing media.** The part stays in place, marked missing and silent, and a Relink command fixes it.
 - **Gestures.** Drag from Finder, the Import Audio command, and drag from a new Audio segment in the Browser.

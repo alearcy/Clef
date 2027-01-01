@@ -2405,6 +2405,7 @@ private:
     void prepareStretched(tracktion::WaveAudioClip&);
     // Pre-D75 documents kept an audio part's stretch as Tracktion's speed ratio: once, without undo.
     void adoptEarlierStretch(tracktion::Edit&);
+    static void lockAudioToTime(tracktion::AudioTrack&); // D05: a part saved as following the tempo or key no longer does
     StretchModeChange reprepare(const std::function<bool(const tracktion::WaveAudioClip&)>& follows);
     mutable StateGeneration stateGeneration;
     // Counts every change of the open edit's state (and a change of edit): what is derived from the edit alone

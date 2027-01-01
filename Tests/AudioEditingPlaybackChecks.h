@@ -151,6 +151,41 @@ void checkAudioEditingPlayback()
               ("D05 the 44.1 kHz impulse plays at 0.5 s in a 48 kHz render (sample " + juce::String(peaks.empty() ? -1 : loudest->at) + ")").toRawUTF8());
     }
     {
+        // ---- A file named as a loop ("… 78bpm", whole bars) is no loop: it plays at its own time, untouched ----
+        composer::ProjectSession session(folder.getChildFile("Loop"));
+        auto& edit = *te::Engine::getEngines()[0]->getActiveEdits().getEdits()[0];
+        check(session.addAudioTrack().wasOk(), "D05 an audio track for the loop");
+        const auto wave = writeImpulseWave(folder.getChildFile("Loop_78bpm.wav"), rate, 2.0, 0.5f, 4 * 60.0 / 78.0);
+        check(session.importAudio({ wave }, session.selectedTrackIdentity(), 0).wasOk(), "D05 import the loop");
+        finishImport(session);
+        const auto checkLoop = [&](te::Edit& edit, const char* when)
+        {
+            const auto played = renderBuffer(edit, rate, 512, 3.0);
+            int heard = 0, loudest = 0;
+            for (int i = 0; i < played.getNumSamples(); ++i)
+            {
+                if (std::abs(played.getSample(0, i)) > 0.01f) ++heard;
+                if (std::abs(played.getSample(0, i)) > std::abs(played.getSample(0, loudest))) loudest = i;
+            }
+            check(heard == 1 && loudest == static_cast<int>(rate * 2.0), ("D05 the loop's attack plays once, at sample 96000, " + juce::String(when)
+                  + " (" + juce::String(heard) + " samples heard, the loudest at " + juce::String(loudest) + ")").toRawUTF8());
+        };
+        check(session.setTempoPoints({ { 0, 78 } }, "Change tempo").wasOk(), "D05 the loop's own tempo");
+        checkLoop(edit, "at its own tempo");
+        check(session.setTempoPoints({ { 0, 60 } }, "Change tempo").wasOk(), "D05 another tempo");
+        checkLoop(edit, "at another tempo");
+        // A project saved while the part still followed the tempo and key is put right when it opens.
+        for (auto* clip : te::getAudioTracks(edit)[1]->getClips())
+            clip->state.setProperty(te::IDs::autoTempo, true, nullptr).setProperty(te::IDs::autoPitch, true, nullptr);
+        const auto saved = folder.getChildFile("Loop.clefproject");
+        check(session.save(saved).wasOk() && session.open(saved).wasOk(), "D05 save and reopen the loop");
+        auto& reopened = *te::Engine::getEngines()[0]->getActiveEdits().getEdits().getLast();
+        auto* part = te::getAudioTracks(reopened)[1]->getClips().getFirst();
+        check(part && !static_cast<bool>(part->state[te::IDs::autoTempo]) && !static_cast<bool>(part->state[te::IDs::autoPitch]),
+              "D05 a reopened part no longer follows the tempo or key");
+        checkLoop(reopened, "in a project saved before the fix");
+    }
+    {
         // ---- In sync with a MIDI part; a tempo change moves the MIDI part, never the audio part ----
         composer::ProjectSession session(folder.getChildFile("Sync"));
         auto& engine = *te::Engine::getEngines()[0];
