@@ -130,4 +130,4 @@
   the earlier flags (`TransportTests --audio-editing`).
 - Fix: the generated `tracktion_ClipOwner.cpp` no longer sets `autoTempo`/`autoPitch` on audio parts;
   `ProjectSession::lockAudioToTime` clears them in opened projects and loaded track presets.
-- Listening in the reported project: pending.
+- Listening in the reported project (2027-01-01): accepted by the composer ("ora è a tempo").
