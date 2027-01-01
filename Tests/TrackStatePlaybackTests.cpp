@@ -735,6 +735,7 @@ void checkTrackStatePlayback()
 }
 
 #include "LatencyPlaybackChecks.h"
+#include "LiveChangePlaybackChecks.h"
 #include "TrackKindPlaybackChecks.h"
 #include "AudioEditingPlaybackChecks.h"
 #include "AudioFadePlaybackChecks.h"

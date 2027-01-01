@@ -32,6 +32,8 @@ switching instruments while composing is one click. A track can still be forced 
 5. **Live changes**: selecting, arming, disarming, changing the global mode or deleting a track recomputes
    routes at once on the message thread, without stopping playback (as manual monitoring does today). Selection
    and the global mode do not enter musical history; the per-track state does.
+   The input of every MIDI track stays in the playback graph, and a per-track gate says whether it is heard: moving the
+   monitoring rebuilds no graph and is never heard in the music. A key or pedal held when the gate closes is released.
 6. **Click gesture**: the speaker button cycles **Auto → On → Off → Auto** in one undoable transaction, on
    every surface (track header, channel strip, mixer). Changing it during a take is refused, as today.
 7. **Compatibility**: a new `composerMonitorMode` track property (`auto` / `on` / `off`). Opening a document

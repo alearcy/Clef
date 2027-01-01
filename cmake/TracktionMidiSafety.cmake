@@ -51,6 +51,61 @@ file(READ "${_tg_module}/tracktion_graph/tracktion_Node.h" composerGraphNode)
 composer_replace_unique(composerGraphNode "    virtual ~Node() = default;"
     "    virtual ~Node() = default;\n    void reserveMidiMessages (int count) { midiBuffer.reserve (count); }")
 composer_write_if_changed("${_composer_modules}/ComposerNode.h" "${composerGraphNode}")
+# D26: a graph rebuilt during playback with another latency (a plugin that declares some was added or removed) started
+# every balancing delay again from silence, a gap as long as the whole delay. The new delay now continues with what the
+# old one still held, so only the difference is heard. The old delay goes on in the old graph until the audio thread
+# changes graph, so the content moves in the first block of the new one: no allocation, nothing freed there.
+file(READ "${_tg_module}/utilities/tracktion_LatencyProcessor.h" composerLatencyProcessor)
+composer_replace_unique(composerLatencyProcessor "private:\n    int latencyNumSamples = 0;" [=[    // Message thread, before this processor is used.
+    void composerContinue (std::shared_ptr<LatencyProcessor> old)
+    {
+        if (old->sampleRate != sampleRate) return;
+        if (! old->composerPending.load (std::memory_order_acquire)) old->composerPredecessor.reset();
+        composerPredecessor = std::move (old);
+        composerPending.store (true, std::memory_order_release);
+    }
+
+    // Audio thread, first thing in a block. `scratch` is overwritten.
+    void composerTakeOver (choc::buffer::ChannelArrayView<float> scratch)
+    {
+        if (! composerPending.load (std::memory_order_acquire)) return;
+        auto& old = *composerPredecessor;
+        old.composerTakeOver (scratch); // a graph replaced before its first block
+        const auto channels = fifo.getNumChannels(), frames = scratch.getNumFrames();
+        if (channels > 0 && channels == old.fifo.getNumChannels() && channels == scratch.getNumChannels() && frames > 0)
+        {
+            const int held = old.fifo.getNumReady();
+            int left = juce::jmin (held, fifo.getNumReady());
+            old.fifo.removeSamples (held - left);
+            fifo.removeSamples (left); // of the silence it was prepared with
+            while (left > 0)
+            {
+                auto part = scratch.getStart (juce::jmin (frames, (choc::buffer::FrameCount) left));
+                old.fifo.readOverwriting (part);
+                fifo.write (part);
+                left -= (int) part.getNumFrames();
+            }
+        }
+        midi.swapWith (old.midi);
+        for (auto& m : midi)
+            m.setTimeStamp (juce::jmax (0.0, m.getTimeStamp() + latencyTimeSeconds - old.latencyTimeSeconds));
+        composerPending.store (false, std::memory_order_release);
+    }
+
+private:
+    std::shared_ptr<LatencyProcessor> composerPredecessor;
+    std::atomic<bool> composerPending { false };
+    int latencyNumSamples = 0;]=])
+composer_write_if_changed("${_composer_modules}/ComposerLatencyProcessor.h" "${composerLatencyProcessor}")
+file(READ "${_tg_module}/tracktion_graph/nodes/tracktion_LatencyNode.h" composerLatencyNode)
+composer_replace_unique(composerLatencyNode "                latencyProcessor = oldNode->latencyProcessor;"
+    "                latencyProcessor = oldNode->latencyProcessor;\n            else\n                latencyProcessor->composerContinue (oldNode->latencyProcessor);")
+composer_replace_unique(composerLatencyNode "        latencyProcessor->writeAudio (inputBuffer);"
+    "        latencyProcessor->composerTakeOver (pc.buffers.audio);\n        latencyProcessor->writeAudio (inputBuffer);")
+composer_write_if_changed("${_composer_modules}/ComposerLatencyNode.h" "${composerLatencyNode}")
+file(READ "${_tg_module}/tracktion_graph/nodes/tracktion_ConnectedNode.h" composerConnectedNode)
+composer_replace_unique(composerConnectedNode "#include \"tracktion_LatencyNode.h\"" "#include <ComposerLatencyNode.h>")
+composer_write_if_changed("${_composer_modules}/ComposerConnectedNode.h" "${composerConnectedNode}")
 
 function(composer_absolute_includes variable directory)
     set(absolute "${${variable}}")
@@ -87,6 +142,9 @@ foreach(module tracktion_graph tracktion_engine)
             "#include <ComposerMidiMessageWithSource.h>")
         composer_replace_unique(umbrella "#include \"utilities/tracktion_MidiMessageArray.h\"" "#include <ComposerMidiMessageArray.h>")
         composer_replace_unique(umbrella "#include \"tracktion_graph/tracktion_Node.h\"" "#include <ComposerNode.h>")
+        composer_replace_unique(umbrella "#include \"utilities/tracktion_LatencyProcessor.h\"" "#include <ComposerLatencyProcessor.h>")
+        composer_replace_unique(umbrella "#include \"tracktion_graph/nodes/tracktion_LatencyNode.h\"" "#include <ComposerLatencyNode.h>")
+        composer_replace_unique(umbrella "#include \"tracktion_graph/nodes/tracktion_ConnectedNode.h\"" "#include <ComposerConnectedNode.h>")
     else()
         composer_replace_unique(umbrella "#include \"../tracktion_graph/utilities/tracktion_MidiMessageWithSource.h\""
             "#include <ComposerMidiMessageWithSource.h>")
@@ -100,7 +158,9 @@ foreach(module tracktion_graph tracktion_engine)
 endforeach()
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     "${_tg_module}/utilities/tracktion_MidiMessageWithSource.h"
-    "${_tg_module}/utilities/tracktion_MidiMessageArray.h" "${_tg_module}/tracktion_graph/tracktion_Node.h")
+    "${_tg_module}/utilities/tracktion_MidiMessageArray.h" "${_tg_module}/tracktion_graph/tracktion_Node.h"
+    "${_tg_module}/utilities/tracktion_LatencyProcessor.h" "${_tg_module}/tracktion_graph/nodes/tracktion_LatencyNode.h"
+    "${_tg_module}/tracktion_graph/nodes/tracktion_ConnectedNode.h")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     "${_te_module}/tracktion_engine_playback.cpp" "${_te_module}/tracktion_engine_plugins.cpp"
     "${_te_module}/playback/graph/tracktion_EditNodeBuilder.cpp"
@@ -127,7 +187,7 @@ composer_replace_unique(builder "        node = createTrackCompNode (at, std::mo
     "        node = createTrackCompNode (at, std::move (node), params);\n        node = composerAdvanceClips (at, std::move (node), params, *composerClipsMute);")
 # D38: live MIDI is marked where it enters the track, so the delay of the parts leaves it alone (Source/LiveInputNodes.h).
 composer_replace_unique(builder "    auto liveInputNode = createLiveInputsNode (at, playHeadState, params);"
-    "    auto liveInputNode = createLiveInputsNode (at, playHeadState, params);\n    const bool composerPlaysLive = liveInputNode != nullptr;\n    if (composerPlaysLive)\n        liveInputNode = makeNode<ComposerLiveMidiNode> (std::move (liveInputNode));")
+    "    auto liveInputNode = createLiveInputsNode (at, playHeadState, params);\n    const bool composerPlaysLive = liveInputNode != nullptr;\n    if (composerPlaysLive)\n        liveInputNode = makeNode<ComposerLiveMidiNode> (std::move (liveInputNode), composer::liveInput::gateFor (at.itemID.getRawID()));")
 # D59.4: a rack's sidechain bus (its instance's sidechain source) reaches rack inputs 3 and 4, when the rack has them.
 composer_replace_unique(builder "    // Send — use numInputChannels"
     "    if (rackInstance.getSidechainSourceID().isValid() && rackInstance.type != nullptr\n        && rackInstance.type->getInputNames().size() >= 5 && node->getNodeProperties().numberOfChannels > 0)\n    {\n        ChannelMap composerSidechainMap;\n        composerSidechainMap.entries.emplace_back (0, 2);\n        composerSidechainMap.entries.emplace_back (1, 3);\n        auto composerSidechain = makeNode<ReturnNode> (getSidechainBusID (rackInstance.getSidechainSourceID()),\n                                                       std::make_optional (static_cast<size_t> (rackInstance.itemID.getRawID())));\n        composerSidechain = makeNode<ChannelRemappingNode> (std::move (composerSidechain), std::move (composerSidechainMap));\n        node = makeSummingNode ({ node.release(), composerSidechain.release() });\n    }\n\n    // Send — use numInputChannels")

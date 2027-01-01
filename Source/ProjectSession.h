@@ -274,6 +274,7 @@ public:
     bool canPlay() const;
     juce::Result play();
     void stop();
+    void stopTake() { if (isRecording()) stop(); } // D26: a routing change ends a take, never plain playback
     bool isPlaying() const;
     CountIn countIn() const;
     juce::Result setCountIn(CountIn);

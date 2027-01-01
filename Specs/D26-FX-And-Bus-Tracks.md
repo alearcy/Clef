@@ -33,7 +33,9 @@ Use Tracktion state, routing and history, not a parallel UI model. Musical chang
 
 Decisions taken during feedback. Where they differ from the text above, they win.
 
-- Toggling MIDI monitoring and editing a send's level or power do not stop playback; creating a send or moving it across the fader does.
+- Toggling MIDI monitoring and editing a send's level or power do not stop playback. Nor do
+  creating, moving or removing a send, a new FX track, bus or insert rack, and adding or removing an insert (2027-01-01);
+  during a recording they end the take first.
 
 ## Evidence
 

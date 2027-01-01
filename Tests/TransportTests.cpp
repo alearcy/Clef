@@ -37,6 +37,7 @@ static void pump(int milliseconds)
 void checkTrackStatePlayback();
 void checkLatencyPlayback();
 void checkLiveInputWithPeerAdvance(int block);
+void checkLiveChanges(int block, bool report);
 void checkTrackKindPlayback();
 void checkAudioEditingPlayback();
 void checkAudioFadePlayback();
@@ -719,6 +720,11 @@ int main(int argc, char** argv)
         if (argc > 1 && juce::String(argv[1]) == "--live-latency")
         {
             for (int block : {128, 256}) checkLiveInputWithPeerAdvance(block);
+            return 0;
+        }
+        if (argc > 1 && juce::String(argv[1]) == "--live-changes")
+        {
+            for (int block : {128, 256}) checkLiveChanges(block, argc > 2);
             return 0;
         }
         if (argc > 1 && juce::String(argv[1]) == "--audio-editing")

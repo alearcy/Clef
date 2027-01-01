@@ -4,7 +4,9 @@ The single ordered plan: take the first line of the first incomplete wave, spec 
 A line becomes a link once its specification exists in `Specs/`; when the task is done its line is removed.
 A spec in `Specs/` that this list does not link is done.
 
-**Current branch (`composer-fixes-2026-12-30`).**
+**Current branch (`composer-fixes-2027-01-01`).**
+
+**Previous branch (`composer-fixes-2026-12-30`).** Done.
 
 **Previous branch (`composer-fixes-2026-12-28`).** Done.
 
