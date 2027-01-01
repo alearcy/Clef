@@ -20,6 +20,8 @@ panel), [D16](D16-Part-Context-Menu.md) (part actions), [D22](D22-Track-Colours.
    undo step each. Copy, duplicate and rename stay single-part (the clicked/active part).
 3. **Opening.** Double-click or the editor toggle opens every selected part together, across tracks.
    While the editor is open it follows the arrangement selection: a new selection replaces the set.
+   Every track of the open parts shows selected in the track column, with the other selected tracks; choosing
+   another active part changes only which of them is the active track. Selecting tracks anew opens exactly theirs.
 4. **Active part.** One part of the set is active: the clicked one when opening, then chosen in the
    part column, by clicking one of its notes, or by command. New notes (Draw, Paint, paste, add)
    go into the active part. Notes of every *shown* part can be selected, moved, resized, deleted and
@@ -32,7 +34,9 @@ panel), [D16](D16-Part-Context-Menu.md) (part actions), [D22](D22-Track-Colours.
 6. **Colours.** Notes keep their track colour (D22); the active part is full strength, the other
    shown parts slightly dimmed, ghosts dimmer and never selectable.
 7. **Part column.** A narrow, resizable column at the left of the keybed lists the open parts (track
-   colour swatch, part name, track name). Click a row makes that part active; its eye glyph cycles
+   colour swatch, part name, track name). Click a row makes that part active and brings it into view: the
+   horizontal zoom fits it to the whole width and its notes come to the middle if they are out of view (so do Next
+   and Previous active part; a click on a note moves nothing). Its eye glyph cycles
    shown → ghost → hidden. The column can be hidden.
 8. **Deletion.** A part removed from the set (delete, undo) leaves the set; if it was active the next
    shown part becomes active. The editor closes only when no part remains.

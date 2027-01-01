@@ -487,6 +487,7 @@ if(TRACKTION_ENGINE_SOURCE_DIR)
         add_test(NAME Transport COMMAND TransportTests)
         add_test(NAME PlaybackStartup COMMAND TransportTests --play-startup)
         add_test(NAME LiveInputLatency COMMAND TransportTests --live-latency)
+        add_test(NAME LiveChanges COMMAND TransportTests --live-changes)
         add_test(NAME PlaylistTiming COMMAND TransportTests --playlist-timing)
         set_tests_properties(PlaylistTiming PROPERTIES TIMEOUT 60 FAIL_REGULAR_EXPRESSION "JUCE Assertion failure"
             LABELS needs-realtime)

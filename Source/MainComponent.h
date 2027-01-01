@@ -202,6 +202,7 @@ friend struct TemplateUIChecks;
     // D121: in the Editor the track column chooses what is open: every MIDI part of the selected tracks.
     // force: reopen even when the part selection already covers the selected tracks (MIDI | AUDIO).
     void followTrackSelection(bool force = false);
+    void fitEditorPart(bool glide); // the Editor's time axis fits the active part
     // D121: hybrid tracks (MIDI and audio parts) choose what the Editor opens.
     std::vector<juce::ValueTree> editorTrackSelection() const;
     bool hybridTrack(const juce::ValueTree& track) const;
@@ -214,7 +215,7 @@ friend struct TemplateUIChecks;
     bool fitActivePartOnEntry = false;
     bool inFollowPlayhead = false, inEditorTransition = false, followPausedByUserScroll = false;
     std::optional<std::pair<double, double>> editorFollowWaitRange; // Double-clicking a part in the Sequencer zooms to that part on entry
-    std::vector<juce::ValueTree> editorTracks;
+    std::vector<juce::ValueTree> editorTracks, editorParts; // the selections the Editor last followed
     int editorMinimum() const;
     // D87: the ARA part the editor panel shows (the selected ARA audio part while no MIDI part is active), the
     // three ARA commands, and the "Render ARA edits first?" question before Reverse, Normalise and Strip Silence.

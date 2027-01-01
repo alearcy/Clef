@@ -295,7 +295,7 @@ juce::Result ProjectSession::addTracks(const NewTracks& request, std::vector<juc
     if (request.output.isValid() && (output == nullptr || trackRole::read(output->state) != TrackRole::bus))
         return juce::Result::fail("The chosen output bus no longer exists.");
     const bool folder = request.folder && request.role == TrackRole::hybrid;
-    if (request.role != TrackRole::hybrid) stop();
+    if (request.role != TrackRole::hybrid) stopTake();
     auto& history = edit->getUndoManager();
     history.beginNewTransaction(request.count == 1 ? "New track" : "New tracks");
     const auto base = request.baseName.trim();
@@ -349,7 +349,7 @@ juce::Result ProjectSession::sendToNewChannel(const std::vector<juce::ValueTree>
         if (auto* track = resolveTrack(identity); track != nullptr && trackRole::acceptsSends(trackRole::read(track->state)) && !linkedTrack::linkOf(*track))
             senders.push_back(track);
     if (senders.empty()) return juce::Result::fail("Select a track that can send.");
-    stop();
+    stopTake();
     auto& history = edit->getUndoManager();
     history.beginNewTransaction(kind == TrackRole::fx ? "Send to new FX track" : "Send to new bus");
     auto* destination = insertRoutingChannel(nextChannelName(kind), kind);
@@ -376,7 +376,7 @@ juce::Result ProjectSession::routeToNewBus(const std::vector<juce::ValueTree>& s
         while (prefix.isNotEmpty() && !track->getName().startsWith(prefix)) prefix = prefix.dropLastCharacters(1);
     if (routed.size() > 1 && prefix != routed.front()->getName())
         prefix = prefix.trimEnd().trimCharactersAtEnd("0123456789-_ ").trimEnd();
-    stop();
+    stopTake();
     auto& history = edit->getUndoManager();
     history.beginNewTransaction("Route to new bus");
     auto* bus = insertRoutingChannel(prefix.isEmpty() ? nextChannelName(TrackRole::bus) : prefix + " Bus", TrackRole::bus);
@@ -794,7 +794,7 @@ juce::Result ProjectSession::addRack(const juce::ValueTree& identity)
     if (track == nullptr) return juce::Result::fail("Track no longer exists.");
     if (trackDisabled(track->state)) return juce::Result::fail(trackDisable::message); // D83
     if (linkedTrack::linkOf(*track)) return juce::Result::fail(linkedChannelMessage); // D151
-    stop();
+    stopTake();
     auto& history = edit->getUndoManager();
     history.beginNewTransaction("New rack");
     auto type = createRackType(*edit, "Rack " + juce::String(edit->getRackList().size() + 1), newRackMacros);
@@ -866,7 +866,7 @@ juce::Result ProjectSession::loadRackPreset(const juce::ValueTree& identity, con
         : instrumentPreset && replaceInstrument && instrumentRackOf(*track) != nullptr ? instrumentRackOf(*track)->state : juce::ValueTree();
     if (articulation::count(track->state, edit->state, removed) + articulation::count(source, source) > 1)
         return juce::Result::fail(articulation::occupiedMessage);
-    stop();
+    if (instrumentPreset) stop(); else stopTake();
     auto& history = edit->getUndoManager();
     if (!inOpenTransaction) history.beginNewTransaction("Load rack preset");
     auto type = edit->getRackList().addRackTypeFrom(remappedRackTree(*edit, source));
@@ -963,7 +963,7 @@ juce::Result ProjectSession::removeEffect(int slot, const juce::ValueTree& ident
     if (insertFrozen(identity, slot)) return juce::Result::fail(frozenMessage); // D81
     auto plugins = effectPlugins(*track);
     if (slot < 0 || slot >= static_cast<int>(plugins.size())) return juce::Result::fail("Effect slot no longer exists.");
-    stop();
+    stopTake();
     edit->getUndoManager().beginNewTransaction("Remove audio effect");
     auto* plugin = plugins[static_cast<size_t>(slot)];
     plugin->windowState->closeWindowExplicitly();
@@ -1227,8 +1227,8 @@ juce::Result ProjectSession::setSend(const juce::ValueTree& identity, int bus, b
     auto* send = findAuxSend(*track, bus);
     if (send == nullptr && routingWouldCycle(*track, *destination))
         return juce::Result::fail("That send would create a feedback loop and was rejected.");
-    // Creating a send or moving it across the fader restructures the chain; a level or enable
-    // change on an existing send is only a parameter edit, so a level knob never halts playback.
+    // Creating a send or moving it across the fader restructures the chain, which ends a take; a level or enable
+    // change on an existing send is only a parameter edit.
     bool structural = send == nullptr;
     if (send != nullptr)
     {
@@ -1236,7 +1236,7 @@ juce::Result ProjectSession::setSend(const juce::ValueTree& identity, int bus, b
         const int index = pluginChildIndex(track->pluginList, *send);
         structural = fader >= 0 && index >= 0 && ((index < fader) != preFader);
     }
-    if (structural) stop();
+    if (structural) stopTake();
     auto& history = edit->getUndoManager();
     history.beginNewTransaction("Edit aux send");
     if (send == nullptr)
@@ -1275,7 +1275,7 @@ juce::Result ProjectSession::removeSend(const juce::ValueTree& identity, int bus
     if (track == nullptr) return juce::Result::fail("Track no longer exists.");
     auto* send = findAuxSend(*track, bus);
     if (send == nullptr) return juce::Result::ok();
-    stop();
+    stopTake();
     edit->getUndoManager().beginNewTransaction("Remove aux send");
     send->deleteFromParent();
     modified = true;

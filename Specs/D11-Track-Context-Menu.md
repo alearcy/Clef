@@ -45,7 +45,8 @@ Validation: `rtk proxy cmake --build build-tracktion-matched -j 4` passed; `rtk 
 
 ## Shift selection and batch deletion — 2026-10-25
 
-- Click a track header to select it; Shift-click another header to select the inclusive range from the original anchor. All selected headers are highlighted. Plain track/part selection and creating/opening a project reset the range; routing/instrument controls continue to use the active endpoint.
+- Click a track header to select it; Shift-click another header to select the inclusive range from the original anchor, in the order the surface shows its channels (arrangement rows, mixer strips, visibility panel); an FX track, bus or hidden track that lies elsewhere or is not shown never joins. All selected headers are highlighted. Plain track/part selection and creating/opening a project reset the range; routing/instrument controls continue to use the active endpoint.
+- **Extend Track Selection Up / Down** (Shift+Up / Shift+Down, assignable) move the end of the range by one row shown, growing or shrinking it from the anchor, and scroll that row into view. They act while the track headers have the keys; a selected part, a time range or notes keep their own.
 - Right-click inside the range or open **Track...** to use **Delete Selected Tracks**. Right-click outside the range still targets only the clicked track, preserving D11 targeting. Rename is disabled for a group.
 - Delete/Backspace with the track-header timeline focused deletes the selected tracks. Piano-roll note deletion and text editing retain their own focus behavior.
 - Both deletion paths capture stable identities. If any selected track has MIDI or audio parts, one popup names all targets; Cancel is the default and preserves them. Empty groups delete immediately. Repeated Delete cannot replace an outstanding confirmation.

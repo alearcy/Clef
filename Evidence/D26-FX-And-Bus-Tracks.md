@@ -61,3 +61,17 @@ The configured DSP specialist was not delegated: this session exposes no subagen
 ## Follow-up 2026-10-26 — send level edits are live
 
 `setSend` used to stop the transport for every change, which would halt playback on each tick of the send-level knob added in [D25](../Specs/D25-Track-Inspector.md). It now stops only for structural changes (creating a send or moving it across the fader) and treats level and enable edits as live parameter changes. `Tests/AudioRecoveryChecks.h` (Transport suite, real software audio device) covers playback continuing through a send level change and a send mute, then a pre-fader move being applied as a chain change.
+
+## Changes during playback — 2027-01-01
+
+- Composer: playback stops when a plugin is added to an insert or a send slot, and skips when another track is selected.
+- Causes. New FX track, new send, removed insert and new rack called `stop()`. Selecting a track moved the automatic
+  monitoring, which added and removed live inputs in the graph; the rebuilt graph started its delays from silence, and
+  with a track 180 ms early that is a 180 ms gap on every other track. The project has offsets of -180, -180 and -100 ms.
+- Measured with `TransportTests --live-changes report` (hosted silent device, 48 kHz, 128 and 256 frames, one track
+  180 ms early). Before: 8640 samples wrong on selecting a track or adding an insert, transport stopped on the others.
+  After: 0 samples wrong for selection, monitoring, inserts, sends, FX tracks and racks; 64 samples for an effect that
+  declares 64 samples of latency. CTest `LiveChanges`.
+- An empty rack is silent until it is cabled (D59), so adding one to a sounding track still mutes that track.
+- Not measured: installed plugins, the physical interface and the cost of a rebuild in a large project.
+- 2027-01-01, composer in the app: "funziona" for playback during track selection, inserts and sends.

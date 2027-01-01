@@ -1661,7 +1661,10 @@ void Mixer::mouseDoubleClick(const juce::MouseEvent& e)
 
 void Mixer::select(const juce::ValueTree& track, bool extend)
 {
-    session.selectTrack(trackIndex(session, track), extend);
+    std::vector<juce::ValueTree> shown;
+    for (auto* list : { &bank, &dock })
+        for (auto& strip : *list) if (strip->identity().isValid()) shown.push_back(strip->identity());
+    if (!extend || !session.selectTrackRange(shown, track)) session.selectTrack(trackIndex(session, track));
     if (onChanged) onChanged();
     for (auto* list : { &bank, &dock })
         for (auto& strip : *list) strip->repaint();

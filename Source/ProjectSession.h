@@ -274,6 +274,7 @@ public:
     bool canPlay() const;
     juce::Result play();
     void stop();
+    void stopTake() { if (isRecording()) stop(); } // D26: a routing change ends a take, never plain playback
     bool isPlaying() const;
     CountIn countIn() const;
     juce::Result setCountIn(CountIn);
@@ -703,6 +704,9 @@ public:
     juce::ValueTree trackIdentity(int index) const;
     const std::vector<juce::ValueTree>& selectedTrackIdentities() const { return trackSelection; }
     bool selectTrack(int index, bool extend = false);
+    // D11: from the anchor to `identity`, in the order the caller shows the tracks, so none that lies elsewhere joins.
+    bool selectTrackRange(const std::vector<juce::ValueTree>& shown, const juce::ValueTree& identity);
+    void selectTracksOfParts(); // D46: adds the tracks of the selected parts; the active track stays
     TrackSelection trackSelectionState() const { return { activeTrack, trackAnchor, trackSelection }; }
     void restoreTrackSelection(const TrackSelection&);
     juce::ValueTree selectedPart() const;

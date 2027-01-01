@@ -281,6 +281,94 @@ struct MultiPartChecks
                 "The part column can be hidden and shown");
     }
 
+    // D11: a range of tracks is what lies between the two in the view; Shift+arrows extend it. D46: the Editor shows
+    // every selected track, and a part chosen in the column comes into view.
+    static void trackSelection(const juce::File& directory)
+    {
+        MainComponent main(directory.getChildFile("TrackSelection"));
+        main.setSize(1240, 864);
+        auto& s = main.session;
+        auto& roll = main.roll;
+        using Context = MainComponent::CommandContext;
+        using Tracks = std::vector<juce::ValueTree>;
+        const juce::KeyPress up(juce::KeyPress::upKey, juce::ModifierKeys::shiftModifier, 0), down(juce::KeyPress::downKey, juce::ModifierKeys::shiftModifier, 0);
+        const auto first = s.trackIdentity(0);
+        require(s.addTrack().wasOk(), "Second track");
+        const auto second = s.selectedTrackIdentity();
+        require(s.addFxTrack().wasOk(), "FX track");
+        const auto fx = s.selectedTrackIdentity();
+        require(s.addTrack().wasOk(), "Third track");
+        const auto third = s.selectedTrackIdentity();
+        // The model order puts the FX track between the music; the arrangement draws it at the bottom.
+        const auto indexOf = [&](const juce::ValueTree& track) { int i = 0; while (s.trackIdentity(i) != track) ++i; return i; };
+        require(indexOf(fx) < indexOf(third), "The FX track lies among the music in the model");
+        main.refresh();
+        require(s.selectTrack(indexOf(first)) && main.dispatchCommandKey(down, Context::tracks) && main.dispatchCommandKey(down, Context::tracks)
+                    && s.selectedTrackIdentities() == Tracks { first, second, third } && s.selectedTrackIdentity() == third,
+                "Shift+Down takes the tracks below in the order shown, never the FX track");
+        require(main.dispatchCommandKey(up, Context::tracks) && s.selectedTrackIdentities() == Tracks { first, second },
+                "Shift+Up gives back the last one");
+        require(main.dispatchCommandKey(up, Context::tracks) && main.dispatchCommandKey(up, Context::tracks)
+                    && s.selectedTrackIdentities() == Tracks { first }, "The top track is the end");
+        require(s.selectTrack(indexOf(third)) && main.dispatchCommandKey(up, Context::tracks)
+                    && s.selectedTrackIdentities() == Tracks { second, third } && s.selectedTrackIdentity() == second, "Upwards from the anchor");
+        main.setMixerOpen(true);
+        main.mixer.select(first, false);
+        main.mixer.select(third, true);
+        require(s.selectedTrackIdentities() == Tracks { first, second, third }, "Shift-click in the Mixer follows its strips");
+        main.mixer.select(fx, true);
+        require(s.selectedTrackIdentities() == Tracks { first, second, third, fx }, "An FX track joins when it is the end of the range");
+        main.setMixerOpen(false);
+
+        // The Editor: two tracks selected, then their parts chosen one at a time.
+        const auto a = s.parts()[0].identity;
+        require(s.addPart(indexOf(second), 400).wasOk(), "A far part on the second track");
+        const auto b = s.selectedPart();
+        addOne(s, { 0, 1, 24, 80 });
+        require(s.selectTrack(indexOf(first)) && main.dispatchCommandKey(down, Context::tracks), "Select both tracks");
+        main.setEditorOpen(true);
+        main.followTrackSelection(true);
+        main.refresh();
+        require(s.selectedParts().size() == 2 && s.selectedTrackIdentities() == Tracks { first, second } && roll.isPartColumnShown(),
+                "Opening the parts of two tracks keeps both selected");
+        juce::Viewport* viewport = nullptr;
+        for (auto* child : roll.getChildren()) if (auto* v = dynamic_cast<juce::Viewport*>(child)) viewport = v;
+        require(viewport != nullptr, "Piano-roll viewport");
+        const auto visible = [&](double beat)
+        {
+            const auto x = (beat - s.editorOriginInBeats() + roll.displayShiftInBeats()) * roll.pixelsPerQuarter - viewport->getViewPositionX();
+            return x >= 0 && x < viewport->getMaximumVisibleWidth();
+        };
+        main.arrangement.scrollViewTo(0);
+        main.syncRollTimeline();
+        viewport->setViewPosition(viewport->getViewPositionX(), 0);
+        require(!visible(400), "The far part starts out of view");
+        for (const auto& part : { a, b })
+        {
+            roll.goToPart(part);
+            main.followTrackSelection();
+            require(s.selectedPart() == part && s.selectedParts().size() == 2 && s.selectedTrackIdentities() == Tracks { first, second }
+                        && s.selectedTrackIdentity() == (part == a ? first : second), "Choosing a part keeps every selected track highlighted");
+            juce::MessageManager::getInstance()->runDispatchLoopUntil(600); // the glide to the part
+            const auto x = [&](double beat)
+            { return (beat - s.editorOriginInBeats() + roll.displayShiftInBeats()) * roll.pixelsPerQuarter - viewport->getViewPositionX(); };
+            const auto start = info(s, part).start, end = start + info(s, part).length;
+            const auto width = viewport->getMaximumVisibleWidth();
+            require(x(start) >= -2 && x(end) <= width + 2 && x(end) - x(start) > width * 0.85, "The chosen part fills the width of the view");
+        }
+        const auto row = roll.rowOf(24) * roll.rowHeight - viewport->getViewPositionY();
+        require(visible(400) && row >= 0 && row < viewport->getMaximumVisibleHeight(),
+                "The chosen part comes into view, its notes too");
+        // Parts opened by themselves select their tracks; choosing one track opens its parts alone.
+        main.setEditorOpen(false);
+        require(s.selectParts({ a, b }, a), "Parts on two tracks");
+        main.setEditorOpen(true);
+        require(s.selectedTrackIdentities() == Tracks { first, second } && s.selectedPart() == a, "Both tracks show selected");
+        require(s.selectTrack(indexOf(second)), "Click one track");
+        main.followTrackSelection();
+        require(s.selectedParts() == Tracks { b } && s.selectedTrackIdentities() == Tracks { second }, "One track opens its own parts");
+    }
+
     // D47: legato per part, chords together, exact length, same-pitch walls, last attack unchanged.
     // D156: with Select, Cmd draws on empty grid and copies dragged notes, each into its own part.
     static void quickGestures(const juce::File& directory)
@@ -433,6 +521,7 @@ struct MultiPartChecks
         arrangement(directory);
         editor(directory);
         quickGestures(directory);
+        trackSelection(directory);
         legato(directory);
         std::cout << "D46 multi-part editor PASS\n";
     }

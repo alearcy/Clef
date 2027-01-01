@@ -975,16 +975,27 @@ bool ProjectSession::selectTrack(int index, bool extend)
     const auto identity = trackIdentity(index);
     if (!identity.isValid()) return false;
     if (!extend) { setActiveTrack(identity); return true; }
-    const auto tracks = channelTracks(*edit);
-    int anchor = index;
-    for (int i = 0; i < tracks.size(); ++i)
-        if (tracks[i]->state == trackAnchor) { anchor = i; break; }
-    trackAnchor = tracks[anchor]->state;
-    activeTrack = identity;
-    trackSelection.clear();
-    for (int i = std::min(anchor, index); i <= std::max(anchor, index); ++i)
-        trackSelection.push_back(tracks[i]->state);
+    std::vector<juce::ValueTree> order;
+    for (auto* track : channelTracks(*edit)) order.push_back(track->state);
+    return selectTrackRange(order, identity);
+}
+bool ProjectSession::selectTrackRange(const std::vector<juce::ValueTree>& shown, const juce::ValueTree& identity)
+{
+    const auto to = std::find(shown.begin(), shown.end(), identity);
+    if (to == shown.end()) return false;
+    const auto from = std::find(shown.begin(), shown.end(), trackAnchor);
+    setActiveTrack(identity);
+    if (from == shown.end()) return true;
+    trackAnchor = *from;
+    trackSelection.assign(std::min(from, to), std::max(from, to) + 1);
     return true;
+}
+void ProjectSession::selectTracksOfParts()
+{
+    for (const auto& part : selectedArrangementParts())
+        if (const auto* found = findAnyPart(part))
+            if (const auto track = found->getTrack()->state; std::find(trackSelection.begin(), trackSelection.end(), track) == trackSelection.end())
+                trackSelection.push_back(track);
 }
 te::Clip* ProjectSession::findClip(const juce::ValueTree& identity) const
 {

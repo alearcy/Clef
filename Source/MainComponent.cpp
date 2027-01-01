@@ -341,6 +341,7 @@ MainComponent::MainComponent(std::shared_ptr<EngineHost> engineHost, const juce:
         const double rollView = std::max(1, roll.getWidth() - roll.keybedRight() - ZoomScrollBars::thickness);
         return std::pair<double, double>(arrangement.maxViewX() + rollView, arrangement.viewX());
     };
+    roll.onFitActivePart = [this] { fitEditorPart(!session.isPlaying() && !session.isRecording()); };
     roll.onTimelineFit = [this](double start, double end, int leading)
     { arrangement.showBeats(start, end, leading, !instantTimelineFit, ProjectSession::ViewZoom::maxRoll); };
     roll.onIdleEscape = [this] { if (!editorOpen) return false; commands.invoke(command::closeEditor); return true; };
@@ -2087,19 +2088,27 @@ void MainComponent::showEditorParts(bool audio)
 }
 void MainComponent::followTrackSelection(bool force)
 {
-    if (centreView() != CentreView::editor) { editorTracks.clear(); return; }
+    if (centreView() != CentreView::editor) { editorTracks.clear(); editorParts.clear(); return; }
     const auto tracks = editorTrackSelection();
-    if (tracks == editorTracks && !force) return;
-    editorTracks = tracks;
-    // A part selection that already covers every selected track (a click or double-click on parts
-    // moved the track selection with it) stays as it is.
     const auto selection = session.selectedArrangementParts();
+    const bool partsMoved = selection != editorParts, tracksMoved = tracks != editorTracks;
+    if (!force && !partsMoved && !tracksMoved) return;
+    const auto followed = [this] { editorTracks = editorTrackSelection(); editorParts = session.selectedArrangementParts(); };
     const auto covered = [&](const juce::ValueTree& track)
     {
         return std::any_of(selection.begin(), selection.end(), [&](const juce::ValueTree& part)
         { for (const auto& p : session.parts()) if (p.identity == part) return session.trackIdentity(p.track) == track; return false; });
     };
-    if (!force && !selection.empty() && std::all_of(tracks.begin(), tracks.end(), covered)) return;
+    // Parts chosen by themselves (a click, a marquee, a command) stay open as they are, and every track they lie on
+    // shows selected. A change of the tracks alone opens the parts of exactly those tracks.
+    if (!force && partsMoved && !selection.empty() && std::all_of(tracks.begin(), tracks.end(), covered))
+    {
+        session.selectTracksOfParts();
+        followed();
+        return;
+    }
+    followed();
+    if (!force && !tracksMoved) return;
     // MIDI parts open in the roll; tracks with audio parts only open those in the audio editor (or the
     // ARA editor, for an ARA part).
     const auto beat = session.positionInBeats();
@@ -2124,7 +2133,12 @@ void MainComponent::followTrackSelection(bool force)
     // The active part stays when it is still open; else the one under the playhead, else the first.
     const auto active = session.activeArrangementPart();
     const bool keep = std::find(open.begin(), open.end(), active) != open.end();
+    // D46: every selected track stays selected; only the active one follows the active part.
+    auto kept = session.trackSelectionState();
     session.selectParts(open, keep ? active : underPlayhead.isValid() ? underPlayhead : open.front());
+    kept.active = session.selectedTrackIdentity();
+    session.restoreTrackSelection(kept);
+    followed();
 }
 MainComponent::CentreView MainComponent::centreView() const
 {
@@ -2156,6 +2170,19 @@ juce::PopupMenu MainComponent::mixerSectionsMenu() const
         }
     return menu;
 }
+void MainComponent::fitEditorPart(bool glide)
+{
+    editorFollowWaitRange.reset();
+    followPausedByUserScroll = false;
+    scrollFollow.restart();
+    // Under a picture transition (or during PLAY to prevent zoom-vs-scroll artifacts) the fit lands at once.
+    const juce::ScopedValueSetter<bool> instant(instantTimelineFit, !glide), transitioning(inEditorTransition, true);
+    roll.fitActivePart();
+    if (!session.isPlaying() && !session.isRecording()) return;
+    // The view stays on the part until the playhead reaches it.
+    const auto start = session.selectedPartStartInBeats(), length = session.lengthInBeats(), beat = session.displayPositionInBeats();
+    if (length > 0.0 && (beat < start || beat > start + length)) editorFollowWaitRange = std::pair<double, double>(start, start + length);
+}
 void MainComponent::setEditorOpen(bool open, std::optional<CentreView> shown)
 {
     roll.cancelGesture();
@@ -2180,7 +2207,7 @@ void MainComponent::setEditorOpen(bool open, std::optional<CentreView> shown)
     if (after == CentreView::editor && before != CentreView::editor)
         sequencerView = std::pair<double, double>(arrangement.viewScale(), arrangement.viewX());
     editorOpen = next;
-    editorTracks.clear();
+    editorTracks.clear(); editorParts.clear();
     followTrackSelection();
     refresh();
     resized();
@@ -2199,23 +2226,14 @@ void MainComponent::setEditorOpen(bool open, std::optional<CentreView> shown)
     // On entry the time axis fits the double-clicked part (or the open parts), after the keybed and the drawer.
     if (after == CentreView::editor && before != CentreView::editor && !audioEditorShown())
     {
-        editorFollowWaitRange.reset();
-        followPausedByUserScroll = false;
-        // Under a picture transition (or during PLAY to prevent zoom-vs-scroll artifacts) the fit lands at once.
-        const juce::ScopedValueSetter<bool> instant(instantTimelineFit, !glide);
-        if (fitActivePartOnEntry)
+        if (fitActivePartOnEntry) fitEditorPart(glide);
+        else
         {
-            roll.fitActivePart();
-            if (playing)
-            {
-                const auto partStart = session.selectedPartStartInBeats();
-                const auto partLength = session.lengthInBeats();
-                const auto beat = session.displayPositionInBeats();
-                if (partLength > 0.0 && (beat < partStart || beat > partStart + partLength))
-                    editorFollowWaitRange = std::pair<double, double>(partStart, partStart + partLength);
-            }
+            editorFollowWaitRange.reset();
+            followPausedByUserScroll = false;
+            const juce::ScopedValueSetter<bool> instant(instantTimelineFit, !glide);
+            roll.fitWidth();
         }
-        else roll.fitWidth();
     }
     if (editorOpen && audioEditorShown()) { audioPanel.grabKeyboardFocus(); return; }
     if (editorOpen) roll.focusEditor();

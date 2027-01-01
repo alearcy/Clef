@@ -988,6 +988,17 @@ void MainComponent::initialiseCommands()
             if (const auto lane = arrangement.focusedTakeLane()) return session.takeLaneHeight(lane->first, lane->second) > trackHeight::minimum;
             return hasTrack() && session.trackHeight(session.selectedTrackIdentity()) > trackHeight::minimum;
         });
+    // D11: like dragging the selection over the track headers. A selected part or note keeps its own keys.
+    const auto extendsTracks = [this, hasTrack]
+    {
+        const auto context = commandContext();
+        return hasTrack() && (context == CommandContext::tracks
+            || (context == CommandContext::parts && !session.activeArrangementPart().isValid() && !session.rangeSelection()));
+    };
+    add(command::extendTrackSelectionUp, "Extend Track Selection Up", "Track", "Add the track above to the selected tracks, or leave the last one added below",
+        {key(juce::KeyPress::upKey, shift)}, [this] { arrangement.extendTrackSelection(-1); }, extendsTracks);
+    add(command::extendTrackSelectionDown, "Extend Track Selection Down", "Track", "Add the track below to the selected tracks, or leave the last one added above",
+        {key(juce::KeyPress::downKey, shift)}, [this] { arrangement.extendTrackSelection(1); }, extendsTracks);
     add(command::newFolder, "Group tracks in folder", "Folder", "Create a named visual folder, grouping any selected channels", {},
         arrange(command::newFolder));
     add(command::moveFolderMembership, "Move tracks to folder", "Folder", "Move selected channels into a folder, or out of one", {},

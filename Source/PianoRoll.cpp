@@ -1773,9 +1773,33 @@ void PianoRoll::togglePartColumn()
 void PianoRoll::activatePart(const juce::ValueTree& part)
 {
     cancelGesture();
+    // The open parts' tracks stay selected; only the active one changes.
+    auto tracks = session.trackSelectionState();
     if (!session.setActivePart(part)) return;
+    tracks.active = session.selectedTrackIdentity();
+    if (std::find(tracks.tracks.begin(), tracks.tracks.end(), tracks.active) != tracks.tracks.end()) session.restoreTrackSelection(tracks);
     partColumnTarget = part;
     partsChanged();
+}
+void PianoRoll::goToPart(const juce::ValueTree& part)
+{
+    activatePart(part);
+    if (session.selectedPart() == part) revealActivePart();
+}
+// The active part fills the width of the view, its notes in the middle unless they already show.
+void PianoRoll::revealActivePart()
+{
+    if (timelineLock && onFitActivePart) onFitActivePart();
+    int first = std::numeric_limits<int>::max(), last = -1;
+    for (const auto& note : session.notes())
+        if (isActivePartNote(note.identity))
+        {
+            first = std::min(first, rowOf(note.value.pitch));
+            last = std::max(last, rowOf(note.value.pitch));
+        }
+    const int viewY = viewport->getViewPositionY(), height = viewport->getMaximumVisibleHeight();
+    if (last >= 0 && (first * rowHeight < viewY || (last + 1) * rowHeight > viewY + height))
+        viewport->setViewPosition(viewport->getViewPositionX(), std::max(0, ((first + last + 1) * rowHeight - height) / 2));
 }
 void PianoRoll::stepActivePart(int direction)
 {
@@ -1785,7 +1809,7 @@ void PianoRoll::stepActivePart(int direction)
     if (shown.size() < 2) return;
     const auto at = std::find(shown.begin(), shown.end(), session.selectedPart()) - shown.begin();
     const auto count = static_cast<long>(shown.size());
-    activatePart(shown[(size_t) (((at + direction) % count + count) % count)]);
+    goToPart(shown[(size_t) (((at + direction) % count + count) % count)]);
 }
 void PianoRoll::cyclePartVisibility()
 {

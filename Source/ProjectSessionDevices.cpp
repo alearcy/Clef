@@ -31,6 +31,7 @@
 #include <stdexcept>
 #include <unordered_set>
 #include "ProjectSessionHelpers.h"
+#include "LiveInputGate.h"
 
 namespace te = tracktion;
 namespace composer
@@ -668,6 +669,10 @@ void ProjectSession::updateMidiInputs()
                 device->updateRetrospectiveBufferLength(capture::windowSeconds); // D65
             }
         }
+    // D67: every MIDI track keeps its input in the graph and its gate says whether it is heard, so what moves the
+    // monitoring (selection, arm, mode) rebuilds no graph while the music plays.
+    for (auto* track : tracks)
+        liveInput::gateFor(track->itemID.getRawID())->open.store(monitoring(track->state) || track->state == recordingTrack, std::memory_order_release);
     allocatePlayback();
     for (auto* input : edit->getAllInputDevices())
     {
@@ -677,16 +682,14 @@ void ProjectSession::updateMidiInputs()
             auto* track = te::findTrackForID(*edit, target);
             const bool wanted = track && (dynamic_cast<te::AudioTrack*>(track) == nullptr
                 || exclusiveMidiRoute(*static_cast<te::AudioTrack*>(track), tracks))
-                && track->state["composerMidiInput"].toString() == input->owner.getDeviceID()
-                && (monitoring(track->state) || track->state == recordingTrack);
+                && track->state["composerMidiInput"].toString() == input->owner.getDeviceID();
             if (!wanted) { const auto result = input->removeTarget(target, nullptr); juce::ignoreUnused(result); }
         }
         for (auto* track : tracks)
         {
             const bool recording = track->state == recordingTrack;
             if (!exclusiveMidiRoute(*track, tracks)
-                || track->state["composerMidiInput"].toString() != input->owner.getDeviceID()
-                || (!monitoring(track->state) && !recording)) continue;
+                || track->state["composerMidiInput"].toString() != input->owner.getDeviceID()) continue;
             if (!input->getTargets().contains(track->itemID))
             {
                 const auto result = input->setTarget(track->itemID, false, nullptr, 0);
