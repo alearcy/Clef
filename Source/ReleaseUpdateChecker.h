@@ -215,7 +215,7 @@ inline juce::String defaultAppVersion()
     if (auto* app = juce::JUCEApplicationBase::getInstance())
         if (const auto v = app->getApplicationVersion().trim(); v.isNotEmpty())
             return v;
-    return "0.2.1";
+    return "0.2.2";
 #endif
 }
 
