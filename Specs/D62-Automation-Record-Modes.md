@@ -24,6 +24,7 @@ Extends [D61](D61-Automation-Lanes.md) (lanes, Region | Track, lane R, global Re
 8. **Write**: from play start to stop every existing lane of the channel is replaced with the control's
    current value (untouched lanes become flat; moved ones follow the hand); parameters moved without a lane
    get one (5). After the pass the channel switches to **Latch**.
+   An untouched lane holds the value its curve has at the position where playback starts.
 9. **Loop**: Latch and Write keep writing across wraps, each pass overwriting the last; Touch writes only
    while held.
 10. **Pass end**: on stop the written points are thinned (redundant points removed, shape kept) and the

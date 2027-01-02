@@ -407,6 +407,26 @@ struct ProjectSession::AutomationTouch : te::ParameterChangeHandler::Listener, t
     {
         return juce::jlimit(0.0, 1.0, static_cast<double>(parameter.valueRange.convertTo0to1(parameter.getCurrentBaseValue())));
     }
+    // The value the live curves give at `seconds`, read from the curves: while the music plays the audio thread keeps
+    // moving the parameter's own value, earlier or later than this position when the graph has latency.
+    double curveValue(te::AutomatableParameter& parameter, double seconds) const
+    {
+        const auto time = te::TimePosition::fromSeconds(seconds);
+        auto value = parameter.getCurrentBaseValue();
+        if (parameter.hasAutomationPoints() && !parameter.getCurve().bypass.get()) value = te::getValueAt(parameter, time);
+        // A part's Region curve plays over the Track curve while the part does.
+        for (auto* track : channelTracks(edit))
+            for (auto* clip : track->getClips())
+            {
+                auto* modifier = clip->getPosition().time.contains(time) ? regionModifier(*clip, parameter, false) : nullptr;
+                if (modifier == nullptr) continue;
+                auto& curve = absoluteCurve(*modifier);
+                if (curve.getNumPoints() > 0 && !curve.bypass.get())
+                    value = curve.getValueAt(te::EditPosition(te::BeatPosition::fromBeats(edit.tempoSequence.toBeats(time).inBeats()
+                        - clip->getContentStartBeat().inBeats())), value);
+            }
+        return juce::jlimit(0.0, 1.0, static_cast<double>(parameter.valueRange.convertTo0to1(value)));
+    }
     Write* writeFor(const te::AutomatableParameter& parameter)
     {
         for (auto& write : writes) if (write.parameter.get() == &parameter) return &write;
@@ -447,8 +467,11 @@ struct ProjectSession::AutomationTouch : te::ParameterChangeHandler::Listener, t
                 if (auto* parameter = session.automationParameter(track->state, key))
                 {
                     // The value that plays at the start is the one written until the hand moves it.
+                    const auto value = curveValue(*parameter, lastPosition);
                     parameter->updateToFollowCurve(te::TimePosition::fromSeconds(lastPosition));
-                    open(begin(*parameter, track->state, key, mode), lastPosition);
+                    auto& write = begin(*parameter, track->state, key, mode);
+                    write.value = value;
+                    open(write, lastPosition);
                 }
         }
         startTimer(50);

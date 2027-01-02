@@ -43,3 +43,12 @@ Evidence:
   tried by the composer, 2026-11-06: all work.
 - Listening (the glide back to the curve included), a CC controller on a macro and a plugin window's gestures: tried by
   the composer, 2026-11-06: all work.
+
+## Start value of Write — 2027-01-02
+
+- Found by the full Debug `ctest` before 0.2.3: "Write flattens an untouched lane" failed once. At play start Clef set the
+  parameter to its curve and read it back, while the audio thread could move it in between; the run then began at a wrong
+  value. It is now read from the Track or Region curve itself.
+- With a 15 ms pause forced between the two steps the check failed 20 times out of 20 before, 0 out of 20 after; without
+  the pause 60 of 60 pass (`ProjectSessionTests --record-modes`, four at a time). New check for a Region lane. Full Debug
+  `ctest` without `LoadTemplate`: 132 of 132. Not tried by hand.
