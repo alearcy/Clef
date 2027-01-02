@@ -1031,6 +1031,15 @@ inline void runRecordModes(const juce::File& directory)
         && std::abs(valueAt(region, 3.99) - normal(track, -15.0)) < 0.02, "D62: a Region lane writes into the part, part-local");
     require(session.automationPoints(track, volume).size() == trackBefore.size() && messages.joinIntoString("|").contains("lives in a part"),
         "D62: the Track curve is untouched and the outside span is refused with a message");
+    // Write on an untouched Region lane holds the value its curve has where playback starts, two beats into the part.
+    require(session.setRegionAutomationPoints(part, volume, { { 0.0, 0.2, 0.0 }, { 8.0, 0.8, 0.0 } }).wasOk()
+        && session.setAutomationMode({ track }, Mode::write).wasOk(), "D62: a Region curve, Write");
+    play(10); stop(12);
+    const auto flattened = session.regionAutomationPoints(part, volume);
+    require(std::abs(valueAt(flattened, 2.1) - 0.35) < 0.01 && std::abs(valueAt(flattened, 3.9) - 0.35) < 0.01
+        && std::abs(valueAt(flattened, 1.0) - 0.275) < 0.01 && std::abs(valueAt(flattened, 7.0) - 0.725) < 0.01,
+        "D62: Write flattens an untouched Region lane at its value");
+    require(session.setAutomationMode({ track }, Mode::touch).wasOk(), "D62: back to Touch");
     require(session.setAutomationLaneRegion(track, volume, false).wasOk(), "D62: the lane back to Track");
 
     // A rack macro moved by its knob writes its own lane (its parameter has no owner track in Tracktion).

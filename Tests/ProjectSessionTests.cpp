@@ -464,6 +464,12 @@ int main(int argc, char** argv)
             directory.deleteRecursively();
             return 0;
         }
+        if (argc > 1 && juce::String(argv[1]) == "--record-modes") // D62 alone: its timing is worth running many times
+        {
+            composer::AutomationChecks::runRecordModes(directory);
+            directory.deleteRecursively();
+            return 0;
+        }
         if (argc > 1 && juce::String(argv[1]) == "--timeline")
         {
             composer::TimelineSelectionChecks::run(directory);
